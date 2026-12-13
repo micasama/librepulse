@@ -92,7 +92,7 @@ if [ -f "$CONF" ]; then
 else
   [ $SIMU -eq 1 ] && info "[simulation] création de la configuration (questions ci-dessous en vrai)" || true
   APP=$(sed -n 's/^APP_URL=//p' "$L/.env" | tr -d '"' | tail -1)
-  ORGA="Ma Collectivité - Service informatique"; LOGO=""
+  ORGA="Mon organisation - Service informatique"; LOGO=""
   if [ $OUI -eq 0 ] && [ $SIMU -eq 0 ]; then
     echo "   Quelques questions pour créer la configuration (Entrée = valeur proposée ; tout reste modifiable ensuite dans $CONF)."
     read -rp "   Nom de votre organisation (export PDF) [$ORGA] : " r; ORGA=${r:-$ORGA}
@@ -112,7 +112,7 @@ poser('ORGANISATION', orga); poser('LIBRENMS_URL', app); poser('LOGO_URL', logo)
 # entités d'exemple remplacées par une seule entité : à adapter ensuite
 t = re.sub(r'(?m)^ENTITE = .*\n', '', t)
 t = t.replace('# (modifiable ensuite depuis la page : Paramètres > Entités).\n',
-              '# (modifiable ensuite depuis la page : Paramètres > Entités).\n# Exemple : ENTITE = Écoles ; ecole ; Groupes scolaires ; i_ecole\nENTITE = Réseau ; . ; Tous les switchs ; site\n')
+              '# (modifiable ensuite depuis la page : Paramètres > Entités).\n# Exemple : ENTITE = Siège ; ^sw-siege ; Siège ; i_bureaux\nENTITE = Réseau ; . ; Tous les switchs ; site\n')
 open(sortie, 'w', encoding='utf-8').write(t)
 PY
     chown root:librenms "$CONF.tmp"; chmod 640 "$CONF.tmp"

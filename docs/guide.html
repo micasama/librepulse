@@ -127,10 +127,10 @@ enregistrer les réglages pour tous les postes).</p>
 </code></pre>
 <p>Le réglage à faire en premier :</p>
 <p><strong>Les entités</strong> — comment regrouper les switchs sur l'accueil. Une ligne par entité, d'après le nom des switchs :</p>
-<pre><code>ENTITE = Mairie  ; ^sw-mairie|^coeur    ; Hôtel de ville        ; i_mairie
-ENTITE = Écoles  ; ecole                ; Groupes scolaires     ; i_ecole
-ENTITE = Sports  ; piscine|gymnase      ; Équipements sportifs  ; i_sport
-ENTITE = Autres  ; .                    ; Autres sites          ; site
+<pre><code>ENTITE = Siège     ; ^sw-siege|^coeur        ; Siège et cœur de réseau ; i_bureaux
+ENTITE = Serveurs  ; ^dc|datacenter|serveur  ; Salle serveurs          ; i_datacenter
+ENTITE = Sites     ; ^sw-site|agence|annexe  ; Sites distants          ; i_antenne
+ENTITE = Autres    ; .                       ; Autres switchs          ; site
 </code></pre>
 <p>Format : nom court ; motif cherché dans le nom du switch (expression régulière, sans tenir compte des majuscules) ;
 nom complet ; icône. Le premier motif qui correspond l'emporte : garder en dernier une entité « <code>.</code> » qui prend tous les
@@ -261,7 +261,7 @@ les ports avec une colonne « Vérifié / note », zone de notes). Elle contient
 minutes, l'autre est grisé : « F » = la fibre sert, « C » = le cuivre sert, « ? » = pas encore lu (port éteint depuis la mise
 en service, ou MIB non fournie).</p>
 <p><strong>Réseaux et DNS</strong> — Paramètres &gt; Réseaux et DNS (ou <code>/supervision/?dns=</code>). Pour les réseaux d'un autre domaine de la
-collectivité, le DNS du serveur ne connaît pas toujours les noms des postes (il répond par un nom fabriqué avec l'adresse, ou
+l'organisation, le DNS du serveur ne connaît pas toujours les noms des postes (il répond par un nom fabriqué avec l'adresse, ou
 rien). La page liste les sous-réseaux découverts, avec le nombre d'appareils et la part qui a un vrai nom. Déclarer ses serveurs
 DNS (adresse et libellé), puis « Tester » un réseau : chaque DNS est interrogé sur quelques adresses du réseau (résultat dans
 la minute) et le meilleur est proposé ; « Valider » (attribue le DNS conseillé et clôt le test, qui se replie) ou « Clore sans changer » ; chaque changement est enregistré aussitôt. Les noms suivent au fil des collectes. Chaque DNS peut avoir jusqu'à 3 réplicas,

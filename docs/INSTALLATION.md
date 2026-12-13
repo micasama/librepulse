@@ -109,10 +109,10 @@ Le réglage à faire en premier :
 **Les entités** — comment regrouper les switchs sur l'accueil. Une ligne par entité, d'après le nom des switchs :
 
 ```
-ENTITE = Mairie  ; ^sw-mairie|^coeur    ; Hôtel de ville        ; i_mairie
-ENTITE = Écoles  ; ecole                ; Groupes scolaires     ; i_ecole
-ENTITE = Sports  ; piscine|gymnase      ; Équipements sportifs  ; i_sport
-ENTITE = Autres  ; .                    ; Autres sites          ; site
+ENTITE = Siège     ; ^sw-siege|^coeur        ; Siège et cœur de réseau ; i_bureaux
+ENTITE = Serveurs  ; ^dc|datacenter|serveur  ; Salle serveurs          ; i_datacenter
+ENTITE = Sites     ; ^sw-site|agence|annexe  ; Sites distants          ; i_antenne
+ENTITE = Autres    ; .                       ; Autres switchs          ; site
 ```
 
 Format : nom court ; motif cherché dans le nom du switch (expression régulière, sans tenir compte des majuscules) ;

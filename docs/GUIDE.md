@@ -50,7 +50,7 @@ minutes, l'autre est grisé : « F » = la fibre sert, « C » = le cuivre sert,
 en service, ou MIB non fournie).
 
 **Réseaux et DNS** — Paramètres > Réseaux et DNS (ou `/supervision/?dns=`). Pour les réseaux d'un autre domaine de la
-collectivité, le DNS du serveur ne connaît pas toujours les noms des postes (il répond par un nom fabriqué avec l'adresse, ou
+l'organisation, le DNS du serveur ne connaît pas toujours les noms des postes (il répond par un nom fabriqué avec l'adresse, ou
 rien). La page liste les sous-réseaux découverts, avec le nombre d'appareils et la part qui a un vrai nom. Déclarer ses serveurs
 DNS (adresse et libellé), puis « Tester » un réseau : chaque DNS est interrogé sur quelques adresses du réseau (résultat dans
 la minute) et le meilleur est proposé ; « Valider » (attribue le DNS conseillé et clôt le test, qui se replie) ou « Clore sans changer » ; chaque changement est enregistré aussitôt. Les noms suivent au fil des collectes. Chaque DNS peut avoir jusqu'à 3 réplicas,

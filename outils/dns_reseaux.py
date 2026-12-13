@@ -3,7 +3,7 @@
 """
 Supervision Réseau - DNS par réseau (bibliothèque standard seulement).
 
-Le DNS du serveur ne connaît pas toujours les noms des postes d'un autre domaine de la collectivité : il répond alors par
+Le DNS du serveur ne connaît pas toujours les noms des postes d'un autre domaine de l'organisation : il répond alors par
 un nom fabriqué à partir de l'adresse (« syn-010-098-000-018 ») ou ne répond rien. La page « Réseaux et DNS » permet
 d'attribuer à chaque sous-réseau le serveur DNS qui connaît ses noms ; ce module :
   - envoie une question PTR (nom d'une adresse) à un serveur DNS précis, en lecture seule ;

@@ -182,7 +182,6 @@ Object.assign(ICONES, {
 });
 // Catalogue d'icônes pour les entités (Paramètres > Entités) : clé -> [libellé, dessin SVG 24 px au trait]
 const ICONES_ENTITE = {
-  i_universite: ['Université', null], i_thermes: ['Source thermale', null], i_tour: ['Tour médiévale', null], i_pont: ['Pont sur rivière', null], i_edifice: ['Édifice public', null],
   i_mairie: ['Mairie', '<path d="M3 21h18"/><path d="M5 21V10h14v11"/><path d="M12 3 4 10h16z"/><circle cx="12" cy="7.5" r="1.3"/><path d="M9 21v-5h6v5"/><path d="M7.5 13h1M15.5 13h1"/>'],
   i_ecole: ['École', '<path d="M3 21h18"/><path d="M5 21V11l7-4 7 4v10"/><path d="M12 7V3l3 1-3 1"/><path d="M9.5 21v-4h5v4"/><path d="M8 13h2M14 13h2"/>'],
   i_creche: ['Crèche', '<rect x="3" y="13" width="7" height="7" rx="1"/><rect x="14" y="13" width="7" height="7" rx="1"/><rect x="8.5" y="5" width="7" height="7" rx="1"/><path d="M6.5 15.5v2M17.5 15.5v2M12 7.5v2"/>'],
@@ -190,9 +189,9 @@ const ICONES_ENTITE = {
   i_theatre: ['Théâtre, culture', '<path d="M3 4h8v6a4 4 0 0 1-8 0z"/><path d="M5.5 7.5h.01M8.5 7.5h.01M5.5 11a2 2 0 0 0 3 0"/><path d="M13 9h8v6a4 4 0 0 1-8 0z"/><path d="M15.5 12.5h.01M18.5 12.5h.01M15.5 16.5a2 2 0 0 1 3 0"/>'],
   i_piscine: ['Piscine', '<path d="M8 15V5a2 2 0 0 1 4 0M16 15V5a2 2 0 0 0-4 0"/><path d="M8 8h8M8 11.5h8"/><path d="M2 18c1.7 1 3.3 1 5 0s3.3-1 5 0 3.3 1 5 0 3.3-1 5 0"/>'],
   i_sport: ['Sport, gymnase', '<circle cx="12" cy="12" r="9"/><path d="m12 7.5 4 2.9-1.5 4.7h-5L8 10.4z"/><path d="M12 3v4.5M20.6 9.2l-4.6 1.2M17.3 19.3l-2.8-4.2M6.7 19.3l2.8-4.2M3.4 9.2l4.6 1.2"/>'],
-  i_sante: ['Santé, CCAS', '<path d="M12 21s-7.5-4.6-9-9.4A5 5 0 0 1 12 6a5 5 0 0 1 9 5.6C19.5 16.4 12 21 12 21z"/><path d="M12 10v5M9.5 12.5h5"/>'],
+  i_sante: ['Santé, social', '<path d="M12 21s-7.5-4.6-9-9.4A5 5 0 0 1 12 6a5 5 0 0 1 9 5.6C19.5 16.4 12 21 12 21z"/><path d="M12 10v5M9.5 12.5h5"/>'],
   i_secours: ['Pompiers, secours', '<path d="M12 22a7 7 0 0 0 7-7c0-4-3-6-4-10-2 2-2 4-2 5-1-1-2-2-2-4C8 9 5 11 5 15a7 7 0 0 0 7 7z"/><path d="M12 22a3 3 0 0 0 3-3c0-2-1.5-3-3-5-1.5 2-3 3-3 5a3 3 0 0 0 3 3z"/>'],
-  i_police: ['Police municipale', '<path d="M12 2.5 4.5 5.5v6c0 5 3.2 8.6 7.5 10 4.3-1.4 7.5-5 7.5-10v-6z"/><path d="m12 8 1.2 2.6 2.8.3-2.1 1.9.6 2.8L12 14.2l-2.5 1.4.6-2.8L8 10.9l2.8-.3z"/>'],
+  i_police: ['Police, sécurité', '<path d="M12 2.5 4.5 5.5v6c0 5 3.2 8.6 7.5 10 4.3-1.4 7.5-5 7.5-10v-6z"/><path d="m12 8 1.2 2.6 2.8.3-2.1 1.9.6 2.8L12 14.2l-2.5 1.4.6-2.8L8 10.9l2.8-.3z"/>'],
   i_eau: ['Eau, assainissement', '<path d="M12 3s-6 6.5-6 11a6 6 0 0 0 12 0c0-4.5-6-11-6-11z"/><circle cx="12" cy="14.5" r="2.2"/><path d="M12 10.8v1.5M12 16.7v1.5M8.3 14.5h1.5M14.2 14.5h1.5"/>'],
   i_dechets: ['Déchets, recyclage', '<path d="m7 19.5-3-5 2.5-4.3"/><path d="M4 14.5h7"/><path d="M9 4.5h6l2.5 4.3"/><path d="m13 6.5 2 3.5h-4"/><path d="M20 14.5 17 19.5h-5"/><path d="m14 17.5-2 2 2 2"/>'],
   i_transport: ['Transports, bus', '<rect x="4" y="3.5" width="16" height="14" rx="3"/><path d="M4 10.5h16M4 14h16"/><path d="M7.5 17.5V20M16.5 17.5V20"/><circle cx="8" cy="14" r=".6"/><circle cx="16" cy="14" r=".6"/><path d="M8 6.5h8"/>'],
@@ -201,11 +200,12 @@ const ICONES_ENTITE = {
   i_parc: ['Parc, espaces verts', '<path d="M12 22v-6"/><path d="M12 16a5 5 0 0 0 5-5 4 4 0 0 0-2-3.5A4 4 0 0 0 12 3a4 4 0 0 0-3 4.5A4 4 0 0 0 7 11a5 5 0 0 0 5 5z"/><path d="M9 22h6"/>'],
   i_patrimoine: ['Patrimoine, église', '<path d="M12 2v4M10.5 3.5h3"/><path d="m8 10 4-4 4 4v11H8z"/><path d="M4 21v-7l4-3M20 21v-7l-4-3"/><path d="M11 21v-3a1 1 0 0 1 2 0v3"/><path d="M3 21h18"/>'],
   i_tourisme: ['Office de tourisme', '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".7"/>'],
+  i_universite: ['Enseignement supérieur', null], i_thermes: ['Thermes, bien-être', null], i_tour: ['Monument, tour', null], i_pont: ['Pont, ouvrage d\'art', null], i_edifice: ['Édifice public', null],
   i_bureaux: ['Bureaux', '<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 7h1.5M13.5 7H15M9 11h1.5M13.5 11H15M9 15h1.5M13.5 15H15"/><path d="M10.5 21v-3h3v3"/>'],
   i_datacenter: ['Salle serveurs', '<rect x="4" y="3" width="16" height="5.5" rx="1.5"/><rect x="4" y="9.5" width="16" height="5.5" rx="1.5"/><rect x="4" y="16" width="16" height="5" rx="1.5"/><path d="M7.5 5.75h.01M7.5 12.25h.01M7.5 18.5h.01M11 5.75h6M11 12.25h6M11 18.5h6"/>'],
   i_antenne: ['Liaison radio, site distant', '<path d="M12 12v9M8.5 21h7"/><circle cx="12" cy="10" r="1.6"/><path d="M8.5 6.5a5 5 0 0 0 0 7M15.5 6.5a5 5 0 0 1 0 7M5.7 3.7a9 9 0 0 0 0 12.6M18.3 3.7a9 9 0 0 1 0 12.6"/>'],
   i_maison: ['Maison, quartier', '<path d="m3 11 9-7.5 9 7.5"/><path d="M5.5 9v12h13V9"/><path d="M10 21v-6h4v6"/>'],
-  i_montagne: ['Commune rurale', '<path d="m2 20 7-11 4 6 2.5-3.5L22 20z"/><path d="m7.5 11.5 1.5 1 1.5-1"/><circle cx="17.5" cy="5.5" r="2"/>'],
+  i_montagne: ['Site rural, montagne', '<path d="m2 20 7-11 4 6 2.5-3.5L22 20z"/><path d="m7.5 11.5 1.5 1 1.5-1"/><circle cx="17.5" cy="5.5" r="2"/>'],
   i_etoile: ['Site prioritaire', '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>'],
   site: ['Bâtiment (générique)', null],
 };

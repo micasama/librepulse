@@ -14,6 +14,12 @@ sur les switchs par LibreNMS lui-même (`lnms snmp:walk`, lecture seule).
 |---|---|
 | ![Façade](docs/captures/facade.png) | ![Mode TV](docs/captures/mode-tv.png) |
 
+| Recherche d'un appareil | Bornes Wi-Fi |
+|---|---|
+| ![Recherche](docs/captures/recherche.png) | ![Bornes Wi-Fi](docs/captures/bornes-wifi.png) |
+
+![Paramètres › Appareils : type de chaque appareil branché, avec son niveau de preuve](docs/captures/appareils.png)
+
 *(captures réalisées sur des données fictives)*
 
 ## Ce que fait Supervision Réseau
@@ -23,7 +29,7 @@ sur les switchs par LibreNMS lui-même (`lnms snmp:walk`, lecture seule).
   Fortinet, Extreme, Zyxel, Netgear, TP-Link, Allied Telesis, Huawei…) : état, vitesse et charge de chaque port, voisins
   LLDP/CDP, VLAN, appareils branchés (nom, IP, adresse MAC, constructeur), puissance optique, PoE, switchs de bureau suspectés.
 - **Ports libres** : ports inactifs depuis 30 ou 90 jours, par switch et par entité, repérés sur la façade.
-- **Réseaux et DNS** : sous-réseaux découverts et DNS qui connaît les noms de chacun (autres domaines de la collectivité).
+- **Réseaux et DNS** : sous-réseaux découverts et DNS qui connaît les noms de chacun (autres domaines de l'organisation).
 - **Aide-mémoire des commandes** : commandes utiles par marque (Comware, ProCurve, Aruba CX), avec le vrai nom de port.
 - **Fiche d'intervention** : fiche A4 (PDF) d'un switch pour partir sur place.
 - **Vue par VLAN** : un VLAN choisi, tous les ports qui le portent sur tous les switchs (accès et liaisons).

@@ -40,10 +40,10 @@ SERVEUR_NOMS =
 #   i_police, i_eau, i_dechets, i_transport, i_atelier, i_usine, i_parc, i_patrimoine, i_tourisme, i_bureaux,
 #   i_datacenter, i_antenne, i_maison, i_montagne, i_etoile, i_universite, i_thermes, i_tour, i_pont, i_edifice, site
 # (modifiable ensuite depuis la page : Paramètres > Entités).
-ENTITE = Siège ; ^sw-siege|^core ; Hôtel de ville ; i_mairie
-ENTITE = Écoles ; ecole ; Groupes scolaires ; i_ecole
-ENTITE = Sports ; piscine|gymnase|stade ; Équipements sportifs ; i_sport
-ENTITE = Autres ; . ; Autres sites ; site
+ENTITE = Siège ; ^sw-siege|^core ; Siège et cœur de réseau ; i_bureaux
+ENTITE = Serveurs ; ^dc|datacenter|serveur ; Salle serveurs ; i_datacenter
+ENTITE = Sites ; ^sw-site|agence|annexe ; Sites distants ; i_antenne
+ENTITE = Autres ; . ; Autres switchs ; site
 
 # ---------------------------------------------------------------- Façades et alertes
 # Mots de la description d'un port qui en font un port critique (alerte en mode TV en cas de coupure).
