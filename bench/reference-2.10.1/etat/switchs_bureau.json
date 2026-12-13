@@ -1,0 +1,53 @@
+{
+ "date": "2026-12-01T12:00",
+ "ports": {
+  "226": {
+   "indice": "LLDP : mini-switch",
+   "niveau": "Certain",
+   "port": "port 7",
+   "switch": "sw-hq-1"
+  },
+  "227": {
+   "indice": "5 constructeurs",
+   "niveau": "Très probable",
+   "port": "port 8",
+   "switch": "sw-hq-1"
+  },
+  "228": {
+   "indice": "2 constructeurs",
+   "niveau": "Possible",
+   "port": "port 9",
+   "switch": "sw-hq-1"
+  },
+  "229": {
+   "indice": "2 téléphones",
+   "niveau": "Certain",
+   "port": "port 10",
+   "switch": "sw-hq-1"
+  },
+  "252": {
+   "indice": "TP-LINK vu sur le port",
+   "niveau": "Certain",
+   "port": "FastEthernet0/5",
+   "switch": "sw-site-1"
+  },
+  "253": {
+   "indice": "3 téléphones",
+   "niveau": "Certain",
+   "port": "FastEthernet0/6",
+   "switch": "sw-site-1"
+  },
+  "286": {
+   "indice": "2 constructeurs",
+   "niveau": "Très probable",
+   "port": "1/1/2",
+   "switch": "sw-dc-1"
+  },
+  "287": {
+   "indice": "2 constructeurs",
+   "niveau": "Très probable",
+   "port": "1/1/3",
+   "switch": "sw-dc-1"
+  }
+ }
+}
