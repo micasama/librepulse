@@ -44,7 +44,10 @@ def render(template, **values):
 class Installer(unittest.TestCase):
     @unittest.skipUnless(shutil.which('shellcheck'), 'shellcheck missing')
     def test_shellcheck(self):
-        files = [os.path.join(ROOT, f) for f in ('install.sh', 'uninstall.sh', 'tests/run_tests.sh', 'server/supervision.in')]
+        files = [
+            os.path.join(ROOT, f)
+            for f in ('install.sh', 'uninstall.sh', 'tests/run_tests.sh', 'tests/lint.sh', 'server/supervision.in')
+        ]
         r = subprocess.run(['shellcheck'] + files, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout)
 
