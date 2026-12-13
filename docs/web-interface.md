@@ -58,32 +58,47 @@ again when the engine has finished a new run.
 
 ## Settings of the page
 
-Set by whoever serves the page (installer, plugin), as attributes of `<html>`:
+Set by whoever serves the page, as attributes of `<html>` (the installer sets `data-api-url="api"` and
+`data-librenms-url="/"` in its copy of `ui/index.html`):
 
 | Attribute | Meaning | Default |
 |---|---|---|
 | `data-data-url` | folder of the contract documents, relative to the page | `data/` |
-| `data-api-url` | endpoint that writes `corrections.json`; empty: corrections are read-only | empty |
+| `data-api-url` | endpoint of the server (`server/api.php`); empty: read-only page, no session | empty |
 | `data-librenms-url` | base address of LibreNMS, for links to its device and port pages; empty: no link | empty |
 
 Preferences of a user (language, theme, refresh, folded entities, TV mode) stay in their browser (`localStorage`).
 
-## Corrections endpoint (server side, step 4)
+## Server endpoint
 
-`core/api.js` is the only module that asks the server to change something. Each request is a `POST` to
-`data-api-url`, same origin, with the session cookie, `Content-Type: application/json` and the header
-`X-Supervision-Request: 1` (a cross-site form cannot send it). Body, one of:
+`server/api.php` is the only server code. It serves the page (`/supervision/`), the documents
+(`/supervision/data/*.json`), the backups (`/supervision/backups/*.tar.gz`, administrators) and the endpoint
+(`/supervision/api`). Every request needs a LibreNMS session: `api.php` boots LibreNMS with the request cookies and
+asks it who is signed in; administrator means the LibreNMS `admin` role. Without a session the page redirects to
+`/login` and the rest answers `401`.
 
-```json
-{"action": "set_device", "mac": "aa:bb:cc:dd:ee:ff", "name": "reception-pc", "type": "laptop"}
-{"action": "remove_device", "mac": "aa:bb:cc:dd:ee:ff"}
-{"action": "set_naming_pattern", "pattern": "pc-####", "type": "workstation"}
-{"action": "remove_naming_pattern", "pattern": "pc-####"}
-```
+`core/api.js` is the only module that talks to the endpoint. Each request is a `POST`, same origin, with the session
+cookie, `Content-Type: application/json` and the header `X-Supervision-Request: 1` (a cross-site form cannot send
+it); a foreign `Origin` is refused. Body at most 256 KiB, `{"action": ..., ...}`:
 
-`type` is a device type of the contract (`""` keeps the recognised type). The server checks the user's right,
-validates the values again, updates `corrections.json` atomically and answers `200 {"ok": true}`; `400` invalid,
-`401`/`403` refused. The engine applies the corrections at its next run.
+| Action | Who | Effect |
+|---|---|---|
+| `whoami` | signed in | `{"user", "admin", "restart_enabled"}`, read at start: buttons of administrators are hidden otherwise |
+| `collect` | signed in | queues a collection now |
+| `set_device` `{mac, name, type}` / `remove_device` `{mac}` | admin | writes `corrections.json` |
+| `set_naming_pattern` `{pattern, type}` / `remove_naming_pattern` `{pattern}` | admin | writes `corrections.json` |
+| `set_dns` `{servers: [{ip, name, replicas}], networks: {cidr: server ip}}` | admin | writes `dns-settings.json` |
+| `dns_test` `{network}` / `dns_check` | admin | queues a reverse DNS test of a network / of the servers |
+| `mac_refresh` `{device_ids}` | admin | queues a forced re-read of the MAC tables by LibreNMS |
+| `backup` / `delete_backup` `{file}` / `ssl_check` | admin | queues a backup, its deletion, a certificate check |
+| `restart` `{unit}` | admin | queues a service restart (only when `RESTART_SERVICES = yes`, only listed units, never cron) |
+
+`type` is a device type of the contract (`""` keeps the recognised type). Documents are changed under a lock and
+renamed in place. Queued actions are files of `REQUESTS_DIR`, at most 50 waiting, the same request waiting once:
+`supervision tasks` (user librenms, every minute) runs all of them except `restart`, which only
+`supervision restarts` (root, every minute) runs after checking the unit again, that it is loaded, and that it was
+not restarted in the last 10 minutes. Results land in the `server` document. Answers: `200 {"ok": true, ...}`,
+`400` invalid, `401` no session, `403` refused, `404`, `405`, `429` too many waiting requests.
 
 ## Try it
 
@@ -101,5 +116,6 @@ python3 bench/serve_ui.py --data /tmp/e/data      # then http://127.0.0.1:8080/
 - `tests/ui/test_ui_browser.py` (Playwright): every page in French and English on the examples of the contract with
   trapped texts, under a strict CSP; fails on a script error, a policy violation, a trap that ran or an
   untranslated key. Also: traps shown as text, the "Desk switches" counter and its list, port sheet opened from the
-  faceplate and the correction request, refusal of a document of another major version, language and theme
+  faceplate and the correction request, server page, DNS settings and test, MAC refresh, page of a user who is
+  not an administrator, refusal of a document of another major version, language and theme
   switches.

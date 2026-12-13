@@ -3,8 +3,9 @@
 The page is served with the documents of contract/examples/, in which names, descriptions and messages are replaced
 by traps (markup that would run if it were not escaped). Every view is drawn in French and English under a strict
 Content-Security-Policy; the test fails on a script error, a policy violation, a trap that ran or text left
-untranslated. Also checked: refusal of another major version of the contract, the "Desk switches" tile, the request
-sent when a device is corrected.
+untranslated. Also checked: refusal of another major version of the contract, the "Desk switches" tile, the requests
+sent by an administrator (device corrected, service restart, DNS settings and test, MAC tables read again) and their
+absence for a user who is not one.
 
 Browser: the one of Playwright, else SW_CHROME (path of a Chromium binary).
 micasama - GPL-3.0-or-later
@@ -37,8 +38,8 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' 
 VIEWS = ['#/', '#/?show=desk_switch', '#/?show=errors', '#/?show=outages', '#/?show=health', '#/?show=unused',
          '#/?filter=alerts', '#/switch/2', '#/switch/2?port=63', '#/switch/2?port=86', '#/search?q=pc',
          '#/search?q=' + 'img', '#/map', '#/map?down=1', '#/access-points', '#/access-points?filter=offline', '#/vlans',
-         '#/vlans/10', '#/vlans/999', '#/networks', '#/networks?all=1', '#/traffic', '#/status', '#/tv', '#/settings',
-         '#/switch/999', '#/nowhere']
+         '#/vlans/10', '#/vlans/999', '#/networks', '#/networks?all=1', '#/traffic', '#/status', '#/server', '#/tv',
+         '#/settings', '#/switch/999', '#/nowhere']
 
 
 def trapped_examples(folder):
@@ -76,6 +77,14 @@ def trapped_examples(folder):
     docs['anomalies.json']['items'][0]['message'] = TRAP
     docs['anomalies.json']['items'][1]['subject'] = TRAP2
     docs['schema.json']['features'][1]['effects'][0]['effect'] = TRAP
+    srv = docs['server.json']
+    srv['requests'][0]['message'] = TRAP
+    srv['requests'][1]['user'] = TRAP2
+    srv['certificate']['subject'] = TRAP
+    srv['certificate']['names'][0] = TRAP2
+    srv['checks'][0]['values']['version'] = TRAP
+    srv['dns_tests'][0]['results'][0]['name'] = TRAP
+    docs['dns-settings.json']['servers'][0]['name'] = TRAP2
     docs['corrections.json']['devices']['00:16:46:00:00:01']['name'] = TRAP
     os.makedirs(os.path.join(folder, 'devices'))
     for name, doc in docs.items():
@@ -89,6 +98,7 @@ class Server:
 
     def __init__(self, data):
         self.posts = []
+        self.admin = True
         server = self
 
         class Handler(http.server.SimpleHTTPRequestHandler):
@@ -116,11 +126,16 @@ class Server:
 
             def do_POST(self):
                 length = int(self.headers.get('Content-Length', 0))
-                server.posts.append((self.path, dict(self.headers), json.loads(self.rfile.read(length))))
+                body = json.loads(self.rfile.read(length))
+                if body.get('action') == 'whoami':
+                    answer = dict(ok=True, user='someone', admin=server.admin, restart_enabled=True)
+                else:
+                    server.posts.append((self.path, dict(self.headers), body))
+                    answer = dict(ok=True, request='20261213-120000-0123abcd')
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/json')
                 self.end_headers()
-                self.wfile.write(b'{"ok": true}')
+                self.wfile.write(json.dumps(answer).encode())
 
             def log_message(self, *args):
                 pass
@@ -234,6 +249,62 @@ class Browser(unittest.TestCase):
         self.assertEqual(body, {'action': 'set_device', 'mac': '00:16:3a:00:00:67', 'name': 'reception-pc', 'type': 'laptop'})
         self.assertEqual(page.problems, [])
         page.context.close()
+
+    def test_server_view_requests(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/server')
+        self.assertIn(TRAP, page.inner_text('main'))
+        self.server.posts.clear()
+        page.click('button[data-action="restart"][data-unit="rrdcached.service"]')
+        page.wait_for_selector('#server-message.ok')
+        self.assertEqual(self.server.posts[-1][2], {'action': 'restart', 'unit': 'rrdcached.service'})
+        page.click('button[data-action="collect"]')
+        page.wait_for_function('document.querySelector("#server-message").textContent !== ""')
+        self.assertEqual(self.server.posts[-1][2], {'action': 'collect'})
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_dns_settings_and_test(self):
+        page = self.page('en-GB')
+        self.visit(page, '#/networks')
+        self.server.posts.clear()
+        page.click('button[data-action="dns_test"]')
+        page.wait_for_selector('#dns-message.ok')
+        self.assertEqual(self.server.posts[-1][2]['action'], 'dns_test')
+        page.fill('#server-form input[name="ip"]', '10.98.0.60')
+        page.fill('#server-form input[name="replicas"]', '10.98.0.61, 10.98.0.62')
+        page.click('#server-form button[type="submit"]')
+        page.wait_for_timeout(300)
+        body = self.server.posts[-1][2]
+        self.assertEqual(body['action'], 'set_dns')
+        self.assertEqual(body['servers'][-1], {'ip': '10.98.0.60', 'name': '', 'replicas': ['10.98.0.61', '10.98.0.62']})
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_mac_refresh_of_a_switch(self):
+        page = self.page('en-GB')
+        self.visit(page, '#/switch/2')
+        self.server.posts.clear()
+        page.click('button[data-action="mac_refresh"]')
+        page.wait_for_timeout(300)
+        self.assertEqual(self.server.posts[-1][2], {'action': 'mac_refresh', 'device_ids': [2]})
+        page.context.close()
+
+    def test_no_change_offered_to_a_user_who_is_not_administrator(self):
+        self.server.admin = False
+        try:
+            page = self.page('en-GB')
+            for view, selector in (('#/switch/2?port=63', '[data-action="edit-device"]'), ('#/switch/2', '[data-action="mac_refresh"]'),
+                                   ('#/server', '[data-action="restart"]'), ('#/server', '[data-action="backup"]'),
+                                   ('#/networks', '#server-form'), ('#/settings', '#pattern-form')):
+                self.visit(page, view)
+                self.assertEqual(page.locator(selector).count(), 0, f'{view} {selector}')
+            self.assertEqual(page.locator('button[data-action="collect"]').count(), 0)
+            self.visit(page, '#/server')
+            self.assertEqual(page.locator('button[data-action="collect"]').count(), 1)
+            page.context.close()
+        finally:
+            self.server.admin = True
 
     def test_other_major_version_is_refused(self):
         path = os.path.join(self.data, 'switches.json')

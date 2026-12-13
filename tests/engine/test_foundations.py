@@ -136,10 +136,13 @@ class CodeRules(unittest.TestCase):
                         self.assertNotIn(n, ('Exception', 'BaseException', '<bare>'), f'{path}:{node.lineno}')
 
     def test_no_subprocess_sql(self):
-        # the only command the engine runs is `lnms snmp:walk` (sources/snmp.py): never a database client
+        # the only command the engine runs is `lnms snmp:walk` (sources/snmp.py): never a database client. The server
+        # tasks (supervision/server/) run fixed commands: systemctl, lnms device:discover, openssl, git, logger.
+        allowed = (os.path.join('supervision', 'sources', 'snmp.py'), os.path.join('supervision', 'server', 'status.py'),
+                   os.path.join('supervision', 'server', 'certificate.py'), os.path.join('supervision', 'server', 'tasks.py'))
         for path, text in self.sources():
             self.assertNotIn("'mysql'", text, path)
-            if path != os.path.join('supervision', 'sources', 'snmp.py'):
+            if path not in allowed:
                 self.assertNotIn('import subprocess', text, path)
 
     def test_sql_values_are_parameters(self):

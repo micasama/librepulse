@@ -1,6 +1,10 @@
 """Command line: python3 -m supervision <command>
 
-    collect --data DIR --state DIR [--config FILE] [--librenms-dir DIR] [--account-file FILE] [--dns-settings FILE]
+Every command takes --config FILE (the settings, supervision/config.py): folders, LibreNMS folder and database
+account then come from it (an installed server: --config /etc/supervision/supervision.conf). Options given on the
+command line win over the settings.
+
+    collect [--config FILE] [--data DIR] [--state DIR] [--librenms-dir DIR] [--account-file FILE] [--dns-settings FILE]
         One run of the collection engine: reads LibreNMS, writes the documents of the data contract into --data
         (docs/data-contract.md) and its private memory into --state. Exit status: 0 done (anomalies, if any, are in
         anomalies.json), 2 blocking schema, 3 database unreachable or settings unreadable, 4 another run in progress.
@@ -15,19 +19,49 @@
         needs SELECT, INSERT, UPDATE, DELETE on custom_maps, custom_map_nodes and custom_map_edges. Exit status:
         0 done, 1 switches.json missing or unreadable, 3 database unreachable, refused change or settings unreadable.
 
+    tasks --config FILE
+        Every minute, as the LibreNMS user: requests left by the interface, daily backup, certificate check, then the
+        `server` document (supervision/server/tasks.py). Exit status: 0 done, 4 another run in progress.
+
+    restarts --config FILE
+        Every minute, as root: service restarts asked by an administrator, and nothing else
+        (supervision/server/restarts.py). Exit status: 0 done, 4 another run in progress.
+
+    import-settings FILE --config FILE
+        Loads the settings exported from version 2.10 by tools/export-2.10.py (install.sh --import). Exit status: 0 done,
+        1 file unreadable or not an export.
+
 micasama - GPL-3.0-or-later
 """
 import argparse
 import json
 import os
 import sys
+import time
 
-from . import CONTRACT_VERSION
+from . import CONTRACT_VERSION, config as configuration
 from .anomalies import AnomalyLog
 from .librenms import Database, LibreNMSError, check, settings
 
 
+def settings_of(args):
+    """EngineConfig of --config (defaults without it), with the command line options written over its paths."""
+    conf = configuration.load(getattr(args, 'config', None), AnomalyLog())
+    p = conf.paths
+    for option, key in (('data', 'DATA_DIR'), ('state', 'STATE_DIR'), ('librenms_dir', 'LIBRENMS_DIR'),
+                        ('account_file', 'ACCOUNT_FILE')):
+        if getattr(args, option, None):
+            p[key] = getattr(args, option)
+    if getattr(args, 'config', None):
+        for option, key in (('data', 'DATA_DIR'), ('state', 'STATE_DIR'), ('librenms_dir', 'LIBRENMS_DIR'),
+                            ('account_file', 'ACCOUNT_FILE')):
+            if hasattr(args, option) and not getattr(args, option):
+                setattr(args, option, p[key])
+    return conf
+
+
 def check_schema(args) -> int:
+    settings_of(args)
     log = AnomalyLog()
     try:
         conf = settings.load(args.librenms_dir, args.account_file)
@@ -52,6 +86,12 @@ def check_schema(args) -> int:
 
 def collect(args) -> int:
     from .collector import Options, run
+    settings_of(args)
+    if not args.data or not args.state:
+        print('collect needs --data and --state, or --config', file=sys.stderr)
+        return 1
+    if args.config and not args.dns_settings:
+        args.dns_settings = os.path.join(args.data, 'dns-settings.json')
     code = run(Options(data_dir=args.data, state_dir=args.state, config_file=args.config, librenms_dir=args.librenms_dir,
                        account_file=args.account_file, dns_settings_file=args.dns_settings, echo=args.verbose))
     if code == 4:
@@ -61,6 +101,10 @@ def collect(args) -> int:
 
 def desk_map(args) -> int:
     from .outputs import librenms_map
+    engine_conf = settings_of(args)
+    if not args.data:
+        print('desk-map needs --data, or --config', file=sys.stderr)
+        return 1
     path = os.path.join(args.data, 'switches.json')
     try:
         with open(path, encoding='utf-8') as f:
@@ -80,32 +124,80 @@ def desk_map(args) -> int:
         return 3
     print(f"map {done['map_id']} \"{plan.name}\" updated: {done['ports']} suspected ports, {done['boxes']} boxes, "
           f"{done['links']} links")
+    if args.config:                      # seen by the `server` document (check desk_map)
+        from .server import files
+        try:
+            files.write_json(os.path.join(engine_conf.paths['STATE_DIR'], 'desk-map.json'), dict(done, at=int(time.time())))
+        except OSError as err:
+            print(f'state not written: {err}', file=sys.stderr)
     return 0
+
+
+def tasks(args) -> int:
+    from .server import tasks as server_tasks
+    conf = settings_of(args)
+    code = server_tasks.run(server_tasks.Context(conf=conf, config_file=args.config))
+    if code == 4:
+        print('another tasks run is in progress: nothing done', file=sys.stderr)
+    return code
+
+
+def import_settings(args) -> int:
+    from .server import settings_import
+    conf = settings_of(args)
+    try:
+        done, warnings = settings_import.run(args.file, args.config, conf.paths)
+    except (OSError, ValueError) as err:
+        print(f'{args.file}: {err}', file=sys.stderr)
+        return 1
+    for w in warnings:
+        print(f'warning: {w}')
+    for d in done:
+        print(f'imported: {d}')
+    return 0
+
+
+def restarts(args) -> int:
+    from .server import restarts as server_restarts
+    if os.geteuid() != 0:
+        print('restarts must run as root (it is the only command that does)', file=sys.stderr)
+        return 1
+    return server_restarts.run(settings_of(args))
 
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog='python3 -m supervision')
     sub = p.add_subparsers(dest='command', required=True)
     r = sub.add_parser('collect', help='one run of the collection engine')
-    r.add_argument('--data', required=True, help='folder of the documents read by the interface')
-    r.add_argument('--state', required=True, help='private folder of the engine (memory between runs, lock)')
+    r.add_argument('--data', help='folder of the documents read by the interface (default: DATA_DIR of --config)')
+    r.add_argument('--state', help='private folder of the engine (memory between runs, lock; default: STATE_DIR)')
     r.add_argument('--config', help='settings of the engine (KEY = VALUE file, see supervision/config.py)')
     r.add_argument('--librenms-dir', help='LibreNMS folder holding .env and lnms (default: $LIBRENMS_DIR or /opt/librenms)')
     r.add_argument('--account-file', help='read-only database account (DB_USERNAME, DB_PASSWORD) replacing the one of .env')
     r.add_argument('--dns-settings', help='DNS server per network (JSON: servers, networks)')
     r.add_argument('--verbose', action='store_true', help='print anomalies as they happen')
     c = sub.add_parser('check-schema', help='check the LibreNMS database against what the software reads')
+    c.add_argument('--config', help='settings (LIBRENMS_DIR, ACCOUNT_FILE)')
     c.add_argument('--librenms-dir', help='LibreNMS folder holding .env (default: $LIBRENMS_DIR or /opt/librenms)')
     c.add_argument('--account-file', help='read-only database account (DB_USERNAME, DB_PASSWORD) replacing the one of .env')
     c.add_argument('--json', action='store_true', help='print the report as JSON (data contract: schema document)')
     m = sub.add_parser('desk-map', help='rebuild the "desk switches" custom map in LibreNMS from switches.json')
-    m.add_argument('--data', required=True, help='folder of the documents written by collect')
+    m.add_argument('--config', help='settings (DATA_DIR, STATE_DIR, LIBRENMS_DIR, ACCOUNT_FILE)')
+    m.add_argument('--data', help='folder of the documents written by collect (default: DATA_DIR of --config)')
     m.add_argument('--lang', choices=('en', 'fr'), default='en', help='language of the map (default: en)')
     m.add_argument('--dry-run', action='store_true', help='print the map without changing LibreNMS')
     m.add_argument('--librenms-dir', help='LibreNMS folder holding .env (default: $LIBRENMS_DIR or /opt/librenms)')
     m.add_argument('--account-file', help='database account allowed to change the custom maps, replacing the one of .env')
+    t = sub.add_parser('tasks', help='every minute, LibreNMS user: requests of the interface, backup, server document')
+    t.add_argument('--config', required=True, help='settings file')
+    t = sub.add_parser('restarts', help='every minute, root: service restarts asked by an administrator')
+    t.add_argument('--config', required=True, help='settings file')
+    t = sub.add_parser('import-settings', help='load the settings exported from version 2.10 (tools/export-2.10.py)')
+    t.add_argument('file', help='file written by tools/export-2.10.py')
+    t.add_argument('--config', required=True, help='settings file to complete')
     args = p.parse_args(argv)
-    commands = {'collect': collect, 'check-schema': check_schema, 'desk-map': desk_map}
+    commands = {'import-settings': import_settings, 'collect': collect, 'check-schema': check_schema, 'desk-map': desk_map, 'tasks': tasks,
+                'restarts': restarts}
     return commands[args.command](args)
 
 

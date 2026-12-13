@@ -16,3 +16,8 @@
 .vlan-port { padding: 1px 7px; border-radius: 6px; font-size: 12px; text-decoration: none; border: 1px solid var(--border); color: var(--text); }
 .vlan-port-ok { border-color: var(--ok); }
 .coverage { display: inline-flex; align-items: center; gap: 6px; }
+
+/* administrators: DNS server of a network, results of the DNS tests (networks view) */
+.data select { padding: 3px 6px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-solid); color: inherit; font: inherit; }
+details > summary { cursor: pointer; padding: 4px 0; }
+details > table { margin: 6px 0 12px; }

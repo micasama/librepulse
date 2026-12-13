@@ -13,7 +13,8 @@
   "traffic": "Trafic",
   "status": "État de la supervision",
   "tv": "Mode TV",
-  "settings": "Paramètres"
+  "settings": "Paramètres",
+  "server": "Serveur"
  },
  "common": {
   "unknown": "inconnu",
@@ -179,7 +180,10 @@
    "alerts": "Autres alertes",
    "free": "Libres",
    "poe": "PoE"
-  }
+  },
+  "mac_refresh": "Relire les adresses MAC",
+  "mac_refresh_help": "LibreNMS relit tout de suite la table MAC de ce switch, puis la page est mise à jour (quelques minutes).",
+  "mac_refresh_requested": "Demandé : quelques minutes"
  },
  "faceplate": {
   "up": "Actif",
@@ -260,9 +264,10 @@
  "api": {
   "read_only": "Les corrections sont en lecture seule sur ce serveur.",
   "invalid": "Valeur invalide.",
-  "refused": "Refusé : votre compte ne peut pas modifier les corrections.",
+  "refused": "Refusé : votre compte ne peut pas le faire (administrateurs LibreNMS seulement).",
   "network": "Le serveur ne répond pas.",
-  "server": "Le serveur n'a pas pu enregistrer le changement."
+  "server": "Le serveur n'a pas pu enregistrer le changement.",
+  "busy": "Trop de demandes en attente : réessayez dans une minute."
  },
  "search": {
   "title": "Recherche",
@@ -367,7 +372,26 @@
   "coverage": "Noms trouvés",
   "example": "Exemple",
   "inherited": "hérité : {server}",
-  "help": "Nommés : appareils branchés sur un port de switch dont le nom est connu (DNS inverse, LLDP ou manuel). Une part faible signale une zone DNS inverse manquante."
+  "help": "Nommés : appareils branchés sur un port de switch dont le nom est connu (DNS inverse, LLDP ou manuel). Une part faible signale une zone DNS inverse manquante.",
+  "server": "Serveur DNS",
+  "server_name": "Nom",
+  "replicas": "Réplicas",
+  "check_servers": "Vérifier les serveurs",
+  "last_check": "Vérifié {ago}",
+  "silent": "muet",
+  "servers_help": "Chaque réseau interroge le serveur choisi dans la colonne DNS ; sans choix, le réseau le plus précis qui le contient décide, sinon le résolveur de ce serveur. Les réplicas sont interrogés quand l’adresse principale ne répond pas.",
+  "tests": "Tests DNS",
+  "advice": "meilleur : {server}",
+  "no_advice": "aucun résolveur ne connaît ces adresses",
+  "no_address": "aucune adresse vue dans ce réseau pour l’instant",
+  "no_server_answers": "aucun serveur déclaré ne répond",
+  "resolver": "Résolveur",
+  "system_resolver": "résolveur de ce serveur",
+  "choose_server": "Serveur DNS de {network}",
+  "test": "Tester",
+  "test_help": "Demander quelques adresses de ce réseau à chaque serveur DNS (dans la minute).",
+  "test_requested": "Demandé : le résultat apparaît ici d’ici une ou deux minutes.",
+  "saved": "Enregistré. Les noms sont redemandés aux prochains passages du moteur."
  },
  "traffic": {
   "title": "Trafic",
@@ -628,6 +652,129 @@
    "networks": "Réseaux IP",
    "poller": "Relevés",
    "librenms_version": "Version de LibreNMS"
+  },
+  "request": {
+   "collect": "Collecte immédiate",
+   "mac_refresh": "Tables MAC relues",
+   "dns_test": "Test DNS",
+   "dns_check": "Vérification des serveurs DNS",
+   "backup": "Sauvegarde",
+   "delete_backup": "Sauvegarde supprimée",
+   "ssl_check": "Contrôle du certificat",
+   "restart": "Relance d’un service",
+   "invalid": "Demande invalide"
+  },
+  "request_state": {
+   "pending": "en attente",
+   "running": "en cours",
+   "done": "fait",
+   "failed": "en échec",
+   "refused": "refusé"
+  },
+  "dns_answer": {
+   "real": "nom",
+   "none": "pas de nom",
+   "fabricated": "nom fabriqué",
+   "silent": "muet"
   }
+ },
+ "server": {
+  "title": "Serveur",
+  "subtitle": "État écrit {ago}, chaque minute.",
+  "collect_now": "Collecter maintenant",
+  "restart": "Relancer",
+  "check_again": "Vérifier à nouveau",
+  "requested": "Demandé : fait dans la minute, voir les demandes ci-dessous.",
+  "no_document": "Pas encore d’état du serveur : la tâche planifiée « supervision tasks » n’est pas passée.",
+  "group": {
+   "system": "Système",
+   "librenms": "LibreNMS",
+   "supervision": "Supervision réseau"
+  },
+  "state": {
+   "ok": "OK",
+   "warning": "Attention",
+   "critical": "Problème",
+   "unknown": "Inconnu"
+  },
+  "check": {
+   "services": "Services",
+   "web_server": "Serveur web",
+   "php_fpm": "PHP-FPM",
+   "database": "Base de données",
+   "cron": "Tâches planifiées (cron)",
+   "rrdcached": "rrdcached",
+   "redis": "Redis",
+   "snmpd": "Agent SNMP",
+   "dispatcher": "Service de relevés",
+   "scheduler": "Planificateur LibreNMS",
+   "polling": "Relevés des équipements",
+   "discovery": "Découvertes",
+   "poller_nodes": "Nœuds de relevé",
+   "librenms_version": "Version de LibreNMS",
+   "librenms_cron": "Fichier cron de LibreNMS",
+   "librenms_database": "Base LibreNMS",
+   "collect": "Moteur de collecte",
+   "desk_map": "Carte « Switchs de bureau »",
+   "backup": "Sauvegarde quotidienne",
+   "certificate": "Certificat HTTPS",
+   "db_account": "Compte de base dédié",
+   "disk_data": "Disque (données)",
+   "disk_librenms": "Disque (LibreNMS)"
+  },
+  "code": {
+   "running": "en service depuis le {since}",
+   "starting": "en cours de démarrage",
+   "stopped": "arrêté",
+   "failed": "en échec",
+   "absent": "absent de ce serveur",
+   "remote": "sur un autre serveur",
+   "no_systemd": "non vérifiable (pas de systemd)",
+   "unreachable": "illisible",
+   "on_time": "à l’heure",
+   "late": {
+    "one": "{late} équipement sur {reachable} en retard de plus de 15 minutes",
+    "other": "{late} équipements sur {reachable} en retard de plus de 15 minutes"
+   },
+   "stale": "{stale} équipements non redécouverts depuis 26 heures",
+   "active": "{active} sur {total} actifs",
+   "version": "{version}",
+   "present": "en place",
+   "never": "jamais fait pour l’instant",
+   "age": "dernière fois {ago}",
+   "days_left": "encore {days} jours",
+   "error": "contrôle en échec",
+   "not_https": "LibreNMS n’est pas servi en HTTPS",
+   "used": "{percent} % utilisés, {free} libres"
+  },
+  "certificate": "Certificat HTTPS",
+  "address": "Adresse",
+  "subject": "Sujet",
+  "issuer": "Émetteur",
+  "self_signed": "auto-signé",
+  "valid_until": "Valable jusqu’au",
+  "days_left": {
+   "one": "encore {count} jour",
+   "other": "encore {count} jours"
+  },
+  "names": "Noms couverts",
+  "old_tls": "TLS 1.0 / 1.1",
+  "old_tls_refused": "refusés",
+  "checked": "Vérifié",
+  "backups": {
+   "one": "{count} sauvegarde",
+   "other": "{count} sauvegardes"
+  },
+  "backup_now": "Sauvegarder maintenant",
+  "no_backup": "Pas encore de sauvegarde.",
+  "backup_help": "Réglages, corrections, réglages DNS et mémoire du moteur, chaque jour. Le mot de passe de la base n’y est jamais.",
+  "requests": "Demandes faites depuis l’interface",
+  "no_request": "Aucune demande.",
+  "when": "Quand",
+  "action": "Demande",
+  "target": "Sur",
+  "who": "Par",
+  "result": "Résultat",
+  "requests_help": "Faites par le serveur dans la minute ; les relances par root, après une nouvelle vérification."
  }
 }

@@ -1,0 +1,223 @@
+"""test_api.py - server/api.php, run by the PHP built-in server against a stand-in for LibreNMS (stub_librenms/):
+session required everywhere, administrators only for changes, values checked again, documents written atomically,
+requests queued for `supervision tasks`, origin and header checks, no path out of the data folder.
+
+The real LibreNMS session check (its Laravel application) is tried in the lab: docs/install.md, "Tested with".
+micasama - GPL-3.0-or-later
+"""
+import json
+import os
+import shutil
+import socket
+import subprocess
+import tempfile
+import time
+import unittest
+import urllib.error
+import urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(('127.0.0.1', 0))
+        return s.getsockname()[1]
+
+
+@unittest.skipUnless(shutil.which('php'), 'php missing')
+class Api(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp()
+        cls.dirs = {k: os.path.join(cls.tmp, k) for k in ('data', 'requests', 'backups')}
+        for d in cls.dirs.values():
+            os.makedirs(d)
+        cls.conf = os.path.join(cls.tmp, 'supervision.conf')
+        with open(cls.conf, 'w', encoding='utf-8') as f:
+            f.write(f"LIBRENMS_DIR = {os.path.join(HERE, 'stub_librenms')}\nDATA_DIR = {cls.dirs['data']}\n"
+                    f"REQUESTS_DIR = {cls.dirs['requests']}\nBACKUP_DIR = {cls.dirs['backups']}\n"
+                    f"UI_DIR = {os.path.join(ROOT, 'ui')}\nRESTART_SERVICES = yes\n")
+        with open(os.path.join(cls.dirs['data'], 'meta.json'), 'w') as f:
+            f.write('{"document": "meta"}')
+        with open(os.path.join(cls.tmp, 'secret.json'), 'w') as f:
+            f.write('{"secret": 1}')
+        with open(os.path.join(cls.dirs['backups'], 'supervision-backup-2026-12-01.tar.gz'), 'wb') as f:
+            f.write(b'archive')
+        cls.port = free_port()
+        env = dict(os.environ, SUPERVISION_CONFIG=cls.conf, SUPERVISION_API=os.path.join(ROOT, 'server', 'api.php'))
+        cls.php = subprocess.Popen(['php', '-S', f'127.0.0.1:{cls.port}', os.path.join(HERE, 'router.php')], env=env,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(50):
+            try:
+                socket.create_connection(('127.0.0.1', cls.port), timeout=0.2).close()
+                break
+            except OSError:
+                time.sleep(0.1)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.php.terminate()
+        cls.php.wait()
+        shutil.rmtree(cls.tmp)
+
+    def setUp(self):
+        for n in os.listdir(self.dirs['requests']):
+            os.unlink(os.path.join(self.dirs['requests'], n))
+
+    def call(self, path, who=None, body=None, headers=None, method=None):
+        h = {'Cookie': f'stub_session={who}'} if who else {}
+        data = None
+        if body is not None:
+            data = json.dumps(body).encode()
+            h.update({'Content-Type': 'application/json', 'X-Supervision-Request': '1'})
+        h.update(headers or {})
+        req = urllib.request.Request(f'http://127.0.0.1:{self.port}/supervision/{path}', data=data, headers=h, method=method)
+
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *args):
+                return None
+        try:
+            with urllib.request.build_opener(NoRedirect).open(req, timeout=10) as r:
+                return r.status, dict(r.headers), r.read()
+        except urllib.error.HTTPError as err:
+            return err.code, dict(err.headers), err.read()
+
+    def api(self, body, who='admin', headers=None):
+        status, _, raw = self.call('api', who, body, headers)
+        return status, json.loads(raw or b'{}')
+
+    def queued(self):
+        out = []
+        for n in sorted(os.listdir(self.dirs['requests'])):
+            with open(os.path.join(self.dirs['requests'], n), encoding='utf-8') as f:
+                out.append(json.load(f))
+        return out
+
+    # ------------------------------------------------------------------ session and rights
+    def test_page_needs_a_session(self):
+        status, headers, _ = self.call('')
+        self.assertEqual((status, headers.get('Location')), (302, '/login'))
+        status, headers, body = self.call('', 'user')
+        self.assertEqual(status, 200)
+        self.assertIn(b'type="module"', body)
+        self.assertIn("script-src 'self'", headers.get('Content-Security-Policy', ''))
+        self.assertIn('laravel_session=renewed', headers.get('Set-Cookie', ''))
+
+    def test_data_needs_a_session(self):
+        self.assertEqual(self.call('data/meta.json')[0], 401)
+        self.assertEqual(self.call('data/meta.json', 'disabled')[0], 401)
+        status, headers, body = self.call('data/meta.json', 'user')
+        self.assertEqual((status, body), (200, b'{"document": "meta"}'))
+        self.assertTrue(headers['Content-Type'].startswith('application/json'))
+
+    def test_no_path_out_of_the_data_folder(self):
+        for path in ('data/../secret.json', 'data/%2e%2e/secret.json', 'data/devices/../../secret.json', 'data/.meta.json',
+                     'data/META.json', 'data/devices/x.json', 'data/meta.json.tmp'):
+            with self.subTest(path=path):
+                status, _, body = self.call(path, 'admin')
+                self.assertIn(status, (404,), path)
+                self.assertNotIn(b'secret', body)
+
+    def test_whoami(self):
+        self.assertEqual(self.api({'action': 'whoami'}, 'user'),
+                         (200, {'user': 'stub-user', 'admin': False, 'restart_enabled': True, 'ok': True}))
+        self.assertEqual(self.api({'action': 'whoami'}, 'admin')[1]['admin'], True)
+        self.assertEqual(self.api({'action': 'whoami'}, None)[0], 401)
+
+    def test_changes_are_for_administrators(self):
+        for body in ({'action': 'set_device', 'mac': '00:11:22:33:44:55', 'name': 'x', 'type': 'printer'},
+                     {'action': 'backup'}, {'action': 'restart', 'unit': 'nginx.service'},
+                     {'action': 'set_dns', 'servers': [], 'networks': {}}):
+            with self.subTest(body=body):
+                self.assertEqual(self.api(body, 'user'), (403, {'error': 'admin', 'ok': False}))
+        self.assertEqual(self.queued(), [])
+
+    def test_collection_now_for_every_user(self):
+        status, answer = self.api({'action': 'collect'}, 'user')
+        self.assertEqual(status, 200)
+        q = self.queued()
+        self.assertEqual([(r['action'], r['user'], r['id']) for r in q], [('collect', 'stub-user', answer['request'])])
+        self.assertEqual(self.api({'action': 'collect'}, 'user')[1]['request'], answer['request'], 'same request waiting')
+
+    def test_header_origin_method_and_content_type(self):
+        self.assertEqual(self.api({'action': 'whoami'}, headers={'X-Supervision-Request': '0'})[0], 403)
+        self.assertEqual(self.api({'action': 'whoami'}, headers={'Origin': 'http://evil.example'})[0], 403)
+        self.assertEqual(self.api({'action': 'whoami'}, headers={'Origin': f'http://127.0.0.1:{self.port}'})[0], 200)
+        self.assertEqual(self.api({'action': 'whoami'}, headers={'Content-Type': 'text/plain'})[0], 400)
+        self.assertEqual(self.call('api', 'admin')[0], 405)
+        self.assertEqual(self.call('data/meta.json', 'admin', method='POST')[0], 405)
+        self.assertEqual(self.api({'action': 'drop_tables'})[0], 400)
+
+    # ------------------------------------------------------------------ input documents
+    def test_corrections(self):
+        self.assertEqual(self.api({'action': 'set_device', 'mac': 'AA:BB:CC:00:00:01', 'name': ' Copier\x07 ', 'type': 'printer'})[0], 200)
+        self.assertEqual(self.api({'action': 'set_device', 'mac': 'aa:bb:cc:00:00:02', 'name': 'only a name', 'type': ''})[0], 200)
+        self.assertEqual(self.api({'action': 'set_naming_pattern', 'pattern': 'PC-####', 'type': 'workstation'})[0], 200)
+        with open(os.path.join(self.dirs['data'], 'corrections.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        self.assertEqual((doc['contract_version'], doc['document']), ('1.0.0', 'corrections'))
+        self.assertEqual(doc['devices'], {'aa:bb:cc:00:00:01': {'name': 'Copier', 'type': 'printer'},
+                                          'aa:bb:cc:00:00:02': {'name': 'only a name'}})
+        self.assertEqual(doc['naming_patterns'], {'pc-####': 'workstation'})
+        for bad in ({'action': 'set_device', 'mac': 'aa:bb:cc:00:00', 'name': 'x', 'type': 'printer'},
+                    {'action': 'set_device', 'mac': 'aa:bb:cc:00:00:03', 'name': 'x' * 65, 'type': 'printer'},
+                    {'action': 'set_device', 'mac': 'aa:bb:cc:00:00:03', 'name': 'x', 'type': 'toaster'},
+                    {'action': 'set_device', 'mac': 'aa:bb:cc:00:00:03', 'name': ['x'], 'type': 'printer'},
+                    {'action': 'set_naming_pattern', 'pattern': 'pc-0001', 'type': 'workstation'},
+                    {'action': 'set_naming_pattern', 'pattern': 'pc/####', 'type': 'workstation'}):
+            with self.subTest(body=bad):
+                self.assertEqual(self.api(bad)[0], 400)
+        self.assertEqual(self.api({'action': 'remove_device', 'mac': 'aa:bb:cc:00:00:01'})[0], 200)
+        self.assertEqual(self.api({'action': 'remove_naming_pattern', 'pattern': 'pc-####'})[0], 200)
+        with open(os.path.join(self.dirs['data'], 'corrections.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        self.assertEqual(list(doc['devices']), ['aa:bb:cc:00:00:02'])
+        self.assertEqual(doc['naming_patterns'], {})
+
+    def test_dns_settings(self):
+        good = {'action': 'set_dns', 'servers': [{'ip': '10.98.0.53', 'name': 'main', 'replicas': ['10.98.0.54']}],
+                'networks': {'10.98.1.7/24': '10.98.0.53'}}
+        self.assertEqual(self.api(good)[0], 200)
+        with open(os.path.join(self.dirs['data'], 'dns-settings.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        self.assertEqual(doc['document'], 'dns_settings')
+        self.assertEqual(doc['networks'], {'10.98.1.0/24': '10.98.0.53'})
+        for servers, networks in (([{'ip': '10.98.0.300', 'name': '', 'replicas': []}], {}),
+                                  ([{'ip': '10.98.0.53', 'name': '', 'replicas': ['10.98.0.53']}], {}),
+                                  ([{'ip': '10.98.0.53', 'name': '', 'replicas': []}], {'10.98.1.0/24': '10.98.0.99'}),
+                                  ([{'ip': '10.98.0.53', 'name': '', 'replicas': []}], {'10.98.1.0/33': '10.98.0.53'}),
+                                  ([{'ip': '10.98.0.53', 'name': '', 'replicas': []}] * 2, {})):
+            with self.subTest(servers=servers, networks=networks):
+                self.assertEqual(self.api({'action': 'set_dns', 'servers': servers, 'networks': networks})[0], 400)
+        self.assertEqual(self.api({'action': 'set_dns', 'servers': [], 'networks': {}})[0], 200)
+
+    # ------------------------------------------------------------------ requests
+    def test_requests_are_checked_then_queued(self):
+        ok = [({'action': 'mac_refresh', 'device_ids': [3, 3, 7]}, {'device_ids': [3, 7]}),
+              ({'action': 'dns_test', 'network': '10.98.1.9/24'}, {'network': '10.98.1.0/24'}),
+              ({'action': 'delete_backup', 'file': 'supervision-backup-2026-12-01.tar.gz'}, {'file': 'supervision-backup-2026-12-01.tar.gz'}),
+              ({'action': 'restart', 'unit': 'php8.4-fpm.service'}, {'unit': 'php8.4-fpm.service'}),
+              ({'action': 'ssl_check', 'extra': 'ignored'}, {})]
+        for body, args in ok:
+            with self.subTest(body=body):
+                self.assertEqual(self.api(body)[0], 200)
+                self.assertEqual([r['args'] for r in self.queued() if r['action'] == body['action']], [args])
+        for body in ({'action': 'mac_refresh', 'device_ids': []}, {'action': 'mac_refresh', 'device_ids': ['3']},
+                     {'action': 'mac_refresh', 'device_ids': list(range(1, 202))}, {'action': 'dns_test', 'network': 'x'},
+                     {'action': 'delete_backup', 'file': '../supervision.conf'}, {'action': 'restart', 'unit': 'cron.service'},
+                     {'action': 'restart', 'unit': 'nginx.service; reboot'}):
+            with self.subTest(body=body):
+                self.assertEqual(self.api(body)[0], 400)
+
+    def test_backup_download_for_administrators(self):
+        self.assertEqual(self.call('backups/supervision-backup-2026-12-01.tar.gz', 'user')[0], 403)
+        status, headers, body = self.call('backups/supervision-backup-2026-12-01.tar.gz', 'admin')
+        self.assertEqual((status, body), (200, b'archive'))
+        self.assertIn('attachment', headers['Content-Disposition'])
+        self.assertEqual(self.call('backups/../secret.json', 'admin')[0], 404)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -1,0 +1,56 @@
+# =====================================================================================================
+# Settings of the network supervision - /etc/supervision/supervision.conf (root:librenms, mode 640)
+#
+# Written by install.sh; change it at any time: every tool reads it again at its next run (nothing to restart).
+# Format: KEY = value, one per line; lines starting with # are comments. A key left out takes its default value.
+# What is specific to your organisation lives here (or in the interface), never in the code.
+# Reference of every key: supervision/config.py.
+# =====================================================================================================
+
+# ---------------------------------------------------------------- Your organisation
+# Name shown at the top of the interface.
+ORGANISATION = Network supervision
+
+# ---------------------------------------------------------------- Groups of switches (entities)
+# One ENTITY line per group, in display order:  ENTITY = short name ; regex on the switch name ; full name ; icon
+# The first matching group wins; switches matching none go to a last group "Others".
+# Icons: offices, datacenter, antenna, school, home, site (other names: a generic building).
+# ENTITY = HQ ; ^sw-hq|^core ; Headquarters and core ; offices
+# ENTITY = Servers ; ^dc ; Server room ; datacenter
+# ENTITY = Sites ; ^sw-site ; Remote sites ; antenna
+
+# ---------------------------------------------------------------- Recognition of connected devices
+# Host name shapes of your devices (digits as #) -> device type; simpler: validate them from the interface
+# (Settings > Corrections). Types: workstation, laptop, phone, printer, camera, access_point, server, storage, ...
+# NAMING_PATTERN = pc-#### : workstation
+# Vendor (as in the IEEE registry) that makes only one kind of device, missing from the built-in list:
+# VENDOR_TYPE = Acme Imaging : printer
+# Words of port descriptions that make an outage there worth an alert (regex; empty: built-in list).
+# WATCH_KEYWORDS = uplink|core|server
+# Start of LLDP/CDP names of end devices that are not network devices (regex).
+# END_DEVICE_NEIGHBOURS = sep|axis|linux
+
+# ---------------------------------------------------------------- PoE of the ports
+# PoE state and combo port media read through LibreNMS itself (lnms snmp:walk, its own SNMP settings), read-only.
+POE = yes
+POE_MINUTES = 15
+# A port down for this many days is listed as unused.
+UNUSED_DAYS = 30
+
+# ---------------------------------------------------------------- Server
+# Administrators may ask, from the interface, the restart of a stopped service (web server, PHP-FPM, database,
+# rrdcached, Redis, snmpd, LibreNMS services; never cron). Done within a minute by root, recorded in the journal.
+RESTART_SERVICES = yes
+# HTTPS address whose certificate is checked every hour (empty: APP_URL of LibreNMS when it is https://).
+CERTIFICATE_URL =
+# Daily backups kept.
+BACKUP_DAYS = 7
+
+# ---------------------------------------------------------------- Where things are (written by install.sh)
+LIBRENMS_DIR = /opt/librenms
+ACCOUNT_FILE = /etc/supervision/db-account.env
+DATA_DIR = /var/lib/supervision/data
+STATE_DIR = /var/lib/supervision/state
+REQUESTS_DIR = /var/lib/supervision/requests
+ROOT_DIR = /var/lib/supervision/root
+BACKUP_DIR = /var/lib/supervision/backups

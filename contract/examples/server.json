@@ -1,0 +1,255 @@
+{
+ "contract_version": "1.0.0",
+ "document": "server",
+ "generated_at": 1797200328,
+ "checks": [
+  {
+   "id": "web_server",
+   "group": "system",
+   "state": "ok",
+   "code": "running",
+   "values": {
+    "since": 1797190000
+   },
+   "unit": "nginx.service",
+   "restartable": false
+  },
+  {
+   "id": "rrdcached",
+   "group": "system",
+   "state": "critical",
+   "code": "failed",
+   "values": {
+    "since": null
+   },
+   "unit": "rrdcached.service",
+   "restartable": true
+  },
+  {
+   "id": "polling",
+   "group": "librenms",
+   "state": "ok",
+   "code": "on_time",
+   "values": {
+    "reachable": 0,
+    "late": 0
+   },
+   "unit": "",
+   "restartable": false
+  },
+  {
+   "id": "discovery",
+   "group": "librenms",
+   "state": "ok",
+   "code": "on_time",
+   "values": {
+    "stale": 0
+   },
+   "unit": "",
+   "restartable": false
+  },
+  {
+   "id": "librenms_version",
+   "group": "librenms",
+   "state": "ok",
+   "code": "version",
+   "values": {
+    "version": "26.10.0"
+   },
+   "unit": "",
+   "restartable": false
+  },
+  {
+   "id": "librenms_cron",
+   "group": "librenms",
+   "state": "unknown",
+   "code": "absent",
+   "values": {},
+   "unit": "",
+   "restartable": false
+  },
+  {
+   "id": "collect",
+   "group": "supervision",
+   "state": "ok",
+   "code": "age",
+   "values": {
+    "at": 1797200328
+   },
+   "unit": "",
+   "restartable": false
+  },
+  {
+   "id": "desk_map",
+   "group": "supervision",
+   "state": "warning",
+   "code": "never",
+   "values": {},
+   "unit": "",
+   "restartable": false
+  },
+  {
+   "id": "backup",
+   "group": "supervision",
+   "state": "ok",
+   "code": "age",
+   "values": {
+    "at": 1797200302,
+    "count": 1
+   },
+   "unit": "",
+   "restartable": false
+  },
+  {
+   "id": "certificate",
+   "group": "supervision",
+   "state": "ok",
+   "code": "days_left",
+   "values": {
+    "days": 263,
+    "old_tls": ""
+   },
+   "unit": "",
+   "restartable": false
+  },
+  {
+   "id": "db_account",
+   "group": "supervision",
+   "state": "ok",
+   "code": "present",
+   "values": {},
+   "unit": "",
+   "restartable": false
+  },
+  {
+   "id": "disk_data",
+   "group": "system",
+   "state": "ok",
+   "code": "used",
+   "values": {
+    "percent": 76.9,
+    "free_bytes": 62578733056
+   },
+   "unit": "",
+   "restartable": false
+  },
+  {
+   "id": "disk_librenms",
+   "group": "system",
+   "state": "ok",
+   "code": "used",
+   "values": {
+    "percent": 76.9,
+    "free_bytes": 62578733056
+   },
+   "unit": "",
+   "restartable": false
+  }
+ ],
+ "certificate": {
+  "url": "https://librenms.example.org:443/",
+  "checked_at": 1797200302,
+  "error": "",
+  "subject": "CN = librenms.example.org",
+  "issuer": "CN = Example CA",
+  "not_before": 1790000000,
+  "not_after": 1820000000,
+  "days_left": 263,
+  "names": [
+   "librenms.example.org"
+  ],
+  "self_signed": false,
+  "old_tls": []
+ },
+ "backups": [
+  {
+   "file": "supervision-backup-2026-12-13.tar.gz",
+   "created_at": 1797200302,
+   "size_bytes": 2535
+  }
+ ],
+ "requests": [
+  {
+   "id": "20261213-221822-eb28ee50",
+   "action": "dns_test",
+   "target": "10.98.1.0/24",
+   "user": "labadmin",
+   "requested_at": 1797200302,
+   "started_at": 1797200302,
+   "finished_at": 1797200302,
+   "state": "done",
+   "message": "no address seen in this network"
+  },
+  {
+   "id": "20261213-221822-d6f4dee4",
+   "action": "restart",
+   "target": "nginx.service",
+   "user": "labadmin",
+   "requested_at": 1797200302,
+   "started_at": 1797200302,
+   "finished_at": 1797200302,
+   "state": "refused",
+   "message": "unit not found on this server"
+  },
+  {
+   "id": "20261213-221822-9f536ebb",
+   "action": "backup",
+   "target": "supervision-backup-2026-12-13.tar.gz",
+   "user": "labadmin",
+   "requested_at": 1797200302,
+   "started_at": 1797200302,
+   "finished_at": 1797200302,
+   "state": "done",
+   "message": "12 files"
+  },
+  {
+   "id": "20261213-221822-9d354537",
+   "action": "mac_refresh",
+   "target": "",
+   "user": "labadmin",
+   "requested_at": 1797200302,
+   "started_at": 1797200302,
+   "finished_at": 1797200302,
+   "state": "refused",
+   "message": "no enabled switch among the ids"
+  }
+ ],
+ "restart_enabled": true,
+ "dns_tests": [
+  {
+   "network": "10.98.1.0/24",
+   "tested_at": 1797200302,
+   "addresses": [],
+   "results": [
+    {
+     "server": "10.98.0.53",
+     "name": "dns1",
+     "answers": [],
+     "score": 0
+    },
+    {
+     "server": "",
+     "name": "",
+     "answers": [],
+     "score": 0
+    }
+   ],
+   "advice": null,
+   "no_server_answers": false
+  }
+ ],
+ "dns_check": {
+  "checked_at": 1797200302,
+  "results": [
+   {
+    "server": "10.98.0.53",
+    "role": "main",
+    "address": "10.98.0.53",
+    "question": "10.98.1.20",
+    "answered": true,
+    "ms": 3,
+    "name": "pc-0020.example.org"
+   }
+  ]
+ }
+}

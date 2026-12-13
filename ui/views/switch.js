@@ -12,6 +12,7 @@ import { downloadCsv } from '../core/csv.js';
 import { componentLabel, unit, chip, healthLevel, makeSortable, pageHeader, deviceName, deviceType, bar } from '../components/ui.js';
 import { faceplate, legend, portState } from '../components/faceplate.js';
 import { portSheet, bindSheet } from './port-sheet.js';
+import { canWrite, request, ApiError } from '../core/api.js';
 
 const FILTERS = {
   all: () => true,
@@ -85,7 +86,8 @@ function identity(doc) {
   ].filter(Boolean).join(' · ');
   const state = d.reachable ? chip('ok', t('switch.reachable')) : chip('critical', `${t('switch.unreachable')}${d.status_reason ? ` (${d.status_reason})` : ''}`);
   const actions = html`${state}${external ? html`<a class="button ghost" href="${external}" target="_blank" rel="noopener">${icon('external', 14)} LibreNMS</a>` : ''}
-    <button type="button" class="button ghost" data-action="export">${icon('download', 14)}${t('common.export_csv')}</button>`;
+    <button type="button" class="button ghost" data-action="export">${icon('download', 14)}${t('common.export_csv')}</button>
+    ${canWrite() ? html`<button type="button" class="button ghost" data-action="mac_refresh" data-device="${d.device_id}" title="${t('switch.mac_refresh_help')}">${icon('refresh', 14)}${t('switch.mac_refresh')}</button>` : ''}`;
   return pageHeader(d.name, html`${d.model}${d.location ? ` · ${d.location}` : ''}<br><small>${facts}</small>`, actions);
 }
 
@@ -161,6 +163,19 @@ export async function show(main, route) {
     } else {
       select(Number(target.dataset.port));
       if (target.closest('#ports')) sheet.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  });
+  main.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-action="mac_refresh"]');
+    if (!button) return;
+    button.disabled = true;
+    try {
+      await request('mac_refresh', { device_ids: [Number(button.dataset.device)] });
+      button.lastChild.textContent = t('switch.mac_refresh_requested');
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      button.lastChild.textContent = t(`api.${error.code}`);
+      button.disabled = false;
     }
   });
   main.addEventListener('keydown', (event) => {

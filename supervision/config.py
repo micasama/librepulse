@@ -14,6 +14,20 @@ add one item each. Every key is optional.
     POE_MINUTES = 15                               at most one SNMP reading per this many minutes
     UNUSED_DAYS = 30                               a port down for this long is listed as unused
 
+Where things are on the server (written by install.sh; the defaults below are those of a standard installation):
+
+    LIBRENMS_DIR = /opt/librenms                   LibreNMS folder (.env, lnms)
+    ACCOUNT_FILE = /etc/supervision/db-account.env database account of this software (DB_USERNAME, DB_PASSWORD)
+    DATA_DIR = /var/lib/supervision/data           documents of the data contract, read by the interface
+    STATE_DIR = /var/lib/supervision/state         private memory of the engine and of the server tasks
+    REQUESTS_DIR = /var/lib/supervision/requests   requests left by the interface (api.php), done by `tasks`
+    ROOT_DIR = /var/lib/supervision/root           written by root only: history of the service restarts
+    BACKUP_DIR = /var/lib/supervision/backups      daily backups
+    BACKUP_DAYS = 7                                backups kept
+    RESTART_SERVICES = yes                         administrators may restart a stopped service from the interface
+    CERTIFICATE_URL = https://librenms.example     HTTPS address whose certificate is checked (empty: APP_URL of
+                                                   LibreNMS when it starts with https://)
+
 A bad line is skipped and recorded as an anomaly (`config.invalid`); the rest of the file still applies.
 
 micasama - GPL-3.0-or-later
@@ -31,6 +45,10 @@ DEFAULT_WATCH_KEYWORDS = (r'interco|liaison|uplink|trunk|c(?:oe|œ)ur|backbone|f
                           r'nas\b|firewall|pare-feu|routeur|box|onduleur|borne|wifi|wi-fi|camera|caméra|video|vidéo')
 DEFAULT_END_DEVICE_NEIGHBOURS = r'mitel|axis|snc-|sep|linux'
 DEFAULT_ORGANISATION = 'Network supervision'
+DEFAULT_PATHS = dict(LIBRENMS_DIR='/opt/librenms', ACCOUNT_FILE='/etc/supervision/db-account.env',
+                     DATA_DIR='/var/lib/supervision/data', STATE_DIR='/var/lib/supervision/state',
+                     REQUESTS_DIR='/var/lib/supervision/requests', ROOT_DIR='/var/lib/supervision/root',
+                     BACKUP_DIR='/var/lib/supervision/backups')
 
 
 @dataclasses.dataclass(frozen=True)
@@ -53,6 +71,10 @@ class EngineConfig:
     poe: bool = True
     poe_minutes: int = 15
     unused_days: int = 30
+    paths: dict[str, str] = dataclasses.field(default_factory=lambda: dict(DEFAULT_PATHS))
+    backup_days: int = 7
+    restart_services: bool = True
+    certificate_url: str = ''
 
     def __post_init__(self):
         if not self.entities:
@@ -139,13 +161,26 @@ def parse(text: str, log: AnomalyLog, source: str = 'configuration') -> EngineCo
                 conf.watch_keywords = rx
             else:
                 conf.end_device_neighbours = rx
-        elif key == 'POE':
+        elif key in DEFAULT_PATHS:
+            if not value.startswith('/') or '\x00' in value:
+                bad(lineno, key, 'expected an absolute path')
+                continue
+            conf.paths[key] = value.rstrip('/') or '/'
+        elif key == 'CERTIFICATE_URL':
+            if value and not re.fullmatch(r'https://[A-Za-z0-9.\-\[\]:]+(/\S*)?', value):
+                bad(lineno, key, 'expected an https:// address')
+                continue
+            conf.certificate_url = value
+        elif key in ('POE', 'RESTART_SERVICES'):
             b = _bool(value)
             if b is None:
                 bad(lineno, key, 'expected yes or no')
                 continue
-            conf.poe = b
-        elif key in ('POE_MINUTES', 'UNUSED_DAYS'):
+            if key == 'POE':
+                conf.poe = b
+            else:
+                conf.restart_services = b
+        elif key in ('POE_MINUTES', 'UNUSED_DAYS', 'BACKUP_DAYS'):
             try:
                 n = int(value)
             except ValueError:
@@ -153,6 +188,8 @@ def parse(text: str, log: AnomalyLog, source: str = 'configuration') -> EngineCo
                 continue
             if key == 'POE_MINUTES':
                 conf.poe_minutes = max(5, n)
+            elif key == 'BACKUP_DAYS':
+                conf.backup_days = min(365, max(1, n))
             else:
                 conf.unused_days = max(1, n)
         else:

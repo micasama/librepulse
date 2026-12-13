@@ -24,7 +24,7 @@ PLURAL = {'zero', 'one', 'two', 'few', 'many', 'other'}
 # Keys built at run time (t(`prefix.${value}`)): every value the code can give.
 DYNAMIC_KEYS = {
     'access_points.filter': ['all', 'offline', 'unlocated', 'outages'],
-    'api': ['read_only', 'invalid', 'refused', 'network', 'server'],
+    'api': ['read_only', 'invalid', 'refused', 'busy', 'network', 'server'],
     'errors': ['missing', 'unreadable', 'version', 'document', 'missing_help', 'unreadable_help', 'version_help', 'document_help'],
     'faceplate': ['up', 'busy', 'flapping', 'errors', 'down', 'disabled'],
     'home.filter': ['all', 'alerts', 'unreachable'],
@@ -35,6 +35,16 @@ DYNAMIC_KEYS = {
     'status': ['schema_ok', 'schema_degraded', 'schema_blocking'],
     'switch.filter': ['all', 'up', 'neighbours', 'outages', 'errors', 'alerts', 'free', 'poe'],
     'traffic.scope': ['access', 'all'],
+    # server document (supervision/server/status.py): check ids, groups, states and finding codes
+    'server.check': ['services', 'web_server', 'php_fpm', 'database', 'cron', 'rrdcached', 'redis', 'snmpd', 'dispatcher',
+                     'scheduler', 'polling', 'discovery', 'poller_nodes', 'librenms_version', 'librenms_cron',
+                     'librenms_database', 'collect', 'desk_map', 'backup', 'certificate', 'db_account', 'disk_data',
+                     'disk_librenms'],
+    'server.group': ['system', 'librenms', 'supervision'],
+    'server.state': ['ok', 'warning', 'critical', 'unknown'],
+    'server.code': ['running', 'starting', 'stopped', 'failed', 'absent', 'remote', 'no_systemd', 'unreachable', 'on_time',
+                    'late', 'stale', 'active', 'version', 'present', 'never', 'age', 'days_left', 'error', 'not_https',
+                    'used'],
 }
 
 # Code groups of the interface (code('group', value)) and the enumeration of the contract they translate.
@@ -52,6 +62,10 @@ CONTRACT_CODES = {
     'run_scope': ('meta', 'properties', 'run', 'properties', 'scope'),
     'network_source': ('networks', 'properties', 'networks', 'items', 'properties', 'source'),
     'watch': ('faceplate', '$defs', 'watch', 'properties', 'reason'),
+    'request': ('server', 'properties', 'requests', 'items', 'properties', 'action'),
+    'request_state': ('server', 'properties', 'requests', 'items', 'properties', 'state'),
+    'dns_answer': ('server', 'properties', 'dns_tests', 'items', 'properties', 'results', 'items', 'properties', 'answers',
+                   'items', 'properties', 'state'),
 }
 
 

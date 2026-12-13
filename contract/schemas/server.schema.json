@@ -1,0 +1,413 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/supervision-reseau/contract/v1/server.schema.json",
+ "title": "State of the server",
+ "description": "Written every minute by `supervision tasks`: state of the services and of LibreNMS, HTTPS certificate, backups, requests made from the interface and their results, DNS tests.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "const": "1.0.0"
+  },
+  "document": {
+   "const": "server"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "checks": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "what is checked: web_server, php_fpm, database, cron, rrdcached, redis, snmpd, dispatcher, scheduler, services, polling, discovery, poller_nodes, librenms_version, librenms_cron, librenms_database, collect, desk_map, backup, certificate, db_account, disk_data, disk_librenms (new ids may come: show the id)"
+     },
+     "group": {
+      "enum": [
+       "system",
+       "librenms",
+       "supervision"
+      ]
+     },
+     "state": {
+      "enum": [
+       "ok",
+       "warning",
+       "critical",
+       "unknown"
+      ]
+     },
+     "code": {
+      "type": "string",
+      "description": "what was found (running, stopped, failed, absent, late, age, never, days_left, used...); the interface words it with `values`"
+     },
+     "values": {
+      "type": "object",
+      "description": "figures of the finding: since, at (Unix time), late, reachable, stale, active, total, version, days, old_tls, percent, free_bytes, count"
+     },
+     "unit": {
+      "type": "string",
+      "description": "systemd unit, or empty"
+     },
+     "restartable": {
+      "type": "boolean",
+      "description": "an administrator may ask its restart from the interface"
+     }
+    },
+    "required": [
+     "id",
+     "group",
+     "state",
+     "code",
+     "values",
+     "unit",
+     "restartable"
+    ]
+   }
+  },
+  "certificate": {
+   "anyOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "url": {
+       "type": "string"
+      },
+      "checked_at": {
+       "$ref": "common.schema.json#/$defs/unix_time"
+      },
+      "error": {
+       "type": "string"
+      },
+      "subject": {
+       "type": "string"
+      },
+      "issuer": {
+       "type": "string"
+      },
+      "not_before": {
+       "$ref": "common.schema.json#/$defs/unix_time_or_null"
+      },
+      "not_after": {
+       "$ref": "common.schema.json#/$defs/unix_time_or_null"
+      },
+      "days_left": {
+       "type": [
+        "integer",
+        "null"
+       ]
+      },
+      "names": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "self_signed": {
+       "type": "boolean"
+      },
+      "old_tls": {
+       "type": "array",
+       "items": {
+        "enum": [
+         "TLSv1",
+         "TLSv1.1"
+        ]
+       }
+      }
+     },
+     "required": [
+      "url",
+      "checked_at",
+      "error",
+      "subject",
+      "issuer",
+      "not_before",
+      "not_after",
+      "days_left",
+      "names",
+      "self_signed",
+      "old_tls"
+     ]
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "backups": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "file": {
+      "type": "string",
+      "pattern": "^supervision-backup-\\d{4}-\\d\\d-\\d\\d\\.tar\\.gz$"
+     },
+     "created_at": {
+      "$ref": "common.schema.json#/$defs/unix_time"
+     },
+     "size_bytes": {
+      "type": "integer",
+      "minimum": 0
+     }
+    },
+    "required": [
+     "file",
+     "created_at",
+     "size_bytes"
+    ]
+   }
+  },
+  "requests": {
+   "type": "array",
+   "maxItems": 150,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^\\d{8}-\\d{6}-[0-9a-f]{8}$"
+     },
+     "action": {
+      "enum": [
+       "collect",
+       "mac_refresh",
+       "dns_test",
+       "dns_check",
+       "backup",
+       "delete_backup",
+       "ssl_check",
+       "restart",
+       "invalid"
+      ]
+     },
+     "target": {
+      "type": "string"
+     },
+     "user": {
+      "type": "string"
+     },
+     "requested_at": {
+      "$ref": "common.schema.json#/$defs/unix_time"
+     },
+     "started_at": {
+      "$ref": "common.schema.json#/$defs/unix_time_or_null"
+     },
+     "finished_at": {
+      "$ref": "common.schema.json#/$defs/unix_time_or_null"
+     },
+     "state": {
+      "enum": [
+       "pending",
+       "running",
+       "done",
+       "failed",
+       "refused"
+      ]
+     },
+     "message": {
+      "type": "string",
+      "description": "result, in English as in the logs"
+     }
+    },
+    "required": [
+     "id",
+     "action",
+     "target",
+     "user",
+     "requested_at",
+     "started_at",
+     "finished_at",
+     "state",
+     "message"
+    ]
+   }
+  },
+  "restart_enabled": {
+   "type": "boolean"
+  },
+  "dns_tests": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "network": {
+      "type": "string"
+     },
+     "tested_at": {
+      "$ref": "common.schema.json#/$defs/unix_time"
+     },
+     "addresses": {
+      "type": "array",
+      "items": {
+       "$ref": "common.schema.json#/$defs/ipv4"
+      }
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "server": {
+         "type": "string",
+         "description": "declared server, empty: resolver of the server"
+        },
+        "name": {
+         "type": "string"
+        },
+        "answers": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "ip": {
+            "$ref": "common.schema.json#/$defs/ipv4"
+           },
+           "name": {
+            "type": "string"
+           },
+           "state": {
+            "enum": [
+             "real",
+             "none",
+             "fabricated",
+             "silent"
+            ]
+           }
+          },
+          "required": [
+           "ip",
+           "name",
+           "state"
+          ]
+         }
+        },
+        "score": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "server",
+        "name",
+        "answers",
+        "score"
+       ]
+      }
+     },
+     "advice": {
+      "anyOf": [
+       {
+        "$ref": "common.schema.json#/$defs/ipv4"
+       },
+       {
+        "const": ""
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "no_server_answers": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "network",
+     "tested_at",
+     "addresses",
+     "results",
+     "advice",
+     "no_server_answers"
+    ]
+   }
+  },
+  "dns_check": {
+   "anyOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "checked_at": {
+       "$ref": "common.schema.json#/$defs/unix_time"
+      },
+      "results": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "server": {
+          "$ref": "common.schema.json#/$defs/ipv4"
+         },
+         "role": {
+          "enum": [
+           "main",
+           "replica"
+          ]
+         },
+         "address": {
+          "$ref": "common.schema.json#/$defs/ipv4"
+         },
+         "question": {
+          "$ref": "common.schema.json#/$defs/ipv4"
+         },
+         "answered": {
+          "type": "boolean"
+         },
+         "ms": {
+          "type": [
+           "integer",
+           "null"
+          ]
+         },
+         "name": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "server",
+         "role",
+         "address",
+         "question",
+         "answered",
+         "ms",
+         "name"
+        ]
+       }
+      }
+     },
+     "required": [
+      "checked_at",
+      "results"
+     ]
+    },
+    {
+     "type": "null"
+    }
+   ]
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "checks",
+  "certificate",
+  "backups",
+  "requests",
+  "restart_enabled",
+  "dns_tests",
+  "dns_check"
+ ]
+}
