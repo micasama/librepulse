@@ -1,0 +1,146 @@
+{
+ "contract_version": "1.0.0",
+ "document": "switches",
+ "generated_at": 1796126400,
+ "organisation": "Example Organisation",
+ "entities": [
+  {
+   "id": "HQ",
+   "name": "HQ",
+   "full_name": "Headquarters",
+   "icon": "offices"
+  }
+ ],
+ "switches": [
+  {
+   "device_id": 2,
+   "name": "sw-hq-1",
+   "hostname": "10.98.0.2",
+   "path": "devices/2.json",
+   "entity": "HQ",
+   "model": "48G PoE+ 4SFP+",
+   "brand": "Example",
+   "family": "example",
+   "os": "exampleos",
+   "version": "7.1",
+   "serial": "BENCH-HQ-1",
+   "location": "Building A, floor 1",
+   "reachable": true,
+   "mac_table_read_at": 1796125800,
+   "ports_total": 52,
+   "ports_up": 19,
+   "ports_with_errors": 0,
+   "outages_24h": 1,
+   "health": {
+    "state": "critical",
+    "critical": 1,
+    "warning": 1,
+    "info": 0,
+    "cpu_percent": 12.0,
+    "memory_percent": 38.0,
+    "temperature_c": 68.0
+   },
+   "health_issues": [
+    {
+     "category": "power_supply",
+     "name": "Power Supply 1",
+     "state": "critical",
+     "value": null,
+     "unit": "",
+     "text": "failed",
+     "critical": true
+    },
+    {
+     "category": "temperature",
+     "name": "Hotspot 1",
+     "state": "warning",
+     "value": 68.0,
+     "unit": "C",
+     "text": "",
+     "critical": true
+    }
+   ],
+   "findings": [
+    {
+     "kind": "outages",
+     "port_id": 86,
+     "port": "GE1/0/24",
+     "description": "to core-1",
+     "connected_to": "core-1 (GigabitEthernet1/0/23)",
+     "outages_24h": 1,
+     "oper_status": "up",
+     "last_outage_at": 1796122800,
+     "status_changed_at": 1796122900,
+     "watch": {
+      "reason": "uplink",
+      "detail": "core-1"
+     },
+     "medium": "sfp"
+    },
+    {
+     "kind": "unused",
+     "port_id": 70,
+     "port": "GE1/0/10",
+     "description": "",
+     "connected_to": "",
+     "idle_days": 89,
+     "never_up": false,
+     "medium": "rj45"
+    },
+    {
+     "kind": "slow",
+     "port_id": 69,
+     "port": "GE1/0/7",
+     "description": "office",
+     "connected_to": "pc-1007",
+     "speed_mbps": 10,
+     "duplex": "half",
+     "medium": "rj45",
+     "device_type": "workstation",
+     "vendor": "Example Computers"
+    },
+    {
+     "kind": "errors",
+     "port_id": 71,
+     "port": "GE1/0/11",
+     "description": "",
+     "connected_to": "pc-1011",
+     "errors_per_second": 14.0,
+     "in_per_second": 14.0,
+     "out_per_second": 0.0,
+     "error_ratio_percent": 0.5,
+     "speed_bps": 1000000000.0,
+     "duplex": "full",
+     "medium": "rj45",
+     "optical_dbm": null,
+     "oper_status": "up"
+    },
+    {
+     "kind": "stale_errors",
+     "port_id": 72,
+     "port": "GE1/0/12",
+     "description": "",
+     "connected_to": "",
+     "errors_per_second": 4321.0,
+     "status_changed_at": 1796119200
+    },
+    {
+     "kind": "desk_switch",
+     "port_id": 73,
+     "port": "GE1/0/13",
+     "description": "",
+     "connected_to": "5 devices",
+     "level": "likely",
+     "hint": "several workstations on one port",
+     "mac_count": 5
+    }
+   ],
+   "lost_neighbours": 0
+  }
+ ],
+ "access_points": {
+  "total": 5,
+  "offline": 2,
+  "unlocated": 2
+ }
+}

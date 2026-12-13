@@ -1,0 +1,39 @@
+{
+ "contract_version": "1.0.0",
+ "document": "meta",
+ "generated_at": 1796126400,
+ "generator": {
+  "name": "supervision",
+  "version": "3.0.0-dev"
+ },
+ "run": {
+  "started_at": 1796126358,
+  "finished_at": 1796126400,
+  "duration_seconds": 41.7,
+  "scope": "full",
+  "database_queries": 512
+ },
+ "librenms": {
+  "server_version": "11.8.3-MariaDB",
+  "librenms_migration": "2026_10_22_000000_mempools_polling_method",
+  "schema_status": "ok"
+ },
+ "documents": [
+  {
+   "document": "switches",
+   "path": "switches.json",
+   "generated_at": 1796126400
+  },
+  {
+   "document": "faceplate",
+   "path": "devices/2.json",
+   "generated_at": 1796126400
+  }
+ ],
+ "anomalies": {
+  "info": 0,
+  "warning": 2,
+  "error": 0,
+  "fatal": 0
+ }
+}

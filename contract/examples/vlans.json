@@ -1,0 +1,68 @@
+{
+ "contract_version": "1.0.0",
+ "document": "vlans",
+ "generated_at": 1796126400,
+ "vlans": [
+  {
+   "vlan": 10,
+   "name": "USERS",
+   "other_names": [
+    "users"
+   ],
+   "switches": [
+    {
+     "device_id": 2,
+     "access_ports": [
+      63
+     ],
+     "voice_ports": [],
+     "trunk_ports": [
+      86
+     ]
+    }
+   ]
+  },
+  {
+   "vlan": 30,
+   "name": "VOICE",
+   "other_names": [],
+   "switches": [
+    {
+     "device_id": 2,
+     "access_ports": [],
+     "voice_ports": [
+      63
+     ],
+     "trunk_ports": [
+      86
+     ]
+    }
+   ]
+  }
+ ],
+ "switches": [
+  {
+   "device_id": 2,
+   "name": "sw-hq-1",
+   "entity": "HQ",
+   "ports": [
+    {
+     "port_id": 63,
+     "port": "GE1/0/1",
+     "state": "up",
+     "description": "reception",
+     "neighbour": "",
+     "devices": 2
+    },
+    {
+     "port_id": 86,
+     "port": "GE1/0/24",
+     "state": "up",
+     "description": "to core-1",
+     "neighbour": "core-1",
+     "devices": 0
+    }
+   ]
+  }
+ ]
+}

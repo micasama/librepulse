@@ -17,6 +17,7 @@ lancer() {   # $1 = libellé, $2 = fichier de tests
 echo "Tests de Supervision Réseau"
 lancer "outils (syntaxe, versions, configuration…)" test_scripts
 lancer "confidentialité (aucune donnée d'un site réel)" test_confidentialite
+lancer "moteur v3 : fondations (contrat, règles)" engine/test_foundations.py
 if command -v php >/dev/null; then lancer "actions.php (refus, rôle, réglages)" test_php
 else echo "  actions.php                                  ignoré (php absent)"; fi
 if [ "${1:-}" != "--rapide" ]; then

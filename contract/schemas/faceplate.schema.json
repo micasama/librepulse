@@ -1,0 +1,545 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/supervision-reseau/contract/v1/faceplate.schema.json",
+ "title": "Faceplate of one switch",
+ "description": "Everything the faceplate page of one switch shows. Path: devices/<device_id>.json.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "const": "1.0.0"
+  },
+  "document": {
+   "const": "faceplate"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "device": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "device_id": {
+     "$ref": "common.schema.json#/$defs/device_id"
+    },
+    "name": {
+     "type": "string"
+    },
+    "hostname": {
+     "type": "string"
+    },
+    "model": {
+     "type": "string"
+    },
+    "brand": {
+     "type": "string"
+    },
+    "family": {
+     "type": "string"
+    },
+    "os": {
+     "type": "string"
+    },
+    "version": {
+     "type": "string"
+    },
+    "serial": {
+     "type": "string"
+    },
+    "location": {
+     "type": "string"
+    },
+    "uptime_seconds": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 0
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "last_polled_at": {
+     "$ref": "common.schema.json#/$defs/unix_time_or_null"
+    },
+    "reachable": {
+     "type": "boolean"
+    },
+    "status_reason": {
+     "type": "string"
+    },
+    "mac_table_read_at": {
+     "$ref": "common.schema.json#/$defs/unix_time_or_null"
+    }
+   },
+   "required": [
+    "device_id",
+    "name",
+    "hostname",
+    "model",
+    "brand",
+    "family",
+    "os",
+    "version",
+    "serial",
+    "location",
+    "uptime_seconds",
+    "last_polled_at",
+    "reachable",
+    "status_reason",
+    "mac_table_read_at"
+   ]
+  },
+  "members": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "member": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "copper_ports": {
+      "type": "integer",
+      "minimum": 0
+     }
+    },
+    "required": [
+     "member",
+     "copper_ports"
+    ]
+   },
+   "description": "stack members (a single switch is member 1 or 0)"
+  },
+  "ports": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "port_id": {
+      "$ref": "common.schema.json#/$defs/port_id"
+     },
+     "if_index": {
+      "type": "integer"
+     },
+     "name": {
+      "type": "string"
+     },
+     "short_name": {
+      "type": "string"
+     },
+     "member": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "slot": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "number": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "medium": {
+      "$ref": "common.schema.json#/$defs/medium"
+     },
+     "mixed_medium": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "fiber",
+         "copper"
+        ],
+        "description": "combo port: medium in use; null if not a combo port or unknown"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "description": {
+      "type": "string"
+     },
+     "oper_status": {
+      "$ref": "common.schema.json#/$defs/oper_status"
+     },
+     "admin_status": {
+      "$ref": "common.schema.json#/$defs/admin_status"
+     },
+     "status_changed_at": {
+      "$ref": "common.schema.json#/$defs/unix_time_or_null"
+     },
+     "speed_bps": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "duplex": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "full",
+         "half"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "mtu": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 0
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "vlans": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "vlan": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 4094
+        },
+        "tagged": {
+         "anyOf": [
+          {
+           "type": "boolean"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "vlan",
+        "tagged"
+       ]
+      },
+      "description": "from the VLAN table of LibreNMS only; empty when unknown (no guess from ifVlan)"
+     },
+     "trunk": {
+      "anyOf": [
+       {
+        "type": "string",
+        "description": "ifTrunk as LibreNMS stores it"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "traffic_in_bps": {
+      "type": "number",
+      "minimum": 0
+     },
+     "traffic_out_bps": {
+      "type": "number",
+      "minimum": 0
+     },
+     "utilisation_percent": {
+      "type": "number",
+      "minimum": 0
+     },
+     "errors_in_per_second": {
+      "type": "number",
+      "minimum": 0
+     },
+     "errors_out_per_second": {
+      "type": "number",
+      "minimum": 0
+     },
+     "error_ratio_percent": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "stale_errors_per_second": {
+      "type": "number",
+      "minimum": 0,
+      "description": "port down: error rate frozen at its last active poll"
+     },
+     "outages_24h": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "last_outage_at": {
+      "$ref": "common.schema.json#/$defs/unix_time_or_null"
+     },
+     "idle_seconds": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "never_up": {
+      "type": "boolean"
+     },
+     "poe": {
+      "$ref": "common.schema.json#/$defs/poe"
+     },
+     "mac_count": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 0
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "devices": {
+      "type": "array",
+      "items": {
+       "$ref": "common.schema.json#/$defs/endpoint"
+      }
+     },
+     "neighbours": {
+      "type": "array",
+      "items": {
+       "$ref": "common.schema.json#/$defs/neighbour"
+      }
+     },
+     "stp_state": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "optical_dbm": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "transceiver": {
+      "type": "string"
+     },
+     "mac_address": {
+      "type": "string"
+     },
+     "desk_switch": {
+      "anyOf": [
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "level": {
+          "type": "string",
+          "enum": [
+           "very_likely",
+           "likely",
+           "possible"
+          ]
+         },
+         "hint": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "level",
+         "hint"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "watch": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/watch"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "slow_speed_mbps": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "enum": [
+         10,
+         100
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "port_id",
+     "if_index",
+     "name",
+     "short_name",
+     "member",
+     "slot",
+     "number",
+     "medium",
+     "mixed_medium",
+     "description",
+     "oper_status",
+     "admin_status",
+     "status_changed_at",
+     "speed_bps",
+     "duplex",
+     "mtu",
+     "vlans",
+     "trunk",
+     "traffic_in_bps",
+     "traffic_out_bps",
+     "utilisation_percent",
+     "errors_in_per_second",
+     "errors_out_per_second",
+     "error_ratio_percent",
+     "stale_errors_per_second",
+     "outages_24h",
+     "last_outage_at",
+     "idle_seconds",
+     "never_up",
+     "poe",
+     "mac_count",
+     "devices",
+     "neighbours",
+     "stp_state",
+     "optical_dbm",
+     "transceiver",
+     "mac_address",
+     "desk_switch",
+     "watch",
+     "slow_speed_mbps"
+    ]
+   }
+  },
+  "health": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "cpu_percent": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "memory_percent": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "temperature_c": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "temperature_limit_c": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "components": {
+     "type": "array",
+     "items": {
+      "$ref": "common.schema.json#/$defs/health_component"
+     }
+    }
+   },
+   "required": [
+    "cpu_percent",
+    "memory_percent",
+    "temperature_c",
+    "temperature_limit_c",
+    "components"
+   ]
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "device",
+  "members",
+  "ports",
+  "health"
+ ],
+ "$defs": {
+  "watch": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "reason": {
+     "type": "string",
+     "enum": [
+      "uplink",
+      "optical",
+      "high_speed",
+      "flagged"
+     ]
+    },
+    "detail": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "reason",
+    "detail"
+   ],
+   "description": "why an outage on this port deserves an alert; null for an ordinary access port"
+  }
+ }
+}

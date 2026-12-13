@@ -1,0 +1,19 @@
+{
+ "contract_version": "1.0.0",
+ "document": "networks",
+ "generated_at": 1796126400,
+ "networks": [
+  {
+   "network": "10.98.20.0/24",
+   "source": "librenms",
+   "devices": 20,
+   "named": 2,
+   "example_name": "ap-hall",
+   "dns_server": "",
+   "inherited_dns_server": "10.98.0.53"
+  }
+ ],
+ "dns_servers": [
+  "10.98.0.53"
+ ]
+}

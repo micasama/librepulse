@@ -1,0 +1,41 @@
+{
+ "contract_version": "1.0.0",
+ "document": "access_points",
+ "generated_at": 1796126400,
+ "items": [
+  {
+   "device_id": 15,
+   "name": "ap-hall",
+   "ip": "10.98.20.11",
+   "mac": "00:16:3f:00:00:01",
+   "reachable": true,
+   "status_reason": "",
+   "down_since": null,
+   "outages_24h": 0,
+   "location": {
+    "switch": {
+     "device_id": 2,
+     "name": "sw-hq-1"
+    },
+    "port_id": 102,
+    "port": "GE1/0/40",
+    "source": "mac_table",
+    "last_seen": 1796126400,
+    "other_lldp_devices": 0
+   },
+   "poe": "delivering"
+  },
+  {
+   "device_id": 17,
+   "name": "10.98.30.11",
+   "ip": "10.98.30.11",
+   "mac": null,
+   "reachable": false,
+   "status_reason": "icmp",
+   "down_since": 1796115600,
+   "outages_24h": 2,
+   "location": null,
+   "poe": null
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "contract_version": "1.0.0",
+ "document": "corrections",
+ "generated_at": 1796126400,
+ "devices": {
+  "00:16:46:00:00:01": {
+   "name": "lab-printer",
+   "type": "printer"
+  }
+ },
+ "naming_patterns": {
+  "lab-##": "workstation"
+ }
+}

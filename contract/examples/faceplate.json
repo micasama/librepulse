@@ -1,0 +1,195 @@
+{
+ "contract_version": "1.0.0",
+ "document": "faceplate",
+ "generated_at": 1796126400,
+ "device": {
+  "device_id": 2,
+  "name": "sw-hq-1",
+  "hostname": "10.98.0.2",
+  "model": "48G PoE+ 4SFP+",
+  "brand": "Example",
+  "family": "example",
+  "os": "exampleos",
+  "version": "7.1",
+  "serial": "BENCH-HQ-1",
+  "location": "Building A, floor 1",
+  "uptime_seconds": 7776000,
+  "last_polled_at": 1796126280,
+  "reachable": true,
+  "status_reason": "",
+  "mac_table_read_at": 1796125800
+ },
+ "members": [
+  {
+   "member": 1,
+   "copper_ports": 48
+  }
+ ],
+ "ports": [
+  {
+   "port_id": 63,
+   "if_index": 1,
+   "name": "GigabitEthernet1/0/1",
+   "short_name": "GE1/0/1",
+   "member": 1,
+   "slot": 0,
+   "number": 1,
+   "medium": "rj45",
+   "mixed_medium": null,
+   "description": "reception",
+   "oper_status": "up",
+   "admin_status": "up",
+   "status_changed_at": 1788352400,
+   "speed_bps": 1000000000.0,
+   "duplex": "full",
+   "mtu": 1500,
+   "vlans": [
+    {
+     "vlan": 10,
+     "tagged": false
+    },
+    {
+     "vlan": 30,
+     "tagged": true
+    }
+   ],
+   "trunk": null,
+   "traffic_in_bps": 1001000.0,
+   "traffic_out_bps": 2002000.0,
+   "utilisation_percent": 0.2,
+   "errors_in_per_second": 0.0,
+   "errors_out_per_second": 0.0,
+   "error_ratio_percent": null,
+   "stale_errors_per_second": 0.0,
+   "outages_24h": 0,
+   "last_outage_at": null,
+   "idle_seconds": 0,
+   "never_up": false,
+   "poe": "delivering",
+   "mac_count": 2,
+   "devices": [
+    {
+     "mac": "00:16:3a:00:00:67",
+     "ip": "10.98.20.101",
+     "name": "pc-1001",
+     "dns_name": "pc-1001",
+     "vendor": "Example Computers",
+     "type": "workstation",
+     "proof_level": "high",
+     "proof": {
+      "source": "naming_pattern",
+      "detail": "pc-####"
+     },
+     "wifi_client": false,
+     "last_seen": 1796125800
+    }
+   ],
+   "neighbours": [
+    {
+     "name": "SEP001122334455",
+     "port": "00:16:3c:00:00:01",
+     "protocol": "LLDP",
+     "device_id": null,
+     "platform": "IP phone",
+     "network": false
+    }
+   ],
+   "stp_state": "forwarding",
+   "optical_dbm": null,
+   "transceiver": "",
+   "mac_address": "00:16:3e:00:02:01",
+   "desk_switch": null,
+   "watch": null,
+   "slow_speed_mbps": null
+  },
+  {
+   "port_id": 86,
+   "if_index": 24,
+   "name": "GigabitEthernet1/0/24",
+   "short_name": "GE1/0/24",
+   "member": 1,
+   "slot": 0,
+   "number": 24,
+   "medium": "sfp",
+   "mixed_medium": null,
+   "description": "to core-1",
+   "oper_status": "up",
+   "admin_status": "up",
+   "status_changed_at": 1788352400,
+   "speed_bps": 1000000000.0,
+   "duplex": "full",
+   "mtu": 1500,
+   "vlans": [
+    {
+     "vlan": 10,
+     "tagged": true
+    },
+    {
+     "vlan": 30,
+     "tagged": true
+    }
+   ],
+   "trunk": null,
+   "traffic_in_bps": 1001000.0,
+   "traffic_out_bps": 2002000.0,
+   "utilisation_percent": 0.2,
+   "errors_in_per_second": 0.0,
+   "errors_out_per_second": 0.0,
+   "error_ratio_percent": null,
+   "stale_errors_per_second": 0.0,
+   "outages_24h": 1,
+   "last_outage_at": 1796122800,
+   "idle_seconds": 0,
+   "never_up": false,
+   "poe": null,
+   "mac_count": 40,
+   "devices": [],
+   "neighbours": [
+    {
+     "name": "core-1",
+     "port": "GigabitEthernet1/0/23",
+     "protocol": "LLDP",
+     "device_id": 1,
+     "platform": "Example OS",
+     "network": true
+    }
+   ],
+   "stp_state": "forwarding",
+   "optical_dbm": -5.2,
+   "transceiver": "Example 1000BASE-LX",
+   "mac_address": "00:16:3e:00:02:01",
+   "desk_switch": null,
+   "watch": {
+    "reason": "uplink",
+    "detail": "core-1"
+   },
+   "slow_speed_mbps": null
+  }
+ ],
+ "health": {
+  "cpu_percent": 12.0,
+  "memory_percent": 38.0,
+  "temperature_c": 68.0,
+  "temperature_limit_c": 70.0,
+  "components": [
+   {
+    "category": "power_supply",
+    "name": "Power Supply 1",
+    "state": "critical",
+    "value": null,
+    "unit": "",
+    "text": "failed",
+    "critical": true
+   },
+   {
+    "category": "temperature",
+    "name": "Hotspot 1",
+    "state": "warning",
+    "value": 68.0,
+    "unit": "C",
+    "text": "",
+    "critical": true
+   }
+  ]
+ }
+}

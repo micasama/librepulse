@@ -1,0 +1,140 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/supervision-reseau/contract/v1/schema.schema.json",
+ "title": "LibreNMS schema check",
+ "description": "What the software reads in LibreNMS and what this database provides, feature by feature (supervision/librenms/schema.py).",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "const": "1.0.0"
+  },
+  "document": {
+   "const": "schema"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "status": {
+   "type": "string",
+   "enum": [
+    "ok",
+    "degraded",
+    "blocking"
+   ]
+  },
+  "database": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "server_version": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "librenms_migration": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "server_version",
+    "name",
+    "librenms_migration"
+   ]
+  },
+  "features": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "degraded",
+       "off"
+      ]
+     },
+     "missing": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "effects": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "column": {
+         "type": "string"
+        },
+        "effect": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "column",
+        "effect"
+       ]
+      }
+     }
+    },
+    "required": [
+     "id",
+     "status",
+     "missing",
+     "effects"
+    ]
+   }
+  },
+  "tables": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "present": {
+      "type": "boolean"
+     },
+     "missing_required": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "missing_optional": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "name",
+     "present",
+     "missing_required",
+     "missing_optional"
+    ]
+   }
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "status",
+  "database",
+  "features",
+  "tables"
+ ]
+}

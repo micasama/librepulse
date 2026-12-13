@@ -1,0 +1,578 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/supervision-reseau/contract/v1/switches.schema.json",
+ "title": "Switch list (home page)",
+ "description": "One summary per switch, grouped by entity: what the home page and its tiles need without loading the faceplates.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "const": "1.0.0"
+  },
+  "document": {
+   "const": "switches"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "organisation": {
+   "type": "string",
+   "description": "display name from the configuration"
+  },
+  "entities": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "full_name": {
+      "type": "string"
+     },
+     "icon": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "full_name",
+     "icon"
+    ]
+   },
+   "description": "groups of switches, in configuration order"
+  },
+  "switches": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "device_id": {
+      "$ref": "common.schema.json#/$defs/device_id"
+     },
+     "name": {
+      "type": "string"
+     },
+     "hostname": {
+      "type": "string"
+     },
+     "path": {
+      "type": "string",
+      "description": "faceplate document, relative"
+     },
+     "entity": {
+      "type": "string"
+     },
+     "model": {
+      "type": "string"
+     },
+     "brand": {
+      "type": "string"
+     },
+     "family": {
+      "type": "string"
+     },
+     "os": {
+      "type": "string"
+     },
+     "version": {
+      "type": "string"
+     },
+     "serial": {
+      "type": "string"
+     },
+     "location": {
+      "type": "string"
+     },
+     "reachable": {
+      "type": "boolean"
+     },
+     "mac_table_read_at": {
+      "$ref": "common.schema.json#/$defs/unix_time_or_null"
+     },
+     "ports_total": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "ports_up": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "ports_with_errors": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "outages_24h": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "health": {
+      "$ref": "common.schema.json#/$defs/health_summary"
+     },
+     "health_issues": {
+      "type": "array",
+      "items": {
+       "$ref": "common.schema.json#/$defs/health_component"
+      },
+      "description": "components not ok, at most 12"
+     },
+     "findings": {
+      "type": "array",
+      "items": {
+       "$ref": "#/$defs/finding"
+      }
+     },
+     "lost_neighbours": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "LLDP/CDP neighbours that vanished at once since the previous run (bad LLDP read); 0 when not suspected"
+     }
+    },
+    "required": [
+     "device_id",
+     "name",
+     "hostname",
+     "path",
+     "entity",
+     "model",
+     "brand",
+     "family",
+     "os",
+     "version",
+     "serial",
+     "location",
+     "reachable",
+     "mac_table_read_at",
+     "ports_total",
+     "ports_up",
+     "ports_with_errors",
+     "outages_24h",
+     "health",
+     "health_issues",
+     "findings",
+     "lost_neighbours"
+    ]
+   }
+  },
+  "access_points": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "total": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "offline": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "unlocated": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "required": [
+    "total",
+    "offline",
+    "unlocated"
+   ]
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "organisation",
+  "entities",
+  "switches",
+  "access_points"
+ ],
+ "$defs": {
+  "finding": {
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "kind": {
+       "const": "errors"
+      },
+      "port_id": {
+       "$ref": "common.schema.json#/$defs/port_id"
+      },
+      "port": {
+       "type": "string",
+       "description": "short port name"
+      },
+      "description": {
+       "type": "string"
+      },
+      "connected_to": {
+       "type": "string",
+       "description": "network neighbour, else first known device, else device count"
+      },
+      "errors_per_second": {
+       "type": "number",
+       "minimum": 0
+      },
+      "in_per_second": {
+       "type": "number",
+       "minimum": 0
+      },
+      "out_per_second": {
+       "type": "number",
+       "minimum": 0
+      },
+      "error_ratio_percent": {
+       "anyOf": [
+        {
+         "type": "number",
+         "minimum": 0
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "speed_bps": {
+       "anyOf": [
+        {
+         "type": "number",
+         "minimum": 0
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "duplex": {
+       "anyOf": [
+        {
+         "type": "string",
+         "enum": [
+          "full",
+          "half"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "medium": {
+       "$ref": "common.schema.json#/$defs/medium"
+      },
+      "optical_dbm": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "oper_status": {
+       "$ref": "common.schema.json#/$defs/oper_status"
+      }
+     },
+     "required": [
+      "kind",
+      "port_id",
+      "port",
+      "description",
+      "connected_to",
+      "errors_per_second",
+      "in_per_second",
+      "out_per_second",
+      "error_ratio_percent",
+      "speed_bps",
+      "duplex",
+      "medium",
+      "optical_dbm",
+      "oper_status"
+     ],
+     "description": "port up with input or output errors"
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "kind": {
+       "const": "stale_errors"
+      },
+      "port_id": {
+       "$ref": "common.schema.json#/$defs/port_id"
+      },
+      "port": {
+       "type": "string",
+       "description": "short port name"
+      },
+      "description": {
+       "type": "string"
+      },
+      "connected_to": {
+       "type": "string",
+       "description": "network neighbour, else first known device, else device count"
+      },
+      "errors_per_second": {
+       "type": "number",
+       "minimum": 0
+      },
+      "status_changed_at": {
+       "$ref": "common.schema.json#/$defs/unix_time_or_null"
+      }
+     },
+     "required": [
+      "kind",
+      "port_id",
+      "port",
+      "description",
+      "connected_to",
+      "errors_per_second",
+      "status_changed_at"
+     ],
+     "description": "port down whose last error rate (frozen by LibreNMS) was not zero: shown, never alerted"
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "kind": {
+       "const": "outages"
+      },
+      "port_id": {
+       "$ref": "common.schema.json#/$defs/port_id"
+      },
+      "port": {
+       "type": "string",
+       "description": "short port name"
+      },
+      "description": {
+       "type": "string"
+      },
+      "connected_to": {
+       "type": "string",
+       "description": "network neighbour, else first known device, else device count"
+      },
+      "outages_24h": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "oper_status": {
+       "$ref": "common.schema.json#/$defs/oper_status"
+      },
+      "last_outage_at": {
+       "$ref": "common.schema.json#/$defs/unix_time_or_null"
+      },
+      "status_changed_at": {
+       "$ref": "common.schema.json#/$defs/unix_time_or_null"
+      },
+      "watch": {
+       "anyOf": [
+        {
+         "$ref": "#/$defs/watch"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "medium": {
+       "$ref": "common.schema.json#/$defs/medium"
+      }
+     },
+     "required": [
+      "kind",
+      "port_id",
+      "port",
+      "description",
+      "connected_to",
+      "outages_24h",
+      "oper_status",
+      "last_outage_at",
+      "status_changed_at",
+      "watch",
+      "medium"
+     ],
+     "description": "port that went from up to down in the last 24 hours"
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "kind": {
+       "const": "unused"
+      },
+      "port_id": {
+       "$ref": "common.schema.json#/$defs/port_id"
+      },
+      "port": {
+       "type": "string",
+       "description": "short port name"
+      },
+      "description": {
+       "type": "string"
+      },
+      "connected_to": {
+       "type": "string",
+       "description": "network neighbour, else first known device, else device count"
+      },
+      "idle_days": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "never_up": {
+       "type": "boolean"
+      },
+      "medium": {
+       "$ref": "common.schema.json#/$defs/medium"
+      }
+     },
+     "required": [
+      "kind",
+      "port_id",
+      "port",
+      "description",
+      "connected_to",
+      "idle_days",
+      "never_up",
+      "medium"
+     ],
+     "description": "faceplate port inactive for at least the configured number of days, without neighbour"
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "kind": {
+       "const": "desk_switch"
+      },
+      "port_id": {
+       "$ref": "common.schema.json#/$defs/port_id"
+      },
+      "port": {
+       "type": "string",
+       "description": "short port name"
+      },
+      "description": {
+       "type": "string"
+      },
+      "connected_to": {
+       "type": "string",
+       "description": "network neighbour, else first known device, else device count"
+      },
+      "level": {
+       "type": "string",
+       "enum": [
+        "very_likely",
+        "likely",
+        "possible"
+       ]
+      },
+      "hint": {
+       "type": "string"
+      },
+      "mac_count": {
+       "type": "integer",
+       "minimum": 0
+      }
+     },
+     "required": [
+      "kind",
+      "port_id",
+      "port",
+      "description",
+      "connected_to",
+      "level",
+      "hint",
+      "mac_count"
+     ],
+     "description": "port where an unmanaged desk switch is suspected"
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "kind": {
+       "const": "slow"
+      },
+      "port_id": {
+       "$ref": "common.schema.json#/$defs/port_id"
+      },
+      "port": {
+       "type": "string",
+       "description": "short port name"
+      },
+      "description": {
+       "type": "string"
+      },
+      "connected_to": {
+       "type": "string",
+       "description": "network neighbour, else first known device, else device count"
+      },
+      "speed_mbps": {
+       "type": "integer",
+       "enum": [
+        10,
+        100
+       ]
+      },
+      "duplex": {
+       "anyOf": [
+        {
+         "type": "string",
+         "enum": [
+          "full",
+          "half"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "medium": {
+       "$ref": "common.schema.json#/$defs/medium"
+      },
+      "device_type": {
+       "anyOf": [
+        {
+         "$ref": "common.schema.json#/$defs/device_type"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "vendor": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "kind",
+      "port_id",
+      "port",
+      "description",
+      "connected_to",
+      "speed_mbps",
+      "duplex",
+      "medium",
+      "device_type",
+      "vendor"
+     ],
+     "description": "port up at 10 Mb/s, or at 100 Mb/s on a Gigabit-capable port"
+    }
+   ]
+  },
+  "watch": {
+   "$ref": "faceplate.schema.json#/$defs/watch"
+  }
+ }
+}

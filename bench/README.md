@@ -38,3 +38,12 @@ Only when a change of behaviour is intended and understood:
 ```sh
 python3 bench/run_legacy.py --software <2.10.1 folder> --out bench/reference-2.10.1
 ```
+
+## Tests of the new engine on the bench database
+
+The LibreNMS access layer of the rewrite (`supervision/librenms/`) is checked query by query against the queries of
+2.10.1 on this dataset, with the same frozen clock. Development only (creates and drops databases):
+
+```sh
+BENCH_DB_TESTS=1 python3 -m unittest tests/engine/test_librenms.py
+```

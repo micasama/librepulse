@@ -1,0 +1,124 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/supervision-reseau/contract/v1/endpoints.schema.json",
+ "title": "Connected devices (search index)",
+ "description": "Every device seen on an access port, with its place: what the search box of the home page looks into.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "const": "1.0.0"
+  },
+  "document": {
+   "const": "endpoints"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "items": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "mac": {
+      "$ref": "common.schema.json#/$defs/mac"
+     },
+     "ip": {
+      "anyOf": [
+       {
+        "$ref": "common.schema.json#/$defs/ipv4"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "name": {
+      "type": "string"
+     },
+     "vendor": {
+      "type": "string"
+     },
+     "type": {
+      "$ref": "common.schema.json#/$defs/device_type"
+     },
+     "proof_level": {
+      "$ref": "common.schema.json#/$defs/proof_level"
+     },
+     "proof": {
+      "$ref": "common.schema.json#/$defs/proof"
+     },
+     "wifi_client": {
+      "type": "boolean"
+     },
+     "switch": {
+      "$ref": "common.schema.json#/$defs/switch_ref"
+     },
+     "port_id": {
+      "$ref": "common.schema.json#/$defs/port_id"
+     },
+     "port": {
+      "type": "string"
+     },
+     "port_description": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "mac",
+     "ip",
+     "name",
+     "vendor",
+     "type",
+     "proof_level",
+     "proof",
+     "wifi_client",
+     "switch",
+     "port_id",
+     "port",
+     "port_description"
+    ]
+   }
+  },
+  "port_descriptions": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "switch": {
+      "$ref": "common.schema.json#/$defs/switch_ref"
+     },
+     "port_id": {
+      "$ref": "common.schema.json#/$defs/port_id"
+     },
+     "port": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "oper_status": {
+      "$ref": "common.schema.json#/$defs/oper_status"
+     }
+    },
+    "required": [
+     "switch",
+     "port_id",
+     "port",
+     "description",
+     "oper_status"
+    ]
+   },
+   "description": "ports with a description, for the search box"
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "items",
+  "port_descriptions"
+ ]
+}

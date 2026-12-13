@@ -1,0 +1,177 @@
+# Data contract
+
+Version 1.0.0 — micasama — GPL-3.0-or-later
+
+The collection engine writes JSON documents; the web interface only reads them. This contract is the only thing the
+two sides share: the interface never reads LibreNMS, the engine never builds HTML. A future LibreNMS plugin reuses
+the interface as it is, on the same documents.
+
+The JSON Schemas in [`contract/schemas/`](../contract/schemas) are the reference (JSON Schema 2020-12, strict: no
+undeclared key). This page explains what the schemas cannot say: meaning, units, choices. One valid example of each
+document is in [`contract/examples/`](../contract/examples) and is checked by `tests/engine/test_foundations.py`.
+
+## Versioning
+
+`contract_version` (semver) is written in every document and in `supervision/__init__.py` (`CONTRACT_VERSION`).
+
+| Change | Version |
+|---|---|
+| new optional key, new document, new value in an enumeration | minor (1.1.0) |
+| wording of a description, example fixed | patch (1.0.1) |
+| key removed or renamed, type or unit changed, meaning changed, key made required | major (2.0.0), schemas move to `/v2/` |
+
+The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
+is. On a different major version it says so instead of drawing something wrong.
+
+## Conventions
+
+- Keys in English, `snake_case`. No one-letter keys, no positional arrays: every value has a name.
+- Times: Unix seconds (UTC), integers, keys ending in `_at`, `_since` or `last_seen`. Durations: `_seconds` / `_days`.
+  Never preformatted text; the interface formats in the reader's language and time zone.
+- Rates in bit/s (`_bps`), errors in errors per second (`_per_second`), shares in percent (`_percent`), light in dBm.
+- Identifiers: `device_id` and `port_id` of LibreNMS, as integers. A switch is identified by `device_id`, never by
+  its name (names change, contain any character, and are not unique across sites).
+- MAC addresses: `aa:bb:cc:dd:ee:ff`, lower case.
+- Enumerations are codes (`workstation`, `delivering`, `uplink`); the interface translates them (FR/EN).
+- Unknown is `null` (or an empty list), never a made-up default: the interface shows "unknown", not a false value.
+- Every document starts with `contract_version`, `document` (its name) and `generated_at`.
+
+## Documents
+
+Paths are relative to the data folder the engine writes and the interface reads.
+
+| Document | Path | Content |
+|---|---|---|
+| `meta` | `meta.json` | run summary: when, how long, LibreNMS schema status, documents written, anomaly counts. Written last. |
+| `schema` | `schema.json` | LibreNMS schema check, feature by feature (see below) |
+| `anomalies` | `anomalies.json` | every problem met during the run |
+| `switches` | `switches.json` | one summary per switch, entities, notable ports (`findings`) for the home page |
+| `faceplate` | `devices/<device_id>.json` | one switch: device, stack members, ports, connected devices, neighbours, health |
+| `links` | `links.json` | network devices and LLDP/CDP links between them (map) |
+| `access_points` | `access-points.json` | access points monitored by ping, with the switch port they hang from |
+| `endpoints` | `endpoints.json` | every device seen on an access port, for the search box |
+| `vlans` | `vlans.json` | per VLAN and switch: access, voice and trunk ports |
+| `networks` | `networks.json` | IP networks seen, reverse DNS coverage |
+| `traffic` | `traffic.json` | total traffic, one point per run, 7 days |
+| `corrections` | `corrections.json` | **input**: names and types fixed by hand, naming patterns, written by the interface |
+
+Each document is written to a temporary file then renamed: a reader never sees half a document.
+
+Not part of the contract: the engine's memory between runs (ARP history, port activity, access point places, DNS
+cache). Those files are private to the engine, may change at any version and are never served.
+
+## Meaning of the less obvious fields
+
+**`schema`** — produced by `python3 -m supervision check-schema --json` and by every run. `status` is `blocking` when
+devices or ports cannot be read (nothing is produced), `degraded` when a feature is off or an optional column is
+missing, `ok` otherwise (the informative `librenms_version` feature does not count). `effects` says in one sentence
+what the user loses. The interface shows this report on its status page.
+
+**`anomalies`** — `code` is stable (`db.unavailable`, `schema.feature_off`, `schema.column_missing`, `snmp.timeout`...),
+`message` is English for logs, `subject` says what it is about (table.column, port, file). Identical anomalies are
+merged and counted. Severities: `info` nothing missing; `warning` one value missing; `error` a feature or a device
+missing; `fatal` no usable result.
+
+**Ports** (`faceplate.ports[]`)
+- `vlans` comes from the VLAN table of LibreNMS only. `tagged` is `null` when LibreNMS does not record it. A port
+  without VLAN rows has an empty list: `ifVlan` is no longer used as a fallback (see changes).
+- `errors_*_per_second` are those of a port that is up. On a port that is down, LibreNMS keeps the rate of its last
+  active poll (frozen, sometimes huge): it goes to `stale_errors_per_second`, shown but never alerted.
+- `error_ratio_percent`: errors / (unicast packets + errors) × 100, `null` when there is no traffic or no error.
+- `watch`: why an outage on this port deserves an alert (`uplink` to a network neighbour, `optical` port,
+  `high_speed` 10 Gb/s and more, `flagged` by a keyword of the description); `null` for an ordinary access port.
+- `idle_seconds` / `never_up`: how long the port has been down, from the engine's memory and the event log.
+- `mac_count`: distinct MAC addresses seen in the last 7 days; above the configured threshold the port is treated as
+  a link and its `devices` are not detailed.
+- `status_changed_at`: when the port took its current state (`ifLastChange` corrected by uptime).
+
+**Connected devices** (`endpoint`) — `type` and `proof_level` come from the recognition rules; `proof.source` says
+which rule decided (`manual`, `lldp`, `default_hostname`, `naming_pattern`, `vendor`...), `proof.detail` the value
+that matched. `wifi_client` is true for a device seen behind an access point.
+
+**Findings** (`switches.switches[].findings[]`) — the notable ports the home page tiles list, one object per port
+and reason, `kind` saying which: `errors`, `stale_errors`, `outages`, `unused`, `desk_switch`, `slow`.
+
+**Links** — one entry per physical link, deduplicated (each link is seen from both ends). A neighbour known to
+LibreNMS but not followed as a switch (firewall, server) is an `external:<device_id>` node.
+
+## Changes from 2.10.1
+
+The regression bench (`bench/`, reference 2.10.1) shows these as expected differences.
+
+1. An access point announced in LLDP without a name is named by its DNS name, else its IP, never `?`.
+2. `port_id` is always an integer (it was a string or a number depending on where the place came from).
+3. VMware MAC addresses on a switch port are a virtual machine host (`virtual_host`), not an unknown vendor: a VM
+   host is no longer flagged as a desk switch.
+4. Wi-Fi clients are recognised behind any access point whose place is known, proven by LLDP or located by ARP and
+   MAC table; `proof_level` is one step lower in the second case.
+5. A phone port carrying a tagged voice VLAN is an access port of its data VLAN and a `voice_ports` entry of the
+   voice VLAN, not a link.
+6. No fallback to `ifVlan` for ports without VLAN rows: their VLAN is unknown (empty list), instead of every port of
+   the switch, down ones included, showing in the native VLAN.
+
+Also:
+- all times are Unix seconds (2.10.1 mixed ISO text, `dd/mm HH:MM` text and Unix seconds);
+- 2.10.1 read `ifHighSpeed`, `ifInNUcastPkts_rate`, `ifOutNUcastPkts_rate` and `ifInBroadcastPkts_rate`, which no
+  LibreNMS version has: its broadcast rate was always 0 and is dropped;
+- `switch.mac` of 2.10.1 was the time the MAC table was last read: it is `mac_table_read_at`;
+- one-letter keys and positional arrays (`pe`, `pc`, `pl`, `sb`, `sa`, `sk`, `l10`, `l100`, `bornes[].c`...) are
+  named objects;
+- `version` of the software is in `meta.generator` only (it was copied into several files).
+
+## From 2.10.1 to 1.0 (for the bench comparison)
+
+| 2.10.1 | 1.0 |
+|---|---|
+| `donnees/index.json` | `switches.json` |
+| `index.switchs[].id` (text), `fichier`, `nom`, `ip`, `site` | `device_id` (integer), `path`, `name`, `hostname`, `entity` |
+| `index.switchs[].modele`, `marque`, `famille`, `serie`, `lieu`, `joignable`, `mac` | `model`, `brand`, `family`, `serial`, `location`, `reachable`, `mac_table_read_at` |
+| `index.switchs[].ports`, `actifs`, `erreurs`, `coupures`, `vp` | `ports_total`, `ports_up`, `ports_with_errors`, `outages_24h`, `lost_neighbours` |
+| `index.switchs[].sa` = [state, ko, av, cpu, mem, temp, info] | `health` {state, critical, warning, cpu_percent, memory_percent, temperature_c, info} |
+| `index.switchs[].sk` = [[cat, name, state, value, critical]] | `health_issues[]` (`health_component`) |
+| `index.switchs[].pe` / `pef` / `pc` / `pl` / `sb` / `l10` + `l100` | `findings[]` of kind `errors` / `stale_errors` / `outages` / `unused` / `desk_switch` / `slow` |
+| `index.entites[]` {nom, complet, icone}, `sites` | `entities[]` {id, name, full_name, icon} (order = configuration order) |
+| `index.bornes` = [total, offline, unlocated] | `access_points` {total, offline, unlocated} |
+| `donnees/<name>.json` | `devices/<device_id>.json` (`faceplate`) |
+| `switch` {id, nom, ip, modele, os, version, serie, marque, famille, lieu, uptime, releve, joignable, raison} | `device` {device_id, name, hostname, model, os, version, serial, brand, family, location, uptime_seconds, last_polled_at, reachable, status_reason} |
+| `membres[]` {membre (text), cuivre} | `members[]` {member (integer), copper_ports} |
+| `ports[]` id, nom, court, membre, slot, num, genre, mixte | port_id, name, short_name, member, slot, number, medium, mixed_medium |
+| `ports[]` etat, admin, vitesse, duplex (text), mtu (text), depuis (seconds ago) | oper_status, admin_status, speed_bps, duplex (`full`/`half`), mtu (integer), status_changed_at |
+| `ports[]` vlan (ifVlan), vlans (["10", "30 (tag)"]), trunk | vlans [{vlan, tagged}], trunk |
+| `ports[]` entree, sortie, util, err_in, err_out, erreurs, taux_err, erreurs_avant, broadcast | traffic_in_bps, traffic_out_bps, utilisation_percent, errors_in_per_second, errors_out_per_second, (sum), error_ratio_percent, stale_errors_per_second, (dropped) |
+| `ports[]` coupures, derniere_coupure, inactif, jamais, poe (`alimente`, `pret`, `desactive`, `defaut`, `test`) | outages_24h, last_outage_at, idle_seconds, never_up, poe (`delivering`, `searching`, `disabled`, `fault`, `test`) |
+| `ports[]` appareils, liste_appareils, voisins, stp, dbm, module, mac, switch_bureau, critique, lent | mac_count, devices, neighbours, stp_state, optical_dbm, transceiver, mac_address, desk_switch, watch, slow_speed_mbps |
+| `liste_appareils[]` mac, ip, nom, dns, constructeur, type, niveau, preuve, wifi, vu (`dd/mm HH:MM`) | mac, ip, name, dns_name, vendor, type, proof_level, proof {source, detail}, wifi_client, last_seen |
+| `voisins[]` nom, port, protocole, id, plateforme | name, port, protocol, device_id, platform, network |
+| `sante` {cpu, mem, temp, temp_limite, composants [{cat, nom, etat, valeur, critique}]} | `health` {cpu_percent, memory_percent, temperature_c, temperature_limit_c, components [{category, name, state, value, unit, text, critical}]} |
+| `liaisons.json` noeuds {f, n, s, m, j, k, w, vp, x}, liens {a, pa, b, pb, v, e, u, r, c} | `links.json` nodes {id, name, entity, model, reachable, health_critical, access_points, lost_neighbours, external}, links {a {node, port}, b {node, port}, speed_bps, oper_status, utilisation_percent, has_errors, outages_24h} |
+| `bornes.json` {id, n, i, m, j, e, r, d, c, f, sn, p, pid, l, vu, x, poe} | `access-points.json` {device_id, name, ip, mac, reachable, (e), status_reason, down_since, outages_24h, location {switch, port, port_id, source, last_seen, other_lldp_devices}, poe} |
+| `appareils.json` {n, i, m, t, v, r, w, c, s, sn, p, pid, d}, `ports` [[f, sn, port, id, description, state]] | `endpoints.json` items {name, ip, mac, type, proof_level, proof, wifi_client, vendor, switch, port, port_id, port_description}, port_descriptions[] |
+| `vlans.json` vlans {"10": {nom, noms, m: [[i, access, links]]}}, switchs [{f, n, s, p: {id: [port, state, description, neighbour, devices]}}] | `vlans.json` vlans [{vlan, name, other_names, switches [{device_id, access_ports, voice_ports, trunk_ports}]}], switches [{device_id, name, entity, ports [...]}] |
+| `reseaux.json` reseaux {reseau, source (`configuré`/`vu`/`attribué`), appareils, noms, exemple, dns, herite}, serveurs | `networks.json` networks {network, source (`librenms`/`seen`/`configured`), devices, named, example_name, dns_server, inherited_dns_server}, dns_servers |
+| `trafic.json` pas, points [[t, all in, all out, access in, access out, {entity: [access in, access out, all in, all out]}]] | `traffic.json` step_seconds, points [{t, all_in_bps, all_out_bps, access_in_bps, access_out_bps, by_entity}] |
+| `appareils_manuels.json` {appareils: {mac: {n, t}}, motifs: {pattern: type}} | `corrections.json` {devices: {mac: {name, type}}, naming_patterns: {pattern: type}} |
+
+Device types: `poste` workstation, `ordinateur portable` laptop, `téléphone` phone, `imprimante` printer, `caméra`
+camera, `borne Wi-Fi` access_point, `serveur` server, `stockage` storage, `machine virtuelle` virtual_machine,
+`automate / GTB` building_automation, `terminal de paiement` payment_terminal, `contrôle d'accès` access_control,
+`audiovisuel` audio_video, `pare-feu` firewall, `box / routeur opérateur` isp_router, `switch` switch, `onduleur` ups,
+`mobile` mobile, `objet connecté` iot, `équipement de bureau` office_equipment, `mini-PC / industriel` mini_pc,
+`carte de gestion` management_card, `contrôleur Wi-Fi` wifi_controller, `équipement` network_device,
+`client Wi-Fi` wifi_client, `appareil` unknown; new: `virtual_host`.
+Proof levels: `manuel` manual, `certain` certain, `sûr` high, `probable` probable, `à vérifier` to_check,
+`inconnu` unknown.
+
+## Access to LibreNMS
+
+The engine reads LibreNMS through one layer, `supervision/librenms/`:
+- one real connection (PyMySQL), read-only session, settings from the `.env` of LibreNMS, optionally a read-only
+  account of its own;
+- every query is a named method of `queries.py`; values are always parameters, table and column names come only
+  from the declaration of `schema.py`;
+- `schema.py` declares every table and column read, required or optional, and the feature each serves; the check
+  runs at the start of every run and gives the `schema` document;
+- errors are `DatabaseUnavailable`, `QueryError`, `SchemaError` (`errors.py`), recorded as anomalies by the caller;
+  the code catches only the exceptions it expects (no `except Exception`, checked by the tests).
+
+`python3 -m supervision check-schema` shows the report on the command line (`--json` for the document).

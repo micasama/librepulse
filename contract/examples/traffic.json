@@ -1,0 +1,23 @@
+{
+ "contract_version": "1.0.0",
+ "document": "traffic",
+ "generated_at": 1796126400,
+ "step_seconds": 300,
+ "points": [
+  {
+   "t": 1796126400,
+   "all_in_bps": 37222940000,
+   "all_out_bps": 34045880000,
+   "access_in_bps": 102940000,
+   "access_out_bps": 205880000,
+   "by_entity": {
+    "HQ": {
+     "access_in_bps": 102940000,
+     "access_out_bps": 205880000,
+     "all_in_bps": 2502940000,
+     "all_out_bps": 845880000
+    }
+   }
+  }
+ ]
+}

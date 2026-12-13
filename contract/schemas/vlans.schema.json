@@ -1,0 +1,157 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/supervision-reseau/contract/v1/vlans.schema.json",
+ "title": "VLAN view",
+ "description": "For each VLAN and each switch: access ports, voice ports and trunks carrying it (LibreNMS VLAN tables only).",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "const": "1.0.0"
+  },
+  "document": {
+   "const": "vlans"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "vlans": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "vlan": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4094
+     },
+     "name": {
+      "type": "string"
+     },
+     "other_names": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "switches": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "device_id": {
+         "$ref": "common.schema.json#/$defs/device_id"
+        },
+        "access_ports": {
+         "type": "array",
+         "items": {
+          "$ref": "common.schema.json#/$defs/port_id"
+         }
+        },
+        "voice_ports": {
+         "type": "array",
+         "items": {
+          "$ref": "common.schema.json#/$defs/port_id"
+         },
+         "description": "access ports carrying this VLAN tagged for a phone"
+        },
+        "trunk_ports": {
+         "type": "array",
+         "items": {
+          "$ref": "common.schema.json#/$defs/port_id"
+         }
+        }
+       },
+       "required": [
+        "device_id",
+        "access_ports",
+        "voice_ports",
+        "trunk_ports"
+       ]
+      }
+     }
+    },
+    "required": [
+     "vlan",
+     "name",
+     "other_names",
+     "switches"
+    ]
+   }
+  },
+  "switches": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "device_id": {
+      "$ref": "common.schema.json#/$defs/device_id"
+     },
+     "name": {
+      "type": "string"
+     },
+     "entity": {
+      "type": "string"
+     },
+     "ports": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "port_id": {
+         "$ref": "common.schema.json#/$defs/port_id"
+        },
+        "port": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string",
+         "enum": [
+          "up",
+          "down",
+          "admin_down"
+         ]
+        },
+        "description": {
+         "type": "string"
+        },
+        "neighbour": {
+         "type": "string"
+        },
+        "devices": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "port_id",
+        "port",
+        "state",
+        "description",
+        "neighbour",
+        "devices"
+       ]
+      }
+     }
+    },
+    "required": [
+     "device_id",
+     "name",
+     "entity",
+     "ports"
+    ]
+   }
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "vlans",
+  "switches"
+ ]
+}

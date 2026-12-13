@@ -1,0 +1,48 @@
+{
+ "contract_version": "1.0.0",
+ "document": "schema",
+ "generated_at": 1796126400,
+ "status": "degraded",
+ "database": {
+  "server_version": "11.8.3-MariaDB",
+  "name": "librenms",
+  "librenms_migration": ""
+ },
+ "features": [
+  {
+   "id": "devices",
+   "status": "ok",
+   "missing": [],
+   "effects": []
+  },
+  {
+   "id": "mac_tables",
+   "status": "degraded",
+   "missing": [],
+   "effects": [
+    {
+     "column": "ports_fdb.updated_at",
+     "effect": "old MAC entries are not aged out"
+    }
+   ]
+  },
+  {
+   "id": "librenms_version",
+   "status": "off",
+   "missing": [
+    "migrations"
+   ],
+   "effects": []
+  }
+ ],
+ "tables": [
+  {
+   "name": "ports_fdb",
+   "present": true,
+   "missing_required": [],
+   "missing_optional": [
+    "updated_at"
+   ]
+  }
+ ]
+}

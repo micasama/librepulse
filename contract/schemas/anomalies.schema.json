@@ -1,0 +1,81 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/supervision-reseau/contract/v1/anomalies.schema.json",
+ "title": "Anomalies of the run",
+ "description": "Every problem met during the run, most severe first. Nothing is swallowed: an empty list means nothing went wrong.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "const": "1.0.0"
+  },
+  "document": {
+   "const": "anomalies"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "items": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "code": {
+      "type": "string",
+      "pattern": "^[a-z_]+(\\.[a-z_]+)+$"
+     },
+     "severity": {
+      "$ref": "common.schema.json#/$defs/severity"
+     },
+     "message": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "device_id": {
+      "anyOf": [
+       {
+        "$ref": "common.schema.json#/$defs/device_id"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "subject": {
+      "type": "string"
+     },
+     "count": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "first_seen": {
+      "$ref": "common.schema.json#/$defs/unix_time"
+     },
+     "last_seen": {
+      "$ref": "common.schema.json#/$defs/unix_time"
+     }
+    },
+    "required": [
+     "code",
+     "severity",
+     "message",
+     "source",
+     "device_id",
+     "subject",
+     "count",
+     "first_seen",
+     "last_seen"
+    ]
+   }
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "items"
+ ]
+}

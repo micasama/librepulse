@@ -1,0 +1,178 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/supervision-reseau/contract/v1/links.schema.json",
+ "title": "Links between network devices (map)",
+ "description": "Network devices and the LLDP/CDP links between them, deduplicated.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "const": "1.0.0"
+  },
+  "document": {
+   "const": "links"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "nodes": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^(device|external):[0-9]+$"
+     },
+     "device_id": {
+      "anyOf": [
+       {
+        "$ref": "common.schema.json#/$defs/device_id"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "name": {
+      "type": "string"
+     },
+     "entity": {
+      "type": "string"
+     },
+     "model": {
+      "type": "string"
+     },
+     "reachable": {
+      "type": "boolean"
+     },
+     "health_critical": {
+      "type": "boolean"
+     },
+     "external": {
+      "type": "boolean",
+      "description": "known to LibreNMS but not a followed switch"
+     },
+     "access_points": {
+      "anyOf": [
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "total": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "offline": {
+          "type": "integer",
+          "minimum": 0
+         }
+        },
+        "required": [
+         "total",
+         "offline"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "lost_neighbours": {
+      "type": "integer",
+      "minimum": 0
+     }
+    },
+    "required": [
+     "id",
+     "device_id",
+     "name",
+     "entity",
+     "model",
+     "reachable",
+     "health_critical",
+     "external",
+     "access_points",
+     "lost_neighbours"
+    ]
+   }
+  },
+  "links": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "a": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "node": {
+        "type": "string"
+       },
+       "port": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "node",
+       "port"
+      ]
+     },
+     "b": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "node": {
+        "type": "string"
+       },
+       "port": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "node",
+       "port"
+      ]
+     },
+     "speed_bps": {
+      "type": "number",
+      "minimum": 0
+     },
+     "oper_status": {
+      "$ref": "common.schema.json#/$defs/oper_status"
+     },
+     "utilisation_percent": {
+      "type": "number",
+      "minimum": 0
+     },
+     "has_errors": {
+      "type": "boolean"
+     },
+     "outages_24h": {
+      "type": "integer",
+      "minimum": 0
+     }
+    },
+    "required": [
+     "a",
+     "b",
+     "speed_bps",
+     "oper_status",
+     "utilisation_percent",
+     "has_errors",
+     "outages_24h"
+    ]
+   },
+   "description": "one entry per physical link, seen from side a"
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "nodes",
+  "links"
+ ]
+}
