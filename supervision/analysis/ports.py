@@ -5,6 +5,7 @@ Port names of every brand are read: HPE Comware, Aruba, Cisco, Juniper, MikroTik
 
 micasama - GPL-3.0-or-later
 """
+
 from __future__ import annotations
 
 import re
@@ -14,28 +15,92 @@ from typing import Any
 # Interfaces that are not faceplate ports, from their SNMP type (ifType): VLAN interfaces, aggregates, loopbacks,
 # tunnels... Essential on ProCurve/Aruba, where a VLAN interface carries the VLAN name: a VLAN named "402" or
 # "SERVERS 2" would otherwise be taken for port 402 or port 2.
-VIRTUAL_IF_TYPES = {'l3ipvlan', 'l2vlan', 'propvirtual', 'ieee8023adlag', 'softwareloopback', 'tunnel', 'mplstunnel', 'ppp',
-                    'pppmultilinkbundle', 'bridge', 'ieee8021qbridge', 'other-virtual', 'ifpvc', 'aal5', 'atmsubinterface',
-                    'propmultiplexor', 'l3ipxvlan', 'virtualipaddress', 'mpls', 'gre', 'ipoverclaw', 'pip', 'ilan', 'ifvfitype'}
-NUMERIC_IF_TYPES = {'53': 'propvirtual', '24': 'softwareloopback', '131': 'tunnel', '135': 'l2vlan', '136': 'l3ipvlan',
-                    '161': 'ieee8023adlag'}
-NOT_FACEPLATE = re.compile(r'^(vlan|null|inloop|loop|register|bridge|route-agg|trk|default_vlan|lo\d|lo$|cpu|stack|lag|'
-                           r'port-channel|po\d|bond|tunnel|irb|vtep|vxlan|nve|mgmt|appgig|bluetooth|jsrv|pfe|pfh|bme|cbp|dsc|esi|'
-                           r'gre|ipip|lsi|mtun|pim|pp0|tap|wlan)', re.I)
+VIRTUAL_IF_TYPES = {
+    'l3ipvlan',
+    'l2vlan',
+    'propvirtual',
+    'ieee8023adlag',
+    'softwareloopback',
+    'tunnel',
+    'mplstunnel',
+    'ppp',
+    'pppmultilinkbundle',
+    'bridge',
+    'ieee8021qbridge',
+    'other-virtual',
+    'ifpvc',
+    'aal5',
+    'atmsubinterface',
+    'propmultiplexor',
+    'l3ipxvlan',
+    'virtualipaddress',
+    'mpls',
+    'gre',
+    'ipoverclaw',
+    'pip',
+    'ilan',
+    'ifvfitype',
+}
+NUMERIC_IF_TYPES = {
+    '53': 'propvirtual',
+    '24': 'softwareloopback',
+    '131': 'tunnel',
+    '135': 'l2vlan',
+    '136': 'l3ipvlan',
+    '161': 'ieee8023adlag',
+}
+NOT_FACEPLATE = re.compile(
+    r'^(vlan|null|inloop|loop|register|bridge|route-agg|trk|default_vlan|lo\d|lo$|cpu|stack|lag|'
+    r'port-channel|po\d|bond|tunnel|irb|vtep|vxlan|nve|mgmt|appgig|bluetooth|jsrv|pfe|pfh|bme|cbp|dsc|esi|'
+    r'gre|ipip|lsi|mtun|pim|pp0|tap|wlan)',
+    re.I,
+)
 # port name patterns, most precise first: (member, slot, number)
-PORT3 = re.compile(r'^(.*?)(\d+)/(\d+)/(\d+)$')           # GigabitEthernet1/0/24, 1/1/24 (Aruba CX), ge-0/0/1 (Juniper)
-PORT2 = re.compile(r'^(.*?)(\d+)/(\d+)$')                  # FastEthernet0/1 (Cisco), 1/24 (ProCurve stack), 0/1 (Ubiquiti)
+PORT3 = re.compile(r'^(.*?)(\d+)/(\d+)/(\d+)$')  # GigabitEthernet1/0/24, 1/1/24 (Aruba CX), ge-0/0/1 (Juniper)
+PORT2 = re.compile(r'^(.*?)(\d+)/(\d+)$')  # FastEthernet0/1 (Cisco), 1/24 (ProCurve stack), 0/1 (Ubiquiti)
 PORT1 = re.compile(r'^([A-Za-z][A-Za-z +_-]*?)[ -]?(\d+)$')  # ether1, sfp-sfpplus1, Port 1, Ethernet24
 
-MEDIA_PREFIXES = (('hundredgig', 'qsfp28'), ('hu', 'qsfp28'), ('fortygig', 'qsfp'), ('fo', 'qsfp'), ('twentyfivegig', 'sfp28'),
-                  ('twe', 'sfp28'), ('ten-gig', 'sfp+'), ('tengig', 'sfp+'), ('te', 'sfp+'), ('xe-', 'sfp+'), ('et-', 'qsfp'),
-                  ('sfp-sfpplus', 'sfp+'), ('sfp28', 'sfp28'), ('qsfp', 'qsfp'), ('sfpplus', 'sfp+'), ('sfp', 'sfp'),
-                  ('m-gig', 'management'), ('mgmt', 'management'), ('oobm', 'management'), ('management', 'management'),
-                  ('me0', 'management'), ('em0', 'management'), ('fxp', 'management'), ('vme', 'management'))
-SHORT_NAMES = (('Ten-GigabitEthernet', 'XGE'), ('TwentyFiveGigE', 'WGE'), ('TwentyFiveGigabitEthernet', 'Twe'),
-               ('FortyGigabitEthernet', 'Fo'), ('FortyGigE', 'FGE'), ('HundredGigabitEthernet', 'Hu'), ('HundredGigE', 'HGE'),
-               ('TenGigabitEthernet', 'Te'), ('TwoGigabitEthernet', 'Tw'), ('FiveGigabitEthernet', 'Fi'),
-               ('GigabitEthernet', 'GE'), ('FastEthernet', 'FE'), ('Ethernet', 'Eth'))
+MEDIA_PREFIXES = (
+    ('hundredgig', 'qsfp28'),
+    ('hu', 'qsfp28'),
+    ('fortygig', 'qsfp'),
+    ('fo', 'qsfp'),
+    ('twentyfivegig', 'sfp28'),
+    ('twe', 'sfp28'),
+    ('ten-gig', 'sfp+'),
+    ('tengig', 'sfp+'),
+    ('te', 'sfp+'),
+    ('xe-', 'sfp+'),
+    ('et-', 'qsfp'),
+    ('sfp-sfpplus', 'sfp+'),
+    ('sfp28', 'sfp28'),
+    ('qsfp', 'qsfp'),
+    ('sfpplus', 'sfp+'),
+    ('sfp', 'sfp'),
+    ('m-gig', 'management'),
+    ('mgmt', 'management'),
+    ('oobm', 'management'),
+    ('management', 'management'),
+    ('me0', 'management'),
+    ('em0', 'management'),
+    ('fxp', 'management'),
+    ('vme', 'management'),
+)
+SHORT_NAMES = (
+    ('Ten-GigabitEthernet', 'XGE'),
+    ('TwentyFiveGigE', 'WGE'),
+    ('TwentyFiveGigabitEthernet', 'Twe'),
+    ('FortyGigabitEthernet', 'Fo'),
+    ('FortyGigE', 'FGE'),
+    ('HundredGigabitEthernet', 'Hu'),
+    ('HundredGigE', 'HGE'),
+    ('TenGigabitEthernet', 'Te'),
+    ('TwoGigabitEthernet', 'Tw'),
+    ('FiveGigabitEthernet', 'Fi'),
+    ('GigabitEthernet', 'GE'),
+    ('FastEthernet', 'FE'),
+    ('Ethernet', 'Eth'),
+)
 
 
 def is_virtual(if_type: Any) -> bool:
@@ -71,15 +136,16 @@ def split_name(name: str, fast_ethernet_switch: bool) -> tuple[int, int, int, st
     m = PORT3.match(name)
     if m:
         member, slot, number = m.group(2), m.group(3), int(m.group(4))
-        if m.group(1).lower().startswith(('ge-', 'xe-', 'et-', 'mge-')):    # Juniper: FPC/PIC/port, numbered from 0
+        if m.group(1).lower().startswith(('ge-', 'xe-', 'et-', 'mge-')):  # Juniper: FPC/PIC/port, numbered from 0
             member, number = str(int(m.group(2)) + 1), number + 1
     elif PORT2.match(name):
         m = PORT2.match(name)
-        member, slot, number = ('1', m.group(2), int(m.group(3))) if m.group(1) else \
-            (str(max(1, int(m.group(2)))), '0', int(m.group(3)))
-    elif re.fullmatch(r'\d+', name):                          # ProCurve: 1 to 24
+        member, slot, number = (
+            ('1', m.group(2), int(m.group(3))) if m.group(1) else (str(max(1, int(m.group(2)))), '0', int(m.group(3)))
+        )
+    elif re.fullmatch(r'\d+', name):  # ProCurve: 1 to 24
         member, slot, number = '1', '0', int(name)
-    elif re.fullmatch(r'[A-Z]\d+', name):                     # modular ProCurve: A1, B12...
+    elif re.fullmatch(r'[A-Z]\d+', name):  # modular ProCurve: A1, B12...
         member, slot, number = name[0], '0', int(name[1:])
     elif PORT1.match(name):
         member, slot, number = '1', '0', int(PORT1.match(name).group(2))
@@ -116,27 +182,46 @@ def faceplate_ports(rows: list[dict[str, Any]]) -> list[tuple[dict[str, Any], tu
 # ProCurve/Aruba models whose names do not tell everything: (model, numbered copper ports, combo ports, separate cages).
 # Combo port ("dual personality"): an RJ45 socket and an SFP cage under the same number, one of them in use at a time.
 MODEL_LAYOUTS = [
-    (r'2810-24G|J9021A', 24, range(21, 25), 0), (r'2810-48G|J9022A', 48, range(45, 49), 0),
-    (r'2824|J4903A', 24, range(21, 25), 0), (r'2848|J4904A', 48, range(45, 49), 0),
-    (r'2510G-24|J9279A', 24, range(21, 25), 0), (r'2510G-48|J9280A', 48, range(45, 49), 0),
+    (r'2810-24G|J9021A', 24, range(21, 25), 0),
+    (r'2810-48G|J9022A', 48, range(45, 49), 0),
+    (r'2824|J4903A', 24, range(21, 25), 0),
+    (r'2848|J4904A', 48, range(45, 49), 0),
+    (r'2510G-24|J9279A', 24, range(21, 25), 0),
+    (r'2510G-48|J9280A', 48, range(45, 49), 0),
     (r'2510-24|J9019[AB]', 26, range(25, 27), 0),
-    (r'2520G-24|J9298A|J9299A', 24, range(21, 25), 0), (r'2520-24|J9138A', 26, range(25, 27), 0),
-    (r'2520-8|J9137A', 10, range(9, 11), 0), (r'2530-8G|J9774A|J9777A', 10, range(9, 11), 0),
-    (r'2626|J4900[ABC]|J8164A', 26, range(25, 27), 0), (r'2650|J4899[ABC]|J8165A', 50, range(49, 51), 0),
-    (r'2910al-24G|J914[57]A', 24, range(21, 25), None), (r'2910al-48G|J914[68]A', 48, range(45, 49), None),
-    (r'2920-24G|J972[68]A', 24, range(21, 25), None), (r'2920-48G|J972[79]A', 48, range(45, 49), None),
-    (r'3500yl-24G|J8692A', 24, range(21, 25), None), (r'3500yl-48G|J8693A', 48, range(45, 49), None),
-    (r'2900-24G|J9049A', 24, range(21, 25), None), (r'2900-48G|J9050A', 48, range(45, 49), None),
-    (r'2610-24|J908[567]A', 26, (), 2), (r'2610-48|J908[89]A', 50, (), 2),
-    (r'2620-24|J962[345]A', 26, (), 2), (r'2620-48|J962[67]A', 50, (), 2),
-    (r'2530-24G|J9773A|J9776A|J9856A', 24, (), 4), (r'2530-48G|J9772A|J9775A|J9853A|J9855A', 48, (), 4),
-    (r'2530-8|J9780A|J9783A', 10, range(9, 11), 0), (r'2530-24|J9779A|J9782A', 26, (), 2),
+    (r'2520G-24|J9298A|J9299A', 24, range(21, 25), 0),
+    (r'2520-24|J9138A', 26, range(25, 27), 0),
+    (r'2520-8|J9137A', 10, range(9, 11), 0),
+    (r'2530-8G|J9774A|J9777A', 10, range(9, 11), 0),
+    (r'2626|J4900[ABC]|J8164A', 26, range(25, 27), 0),
+    (r'2650|J4899[ABC]|J8165A', 50, range(49, 51), 0),
+    (r'2910al-24G|J914[57]A', 24, range(21, 25), None),
+    (r'2910al-48G|J914[68]A', 48, range(45, 49), None),
+    (r'2920-24G|J972[68]A', 24, range(21, 25), None),
+    (r'2920-48G|J972[79]A', 48, range(45, 49), None),
+    (r'3500yl-24G|J8692A', 24, range(21, 25), None),
+    (r'3500yl-48G|J8693A', 48, range(45, 49), None),
+    (r'2900-24G|J9049A', 24, range(21, 25), None),
+    (r'2900-48G|J9050A', 48, range(45, 49), None),
+    (r'2610-24|J908[567]A', 26, (), 2),
+    (r'2610-48|J908[89]A', 50, (), 2),
+    (r'2620-24|J962[345]A', 26, (), 2),
+    (r'2620-48|J962[67]A', 50, (), 2),
+    (r'2530-24G|J9773A|J9776A|J9856A', 24, (), 4),
+    (r'2530-48G|J9772A|J9775A|J9853A|J9855A', 48, (), 4),
+    (r'2530-8|J9780A|J9783A', 10, range(9, 11), 0),
+    (r'2530-24|J9779A|J9782A', 26, (), 2),
     (r'2530-48|J9778A|J9781A', 50, (), 2),
-    (r'2930F-24G|JL253A|JL255A|JL259A|JL261A', 24, (), 4), (r'2930F-48G|JL254A|JL256A|JL260A|JL262A', 48, (), 4),
-    (r'1920-8G|JG92[01]A|JG922A', 8, (), 2), (r'1920-16G|JG923A', 16, (), 4), (r'1920-24G|JG924A|JG925A', 24, (), 4),
+    (r'2930F-24G|JL253A|JL255A|JL259A|JL261A', 24, (), 4),
+    (r'2930F-48G|JL254A|JL256A|JL260A|JL262A', 48, (), 4),
+    (r'1920-8G|JG92[01]A|JG922A', 8, (), 2),
+    (r'1920-16G|JG923A', 16, (), 4),
+    (r'1920-24G|JG924A|JG925A', 24, (), 4),
     (r'1920-48G|JG927A|JG928A', 48, (), 4),
 ]
-MODEL_LAYOUTS = [(re.compile(r'(?<![\w-])(' + m + r')(?![\w])', re.I), cu, frozenset(mx), cg) for m, cu, mx, cg in MODEL_LAYOUTS]
+MODEL_LAYOUTS = [
+    (re.compile(r'(?<![\w-])(' + m + r')(?![\w])', re.I), cu, frozenset(mx), cg) for m, cu, mx, cg in MODEL_LAYOUTS
+]
 
 
 def model_layout(model: str) -> tuple[int, frozenset] | None:
@@ -168,15 +253,26 @@ def lay_out_members(ports: list[dict[str, Any]], model: str, combo_media: dict[s
                     p['medium'] = 'sfp'
         copper = sorted(p['number'] for p in mine if p['medium'] == 'rj45')
         highest = max(copper) if copper else 0
-        n = 24 if 24 < highest <= 28 else 48 if 48 < highest <= 52 else 8 if 8 < highest <= 10 else \
-            16 if 16 < highest <= 18 else highest
-        hinted = (re.search(r'\b(8|10|12|16|24|48)G\b', model)                   # "5130 48G 4SFP+": 48 copper ports
-                  or re.search(r'-C?\d{3,4}[A-Z]*-(8|12|16|24|48)[A-Z]', model)  # Cisco WS-C2960X-48FPD-L, C9300-24P
-                  or re.search(r'\b(8|12|16|24|48)[- ]?[Pp]ort', model))         # "24-Port", "48 Port"
+        n = (
+            24
+            if 24 < highest <= 28
+            else 48
+            if 48 < highest <= 52
+            else 8
+            if 8 < highest <= 10
+            else 16
+            if 16 < highest <= 18
+            else highest
+        )
+        hinted = (
+            re.search(r'\b(8|10|12|16|24|48)G\b', model)  # "5130 48G 4SFP+": 48 copper ports
+            or re.search(r'-C?\d{3,4}[A-Z]*-(8|12|16|24|48)[A-Z]', model)  # Cisco WS-C2960X-48FPD-L, C9300-24P
+            or re.search(r'\b(8|12|16|24|48)[- ]?[Pp]ort', model)
+        )  # "24-Port", "48 Port"
         if hinted and copper and int(hinted.group(1)) >= highest:
             n = int(hinted.group(1))
         layout = model_layout(model)
-        if layout and copper:                    # known model: exact number of numbered copper ports
+        if layout and copper:  # known model: exact number of numbered copper ports
             n = layout[0]
         for p in mine:
             if p['medium'] == 'rj45' and p['number'] > n:
@@ -200,8 +296,8 @@ def gigabit_capable(name: str, model: str) -> bool:
     if re.match(r'(gigabit|ten-gigabit|twenty|forty|hundred|xge|ge\d|te\d|gi\d|tw|fo|hu|mgig|multigig|1/1/|x\d)', n):
         return True
     if re.match(r'(fastethernet|fa\d|ethernet\d|eth\d)', n):
-        return False                                    # Comware "Ethernet1/0/1", Cisco "Fa0/1": 10/100
-    return not MODELS_100M.search(model or '')          # ProCurve (numbered ports): depends on the model
+        return False  # Comware "Ethernet1/0/1", Cisco "Fa0/1": 10/100
+    return not MODELS_100M.search(model or '')  # ProCurve (numbered ports): depends on the model
 
 
 def slow_speed(port: dict[str, Any], model: str) -> int | None:
@@ -232,12 +328,16 @@ def traffic_and_errors(row: dict[str, Any], speed_bps: float | None) -> dict[str
     e_in, e_out = number(row.get('ifInErrors_rate')), number(row.get('ifOutErrors_rate'))
     packets = number(row.get('ifInUcastPkts_rate')) + number(row.get('ifOutUcastPkts_rate'))
     return dict(
-        traffic_in_bps=bits_in, traffic_out_bps=bits_out,
+        traffic_in_bps=bits_in,
+        traffic_out_bps=bits_out,
         utilisation_percent=round(max(bits_in, bits_out) / speed_bps * 100, 1) if speed_bps and up else 0,
-        errors_in_per_second=round(e_in, 2) if up else 0, errors_out_per_second=round(e_out, 2) if up else 0,
+        errors_in_per_second=round(e_in, 2) if up else 0,
+        errors_out_per_second=round(e_out, 2) if up else 0,
         error_ratio_percent=round((e_in + e_out) / (packets + e_in + e_out) * 100, 3)
-        if up and packets > 0 and e_in + e_out > 0 else None,
-        stale_errors_per_second=0 if up else round(e_in + e_out, 2))
+        if up and packets > 0 and e_in + e_out > 0
+        else None,
+        stale_errors_per_second=0 if up else round(e_in + e_out, 2),
+    )
 
 
 def seconds_in_state(if_last_change: Any, uptime: int) -> int | None:
@@ -246,8 +346,9 @@ def seconds_in_state(if_last_change: Any, uptime: int) -> int | None:
     return uptime - last_change if uptime and last_change and last_change <= uptime else None
 
 
-def inactivity(entry: list | None, up: bool, in_state: int | None, uptime: int, last_outage: int | None,
-               now: int) -> tuple[int, bool, list]:
+def inactivity(
+    entry: list | None, up: bool, in_state: int | None, uptime: int, last_outage: int | None, now: int
+) -> tuple[int, bool, list]:
     """(idle seconds, never seen up, new memory entry) of a port.
 
     Memory entry: [last seen up, tracked since, updated] (Unix seconds; 0 = never seen up). LibreNMS only knows the
@@ -272,8 +373,9 @@ def inactivity(entry: list | None, up: bool, in_state: int | None, uptime: int, 
 def is_network_neighbour(neighbour: dict[str, Any], end_devices: re.Pattern) -> bool:
     """LLDP/CDP neighbour that is a network device (switch, router, server followed by LibreNMS). An end device (phone,
     access point, camera) usually announces its MAC address as port, or has a name of END_DEVICE_NEIGHBOURS."""
-    return bool(neighbour.get('device_id')) or not (end_devices.match(neighbour.get('name') or '')
-                                                    or MAC_TEXT.match(neighbour.get('port') or ''))
+    return bool(neighbour.get('device_id')) or not (
+        end_devices.match(neighbour.get('name') or '') or MAC_TEXT.match(neighbour.get('port') or '')
+    )
 
 
 MAC_TEXT = re.compile(r'^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$', re.I)

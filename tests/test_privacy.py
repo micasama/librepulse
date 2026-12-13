@@ -7,6 +7,7 @@ organisation (server names, domain, sites...): one per line in tests/mots_interd
 
 micasama - GPL-3.0-or-later
 """
+
 import ipaddress
 import os
 import re
@@ -14,10 +15,28 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKIPPED = {'.git', '__pycache__', 'captures', 'node_modules'}
-SUFFIXES = ('.py', '.sh', '.php', '.html', '.md', '.conf', '.example', '.in', '.txt', '.json', '.js', '.css', '.sql', '')
+SUFFIXES = (
+    '.py',
+    '.sh',
+    '.php',
+    '.html',
+    '.md',
+    '.conf',
+    '.example',
+    '.in',
+    '.txt',
+    '.json',
+    '.js',
+    '.css',
+    '.sql',
+    '',
+)
 FICTITIOUS = (ipaddress.ip_network('10.98.0.0/16'), ipaddress.ip_network('10.99.0.0/16'))
-ALLOWED_MAILS = re.compile(r'@(exemple\.fr|example\.(com|org)|exemple\.org|t|users\.noreply\.github\.com)$|'
-                           r'noreply@anthropic\.com$', re.I)
+ALLOWED_MAILS = re.compile(
+    r'@(exemple\.fr|example\.(com|org)|exemple\.org|t|users\.noreply\.github\.com)$|'
+    r'noreply@anthropic\.com$',
+    re.I,
+)
 
 
 def text_files():
@@ -41,8 +60,15 @@ class Privacy(unittest.TestCase):
                     ip = ipaddress.ip_address(m.group(1))
                 except ValueError:
                     continue
-                if ip.is_private and not ip.is_loopback and not ip.is_unspecified and not any(ip in n for n in FICTITIOUS):
-                    self.fail(f'{f}: private address {ip} (use a setting or a fictitious address 10.98.x.x / 10.99.x.x)')
+                if (
+                    ip.is_private
+                    and not ip.is_loopback
+                    and not ip.is_unspecified
+                    and not any(ip in n for n in FICTITIOUS)
+                ):
+                    self.fail(
+                        f'{f}: private address {ip} (use a setting or a fictitious address 10.98.x.x / 10.99.x.x)'
+                    )
 
     def test_mail_addresses(self):
         for f, t in text_files():
@@ -67,7 +93,7 @@ class Privacy(unittest.TestCase):
             for word in words:
                 for m in re.finditer(re.escape(word), t, re.I):
                     line = t.count('\n', 0, m.start()) + 1
-                    found.append(f'{f}:{line} "{word}" ...{t[max(0, m.start() - 30):m.end() + 30]!r}...')
+                    found.append(f'{f}:{line} "{word}" ...{t[max(0, m.start() - 30) : m.end() + 30]!r}...')
         self.assertEqual(found, [], '\n'.join(found[:40]))
 
 

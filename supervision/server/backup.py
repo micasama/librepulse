@@ -4,6 +4,7 @@ backup (a secret); restore it with install.sh. Archives: <BACKUP_DIR>/supervisio
 
 micasama - GPL-3.0-or-later
 """
+
 from __future__ import annotations
 
 import io
@@ -75,14 +76,15 @@ def create(config_file: str | None, paths: dict[str, str], now: float, keep: int
         for n in state_names:
             if n.endswith('.json') and _add(tar, os.path.join(paths['STATE_DIR'], n), f'state/{n}'):
                 files.append(f'state/{n}')
-        about = json.dumps(dict(software='supervision', version=version, created_at=int(now), files=files),
-                           indent=1).encode()
+        about = json.dumps(
+            dict(software='supervision', version=version, created_at=int(now), files=files), indent=1
+        ).encode()
         info = tarfile.TarInfo('backup.json')
         info.size, info.mtime, info.mode = len(about), int(now), 0o640
         tar.addfile(info, io.BytesIO(about))
     os.chmod(tmp, 0o640)
     os.replace(tmp, target)
-    for old in listing(folder)[max(1, keep):]:
+    for old in listing(folder)[max(1, keep) :]:
         remove(folder, old['file'])
     return dict(file=name, files=len(files))
 

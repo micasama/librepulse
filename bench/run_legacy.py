@@ -14,6 +14,7 @@ What it does, in a throw-away folder (nothing outside it is read or written, exc
 Requires: python3, a MariaDB (or MySQL) server and the mysql client.
 micasama - GPL-3.0-or-later
 """
+
 import argparse
 import glob
 import json
@@ -36,7 +37,9 @@ MACHINE_DEPENDENT = {'services.json', 'ssl.json'}
 
 
 def admin(sql, database=None, *options):
-    cmd = ['mysql'] + shlex.split(os.environ.get('BENCH_DB_ADMIN', '')) + list(options) + ([database] if database else [])
+    cmd = (
+        ['mysql'] + shlex.split(os.environ.get('BENCH_DB_ADMIN', '')) + list(options) + ([database] if database else [])
+    )
     r = subprocess.run(cmd, input=sql, capture_output=True, text=True)
     if r.returncode:
         sys.exit(f'database: {r.stderr.strip()}')
@@ -44,9 +47,11 @@ def admin(sql, database=None, *options):
 
 
 def create_database(sc):
-    admin(f"DROP DATABASE IF EXISTS {DB_NAME}; CREATE DATABASE {DB_NAME} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-          f"CREATE USER IF NOT EXISTS '{DB_USER}'@'localhost' IDENTIFIED BY '{DB_PASS}';"
-          f"GRANT SELECT, INSERT, UPDATE, DELETE ON {DB_NAME}.* TO '{DB_USER}'@'localhost'; FLUSH PRIVILEGES;")
+    admin(
+        f"DROP DATABASE IF EXISTS {DB_NAME}; CREATE DATABASE {DB_NAME} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+        f"CREATE USER IF NOT EXISTS '{DB_USER}'@'localhost' IDENTIFIED BY '{DB_PASS}';"
+        f"GRANT SELECT, INSERT, UPDATE, DELETE ON {DB_NAME}.* TO '{DB_USER}'@'localhost'; FLUSH PRIVILEGES;"
+    )
     for f in ('librenms-schema.sql', 'librenms-patch.sql'):
         with open(os.path.join(BENCH, 'schema', f), encoding='utf-8') as fh:
             admin(fh.read(), DB_NAME)
@@ -58,11 +63,15 @@ def prepare(root, sc):
     for d in (lnms_dir, etat, os.path.join(public, 'donnees'), home, os.path.join(root, 'logs')):
         os.makedirs(d)
     with open(os.path.join(lnms_dir, '.env'), 'w', encoding='utf-8') as f:
-        f.write(f'DB_HOST=localhost\nDB_DATABASE={DB_NAME}\nDB_USERNAME={DB_USER}\nDB_PASSWORD={DB_PASS}\n'
-                'APP_URL=https://librenms.example.net\n')
+        f.write(
+            f'DB_HOST=localhost\nDB_DATABASE={DB_NAME}\nDB_USERNAME={DB_USER}\nDB_PASSWORD={DB_PASS}\n'
+            'APP_URL=https://librenms.example.net\n'
+        )
     lnms = os.path.join(lnms_dir, 'lnms')
     with open(lnms, 'w', encoding='utf-8') as f:
-        f.write(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} -I {shlex.quote(os.path.join(BENCH, "fake_lnms.py"))} "$@"\n')
+        f.write(
+            f'#!/bin/sh\nexec {shlex.quote(sys.executable)} -I {shlex.quote(os.path.join(BENCH, "fake_lnms.py"))} "$@"\n'
+        )
     os.chmod(lnms, 0o755)
     with open(os.path.join(root, 'snmp.json'), 'w', encoding='utf-8') as f:
         json.dump(sc.snmp, f)
@@ -80,17 +89,30 @@ def prepare(root, sc):
     with open(os.path.join(home, '.my.cnf'), 'w', encoding='utf-8') as f:
         f.write(f"[mysql]\ninit-command=\"SET time_zone='+00:00', timestamp={scenario.NOW_TS}\"\n")
     return dict(
-        PATH=os.environ.get('PATH', '/usr/bin:/bin'), HOME=home, LANG='C.UTF-8', TZ='UTC',
-        PYTHONPATH=os.path.join(BENCH, 'clock'), BENCH_NOW=str(scenario.NOW_TS), LIBRENMS_DIR=lnms_dir, SUPERVISION_CONF=os.path.join(root, 'supervision.conf'),
-        SUPERVISION_BASE=os.path.join(root, 'no-base.conf'), SUPERVISION_ETAT=etat, SUPERVISION_PUBLIC=public,
-        SUPERVISION_JOURNAUX=os.path.join(root, 'logs'), BENCH_SNMP=os.path.join(root, 'snmp.json'), PYTHONDONTWRITEBYTECODE='1')
+        PATH=os.environ.get('PATH', '/usr/bin:/bin'),
+        HOME=home,
+        LANG='C.UTF-8',
+        TZ='UTC',
+        PYTHONPATH=os.path.join(BENCH, 'clock'),
+        BENCH_NOW=str(scenario.NOW_TS),
+        LIBRENMS_DIR=lnms_dir,
+        SUPERVISION_CONF=os.path.join(root, 'supervision.conf'),
+        SUPERVISION_BASE=os.path.join(root, 'no-base.conf'),
+        SUPERVISION_ETAT=etat,
+        SUPERVISION_PUBLIC=public,
+        SUPERVISION_JOURNAUX=os.path.join(root, 'logs'),
+        BENCH_SNMP=os.path.join(root, 'snmp.json'),
+        PYTHONDONTWRITEBYTECODE='1',
+    )
 
 
 def run(software, env, root):
     log = []
     for cmd in (['carte_switchs_bureau.py'], ['collecte_switchs.py', '--tous']):
         script = os.path.join(software, 'outils', cmd[0])
-        r = subprocess.run([sys.executable, script] + cmd[1:], env=env, cwd=root, capture_output=True, text=True, timeout=600)
+        r = subprocess.run(
+            [sys.executable, script] + cmd[1:], env=env, cwd=root, capture_output=True, text=True, timeout=600
+        )
         log.append(f'$ {" ".join(cmd)}  (exit {r.returncode})\n{r.stdout}{r.stderr}')
     return '\n'.join(log)
 
@@ -132,12 +154,15 @@ def collect(root, out):
 
 def custom_map():
     """The custom maps of the bench database: names, boxes and links, in creation order."""
-    q = ("SELECT JSON_OBJECT('maps', (SELECT JSON_ARRAYAGG(JSON_OBJECT('name', name, 'menu_group', menu_group)) FROM custom_maps),"
-         " 'nodes', (SELECT JSON_ARRAYAGG(JSON_OBJECT('device_id', device_id, 'label', label, 'x', x_pos, 'y', y_pos,"
-         " 'bg', colour_bg)) FROM (SELECT * FROM custom_map_nodes ORDER BY custom_map_node_id) n),"
-         " 'edges', (SELECT JSON_ARRAYAGG(JSON_OBJECT('port_id', port_id, 'x', mid_x, 'y', mid_y))"
-         " FROM (SELECT * FROM custom_map_edges ORDER BY custom_map_edge_id) e))")
+    q = (
+        "SELECT JSON_OBJECT('maps', (SELECT JSON_ARRAYAGG(JSON_OBJECT('name', name, 'menu_group', menu_group)) FROM custom_maps),"
+        " 'nodes', (SELECT JSON_ARRAYAGG(JSON_OBJECT('device_id', device_id, 'label', label, 'x', x_pos, 'y', y_pos,"
+        " 'bg', colour_bg)) FROM (SELECT * FROM custom_map_nodes ORDER BY custom_map_node_id) n),"
+        " 'edges', (SELECT JSON_ARRAYAGG(JSON_OBJECT('port_id', port_id, 'x', mid_x, 'y', mid_y))"
+        " FROM (SELECT * FROM custom_map_edges ORDER BY custom_map_edge_id) e))"
+    )
     return json.loads(admin(q + ';', DB_NAME, '-N', '--raw'))
+
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])

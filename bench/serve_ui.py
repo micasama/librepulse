@@ -8,14 +8,17 @@ listens on 127.0.0.1. Same Content-Security-Policy as the tests (tests/ui/test_u
 
 micasama - GPL-3.0-or-later
 """
+
 import argparse
 import http.server
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UI = os.path.join(ROOT, 'ui')
-CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; "
-       "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; "
+    "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+)
 
 
 def handler(data):
@@ -23,7 +26,7 @@ def handler(data):
         def translate_path(self, path):
             path = path.split('?')[0]
             if path.startswith('/data/'):
-                return os.path.join(data, os.path.normpath(path[len('/data/'):]).lstrip('./'))
+                return os.path.join(data, os.path.normpath(path[len('/data/') :]).lstrip('./'))
             return os.path.join(UI, os.path.normpath(path.lstrip('/') or 'index.html').lstrip('./'))
 
         def end_headers(self):

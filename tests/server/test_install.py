@@ -5,6 +5,7 @@ and the Python tasks (device types, actions, restartable services).
 The full installation (nginx, then Apache, on a real LibreNMS) is tried in the lab: docs/install.md, "Tested with".
 micasama - GPL-3.0-or-later
 """
+
 import glob
 import json
 import os
@@ -43,8 +44,8 @@ def render(template, **values):
 class Installer(unittest.TestCase):
     @unittest.skipUnless(shutil.which('shellcheck'), 'shellcheck missing')
     def test_shellcheck(self):
-        files = [os.path.join(ROOT, f) for f in ('install.sh', 'uninstall.sh', 'tests/run_tests.sh')]
-        r = subprocess.run(['shellcheck', '-S', 'warning'] + files, capture_output=True, text=True)
+        files = [os.path.join(ROOT, f) for f in ('install.sh', 'uninstall.sh', 'tests/run_tests.sh', 'server/supervision.in')]
+        r = subprocess.run(['shellcheck'] + files, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout)
 
     def test_templates_use_known_placeholders(self):
@@ -62,11 +63,23 @@ class Installer(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(ROOT, p)), p)
 
     def test_cron_lines(self):
-        text = render('cron.in', USER='librenms', BIN='/usr/local/bin/supervision', CONF_DIR='/etc/supervision',
-                      LOG_DIR='/var/log/supervision', LANG='fr')
-        jobs = [line.split() for line in text.splitlines() if line and not line.startswith('#') and '=' not in line.split()[0]]
-        self.assertEqual([(j[5], j[7]) for j in jobs], [('librenms', 'collect'), ('librenms', 'tasks'), ('root', 'restarts'),
-                                                        ('librenms', 'desk-map')])
+        text = render(
+            'cron.in',
+            USER='librenms',
+            BIN='/usr/local/bin/supervision',
+            CONF_DIR='/etc/supervision',
+            LOG_DIR='/var/log/supervision',
+            LANG='fr',
+        )
+        jobs = [
+            line.split()
+            for line in text.splitlines()
+            if line and not line.startswith('#') and '=' not in line.split()[0]
+        ]
+        self.assertEqual(
+            [(j[5], j[7]) for j in jobs],
+            [('librenms', 'collect'), ('librenms', 'tasks'), ('root', 'restarts'), ('librenms', 'desk-map')],
+        )
 
     @unittest.skipUnless(shutil.which('nginx'), 'nginx missing')
     def test_nginx_accepts_the_configuration(self):
@@ -80,9 +93,11 @@ class Installer(unittest.TestCase):
             f.write('fastcgi_param QUERY_STRING $query_string;\n')
         main = os.path.join(tmp, 'main.conf')
         with open(main, 'w', encoding='utf-8') as f:
-            f.write(f'pid {tmp}/nginx.pid;\nerror_log {tmp}/error.log;\nevents {{}}\nhttp {{\n access_log off;\n'
-                    f' server {{\n  listen 127.0.0.1:65080;\n  root /opt/librenms/html;\n  include {tmp}/nginx.conf;\n'
-                    f'  location / {{ try_files $uri /index.php; }}\n }}\n}}\n')
+            f.write(
+                f'pid {tmp}/nginx.pid;\nerror_log {tmp}/error.log;\nevents {{}}\nhttp {{\n access_log off;\n'
+                f' server {{\n  listen 127.0.0.1:65080;\n  root /opt/librenms/html;\n  include {tmp}/nginx.conf;\n'
+                f'  location / {{ try_files $uri /index.php; }}\n }}\n}}\n'
+            )
         r = subprocess.run(['nginx', '-t', '-p', tmp, '-c', main], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
 

@@ -6,6 +6,7 @@ nothing is guessed from ifVlan.
 
 micasama - GPL-3.0-or-later
 """
+
 from __future__ import annotations
 
 from collections import Counter
@@ -34,8 +35,9 @@ def port_vlans(members: list[tuple[int, bool | None]]) -> list[dict[str, Any]]:
 
 def is_phone_port(port: dict[str, Any]) -> bool:
     """Access port of an IP phone (with a PC behind it, often): a phone among its devices or LLDP neighbours."""
-    return any(d['type'] == 'phone' for d in port['devices']) or \
-        any(announced_type(f"{n['name']} {n['platform']}") == 'phone' for n in port['neighbours'])
+    return any(d['type'] == 'phone' for d in port['devices']) or any(
+        announced_type(f"{n['name']} {n['platform']}") == 'phone' for n in port['neighbours']
+    )
 
 
 def port_role(port: dict[str, Any], members: list[tuple[int, bool | None]]) -> dict[int, str]:
@@ -78,18 +80,32 @@ def vlan_view(switches: list[dict[str, Any]], names: dict[int, Counter], entity_
             network = next((n['name'] for n in p['neighbours'] if n['network']), '')
             link = any(r == 'trunk' for r in roles.values())
             state = 'admin_down' if p['admin_status'] == 'down' else 'up' if p['oper_status'] == 'up' else 'down'
-            ports.append(dict(port_id=p['port_id'], port=p['short_name'], state=state, description=p['description'],
-                              neighbour=network, devices=len(p['devices']) or (0 if link else (p['mac_count'] or 0))))
+            ports.append(
+                dict(
+                    port_id=p['port_id'],
+                    port=p['short_name'],
+                    state=state,
+                    description=p['description'],
+                    neighbour=network,
+                    devices=len(p['devices']) or (0 if link else (p['mac_count'] or 0)),
+                )
+            )
             for vlan, role in roles.items():
-                entry = per_vlan.setdefault(vlan, {}).setdefault(sw['device_id'], dict(access_ports=[], voice_ports=[],
-                                                                                       trunk_ports=[]))
+                entry = per_vlan.setdefault(vlan, {}).setdefault(
+                    sw['device_id'], dict(access_ports=[], voice_ports=[], trunk_ports=[])
+                )
                 entry[role + '_ports'].append(p['port_id'])
         out_switches.append(dict(device_id=sw['device_id'], name=sw['name'], entity=entity_of(sw['name']), ports=ports))
     order = {sw['device_id']: i for i, sw in enumerate(switches)}
     vlans = []
     for vlan in sorted(per_vlan):
         c = names.get(vlan)
-        vlans.append(dict(vlan=vlan, name=c.most_common(1)[0][0] if c else '',
-                          other_names=[n for n, _ in c.most_common(4)][1:] if c else [],
-                          switches=[dict(device_id=d, **e) for d, e in sorted(per_vlan[vlan].items(), key=lambda x: order[x[0]])]))
+        vlans.append(
+            dict(
+                vlan=vlan,
+                name=c.most_common(1)[0][0] if c else '',
+                other_names=[n for n, _ in c.most_common(4)][1:] if c else [],
+                switches=[dict(device_id=d, **e) for d, e in sorted(per_vlan[vlan].items(), key=lambda x: order[x[0]])],
+            )
+        )
     return vlans, out_switches

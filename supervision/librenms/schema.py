@@ -10,6 +10,7 @@ off makes the whole report blocking: nothing useful can be produced.
 
 micasama - GPL-3.0-or-later
 """
+
 from __future__ import annotations
 
 import dataclasses
@@ -23,17 +24,17 @@ REQUIRED, OPTIONAL = 'required', 'optional'
 @dataclasses.dataclass(frozen=True)
 class Feature:
     id: str
-    title: str                  # English, for logs; the interface translates `id`
-    core: bool = False          # off -> nothing can be produced
-    informative: bool = False   # only shown to the user: off -> an info anomaly, nothing is missing from the data
+    title: str  # English, for logs; the interface translates `id`
+    core: bool = False  # off -> nothing can be produced
+    informative: bool = False  # only shown to the user: off -> an info anomaly, nothing is missing from the data
 
 
 @dataclasses.dataclass(frozen=True)
 class Table:
     name: str
     feature: str
-    columns: dict[str, str]                         # column -> REQUIRED | OPTIONAL
-    effects: dict[str, str] = dataclasses.field(default_factory=dict)   # optional column -> effect when missing
+    columns: dict[str, str]  # column -> REQUIRED | OPTIONAL
+    effects: dict[str, str] = dataclasses.field(default_factory=dict)  # optional column -> effect when missing
 
 
 FEATURES = [
@@ -60,54 +61,175 @@ FEATURE_BY_ID = {f.id: f for f in FEATURES}
 
 R, OPT = REQUIRED, OPTIONAL
 TABLES = [
-    Table('devices', 'devices', dict(
-        device_id=R, hostname=R, sysName=R, type=R, disabled=R, status=R, display=OPT, ignore=OPT, os=OPT,
-        hardware=OPT, version=OPT,
-        serial=OPT, uptime=OPT, last_polled=OPT, last_discovered=OPT, status_reason=OPT, location_id=OPT, sysDescr=OPT), dict(
-        display='the display name set in LibreNMS is not used', ignore='devices ignored in LibreNMS are not filtered out',
-        os='ping-only devices are not filtered out and brands are guessed from the model only',
-        hardware='no model, no faceplate layout from the model', version='no software version', serial='no serial number',
-        uptime='no uptime, port activity is less precise', last_polled='no last poll time, late polls are not detected',
-        last_discovered='discovery delays are not detected', status_reason='no reason given for unreachable devices',
-        location_id='no location', sysDescr='brands are guessed from the model only')),
-    Table('ports', 'devices', dict(
-        port_id=R, device_id=R, ifIndex=R, ifName=R, ifOperStatus=R, ifDescr=OPT, ifAlias=OPT, ifType=OPT, ifSpeed=OPT,
-        ifDuplex=OPT, ifMtu=OPT, ifAdminStatus=OPT, ifVlan=OPT, ifTrunk=OPT, ifLastChange=OPT, ifPhysAddress=OPT,
-        ifInOctets_rate=OPT, ifOutOctets_rate=OPT, ifInErrors_rate=OPT, ifOutErrors_rate=OPT, ifInUcastPkts_rate=OPT,
-        ifOutUcastPkts_rate=OPT, poll_time=OPT, disabled=OPT, deleted=OPT), dict(
-        ifAlias='no port descriptions', ifSpeed='no port speed',
-        ifDuplex='half duplex is not detected', ifInOctets_rate='no traffic', ifOutOctets_rate='no traffic',
-        ifInErrors_rate='no error rates', ifOutErrors_rate='no error rates', ifLastChange='port activity is less precise',
-        deleted='ports deleted in LibreNMS are shown')),
-    Table('links', 'neighbours', dict(
-        local_device_id=R, local_port_id=R, remote_port=R, protocol=OPT, remote_hostname=OPT, remote_platform=OPT,
-        remote_device_id=OPT, remote_port_id=OPT), dict(
-        remote_device_id='neighbours are not matched with devices of LibreNMS: no links between switches',
-        remote_hostname='neighbours have no name', remote_platform='neighbours have no platform')),
-    Table('ports_fdb', 'mac_tables', dict(device_id=R, port_id=R, mac_address=R, updated_at=OPT), dict(
-        updated_at='old MAC entries are not aged out and devices have no last-seen time')),
-    Table('ipv4_mac', 'arp', dict(mac_address=R, ipv4_address=R, device_id=OPT), dict(
-        device_id='the devices providing ARP tables are unknown')),
-    Table('ports_vlans', 'vlans', dict(device_id=R, port_id=R, vlan=R, untagged=OPT), dict(
-        untagged='tagged and untagged VLANs are not told apart')),
+    Table(
+        'devices',
+        'devices',
+        dict(
+            device_id=R,
+            hostname=R,
+            sysName=R,
+            type=R,
+            disabled=R,
+            status=R,
+            display=OPT,
+            ignore=OPT,
+            os=OPT,
+            hardware=OPT,
+            version=OPT,
+            serial=OPT,
+            uptime=OPT,
+            last_polled=OPT,
+            last_discovered=OPT,
+            status_reason=OPT,
+            location_id=OPT,
+            sysDescr=OPT,
+        ),
+        dict(
+            display='the display name set in LibreNMS is not used',
+            ignore='devices ignored in LibreNMS are not filtered out',
+            os='ping-only devices are not filtered out and brands are guessed from the model only',
+            hardware='no model, no faceplate layout from the model',
+            version='no software version',
+            serial='no serial number',
+            uptime='no uptime, port activity is less precise',
+            last_polled='no last poll time, late polls are not detected',
+            last_discovered='discovery delays are not detected',
+            status_reason='no reason given for unreachable devices',
+            location_id='no location',
+            sysDescr='brands are guessed from the model only',
+        ),
+    ),
+    Table(
+        'ports',
+        'devices',
+        dict(
+            port_id=R,
+            device_id=R,
+            ifIndex=R,
+            ifName=R,
+            ifOperStatus=R,
+            ifDescr=OPT,
+            ifAlias=OPT,
+            ifType=OPT,
+            ifSpeed=OPT,
+            ifDuplex=OPT,
+            ifMtu=OPT,
+            ifAdminStatus=OPT,
+            ifVlan=OPT,
+            ifTrunk=OPT,
+            ifLastChange=OPT,
+            ifPhysAddress=OPT,
+            ifInOctets_rate=OPT,
+            ifOutOctets_rate=OPT,
+            ifInErrors_rate=OPT,
+            ifOutErrors_rate=OPT,
+            ifInUcastPkts_rate=OPT,
+            ifOutUcastPkts_rate=OPT,
+            poll_time=OPT,
+            disabled=OPT,
+            deleted=OPT,
+        ),
+        dict(
+            ifAlias='no port descriptions',
+            ifSpeed='no port speed',
+            ifDuplex='half duplex is not detected',
+            ifInOctets_rate='no traffic',
+            ifOutOctets_rate='no traffic',
+            ifInErrors_rate='no error rates',
+            ifOutErrors_rate='no error rates',
+            ifLastChange='port activity is less precise',
+            deleted='ports deleted in LibreNMS are shown',
+        ),
+    ),
+    Table(
+        'links',
+        'neighbours',
+        dict(
+            local_device_id=R,
+            local_port_id=R,
+            remote_port=R,
+            protocol=OPT,
+            remote_hostname=OPT,
+            remote_platform=OPT,
+            remote_device_id=OPT,
+            remote_port_id=OPT,
+        ),
+        dict(
+            remote_device_id='neighbours are not matched with devices of LibreNMS: no links between switches',
+            remote_hostname='neighbours have no name',
+            remote_platform='neighbours have no platform',
+        ),
+    ),
+    Table(
+        'ports_fdb',
+        'mac_tables',
+        dict(device_id=R, port_id=R, mac_address=R, updated_at=OPT),
+        dict(updated_at='old MAC entries are not aged out and devices have no last-seen time'),
+    ),
+    Table(
+        'ipv4_mac',
+        'arp',
+        dict(mac_address=R, ipv4_address=R, device_id=OPT),
+        dict(device_id='the devices providing ARP tables are unknown'),
+    ),
+    Table(
+        'ports_vlans',
+        'vlans',
+        dict(device_id=R, port_id=R, vlan=R, untagged=OPT),
+        dict(untagged='tagged and untagged VLANs are not told apart'),
+    ),
     Table('vlans', 'vlan_names', dict(vlan_vlan=R, vlan_name=R)),
     Table('ports_stp', 'stp', dict(device_id=R, port_id=R, state=R)),
     Table('eventlog', 'port_outages', dict(device_id=R, reference=R, message=R, datetime=R)),
     Table('device_outages', 'device_outages', dict(device_id=R, going_down=R, up_again=R)),
     Table('processors', 'health', dict(device_id=R, processor_usage=R)),
-    Table('mempools', 'health', dict(device_id=R, mempool_perc=R, mempool_deleted=OPT, mempool_class=OPT), dict(
-        mempool_deleted='memory pools deleted in LibreNMS are counted',
-        mempool_class='every memory pool counts, not only the system memory')),
-    Table('sensors', 'health', dict(
-        device_id=R, sensor_class=R, sensor_descr=R, sensor_current=R, sensor_id=OPT, sensor_limit=OPT, sensor_limit_warn=OPT,
-        sensor_limit_low=OPT, sensor_limit_low_warn=OPT, sensor_deleted=OPT, sensor_alert=OPT), dict(
-        sensor_id='state sensors are not translated', sensor_limit='no high limit', sensor_limit_warn='no high warning limit',
-        sensor_limit_low='no low limit', sensor_limit_low_warn='no low warning limit',
-        sensor_deleted='sensors deleted in LibreNMS are shown', sensor_alert='sensors with alerts turned off are shown')),
+    Table(
+        'mempools',
+        'health',
+        dict(device_id=R, mempool_perc=R, mempool_deleted=OPT, mempool_class=OPT),
+        dict(
+            mempool_deleted='memory pools deleted in LibreNMS are counted',
+            mempool_class='every memory pool counts, not only the system memory',
+        ),
+    ),
+    Table(
+        'sensors',
+        'health',
+        dict(
+            device_id=R,
+            sensor_class=R,
+            sensor_descr=R,
+            sensor_current=R,
+            sensor_id=OPT,
+            sensor_limit=OPT,
+            sensor_limit_warn=OPT,
+            sensor_limit_low=OPT,
+            sensor_limit_low_warn=OPT,
+            sensor_deleted=OPT,
+            sensor_alert=OPT,
+        ),
+        dict(
+            sensor_id='state sensors are not translated',
+            sensor_limit='no high limit',
+            sensor_limit_warn='no high warning limit',
+            sensor_limit_low='no low limit',
+            sensor_limit_low_warn='no low warning limit',
+            sensor_deleted='sensors deleted in LibreNMS are shown',
+            sensor_alert='sensors with alerts turned off are shown',
+        ),
+    ),
     Table('sensors_to_state_indexes', 'sensor_states', dict(sensor_id=R, state_index_id=R)),
-    Table('state_translations', 'sensor_states', dict(state_index_id=R, state_value=R, state_descr=R, state_generic_value=R)),
-    Table('transceivers', 'optics', dict(device_id=R, port_id=R, vendor=OPT, model=OPT), dict(
-        vendor='optical modules have no vendor', model='optical modules have no model')),
+    Table(
+        'state_translations',
+        'sensor_states',
+        dict(state_index_id=R, state_value=R, state_descr=R, state_generic_value=R),
+    ),
+    Table(
+        'transceivers',
+        'optics',
+        dict(device_id=R, port_id=R, vendor=OPT, model=OPT),
+        dict(vendor='optical modules have no vendor', model='optical modules have no model'),
+    ),
     Table('locations', 'locations', dict(id=R, location=R)),
     Table('vendor_ouis', 'vendors', dict(oui=R, vendor=R)),
     Table('access_points', 'wifi_controllers', dict(device_id=R)),
@@ -134,17 +256,23 @@ class TableStatus:
 class FeatureStatus:
     id: str
     title: str
-    status: str                    # 'ok' | 'degraded' | 'off'
-    missing: list[str]             # what turns the feature off: 'table' or 'table.column'
+    status: str  # 'ok' | 'degraded' | 'off'
+    missing: list[str]  # what turns the feature off: 'table' or 'table.column'
     effects: list[dict[str, str]]  # optional columns missing: {'column': 'table.column', 'effect': ...}
 
 
 class SchemaReport:
     """Result of check(): which declared tables and columns exist, and what that means for each feature."""
 
-    def __init__(self, columns: dict[str, set[str]], *, server_version: str = '', database: str = '',
-                 librenms_migration: str = ''):
-        self.columns = columns                     # table -> columns present (declared tables only)
+    def __init__(
+        self,
+        columns: dict[str, set[str]],
+        *,
+        server_version: str = '',
+        database: str = '',
+        librenms_migration: str = '',
+    ):
+        self.columns = columns  # table -> columns present (declared tables only)
         self.server_version = server_version
         self.database = database
         self.librenms_migration = librenms_migration
@@ -154,9 +282,11 @@ class SchemaReport:
             present = cols is not None
             cols = cols or set()
             self.tables[t.name] = TableStatus(
-                t.name, present,
+                t.name,
+                present,
                 sorted(c for c, k in t.columns.items() if k == REQUIRED and c not in cols) if present else [],
-                sorted(c for c, k in t.columns.items() if k == OPTIONAL and c not in cols) if present else [])
+                sorted(c for c, k in t.columns.items() if k == OPTIONAL and c not in cols) if present else [],
+            )
         self.features = {}
         for f in FEATURES:
             missing, effects, off = [], [], False
@@ -199,11 +329,22 @@ class SchemaReport:
         """The `schema` document of the data contract."""
         return dict(
             status=self.status,
-            database=dict(server_version=self.server_version, name=self.database,
-                          librenms_migration=self.librenms_migration),
-            features=[dict(id=s.id, status=s.status, missing=s.missing, effects=s.effects) for s in self.features.values()],
-            tables=[dict(name=s.name, present=s.present, missing_required=s.missing_required,
-                         missing_optional=s.missing_optional) for s in self.tables.values()])
+            database=dict(
+                server_version=self.server_version, name=self.database, librenms_migration=self.librenms_migration
+            ),
+            features=[
+                dict(id=s.id, status=s.status, missing=s.missing, effects=s.effects) for s in self.features.values()
+            ],
+            tables=[
+                dict(
+                    name=s.name,
+                    present=s.present,
+                    missing_required=s.missing_required,
+                    missing_optional=s.missing_optional,
+                )
+                for s in self.tables.values()
+            ],
+        )
 
     def record(self, log: AnomalyLog) -> None:
         """One anomaly per missing thing: fatal for a core feature, error for a feature off, warning for a degraded one."""
@@ -211,19 +352,32 @@ class SchemaReport:
             s = self.features[f.id]
             if s.status == 'off':
                 sev = 'fatal' if f.core else 'info' if f.informative else 'error'
-                log.add('schema.feature_off', sev, f'{f.title}: off, missing {", ".join(s.missing)}',
-                        source='librenms.schema', subject=f.id)
+                log.add(
+                    'schema.feature_off',
+                    sev,
+                    f'{f.title}: off, missing {", ".join(s.missing)}',
+                    source='librenms.schema',
+                    subject=f.id,
+                )
             elif s.status == 'degraded':
                 for e in s.effects:
-                    log.warning('schema.column_missing', f'{e["column"]} missing: {e["effect"]}', source='librenms.schema',
-                                subject=e['column'])
+                    log.warning(
+                        'schema.column_missing',
+                        f'{e["column"]} missing: {e["effect"]}',
+                        source='librenms.schema',
+                        subject=e['column'],
+                    )
 
     def text(self) -> str:
         """Human-readable report (command line)."""
         mark = {'ok': 'OK      ', 'degraded': 'DEGRADED', 'off': 'OFF     '}
-        lines = [f'LibreNMS database: {self.database}  (server {self.server_version or "?"}'
-                 + (f', last LibreNMS migration {self.librenms_migration}' if self.librenms_migration else '') + ')',
-                 f'Schema check: {self.status.upper()}', '']
+        lines = [
+            f'LibreNMS database: {self.database}  (server {self.server_version or "?"}'
+            + (f', last LibreNMS migration {self.librenms_migration}' if self.librenms_migration else '')
+            + ')',
+            f'Schema check: {self.status.upper()}',
+            '',
+        ]
         for f in FEATURES:
             s = self.features[f.id]
             lines.append(f'  {mark[s.status]}  {f.title}')
@@ -238,16 +392,23 @@ def check(db) -> SchemaReport:
     """Reads information_schema once (only the declared tables) and builds the report.
     A table the account may not read is absent from information_schema: it is reported missing, which is what it is."""
     names = [t.name for t in TABLES]
-    rows = db.rows('SELECT TABLE_NAME AS t, COLUMN_NAME AS c FROM information_schema.COLUMNS '
-                   'WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN (' + ', '.join(['%s'] * len(names)) + ')', names)
+    rows = db.rows(
+        'SELECT TABLE_NAME AS t, COLUMN_NAME AS c FROM information_schema.COLUMNS '
+        'WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN (' + ', '.join(['%s'] * len(names)) + ')',
+        names,
+    )
     columns: dict[str, set[str]] = {}
     for r in rows:
         columns.setdefault(r['t'], set()).add(r['c'])
     migration = ''
     if {'id', 'migration'} <= columns.get('migrations', set()):
         migration = str(db.scalar('SELECT migration FROM migrations ORDER BY id DESC LIMIT 1') or '')
-    return SchemaReport(columns, server_version=getattr(db, 'server_version', ''),
-                        database=db.settings.database if hasattr(db, 'settings') else '', librenms_migration=migration)
+    return SchemaReport(
+        columns,
+        server_version=getattr(db, 'server_version', ''),
+        database=db.settings.database if hasattr(db, 'settings') else '',
+        librenms_migration=migration,
+    )
 
 
 def identifier(table: str, column: str | None = None) -> str:

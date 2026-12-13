@@ -5,11 +5,13 @@ Some DNS servers only know the names of their own domain: they answer with a nam
 
 micasama - GPL-3.0-or-later
 """
+
 from __future__ import annotations
 
 import ipaddress
 import re
-from typing import Any, Iterable
+from collections.abc import Iterable
+from typing import Any
 
 MAX_NETWORKS = 2000
 
@@ -37,7 +39,14 @@ def not_a_device(ip: str) -> bool:
         a = ipaddress.IPv4Address(ip)
     except ValueError:
         return True
-    return a.is_multicast or a.is_loopback or a.is_link_local or a.is_unspecified or a.is_reserved or str(a).endswith('.255')
+    return (
+        a.is_multicast
+        or a.is_loopback
+        or a.is_link_local
+        or a.is_unspecified
+        or a.is_reserved
+        or str(a).endswith('.255')
+    )
 
 
 def fabricated_name(name: str, ip: str) -> bool:
@@ -52,7 +61,7 @@ def fabricated_name(name: str, ip: str) -> bool:
     numbers = [int(x) for x in re.findall(r'\d+', name)]
     for seq in (octets, octets[::-1]):
         for i in range(len(numbers) - 3):
-            if numbers[i:i + 4] == seq:
+            if numbers[i : i + 4] == seq:
                 return True
     digits = re.sub(r'\D', '', name)
     return any(''.join(f'{x:03d}' for x in seq) in digits for seq in (octets, octets[::-1]))
@@ -68,7 +77,9 @@ class Assignment:
 
     def __init__(self, servers: list[dict[str, Any]], networks: dict[str, str]):
         self.servers = {s['ip']: s for s in servers}
-        self.networks = sorted(((ipaddress.IPv4Network(c), s) for c, s in networks.items()), key=lambda x: -x[0].prefixlen)
+        self.networks = sorted(
+            ((ipaddress.IPv4Network(c), s) for c, s in networks.items()), key=lambda x: -x[0].prefixlen
+        )
 
     def server(self, ip: str) -> str:
         try:
@@ -99,11 +110,18 @@ def most_precise(ip: str, networks: list[ipaddress.IPv4Network]) -> ipaddress.IP
 
 def seen_addresses(ips: Iterable[str]) -> list[str]:
     """Device addresses among `ips` (ARP memory), sorted."""
-    return sorted({ip for ip in ips if ipv4(ip) and not not_a_device(ip)}, key=lambda a: tuple(int(x) for x in a.split('.')))
+    return sorted(
+        {ip for ip in ips if ipv4(ip) and not not_a_device(ip)}, key=lambda a: tuple(int(x) for x in a.split('.'))
+    )
 
 
-def network_table(addresses: list[str], names: dict[str, str], librenms_cidrs: Iterable[str],
-                  dns_servers: list[dict[str, Any]], dns_networks: dict[str, str]) -> list[dict[str, Any]]:
+def network_table(
+    addresses: list[str],
+    names: dict[str, str],
+    librenms_cidrs: Iterable[str],
+    dns_servers: list[dict[str, Any]],
+    dns_networks: dict[str, str],
+) -> list[dict[str, Any]]:
     """`networks` of the networks document. names: {ip: reverse DNS name} ('' or fabricated: no name)."""
     known = known_networks(librenms_cidrs)
     stats: dict[str, dict[str, Any]] = {}
@@ -121,9 +139,17 @@ def network_table(addresses: list[str], names: dict[str, str], librenms_cidrs: I
     for c in dns_networks:
         stats.setdefault(c, dict(devices=0, named=0, example_name='', source='configured'))
     assignment = Assignment(dns_servers, dns_networks)
-    rows = [dict(network=c, source=s['source'], devices=s['devices'], named=s['named'], example_name=s['example_name'],
-                 dns_server=dns_networks.get(c, ''),
-                 inherited_dns_server='' if c in dns_networks else assignment.server(c.split('/')[0]))
-            for c, s in stats.items()]
+    rows = [
+        dict(
+            network=c,
+            source=s['source'],
+            devices=s['devices'],
+            named=s['named'],
+            example_name=s['example_name'],
+            dns_server=dns_networks.get(c, ''),
+            inherited_dns_server='' if c in dns_networks else assignment.server(c.split('/')[0]),
+        )
+        for c, s in stats.items()
+    ]
     rows.sort(key=lambda x: (-x['devices'], tuple(int(v) for v in x['network'].split('/')[0].split('.'))))
     return rows[:MAX_NETWORKS]

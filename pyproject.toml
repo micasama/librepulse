@@ -1,0 +1,19 @@
+# Settings of the development tools only: the software itself is installed by install.sh, not by pip.
+# micasama - GPL-3.0-or-later
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+
+[tool.ruff.lint]
+# BLE: no blind "except Exception" (it hid real errors in version 2.x)
+select = ["E", "F", "W", "B", "BLE", "UP", "I", "SIM"]
+# SIM105: an explicit try/except/pass reads as well; SIM115: lock files stay open for the whole run on purpose
+ignore = ["SIM105", "SIM115"]
+
+[tool.ruff.format]
+quote-style = "preserve"
+
+[tool.ruff.lint.pycodestyle]
+# code is wrapped at 120 by the formatter; a long SQL string, message or comment may go a little further
+max-line-length = 135

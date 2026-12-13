@@ -6,6 +6,7 @@ and password with a read-only account created for this software; it is used only
 
 micasama - GPL-3.0-or-later
 """
+
 from __future__ import annotations
 
 import dataclasses
@@ -23,8 +24,8 @@ class DbSettings:
     socket: str = ''
     database: str = 'librenms'
     username: str = 'librenms'
-    password: str = dataclasses.field(default='', repr=False)     # never printed
-    source: str = ''                                                # file(s) the settings were read from
+    password: str = dataclasses.field(default='', repr=False)  # never printed
+    source: str = ''  # file(s) the settings were read from
 
     def describe(self) -> str:
         """Where the connection goes, without the password: safe for logs and the interface."""
@@ -74,6 +75,12 @@ def load(librenms_dir: str | None = None, account_file: str | None = None) -> Db
         port = int(env.get('DB_PORT') or 3306)
     except ValueError as err:
         raise ConfigurationError(f'DB_PORT is not a number in {env_path}') from err
-    return DbSettings(host=env.get('DB_HOST') or 'localhost', port=port, socket=env.get('DB_SOCKET') or '',
-                      database=env.get('DB_DATABASE') or 'librenms', username=env.get('DB_USERNAME') or 'librenms',
-                      password=env.get('DB_PASSWORD') or '', source=' + '.join(sources))
+    return DbSettings(
+        host=env.get('DB_HOST') or 'localhost',
+        port=port,
+        socket=env.get('DB_SOCKET') or '',
+        database=env.get('DB_DATABASE') or 'librenms',
+        username=env.get('DB_USERNAME') or 'librenms',
+        password=env.get('DB_PASSWORD') or '',
+        source=' + '.join(sources),
+    )

@@ -7,13 +7,15 @@ them into an anomaly; anything unexpected stops the run with a traceback.
 
 micasama - GPL-3.0-or-later
 """
+
 from __future__ import annotations
 
 import dataclasses
 import enum
 import sys
 import time
-from typing import Any, Iterable
+from collections.abc import Iterable
+from typing import Any
 
 
 class Severity(str, enum.Enum):
@@ -24,6 +26,7 @@ class Severity(str, enum.Enum):
     error     a whole feature or device is missing from the result
     fatal     the run cannot produce a usable result
     """
+
     INFO = 'info'
     WARNING = 'warning'
     ERROR = 'error'
@@ -36,14 +39,14 @@ class Severity(str, enum.Enum):
 
 @dataclasses.dataclass
 class Anomaly:
-    code: str                          # stable identifier, e.g. 'db.unreachable', 'schema.column_missing'
+    code: str  # stable identifier, e.g. 'db.unreachable', 'schema.column_missing'
     severity: Severity
-    message: str                       # English, one line, for logs; the interface translates `code`
-    source: str = ''                   # component: 'librenms.db', 'librenms.schema', 'snmp', 'memory'...
+    message: str  # English, one line, for logs; the interface translates `code`
+    source: str = ''  # component: 'librenms.db', 'librenms.schema', 'snmp', 'memory'...
     device_id: int | None = None
-    subject: str = ''                  # what the anomaly is about: table.column, port name, file name...
-    count: int = 1                     # identical anomalies are merged
-    first_seen: int = 0                # Unix seconds
+    subject: str = ''  # what the anomaly is about: table.column, port name, file name...
+    count: int = 1  # identical anomalies are merged
+    first_seen: int = 0  # Unix seconds
     last_seen: int = 0
 
     def key(self) -> tuple:
@@ -63,8 +66,16 @@ class AnomalyLog:
         self._echo = echo
         self._clock = clock
 
-    def add(self, code: str, severity: Severity | str, message: str, *, source: str = '', device_id: int | None = None,
-            subject: str = '') -> Anomaly:
+    def add(
+        self,
+        code: str,
+        severity: Severity | str,
+        message: str,
+        *,
+        source: str = '',
+        device_id: int | None = None,
+        subject: str = '',
+    ) -> Anomaly:
         severity = Severity(severity)
         now = int(self._clock())
         new = Anomaly(code, severity, message, source, device_id, subject, 1, now, now)

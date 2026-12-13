@@ -5,6 +5,7 @@ Each document starts with contract_version, document and generated_at, is writte
 
 micasama - GPL-3.0-or-later
 """
+
 from __future__ import annotations
 
 import json

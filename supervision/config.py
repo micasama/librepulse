@@ -32,23 +32,31 @@ A bad line is skipped and recorded as an anomaly (`config.invalid`); the rest of
 
 micasama - GPL-3.0-or-later
 """
+
 from __future__ import annotations
 
 import dataclasses
 import os
 import re
 
-from .anomalies import AnomalyLog
 from .analysis.recognition import DEVICE_TYPES, vendor_word_pattern
+from .anomalies import AnomalyLog
 
-DEFAULT_WATCH_KEYWORDS = (r'interco|liaison|uplink|trunk|c(?:oe|œ)ur|backbone|fibre|serveur|srv|esx|vmware|baie|stockage|san\b|'
-                          r'nas\b|firewall|pare-feu|routeur|box|onduleur|borne|wifi|wi-fi|camera|caméra|video|vidéo')
+DEFAULT_WATCH_KEYWORDS = (
+    r'interco|liaison|uplink|trunk|c(?:oe|œ)ur|backbone|fibre|serveur|srv|esx|vmware|baie|stockage|san\b|'
+    r'nas\b|firewall|pare-feu|routeur|box|onduleur|borne|wifi|wi-fi|camera|caméra|video|vidéo'
+)
 DEFAULT_END_DEVICE_NEIGHBOURS = r'mitel|axis|snc-|sep|linux'
 DEFAULT_ORGANISATION = 'Network supervision'
-DEFAULT_PATHS = dict(LIBRENMS_DIR='/opt/librenms', ACCOUNT_FILE='/etc/supervision/db-account.env',
-                     DATA_DIR='/var/lib/supervision/data', STATE_DIR='/var/lib/supervision/state',
-                     REQUESTS_DIR='/var/lib/supervision/requests', ROOT_DIR='/var/lib/supervision/root',
-                     BACKUP_DIR='/var/lib/supervision/backups')
+DEFAULT_PATHS = dict(
+    LIBRENMS_DIR='/opt/librenms',
+    ACCOUNT_FILE='/etc/supervision/db-account.env',
+    DATA_DIR='/var/lib/supervision/data',
+    STATE_DIR='/var/lib/supervision/state',
+    REQUESTS_DIR='/var/lib/supervision/requests',
+    ROOT_DIR='/var/lib/supervision/root',
+    BACKUP_DIR='/var/lib/supervision/backups',
+)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -63,11 +71,12 @@ class Entity:
 class EngineConfig:
     organisation: str = DEFAULT_ORGANISATION
     entities: list[Entity] = dataclasses.field(default_factory=list)
-    naming_patterns: dict[str, str] = dataclasses.field(default_factory=dict)    # shape -> device type
+    naming_patterns: dict[str, str] = dataclasses.field(default_factory=dict)  # shape -> device type
     vendor_types: list[tuple[str, re.Pattern]] = dataclasses.field(default_factory=list)
     watch_keywords: re.Pattern = dataclasses.field(default_factory=lambda: re.compile(DEFAULT_WATCH_KEYWORDS, re.I))
     end_device_neighbours: re.Pattern = dataclasses.field(
-        default_factory=lambda: re.compile('^(' + DEFAULT_END_DEVICE_NEIGHBOURS + ')', re.I))
+        default_factory=lambda: re.compile('^(' + DEFAULT_END_DEVICE_NEIGHBOURS + ')', re.I)
+    )
     poe: bool = True
     poe_minutes: int = 15
     unused_days: int = 30
@@ -109,8 +118,12 @@ def parse(text: str, log: AnomalyLog, source: str = 'configuration') -> EngineCo
     entities: list[Entity] = []
 
     def bad(lineno: int, key: str, why: str) -> None:
-        log.warning('config.invalid', f'{source} line {lineno}: {key}: {why}; line ignored', source='config',
-                    subject=f'{source}:{lineno}')
+        log.warning(
+            'config.invalid',
+            f'{source} line {lineno}: {key}: {why}; line ignored',
+            source='config',
+            subject=f'{source}:{lineno}',
+        )
 
     for lineno, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
@@ -133,8 +146,14 @@ def parse(text: str, log: AnomalyLog, source: str = 'configuration') -> EngineCo
             except re.error as err:
                 bad(lineno, key, f'invalid regex ({err})')
                 continue
-            entities.append(Entity(parts[0], rx, parts[2] if len(parts) > 2 and parts[2] else parts[0],
-                                   parts[3] if len(parts) > 3 and parts[3] else 'site'))
+            entities.append(
+                Entity(
+                    parts[0],
+                    rx,
+                    parts[2] if len(parts) > 2 and parts[2] else parts[0],
+                    parts[3] if len(parts) > 3 and parts[3] else 'site',
+                )
+            )
         elif key == 'NAMING_PATTERN':
             shape, _, dtype = value.rpartition(':')
             shape, dtype = shape.strip().lower(), dtype.strip()
@@ -206,7 +225,11 @@ def load(path: str | None, log: AnomalyLog) -> EngineConfig:
         with open(path, encoding='utf-8') as f:
             text = f.read()
     except OSError as err:
-        log.error('config.unreadable', f'cannot read {path}: {err.strerror}; default settings used', source='config',
-                  subject=path)
+        log.error(
+            'config.unreadable',
+            f'cannot read {path}: {err.strerror}; default settings used',
+            source='config',
+            subject=path,
+        )
         return EngineConfig()
     return parse(text, log, source=os.path.basename(path))

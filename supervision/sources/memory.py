@@ -13,16 +13,25 @@ memory rather than stopping: memory only improves results, it never decides them
 
 micasama - GPL-3.0-or-later
 """
+
 from __future__ import annotations
 
 import json
 import os
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from ..anomalies import AnomalyLog
 
 ARP, ACTIVITY, AP_PLACES, DNS_CACHE, NEIGHBOURS, SNMP, TRAFFIC = (
-    'arp.json', 'port-activity.json', 'ap-places.json', 'dns-cache.json', 'neighbours.json', 'snmp.json', 'traffic.json')
+    'arp.json',
+    'port-activity.json',
+    'ap-places.json',
+    'dns-cache.json',
+    'neighbours.json',
+    'snmp.json',
+    'traffic.json',
+)
 
 
 def _numbers(v: Any, n: int) -> bool:
@@ -31,17 +40,31 @@ def _numbers(v: Any, n: int) -> bool:
 
 # validators: keep the entries that have the expected shape
 CLEAN: dict[str, Callable[[Any], Any]] = {
-    ARP: lambda d: {k: v for k, v in d.items() if isinstance(v, list) and len(v) == 2 and isinstance(v[0], str)
-                    and isinstance(v[1], (int, float))},
+    ARP: lambda d: {
+        k: v
+        for k, v in d.items()
+        if isinstance(v, list) and len(v) == 2 and isinstance(v[0], str) and isinstance(v[1], (int, float))
+    },
     ACTIVITY: lambda d: {k: v for k, v in d.items() if _numbers(v, 3)},
-    AP_PLACES: lambda d: {k: v for k, v in d.items() if isinstance(v, dict)
-                          and {'device_id', 'switch', 'port_id', 'port', 'last_seen'} <= set(v)},
-    DNS_CACHE: lambda d: {k: v for k, v in d.items() if isinstance(v, list) and len(v) == 3 and isinstance(v[0], str)
-                          and isinstance(v[1], (int, float))},
+    AP_PLACES: lambda d: {
+        k: v
+        for k, v in d.items()
+        if isinstance(v, dict) and {'device_id', 'switch', 'port_id', 'port', 'last_seen'} <= set(v)
+    },
+    DNS_CACHE: lambda d: {
+        k: v
+        for k, v in d.items()
+        if isinstance(v, list) and len(v) == 3 and isinstance(v[0], str) and isinstance(v[1], (int, float))
+    },
     NEIGHBOURS: lambda d: {k: v for k, v in d.items() if isinstance(v, int)},
-    SNMP: lambda d: {k: v for k, v in d.items() if k in ('poe', 'combo') and isinstance(v, dict)
-                     and isinstance(v.get('switches'), dict)},
-    TRAFFIC: lambda d: {'points': [p for p in d.get('points', []) if isinstance(p, dict) and isinstance(p.get('t'), int)]},
+    SNMP: lambda d: {
+        k: v
+        for k, v in d.items()
+        if k in ('poe', 'combo') and isinstance(v, dict) and isinstance(v.get('switches'), dict)
+    },
+    TRAFFIC: lambda d: {
+        'points': [p for p in d.get('points', []) if isinstance(p, dict) and isinstance(p.get('t'), int)]
+    },
 }
 
 
@@ -60,12 +83,17 @@ class Memory:
         except FileNotFoundError:
             return {}
         except (OSError, ValueError) as err:
-            self.log.warning('memory.unreadable', f'{name}: {err}; starting from an empty memory', source='memory',
-                             subject=name)
+            self.log.warning(
+                'memory.unreadable', f'{name}: {err}; starting from an empty memory', source='memory', subject=name
+            )
             return {}
         if not isinstance(data, dict):
-            self.log.warning('memory.unreadable', f'{name}: not a JSON object; starting from an empty memory',
-                             source='memory', subject=name)
+            self.log.warning(
+                'memory.unreadable',
+                f'{name}: not a JSON object; starting from an empty memory',
+                source='memory',
+                subject=name,
+            )
             return {}
         return CLEAN[name](data)
 
@@ -77,5 +105,9 @@ class Memory:
                 json.dump(data, f, separators=(',', ':'), ensure_ascii=False)
             os.replace(tmp, self.path(name))
         except OSError as err:
-            self.log.error('memory.unwritable', f'{name}: {err.strerror}; the next run will not remember this one',
-                           source='memory', subject=name)
+            self.log.error(
+                'memory.unwritable',
+                f'{name}: {err.strerror}; the next run will not remember this one',
+                source='memory',
+                subject=name,
+            )

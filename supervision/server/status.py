@@ -6,6 +6,7 @@ Each check is {id, group, state, code, values, unit, restartable}: `state` ok | 
 
 micasama - GPL-3.0-or-later
 """
+
 from __future__ import annotations
 
 import fnmatch
@@ -14,7 +15,8 @@ import re
 import shutil
 import subprocess
 import time
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from . import certificate
 
@@ -33,8 +35,10 @@ SERVICES = [
     ('scheduler', 'librenms', ['librenms-scheduler.timer'], False),
 ]
 # services an administrator may restart from the interface (never cron: the restart itself depends on it)
-RESTARTABLE = re.compile(r'^(nginx|apache2|httpd|php[0-9.]*-fpm|mariadb|mysql|mysqld|rrdcached|redis-server|redis|snmpd|'
-                         r'librenms)\.service\Z|^librenms-scheduler\.timer\Z')
+RESTARTABLE = re.compile(
+    r'^(nginx|apache2|httpd|php[0-9.]*-fpm|mariadb|mysql|mysqld|rrdcached|redis-server|redis|snmpd|'
+    r'librenms)\.service\Z|^librenms-scheduler\.timer\Z'
+)
 COLLECT_WARNING, COLLECT_CRITICAL = 15 * 60, 60 * 60
 DESK_MAP_WARNING = 8 * 86400
 BACKUP_WARNING = 26 * 3600
@@ -53,8 +57,9 @@ def systemd_units(run: Runner, patterns: list[str]) -> dict[str, dict[str, Any]]
     """{unit: {active, sub, since}} of the loaded units matching the patterns; None when systemd is not there."""
     if not os.path.isdir('/run/systemd/system') and run is run_command:
         return None
-    rc, out = run(['systemctl', 'list-units', '--all', '--plain', '--no-legend', '--no-pager', '--type=service,timer']
-                  + patterns)
+    rc, out = run(
+        ['systemctl', 'list-units', '--all', '--plain', '--no-legend', '--no-pager', '--type=service,timer'] + patterns
+    )
     if rc not in (0, 1):
         return None
     units: dict[str, dict[str, Any]] = {}
@@ -63,8 +68,17 @@ def systemd_units(run: Runner, patterns: list[str]) -> dict[str, dict[str, Any]]
         if len(x) >= 4 and x[1] != 'not-found':
             units[x[0]] = dict(active=x[2], sub=x[3], since=None)
     if units:
-        rc, out = run(['systemctl', 'show', '-p', 'Id,ActiveEnterTimestampMonotonic,ActiveEnterTimestamp', '--timestamp=unix',
-                       '--no-pager'] + sorted(units))
+        rc, out = run(
+            [
+                'systemctl',
+                'show',
+                '-p',
+                'Id,ActiveEnterTimestampMonotonic,ActiveEnterTimestamp',
+                '--timestamp=unix',
+                '--no-pager',
+            ]
+            + sorted(units)
+        )
         for block in out.split('\n\n'):
             d = dict(line.split('=', 1) for line in block.splitlines() if '=' in line)
             m = re.match(r'@(\d+)', d.get('ActiveEnterTimestamp', ''))
@@ -80,8 +94,10 @@ def service_checks(run: Runner, restart_enabled: bool, database_is_local: bool) 
     if units is None:
         return [_check('services', 'system', 'unknown', 'no_systemd')]
     for cid, group, pats, needed in SERVICES:
-        found = sorted((u for u in units if any(fnmatch.fnmatchcase(u, p) for p in pats)),
-                       key=lambda u: (units[u]['active'] != 'active', u))
+        found = sorted(
+            (u for u in units if any(fnmatch.fnmatchcase(u, p) for p in pats)),
+            key=lambda u: (units[u]['active'] != 'active', u),
+        )
         if not found:
             if cid == 'database' and not database_is_local:
                 out.append(_check(cid, group, 'unknown', 'remote'))
@@ -95,15 +111,24 @@ def service_checks(run: Runner, restart_enabled: bool, database_is_local: bool) 
         elif u['active'] in ('activating', 'reloading'):
             state, code = 'warning', 'starting'
         else:
-            state, code = ('critical' if needed or u['active'] == 'failed' else 'warning'), \
-                ('failed' if u['active'] == 'failed' else 'stopped')
+            state, code = (
+                ('critical' if needed or u['active'] == 'failed' else 'warning'),
+                ('failed' if u['active'] == 'failed' else 'stopped'),
+            )
         restartable = restart_enabled and state in ('warning', 'critical') and bool(RESTARTABLE.match(unit))
         out.append(_check(cid, group, state, code, dict(since=u['since']), unit=unit, restartable=restartable))
     return out
 
 
-def _check(cid: str, group: str, state: str, code: str, values: dict[str, Any] | None = None, unit: str = '',
-           restartable: bool = False) -> dict[str, Any]:
+def _check(
+    cid: str,
+    group: str,
+    state: str,
+    code: str,
+    values: dict[str, Any] | None = None,
+    unit: str = '',
+    restartable: bool = False,
+) -> dict[str, Any]:
     return dict(id=cid, group=group, state=state, code=code, values=values or {}, unit=unit, restartable=restartable)
 
 
@@ -116,18 +141,41 @@ def librenms_checks(lnms, librenms_dir: str, run: Runner) -> list[dict[str, Any]
         s = lnms.polling_summary()
         if s['late_polls'] is not None:
             late, n = s['late_polls'], s['reachable'] or 0
-            out.append(_check('polling', 'librenms', 'ok' if not late else 'warning' if late <= max(2, n // 20) else 'critical',
-                              'late' if late else 'on_time', dict(reachable=n, late=late)))
+            out.append(
+                _check(
+                    'polling',
+                    'librenms',
+                    'ok' if not late else 'warning' if late <= max(2, n // 20) else 'critical',
+                    'late' if late else 'on_time',
+                    dict(reachable=n, late=late),
+                )
+            )
         if s['stale_discoveries'] is not None:
-            out.append(_check('discovery', 'librenms', 'warning' if s['stale_discoveries'] else 'ok',
-                              'stale' if s['stale_discoveries'] else 'on_time', dict(stale=s['stale_discoveries'])))
+            out.append(
+                _check(
+                    'discovery',
+                    'librenms',
+                    'warning' if s['stale_discoveries'] else 'ok',
+                    'stale' if s['stale_discoveries'] else 'on_time',
+                    dict(stale=s['stale_discoveries']),
+                )
+            )
         nodes = lnms.poller_nodes()
         if nodes and nodes['total']:
-            out.append(_check('poller_nodes', 'librenms', 'ok' if nodes['active'] == nodes['total'] else 'critical',
-                              'active', dict(nodes)))
+            out.append(
+                _check(
+                    'poller_nodes',
+                    'librenms',
+                    'ok' if nodes['active'] == nodes['total'] else 'critical',
+                    'active',
+                    dict(nodes),
+                )
+            )
     rc, version = run(['git', '-C', librenms_dir, 'describe', '--tags', '--always'])
     if rc == 0 and version.strip():
-        out.append(_check('librenms_version', 'librenms', 'ok', 'version', dict(version=version.strip().split('-g')[0])))
+        out.append(
+            _check('librenms_version', 'librenms', 'ok', 'version', dict(version=version.strip().split('-g')[0]))
+        )
     cron = os.path.exists('/etc/cron.d/librenms')
     out.append(_check('librenms_cron', 'librenms', 'ok' if cron else 'unknown', 'present' if cron else 'absent'))
     return out
@@ -140,29 +188,57 @@ def _age(path: str, now: float) -> float | None:
         return None
 
 
-def supervision_checks(paths: dict[str, str], now: float, meta: dict | None, backups: list[dict],
-                       cert: dict | None) -> list[dict[str, Any]]:
+def supervision_checks(
+    paths: dict[str, str], now: float, meta: dict | None, backups: list[dict], cert: dict | None
+) -> list[dict[str, Any]]:
     out = []
     finished = (meta or {}).get('run', {}).get('finished_at') if isinstance(meta, dict) else None
     if finished is None:
         out.append(_check('collect', 'supervision', 'warning', 'never'))
     else:
         age = now - finished
-        out.append(_check('collect', 'supervision', 'ok' if age <= COLLECT_WARNING else
-                          'warning' if age <= COLLECT_CRITICAL else 'critical', 'age', dict(at=int(finished))))
+        out.append(
+            _check(
+                'collect',
+                'supervision',
+                'ok' if age <= COLLECT_WARNING else 'warning' if age <= COLLECT_CRITICAL else 'critical',
+                'age',
+                dict(at=int(finished)),
+            )
+        )
     stamp = os.path.join(paths['STATE_DIR'], 'desk-map.json')
     age = _age(stamp, now)
-    out.append(_check('desk_map', 'supervision', 'warning' if age is None or age > DESK_MAP_WARNING else 'ok',
-                      'never' if age is None else 'age', {} if age is None else dict(at=int(now - age))))
+    out.append(
+        _check(
+            'desk_map',
+            'supervision',
+            'warning' if age is None or age > DESK_MAP_WARNING else 'ok',
+            'never' if age is None else 'age',
+            {} if age is None else dict(at=int(now - age)),
+        )
+    )
     if backups:
-        out.append(_check('backup', 'supervision', 'ok' if now - backups[0]['created_at'] <= BACKUP_WARNING else 'warning',
-                          'age', dict(at=backups[0]['created_at'], count=len(backups))))
+        out.append(
+            _check(
+                'backup',
+                'supervision',
+                'ok' if now - backups[0]['created_at'] <= BACKUP_WARNING else 'warning',
+                'age',
+                dict(at=backups[0]['created_at'], count=len(backups)),
+            )
+        )
     else:
         out.append(_check('backup', 'supervision', 'warning', 'never'))
     if cert is not None:
-        out.append(_check('certificate', 'supervision', certificate.state(cert),
-                          'not_https' if cert.get('error') == 'not_https' else 'error' if cert.get('error') else 'days_left',
-                          dict(days=cert.get('days_left'), old_tls=', '.join(cert.get('old_tls') or []))))
+        out.append(
+            _check(
+                'certificate',
+                'supervision',
+                certificate.state(cert),
+                'not_https' if cert.get('error') == 'not_https' else 'error' if cert.get('error') else 'days_left',
+                dict(days=cert.get('days_left'), old_tls=', '.join(cert.get('old_tls') or [])),
+            )
+        )
     account = os.path.exists(paths['ACCOUNT_FILE'])
     out.append(_check('db_account', 'supervision', 'ok' if account else 'warning', 'present' if account else 'absent'))
     for cid, folder in (('disk_data', paths['DATA_DIR']), ('disk_librenms', paths['LIBRENMS_DIR'])):
@@ -171,8 +247,15 @@ def supervision_checks(paths: dict[str, str], now: float, meta: dict | None, bac
         except OSError:
             continue
         used = 100.0 * (du.total - du.free) / du.total if du.total else 0.0
-        out.append(_check(cid, 'system', 'critical' if used >= DISK_CRITICAL else 'warning' if used >= DISK_WARNING else 'ok',
-                          'used', dict(percent=round(used, 1), free_bytes=du.free)))
+        out.append(
+            _check(
+                cid,
+                'system',
+                'critical' if used >= DISK_CRITICAL else 'warning' if used >= DISK_WARNING else 'ok',
+                'used',
+                dict(percent=round(used, 1), free_bytes=du.free),
+            )
+        )
     return out
 
 

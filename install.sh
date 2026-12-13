@@ -149,7 +149,8 @@ if [ $CHECK -eq 1 ]; then
   sed 's/^/         /' /tmp/supervision-check.$$ | tail -15; rm -f /tmp/supervision-check.$$
   code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1/supervision/api 2>/dev/null || true)
   check "page answers without a session: 401 expected (http://127.0.0.1/supervision/api: $code)" "[ '$code' = 401 ]"
-  [ $bad -eq 0 ] && echo && echo "Installation in order." || { echo; echo "Something is missing: sudo ./install.sh puts it back."; }
+  if [ $bad -eq 0 ]; then echo; echo "Installation in order."
+  else echo; echo "Something is missing: sudo ./install.sh puts it back."; fi
   exit $bad
 fi
 
@@ -278,8 +279,10 @@ else
   tail -15 "$LOG_DIR/check-schema.txt" | sed 's/^/         /'
   fail "the LibreNMS database cannot be used (details above)"
 fi
-as_user "$BIN" collect --config "$CONF" >> "$LOG_DIR/collect.log" 2>&1 && ok "first collection done" || warn "first collection: see $LOG_DIR/collect.log"
-as_user "$BIN" tasks --config "$CONF" >> "$LOG_DIR/tasks.log" 2>&1 && ok "state of the server written" || warn "tasks: see $LOG_DIR/tasks.log"
+if as_user "$BIN" collect --config "$CONF" >> "$LOG_DIR/collect.log" 2>&1; then ok "first collection done"
+else warn "first collection: see $LOG_DIR/collect.log"; fi
+if as_user "$BIN" tasks --config "$CONF" >> "$LOG_DIR/tasks.log" 2>&1; then ok "state of the server written"
+else warn "tasks: see $LOG_DIR/tasks.log"; fi
 echo
 echo "Installed. Page: <address of LibreNMS>/supervision/ (signed-in LibreNMS users; administrators can change things)."
 echo "Check at any time: sudo $PREFIX/install.sh --check"

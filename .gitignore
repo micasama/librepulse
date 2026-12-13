@@ -6,3 +6,4 @@ config/supervision.conf
 # liste de mots propres à votre organisation pour tests/test_privacy.py
 tests/mots_interdits.local
 *.local
+node_modules/

@@ -3,6 +3,7 @@ privileged account can write (the requests folder), request files.
 
 micasama - GPL-3.0-or-later
 """
+
 from __future__ import annotations
 
 import json
@@ -65,11 +66,18 @@ def pending_requests(folder: str) -> list[dict[str, Any]]:
         path = os.path.join(folder, name)
         data = read_json(path, None, MAX_REQUEST_BYTES)
         ok = isinstance(data, dict) and data.get('id') == m.group(1) and isinstance(data.get('action'), str)
-        out.append(dict(id=m.group(1), path=path,
-                        action=data['action'] if ok else '',
-                        user=str(data.get('user') or '')[:64] if ok else '',
-                        requested_at=int(data.get('requested_at') or 0) if ok and isinstance(data.get('requested_at'), int) else 0,
-                        args=data.get('args') if ok and isinstance(data.get('args'), dict) else {}))
+        out.append(
+            dict(
+                id=m.group(1),
+                path=path,
+                action=data['action'] if ok else '',
+                user=str(data.get('user') or '')[:64] if ok else '',
+                requested_at=int(data.get('requested_at') or 0)
+                if ok and isinstance(data.get('requested_at'), int)
+                else 0,
+                args=data.get('args') if ok and isinstance(data.get('args'), dict) else {},
+            )
+        )
     return out
 
 

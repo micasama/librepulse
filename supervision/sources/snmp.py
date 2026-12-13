@@ -8,6 +8,7 @@ most once every POE_MINUTES.
 
 micasama - GPL-3.0-or-later
 """
+
 from __future__ import annotations
 
 import concurrent.futures as cf
@@ -15,22 +16,22 @@ import dataclasses
 import os
 import re
 import subprocess
-from typing import Iterable
+from collections.abc import Iterable
 
 from ..anomalies import AnomalyLog
 
 OID_POE = '1.3.6.1.2.1.105.1.1.1.6'
 OID_MAU = '1.3.6.1.2.1.26.2.1.1.3'
 POE_STATES = {1: 'disabled', 2: 'searching', 3: 'delivering', 4: 'fault', 5: 'test', 6: 'fault'}
-MAU_COPPER = {5, 10, 11, 14, 15, 16, 19, 20, 29, 30}                # IANA-MAU-MIB: 10BaseT, 100BaseTX, 1000BaseT...
-MAU_FIBER = {6, 7, 8, 12, 13, 17, 18, 21, 22, 23, 24, 25, 26, 27, 28}   # 100BaseFX, 1000BaseX/SX/LX/CX (SFP cage)
+MAU_COPPER = {5, 10, 11, 14, 15, 16, 19, 20, 29, 30}  # IANA-MAU-MIB: 10BaseT, 100BaseTX, 1000BaseT...
+MAU_FIBER = {6, 7, 8, 12, 13, 17, 18, 21, 22, 23, 24, 25, 26, 27, 28}  # 100BaseFX, 1000BaseX/SX/LX/CX (SFP cage)
 PARALLEL = 4
 TIMEOUT = 90
 
 
 @dataclasses.dataclass
 class Walk:
-    status: str          # 'ok', 'no_table' (answers without this table), 'timeout', 'error'
+    status: str  # 'ok', 'no_table' (answers without this table), 'timeout', 'error'
     text: str = ''
 
 
@@ -38,7 +39,9 @@ def parse_poe(text: str) -> dict[str, str]:
     """{ifIndex: PoE state} from the output of `lnms snmp:walk -i -o values` (table OID | value)."""
     out = {}
     for line in text.splitlines():
-        m = re.match(r'^\|\s*\.?1\.3\.6\.1\.2\.1\.105\.1\.1\.1\.6\.(\d+)\.(\d+)\s*\|\s*[^|]*?(\d+)\)?\s*\|', line.strip())
+        m = re.match(
+            r'^\|\s*\.?1\.3\.6\.1\.2\.1\.105\.1\.1\.1\.6\.(\d+)\.(\d+)\s*\|\s*[^|]*?(\d+)\)?\s*\|', line.strip()
+        )
         if m:
             out[m.group(2)] = POE_STATES.get(int(m.group(3)), 'fault')
     return out
@@ -77,14 +80,23 @@ class Snmp:
     def available(self) -> bool:
         if os.access(self.lnms, os.X_OK):
             return True
-        self.log.warning('snmp.unavailable', f'{self.lnms} not found or not executable: PoE and combo ports not read',
-                         source='snmp', subject=self.lnms)
+        self.log.warning(
+            'snmp.unavailable',
+            f'{self.lnms} not found or not executable: PoE and combo ports not read',
+            source='snmp',
+            subject=self.lnms,
+        )
         return False
 
     def walk(self, device_id: int, oid: str) -> Walk:
         try:
-            r = subprocess.run([self.lnms, 'snmp:walk', '-i', '-o', 'values', str(int(device_id)), oid], cwd=self.librenms_dir,
-                               capture_output=True, text=True, timeout=TIMEOUT)
+            r = subprocess.run(
+                [self.lnms, 'snmp:walk', '-i', '-o', 'values', str(int(device_id)), oid],
+                cwd=self.librenms_dir,
+                capture_output=True,
+                text=True,
+                timeout=TIMEOUT,
+            )
         except subprocess.TimeoutExpired:
             return Walk('timeout')
         except OSError as err:
@@ -99,6 +111,7 @@ class Snmp:
     def read(self, device_ids: Iterable[int], oid: str, parse) -> dict[int, dict[str, str] | None]:
         """{device_id: table} for each device; {} when the device answers without such a table (forget it), None when it
         did not answer (the caller keeps the previous reading)."""
+
         def one(dev):
             w = self.walk(dev, oid)
             table = parse(w.text)
@@ -107,11 +120,22 @@ class Snmp:
             if w.status == 'no_table':
                 return dev, {}
             if w.status == 'timeout':
-                self.log.warning('snmp.timeout', f'no SNMP answer for {oid}: previous reading kept', source='snmp',
-                                 device_id=dev, subject=oid)
+                self.log.warning(
+                    'snmp.timeout',
+                    f'no SNMP answer for {oid}: previous reading kept',
+                    source='snmp',
+                    device_id=dev,
+                    subject=oid,
+                )
             elif w.status == 'error':
-                self.log.warning('snmp.error', f'lnms snmp:walk failed for {oid}: {w.text.strip()[:120]}; previous reading '
-                                 'kept', source='snmp', device_id=dev, subject=oid)
+                self.log.warning(
+                    'snmp.error',
+                    f'lnms snmp:walk failed for {oid}: {w.text.strip()[:120]}; previous reading kept',
+                    source='snmp',
+                    device_id=dev,
+                    subject=oid,
+                )
             return dev, None
+
         with cf.ThreadPoolExecutor(PARALLEL) as ex:
             return dict(ex.map(one, list(device_ids)))

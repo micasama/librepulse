@@ -7,6 +7,7 @@ and within a time budget, for the next run. A PTR question goes to the DNS serve
 
 micasama - GPL-3.0-or-later
 """
+
 from __future__ import annotations
 
 import concurrent.futures as cf
@@ -15,11 +16,12 @@ import re
 import socket
 import struct
 import time
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from ..analysis.networks import Assignment, fabricated_name, ipv4, short_dns_name
 
-NAME_TTL, NO_NAME_TTL = 86400, 21600          # a name is kept a day, an absence of name 6 hours
+NAME_TTL, NO_NAME_TTL = 86400, 21600  # a name is kept a day, an absence of name 6 hours
 MAX_LOOKUPS = 600
 PARALLEL = 32
 
@@ -51,7 +53,7 @@ def _read_name(packet: bytes, pos: int) -> tuple[str, int]:
             return '.'.join(labels), (after if after is not None else pos + 1)
         if n > 63 or pos + 1 + n > len(packet):
             raise ValueError('invalid label')
-        labels.append(packet[pos + 1:pos + 1 + n].decode('ascii', 'replace'))
+        labels.append(packet[pos + 1 : pos + 1 + n].decode('ascii', 'replace'))
         pos += 1 + n
         if len(labels) > 127:
             raise ValueError('name too long')
@@ -64,7 +66,9 @@ def ptr_query(ip: str, server: str, timeout: float = 1.5, port: int = 53) -> str
     if not ip or not server:
         return None
     ident = random.randint(0, 0xFFFF)
-    question = b''.join(bytes([len(e)]) + e.encode() for e in list(reversed(ip.split('.'))) + ['in-addr', 'arpa']) + b'\x00'
+    question = (
+        b''.join(bytes([len(e)]) + e.encode() for e in list(reversed(ip.split('.'))) + ['in-addr', 'arpa']) + b'\x00'
+    )
     packet = struct.pack('>HHHHHH', ident, 0x0100, 1, 0, 0, 0) + question + struct.pack('>HH', 12, 1)
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
@@ -75,13 +79,13 @@ def ptr_query(ip: str, server: str, timeout: float = 1.5, port: int = 53) -> str
             answer = s.recv(4096)
             if len(answer) >= 12 and struct.unpack('>H', answer[:2])[0] == ident:
                 break
-    except OSError:                  # socket.timeout is an OSError
+    except OSError:  # socket.timeout is an OSError
         return None
     finally:
         s.close()
     try:
         _, flags, questions, answers, _, _ = struct.unpack('>HHHHHH', answer[:12])
-        if not flags & 0x8000 or flags & 0x000F not in (0, 3):     # 0 = answer, 3 = no such name; else refused, failure
+        if not flags & 0x8000 or flags & 0x000F not in (0, 3):  # 0 = answer, 3 = no such name; else refused, failure
             return None
         pos = 12
         for _ in range(questions):
@@ -89,7 +93,7 @@ def ptr_query(ip: str, server: str, timeout: float = 1.5, port: int = 53) -> str
             pos += 4
         for _ in range(answers):
             _, pos = _read_name(answer, pos)
-            rtype, _, _, length = struct.unpack('>HHIH', answer[pos:pos + 10])
+            rtype, _, _, length = struct.unpack('>HHIH', answer[pos : pos + 10])
             pos += 10
             if rtype == 12:
                 name, _ = _read_name(answer, pos)
@@ -105,15 +109,20 @@ def ptr_query(ip: str, server: str, timeout: float = 1.5, port: int = 53) -> str
 def system_lookup(ip: str) -> str | None:
     try:
         return socket.gethostbyaddr(ip)[0]
-    except OSError:                  # herror, gaierror, timeout: no name
+    except OSError:  # herror, gaierror, timeout: no name
         return ''
 
 
 class ReverseDns:
     """Cache-first reverse DNS. `lookup(ip, server_entry)` can be replaced (tests, bench)."""
 
-    def __init__(self, cache: dict[str, list], assignment: Assignment, now: Callable[[], float] = time.time,
-                 lookup: Callable[[str, dict | None], str | None] | None = None):
+    def __init__(
+        self,
+        cache: dict[str, list],
+        assignment: Assignment,
+        now: Callable[[], float] = time.time,
+        lookup: Callable[[str, dict | None], str | None] | None = None,
+    ):
         self.cache = cache
         self.assignment = assignment
         self.now = now
@@ -147,7 +156,10 @@ class ReverseDns:
             futures = {}
             for ip in todo:
                 server_ip = self.assignment.server(ip)
-                futures[ip] = (server_ip, ex.submit(self.lookup, ip, self.assignment.entry(server_ip) if server_ip else None))
+                futures[ip] = (
+                    server_ip,
+                    ex.submit(self.lookup, ip, self.assignment.entry(server_ip) if server_ip else None),
+                )
             for ip, (server_ip, fut) in futures.items():
                 try:
                     name = fut.result(timeout=max(0.1, budget_seconds - (time.monotonic() - start)))

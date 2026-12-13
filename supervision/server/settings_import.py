@@ -9,6 +9,7 @@ Every value is checked again; what is invalid is left out and reported. Run by i
 
 micasama - GPL-3.0-or-later
 """
+
 from __future__ import annotations
 
 import json
@@ -48,10 +49,12 @@ def conf_lines(data: dict[str, Any], warnings: list[str]) -> list[str]:
         if ';' in pattern or '\n' in pattern:
             warnings.append(f"entity {e.get('id')}: regex with ';', left out")
             continue
-        lines.append(f"ENTITY = {_clean(e['id'], 40)} ; {pattern} ; {_clean(e.get('full_name'), 80)} ; "
-                     f"{_clean(e.get('icon'), 30) or 'site'}")
+        lines.append(
+            f"ENTITY = {_clean(e['id'], 40)} ; {pattern} ; {_clean(e.get('full_name'), 80)} ; "
+            f"{_clean(e.get('icon'), 30) or 'site'}"
+        )
     for v in data.get('vendor_types') or []:
-        if isinstance(v, dict) and v.get('type') in DEVICE_TYPES and 2 <= len(_clean(v.get('vendor'), 60)):
+        if isinstance(v, dict) and v.get('type') in DEVICE_TYPES and len(_clean(v.get('vendor'), 60)) >= 2:
             lines.append(f"VENDOR_TYPE = {_clean(v['vendor'], 60).replace(':', ' ')} : {v['type']}")
     for key, field in (('WATCH_KEYWORDS', 'watch_keywords'), ('END_DEVICE_NEIGHBOURS', 'end_device_neighbours')):
         value = str(data.get(field) or '').strip()
@@ -67,11 +70,24 @@ def conf_lines(data: dict[str, Any], warnings: list[str]) -> list[str]:
 def merge_conf(text: str, lines: list[str]) -> str:
     """Settings text with the imported lines: keys present in `lines` lose their old lines. Pure."""
     keys = {line.split('=', 1)[0].strip() for line in lines}
-    kept = [line for line in text.splitlines()
-            if not (line.strip() and not line.strip().startswith('#') and '=' in line
-                    and line.split('=', 1)[0].strip().upper() in keys)]
-    return '\n'.join(kept).rstrip('\n') + '\n\n# imported from version 2.10 on ' + time.strftime('%Y-%m-%d') + '\n' + \
-        '\n'.join(lines) + '\n'
+    kept = [
+        line
+        for line in text.splitlines()
+        if not (
+            line.strip()
+            and not line.strip().startswith('#')
+            and '=' in line
+            and line.split('=', 1)[0].strip().upper() in keys
+        )
+    ]
+    return (
+        '\n'.join(kept).rstrip('\n')
+        + '\n\n# imported from version 2.10 on '
+        + time.strftime('%Y-%m-%d')
+        + '\n'
+        + '\n'.join(lines)
+        + '\n'
+    )
 
 
 def corrections(data: dict[str, Any], current: dict[str, Any] | None, warnings: list[str]) -> dict[str, Any]:
@@ -93,8 +109,13 @@ def corrections(data: dict[str, Any], current: dict[str, Any] | None, warnings: 
             bad += 1
     if bad:
         warnings.append(f'{bad} device corrections or naming patterns invalid, left out')
-    return dict(contract_version=CONTRACT_VERSION, document='corrections', generated_at=int(time.time()),
-                devices=dict(sorted(devices.items())), naming_patterns=dict(sorted(patterns.items())))
+    return dict(
+        contract_version=CONTRACT_VERSION,
+        document='corrections',
+        generated_at=int(time.time()),
+        devices=dict(sorted(devices.items())),
+        naming_patterns=dict(sorted(patterns.items())),
+    )
 
 
 def dns_settings(data: dict[str, Any], warnings: list[str]) -> dict[str, Any] | None:
@@ -115,8 +136,13 @@ def dns_settings(data: dict[str, Any], warnings: list[str]) -> dict[str, Any] | 
             warnings.append(f'DNS network {c}: invalid or unknown server, left out')
     if not servers:
         return None
-    return dict(contract_version=CONTRACT_VERSION, document='dns_settings', generated_at=int(time.time()),
-                servers=servers, networks=dict(sorted(networks.items())))
+    return dict(
+        contract_version=CONTRACT_VERSION,
+        document='dns_settings',
+        generated_at=int(time.time()),
+        servers=servers,
+        networks=dict(sorted(networks.items())),
+    )
 
 
 def run(path: str, config_file: str, paths: dict[str, str]) -> tuple[list[str], list[str]]:
