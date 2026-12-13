@@ -1,0 +1,175 @@
+"""config.py - settings of the collection engine (what is specific to one organisation lives here, never in the code).
+
+The file has one `KEY = VALUE` per line; `#` starts a comment. Repeated keys (ENTITY, NAMING_PATTERN, VENDOR_TYPE)
+add one item each. Every key is optional.
+
+    ORGANISATION = Example Organisation            name shown by the interface
+    ENTITY = HQ ; ^sw-hq ; Headquarters ; offices  groups of switches: id ; regex on the switch name ; full name ; icon
+                                                   (configuration order; a last group catches the remaining switches)
+    NAMING_PATTERN = pc-#### : workstation         host name shape (digits as #) -> device type
+    VENDOR_TYPE = Acme Imaging : printer           vendor (word match) -> device type, added to the sure vendors
+    WATCH_KEYWORDS = uplink|core|server            regex on port descriptions: an outage there deserves an alert
+    END_DEVICE_NEIGHBOURS = sep|axis               regex on LLDP/CDP names of end devices (not network devices)
+    POE = yes                                      read PoE and combo port media by SNMP (through `lnms snmp:walk`)
+    POE_MINUTES = 15                               at most one SNMP reading per this many minutes
+    UNUSED_DAYS = 30                               a port down for this long is listed as unused
+
+A bad line is skipped and recorded as an anomaly (`config.invalid`); the rest of the file still applies.
+
+micasama - GPL-3.0-or-later
+"""
+from __future__ import annotations
+
+import dataclasses
+import os
+import re
+
+from .anomalies import AnomalyLog
+from .analysis.recognition import DEVICE_TYPES, vendor_word_pattern
+
+DEFAULT_WATCH_KEYWORDS = (r'interco|liaison|uplink|trunk|c(?:oe|œ)ur|backbone|fibre|serveur|srv|esx|vmware|baie|stockage|san\b|'
+                          r'nas\b|firewall|pare-feu|routeur|box|onduleur|borne|wifi|wi-fi|camera|caméra|video|vidéo')
+DEFAULT_END_DEVICE_NEIGHBOURS = r'mitel|axis|snc-|sep|linux'
+DEFAULT_ORGANISATION = 'Network supervision'
+
+
+@dataclasses.dataclass(frozen=True)
+class Entity:
+    id: str
+    pattern: re.Pattern
+    full_name: str
+    icon: str
+
+
+@dataclasses.dataclass
+class EngineConfig:
+    organisation: str = DEFAULT_ORGANISATION
+    entities: list[Entity] = dataclasses.field(default_factory=list)
+    naming_patterns: dict[str, str] = dataclasses.field(default_factory=dict)    # shape -> device type
+    vendor_types: list[tuple[str, re.Pattern]] = dataclasses.field(default_factory=list)
+    watch_keywords: re.Pattern = dataclasses.field(default_factory=lambda: re.compile(DEFAULT_WATCH_KEYWORDS, re.I))
+    end_device_neighbours: re.Pattern = dataclasses.field(
+        default_factory=lambda: re.compile('^(' + DEFAULT_END_DEVICE_NEIGHBOURS + ')', re.I))
+    poe: bool = True
+    poe_minutes: int = 15
+    unused_days: int = 30
+
+    def __post_init__(self):
+        if not self.entities:
+            self.entities = complete_entities([])
+
+    def entity_of(self, switch_name: str) -> Entity:
+        """First entity whose pattern matches the switch name (the last one catches everything)."""
+        return next(e for e in self.entities if e.pattern.search(switch_name or ''))
+
+
+def complete_entities(entities: list[Entity]) -> list[Entity]:
+    """Adds a catch-all group when the last configured one does not take every switch."""
+    if entities and entities[-1].pattern.pattern == '.':
+        return entities
+    if not entities:
+        return [Entity('Network', re.compile('.'), 'All switches', 'site')]
+    return entities + [Entity('Others', re.compile('.'), 'Other switches', 'site')]
+
+
+def _bool(value: str) -> bool | None:
+    v = value.strip().lower()
+    if v in ('yes', 'true', '1', 'on'):
+        return True
+    if v in ('no', 'false', '0', 'off'):
+        return False
+    return None
+
+
+def parse(text: str, log: AnomalyLog, source: str = 'configuration') -> EngineConfig:
+    """EngineConfig from the text of the file. Pure: no file access."""
+    conf = EngineConfig()
+    entities: list[Entity] = []
+
+    def bad(lineno: int, key: str, why: str) -> None:
+        log.warning('config.invalid', f'{source} line {lineno}: {key}: {why}; line ignored', source='config',
+                    subject=f'{source}:{lineno}')
+
+    for lineno, raw in enumerate(text.splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith('#'):
+            continue
+        if '=' not in line:
+            bad(lineno, line[:30], 'expected KEY = VALUE')
+            continue
+        key, value = (x.strip() for x in line.split('=', 1))
+        key = key.upper()
+        if key == 'ORGANISATION':
+            conf.organisation = value or DEFAULT_ORGANISATION
+        elif key == 'ENTITY':
+            parts = [x.strip() for x in value.split(';')]
+            if len(parts) < 2 or not parts[0]:
+                bad(lineno, key, 'expected id ; regex ; full name ; icon')
+                continue
+            try:
+                rx = re.compile(parts[1] or '.', re.I)
+            except re.error as err:
+                bad(lineno, key, f'invalid regex ({err})')
+                continue
+            entities.append(Entity(parts[0], rx, parts[2] if len(parts) > 2 and parts[2] else parts[0],
+                                   parts[3] if len(parts) > 3 and parts[3] else 'site'))
+        elif key == 'NAMING_PATTERN':
+            shape, _, dtype = value.rpartition(':')
+            shape, dtype = shape.strip().lower(), dtype.strip()
+            if dtype not in DEVICE_TYPES or not re.fullmatch(r'[a-z0-9#._-]{2,40}', shape):
+                bad(lineno, key, 'expected "shape : device type" with a known type')
+                continue
+            conf.naming_patterns[shape] = dtype
+        elif key == 'VENDOR_TYPE':
+            vendor, _, dtype = value.rpartition(':')
+            vendor, dtype = vendor.strip(), dtype.strip()
+            if dtype not in DEVICE_TYPES or not 2 <= len(vendor) <= 60:
+                bad(lineno, key, 'expected "vendor : device type" with a known type')
+                continue
+            conf.vendor_types.append((dtype, vendor_word_pattern(vendor)))
+        elif key in ('WATCH_KEYWORDS', 'END_DEVICE_NEIGHBOURS'):
+            if not value:
+                continue
+            try:
+                rx = re.compile(value if key == 'WATCH_KEYWORDS' else '^(' + value + ')', re.I)
+            except re.error as err:
+                bad(lineno, key, f'invalid regex ({err})')
+                continue
+            if key == 'WATCH_KEYWORDS':
+                conf.watch_keywords = rx
+            else:
+                conf.end_device_neighbours = rx
+        elif key == 'POE':
+            b = _bool(value)
+            if b is None:
+                bad(lineno, key, 'expected yes or no')
+                continue
+            conf.poe = b
+        elif key in ('POE_MINUTES', 'UNUSED_DAYS'):
+            try:
+                n = int(value)
+            except ValueError:
+                bad(lineno, key, 'expected a whole number')
+                continue
+            if key == 'POE_MINUTES':
+                conf.poe_minutes = max(5, n)
+            else:
+                conf.unused_days = max(1, n)
+        else:
+            bad(lineno, key, 'unknown key')
+    conf.entities = complete_entities(entities)
+    return conf
+
+
+def load(path: str | None, log: AnomalyLog) -> EngineConfig:
+    """EngineConfig from a file; defaults (and an anomaly) when the file cannot be read."""
+    if not path:
+        return EngineConfig()
+    try:
+        with open(path, encoding='utf-8') as f:
+            text = f.read()
+    except OSError as err:
+        log.error('config.unreadable', f'cannot read {path}: {err.strerror}; default settings used', source='config',
+                  subject=path)
+        return EngineConfig()
+    return parse(text, log, source=os.path.basename(path))

@@ -1,0 +1,75 @@
+"""inputs.py - what people decide in the interface and the engine reads: manual corrections (`corrections` document
+of the data contract, in the data folder) and the DNS server assigned to each network.
+
+micasama - GPL-3.0-or-later
+"""
+from __future__ import annotations
+
+import json
+import re
+from typing import Any
+
+from ..analysis.networks import ipv4, network
+from ..analysis.recognition import DEVICE_TYPES, bare_mac
+from ..anomalies import AnomalyLog
+
+MAX_DNS_SERVERS, MAX_REPLICAS, MAX_DNS_NETWORKS = 20, 3, 2000
+
+
+def _read(path: str, log: AnomalyLog, code: str) -> Any:
+    try:
+        with open(path, encoding='utf-8') as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError) as err:
+        log.warning(code, f'{path}: {err}; ignored', source='inputs', subject=path)
+        return None
+
+
+def corrections(path: str, log: AnomalyLog) -> tuple[dict[str, dict], dict[str, str]]:
+    """({bare MAC: {name, type}}, {naming pattern: type}) from the corrections document; entries with an unknown type
+    are ignored (and counted as an anomaly)."""
+    data = _read(path, log, 'corrections.unreadable')
+    if not isinstance(data, dict):
+        return {}, {}
+    devices, patterns, bad = {}, {}, 0
+    for mac, v in (data.get('devices') or {}).items():
+        if isinstance(v, dict) and len(bare_mac(mac)) == 12 and (v.get('type') in DEVICE_TYPES or v.get('type') is None):
+            devices[bare_mac(mac)] = dict(name=str(v.get('name') or '')[:80], type=v.get('type'))
+        else:
+            bad += 1
+    for shape, t in (data.get('naming_patterns') or {}).items():
+        if t in DEVICE_TYPES and re.fullmatch(r'[a-z0-9#._-]{2,40}', str(shape).lower()):
+            patterns[str(shape).lower()] = t
+        else:
+            bad += 1
+    if bad:
+        log.warning('corrections.invalid', f'{bad} entries of {path} ignored (unknown type or malformed)',
+                    source='inputs', subject=path)
+    return devices, patterns
+
+
+def dns_settings(path: str | None, log: AnomalyLog) -> tuple[list[dict[str, Any]], dict[str, str]]:
+    """(servers [{ip, name, replicas}], {network: server ip}) from the DNS settings file
+    {"servers": [{"ip", "name", "replicas": [ip]}], "networks": {"10.98.20.0/24": "10.98.0.53"}}."""
+    data = _read(path, log, 'dns_settings.unreadable') if path else None
+    if not isinstance(data, dict):
+        return [], {}
+    servers, seen = [], set()
+    for s in (data.get('servers') or [])[:MAX_DNS_SERVERS]:
+        ip = ipv4(s.get('ip')) if isinstance(s, dict) else ''
+        if not ip or ip in seen:
+            continue
+        seen.add(ip)
+        replicas = []
+        for a in (s.get('replicas') or [])[:MAX_REPLICAS] if isinstance(s.get('replicas'), list) else []:
+            if ipv4(a) and ipv4(a) != ip and ipv4(a) not in replicas:
+                replicas.append(ipv4(a))
+        servers.append(dict(ip=ip, name=re.sub(r'[\x00-\x1f\x7f]', ' ', str(s.get('name') or ''))[:40].strip(),
+                            replicas=replicas))
+    networks = {}
+    for c, srv in list((data.get('networks') or {}).items())[:MAX_DNS_NETWORKS] if isinstance(data.get('networks'), dict) else []:
+        if network(c) and ipv4(srv) in seen:
+            networks[network(c)] = ipv4(srv)
+    return servers, networks

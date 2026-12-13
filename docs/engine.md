@@ -1,0 +1,113 @@
+# Collection engine
+
+micasama — GPL-3.0-or-later
+
+The engine reads LibreNMS (read-only), works out what the data means, and writes the documents of the
+[data contract](data-contract.md). It never builds HTML and never writes into LibreNMS. Provisional package name
+`supervision`, until the new name of the software is chosen.
+
+## Layout
+
+```
+supervision/
+  librenms/      the only access to the LibreNMS database: one read-only connection, named parameterised queries,
+                 schema check (step 1)
+  sources/       everything else read from outside: SNMP through `lnms snmp:walk` (PoE, combo ports), reverse DNS,
+                 the engine's memory between runs, the inputs written by the interface
+  analysis/      pure functions only: data in, data out, no file, no connection, no clock (`now` is an argument)
+    recognition    type of a connected device, proof level and proof
+    ports          faceplate ports, layout of known models, speed, errors, idle time, watch reason, slow ports
+    health         components of a switch (processor, memory, sensors)
+    endpoints      devices of a port, search index
+    desk_switches  unmanaged switches suspected behind an access port
+    vlans          VLANs of the ports, network-wide view per VLAN
+    networks       IP networks seen, reverse DNS coverage, DNS server per network
+    topology       map of the links, traffic history, access points and where they hang from
+    faceplate      one switch: from the LibreNMS rows to its faceplate document and home page summary
+  outputs/       the documents, written atomically; meta.json last
+    librenms_map   the "desk switches" custom map in LibreNMS (separate command `desk-map`)
+  config.py      settings of one organisation (the only place for them)
+  collector.py   one run: sources -> analysis -> outputs
+  anomalies.py   every problem met, with a stable code, written to anomalies.json
+```
+
+## Command
+
+```sh
+python3 -m supervision collect --data <folder> --state <folder> [--config FILE] [--librenms-dir DIR] \
+    [--account-file FILE] [--dns-settings FILE] [--verbose]
+python3 -m supervision check-schema [--json]
+python3 -m supervision desk-map --data <folder> [--lang en|fr] [--dry-run] [--librenms-dir DIR] [--account-file FILE]
+```
+
+`--data` receives the documents the interface reads (and holds `corrections.json`, written by the interface);
+`--state` is private (memory, lock). Exit status of `collect`: 0 done (anomalies, if any, in `anomalies.json`),
+2 blocking schema, 3 database unreachable or settings unreadable, 4 another run holds the lock.
+
+## Desk switches map in LibreNMS
+
+`desk-map` rebuilds the custom map "Desk switches - by site" (French: "Switchs de bureau - par site"), in its own
+section of the LibreNMS Maps menu, from the `desk_switch` findings of `switches.json`: one column per entity, each
+suspected port linked to its switch (LibreNMS colours the link with the port's traffic). Run it after `collect`
+(weekly is enough). It is the only command that writes into LibreNMS, and only into its own map, in one transaction:
+the map keeps its number, whatever its language. The account needs SELECT, INSERT, UPDATE, DELETE on `custom_maps`,
+`custom_map_nodes` and `custom_map_edges` (the engine's account stays read-only). Exit status: 0 done, 1
+`switches.json` missing or unreadable, 3 database unreachable, change refused or settings unreadable.
+
+## Settings
+
+One `KEY = VALUE` per line, every key optional (details in `supervision/config.py`):
+
+| Key | Meaning | Default |
+|---|---|---|
+| `ORGANISATION` | name shown by the interface | Network supervision |
+| `ENTITY` (repeated) | `id ; regex on the switch name ; full name ; icon`, in display order | one group |
+| `NAMING_PATTERN` (repeated) | `shape : device type`, digits as `#` (`pc-#### : workstation`) | none |
+| `VENDOR_TYPE` (repeated) | `vendor : device type`, added to the vendors that make one kind of device | none |
+| `WATCH_KEYWORDS` | regex on port descriptions: an outage there deserves an alert | uplink, core, server... |
+| `END_DEVICE_NEIGHBOURS` | regex on LLDP/CDP names of end devices | `mitel\|axis\|snc-\|sep\|linux` |
+| `POE`, `POE_MINUTES` | read PoE and combo media by SNMP, at most every N minutes | yes, 15 |
+| `UNUSED_DAYS` | a port down this long is listed as unused | 30 |
+
+A bad line is skipped and recorded (`config.invalid`). Device types are the codes of the contract (`workstation`,
+`printer`...).
+
+DNS server per network (optional JSON file, written by the interface in a later step):
+`{"servers": [{"ip": "...", "name": "...", "replicas": ["..."]}], "networks": {"10.98.20.0/24": "<server ip>"}}`.
+
+## Memory
+
+Private to the engine, in `--state`, may change at any version: ARP history (30 days), last time each port was up
+(60 days after the port disappears), where each access point hangs from (90 days), reverse DNS cache, number of
+LLDP/CDP neighbours per switch, last SNMP readings, traffic history (7 days). A damaged file is recorded
+(`memory.unreadable`) and the engine starts again from an empty memory.
+
+## Proof of a device type
+
+`proof.source` says which rule decided, `proof.detail` the value that matched:
+
+| source | rule | detail |
+|---|---|---|
+| `manual` | corrected in the interface | |
+| `librenms` | the device is followed by LibreNMS | vendor when it refines a vague LibreNMS type |
+| `lldp` | the device announces itself in LLDP | announced text |
+| `default_hostname` | maker's default host name (`mfp…`, `SEP…`, `DESKTOP-…`) | host name |
+| `naming_pattern` | naming pattern of the settings or of the interface | pattern |
+| `vendor_main_product` | vendor that makes one kind of device, virtualisation MAC prefix, or a vendor contradicting the name (`to_check`) | vendor and reason |
+| `wifi_client` | seen on the port of an access point (`certain` when proven by LLDP, `high` when located by ARP + MAC table) | |
+| `vendor` | vendor making several kinds: most common one; `virtual_host` for the server carrying virtual machines | vendor |
+| `random_mac` | locally administered MAC address | |
+| `none` | nothing allows a conclusion | |
+
+## Not in the engine
+
+- State of the services, HTTPS check, daily backup, requests from the page (MAC table refresh, DNS tests): separate
+  commands, with the installation (step 4).
+- The "desk switches" map in LibreNMS: separate command `desk-map` (above); the engine itself never writes into
+  LibreNMS.
+- Partial runs (a few switches): every run is complete; a run of the bench takes about a second.
+
+## Validation
+
+`bench/` runs the engine on the fake LibreNMS and compares it with the reference outputs of 2.10.1 translated into
+the contract; every difference must be explained by a correction listed in the contract (see `bench/README.md`).

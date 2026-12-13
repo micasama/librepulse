@@ -1,7 +1,9 @@
 """database.py - one real connection to the LibreNMS database, parameterised queries only.
 
 Uses PyMySQL (pure Python; Debian/Ubuntu package `python3-pymysql`, otherwise `pip install PyMySQL`), which talks to
-MariaDB and MySQL. The session is read-only: the software never changes LibreNMS through this connection.
+MariaDB and MySQL. The session is read-only: the engine never changes LibreNMS through this connection. The one
+exception is the separate `desk-map` command (outputs/librenms_map.py), which opens a writable session to rebuild its
+own custom map, in one transaction (`writable=True`, `transaction()`, `execute()`).
 
 Values are passed to the server separately from the SQL text (`%s` placeholders), never pasted into it. Table and
 column names cannot be parameters: the query layer takes them only from the declared schema (schema.py).
@@ -10,11 +12,12 @@ micasama - GPL-3.0-or-later
 """
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 import decimal
 import os
 import time
-from typing import Any, Iterable, Sequence
+from typing import Any, Iterable, Iterator, Sequence
 
 from .errors import DatabaseUnavailable, QueryError
 from .settings import DbSettings
@@ -68,8 +71,9 @@ class Database:
     """
 
     def __init__(self, settings: DbSettings, *, connect_timeout: int = 10, read_timeout: int = 120,
-                 session_timestamp: int | None = None, time_zone: str | None = None):
+                 session_timestamp: int | None = None, time_zone: str | None = None, writable: bool = False):
         self.settings = settings
+        self.writable = writable
         self.connect_timeout = connect_timeout
         self.read_timeout = read_timeout
         self.session_timestamp = session_timestamp
@@ -100,7 +104,7 @@ class Database:
             raise _error(err) from err
         except OSError as err:          # socket file missing, DNS failure of the host name...
             raise DatabaseUnavailable(f'database unavailable: {err}') from err
-        session = ['SET SESSION TRANSACTION READ ONLY']
+        session = [] if self.writable else ['SET SESSION TRANSACTION READ ONLY']
         if self.time_zone:
             session.append('SET SESSION time_zone = %s')
         if self.session_timestamp is not None:
@@ -126,20 +130,44 @@ class Database:
         self.close()
 
     # -- queries ---------------------------------------------------------------------------------------------------
-    def _execute(self, sql: str, params: Sequence[Any] | dict = ()):
+    def _execute(self, sql: str, params: Sequence[Any] | dict = (), *, last_id: bool = False):
         if self._conn is None:
             self.connect()
         start = time.monotonic()
         try:
             with self._conn.cursor() as cur:
                 cur.execute(sql, params or None)
-                result = cur.fetchall()
+                result = cur.lastrowid if last_id else cur.fetchall()
         except pymysql.MySQLError as err:
             raise _error(err, sql) from err
         finally:
             self.queries += 1
             self.seconds += time.monotonic() - start
         return result
+
+    def execute(self, sql: str, params: Sequence[Any] | dict = ()) -> int:
+        """A change (writable session only): returns the id of the inserted row, 0 when there is none."""
+        if not self.writable:
+            raise QueryError('this session is read-only')
+        return int(self._execute(sql, params, last_id=True) or 0)
+
+    @contextlib.contextmanager
+    def transaction(self) -> Iterator['Database']:
+        """All the changes of the block, or none of them (rollback when the block raises)."""
+        if not self.writable:
+            raise QueryError('this session is read-only')
+        self._execute('START TRANSACTION')
+        done = False
+        try:
+            yield self
+            self._execute('COMMIT')
+            done = True
+        finally:
+            if not done and self._conn is not None:
+                try:
+                    self._execute('ROLLBACK')
+                except DatabaseUnavailable:
+                    pass             # the server drops an unfinished transaction with the connection
 
     def rows(self, sql: str, params: Sequence[Any] | dict = ()) -> list[dict[str, Any]]:
         """All rows as dicts (column label -> value)."""

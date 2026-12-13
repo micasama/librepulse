@@ -125,15 +125,19 @@ def collect(root, out):
                 dump(dest, normalise(json.load(fh), root))
             files.append(os.path.relpath(dest, out))
     # what carte_switchs_bureau.py wrote into LibreNMS (custom map)
+    dump(os.path.join(out, 'librenms_custom_map.json'), custom_map())
+    files.append('librenms_custom_map.json')
+    return files
+
+
+def custom_map():
+    """The custom maps of the bench database: names, boxes and links, in creation order."""
     q = ("SELECT JSON_OBJECT('maps', (SELECT JSON_ARRAYAGG(JSON_OBJECT('name', name, 'menu_group', menu_group)) FROM custom_maps),"
          " 'nodes', (SELECT JSON_ARRAYAGG(JSON_OBJECT('device_id', device_id, 'label', label, 'x', x_pos, 'y', y_pos,"
          " 'bg', colour_bg)) FROM (SELECT * FROM custom_map_nodes ORDER BY custom_map_node_id) n),"
          " 'edges', (SELECT JSON_ARRAYAGG(JSON_OBJECT('port_id', port_id, 'x', mid_x, 'y', mid_y))"
          " FROM (SELECT * FROM custom_map_edges ORDER BY custom_map_edge_id) e))")
-    dump(os.path.join(out, 'librenms_custom_map.json'), json.loads(admin(q + ';', DB_NAME, '-N', '--raw')))
-    files.append('librenms_custom_map.json')
-    return files
-
+    return json.loads(admin(q + ';', DB_NAME, '-N', '--raw'))
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])

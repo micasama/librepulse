@@ -47,3 +47,31 @@ The LibreNMS access layer of the rewrite (`supervision/librenms/`) is checked qu
 ```sh
 BENCH_DB_TESTS=1 python3 -m unittest tests/engine/test_librenms.py
 ```
+
+## The new engine on the bench
+
+The collection engine of the rewrite (`supervision/`, `python3 -m supervision collect`) runs on the same dataset, with
+the same frozen clock and fake `lnms`; its outputs are compared with the reference of 2.10.1 translated into the data
+contract. Every difference must match an entry of `expected-differences.json`, which names the correction of the
+contract ("Changes from 2.10.1") that explains it; some entries also verify the reason on the result (a port that left
+a VLAN has no VLAN row, a phone port has a phone).
+
+```sh
+python3 bench/run_engine.py --out /tmp/engine [--desk-map fr]         # about 1 second; --desk-map: LibreNMS map too
+python3 bench/translate_legacy.py bench/reference-2.10.1 /tmp/ref1    # 2.10.1 outputs in the contract 1.0
+python3 bench/compare_engine.py /tmp/ref1 /tmp/engine/data            # exit 0 = every difference expected
+```
+
+| File | Role |
+|---|---|
+| `run_engine.py` | runs the engine (settings, corrections and memory of the scenario in the engine's formats) |
+| `legacy_codes.py` | French codes of 2.10.1 and their codes in the contract |
+| `translate_legacy.py` | rewrites the outputs of 2.10.1 in the contract, key by key, values unchanged |
+| `compare_engine.py` | canonical comparison (format removed, behaviour kept), each difference explained or reported |
+| `expected-differences.json` | the expected differences and the correction behind each |
+
+Correction 2 (`port_id` always an integer) does not show: the translation already makes every identifier an integer.
+With `--desk-map fr`, the map rebuilt in the bench database is dumped to `librenms_custom_map.json`: it equals the
+2.10.1 one except the two virtual machine hosts (correction 3) and the short port names.
+The same, with JSON Schema validation, determinism, the map and a degraded schema:
+`BENCH_DB_TESTS=1 python3 -m unittest tests/engine/test_bench.py`.

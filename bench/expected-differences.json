@@ -1,0 +1,23 @@
+{
+ "about": "Differences between 2.10.1 (translated) and the new engine on the bench, each explained by a correction of docs/data-contract.md (Changes from 2.10.1). Read by compare_engine.py; paths are canonical (see its docstring). A 'check' verifies the reason on the result, not only the place.",
+ "differences": [
+  {"correction": 1, "file": "access-points.json", "path": "^\\$\\.items\\[2\\]\\.name$",
+   "why": "access point announced in LLDP without a name: its IP (no DNS name on the bench), never '?'"},
+  {"correction": 3, "file": "devices/6.json", "path": "^\\$\\.ports\\[[12]\\]\\.desk_switch$",
+   "why": "sw-dc-1 1/1/2 and 1/1/3 carry virtual machines: VM hosts, not desk switches"},
+  {"correction": 3, "file": "devices/6.json", "path": "^\\$\\.ports\\[1\\]\\.devices\\[0\\]\\.type$",
+   "why": "the physical host of the virtual machines of 1/1/2 is a virtual_host"},
+  {"correction": 3, "file": "endpoints.json", "path": "^\\$\\.items\\[129\\]\\.type$",
+   "why": "same host in the search index"},
+  {"correction": 3, "file": "switches.json", "path": "^\\$\\.switches\\[6\\]\\.findings\\[4[56]\\]$",
+   "why": "no desk_switch finding for the two VM hosts of sw-dc-1"},
+  {"correction": 4, "file": "devices/2.json", "path": "^\\$\\.ports\\[39\\]\\.devices\\[[12]\\]\\.(wifi_client|type|proof_level|proof\\.source)$",
+   "why": "sw-hq-stack GE1/0/40: ap-hall located by ARP + MAC table; the other devices are Wi-Fi clients (level high)"},
+  {"correction": 4, "file": "endpoints.json", "path": "^\\$\\.items\\[4[12]\\]\\.(wifi_client|type|proof_level|proof\\.source)$",
+   "why": "same Wi-Fi clients in the search index"},
+  {"correction": 5, "file": "vlans.json", "path": "^\\$\\.vlans\\.\\d+\\.switches\\.\\d+\\.(trunk|access|voice)_ports\\.\\d+$",
+   "check": "phone_port", "why": "phone port: access port of its data VLAN, voice port of the tagged voice VLAN"},
+  {"correction": 6, "file": "vlans.json", "path": "^\\$\\.(vlans\\.\\d+(\\.switches\\.\\d+(\\.\\w+_ports\\.\\d+)?)?|switches\\.\\d+\\.ports\\.\\d+)$",
+   "check": "port_without_vlan_rows", "why": "no ifVlan fallback: a port without VLAN rows has no known VLAN"}
+ ]
+}
