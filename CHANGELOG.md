@@ -1,6 +1,26 @@
 # Historique des versions
 
-Numérotation : `majeure.mineure.correctif`. Le numéro est le même dans `outils/commun.py`, `web/supervision.html` et `web/actions.php`.
+Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
+`supervision/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
+
+## 3.0 — en préparation (non publiée)
+
+Refonte complète, installée à neuf (pas de mise à jour depuis la 2.10 : les réglages utiles se reprennent avec
+`tools/export-2.10.py` puis `install.sh --import`). Code et documentation technique en anglais, README et guide en
+français, page en français et en anglais.
+
+- **Banc de non-régression** : fausse base LibreNMS riche (piles, LLDP, agrégats, bornes, vraies et fausses coupures),
+  résultats de la 2.10.1 enregistrés comme référence ; chaque écart de la nouvelle version est listé et expliqué.
+- **Moteur de collecte** en paquet Python : une seule couche d'accès à LibreNMS (PyMySQL, requêtes paramétrées,
+  contrôle du schéma affiché), analyse en fonctions pures, anomalies typées et visibles au lieu d'erreurs masquées.
+- **Contrat de données** écrit et versionné (JSON Schema 1.0.0) entre le moteur et la page, prêt pour un futur plugin
+  LibreNMS.
+- **Page** en modules JavaScript natifs sans compilation, affichage échappé par défaut, politique de sécurité stricte,
+  une feuille de style par composant, thèmes clair et sombre.
+- **Installation en une commande** (`install.sh`, nginx ou Apache, `--check`), `api.php` unique qui vérifie lui-même la
+  session LibreNMS (plus besoin d'`auth_request`), actions du serveur limitées à une liste fermée.
+- **Qualité** : ruff (interdiction des `except Exception`), eslint, shellcheck, CI GitHub Actions sous Debian 13
+  (Python 3.13, PHP 8.4, MariaDB) avec le banc et les tests de la page dans un navigateur.
 
 ## 2.10.1 — 13/12/2026
 
