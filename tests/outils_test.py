@@ -104,7 +104,7 @@ def donnees(public, nb=10):
                                       s=fichier, sn=nom, p=p['court'], pid=p['id'], d=p['description']))
     # carte des liaisons : chaîne, liaison coupée, agrégat (2 liens en parallèle), équipement extérieur au nom piégé
     nd = [dict(f=r['fichier'], n=r['nom'], s=SITES[i % len(SITES)], m=r['modele'], j=r['joignable'], k='ko' if i == 0 else '') for i, r in enumerate(resumes)]
-    nd.append(dict(f='', n=f'pare-feu {PIEGE}', s='', m='SN2100', j=True, k='', x=1))
+    nd.append(dict(f='', n=f'pare-feu {PIEGE}', s='', m='FW-100', j=True, k='', x=1))
     nd[0]['w'], nd[1]['w'] = [4, 2], [1, 0]              # bornes Wi-Fi branchées : [nombre, hors ligne]
     nd[2]['vp'] = 12                                      # switch qui a perdu ses voisins LLDP
     t1 = int(time.time())

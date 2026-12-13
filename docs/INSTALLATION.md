@@ -156,11 +156,6 @@ Avec un certificat existant : le copier en `/etc/ssl/librenms/serveur.crt` et `s
 
 C'est le logiciel compagnon **Rapports Réseau**, séparé : il s'installe de la même façon (`installer.sh` de son dépôt).
 
-### Bornes Wi-Fi Ruckus
-
-Renseigner `WIFI_CONTROLEUR` dans la configuration, puis : `sudo python3 /opt/supervision-reseau/outils/wifi/ajout_bornes_ruckus.py`
-(analyse seule, puis `--ajouter`).
-
 ---
 
 ## Mettre à jour

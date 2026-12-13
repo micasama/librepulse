@@ -148,7 +148,7 @@ if [ $SIMU -eq 0 ]; then
   for f in $ELEMENTS; do
     [ -e "$RACINE/$f" ] && { chown -R root:root "$RACINE/$f"; chmod -R u=rwX,go=rX "$RACINE/$f"; } || true
   done
-  chmod 755 "$RACINE"/outils/*.py "$RACINE"/outils/*.sh "$RACINE"/outils/wifi/*.py "$RACINE"/*.sh "$RACINE"/securite/*.sh "$RACINE"/https/*.sh 2>/dev/null || true
+  chmod 755 "$RACINE"/outils/*.py "$RACINE"/outils/*.sh "$RACINE"/*.sh "$RACINE"/securite/*.sh "$RACINE"/https/*.sh 2>/dev/null || true
   install -d -m 750 -o librenms -g librenms "$RACINE/etat"
   install -d -m 750 -o librenms -g librenms "$RACINE/etat/relances"        # demandes de relance de services (page)
   install -d -m 750 -o librenms -g librenms "$RACINE/etat/dns_tests"       # demandes de test DNS (page « Réseaux et DNS »)
@@ -192,7 +192,7 @@ if [ -n "$ANC1" ] || [ -d "$L/html/sw" ] || [ -f "$L/html/sw.html" ]; then
   fi
   [ -f "$L/html/sw.html" ] && fait mv -f "$L/html/sw.html" "$A/" || true
   for f in facade_temps_reel.py sw.html sw_actualiser.php carte_switchs_bureau.py trouve_pc.py \
-           verifier_installation.py bornes_wifi_ruckus.py creer_services_bornes.py; do
+           verifier_installation.py; do
     [ -f "$L/scripts/$f" ] && fait mv -f "$L/scripts/$f" "$A/scripts/" || true
   done
   [ -d "$L/scripts/__pycache__" ] && fait rm -rf "$L/scripts/__pycache__" || true

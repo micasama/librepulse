@@ -190,7 +190,6 @@ Tous dans `/opt/supervision-reseau/outils/`, lancés par les tâches planifiées
 | `recherche_appareil.py` | diagnostic de la recherche d'un poste | à la main |
 | `controle_installation.py` | contrôle complet de l'installation, verdict CONFORME / NON CONFORME | à la main |
 | `bilan_serveur.sh` (root) | bilan du serveur : système, services, validate.php, relevés, HTTPS, puis contrôle | après des mises à jour |
-| `wifi/ajout_bornes_ruckus.py`, `wifi/services_bornes.py` (root) | bornes Wi-Fi Ruckus dans LibreNMS (facultatif) | à la main |
 
 Journaux : `/var/log/supervision-reseau/` (`collecte.log`, `carte.log`, `installation.log`), avec rotation hebdomadaire.
 
@@ -215,7 +214,6 @@ des outils, sans rien redémarrer.
 | `VOISINS_NON_RESEAU` | début du nom des voisins LLDP qui ne sont pas des équipements réseau | mitel, axis, sep, linux… |
 | `RELANCE_SERVICES` | relance des services arrêtés depuis la page (administrateurs) | oui |
 | `POE`, `POE_MINUTES` | relevé PoE des ports en SNMP (lecture seule) ; intervalle en minutes | oui ; 15 |
-| `WIFI_CONTROLEUR`, `WIFI_GROUPE`, `WIFI_BORNES_NAT` | outils Wi-Fi Ruckus | — |
 
 ## 4. Accès et sécurité
 

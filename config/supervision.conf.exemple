@@ -79,9 +79,3 @@ POE_MINUTES = 15
 # non : bouton masqué, demandes refusées.
 RELANCE_SERVICES = oui
 
-# ---------------------------------------------------------------- Bornes Wi-Fi Ruckus (facultatif)
-# Contrôleur SmartZone tel qu'il est déclaré dans LibreNMS (nom ou IP) ; vide : outils Wi-Fi inutilisés.
-WIFI_CONTROLEUR =
-WIFI_GROUPE = Bornes WiFi Ruckus
-# Bornes injoignables en ping (derrière un NAT, liaison satellite…) suivies par un service chacune, séparées par des virgules.
-WIFI_BORNES_NAT =

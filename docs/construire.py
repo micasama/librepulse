@@ -112,8 +112,6 @@ DESCRIPTIONS = {
     'outils/controle_installation.py': 'contrôle complet de l\'installation',
     'outils/relancer_services.py': 'relance des services arrêtés demandée depuis la page (tâche planifiée, root)',
     'outils/bilan_serveur.sh': 'bilan du serveur après des mises à jour',
-    'outils/wifi/ajout_bornes_ruckus.py': 'bornes Wi-Fi Ruckus dans LibreNMS (facultatif)',
-    'outils/wifi/services_bornes.py': 'services et alerte des bornes Wi-Fi (facultatif)',
     'web/supervision.html': 'la page : structure HTML, charge les styles (web/css) et les modules (web/js) dans l\'ordre',
     'web/actions.php': 'actions de la page côté serveur (mise à jour, sauvegardes, réglages communs)',
     'config/supervision.conf.exemple': 'exemple commenté de la configuration',
@@ -135,7 +133,7 @@ DESCRIPTIONS = {
     'tests/routeur.php': 'imitation de nginx pour les tests',
     'docs/construire.py': 'produit ces pages à partir des fichiers Markdown',
 }
-for d in ('outils', 'outils/wifi'):                # outils sans description ci-dessus : rôle lu dans leur en-tête
+for d in ('outils',):                # outils sans description ci-dessus : rôle lu dans leur en-tête
     for f in sorted(os.listdir(os.path.join(RACINE, d))):
         c = f'{d}/{f}'
         if c in DESCRIPTIONS or not f.endswith(('.py', '.sh')):

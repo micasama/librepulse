@@ -64,7 +64,7 @@ if sommes:
         'réinstaller la version publiée (installer.sh) ; une modification locale serait écrasée à la prochaine mise à jour')
 else:
     res('ko', f'{RACINE}/SHA256SUMS absent', 'réinstaller avec installer.sh')
-for f in sorted(glob.glob(f'{RACINE}/outils/*.py') + glob.glob(f'{RACINE}/outils/wifi/*.py')):
+for f in sorted(glob.glob(f'{RACINE}/outils/*.py')):
     try:
         compile(open(f, encoding='utf-8').read(), f, 'exec')
     except SyntaxError as e:

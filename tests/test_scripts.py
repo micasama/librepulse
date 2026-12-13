@@ -116,7 +116,7 @@ class Configuration(unittest.TestCase):
     def test_exemple_de_configuration(self):
         t = lire(ARCHIVE, 'config', 'supervision.conf.exemple')
         cles = set(re.findall(r'(?m)^([A-Z_]+) *=', t))
-        for k in ('ORGANISATION', 'LIBRENMS_DIR', 'ENTITE', 'WIFI_CONTROLEUR'):
+        for k in ('ORGANISATION', 'LIBRENMS_DIR', 'ENTITE', 'POE'):
             self.assertIn(k, cles)
         utilisees = set()
         for f in glob.glob(os.path.join(OUTILS, '**', '*.py'), recursive=True):

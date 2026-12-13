@@ -98,7 +98,7 @@ MAX_APPAREILS = 30                             # au-delà, le port est une liais
 #   - cage optique (SFP, SFP+, QSFP) ou lien à 10 Gbit/s ou plus ;
 #   - description contenant l'un des mots ci-dessous (à adapter).
 MOTS_CRITIQUES_DEFAUT = (r'interco|liaison|uplink|trunk|c(?:oe|œ)ur|backbone|fibre|serveur|srv|esx|vmware|baie|stockage|san\b|nas\b|'
-                            r'firewall|pare-feu|stormshield|routeur|box|onduleur|borne|wifi|wi-fi|ruckus|camera|caméra|video|vidéo')
+                            r'firewall|pare-feu|routeur|box|onduleur|borne|wifi|wi-fi|camera|caméra|video|vidéo')
 MOTS_CRITIQUES = motif_conf('MOTS_CRITIQUES', MOTS_CRITIQUES_DEFAUT)
 NON_RESEAU = re.compile('^(' + (CONF.get('VOISINS_NON_RESEAU') or 'mitel|axis|snc-|sep|linux') + ')', re.I)   # voisins LLDP qui ne sont pas des équipements réseau
 RE_MAC = re.compile(r'^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$', re.I)
@@ -472,8 +472,10 @@ def contexte():
         c = cols('devices')
         if {'type', 'hostname'} <= c:
             os_ = 'os' if 'os' in c else "''"
-            for h, t, o in sql(f"SELECT hostname, type, {os_} FROM devices WHERE disabled=0 AND type IS NOT NULL AND type<>''"):
-                librenms[h] = 'contrôleur Wi-Fi' if t == 'wireless' and (o or '').startswith('ruckus') else RC.TYPES_LIBRENMS.get(t, 'équipement')
+            # contrôleur Wi-Fi : équipement auquel LibreNMS rattache des bornes (table access_points), quelle que soit la marque
+            ctrl = {r[0] for r in sql("SELECT DISTINCT device_id FROM access_points")} if 'device_id' in cols('access_points') else set()
+            for h, t, o, d in sql(f"SELECT hostname, type, {os_}, device_id FROM devices WHERE disabled=0 AND type IS NOT NULL AND type<>''"):
+                librenms[h] = 'contrôleur Wi-Fi' if t == 'wireless' and d in ctrl else RC.TYPES_LIBRENMS.get(t, 'équipement')
                 if t == 'wireless' and o == 'ping':
                     bornes.add(h)
         ip_mac = {e[0]: m for m, e in arp().items()}
