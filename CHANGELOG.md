@@ -2,6 +2,18 @@
 
 Numérotation : `majeure.mineure.correctif`. Le numéro est le même dans `outils/commun.py`, `web/supervision.html` et `web/actions.php`.
 
+## 2.10.1 — 13/12/2026
+
+- **Coupures de ports : seules les vraies coupures comptent** (un port actif qui tombe, « ifOperStatus: up -> down » dans le journal
+  LibreNMS). Quand une découverte lit mal un switch (timeout SNMP), LibreNMS note « ifOperStatus:  -> down » sans état de départ sur
+  tous ses ports éteints : ces lignes ne sont plus prises pour des coupures (vignette, mode TV, ports à surveiller, dernière coupure).
+- **Nouveau type d'appareil « ordinateur portable »** (vignette, liste des types de « Modifier », conventions de nommage de
+  Paramètres › Appareils) ; reconnu d'office sur les noms LAPTOP-…, NOTEBOOK…, MACBOOK…, et par vos conventions de nommage
+  (`MOTIF_NOM = nb-#### : ordinateur portable`).
+- Textes, exemples de configuration et captures d'écran neutres, valables pour tout type d'organisation ; plus aucun outil ni réglage
+  propre à une marque d'équipement : un contrôleur Wi-Fi est reconnu parce que LibreNMS lui rattache des bornes. `LISEZMOI.md` devient
+  `README.md`.
+
 ## 2.10.0 — 12/12/2026
 
 - **Reconnaissance des appareils sur preuve** (nouveau module `outils/reconnaissance.py`, commun à la collecte et aux outils) : chaque

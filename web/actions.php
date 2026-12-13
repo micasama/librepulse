@@ -1,5 +1,5 @@
 <?php
-// actions.php - Supervision Réseau v2.10.0 - micasama - licence GPL-3.0-or-later - réalisé avec assistance IA, à relire avant mise en production
+// actions.php - Supervision Réseau v2.10.1 - micasama - licence GPL-3.0-or-later - réalisé avec assistance IA, à relire avant mise en production
 // Côté serveur des boutons de la page /supervision/, appelé par nginx à deux adresses (securite/nginx-supervision.conf) :
 //  /supervision/action (toute session LibreNMS) :
 //    - sans paramètre : bouton « Mettre à jour », dépose une demande de collecte immédiate
@@ -167,8 +167,8 @@ function parametres_surs(array $p): array {
 
 // ---- appareils corrigés à la main et conventions de nommage (donnees/appareils_manuels.json)
 // types : même liste que outils/reconnaissance.py (contrôlé par les tests)
-const TYPES_APPAREILS = ['poste', 'téléphone', 'imprimante', 'caméra', 'borne Wi-Fi', 'serveur', 'stockage', 'machine virtuelle', 'automate / GTB', 'terminal de paiement', 'contrôle d\'accès', 'audiovisuel', 'pare-feu', 'box / routeur opérateur', 'switch', 'onduleur', 'mobile', 'objet connecté', 'équipement de bureau', 'mini-PC / industriel', 'carte de gestion', 'contrôleur Wi-Fi', 'équipement', 'client Wi-Fi', 'appareil'];
-const CLES_APPAREILS = ['ap_poste', 'ap_telephone', 'ap_imprimante', 'ap_camera', 'ap_wifi', 'ap_serveur', 'ap_stockage', 'ap_vm', 'ap_gtb', 'ap_paiement', 'ap_acces', 'ap_av', 'ap_parefeu', 'ap_box', 'ap_switch', 'ap_onduleur', 'ap_mobile', 'ap_iot', 'ap_bureautique', 'ap_industriel', 'ap_gestion', 'ap_controleur', 'ap_equipement', 'ap_clients', 'ap_inconnu'];
+const TYPES_APPAREILS = ['poste', 'ordinateur portable', 'téléphone', 'imprimante', 'caméra', 'borne Wi-Fi', 'serveur', 'stockage', 'machine virtuelle', 'automate / GTB', 'terminal de paiement', 'contrôle d\'accès', 'audiovisuel', 'pare-feu', 'box / routeur opérateur', 'switch', 'onduleur', 'mobile', 'objet connecté', 'équipement de bureau', 'mini-PC / industriel', 'carte de gestion', 'contrôleur Wi-Fi', 'équipement', 'client Wi-Fi', 'appareil'];
+const CLES_APPAREILS = ['ap_poste', 'ap_portable', 'ap_telephone', 'ap_imprimante', 'ap_camera', 'ap_wifi', 'ap_serveur', 'ap_stockage', 'ap_vm', 'ap_gtb', 'ap_paiement', 'ap_acces', 'ap_av', 'ap_parefeu', 'ap_box', 'ap_switch', 'ap_onduleur', 'ap_mobile', 'ap_iot', 'ap_bureautique', 'ap_industriel', 'ap_gestion', 'ap_controleur', 'ap_equipement', 'ap_clients', 'ap_inconnu'];
 if ($action === 'modifier_appareil' || $action === 'motif_nom') {
     $fichier = $public . '/donnees/appareils_manuels.json';
     $type = (string)($_POST['type'] ?? '');

@@ -58,9 +58,10 @@ VOISINS_NON_RESEAU = mitel|axis|snc-|sep|linux
 # Plus simple : Paramètres › Appareils, dans la page, propose les formes détectées sur le parc et les valide en un clic.
 # Types : poste, téléphone, imprimante, caméra, borne Wi-Fi, serveur, stockage, machine virtuelle, automate / GTB, terminal de paiement,
 # contrôle d'accès, audiovisuel, pare-feu, box / routeur opérateur, switch, onduleur, mobile, objet connecté, équipement de bureau,
-# mini-PC / industriel, carte de gestion, contrôleur Wi-Fi, équipement
+# mini-PC / industriel, carte de gestion, contrôleur Wi-Fi, équipement, ordinateur portable
 # MOTIF_NOM = pc-#### : poste
 # MOTIF_NOM = imp-### : imprimante
+# MOTIF_NOM = nb-#### : ordinateur portable
 # Constructeur (tel qu'il apparaît dans le registre IEEE) qui ne fabrique qu'un type d'appareil, absent de la liste fournie :
 # CONSTRUCTEUR_TYPE = Acme Imaging : imprimante
 

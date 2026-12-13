@@ -1,8 +1,8 @@
 #!/bin/bash
 # mettre_a_jour.sh - Supervision Réseau - mise à jour en une commande (installée sous le nom supervision-maj)
 # micasama - licence GPL-3.0-or-later - réalisé avec assistance IA, à relire avant mise en production
-#   sudo supervision-maj supervision-reseau-2.10.0.tar.gz              extrait l'archive et lance son installeur
-#   sudo supervision-maj supervision-reseau-2.10.0.tar.gz <sha256>     contrôle d'abord l'empreinte de l'archive
+#   sudo supervision-maj supervision-reseau-2.10.1.tar.gz              extrait l'archive et lance son installeur
+#   sudo supervision-maj supervision-reseau-2.10.1.tar.gz <sha256>     contrôle d'abord l'empreinte de l'archive
 # L'installeur garde la configuration, les réglages et l'état, fait une sauvegarde avant de changer quoi que ce soit, lance les
 # tests, puis contrôle l'installation. L'archive est extraite dans un dossier temporaire, supprimé à la fin.
 set -euo pipefail

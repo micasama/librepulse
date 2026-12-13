@@ -2,7 +2,7 @@
 // micasama - licence GPL-3.0-or-later - réalisé avec assistance IA, à relire avant mise en production
 // Fichiers chargés dans l'ordre de leur numéro par la page (supervision.html) ; ils partagent la même portée globale.
 
-const VERSION = '2.10.0', VERSION_DATE = '12/12/2026';   // même numéro dans outils/commun.py, web/actions.php et les liens ?v= de la page
+const VERSION = '2.10.1', VERSION_DATE = '13/12/2026';   // même numéro dans outils/commun.py, web/actions.php et les liens ?v= de la page
 const param = new URLSearchParams(location.search);
 const SW = (param.get('sw') || '').replace(/[^A-Za-z0-9._-]/g, '_');
 let DATA = null, INDEX = null, SEL = null, PREMIER = true;
@@ -29,7 +29,8 @@ function couleur(p) {
 // types d'appareils : même liste et même ordre que outils/reconnaissance.py (contrôlé par les tests)
 // [type, clé de la vignette, intitulé, icône, couleur, emoji (bulle de la façade)]
 const TYPES_APPAREILS = [
-  ['poste', 'ap_poste', 'Ordinateurs', 'ordinateur', '#60A5FA', '💻'], ['téléphone', 'ap_telephone', 'Téléphones IP', 'telephone', '#34D399', '☎️'],
+  ['poste', 'ap_poste', 'Ordinateurs', 'ordinateur', '#60A5FA', '🖥️'], ['ordinateur portable', 'ap_portable', 'Ordinateurs portables', 'portable', '#93C5FD', '💻'],
+  ['téléphone', 'ap_telephone', 'Téléphones IP', 'telephone', '#34D399', '☎️'],
   ['imprimante', 'ap_imprimante', 'Imprimantes', 'imprimante', '#2DD4BF', '🖨️'], ['caméra', 'ap_camera', 'Caméras', 'camera', '#C084FC', '📷'],
   ['borne Wi-Fi', 'ap_wifi', 'Bornes Wi-Fi branchées', 'wifi', '#22D3EE', '📶'], ['serveur', 'ap_serveur', 'Serveurs', 'serveur', '#818CF8', '🗄️'],
   ['stockage', 'ap_stockage', 'Stockage', 'disque', '#A3E635', '💽'], ['machine virtuelle', 'ap_vm', 'Machines virtuelles', 'puce', '#A78BFA', '🧩'],
@@ -145,6 +146,7 @@ const ICONES = {
   v_puce:'<rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" opacity=".24" stroke="none"/><rect x="6" y="6" width="12" height="12" rx="2.5"/><path d="M9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9h3.5M2.5 15h3.5M18 9h3.5M18 15h3.5"/><path d="M10 10h4v4h-4z"/>',
   v_bureau:'<rect x="4" y="8" width="16" height="7" rx="2" fill="currentColor" opacity=".24" stroke="none"/><rect x="4" y="8" width="16" height="7" rx="2"/><path d="M8 11.5h.01M11 11.5h.01M14 11.5h.01"/><path d="M2 19h20M6 15v4M18 15v4"/>',
   v_imprimante:'<rect x="3" y="9" width="18" height="8" rx="2" fill="currentColor" opacity=".24" stroke="none"/><path d="M6 9V3.5h12V9"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v6.5H6z"/><path d="M17 11.5h.01"/>',
+  v_portable:'<rect x="5" y="5" width="14" height="10" rx="1.5" fill="currentColor" opacity=".24" stroke="none"/><rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2.5 18.5h19l-1.5-3.5H4z"/>',
   v_ordinateur:'<rect x="3" y="4" width="18" height="12" rx="2" fill="currentColor" opacity=".24" stroke="none"/><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20.5h8M12 16v4.5"/>',
   v_telephone:'<rect x="5" y="2.5" width="14" height="19" rx="3" fill="currentColor" opacity=".24" stroke="none"/><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M9 7h6M9 11h.01M12 11h.01M15 11h.01M9 14h.01M12 14h.01M15 14h.01M9 17h.01M12 17h.01M15 17h.01"/>',
   v_camera:'<rect x="2" y="6" width="14" height="12" rx="2.5" fill="currentColor" opacity=".24" stroke="none"/><rect x="2" y="6" width="14" height="12" rx="2.5"/><path d="m16 10.5 5.5-3.5v10L16 13.5"/><circle cx="9" cy="12" r="2.5"/>',
@@ -153,6 +155,7 @@ const ICONES = {
   plus:'<path d="M12 5v14M5 12h14"/>',
   info:'<circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5h.01"/>',
   imprimante:'<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
+  portable:'<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2.5 18.5h19l-1.5-3.5H4z"/>',
   ordinateur:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   telephone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
   camera:'<path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>',

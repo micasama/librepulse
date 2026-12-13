@@ -7,8 +7,8 @@ import os
 import re
 import subprocess
 
-VERSION = '2.10.0'                    # version de Supervision Réseau (même numéro dans web/supervision.html et web/actions.php)
-VERSION_DATE = '12/12/2026'
+VERSION = '2.10.1'                    # version de Supervision Réseau (même numéro dans web/supervision.html et web/actions.php)
+VERSION_DATE = '13/12/2026'
 
 # ---------------------------------------------------------------- emplacements
 RACINE = os.environ.get('SUPERVISION_DIR', os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # /opt/supervision-reseau

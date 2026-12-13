@@ -240,6 +240,10 @@ class PoE(unittest.TestCase):
         self.assertEqual((t, v), ('automate / GTB', 'à vérifier'), 'nom et constructeur en désaccord : jamais certain'); self.assertIn('désaccord', r)
         self.assertEqual(RC.classer('', 'MFP15722377', '', '001122334455', {})[:2], ('imprimante', 'certain'))
         self.assertEqual(RC.classer('', 'DESKTOP-4KQ1', '', '001122334455', {})[:2], ('poste', 'certain'))
+        self.assertEqual(RC.classer('', 'LAPTOP-7G2K', '', '001122334455', {})[:2], ('ordinateur portable', 'certain'))
+        ctx_p = dict(motifs=RC.motifs_conf(['nb#### : ordinateur portable']))
+        self.assertEqual(RC.classer('Dell Inc.', 'NB0042', '', '001122334455', ctx_p)[:2], ('ordinateur portable', 'certain'),
+                         'convention de nommage des portables')
         self.assertEqual(RC.classer('Microsoft Corporation', '', '', '00:15:5d:01:02:03', {})[:2], ('machine virtuelle', 'certain'))
         self.assertEqual(RC.classer('', '', '', 'da:a1:19:00:00:11', {})[:2], ('appareil', 'inconnu'), 'adresse locale : pas un mobile')
         self.assertEqual(RC.classer('', '', '', 'da:a1:19:00:00:11', dict(client_wifi=True))[:2], ('client Wi-Fi', 'certain'))
@@ -550,3 +554,13 @@ class Ports(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main(verbosity=1)
+
+
+class Coupures(unittest.TestCase):
+    def test_seules_les_vraies_coupures_comptent(self):
+        COUPURE = charger()[1].COUPURE
+        like = lambda m: COUPURE in m          # LIKE '%COUPURE%'
+        self.assertTrue(like('ifOperStatus: up -> down'))
+        for faux in ('ifOperStatus:  -> down', 'ifOperStatus: lowerLayerDown -> down', 'ifOperStatus: down -> up', 'ifAlias: x -> down'):
+            self.assertFalse(like(faux), faux)
+

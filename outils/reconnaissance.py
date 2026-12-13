@@ -17,7 +17,8 @@ Niveaux de preuve, du plus fort au plus faible :
 import re
 
 # type -> (clé de la vignette, intitulé de la vignette) ; même liste dans web/js/13-groupes-vignettes.js et web/actions.php
-TYPES = [('poste', 'ap_poste', 'Ordinateurs'), ('téléphone', 'ap_telephone', 'Téléphones IP'), ('imprimante', 'ap_imprimante', 'Imprimantes'),
+TYPES = [('poste', 'ap_poste', 'Ordinateurs'), ('ordinateur portable', 'ap_portable', 'Ordinateurs portables'),
+         ('téléphone', 'ap_telephone', 'Téléphones IP'), ('imprimante', 'ap_imprimante', 'Imprimantes'),
          ('caméra', 'ap_camera', 'Caméras'), ('borne Wi-Fi', 'ap_wifi', 'Bornes Wi-Fi branchées'), ('serveur', 'ap_serveur', 'Serveurs'),
          ('stockage', 'ap_stockage', 'Stockage'), ('machine virtuelle', 'ap_vm', 'Machines virtuelles'),
          ('automate / GTB', 'ap_gtb', 'Automates et GTB'), ('terminal de paiement', 'ap_paiement', 'Terminaux de paiement'),
@@ -93,7 +94,8 @@ NOMS = [('imprimante', re.compile(r'^(mfp\d|npi[0-9a-f]{4}|brn[0-9a-f]{4}|brw[0-
                                   r'et[0-9a-f]{6}|imprimante|copieur|printer|print-)', re.I)),
         ('téléphone', re.compile(r'^(sep[0-9a-f]{12}|mitel|yealink|polycom|snom)', re.I)),
         ('caméra', re.compile(r'^(axis-[0-9a-f]{12}|hikvision|ipcam|camera|cam-)', re.I)),
-        ('poste', re.compile(r'^(desktop-|laptop-)', re.I)),
+        ('ordinateur portable', re.compile(r'^(laptop|notebook|macbook)', re.I)),
+        ('poste', re.compile(r'^desktop-', re.I)),
         ('mobile', re.compile(r'^(iphone|ipad|android|galaxy|redmi|pixel-)', re.I))]
 # ce qu'un voisin LLDP annonce de lui-même (nom, modèle) : niveau « certain »
 LLDP = [('téléphone', re.compile(r'mitel|aastra|yealink|polycom|snom|avaya|ip ?phone|\bsip\b|grandstream', re.I)),

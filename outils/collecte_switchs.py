@@ -291,6 +291,9 @@ def filtre_switchs(joignables=False):
             + (' AND `ignore`=0' if 'ignore' in c else '') + (" AND COALESCE(os,'')<>'ping'" if 'os' in c else ''))
 
 
+# message du journal LibreNMS pour une vraie coupure de port (état de départ « up »)
+COUPURE = 'ifOperStatus: up -> down'
+
 def cols(t):
     if t not in _cols:
         try:
@@ -1130,17 +1133,19 @@ def facade(dev):
     stp = {}
     if {'port_id', 'state'} <= cols('ports_stp'):
         stp = {r[0]: r[1] for r in sql(f"SELECT port_id, state FROM ports_stp WHERE device_id={int(dev)}")}
+    # une coupure = un port actif qui tombe (« up -> down ») ; LibreNMS note aussi « ifOperStatus:  -> down » sans état de départ
+    # quand une découverte lit mal le switch (timeout SNMP) : ce n'est pas une coupure, ces lignes sont écartées
     coup, coup_der = {}, {}          # coupures des dernières 24 h : nombre et heure de la dernière (horodatage Unix)
     if {'reference', 'message', 'datetime'} <= cols('eventlog'):
         for r in sql(f"SELECT reference, COUNT(*), UNIX_TIMESTAMP(MAX(datetime)) FROM eventlog WHERE device_id={int(dev)} AND "
-                     "datetime > NOW() - INTERVAL 1 DAY AND message LIKE '%ifOperStatus%-> down%' GROUP BY reference"):
+                     f"datetime > NOW() - INTERVAL 1 DAY AND message LIKE '%{COUPURE}%' GROUP BY reference"):
             coup[r[0]] = int(r[1])
             if len(r) > 2 and r[2] and r[2].isdigit():
                 coup_der[r[0]] = int(r[2])
     derniere_coupure = {}            # dernier passage à « down » connu de LibreNMS, pour les ports pas encore en mémoire
     if {'reference', 'message', 'datetime'} <= cols('eventlog') and any(str(p['port_id']) not in activite() for p in P):
         derniere_coupure = {r[0]: int(r[1]) for r in sql(f"SELECT reference, UNIX_TIMESTAMP(MAX(datetime)) FROM eventlog WHERE "
-                                                          f"device_id={int(dev)} AND message LIKE '%ifOperStatus%-> down%' GROUP BY reference")
+                                                          f"device_id={int(dev)} AND message LIKE '%{COUPURE}%' GROUP BY reference")
                             if r[1]}
     optique = {}
     if {'sensor_class', 'sensor_descr', 'sensor_current'} <= cols('sensors'):
