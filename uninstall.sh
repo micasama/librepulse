@@ -1,18 +1,18 @@
 #!/bin/bash
 # =====================================================================================================
-# uninstall.sh - network supervision - removes what install.sh put in place
+# uninstall.sh - LibrePulse - removes what install.sh put in place
 # micasama - GPL-3.0-or-later
 #
 #   sudo ./uninstall.sh           removes the software, the scheduled tasks, the command and the web server settings;
 #                                 keeps the settings, the data, the backups and the database account
-#   sudo ./uninstall.sh --purge   removes everything, the database account "supervision" included
+#   sudo ./uninstall.sh --purge   removes everything, the database account "librepulse" included
 # The "desk switches" map stays in LibreNMS (delete it there if you wish: Maps > Custom maps).
 # =====================================================================================================
 set -euo pipefail
-PREFIX=/opt/supervision
-CONF_DIR=/etc/supervision
-VAR=/var/lib/supervision
-LOG_DIR=/var/log/supervision
+PREFIX=/opt/librepulse
+CONF_DIR=/etc/librepulse
+VAR=/var/lib/librepulse
+LOG_DIR=/var/log/librepulse
 PURGE=0
 case "${1:-}" in
   --purge) PURGE=1 ;;
@@ -25,7 +25,7 @@ ok() { echo "   [ok]  $*"; }
 has_systemd() { [ -d /run/systemd/system ] && command -v systemctl >/dev/null; }
 reload_service() { if has_systemd; then systemctl reload "$1"; else service "$1" reload >/dev/null; fi; }
 
-rm -f /etc/cron.d/supervision /etc/logrotate.d/supervision /usr/local/bin/supervision
+rm -f /etc/cron.d/librepulse /etc/logrotate.d/librepulse /usr/local/bin/librepulse
 ok "scheduled tasks and command removed"
 
 for f in $(grep -lsF "include $CONF_DIR/nginx.conf;" /etc/nginx/sites-available/* /etc/nginx/sites-enabled/* /etc/nginx/conf.d/*.conf /etc/nginx/nginx.conf 2>/dev/null | xargs -r readlink -f | sort -u); do
@@ -36,9 +36,9 @@ if [ -f "$CONF_DIR/nginx.conf" ] && command -v nginx >/dev/null; then
   rm -f "$CONF_DIR/nginx.conf" "$CONF_DIR/nginx-api.conf"
   nginx -t >/dev/null 2>&1 && reload_service nginx || echo "   [!]   nginx -t failed: check the LibreNMS site"
 fi
-for f in /etc/apache2/conf-available/supervision.conf /etc/httpd/conf.d/supervision.conf; do
+for f in /etc/apache2/conf-available/librepulse.conf /etc/httpd/conf.d/librepulse.conf; do
   [ -f "$f" ] || continue
-  if command -v a2disconf >/dev/null; then a2disconf -q supervision >/dev/null || true; fi
+  if command -v a2disconf >/dev/null; then a2disconf -q librepulse >/dev/null || true; fi
   rm -f "$f"
   if [ -d /etc/apache2 ]; then reload_service apache2; else reload_service httpd; fi
   ok "Apache: $f removed"
@@ -48,10 +48,10 @@ rm -rf "$PREFIX"
 ok "software $PREFIX removed"
 
 if [ $PURGE -eq 1 ]; then
-  if command -v mysql >/dev/null && mysql -u root -e "DROP USER IF EXISTS 'supervision'@'localhost'" 2>/dev/null; then
-    ok "database account \"supervision\" removed"
+  if command -v mysql >/dev/null && mysql -u root -e "DROP USER IF EXISTS 'librepulse'@'localhost'" 2>/dev/null; then
+    ok "database account \"librepulse\" removed"
   else
-    echo "   [!]   database account not removed (no administrator access): DROP USER 'supervision'@'localhost';"
+    echo "   [!]   database account not removed (no administrator access): DROP USER 'librepulse'@'localhost';"
   fi
   rm -rf "$CONF_DIR" "$VAR" "$LOG_DIR"
   ok "settings, data, backups and logs removed"

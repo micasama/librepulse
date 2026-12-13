@@ -1,6 +1,6 @@
 """librenms - the single access layer to the LibreNMS database (read-only).
 
-    from supervision.librenms import settings, open_librenms
+    from librepulse.librenms import settings, open_librenms
     lnms = open_librenms(settings.load(), log)      # connects, checks the schema, records anomalies
     ports = lnms.ports(device_id)
 

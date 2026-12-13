@@ -1,6 +1,6 @@
 """test_api.py - server/api.php, run by the PHP built-in server against a stand-in for LibreNMS (stub_librenms/):
 session required everywhere, administrators only for changes, values checked again, documents written atomically,
-requests queued for `supervision tasks`, origin and header checks, no path out of the data folder.
+requests queued for `librepulse tasks`, origin and header checks, no path out of the data folder.
 
 The real LibreNMS session check (its Laravel application) is tried in the lab: docs/install.md, "Tested with".
 micasama - GPL-3.0-or-later
@@ -35,7 +35,7 @@ class Api(unittest.TestCase):
         cls.dirs = {k: os.path.join(cls.tmp, k) for k in ('data', 'requests', 'backups')}
         for d in cls.dirs.values():
             os.makedirs(d)
-        cls.conf = os.path.join(cls.tmp, 'supervision.conf')
+        cls.conf = os.path.join(cls.tmp, 'librepulse.conf')
         with open(cls.conf, 'w', encoding='utf-8') as f:
             f.write(
                 f"LIBRENMS_DIR = {os.path.join(HERE, 'stub_librenms')}\nDATA_DIR = {cls.dirs['data']}\n"
@@ -46,10 +46,10 @@ class Api(unittest.TestCase):
             f.write('{"document": "meta"}')
         with open(os.path.join(cls.tmp, 'secret.json'), 'w') as f:
             f.write('{"secret": 1}')
-        with open(os.path.join(cls.dirs['backups'], 'supervision-backup-2026-12-01.tar.gz'), 'wb') as f:
+        with open(os.path.join(cls.dirs['backups'], 'librepulse-backup-2026-12-01.tar.gz'), 'wb') as f:
             f.write(b'archive')
         cls.port = free_port()
-        env = dict(os.environ, SUPERVISION_CONFIG=cls.conf, SUPERVISION_API=os.path.join(ROOT, 'server', 'api.php'))
+        env = dict(os.environ, LIBREPULSE_CONFIG=cls.conf, LIBREPULSE_API=os.path.join(ROOT, 'server', 'api.php'))
         cls.php = subprocess.Popen(
             ['php', '-S', f'127.0.0.1:{cls.port}', os.path.join(HERE, 'router.php')],
             env=env,
@@ -78,10 +78,10 @@ class Api(unittest.TestCase):
         data = None
         if body is not None:
             data = json.dumps(body).encode()
-            h.update({'Content-Type': 'application/json', 'X-Supervision-Request': '1'})
+            h.update({'Content-Type': 'application/json', 'X-LibrePulse-Request': '1'})
         h.update(headers or {})
         req = urllib.request.Request(
-            f'http://127.0.0.1:{self.port}/supervision/{path}', data=data, headers=h, method=method
+            f'http://127.0.0.1:{self.port}/librepulse/{path}', data=data, headers=h, method=method
         )
 
         class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -166,7 +166,7 @@ class Api(unittest.TestCase):
         )
 
     def test_header_origin_method_and_content_type(self):
-        self.assertEqual(self.api({'action': 'whoami'}, headers={'X-Supervision-Request': '0'})[0], 403)
+        self.assertEqual(self.api({'action': 'whoami'}, headers={'X-LibrePulse-Request': '0'})[0], 403)
         self.assertEqual(self.api({'action': 'whoami'}, headers={'Origin': 'http://evil.example'})[0], 403)
         self.assertEqual(self.api({'action': 'whoami'}, headers={'Origin': f'http://127.0.0.1:{self.port}'})[0], 200)
         self.assertEqual(self.api({'action': 'whoami'}, headers={'Content-Type': 'text/plain'})[0], 400)
@@ -241,8 +241,8 @@ class Api(unittest.TestCase):
             ({'action': 'mac_refresh', 'device_ids': [3, 3, 7]}, {'device_ids': [3, 7]}),
             ({'action': 'dns_test', 'network': '10.98.1.9/24'}, {'network': '10.98.1.0/24'}),
             (
-                {'action': 'delete_backup', 'file': 'supervision-backup-2026-12-01.tar.gz'},
-                {'file': 'supervision-backup-2026-12-01.tar.gz'},
+                {'action': 'delete_backup', 'file': 'librepulse-backup-2026-12-01.tar.gz'},
+                {'file': 'librepulse-backup-2026-12-01.tar.gz'},
             ),
             ({'action': 'restart', 'unit': 'php8.4-fpm.service'}, {'unit': 'php8.4-fpm.service'}),
             ({'action': 'ssl_check', 'extra': 'ignored'}, {}),
@@ -256,7 +256,7 @@ class Api(unittest.TestCase):
             {'action': 'mac_refresh', 'device_ids': ['3']},
             {'action': 'mac_refresh', 'device_ids': list(range(1, 202))},
             {'action': 'dns_test', 'network': 'x'},
-            {'action': 'delete_backup', 'file': '../supervision.conf'},
+            {'action': 'delete_backup', 'file': '../librepulse.conf'},
             {'action': 'restart', 'unit': 'cron.service'},
             {'action': 'restart', 'unit': 'nginx.service; reboot'},
         ):
@@ -264,8 +264,8 @@ class Api(unittest.TestCase):
                 self.assertEqual(self.api(body)[0], 400)
 
     def test_backup_download_for_administrators(self):
-        self.assertEqual(self.call('backups/supervision-backup-2026-12-01.tar.gz', 'user')[0], 403)
-        status, headers, body = self.call('backups/supervision-backup-2026-12-01.tar.gz', 'admin')
+        self.assertEqual(self.call('backups/librepulse-backup-2026-12-01.tar.gz', 'user')[0], 403)
+        status, headers, body = self.call('backups/librepulse-backup-2026-12-01.tar.gz', 'admin')
         self.assertEqual((status, body), (200, b'archive'))
         self.assertIn('attachment', headers['Content-Disposition'])
         self.assertEqual(self.call('backups/../secret.json', 'admin')[0], 404)

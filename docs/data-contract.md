@@ -12,7 +12,7 @@ document is in [`contract/examples/`](../contract/examples) and is checked by `t
 
 ## Versioning
 
-`contract_version` (semver) is written in every document and in `supervision/__init__.py` (`CONTRACT_VERSION`).
+`contract_version` (semver) is written in every document and in `librepulse/__init__.py` (`CONTRACT_VERSION`).
 
 | Change | Version |
 |---|---|
@@ -55,7 +55,7 @@ Paths are relative to the data folder the engine writes and the interface reads.
 | `traffic` | `traffic.json` | total traffic, one point per run, 7 days |
 | `corrections` | `corrections.json` | **input**: names and types fixed by hand, naming patterns, written by the interface |
 | `dns_settings` | `dns-settings.json` | **input**: DNS servers (with their replicas) and the server of each network, written by the interface |
-| `server` | `server.json` | written by `supervision tasks`: state of the services, of LibreNMS and of the supervision, certificate, backups, last requests of the page and their results, DNS tests |
+| `server` | `server.json` | written by `librepulse tasks`: state of the services, of LibreNMS and of LibrePulse, certificate, backups, last requests of the page and their results, DNS tests |
 
 Each document is written to a temporary file then renamed: a reader never sees half a document.
 
@@ -64,7 +64,7 @@ cache). Those files are private to the engine, may change at any version and are
 
 ## Meaning of the less obvious fields
 
-**`schema`** — produced by `python3 -m supervision check-schema --json` and by every run. `status` is `blocking` when
+**`schema`** — produced by `python3 -m librepulse check-schema --json` and by every run. `status` is `blocking` when
 devices or ports cannot be read (nothing is produced), `degraded` when a feature is off or an optional column is
 missing, `ok` otherwise (the informative `librenms_version` feature does not count). `effects` says in one sentence
 what the user loses. The interface shows this report on its status page.
@@ -168,7 +168,7 @@ Proof levels: `manuel` manual, `certain` certain, `sûr` high, `probable` probab
 
 ## Access to LibreNMS
 
-The engine reads LibreNMS through one layer, `supervision/librenms/`:
+The engine reads LibreNMS through one layer, `librepulse/librenms/`:
 - one real connection (PyMySQL), read-only session, settings from the `.env` of LibreNMS, optionally a read-only
   account of its own;
 - every query is a named method of `queries.py`; values are always parameters, table and column names come only
@@ -178,4 +178,4 @@ The engine reads LibreNMS through one layer, `supervision/librenms/`:
 - errors are `DatabaseUnavailable`, `QueryError`, `SchemaError` (`errors.py`), recorded as anomalies by the caller;
   the code catches only the exceptions it expects (no `except Exception`, checked by the tests).
 
-`python3 -m supervision check-schema` shows the report on the command line (`--json` for the document).
+`python3 -m librepulse check-schema` shows the report on the command line (`--json` for the document).

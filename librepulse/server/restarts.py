@@ -7,7 +7,7 @@ checks it again and acts only when every rule holds:
   - at most one restart of a unit every 10 minutes.
 
 Every request (done or refused) is recorded in ROOT_DIR/restarts.json (root-owned folder, read by `tasks` for the
-interface) and in the system journal (logger -t supervision).
+interface) and in the system journal (logger -t librepulse).
 
 micasama - GPL-3.0-or-later
 """
@@ -63,7 +63,7 @@ def run(conf, now: Callable[[], float] = time.time, runner: status.Runner = stat
                 [
                     'logger',
                     '-t',
-                    'supervision',
+                    'librepulse',
                     f"restart of {unit or '?'} asked by {req['user'] or '?'}: {entry['state']} {entry['message']}",
                 ]
             )

@@ -1,6 +1,6 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "https://micasama.github.io/supervision-reseau/contract/v1/anomalies.schema.json",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/anomalies.schema.json",
  "title": "Anomalies of the run",
  "description": "Every problem met during the run, most severe first. Nothing is swallowed: an empty list means nothing went wrong.",
  "type": "object",

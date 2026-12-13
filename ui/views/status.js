@@ -1,4 +1,4 @@
-// status.js - health of the supervision itself: last run of the engine, LibreNMS schema check, anomalies.
+// status.js - health of LibrePulse itself: last run of the engine, LibreNMS schema check, anomalies.
 // micasama - GPL-3.0-or-later
 
 import { html, render } from '../core/html.js';

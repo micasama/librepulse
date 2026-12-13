@@ -71,14 +71,14 @@ Preferences of a user (language, theme, refresh, folded entities, TV mode) stay 
 
 ## Server endpoint
 
-`server/api.php` is the only server code. It serves the page (`/supervision/`), the documents
-(`/supervision/data/*.json`), the backups (`/supervision/backups/*.tar.gz`, administrators) and the endpoint
-(`/supervision/api`). Every request needs a LibreNMS session: `api.php` boots LibreNMS with the request cookies and
+`server/api.php` is the only server code. It serves the page (`/librepulse/`), the documents
+(`/librepulse/data/*.json`), the backups (`/librepulse/backups/*.tar.gz`, administrators) and the endpoint
+(`/librepulse/api`). Every request needs a LibreNMS session: `api.php` boots LibreNMS with the request cookies and
 asks it who is signed in; administrator means the LibreNMS `admin` role. Without a session the page redirects to
 `/login` and the rest answers `401`.
 
 `core/api.js` is the only module that talks to the endpoint. Each request is a `POST`, same origin, with the session
-cookie, `Content-Type: application/json` and the header `X-Supervision-Request: 1` (a cross-site form cannot send
+cookie, `Content-Type: application/json` and the header `X-LibrePulse-Request: 1` (a cross-site form cannot send
 it); a foreign `Origin` is refused. Body at most 256 KiB, `{"action": ..., ...}`:
 
 | Action | Who | Effect |
@@ -95,8 +95,8 @@ it); a foreign `Origin` is refused. Body at most 256 KiB, `{"action": ..., ...}`
 
 `type` is a device type of the contract (`""` keeps the recognised type). Documents are changed under a lock and
 renamed in place. Queued actions are files of `REQUESTS_DIR`, at most 50 waiting, the same request waiting once:
-`supervision tasks` (user librenms, every minute) runs all of them except `restart`, which only
-`supervision restarts` (root, every minute) runs after checking the unit again, that it is loaded, and that it was
+`librepulse tasks` (user librenms, every minute) runs all of them except `restart`, which only
+`librepulse restarts` (root, every minute) runs after checking the unit again, that it is loaded, and that it was
 not restarted in the last 10 minutes. Results land in the `server` document. Answers: `200 {"ok": true, ...}`,
 `400` invalid, `401` no session, `403` refused, `404`, `405`, `429` too many waiting requests.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""run_engine.py - regression bench - runs the new collection engine (package supervision/) on the fake LibreNMS.
+"""run_engine.py - regression bench - runs the new collection engine (package librepulse/) on the fake LibreNMS.
 
     python3 bench/run_engine.py --out <result folder> [--keep]
 
@@ -31,9 +31,9 @@ import run_legacy  # noqa: E402
 import scenario  # noqa: E402
 from legacy_codes import DEVICE_TYPES  # noqa: E402
 
-from supervision.collector import Options, run  # noqa: E402
-from supervision.librenms import Database, settings  # noqa: E402
-from supervision.outputs import librenms_map  # noqa: E402
+from librepulse.collector import Options, run  # noqa: E402
+from librepulse.librenms import Database, settings  # noqa: E402
+from librepulse.outputs import librenms_map  # noqa: E402
 
 LEGACY_KEYS = {
     'ORGANISATION': 'ORGANISATION',
@@ -108,7 +108,7 @@ def main():
     ap.add_argument(
         '--desk-map',
         choices=('en', 'fr'),
-        help='then rebuild the desk switches map in the bench database (supervision desk-map) and dump it',
+        help='then rebuild the desk switches map in the bench database (librepulse desk-map) and dump it',
     )
     ap.add_argument('--damage', help='SQL run on the bench database before the engine (degraded schema tests)')
     a = ap.parse_args()

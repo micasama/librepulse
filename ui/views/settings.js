@@ -79,14 +79,14 @@ export async function show(main) {
     setPref('theme', data.get('theme'));
     setPref('refresh_seconds', Number(data.get('refresh_seconds')));
     setPref('tv_rotate_seconds', Number(data.get('tv_rotate_seconds')));
-    document.dispatchEvent(new CustomEvent('supervision:preferences'));
+    document.dispatchEvent(new CustomEvent('librepulse:preferences'));
   });
   main.addEventListener('click', (event) => {
     const button = event.target.closest('[data-action]');
     if (!button) return;
     if (button.dataset.action === 'reset') {
       resetPrefs();
-      document.dispatchEvent(new CustomEvent('supervision:preferences'));
+      document.dispatchEvent(new CustomEvent('librepulse:preferences'));
     }
     if (button.dataset.action === 'remove-device') report(removeDevice(button.dataset.mac));
     if (button.dataset.action === 'remove-pattern') report(removeNamingPattern(button.dataset.pattern));

@@ -1,7 +1,7 @@
-"""Command line: python3 -m supervision <command>
+"""Command line: python3 -m librepulse <command>
 
-Every command takes --config FILE (the settings, supervision/config.py): folders, LibreNMS folder and database
-account then come from it (an installed server: --config /etc/supervision/supervision.conf). Options given on the
+Every command takes --config FILE (the settings, librepulse/config.py): folders, LibreNMS folder and database
+account then come from it (an installed server: --config /etc/librepulse/librepulse.conf). Options given on the
 command line win over the settings.
 
     collect [--config FILE] [--data DIR] [--state DIR] [--librenms-dir DIR] [--account-file FILE] [--dns-settings FILE]
@@ -15,17 +15,17 @@ command line win over the settings.
 
     desk-map --data DIR [--lang en|fr] [--dry-run] [--librenms-dir DIR] [--account-file FILE]
         Rebuilds the "desk switches" custom map in LibreNMS from switches.json written by `collect` (the only command
-        that writes into LibreNMS, and only into its own map: see supervision/outputs/librenms_map.py). The account
+        that writes into LibreNMS, and only into its own map: see librepulse/outputs/librenms_map.py). The account
         needs SELECT, INSERT, UPDATE, DELETE on custom_maps, custom_map_nodes and custom_map_edges. Exit status:
         0 done, 1 switches.json missing or unreadable, 3 database unreachable, refused change or settings unreadable.
 
     tasks --config FILE
         Every minute, as the LibreNMS user: requests left by the interface, daily backup, certificate check, then the
-        `server` document (supervision/server/tasks.py). Exit status: 0 done, 4 another run in progress.
+        `server` document (librepulse/server/tasks.py). Exit status: 0 done, 4 another run in progress.
 
     restarts --config FILE
         Every minute, as root: service restarts asked by an administrator, and nothing else
-        (supervision/server/restarts.py). Exit status: 0 done, 4 another run in progress.
+        (librepulse/server/restarts.py). Exit status: 0 done, 4 another run in progress.
 
     import-settings FILE --config FILE
         Loads the settings exported from version 2.10 by tools/export-2.10.py (install.sh --import). Exit status: 0 done,
@@ -200,12 +200,12 @@ def restarts(args) -> int:
 
 
 def main(argv=None) -> int:
-    p = argparse.ArgumentParser(prog='python3 -m supervision')
+    p = argparse.ArgumentParser(prog='python3 -m librepulse')
     sub = p.add_subparsers(dest='command', required=True)
     r = sub.add_parser('collect', help='one run of the collection engine')
     r.add_argument('--data', help='folder of the documents read by the interface (default: DATA_DIR of --config)')
     r.add_argument('--state', help='private folder of the engine (memory between runs, lock; default: STATE_DIR)')
-    r.add_argument('--config', help='settings of the engine (KEY = VALUE file, see supervision/config.py)')
+    r.add_argument('--config', help='settings of the engine (KEY = VALUE file, see librepulse/config.py)')
     r.add_argument(
         '--librenms-dir', help='LibreNMS folder holding .env and lnms (default: $LIBRENMS_DIR or /opt/librenms)'
     )

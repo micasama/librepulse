@@ -41,7 +41,7 @@ python3 bench/run_legacy.py --software <2.10.1 folder> --out bench/reference-2.1
 
 ## Tests of the new engine on the bench database
 
-The LibreNMS access layer of the rewrite (`supervision/librenms/`) is checked query by query against the queries of
+The LibreNMS access layer of the rewrite (`librepulse/librenms/`) is checked query by query against the queries of
 2.10.1 on this dataset, with the same frozen clock. Development only (creates and drops databases):
 
 ```sh
@@ -50,7 +50,7 @@ BENCH_DB_TESTS=1 python3 -m unittest tests/engine/test_librenms.py
 
 ## The new engine on the bench
 
-The collection engine of the rewrite (`supervision/`, `python3 -m supervision collect`) runs on the same dataset, with
+The collection engine of the rewrite (`librepulse/`, `python3 -m librepulse collect`) runs on the same dataset, with
 the same frozen clock and fake `lnms`; its outputs are compared with the reference of 2.10.1 translated into the data
 contract. Every difference must match an entry of `expected-differences.json`, which names the correction of the
 contract ("Changes from 2.10.1") that explains it; some entries also verify the reason on the result (a port that left

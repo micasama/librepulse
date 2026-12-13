@@ -1,5 +1,5 @@
 {
-  "name": "supervision-dev-tools",
+  "name": "librepulse-dev-tools",
   "private": true,
   "type": "module",
   "description": "Development tools only (eslint). The interface needs no build: ui/ is served as it is.",

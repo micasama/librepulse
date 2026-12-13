@@ -1,15 +1,15 @@
 # =====================================================================================================
-# Settings of the network supervision - /etc/supervision/supervision.conf (root:librenms, mode 640)
+# Settings of LibrePulse - /etc/librepulse/librepulse.conf (root:librenms, mode 640)
 #
 # Written by install.sh; change it at any time: every tool reads it again at its next run (nothing to restart).
 # Format: KEY = value, one per line; lines starting with # are comments. A key left out takes its default value.
 # What is specific to your organisation lives here (or in the interface), never in the code.
-# Reference of every key: supervision/config.py.
+# Reference of every key: librepulse/config.py.
 # =====================================================================================================
 
 # ---------------------------------------------------------------- Your organisation
 # Name shown at the top of the interface.
-ORGANISATION = Network supervision
+ORGANISATION = LibrePulse
 
 # ---------------------------------------------------------------- Groups of switches (entities)
 # One ENTITY line per group, in display order:  ENTITY = short name ; regex on the switch name ; full name ; icon
@@ -48,9 +48,9 @@ BACKUP_DAYS = 7
 
 # ---------------------------------------------------------------- Where things are (written by install.sh)
 LIBRENMS_DIR = /opt/librenms
-ACCOUNT_FILE = /etc/supervision/db-account.env
-DATA_DIR = /var/lib/supervision/data
-STATE_DIR = /var/lib/supervision/state
-REQUESTS_DIR = /var/lib/supervision/requests
-ROOT_DIR = /var/lib/supervision/root
-BACKUP_DIR = /var/lib/supervision/backups
+ACCOUNT_FILE = /etc/librepulse/db-account.env
+DATA_DIR = /var/lib/librepulse/data
+STATE_DIR = /var/lib/librepulse/state
+REQUESTS_DIR = /var/lib/librepulse/requests
+ROOT_DIR = /var/lib/librepulse/root
+BACKUP_DIR = /var/lib/librepulse/backups

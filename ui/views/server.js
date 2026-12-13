@@ -1,6 +1,6 @@
-// server.js - the server under LibreNMS and this software: state of the services, LibreNMS polling, tasks of the
-// supervision, HTTPS certificate, backups, and the requests made from the interface (server.json, written every
-// minute by `supervision tasks`). Administrators can restart a stopped service, make or delete a backup, check the
+// server.js - the server under LibreNMS and this software: state of the services, LibreNMS polling, tasks of
+// LibrePulse, HTTPS certificate, backups, and the requests made from the interface (server.json, written every
+// minute by `librepulse tasks`). Administrators can restart a stopped service, make or delete a backup, check the
 // certificate again; any signed-in user can ask for a collection now.
 // micasama - GPL-3.0-or-later
 
@@ -15,7 +15,7 @@ import { chip, pageHeader, empty } from '../components/ui.js';
 
 const LEVEL = { ok: 'ok', warning: 'warning', critical: 'critical', unknown: 'muted' };
 const REQUEST_LEVEL = { pending: 'info', running: 'info', done: 'ok', failed: 'critical', refused: 'warning' };
-const GROUPS = ['system', 'librenms', 'supervision'];
+const GROUPS = ['system', 'librenms', 'librepulse'];
 const POLL_SECONDS = 20;
 
 function bytes(n) {

@@ -7,7 +7,7 @@
  *                               LibreNMS sign-in page
  *   GET  <base>data/<document>  a document of the data contract (DATA_DIR), signed-in users
  *   GET  <base>backups/<file>   a backup archive, administrators
- *   POST <base>api              a JSON request {"action": ...}, header X-Supervision-Request: 1 (a cross-site form
+ *   POST <base>api              a JSON request {"action": ...}, header X-LibrePulse-Request: 1 (a cross-site form
  *                               cannot send it), same origin. See docs/web-interface.md for the actions.
  *
  * Signed-in check: LibreNMS itself is booted (its Laravel application, its session cookie, its middleware: disabled
@@ -16,10 +16,10 @@
  *
  * Changes go to two places only: the input documents of the data folder (corrections.json, dns-settings.json),
  * rewritten atomically under a lock, and the requests folder, one JSON file per request, done every minute by
- * `python3 -m supervision tasks` (LibreNMS user) or `restarts` (root, service restarts only), which check them again.
+ * `python3 -m librepulse tasks` (LibreNMS user) or `restarts` (root, service restarts only), which check them again.
  *
- * Settings: the KEY = VALUE file named by the SUPERVISION_CONFIG server variable (fastcgi_param or SetEnv),
- * default /etc/supervision/supervision.conf: LIBRENMS_DIR, DATA_DIR, REQUESTS_DIR, BACKUP_DIR, UI_DIR, RESTART_SERVICES.
+ * Settings: the KEY = VALUE file named by the LIBREPULSE_CONFIG server variable (fastcgi_param or SetEnv),
+ * default /etc/librepulse/librepulse.conf: LIBRENMS_DIR, DATA_DIR, REQUESTS_DIR, BACKUP_DIR, UI_DIR, RESTART_SERVICES.
  *
  * micasama - GPL-3.0-or-later
  */
@@ -44,9 +44,9 @@ const MAX_PATTERNS = 500;
 
 function settings(): array
 {
-    $file = $_SERVER['SUPERVISION_CONFIG'] ?? '/etc/supervision/supervision.conf';
-    $s = ['LIBRENMS_DIR' => '/opt/librenms', 'DATA_DIR' => '/var/lib/supervision/data',
-        'REQUESTS_DIR' => '/var/lib/supervision/requests', 'BACKUP_DIR' => '/var/lib/supervision/backups',
+    $file = $_SERVER['LIBREPULSE_CONFIG'] ?? '/etc/librepulse/librepulse.conf';
+    $s = ['LIBRENMS_DIR' => '/opt/librenms', 'DATA_DIR' => '/var/lib/librepulse/data',
+        'REQUESTS_DIR' => '/var/lib/librepulse/requests', 'BACKUP_DIR' => '/var/lib/librepulse/backups',
         'UI_DIR' => dirname(__DIR__) . '/ui', 'RESTART_SERVICES' => 'yes'];
     $text = is_readable($file) ? (string)file_get_contents($file) : '';
     foreach (preg_split('/\R/', $text) as $line) {
@@ -123,7 +123,7 @@ function librenms_user(string $librenms): ?array
 function route(): array
 {
     $path = (string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
-    $base = $_SERVER['SUPERVISION_BASE'] ?? '/supervision/';
+    $base = $_SERVER['LIBREPULSE_BASE'] ?? '/librepulse/';
     if (!str_starts_with($path, $base)) {
         return ['', ''];
     }
@@ -347,7 +347,7 @@ function queued_args(array $s, array $body): array
             return $n === '' ? reply(400, ['error' => 'invalid']) : ['network' => $n];
         case 'delete_backup':
             $f = $body['file'] ?? null;
-            return is_string($f) && preg_match('/^supervision-backup-\d{4}-\d\d-\d\d\.tar\.gz$/', $f)
+            return is_string($f) && preg_match('/^librepulse-backup-\d{4}-\d\d-\d\d\.tar\.gz$/', $f)
                 ? ['file' => $f] : reply(400, ['error' => 'invalid']);
         case 'restart':
             if (!in_array($s['RESTART_SERVICES'], ['yes', 'true', '1', 'on'], true)) {
@@ -395,7 +395,7 @@ if ($kind === 'backup') {
     if (!$user['admin']) {
         reply(403, ['error' => 'admin']);
     }
-    if (!preg_match('/^supervision-backup-\d{4}-\d\d-\d\d\.tar\.gz$/', $rest)) {
+    if (!preg_match('/^librepulse-backup-\d{4}-\d\d-\d\d\.tar\.gz$/', $rest)) {
         reply(404, ['error' => 'missing']);
     }
     send_file($s['BACKUP_DIR'] . '/' . $rest, 'application/gzip', $rest);
@@ -404,7 +404,7 @@ if ($kind === 'backup') {
 // POST api
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 $host = $_SERVER['HTTP_HOST'] ?? '';
-if (($_SERVER['HTTP_X_SUPERVISION_REQUEST'] ?? '') !== '1'
+if (($_SERVER['HTTP_X_LIBREPULSE_REQUEST'] ?? '') !== '1'
     || ($origin !== '' && $host !== '' && parse_url($origin, PHP_URL_HOST) . (parse_url($origin, PHP_URL_PORT) ? ':' . parse_url($origin, PHP_URL_PORT) : '') !== $host)) {
     reply(403, ['error' => 'origin']);
 }

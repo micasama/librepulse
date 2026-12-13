@@ -1,0 +1,5 @@
+#!/bin/sh
+# LibrePulse - command line (/usr/local/bin/librepulse), written by install.sh from server/librepulse.in.
+#   librepulse collect|tasks|desk-map|check-schema|import-settings ... --config @CONF_DIR@/librepulse.conf
+# Python runs isolated (-I): neither the current folder nor PYTHONPATH can put code in front of the installed one.
+exec @PYTHON@ -I -c 'import sys; sys.path.insert(0, "@PREFIX@"); from librepulse.__main__ import main; sys.exit(main())' "$@"

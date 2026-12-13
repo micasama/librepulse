@@ -149,7 +149,7 @@ def run(path: str, config_file: str, paths: dict[str, str]) -> tuple[list[str], 
     """(done, warnings)."""
     with open(path, encoding='utf-8') as f:
         data = json.load(f)
-    if not isinstance(data, dict) or data.get('format') != 'supervision-settings':
+    if not isinstance(data, dict) or data.get('format') != 'librepulse-settings':
         raise ValueError('not a settings file written by tools/export-2.10.py')
     warnings: list[str] = []
     done = []

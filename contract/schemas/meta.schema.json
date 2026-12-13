@@ -1,6 +1,6 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "https://micasama.github.io/supervision-reseau/contract/v1/meta.schema.json",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/meta.schema.json",
  "title": "Run summary",
  "description": "Written last by every run: what was produced, from what, and how it went. The interface reads it first.",
  "type": "object",

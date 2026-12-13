@@ -3,7 +3,7 @@
  "document": "meta",
  "generated_at": 1796126400,
  "generator": {
-  "name": "supervision",
+  "name": "librepulse",
   "version": "3.0.0-dev"
  },
  "run": {

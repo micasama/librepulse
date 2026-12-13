@@ -188,19 +188,19 @@ def _age(path: str, now: float) -> float | None:
         return None
 
 
-def supervision_checks(
+def librepulse_checks(
     paths: dict[str, str], now: float, meta: dict | None, backups: list[dict], cert: dict | None
 ) -> list[dict[str, Any]]:
     out = []
     finished = (meta or {}).get('run', {}).get('finished_at') if isinstance(meta, dict) else None
     if finished is None:
-        out.append(_check('collect', 'supervision', 'warning', 'never'))
+        out.append(_check('collect', 'librepulse', 'warning', 'never'))
     else:
         age = now - finished
         out.append(
             _check(
                 'collect',
-                'supervision',
+                'librepulse',
                 'ok' if age <= COLLECT_WARNING else 'warning' if age <= COLLECT_CRITICAL else 'critical',
                 'age',
                 dict(at=int(finished)),
@@ -211,7 +211,7 @@ def supervision_checks(
     out.append(
         _check(
             'desk_map',
-            'supervision',
+            'librepulse',
             'warning' if age is None or age > DESK_MAP_WARNING else 'ok',
             'never' if age is None else 'age',
             {} if age is None else dict(at=int(now - age)),
@@ -221,26 +221,26 @@ def supervision_checks(
         out.append(
             _check(
                 'backup',
-                'supervision',
+                'librepulse',
                 'ok' if now - backups[0]['created_at'] <= BACKUP_WARNING else 'warning',
                 'age',
                 dict(at=backups[0]['created_at'], count=len(backups)),
             )
         )
     else:
-        out.append(_check('backup', 'supervision', 'warning', 'never'))
+        out.append(_check('backup', 'librepulse', 'warning', 'never'))
     if cert is not None:
         out.append(
             _check(
                 'certificate',
-                'supervision',
+                'librepulse',
                 certificate.state(cert),
                 'not_https' if cert.get('error') == 'not_https' else 'error' if cert.get('error') else 'days_left',
                 dict(days=cert.get('days_left'), old_tls=', '.join(cert.get('old_tls') or [])),
             )
         )
     account = os.path.exists(paths['ACCOUNT_FILE'])
-    out.append(_check('db_account', 'supervision', 'ok' if account else 'warning', 'present' if account else 'absent'))
+    out.append(_check('db_account', 'librepulse', 'ok' if account else 'warning', 'present' if account else 'absent'))
     for cid, folder in (('disk_data', paths['DATA_DIR']), ('disk_librenms', paths['LIBRENMS_DIR'])):
         try:
             du = shutil.disk_usage(folder)

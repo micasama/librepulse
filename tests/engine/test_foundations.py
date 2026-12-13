@@ -15,12 +15,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.dont_write_bytecode = True
 sys.path.insert(0, ROOT)
 
-from supervision import CONTRACT_VERSION  # noqa: E402
-from supervision.anomalies import AnomalyLog, Severity  # noqa: E402
-from supervision.librenms import ConfigurationError, settings  # noqa: E402
-from supervision.librenms.schema import FEATURES, TABLES, SchemaReport, identifier  # noqa: E402
+from librepulse import CONTRACT_VERSION  # noqa: E402
+from librepulse.anomalies import AnomalyLog, Severity  # noqa: E402
+from librepulse.librenms import ConfigurationError, settings  # noqa: E402
+from librepulse.librenms.schema import FEATURES, TABLES, SchemaReport, identifier  # noqa: E402
 
-PACKAGE = os.path.join(ROOT, 'supervision')
+PACKAGE = os.path.join(ROOT, 'librepulse')
 CONTRACT = os.path.join(ROOT, 'contract')
 
 
@@ -151,12 +151,12 @@ class CodeRules(unittest.TestCase):
 
     def test_no_subprocess_sql(self):
         # the only command the engine runs is `lnms snmp:walk` (sources/snmp.py): never a database client. The server
-        # tasks (supervision/server/) run fixed commands: systemctl, lnms device:discover, openssl, git, logger.
+        # tasks (librepulse/server/) run fixed commands: systemctl, lnms device:discover, openssl, git, logger.
         allowed = (
-            os.path.join('supervision', 'sources', 'snmp.py'),
-            os.path.join('supervision', 'server', 'status.py'),
-            os.path.join('supervision', 'server', 'certificate.py'),
-            os.path.join('supervision', 'server', 'tasks.py'),
+            os.path.join('librepulse', 'sources', 'snmp.py'),
+            os.path.join('librepulse', 'server', 'status.py'),
+            os.path.join('librepulse', 'server', 'certificate.py'),
+            os.path.join('librepulse', 'server', 'tasks.py'),
         )
         for path, text in self.sources():
             self.assertNotIn("'mysql'", text, path)
@@ -246,9 +246,7 @@ class Contract(unittest.TestCase):
         for n in examples:
             with open(os.path.join(edir, n), encoding='utf-8') as f:
                 doc = json.load(f)
-            schema = store[
-                f'https://micasama.github.io/supervision-reseau/contract/v1/{n.replace(".json", ".schema.json")}'
-            ]
+            schema = store[f'https://micasama.github.io/librepulse/contract/v1/{n.replace(".json", ".schema.json")}']
             cls = jsonschema.validators.validator_for(schema)
             cls.check_schema(schema)
             v = cls(schema, registry=registry) if registry else cls(schema)

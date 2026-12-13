@@ -1,6 +1,6 @@
 {
  "app": {
-  "name": "Network supervision"
+  "name": "LibrePulse"
  },
  "nav": {
   "label": "Main menu",
@@ -11,7 +11,7 @@
   "vlans": "VLANs",
   "networks": "Networks",
   "traffic": "Traffic",
-  "status": "Supervision status",
+  "status": "LibrePulse status",
   "tv": "TV mode",
   "settings": "Settings",
   "server": "Server"
@@ -407,7 +407,7 @@
   "empty": "No traffic history yet."
  },
  "status": {
-  "title": "Supervision status",
+  "title": "LibrePulse status",
   "subtitle": "Last run of the collection engine, LibreNMS database check, problems met.",
   "run": "Last run",
   "finished": "Finished",
@@ -425,7 +425,7 @@
   "feature": "Feature",
   "effects": "What is lost",
   "missing": "missing: {list}",
-  "schema_ok": "Every feature of LibreNMS the supervision needs is available.",
+  "schema_ok": "Every feature of LibreNMS that LibrePulse needs is available.",
   "schema_degraded": "Some LibreNMS features are off or incomplete: part of the information is missing.",
   "schema_blocking": "The LibreNMS database cannot be read: nothing is up to date.",
   "anomaly_list": {
@@ -685,11 +685,11 @@
   "restart": "Restart",
   "check_again": "Check again",
   "requested": "Requested: done within a minute, see the requests below.",
-  "no_document": "No server state yet: the scheduled task \"supervision tasks\" has not run.",
+  "no_document": "No server state yet: the scheduled task \"librepulse tasks\" has not run.",
   "group": {
    "system": "System",
    "librenms": "LibreNMS",
-   "supervision": "Network supervision"
+   "librepulse": "LibrePulse"
   },
   "state": {
    "ok": "OK",

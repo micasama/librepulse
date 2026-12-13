@@ -395,9 +395,7 @@ def write_server_document(ctx: Context, history: list[dict[str, Any]]) -> None:
     cert = files.read_json(ctx.state(CERTIFICATE))
     cert = cert if isinstance(cert, dict) else None
     backups = backup.listing(p['BACKUP_DIR'])
-    checks += status.supervision_checks(
-        p, now, files.read_json(os.path.join(p['DATA_DIR'], 'meta.json')), backups, cert
-    )
+    checks += status.librepulse_checks(p, now, files.read_json(os.path.join(p['DATA_DIR'], 'meta.json')), backups, cert)
     cert = cert if cert and cert.get('url') else None
     restarts = files.read_json(os.path.join(p['ROOT_DIR'], 'restarts.json'), [])
     restarts = (

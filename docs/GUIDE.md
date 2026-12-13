@@ -1,4 +1,4 @@
-# Guide de Supervision Réseau
+# Guide de LibrePulse
 
 Installation, reprise des réglages de la 2.10, utilisation de la page, configuration, sauvegardes et dépannage.
 La référence technique (en anglais) est dans [install.md](install.md), [engine.md](engine.md),
@@ -14,7 +14,7 @@ micasama — GPL-3.0-or-later
 
 ## Avant de commencer
 
-Supervision Réseau s'installe **sur le serveur LibreNMS**, à côté de lui, sans modifier son code. Il faut :
+LibrePulse s'installe **sur le serveur LibreNMS**, à côté de lui, sans modifier son code. Il faut :
 
 - LibreNMS en état de marche (dossier `/opt/librenms` par défaut), servi par **nginx ou Apache** avec PHP-FPM ;
 - Debian ou Ubuntu (système de référence : Debian 13) ;
@@ -37,18 +37,18 @@ sudo ./install.sh
 L'installateur détecte LibreNMS et son serveur web, puis :
 
 1. vérifie Python, PyMySQL, LibreNMS et son fichier `.env` ;
-2. copie le logiciel dans `/opt/supervision` (lecture seule) et la commande `/usr/local/bin/supervision` ;
-3. crée la configuration `/etc/supervision/supervision.conf` (à partir de `config/supervision.conf.example`), les
-   dossiers `/var/lib/supervision/` et `/var/log/supervision/` ;
-4. crée un compte de base de données `supervision` : lecture seule sur la base LibreNMS, plus le droit de redessiner
-   la seule carte qu'il gère. Le mot de passe est tiré au hasard et rangé dans `/etc/supervision/db-account.env`
+2. copie le logiciel dans `/opt/librepulse` (lecture seule) et la commande `/usr/local/bin/librepulse` ;
+3. crée la configuration `/etc/librepulse/librepulse.conf` (à partir de `config/librepulse.conf.example`), les
+   dossiers `/var/lib/librepulse/` et `/var/log/librepulse/` ;
+4. crée un compte de base de données `librepulse` : lecture seule sur la base LibreNMS, plus le droit de redessiner
+   la seule carte qu'il gère. Le mot de passe est tiré au hasard et rangé dans `/etc/librepulse/db-account.env`
    (root:librenms, 640) ; il n'est jamais affiché ;
 5. branche la page sur le serveur web : une ligne `include` dans le bloc nginx de LibreNMS (fichier sauvegardé avant,
-   `nginx -t`, retour arrière en cas d'échec) ou une configuration Apache `supervision` (`configtest`, retour arrière) ;
-6. pose les tâches planifiées `/etc/cron.d/supervision` et la rotation des journaux ;
+   `nginx -t`, retour arrière en cas d'échec) ou une configuration Apache `librepulse` (`configtest`, retour arrière) ;
+6. pose les tâches planifiées `/etc/cron.d/librepulse` et la rotation des journaux ;
 7. contrôle la base LibreNMS (`check-schema`), lance une première collecte et affiche l'adresse de la page.
 
-Ouvrez ensuite **`https://<votre serveur LibreNMS>/supervision/`** en étant connecté à LibreNMS.
+Ouvrez ensuite **`https://<votre serveur LibreNMS>/librepulse/`** en étant connecté à LibreNMS.
 
 Options utiles :
 
@@ -63,7 +63,7 @@ Options utiles :
 | `--check` | vérifie une installation, ne modifie rien |
 
 **Base de données sur un autre serveur** : l'installateur ne peut pas y créer le compte. Il écrit quand même le mot de
-passe dans `/etc/supervision/db-account.env` ; créez le compte sur le serveur de base en tapant ce mot de passe
+passe dans `/etc/librepulse/db-account.env` ; créez le compte sur le serveur de base en tapant ce mot de passe
 vous-même (les commandes SQL sont dans [install.md](install.md#what-changes-in-librenms)), puis relancez
 `sudo ./install.sh`.
 
@@ -79,23 +79,23 @@ LibreNMS, réponse de la page (une requête sans session doit recevoir `401`). R
 Le contrôle de la base seul, à tout moment :
 
 ```sh
-sudo -u librenms supervision check-schema --config /etc/supervision/supervision.conf
+sudo -u librenms librepulse check-schema --config /etc/librepulse/librepulse.conf
 ```
 
 Il dit, fonction par fonction (voisins LLDP/CDP, tables MAC et ARP, VLAN, coupures, PoE…), si la base de LibreNMS
 fournit ce dont le logiciel a besoin. Code de sortie : 0 utilisable (complet ou dégradé), 2 bloquant, 3 base
-injoignable ou réglages illisibles. Le même contrôle est affiché dans la page, menu **État de la supervision**.
+injoignable ou réglages illisibles. Le même contrôle est affiché dans la page, menu **État de LibrePulse**.
 
 ## Reprendre les réglages de la 2.10
 
-La version 3 s'installe à neuf : rien de la 2.10 n'est repris automatiquement. Avant de supprimer l'ancienne
-installation, exportez ce qui mérite d'être gardé.
+La version 3 (LibrePulse, anciennement Supervision Réseau) s'installe à neuf : rien de la 2.10 n'est repris
+automatiquement. Avant de supprimer l'ancienne installation, exportez ce qui mérite d'être gardé.
 
 1. Sur l'ancien serveur, avant toute suppression, copiez le seul fichier `tools/export-2.10.py` (il n'a besoin que de
    Python) et lancez-le :
 
    ```sh
-   sudo python3 export-2.10.py --out /root/supervision-settings.json
+   sudo python3 export-2.10.py --out /root/librepulse-settings.json
    ```
 
    Il lit la configuration de la 2.10 (`/etc/supervision-reseau/supervision.conf` ; `--config` pour un autre chemin)
@@ -107,11 +107,11 @@ installation, exportez ce qui mérite d'être gardé.
 3. Installez en le chargeant :
 
    ```sh
-   sudo ./install.sh --import /root/supervision-settings.json
+   sudo ./install.sh --import /root/librepulse-settings.json
    ```
 
    Sur une installation déjà faite :
-   `sudo supervision import-settings /root/supervision-settings.json --config /etc/supervision/supervision.conf`.
+   `sudo librepulse import-settings /root/librepulse-settings.json --config /etc/librepulse/librepulse.conf`.
 
 ## Utiliser la page
 
@@ -134,8 +134,8 @@ moteur (toutes les 5 minutes).
 | **Trafic** | trafic total sur 7 jours, de tout le réseau ou d'une entité |
 | Recherche (en haut) | switch, appareil (nom, IP, adresse MAC dans n'importe quel format, constructeur), description de port |
 | **Mode TV** | plein écran pour un écran mural : compteurs et problèmes en cours, pages qui défilent seules |
-| **État de la supervision** | dernier passage du moteur, contrôle de la base LibreNMS, anomalies rencontrées |
-| **Serveur** | services dont LibreNMS et la supervision ont besoin, relevés LibreNMS, certificat HTTPS, sauvegardes, demandes faites depuis la page |
+| **État de LibrePulse** | dernier passage du moteur, contrôle de la base LibreNMS, anomalies rencontrées |
+| **Serveur** | services dont LibreNMS et LibrePulse ont besoin, relevés LibreNMS, certificat HTTPS, sauvegardes, demandes faites depuis la page |
 | **Paramètres** | préférences de ce navigateur (langue, thème, rafraîchissement) ; corrections manuelles des appareils et conventions de nommage |
 
 **Niveau de preuve** : chaque appareil branché porte un type (poste, téléphone, imprimante, borne…) et la force de
@@ -148,13 +148,13 @@ serveur dans la minute par les tâches planifiées ; leur résultat apparaît da
 
 ![Fiche d'un port](captures/facade.png)
 
-| Bornes Wi-Fi | VLAN | État de la supervision |
+| Bornes Wi-Fi | VLAN | État de LibrePulse |
 |---|---|---|
 | ![Bornes Wi-Fi](captures/bornes-wifi.png) | ![VLAN](captures/vlans.png) | ![État](captures/etat.png) |
 
 ## Configuration
 
-Tout ce qui est propre à votre organisation est dans **`/etc/supervision/supervision.conf`** (ou se règle depuis la
+Tout ce qui est propre à votre organisation est dans **`/etc/librepulse/librepulse.conf`** (ou se règle depuis la
 page), jamais dans le code. Le fichier est commenté ; chaque outil le relit à son passage suivant, il n'y a rien à
 redémarrer. Les principales clés :
 
@@ -172,7 +172,7 @@ redémarrer. Les principales clés :
 | `CERTIFICATE_URL` | adresse HTTPS dont le certificat est contrôlé chaque heure (vide : celle de LibreNMS) |
 | `BACKUP_DAYS` | nombre de sauvegardes quotidiennes gardées |
 
-La liste complète et les valeurs par défaut sont dans `supervision/config.py`.
+La liste complète et les valeurs par défaut sont dans `librepulse/config.py`.
 
 ## Carte « Switchs de bureau »
 
@@ -182,32 +182,32 @@ annoncé sur un seul port) et les dessine, par site, dans une carte personnalis�
 tout de suite, ou voir ce qui serait dessiné sans rien changer :
 
 ```sh
-sudo -u librenms supervision desk-map --config /etc/supervision/supervision.conf --lang fr
-sudo -u librenms supervision desk-map --config /etc/supervision/supervision.conf --lang fr --dry-run
+sudo -u librenms librepulse desk-map --config /etc/librepulse/librepulse.conf --lang fr
+sudo -u librenms librepulse desk-map --config /etc/librepulse/librepulse.conf --lang fr --dry-run
 ```
 
-Pour ne plus avoir cette carte : retirez la ligne `desk-map` de `/etc/cron.d/supervision` et supprimez la carte dans
+Pour ne plus avoir cette carte : retirez la ligne `desk-map` de `/etc/cron.d/librepulse` et supprimez la carte dans
 LibreNMS.
 
 ## Sauvegardes
 
 Chaque jour, le logiciel sauvegarde ce qui ne peut pas être reconstruit depuis LibreNMS : la configuration, les
 corrections manuelles, les réglages DNS et la mémoire du moteur (historique ARP, activité des ports, emplacements des
-bornes). Archives : `/var/lib/supervision/backups/supervision-backup-AAAA-MM-JJ.tar.gz`, `BACKUP_DAYS` gardées. Un
+bornes). Archives : `/var/lib/librepulse/backups/librepulse-backup-AAAA-MM-JJ.tar.gz`, `BACKUP_DAYS` gardées. Un
 administrateur peut en faire une tout de suite, la télécharger ou la supprimer depuis **Serveur**. Le mot de passe
 du compte de base de données n'est **jamais** dans une sauvegarde.
 
 Restaurer sur une nouvelle installation (après `sudo ./install.sh`) :
 
 ```sh
-mkdir /tmp/restauration && tar xzf supervision-backup-AAAA-MM-JJ.tar.gz -C /tmp/restauration
-sudo install -o root -g librenms -m 640 /tmp/restauration/etc/supervision.conf /etc/supervision/supervision.conf
-sudo install -o librenms -g librenms -m 640 /tmp/restauration/data/*.json /var/lib/supervision/data/
-sudo install -o librenms -g librenms -m 640 /tmp/restauration/state/*.json /var/lib/supervision/state/
+mkdir /tmp/restauration && tar xzf librepulse-backup-AAAA-MM-JJ.tar.gz -C /tmp/restauration
+sudo install -o root -g librenms -m 640 /tmp/restauration/etc/librepulse.conf /etc/librepulse/librepulse.conf
+sudo install -o librenms -g librenms -m 640 /tmp/restauration/data/*.json /var/lib/librepulse/data/
+sudo install -o librenms -g librenms -m 640 /tmp/restauration/state/*.json /var/lib/librepulse/state/
 sudo ./install.sh --check
 ```
 
-Si les chemins ont changé entre les deux serveurs, relisez la fin de `supervision.conf` (*Where things are*).
+Si les chemins ont changé entre les deux serveurs, relisez la fin de `librepulse.conf` (*Where things are*).
 
 ## Réinstaller, désinstaller
 
@@ -228,13 +228,13 @@ La carte « Switchs de bureau » reste dans LibreNMS : supprimez-la depuis *Maps
 | Symptôme | À regarder |
 |---|---|
 | La page renvoie vers la connexion | normal sans session LibreNMS : connectez-vous à LibreNMS dans le même navigateur |
-| Page vide ou « données absentes » | `/var/log/supervision/collect.log` ; lancer un passage à la main : `sudo -u librenms supervision collect --config /etc/supervision/supervision.conf --verbose` |
-| Une fonction manque (voisins, VLAN, PoE…) | **État de la supervision** ou `check-schema` : il dit quelle table ou colonne de LibreNMS manque |
-| Données anciennes | `/etc/cron.d/supervision` présent ? `grep supervision /var/log/syslog` ; un autre passage en cours garde le verrou (code 4) |
-| Demandes de la page sans effet | `/var/log/supervision/tasks.log` ; les relances de services sont dans le journal système (`journalctl -t supervision`) |
+| Page vide ou « données absentes » | `/var/log/librepulse/collect.log` ; lancer un passage à la main : `sudo -u librenms librepulse collect --config /etc/librepulse/librepulse.conf --verbose` |
+| Une fonction manque (voisins, VLAN, PoE…) | **État de LibrePulse** ou `check-schema` : il dit quelle table ou colonne de LibreNMS manque |
+| Données anciennes | `/etc/cron.d/librepulse` présent ? `grep librepulse /var/log/syslog` ; un autre passage en cours garde le verrou (code 4) |
+| Demandes de la page sans effet | `/var/log/librepulse/tasks.log` ; les relances de services sont dans le journal système (`journalctl -t librepulse`) |
 | Après une mise à jour de LibreNMS | `sudo ./install.sh --check` ; LibreNMS 26.11+ exige PHP 8.4 |
 
-Toutes les commandes : `supervision --help` et `supervision <commande> --help`. Journaux : `/var/log/supervision/`
+Toutes les commandes : `librepulse --help` et `librepulse <commande> --help`. Journaux : `/var/log/librepulse/`
 (rotation automatique).
 
 ## Tests et contributions

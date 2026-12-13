@@ -1,7 +1,7 @@
 // prefs.js - preferences of this browser (language, theme, refresh, home page choices), kept in localStorage.
 // micasama - GPL-3.0-or-later
 
-const KEY = 'supervision.preferences.v1';
+const KEY = 'librepulse.preferences.v1';
 const DEFAULTS = {
   language: 'auto',          // auto | fr | en
   theme: 'auto',             // auto | dark | light

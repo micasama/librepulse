@@ -1,9 +1,14 @@
 # Historique des versions
 
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
-`supervision/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
+`librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
 ## 3.0 — en préparation (non publiée)
+
+**Nouveau nom : LibrePulse** (anciennement Supervision Réseau). Paquet `librepulse/`, commande `librepulse`,
+emplacements `/opt/librepulse`, `/etc/librepulse/librepulse.conf`, `/var/lib/librepulse/`, `/var/log/librepulse/`,
+page `/librepulse/`, compte de base `librepulse`. La 2.10 garde ses noms : `tools/export-2.10.py` lit toujours
+`/etc/supervision-reseau/` et `/opt/supervision-reseau`.
 
 Refonte complète, installée à neuf (pas de mise à jour depuis la 2.10 : les réglages utiles se reprennent avec
 `tools/export-2.10.py` puis `install.sh --import`). Code et documentation technique en anglais, README et guide en

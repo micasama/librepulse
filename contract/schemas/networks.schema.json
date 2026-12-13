@@ -1,6 +1,6 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "https://micasama.github.io/supervision-reseau/contract/v1/networks.schema.json",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/networks.schema.json",
  "title": "IP networks and reverse DNS",
  "description": "Networks seen on the ports, with how many devices have a reverse DNS name.",
  "type": "object",

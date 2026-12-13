@@ -1,8 +1,8 @@
-# Supervision Réseau - fichiers jamais publiés
+# LibrePulse - fichiers jamais publiés
 __pycache__/
 *.pyc
 # real settings of a site (only the example is published)
-config/supervision.conf
+config/librepulse.conf
 # liste de mots propres à votre organisation pour tests/test_privacy.py
 tests/mots_interdits.local
 *.local

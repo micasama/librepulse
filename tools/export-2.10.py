@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""export-2.10.py - exports, from a server running version 2.10.x, the settings worth keeping before everything is
-removed and the new version installed: organisation name, entities, naming patterns, vendor types, keywords, manual
-device corrections, DNS servers per network. Nothing else (no secret, no password, no address of the database).
+"""export-2.10.py - exports, from a server running version 2.10.x (Supervision Réseau, the former name of LibrePulse),
+the settings worth keeping before everything is removed and LibrePulse installed: organisation name, entities,
+naming patterns, vendor types, keywords, manual device corrections, DNS servers per network. Nothing else (no secret,
+no password, no address of the database).
 
-    sudo python3 export-2.10.py [--out FILE]        default FILE: ./supervision-settings.json (mode 600)
+    sudo python3 export-2.10.py [--out FILE]        default FILE: ./librepulse-settings.json (mode 600)
 
-then, on the new installation:  sudo ./install.sh --import supervision-settings.json
+then, on the new installation:  sudo ./install.sh --import librepulse-settings.json
 The file is specific to your organisation: keep it on the server, never publish it.
 
 Standalone (Python 3.9+, standard library only): copy this file alone to the old server.
@@ -134,7 +135,7 @@ def export(conf_path, public, state, warnings):
         if isinstance(s, dict) and s.get('ip')
     ]
     return dict(
-        format='supervision-settings',
+        format='librepulse-settings',
         format_version=1,
         exported_at=dt.datetime.now().isoformat(timespec='seconds'),
         source='2.10',
@@ -150,8 +151,10 @@ def export(conf_path, public, state, warnings):
 
 
 def main():
-    p = argparse.ArgumentParser(description='export the settings of Supervision Réseau 2.10 for the new version')
-    p.add_argument('--out', default='supervision-settings.json')
+    p = argparse.ArgumentParser(
+        description='export the settings of Supervision Réseau 2.10 (former name of LibrePulse) for LibrePulse'
+    )
+    p.add_argument('--out', default='librepulse-settings.json')
     p.add_argument('--config', default=CONF)
     p.add_argument('--software', default=SOFTWARE, help='folder of 2.10 (holds etat/)')
     a = p.parse_args()
