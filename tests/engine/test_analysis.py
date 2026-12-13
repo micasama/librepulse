@@ -279,5 +279,82 @@ class Run(unittest.TestCase):
                 self.assertEqual(run(opt), 4)
 
 
+class DeskMap(unittest.TestCase):
+    """The LibreNMS "desk switches" map: layout from switches.json, and what is written (fake database)."""
+
+    DOC = dict(generated_at=NOW, entities=[dict(id='B', name='Bravo'), dict(id='A', name='Alpha')], switches=[
+        dict(name='sw-a', device_id=1, entity='A', location='Hangzhou, China', findings=[
+            dict(kind='desk_switch', port='9', port_id=19, mac_count=3, level='possible', hint='2 vendors'),
+            dict(kind='unused', port='3', port_id=13)]),
+        dict(name='sw-b', device_id=2, entity='B', location='Room 1', findings=[
+            dict(kind='desk_switch', port='GE1/0/4', port_id=24, mac_count=6, level='likely', hint='4 vendors'),
+            dict(kind='desk_switch', port='GE1/0/2', port_id=22, mac_count=3, level='very_likely', hint='2 phones')])])
+
+    class FakeDb:
+        def __init__(self, maps):
+            self.maps, self.calls, self.next_id, self.in_transaction = maps, [], 100, False
+
+        def transaction(self):
+            import contextlib
+
+            @contextlib.contextmanager
+            def block():
+                self.in_transaction = True
+                yield self
+                self.in_transaction = False
+            return block()
+
+        def rows(self, sql, params=()):
+            return [m for m in self.maps if m['name'] in params]
+
+        def execute(self, sql, params=()):
+            assert self.in_transaction
+            words = [w for w in sql.split() if w not in ('FROM', 'INTO')]
+            self.calls.append((words[0], words[1], params))
+            self.next_id += 1
+            return self.next_id
+
+    def test_layout(self):
+        from supervision.outputs import librenms_map as M
+        plan = M.layout(self.DOC, 'fr')
+        labels = [b.label for b in plan.boxes if b.key.startswith(('site-', 'switch-', 'port-'))]
+        self.assertEqual(labels, ['Bravo · 2 ports', 'sw-b (Room 1)', 'GE1/0/2 · 3 MAC · 2 téléphones',
+                                  'GE1/0/4 · 6 MAC · 4 constructeurs', 'Alpha · 1 port', 'sw-a',
+                                  'port 9 · 3 MAC · 2 constructeurs'])
+        self.assertEqual([(e.port_id, e.x) for e in plan.links], [(22, 255), (24, 255), (19, 655)])
+        self.assertEqual(plan.ports, 3)
+        switch = next(b for b in plan.boxes if b.key == 'switch-0-0')
+        self.assertEqual((switch.device_id, switch.y), (2, 267))
+        en = M.layout(self.DOC, 'en')
+        self.assertEqual(en.name, 'Desk switches - by site')
+        self.assertIn('GE1/0/2 · 3 MAC · 2 phones', [b.label for b in en.boxes])
+
+    def test_publish_reuses_the_map(self):
+        from supervision.outputs import librenms_map as M
+        db = self.FakeDb([dict(custom_map_id=7, name='Desk switches - by site')])
+        done = M.publish(db, M.layout(self.DOC, 'fr'))
+        self.assertEqual(done['map_id'], 7)
+        verbs = [(v, t) for v, t, _ in db.calls]
+        self.assertNotIn(('INSERT', 'custom_maps'), verbs)
+        self.assertEqual(verbs[:3], [('UPDATE', 'custom_maps'), ('DELETE', 'custom_map_edges'), ('DELETE', 'custom_map_nodes')])
+        self.assertEqual(db.calls[0][2], ('Switchs de bureau - par site', 'Switchs de bureau', 7))
+        self.assertEqual(verbs.count(('INSERT', 'custom_map_edges')), 3)
+        self.assertTrue(all(p[0] == 7 for v, t, p in db.calls if v == 'INSERT'))
+
+    def test_publish_creates_the_map(self):
+        from supervision.outputs import librenms_map as M
+        db = self.FakeDb([])
+        done = M.publish(db, M.layout(self.DOC, 'en'))
+        self.assertEqual(db.calls[0][:2], ('INSERT', 'custom_maps'))
+        self.assertEqual(done['map_id'], 101)
+
+    def test_read_only_session_refuses_changes(self):
+        from supervision.librenms import Database
+        from supervision.librenms.errors import QueryError
+        db = Database(settings=None)
+        with self.assertRaises(QueryError):
+            db.execute('DELETE FROM custom_maps')
+
+
 if __name__ == '__main__':
     unittest.main()

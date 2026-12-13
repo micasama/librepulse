@@ -30,6 +30,8 @@ import run_legacy  # noqa: E402
 import scenario  # noqa: E402
 from legacy_codes import DEVICE_TYPES  # noqa: E402
 from supervision.collector import Options, run  # noqa: E402
+from supervision.librenms import Database, settings  # noqa: E402
+from supervision.outputs import librenms_map  # noqa: E402
 
 LEGACY_KEYS = {'ORGANISATION': 'ORGANISATION', 'ENTITE': 'ENTITY', 'MOTIF_NOM': 'NAMING_PATTERN',
                'CONSTRUCTEUR_TYPE': 'VENDOR_TYPE', 'POE': 'POE', 'POE_MINUTES': 'POE_MINUTES',
@@ -83,6 +85,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--out', required=True, help='result folder (replaced)')
     ap.add_argument('--keep', action='store_true', help='keep the temporary folder (printed)')
+    ap.add_argument('--desk-map', choices=('en', 'fr'),
+                    help='then rebuild the desk switches map in the bench database (supervision desk-map) and dump it')
     ap.add_argument('--damage', help='SQL run on the bench database before the engine (degraded schema tests)')
     a = ap.parse_args()
     sc = scenario.build()
@@ -106,6 +110,14 @@ def main():
     out = os.path.abspath(a.out)
     shutil.rmtree(out, ignore_errors=True)
     n = 0
+    if a.desk_map and code == 0:
+        with open(os.path.join(data, 'switches.json'), encoding='utf-8') as f:
+            plan = librenms_map.layout(json.load(f), a.desk_map)
+        conf = settings.load(env['LIBRENMS_DIR'], None)
+        with Database(conf, writable=True, session_timestamp=scenario.NOW_TS, time_zone='+00:00') as db:
+            librenms_map.publish(db, plan)
+        dump(os.path.join(out, 'librenms_custom_map.json'), run_legacy.custom_map())
+        n += 1
     for sub in ('data', 'state'):
         for p in sorted(glob.glob(os.path.join(root, sub, '**', '*.json'), recursive=True)):
             with open(p, encoding='utf-8') as f:

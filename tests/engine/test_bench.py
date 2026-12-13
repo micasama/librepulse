@@ -5,7 +5,8 @@
 Development only (creates and drops the bench database, as test_librenms.py). Checks that:
   - the run ends without error and writes the 12 documents of the contract, each valid against its JSON Schema;
   - every difference with 2.10.1 (translated into the contract) is one of bench/expected-differences.json;
-  - two runs give the same documents.
+  - two runs give the same documents;
+  - the "desk switches" map rebuilt in LibreNMS is the one of 2.10.1, except the expected corrections.
 
 micasama - GPL-3.0-or-later
 """
@@ -39,8 +40,9 @@ class Bench(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.ref = os.path.join(cls.tmp.name, 'ref')
         cls.out = [os.path.join(cls.tmp.name, f'run{i}') for i in (1, 2)]
-        for out in cls.out:
-            r = run(os.path.join(BENCH, 'run_engine.py'), '--out', out)
+        for i, out in enumerate(cls.out):
+            extra = ('--desk-map', 'fr') if i else ()
+            r = run(os.path.join(BENCH, 'run_engine.py'), '--out', out, *extra)
             assert r.returncode == 0, r.stdout + r.stderr
         r = run(os.path.join(BENCH, 'translate_legacy.py'), os.path.join(BENCH, 'reference-2.10.1'), cls.ref)
         assert r.returncode == 0, r.stdout + r.stderr
@@ -86,6 +88,23 @@ class Bench(unittest.TestCase):
 
     def test_deterministic(self):
         self.assertEqual(self.documents(self.out[0]), self.documents(self.out[1]))
+
+    def test_desk_map_as_2_10_1(self):
+        """The LibreNMS map: same names, places, colours and links as 2.10.1, except the two virtual machine hosts
+        (correction 3) and the short port names of the contract."""
+        with open(os.path.join(BENCH, 'reference-2.10.1', 'librenms_custom_map.json'), encoding='utf-8') as f:
+            ref = json.load(f)
+        with open(os.path.join(self.out[1], 'librenms_custom_map.json'), encoding='utf-8') as f:
+            new = json.load(f)
+        self.assertEqual(new['maps'], ref['maps'])
+        vm_hosts = {286, 287}
+        self.assertEqual(new['edges'], [e for e in ref['edges'] if e['port_id'] not in vm_hosts])
+        dc_column = {(n['x'], n['y']) for n in ref['nodes'] if n['x'] >= 950}
+        expected = {(n['x'], n['y']): n for n in ref['nodes'] if (n['x'], n['y']) not in dc_column}
+        expected[260, 132] = dict(expected[260, 132], label='6 ports suspects · tables MAC 7 j')
+        for y, label in ((250, 'FE0/5 · 3 MAC · TP-LINK vu sur le port'), (284, 'FE0/6 · 3 MAC · 3 téléphones')):
+            expected[765, y] = dict(expected[765, y], label=label)
+        self.assertEqual({(n['x'], n['y']): n for n in new['nodes']}, expected)
 
     def test_degraded_schema(self):
         """Optional tables and columns missing: the run still writes everything, says what is missing, guesses nothing."""

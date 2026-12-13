@@ -25,6 +25,7 @@ supervision/
     topology       map of the links, traffic history, access points and where they hang from
     faceplate      one switch: from the LibreNMS rows to its faceplate document and home page summary
   outputs/       the documents, written atomically; meta.json last
+    librenms_map   the "desk switches" custom map in LibreNMS (separate command `desk-map`)
   config.py      settings of one organisation (the only place for them)
   collector.py   one run: sources -> analysis -> outputs
   anomalies.py   every problem met, with a stable code, written to anomalies.json
@@ -36,11 +37,22 @@ supervision/
 python3 -m supervision collect --data <folder> --state <folder> [--config FILE] [--librenms-dir DIR] \
     [--account-file FILE] [--dns-settings FILE] [--verbose]
 python3 -m supervision check-schema [--json]
+python3 -m supervision desk-map --data <folder> [--lang en|fr] [--dry-run] [--librenms-dir DIR] [--account-file FILE]
 ```
 
 `--data` receives the documents the interface reads (and holds `corrections.json`, written by the interface);
 `--state` is private (memory, lock). Exit status of `collect`: 0 done (anomalies, if any, in `anomalies.json`),
 2 blocking schema, 3 database unreachable or settings unreadable, 4 another run holds the lock.
+
+## Desk switches map in LibreNMS
+
+`desk-map` rebuilds the custom map "Desk switches - by site" (French: "Switchs de bureau - par site"), in its own
+section of the LibreNMS Maps menu, from the `desk_switch` findings of `switches.json`: one column per entity, each
+suspected port linked to its switch (LibreNMS colours the link with the port's traffic). Run it after `collect`
+(weekly is enough). It is the only command that writes into LibreNMS, and only into its own map, in one transaction:
+the map keeps its number, whatever its language. The account needs SELECT, INSERT, UPDATE, DELETE on `custom_maps`,
+`custom_map_nodes` and `custom_map_edges` (the engine's account stays read-only). Exit status: 0 done, 1
+`switches.json` missing or unreadable, 3 database unreachable, change refused or settings unreadable.
 
 ## Settings
 
@@ -91,8 +103,8 @@ LLDP/CDP neighbours per switch, last SNMP readings, traffic history (7 days). A 
 
 - State of the services, HTTPS check, daily backup, requests from the page (MAC table refresh, DNS tests): separate
   commands, with the installation (step 4).
-- The "desk switches" map that 2.x wrote into LibreNMS: the engine never writes into LibreNMS. Suspected desk
-  switches are computed at every run and given in the faceplate and home page documents.
+- The "desk switches" map in LibreNMS: separate command `desk-map` (above); the engine itself never writes into
+  LibreNMS.
 - Partial runs (a few switches): every run is complete; a run of the bench takes about a second.
 
 ## Validation

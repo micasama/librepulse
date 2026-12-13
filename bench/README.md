@@ -57,7 +57,7 @@ contract ("Changes from 2.10.1") that explains it; some entries also verify the 
 a VLAN has no VLAN row, a phone port has a phone).
 
 ```sh
-python3 bench/run_engine.py --out /tmp/engine                         # about 1 second
+python3 bench/run_engine.py --out /tmp/engine [--desk-map fr]         # about 1 second; --desk-map: LibreNMS map too
 python3 bench/translate_legacy.py bench/reference-2.10.1 /tmp/ref1    # 2.10.1 outputs in the contract 1.0
 python3 bench/compare_engine.py /tmp/ref1 /tmp/engine/data            # exit 0 = every difference expected
 ```
@@ -71,5 +71,7 @@ python3 bench/compare_engine.py /tmp/ref1 /tmp/engine/data            # exit 0 =
 | `expected-differences.json` | the expected differences and the correction behind each |
 
 Correction 2 (`port_id` always an integer) does not show: the translation already makes every identifier an integer.
-The same, with JSON Schema validation, determinism and a degraded schema:
+With `--desk-map fr`, the map rebuilt in the bench database is dumped to `librenms_custom_map.json`: it equals the
+2.10.1 one except the two virtual machine hosts (correction 3) and the short port names.
+The same, with JSON Schema validation, determinism, the map and a degraded schema:
 `BENCH_DB_TESTS=1 python3 -m unittest tests/engine/test_bench.py`.
