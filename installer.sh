@@ -20,7 +20,7 @@ RACINE=/opt/supervision-reseau
 DOSSIER_CONF=/etc/supervision-reseau
 CONF=$DOSSIER_CONF/supervision.conf
 JOURNAUX=/var/log/supervision-reseau
-ELEMENTS="outils web securite https config systeme docs tests installer.sh desinstaller.sh LISEZMOI.md CHANGELOG.md LICENCE SHA256SUMS"     # ce qui compose le logiciel (copié dans $RACINE)
+ELEMENTS="outils web securite https config systeme docs tests installer.sh desinstaller.sh README.md CHANGELOG.md LICENCE SHA256SUMS"     # ce qui compose le logiciel (copié dans $RACINE)
 SIMU=0; TESTS=1; NGINX=1; COMPTE=1; OUI=0; INTEGRITE=1
 for a in "$@"; do case "$a" in
   --simulation) SIMU=1 ;; --sans-tests) TESTS=0 ;; --sans-integrite) INTEGRITE=0 ;; --sans-nginx) NGINX=0 ;; --sans-compte) COMPTE=0 ;; --oui) OUI=1 ;;

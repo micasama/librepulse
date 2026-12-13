@@ -158,7 +158,7 @@ fichiers = (f'<h1 id="f-fichiers">Fichiers de la version {VERSION}</h1>'
             f'(si elle a été publiée avec le logiciel) · empreintes : <a href="../SHA256SUMS" download>SHA256SUMS</a> · '
             f'licence : <a href="../LICENCE" download>LICENCE</a></p>'
             '<table><tr><th>Fichier</th><th>Rôle</th><th>Taille</th></tr>' + ''.join(lignes) + '</table>')
-lis, s_lis = ancres(md('LISEZMOI.md', [('(docs/captures/', '(captures/'), ('(docs/INSTALLATION.md)', '(guide.html#installation)'),
+lis, s_lis = ancres(md('README.md', [('(docs/captures/', '(captures/'), ('(docs/INSTALLATION.md)', '(guide.html#installation)'),
                                        ('(docs/GUIDE.md)', '(guide.html#guide)'), ('(CHANGELOG.md)', '(guide.html#historique)'),
                                        ('(LICENCE)', '(../LICENCE)')]), 'l')
 page('Code source', f'Supervision Réseau {VERSION} · logiciel libre GPL-3.0-or-later',
