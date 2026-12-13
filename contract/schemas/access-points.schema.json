@@ -1,0 +1,128 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/supervision-reseau/contract/v1/access-points.schema.json",
+ "title": "Access points monitored by ping",
+ "description": "Access points LibreNMS pings (type wireless, os ping), with the switch port they hang from.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "const": "1.0.0"
+  },
+  "document": {
+   "const": "access_points"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "items": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "device_id": {
+      "$ref": "common.schema.json#/$defs/device_id"
+     },
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "display name, else DNS name, else IP: never empty"
+     },
+     "ip": {
+      "type": "string"
+     },
+     "mac": {
+      "anyOf": [
+       {
+        "$ref": "common.schema.json#/$defs/mac"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "reachable": {
+      "type": "boolean"
+     },
+     "status_reason": {
+      "type": "string"
+     },
+     "down_since": {
+      "$ref": "common.schema.json#/$defs/unix_time_or_null"
+     },
+     "outages_24h": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "location": {
+      "anyOf": [
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "switch": {
+          "$ref": "common.schema.json#/$defs/switch_ref"
+         },
+         "port_id": {
+          "$ref": "common.schema.json#/$defs/port_id"
+         },
+         "port": {
+          "type": "string"
+         },
+         "source": {
+          "type": "string",
+          "enum": [
+           "lldp",
+           "mac_table",
+           "memory"
+          ]
+         },
+         "last_seen": {
+          "$ref": "common.schema.json#/$defs/unix_time"
+         },
+         "other_lldp_devices": {
+          "type": "integer",
+          "minimum": 0
+         }
+        },
+        "required": [
+         "switch",
+         "port_id",
+         "port",
+         "source",
+         "last_seen",
+         "other_lldp_devices"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "poe": {
+      "$ref": "common.schema.json#/$defs/poe"
+     }
+    },
+    "required": [
+     "device_id",
+     "name",
+     "ip",
+     "mac",
+     "reachable",
+     "status_reason",
+     "down_since",
+     "outages_24h",
+     "location",
+     "poe"
+    ]
+   }
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "items"
+ ]
+}

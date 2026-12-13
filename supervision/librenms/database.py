@@ -1,0 +1,172 @@
+"""database.py - one real connection to the LibreNMS database, parameterised queries only.
+
+Uses PyMySQL (pure Python; Debian/Ubuntu package `python3-pymysql`, otherwise `pip install PyMySQL`), which talks to
+MariaDB and MySQL. The session is read-only: the software never changes LibreNMS through this connection.
+
+Values are passed to the server separately from the SQL text (`%s` placeholders), never pasted into it. Table and
+column names cannot be parameters: the query layer takes them only from the declared schema (schema.py).
+
+micasama - GPL-3.0-or-later
+"""
+from __future__ import annotations
+
+import datetime as dt
+import decimal
+import os
+import time
+from typing import Any, Iterable, Sequence
+
+from .errors import DatabaseUnavailable, QueryError
+from .settings import DbSettings
+
+try:
+    import pymysql
+    import pymysql.cursors
+except ImportError:          # reported when a connection is attempted, so that --help and the tests of pure code still work
+    pymysql = None
+
+# MariaDB/MySQL error numbers that mean "cannot talk to the database" rather than "this query is wrong"
+DEFAULT_SOCKETS = ('/run/mysqld/mysqld.sock', '/var/run/mysqld/mysqld.sock', '/var/lib/mysql/mysql.sock', '/tmp/mysql.sock')
+_UNAVAILABLE = {1040, 1044, 1045, 1049, 1129, 1130, 1203, 1226, 2002, 2003, 2005, 2006, 2012, 2013, 2026, 2055}
+
+
+def _default_socket() -> str:
+    """'localhost' means the local socket for the mysql client and for PHP (LibreNMS), not TCP: same here."""
+    for path in DEFAULT_SOCKETS:
+        if os.path.exists(path):
+            return path
+    return ''
+
+
+def _value(v: Any) -> Any:
+    """Plain JSON-friendly Python values: Decimal -> int or float, bytes -> str. datetime is kept (the query layer
+    asks the server for Unix seconds when it needs a time)."""
+    if isinstance(v, decimal.Decimal):
+        return int(v) if v == v.to_integral_value() else float(v)
+    if isinstance(v, (bytes, bytearray)):
+        return bytes(v).decode('utf-8', 'replace')
+    return v
+
+
+def _error(err: Exception, sql: str = '') -> Exception:
+    code = err.args[0] if err.args and isinstance(err.args[0], int) else 0
+    text = err.args[1] if len(err.args) > 1 else str(err)
+    if code in _UNAVAILABLE or isinstance(err, pymysql.err.InterfaceError):
+        return DatabaseUnavailable(f'database unavailable ({code}): {text}')
+    first_line = ' '.join(sql.split())[:160]
+    return QueryError(f'query refused ({code}): {text} -- {first_line}')
+
+
+class Database:
+    """A read-only session on the LibreNMS database.
+
+        with Database(settings) as db:
+            rows = db.rows('SELECT device_id, hostname FROM devices WHERE disabled = %s', (0,))
+
+    `session_timestamp` and `time_zone` exist for the regression bench and tests (frozen NOW(), UTC); production
+    leaves them unset so that NOW() and the stored LibreNMS times share the server's clock and time zone.
+    """
+
+    def __init__(self, settings: DbSettings, *, connect_timeout: int = 10, read_timeout: int = 120,
+                 session_timestamp: int | None = None, time_zone: str | None = None):
+        self.settings = settings
+        self.connect_timeout = connect_timeout
+        self.read_timeout = read_timeout
+        self.session_timestamp = session_timestamp
+        self.time_zone = time_zone
+        self._conn = None
+        self.queries = 0               # statistics for the run summary
+        self.seconds = 0.0
+        self.server_version = ''
+
+    # -- connection ------------------------------------------------------------------------------------------------
+    def connect(self) -> 'Database':
+        if self._conn is not None:
+            return self
+        if pymysql is None:
+            raise DatabaseUnavailable('the PyMySQL module is not installed (package python3-pymysql, or pip install PyMySQL)')
+        s = self.settings
+        kw = dict(user=s.username, password=s.password, database=s.database, charset='utf8mb4', autocommit=True,
+                  connect_timeout=self.connect_timeout, read_timeout=self.read_timeout,
+                  write_timeout=self.read_timeout, cursorclass=pymysql.cursors.DictCursor)
+        socket = s.socket or (_default_socket() if s.host == 'localhost' else '')
+        if socket:
+            kw['unix_socket'] = socket
+        else:
+            kw.update(host=s.host, port=s.port)
+        try:
+            self._conn = pymysql.connect(**kw)
+        except pymysql.MySQLError as err:
+            raise _error(err) from err
+        except OSError as err:          # socket file missing, DNS failure of the host name...
+            raise DatabaseUnavailable(f'database unavailable: {err}') from err
+        session = ['SET SESSION TRANSACTION READ ONLY']
+        if self.time_zone:
+            session.append('SET SESSION time_zone = %s')
+        if self.session_timestamp is not None:
+            session.append('SET SESSION timestamp = %s')
+        params = iter([self.time_zone, self.session_timestamp])
+        for statement in session:
+            self._execute(statement, (next(params),) if '%s' in statement else ())
+        self.server_version = str(self.scalar('SELECT VERSION()') or '')
+        return self
+
+    def close(self) -> None:
+        if self._conn is not None:
+            try:
+                self._conn.close()
+            except pymysql.MySQLError:
+                pass                 # closing a dead connection: nothing left to release
+            self._conn = None
+
+    def __enter__(self) -> 'Database':
+        return self.connect()
+
+    def __exit__(self, *exc) -> None:
+        self.close()
+
+    # -- queries ---------------------------------------------------------------------------------------------------
+    def _execute(self, sql: str, params: Sequence[Any] | dict = ()):
+        if self._conn is None:
+            self.connect()
+        start = time.monotonic()
+        try:
+            with self._conn.cursor() as cur:
+                cur.execute(sql, params or None)
+                result = cur.fetchall()
+        except pymysql.MySQLError as err:
+            raise _error(err, sql) from err
+        finally:
+            self.queries += 1
+            self.seconds += time.monotonic() - start
+        return result
+
+    def rows(self, sql: str, params: Sequence[Any] | dict = ()) -> list[dict[str, Any]]:
+        """All rows as dicts (column label -> value)."""
+        return [{k: _value(v) for k, v in r.items()} for r in self._execute(sql, params)]
+
+    def column(self, sql: str, params: Sequence[Any] | dict = ()) -> list[Any]:
+        """First column of every row."""
+        return [_value(next(iter(r.values()))) for r in self._execute(sql, params)]
+
+    def scalar(self, sql: str, params: Sequence[Any] | dict = ()) -> Any:
+        """First column of the first row, None when there is no row."""
+        r = self._execute(sql, params)
+        return _value(next(iter(r[0].values()))) if r else None
+
+
+def placeholders(values: Iterable[Any]) -> str:
+    """'%s, %s, %s' for an IN (...) list; the caller passes the values as parameters. Never empty: callers check first."""
+    n = len(list(values))
+    if not n:
+        raise ValueError('empty IN list')
+    return ', '.join(['%s'] * n)
+
+
+def unix(value: Any) -> int | None:
+    """Unix seconds from what the server returned for UNIX_TIMESTAMP(...) (int, float or None)."""
+    if value is None or value == '':
+        return None
+    if isinstance(value, dt.datetime):       # a naive datetime has no time zone: converting it here would guess one
+        raise TypeError('ask the server for UNIX_TIMESTAMP(...) instead of converting a datetime')
+    return int(float(value))

@@ -1,0 +1,157 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/supervision-reseau/contract/v1/meta.schema.json",
+ "title": "Run summary",
+ "description": "Written last by every run: what was produced, from what, and how it went. The interface reads it first.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "const": "1.0.0"
+  },
+  "document": {
+   "const": "meta"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "generator": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "version": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "name",
+    "version"
+   ]
+  },
+  "run": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "started_at": {
+     "$ref": "common.schema.json#/$defs/unix_time"
+    },
+    "finished_at": {
+     "$ref": "common.schema.json#/$defs/unix_time"
+    },
+    "duration_seconds": {
+     "type": "number",
+     "minimum": 0
+    },
+    "scope": {
+     "type": "string",
+     "enum": [
+      "full",
+      "partial"
+     ],
+     "description": "partial: only some switches were refreshed"
+    },
+    "database_queries": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "required": [
+    "started_at",
+    "finished_at",
+    "duration_seconds",
+    "scope",
+    "database_queries"
+   ]
+  },
+  "librenms": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "server_version": {
+     "type": "string"
+    },
+    "librenms_migration": {
+     "type": "string"
+    },
+    "schema_status": {
+     "type": "string",
+     "enum": [
+      "ok",
+      "degraded",
+      "blocking"
+     ]
+    }
+   },
+   "required": [
+    "server_version",
+    "librenms_migration",
+    "schema_status"
+   ]
+  },
+  "documents": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "document": {
+      "type": "string"
+     },
+     "path": {
+      "type": "string"
+     },
+     "generated_at": {
+      "$ref": "common.schema.json#/$defs/unix_time"
+     }
+    },
+    "required": [
+     "document",
+     "path",
+     "generated_at"
+    ]
+   },
+   "description": "documents written by this run"
+  },
+  "anomalies": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "info": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "warning": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "error": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "fatal": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "required": [
+    "info",
+    "warning",
+    "error",
+    "fatal"
+   ]
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "generator",
+  "run",
+  "librenms",
+  "documents",
+  "anomalies"
+ ]
+}

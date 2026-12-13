@@ -1,0 +1,39 @@
+{
+ "contract_version": "1.0.0",
+ "document": "endpoints",
+ "generated_at": 1796126400,
+ "items": [
+  {
+   "mac": "00:16:3a:00:00:67",
+   "ip": "10.98.20.101",
+   "name": "pc-1001",
+   "vendor": "Example Computers",
+   "type": "workstation",
+   "proof_level": "high",
+   "proof": {
+    "source": "naming_pattern",
+    "detail": "pc-####"
+   },
+   "wifi_client": false,
+   "switch": {
+    "device_id": 2,
+    "name": "sw-hq-1"
+   },
+   "port_id": 63,
+   "port": "GE1/0/1",
+   "port_description": "reception"
+  }
+ ],
+ "port_descriptions": [
+  {
+   "switch": {
+    "device_id": 2,
+    "name": "sw-hq-1"
+   },
+   "port_id": 63,
+   "port": "GE1/0/1",
+   "description": "reception",
+   "oper_status": "up"
+  }
+ ]
+}

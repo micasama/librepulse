@@ -1,0 +1,29 @@
+{
+ "contract_version": "1.0.0",
+ "document": "anomalies",
+ "generated_at": 1796126400,
+ "items": [
+  {
+   "code": "schema.column_missing",
+   "severity": "warning",
+   "message": "ports_fdb.updated_at missing: old MAC entries are not aged out",
+   "source": "librenms.schema",
+   "device_id": null,
+   "subject": "ports_fdb.updated_at",
+   "count": 1,
+   "first_seen": 1796126400,
+   "last_seen": 1796126400
+  },
+  {
+   "code": "snmp.timeout",
+   "severity": "warning",
+   "message": "PoE status not read: SNMP timeout",
+   "source": "snmp",
+   "device_id": 5,
+   "subject": "poe",
+   "count": 2,
+   "first_seen": 1796126380,
+   "last_seen": 1796126400
+  }
+ ]
+}

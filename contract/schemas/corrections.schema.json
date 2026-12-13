@@ -1,0 +1,55 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/supervision-reseau/contract/v1/corrections.schema.json",
+ "title": "Manual corrections (input)",
+ "description": "Written by the interface (administrators), read by the engine: names and types fixed by hand, naming patterns validated.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "const": "1.0.0"
+  },
+  "document": {
+   "const": "corrections"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "devices": {
+   "type": "object",
+   "propertyNames": {
+    "$ref": "common.schema.json#/$defs/mac"
+   },
+   "additionalProperties": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "type": {
+      "$ref": "common.schema.json#/$defs/device_type"
+     }
+    },
+    "required": []
+   }
+  },
+  "naming_patterns": {
+   "type": "object",
+   "propertyNames": {
+    "type": "string",
+    "pattern": "^[a-z0-9#._-]{2,40}$"
+   },
+   "additionalProperties": {
+    "$ref": "common.schema.json#/$defs/device_type"
+   }
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "devices",
+  "naming_patterns"
+ ]
+}

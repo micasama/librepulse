@@ -1,0 +1,97 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/supervision-reseau/contract/v1/traffic.schema.json",
+ "title": "Traffic history",
+ "description": "Total traffic of all ports and of access ports only (links between devices left out), one point per run, 7 days.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "const": "1.0.0"
+  },
+  "document": {
+   "const": "traffic"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "step_seconds": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "points": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "t": {
+      "$ref": "common.schema.json#/$defs/unix_time"
+     },
+     "all_in_bps": {
+      "type": "number",
+      "minimum": 0
+     },
+     "all_out_bps": {
+      "type": "number",
+      "minimum": 0
+     },
+     "access_in_bps": {
+      "type": "number",
+      "minimum": 0
+     },
+     "access_out_bps": {
+      "type": "number",
+      "minimum": 0
+     },
+     "by_entity": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "access_in_bps": {
+         "type": "number",
+         "minimum": 0
+        },
+        "access_out_bps": {
+         "type": "number",
+         "minimum": 0
+        },
+        "all_in_bps": {
+         "type": "number",
+         "minimum": 0
+        },
+        "all_out_bps": {
+         "type": "number",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "access_in_bps",
+        "access_out_bps",
+        "all_in_bps",
+        "all_out_bps"
+       ]
+      }
+     }
+    },
+    "required": [
+     "t",
+     "all_in_bps",
+     "all_out_bps",
+     "access_in_bps",
+     "access_out_bps",
+     "by_entity"
+    ]
+   }
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "step_seconds",
+  "points"
+ ]
+}
