@@ -7,6 +7,7 @@ Anything else exits with 1. Never touches the network.
 
 micasama - GPL-3.0-or-later
 """
+
 import json
 import os
 import sys

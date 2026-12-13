@@ -3,10 +3,12 @@ them, each physical link once; the traffic history; the access points and where 
 
 micasama - GPL-3.0-or-later
 """
+
 from __future__ import annotations
 
 import re
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from .endpoints import MAX_DETAILED_MACS
 from .networks import ipv4
@@ -31,34 +33,59 @@ def link_map(switches: list[dict[str, Any]], ap_counts: dict[int, list[int]]) ->
         s = sw['summary']
         ap = ap_counts.get(s['device_id'])
         nodes[node_id(s['device_id'])] = dict(
-            id=node_id(s['device_id']), device_id=s['device_id'], name=s['name'], entity=s['entity'], model=s['model'],
-            reachable=s['reachable'], health_critical=s['health']['state'] == 'critical', external=False,
-            access_points=dict(total=ap[0], offline=ap[1]) if ap else None, lost_neighbours=s['lost_neighbours'])
+            id=node_id(s['device_id']),
+            device_id=s['device_id'],
+            name=s['name'],
+            entity=s['entity'],
+            model=s['model'],
+            reachable=s['reachable'],
+            health_critical=s['health']['state'] == 'critical',
+            external=False,
+            access_points=dict(total=ap[0], offline=ap[1]) if ap else None,
+            lost_neighbours=s['lost_neighbours'],
+        )
     links, seen = [], set()
     for sw in switches:
         a = node_id(sw['summary']['device_id'])
         for p in sw['ports']:
             for n in p['neighbours']:
                 if not n['network'] or not n['device_id']:
-                    continue                      # end device, or neighbour unknown to LibreNMS: not on the map
+                    continue  # end device, or neighbour unknown to LibreNMS: not on the map
                 b_dev = n['device_id']
                 b = node_id(b_dev, external=b_dev not in followed)
                 if b_dev not in followed:
-                    nodes.setdefault(b, dict(id=b, device_id=b_dev, name=n['name'], entity='', model=n['platform'][:60],
-                                             reachable=True, health_critical=False, external=True, access_points=None,
-                                             lost_neighbours=0))
+                    nodes.setdefault(
+                        b,
+                        dict(
+                            id=b,
+                            device_id=b_dev,
+                            name=n['name'],
+                            entity='',
+                            model=n['platform'][:60],
+                            reachable=True,
+                            health_critical=False,
+                            external=True,
+                            access_points=None,
+                            lost_neighbours=0,
+                        ),
+                    )
                 if b == a:
                     continue
                 key = frozenset({(a, p['name']), (b, n['port'] or '?')})
                 if key in seen:
                     continue
                 seen.add(key)
-                links.append(dict(a=dict(node=a, port=p['short_name']),
-                                  b=dict(node=b, port=short.get(b_dev, {}).get(n['port'], n['port'] or '')),
-                                  speed_bps=p['speed_bps'] or 0, oper_status=p['oper_status'],
-                                  utilisation_percent=p['utilisation_percent'],
-                                  has_errors=p['errors_in_per_second'] + p['errors_out_per_second'] > 0,
-                                  outages_24h=p['outages_24h']))
+                links.append(
+                    dict(
+                        a=dict(node=a, port=p['short_name']),
+                        b=dict(node=b, port=short.get(b_dev, {}).get(n['port'], n['port'] or '')),
+                        speed_bps=p['speed_bps'] or 0,
+                        oper_status=p['oper_status'],
+                        utilisation_percent=p['utilisation_percent'],
+                        has_errors=p['errors_in_per_second'] + p['errors_out_per_second'] > 0,
+                        outages_24h=p['outages_24h'],
+                    )
+                )
     return list(nodes.values()), links
 
 
@@ -86,16 +113,41 @@ def traffic_history(previous: list[dict[str, Any]], totals: dict[str, list[float
     if points and now - points[-1]['t'] < 120:
         points.pop()
     total = [round(sum(v[i] for v in totals.values())) for i in range(4)]
-    points.append(dict(t=now, all_in_bps=total[2], all_out_bps=total[3], access_in_bps=total[0], access_out_bps=total[1],
-                       by_entity={e: dict(access_in_bps=round(v[0]), access_out_bps=round(v[1]), all_in_bps=round(v[2]),
-                                          all_out_bps=round(v[3])) for e, v in totals.items()}))
+    points.append(
+        dict(
+            t=now,
+            all_in_bps=total[2],
+            all_out_bps=total[3],
+            access_in_bps=total[0],
+            access_out_bps=total[1],
+            by_entity={
+                e: dict(
+                    access_in_bps=round(v[0]),
+                    access_out_bps=round(v[1]),
+                    all_in_bps=round(v[2]),
+                    all_out_bps=round(v[3]),
+                )
+                for e, v in totals.items()
+            },
+        )
+    )
     return [p for p in points if p['t'] > now - TRAFFIC_DAYS * 86400]
 
 
-def access_points(rows: list[dict[str, Any]], *, down_since: dict[int, int], outages: dict[int, int],
-                  ip_to_mac: dict[str, str], lldp_places: dict[str, dict], seen_places: dict[str, dict],
-                  memory: dict[str, dict], port_poe: dict[tuple[int, int], str | None], dns_name: Callable[[str], str],
-                  manual: dict[str, dict], now: int) -> tuple[list, dict, dict, dict]:
+def access_points(
+    rows: list[dict[str, Any]],
+    *,
+    down_since: dict[int, int],
+    outages: dict[int, int],
+    ip_to_mac: dict[str, str],
+    lldp_places: dict[str, dict],
+    seen_places: dict[str, dict],
+    memory: dict[str, dict],
+    port_poe: dict[tuple[int, int], str | None],
+    dns_name: Callable[[str], str],
+    manual: dict[str, dict],
+    now: int,
+) -> tuple[list, dict, dict, dict]:
     """(items, new memory, {switch device_id: [access points, offline]}, summary) for the access points LibreNMS pings.
 
     rows: LibreNMS.ping_access_points(); ip_to_mac: ARP memory; lldp_places: {bare MAC: place} of end devices announcing
@@ -111,29 +163,51 @@ def access_points(rows: list[dict[str, Any]], *, down_since: dict[int, int], out
         lldp = lldp_places.get(mac) if mac else None
         place = lldp or (seen_places.get(mac) if mac else None) or seen_places.get(host)
         if place:
-            memory[host] = dict(device_id=place['device_id'], switch=place['switch'], port_id=place['port_id'],
-                                port=place['port'], last_seen=now)
+            memory[host] = dict(
+                device_id=place['device_id'],
+                switch=place['switch'],
+                port_id=place['port_id'],
+                port=place['port'],
+                last_seen=now,
+            )
         if lldp and lldp.get('name') and not MAC_TEXT.match(lldp['name']) and not name:
-            name = lldp['name']                    # then the name the access point announces in LLDP
+            name = lldp['name']  # then the name the access point announces in LLDP
         name = name or (dns_name(host) if ipv4(host) else '')
         name = (manual.get(mac) or {}).get('name') or name
         reachable = r['status'] in (1, '1', True)
         known = memory.get(host)
         location = None
         if known:
-            location = dict(switch=dict(device_id=known['device_id'], name=known['switch']), port_id=known['port_id'],
-                            port=known['port'], source='lldp' if lldp else 'mac_table' if place else 'memory',
-                            last_seen=known['last_seen'], other_lldp_devices=lldp['others'] if lldp and lldp['others'] > 1 else 0)
+            location = dict(
+                switch=dict(device_id=known['device_id'], name=known['switch']),
+                port_id=known['port_id'],
+                port=known['port'],
+                source='lldp' if lldp else 'mac_table' if place else 'memory',
+                last_seen=known['last_seen'],
+                other_lldp_devices=lldp['others'] if lldp and lldp['others'] > 1 else 0,
+            )
             counts = per_switch.setdefault(known['device_id'], [0, 0])
             counts[0] += 1
             counts[1] += 0 if reachable else 1
-        items.append(dict(device_id=r['device_id'], name=(name or host)[:80], ip=host, mac=colon_mac(mac) or None,
-                          reachable=reachable, status_reason=(r.get('status_reason') or '')[:40],
-                          down_since=None if reachable else down_since.get(r['device_id']),
-                          outages_24h=outages.get(r['device_id'], 0), location=location,
-                          poe=port_poe.get((known['device_id'], known['port_id'])) if known else None))
+        items.append(
+            dict(
+                device_id=r['device_id'],
+                name=(name or host)[:80],
+                ip=host,
+                mac=colon_mac(mac) or None,
+                reachable=reachable,
+                status_reason=(r.get('status_reason') or '')[:40],
+                down_since=None if reachable else down_since.get(r['device_id']),
+                outages_24h=outages.get(r['device_id'], 0),
+                location=location,
+                poe=port_poe.get((known['device_id'], known['port_id'])) if known else None,
+            )
+        )
     items.sort(key=lambda a: (a['reachable'], a['name'].lower()))
     kept = {ip: e for ip, e in memory.items() if e['last_seen'] > now - AP_MEMORY_DAYS * 86400}
-    summary = dict(total=len(items), offline=sum(1 for a in items if not a['reachable']),
-                   unlocated=sum(1 for a in items if not a['location']))
+    summary = dict(
+        total=len(items),
+        offline=sum(1 for a in items if not a['reachable']),
+        unlocated=sum(1 for a in items if not a['location']),
+    )
     return items, kept, per_switch, summary

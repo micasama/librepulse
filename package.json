@@ -1,0 +1,16 @@
+{
+  "name": "supervision-dev-tools",
+  "private": true,
+  "type": "module",
+  "description": "Development tools only (eslint). The interface needs no build: ui/ is served as it is.",
+  "license": "GPL-3.0-or-later",
+  "author": "micasama",
+  "scripts": {
+    "lint": "eslint ui"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0"
+  }
+}

@@ -10,6 +10,7 @@ Development only (creates and drops the bench database, as test_librenms.py). Ch
 
 micasama - GPL-3.0-or-later
 """
+
 import json
 import os
 import subprocess
@@ -21,9 +22,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.dont_write_bytecode = True
 sys.path[:0] = [ROOT, os.path.join(ROOT, 'bench'), os.path.dirname(os.path.abspath(__file__))]
 
-from test_librenms import admin_ok  # noqa: E402
 import run_legacy  # noqa: E402
 import scenario  # noqa: E402
+from test_librenms import admin_ok  # noqa: E402
 
 BENCH = os.path.join(ROOT, 'bench')
 NAMES = {'access_points': 'access-points'}
@@ -73,8 +74,23 @@ class Bench(unittest.TestCase):
         registry = Registry().with_resources((s['$id'], Resource.from_contents(s)) for s in schemas.values())
         docs = self.documents(self.out[0])
         kinds = {d['document'] for d in docs.values()}
-        self.assertEqual(kinds, {'meta', 'schema', 'anomalies', 'switches', 'faceplate', 'links', 'access_points', 'endpoints',
-                                 'vlans', 'networks', 'traffic', 'corrections'})
+        self.assertEqual(
+            kinds,
+            {
+                'meta',
+                'schema',
+                'anomalies',
+                'switches',
+                'faceplate',
+                'links',
+                'access_points',
+                'endpoints',
+                'vlans',
+                'networks',
+                'traffic',
+                'corrections',
+            },
+        )
         for path, doc in docs.items():
             schema = schemas[NAMES.get(doc['document'], doc['document'])]
             errors = [e.message for e in jsonschema.Draft202012Validator(schema, registry=registry).iter_errors(doc)]
@@ -109,8 +125,10 @@ class Bench(unittest.TestCase):
     def test_degraded_schema(self):
         """Optional tables and columns missing: the run still writes everything, says what is missing, guesses nothing."""
         out = os.path.join(self.tmp.name, 'degraded')
-        damage = ('DROP TABLE links; DROP TABLE ports_vlans; DROP TABLE device_outages; DROP TABLE sensors_to_state_indexes;'
-                  'ALTER TABLE ports_fdb DROP COLUMN updated_at; ALTER TABLE devices DROP COLUMN display;')
+        damage = (
+            'DROP TABLE links; DROP TABLE ports_vlans; DROP TABLE device_outages; DROP TABLE sensors_to_state_indexes;'
+            'ALTER TABLE ports_fdb DROP COLUMN updated_at; ALTER TABLE devices DROP COLUMN display;'
+        )
         r = run(os.path.join(BENCH, 'run_engine.py'), '--out', out, '--damage', damage)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         docs = self.documents(out)
@@ -120,7 +138,7 @@ class Bench(unittest.TestCase):
         face = docs['devices/2.json']
         self.assertTrue(all(p['neighbours'] == [] and p['vlans'] == [] for p in face['ports']))
         self.assertEqual(len(docs['links.json']['links']), 0)
-        run_legacy.create_database(scenario.build())          # leave the bench database whole for the other tests
+        run_legacy.create_database(scenario.build())  # leave the bench database whole for the other tests
 
 
 if __name__ == '__main__':

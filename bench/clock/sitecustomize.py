@@ -4,6 +4,7 @@ Put on PYTHONPATH by run_legacy.py only. time.time(), datetime.now()/today()/utc
 instant; monotonic clocks and sleeps are untouched (timeouts and thread pools keep working).
 micasama - GPL-3.0-or-later
 """
+
 import datetime as _dt
 import os as _os
 import time as _time
@@ -24,7 +25,7 @@ class _DateTime(_dt.datetime):
 
     @classmethod
     def utcnow(cls):
-        return cls.fromtimestamp(_NOW, _dt.timezone.utc).replace(tzinfo=None)
+        return cls.fromtimestamp(_NOW, _dt.UTC).replace(tzinfo=None)
 
 
 class _Date(_dt.date):

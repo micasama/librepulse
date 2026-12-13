@@ -11,12 +11,14 @@ interface) and in the system journal (logger -t supervision).
 
 micasama - GPL-3.0-or-later
 """
+
 from __future__ import annotations
 
 import fcntl
 import os
 import time
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from . import files, status
 
@@ -43,13 +45,28 @@ def run(conf, now: Callable[[], float] = time.time, runner: status.Runner = stat
                 continue
             files.remove(req['path'])
             unit = req['args'].get('unit') if isinstance(req['args'].get('unit'), str) else ''
-            entry = dict(id=req['id'], action='restart', target=unit[:80], user=req['user'],
-                         requested_at=req['requested_at'], started_at=int(now()), finished_at=None, state='', message='')
+            entry = dict(
+                id=req['id'],
+                action='restart',
+                target=unit[:80],
+                user=req['user'],
+                requested_at=req['requested_at'],
+                started_at=int(now()),
+                finished_at=None,
+                state='',
+                message='',
+            )
             entry['state'], entry['message'] = _restart(conf, unit, history, now, runner)
             entry['finished_at'] = int(now())
             history.insert(0, entry)
-            runner(['logger', '-t', 'supervision', f"restart of {unit or '?'} asked by {req['user'] or '?'}: "
-                    f"{entry['state']} {entry['message']}"])
+            runner(
+                [
+                    'logger',
+                    '-t',
+                    'supervision',
+                    f"restart of {unit or '?'} asked by {req['user'] or '?'}: {entry['state']} {entry['message']}",
+                ]
+            )
             changed = True
         if changed:
             files.write_json(history_path, history[:KEPT])
@@ -66,7 +83,9 @@ def _restart(conf, unit: str, history: list[dict[str, Any]], now, runner) -> tup
     rc, out = runner(['systemctl', 'show', '-p', 'LoadState', '--value', unit])
     if rc != 0 or out.strip() != 'loaded':
         return 'refused', 'unit not found on this server'
-    last = max((e.get('finished_at') or 0 for e in history if e.get('target') == unit and e.get('state') == 'done'), default=0)
+    last = max(
+        (e.get('finished_at') or 0 for e in history if e.get('target') == unit and e.get('state') == 'done'), default=0
+    )
     if now() - last < SPACING:
         return 'refused', 'already restarted less than 10 minutes ago'
     rc, _ = runner(['systemctl', 'restart', unit])

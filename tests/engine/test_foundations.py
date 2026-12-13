@@ -3,6 +3,7 @@ data contract.
 
 micasama - GPL-3.0-or-later
 """
+
 import ast
 import json
 import os
@@ -36,7 +37,9 @@ class Anomalies(unittest.TestCase):
         log.info('memory.reset', 'empty file', source='memory', subject='arp')
         self.assertEqual(len(log), 2)
         a = next(iter(log))
-        self.assertEqual((a.code, a.count, a.severity, a.first_seen, a.last_seen), ('snmp.timeout', 2, Severity.ERROR, 100, 160))
+        self.assertEqual(
+            (a.code, a.count, a.severity, a.first_seen, a.last_seen), ('snmp.timeout', 2, Severity.ERROR, 100, 160)
+        )
         self.assertEqual(log.worst(), Severity.ERROR)
         json.dumps(log.to_list())
 
@@ -48,15 +51,19 @@ class Settings(unittest.TestCase):
     def test_env_and_account(self):
         with tempfile.TemporaryDirectory() as d:
             with open(os.path.join(d, '.env'), 'w') as f:
-                f.write('# LibreNMS\nAPP_KEY=x\nDB_HOST="db.example.org"\nDB_PORT=3307\nexport DB_DATABASE=\'lnms\'\n'
-                        'DB_USERNAME=librenms\nDB_PASSWORD=s3cret=with=equals\n')
+                f.write(
+                    '# LibreNMS\nAPP_KEY=x\nDB_HOST="db.example.org"\nDB_PORT=3307\nexport DB_DATABASE=\'lnms\'\n'
+                    'DB_USERNAME=librenms\nDB_PASSWORD=s3cret=with=equals\n'
+                )
             s = settings.load(d)
-            self.assertEqual((s.host, s.port, s.database, s.username, s.password),
-                             ('db.example.org', 3307, 'lnms', 'librenms', 's3cret=with=equals'))
+            self.assertEqual(
+                (s.host, s.port, s.database, s.username, s.password),
+                ('db.example.org', 3307, 'lnms', 'librenms', 's3cret=with=equals'),
+            )
             self.assertNotIn('s3cret', repr(s) + s.describe())
             acc = os.path.join(d, 'account.conf')
             with open(acc, 'w') as f:
-                f.write('DB_USERNAME=reader\n')                     # incomplete: ignored
+                f.write('DB_USERNAME=reader\n')  # incomplete: ignored
             self.assertEqual(settings.load(d, acc).username, 'librenms')
             with open(acc, 'a') as f:
                 f.write('DB_PASSWORD=other\n')
@@ -89,7 +96,9 @@ class Schema(unittest.TestCase):
         log = AnomalyLog()
         r.record(log)
         sev = {(a.subject, a.severity.value) for a in log}
-        self.assertEqual(sev, {('neighbours', 'error'), ('librenms_version', 'info'), ('ports_fdb.updated_at', 'warning')})
+        self.assertEqual(
+            sev, {('neighbours', 'error'), ('librenms_version', 'info'), ('ports_fdb.updated_at', 'warning')}
+        )
         self.assertIn('OFF', r.text())
 
     def test_blocking(self):
@@ -129,17 +138,26 @@ class CodeRules(unittest.TestCase):
         for path, text in self.sources():
             for node in ast.walk(ast.parse(text)):
                 if isinstance(node, ast.ExceptHandler):
-                    names = [n.id if isinstance(n, ast.Name) else getattr(n, 'attr', '')
-                             for n in (node.type.elts if isinstance(node.type, ast.Tuple) else [node.type])] \
-                        if node.type is not None else ['<bare>']
+                    names = (
+                        [
+                            n.id if isinstance(n, ast.Name) else getattr(n, 'attr', '')
+                            for n in (node.type.elts if isinstance(node.type, ast.Tuple) else [node.type])
+                        ]
+                        if node.type is not None
+                        else ['<bare>']
+                    )
                     for n in names:
                         self.assertNotIn(n, ('Exception', 'BaseException', '<bare>'), f'{path}:{node.lineno}')
 
     def test_no_subprocess_sql(self):
         # the only command the engine runs is `lnms snmp:walk` (sources/snmp.py): never a database client. The server
         # tasks (supervision/server/) run fixed commands: systemctl, lnms device:discover, openssl, git, logger.
-        allowed = (os.path.join('supervision', 'sources', 'snmp.py'), os.path.join('supervision', 'server', 'status.py'),
-                   os.path.join('supervision', 'server', 'certificate.py'), os.path.join('supervision', 'server', 'tasks.py'))
+        allowed = (
+            os.path.join('supervision', 'sources', 'snmp.py'),
+            os.path.join('supervision', 'server', 'status.py'),
+            os.path.join('supervision', 'server', 'certificate.py'),
+            os.path.join('supervision', 'server', 'tasks.py'),
+        )
         for path, text in self.sources():
             self.assertNotIn("'mysql'", text, path)
             if path not in allowed:
@@ -152,8 +170,26 @@ class CodeRules(unittest.TestCase):
         with open(path, encoding='utf-8') as f:
             tree = ast.parse(f.read())
         allowed = {'_columns', '_switch_filter', 'placeholders', 'identifier', 'join'}
-        allowed_names = {'age', 'where', 'join', 'ips', 'seen', 'cols', 'extra', 'deleted', 'ignore', 'window',
-                         'state_cols', 'order', 'prefix', 'ident', 'c', 'alias', 'name', 'reachable_only'}
+        allowed_names = {
+            'age',
+            'where',
+            'join',
+            'ips',
+            'seen',
+            'cols',
+            'extra',
+            'deleted',
+            'ignore',
+            'window',
+            'state_cols',
+            'order',
+            'prefix',
+            'ident',
+            'c',
+            'alias',
+            'name',
+            'reachable_only',
+        }
         for node in ast.walk(tree):
             if isinstance(node, ast.JoinedStr):
                 for v in node.values:
@@ -173,8 +209,11 @@ class Contract(unittest.TestCase):
     def test_version_everywhere(self):
         with open(os.path.join(ROOT, 'docs', 'data-contract.md'), encoding='utf-8') as f:
             self.assertIn(f'Version {CONTRACT_VERSION}', f.read())
-        schemas = sorted(n for n in os.listdir(os.path.join(CONTRACT, 'schemas'))
-                         if n.endswith('.schema.json') and n != 'common.schema.json')
+        schemas = sorted(
+            n
+            for n in os.listdir(os.path.join(CONTRACT, 'schemas'))
+            if n.endswith('.schema.json') and n != 'common.schema.json'
+        )
         self.assertTrue(schemas)
         major = CONTRACT_VERSION.split('.')[0]
         for n in schemas:
@@ -198,6 +237,7 @@ class Contract(unittest.TestCase):
         registry = None
         try:
             from referencing import Registry, Resource
+
             registry = Registry().with_resources((k, Resource.from_contents(v)) for k, v in store.items())
         except ImportError:
             pass
@@ -206,7 +246,9 @@ class Contract(unittest.TestCase):
         for n in examples:
             with open(os.path.join(edir, n), encoding='utf-8') as f:
                 doc = json.load(f)
-            schema = store[f'https://micasama.github.io/supervision-reseau/contract/v1/{n.replace(".json", ".schema.json")}']
+            schema = store[
+                f'https://micasama.github.io/supervision-reseau/contract/v1/{n.replace(".json", ".schema.json")}'
+            ]
             cls = jsonschema.validators.validator_for(schema)
             cls.check_schema(schema)
             v = cls(schema, registry=registry) if registry else cls(schema)

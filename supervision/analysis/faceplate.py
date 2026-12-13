@@ -2,18 +2,22 @@
 
 micasama - GPL-3.0-or-later
 """
+
 from __future__ import annotations
 
 import dataclasses
 import re
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
-from . import desk_switches, health, ports as P, vlans as V
+from . import desk_switches, health
+from . import ports as P
+from . import vlans as V
 from .endpoints import MAX_DETAILED_MACS, port_endpoints
 from .recognition import Context, bare_mac, classify, vendor_of
 
 PROTOCOLS = ('LLDP', 'CDP', 'FDP', 'EDP')
-PLACEHOLDER_LOCATION = 'Hangzhou, China'          # what LibreNMS shows for a device without location
+PLACEHOLDER_LOCATION = 'Hangzhou, China'  # what LibreNMS shows for a device without location
 MAX_STALE_FINDINGS, MAX_SLOW10, MAX_SLOW100 = 40, 200, 400
 LOST_NEIGHBOURS_MIN = 3
 
@@ -46,7 +50,7 @@ def brand(device: dict[str, Any]) -> tuple[str, str]:
     for rx_os, rx_text, name, family in BRANDS:
         if re.search(rx_os, os_) and (rx_text is None or re.search(rx_text, text)):
             return name, family
-    for _, _, name, family in BRANDS:               # unknown os: the brand may be in the text
+    for _, _, name, family in BRANDS:  # unknown os: the brand may be in the text
         if re.search(name.split()[0].lower(), text):
             return name, family
     return ((device.get('sysDescr') or device.get('os') or 'Switch').split()[0][:14] or 'Switch'), 'generic'
@@ -64,38 +68,42 @@ def model(device: dict[str, Any]) -> str:
 @dataclasses.dataclass
 class SwitchData:
     """Everything read about one switch (sources), before analysis."""
+
     device: dict[str, Any]
     location: str = ''
-    ports: list = dataclasses.field(default_factory=list)            # LibreNMS.ports()
-    links: list = dataclasses.field(default_factory=list)            # LibreNMS.links()
+    ports: list = dataclasses.field(default_factory=list)  # LibreNMS.ports()
+    links: list = dataclasses.field(default_factory=list)  # LibreNMS.links()
     neighbour_names: dict = dataclasses.field(default_factory=dict)  # {device_id: sysName}
-    mac_counts: dict = dataclasses.field(default_factory=dict)       # {port_id: distinct MACs, 7 days}
-    fdb: list = dataclasses.field(default_factory=list)              # LibreNMS.fdb_entries() of ports with few MACs
-    vlans: list = dataclasses.field(default_factory=list)            # LibreNMS.port_vlans(device)
+    mac_counts: dict = dataclasses.field(default_factory=dict)  # {port_id: distinct MACs, 7 days}
+    fdb: list = dataclasses.field(default_factory=list)  # LibreNMS.fdb_entries() of ports with few MACs
+    vlans: list = dataclasses.field(default_factory=list)  # LibreNMS.port_vlans(device)
     stp: dict = dataclasses.field(default_factory=dict)
-    outages_24h: dict = dataclasses.field(default_factory=dict)      # {port_id: {count, last}}
-    last_outages: dict = dataclasses.field(default_factory=dict)     # {port_id: {count, last}} whole log (ports new to memory)
+    outages_24h: dict = dataclasses.field(default_factory=dict)  # {port_id: {count, last}}
+    last_outages: dict = dataclasses.field(
+        default_factory=dict
+    )  # {port_id: {count, last}} whole log (ports new to memory)
     optical: list = dataclasses.field(default_factory=list)
     transceivers: list = dataclasses.field(default_factory=list)
     cpu: list = dataclasses.field(default_factory=list)
     memory: list = dataclasses.field(default_factory=list)
     sensors: list = dataclasses.field(default_factory=list)
-    poe: dict = dataclasses.field(default_factory=dict)              # {ifIndex: PoE state} read by SNMP
-    combo_media: dict = dataclasses.field(default_factory=dict)      # {ifIndex: 'fiber' | 'copper'}
+    poe: dict = dataclasses.field(default_factory=dict)  # {ifIndex: PoE state} read by SNMP
+    combo_media: dict = dataclasses.field(default_factory=dict)  # {ifIndex: 'fiber' | 'copper'}
     mac_table_read_at: int | None = None
 
 
 @dataclasses.dataclass
 class Network:
     """What the analysis of one switch needs to know about the rest of the network (once per run)."""
-    config: Any                                   # EngineConfig
+
+    config: Any  # EngineConfig
     recognition: Context
     ouis: dict
     arp_ip: Callable[[str], str]
     dns_name: Callable[[str], str]
-    access_point_macs: frozenset                  # bare MACs of the access points LibreNMS pings (ARP memory)
-    activity: dict                                # port memory {str(port_id): [seen up, since, updated]}, updated in place
-    previous_neighbours: dict                     # {device_id: LLDP/CDP neighbours at the previous run}
+    access_point_macs: frozenset  # bare MACs of the access points LibreNMS pings (ARP memory)
+    activity: dict  # port memory {str(port_id): [seen up, since, updated]}, updated in place
+    previous_neighbours: dict  # {device_id: LLDP/CDP neighbours at the previous run}
     now: int
 
 
@@ -104,9 +112,13 @@ def _neighbours(links: list[dict[str, Any]], names: dict[int, str], end_devices:
     for link in links:
         rid = link.get('remote_device_id') or None
         protocol = (link.get('protocol') or '').upper()
-        n = dict(name=names.get(rid) or link.get('remote_hostname') or '?', port=link.get('remote_port') or '',
-                 protocol=protocol if protocol in PROTOCOLS else 'OTHER', device_id=rid,
-                 platform=(link.get('remote_platform') or '')[:80])
+        n = dict(
+            name=names.get(rid) or link.get('remote_hostname') or '?',
+            port=link.get('remote_port') or '',
+            protocol=protocol if protocol in PROTOCOLS else 'OTHER',
+            device_id=rid,
+            platform=(link.get('remote_platform') or '')[:80],
+        )
         n['network'] = P.is_network_neighbour(n, end_devices)
         out.setdefault(link['local_port_id'], []).append(n)
     return out
@@ -157,32 +169,76 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
         wifi = ''
         if pid in proven_ap_ports:
             wifi = 'proven'
-        elif (mac_count or 0) <= MAX_DETAILED_MACS and not any(n['network'] for n in port_neighbours) and \
-                any(bare_mac(x['mac_address']) in net.access_point_macs for x in fdb_by_port.get(pid, [])):
+        elif (
+            (mac_count or 0) <= MAX_DETAILED_MACS
+            and not any(n['network'] for n in port_neighbours)
+            and any(bare_mac(x['mac_address']) in net.access_point_macs for x in fdb_by_port.get(pid, []))
+        ):
             wifi = 'located'
-        ap_here = ap_macs_on_port.get(pid, set()) | {bare_mac(x['mac_address']) for x in fdb_by_port.get(pid, [])
-                                                    if bare_mac(x['mac_address']) in net.access_point_macs}
-        devices = port_endpoints(fdb_by_port.get(pid, []), ouis=net.ouis, arp_ip=net.arp_ip, dns_name=net.dns_name,
-                                 ctx=ctx, wifi=wifi, access_point_macs=frozenset(ap_here)) \
-            if mac_count is not None and mac_count <= MAX_DETAILED_MACS else []
+        ap_here = ap_macs_on_port.get(pid, set()) | {
+            bare_mac(x['mac_address'])
+            for x in fdb_by_port.get(pid, [])
+            if bare_mac(x['mac_address']) in net.access_point_macs
+        }
+        devices = (
+            port_endpoints(
+                fdb_by_port.get(pid, []),
+                ouis=net.ouis,
+                arp_ip=net.arp_ip,
+                dns_name=net.dns_name,
+                ctx=ctx,
+                wifi=wifi,
+                access_point_macs=frozenset(ap_here),
+            )
+            if mac_count is not None and mac_count <= MAX_DETAILED_MACS
+            else []
+        )
         outages = sw.outages_24h.get(pid) or {}
         port = dict(
-            port_id=pid, if_index=int(P.number(r.get('ifIndex'))), name=name, short_name=short, member=member, slot=slot,
-            number=num, medium=medium, mixed_medium=None,
+            port_id=pid,
+            if_index=int(P.number(r.get('ifIndex'))),
+            name=name,
+            short_name=short,
+            member=member,
+            slot=slot,
+            number=num,
+            medium=medium,
+            mixed_medium=None,
             description=(alias or '').strip('* ') if alias not in (None, name, f'{name} Interface') else '',
-            oper_status=r.get('ifOperStatus') or 'unknown', admin_status=r.get('ifAdminStatus') or 'unknown',
-            status_changed_at=now - in_state if in_state is not None else None, speed_bps=speed,
+            oper_status=r.get('ifOperStatus') or 'unknown',
+            admin_status=r.get('ifAdminStatus') or 'unknown',
+            status_changed_at=now - in_state if in_state is not None else None,
+            speed_bps=speed,
             duplex={'fullDuplex': 'full', 'halfDuplex': 'half'}.get(r.get('ifDuplex') or ''),
             mtu=int(r['ifMtu']) if str(r.get('ifMtu') or '').isdigit() else None,
-            vlans=V.port_vlans(members_by_port.get(pid, [])), trunk=r.get('ifTrunk') or None,
+            vlans=V.port_vlans(members_by_port.get(pid, [])),
+            trunk=r.get('ifTrunk') or None,
             **P.traffic_and_errors(r, speed),
-            outages_24h=outages.get('count', 0), last_outage_at=outages.get('last'), idle_seconds=idle, never_up=never,
+            outages_24h=outages.get('count', 0),
+            last_outage_at=outages.get('last'),
+            idle_seconds=idle,
+            never_up=never,
             poe=sw.poe.get(str(r.get('ifIndex'))),
-            mac_count=mac_count, devices=devices, neighbours=port_neighbours, stp_state=sw.stp.get(pid),
-            optical_dbm=next((o['value'] for o in sw.optical if name in (o['descr'] or '') or short in (o['descr'] or '')), None),
-            transceiver=next((' '.join(x for x in (t.get('vendor'), t.get('model')) if x) for t in sw.transceivers
-                              if t['port_id'] == pid), ''),
-            mac_address=r.get('ifPhysAddress') or '', desk_switch=None, watch=None, slow_speed_mbps=None)
+            mac_count=mac_count,
+            devices=devices,
+            neighbours=port_neighbours,
+            stp_state=sw.stp.get(pid),
+            optical_dbm=next(
+                (o['value'] for o in sw.optical if name in (o['descr'] or '') or short in (o['descr'] or '')), None
+            ),
+            transceiver=next(
+                (
+                    ' '.join(x for x in (t.get('vendor'), t.get('model')) if x)
+                    for t in sw.transceivers
+                    if t['port_id'] == pid
+                ),
+                '',
+            ),
+            mac_address=r.get('ifPhysAddress') or '',
+            desk_switch=None,
+            watch=None,
+            slow_speed_mbps=None,
+        )
         if port['optical_dbm'] is not None:
             port['optical_dbm'] = float(port['optical_dbm'])
         if mac_count is not None and desk_switches.MIN_MACS <= mac_count <= desk_switches.MAX_MACS:
@@ -201,54 +257,137 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
     location = sw.location if sw.location != PLACEHOLDER_LOCATION else ''
     hl = health.device_health(sw.cpu, sw.memory, sw.sensors)
     body = dict(
-        device=dict(device_id=dev_id, name=name, hostname=d.get('hostname') or '', model=hw, brand=brand_name, family=family,
-                    os=d.get('os') or '', version=d.get('version') or '', serial=d.get('serial') or '', location=location,
-                    uptime_seconds=uptime if d.get('uptime') is not None else None, last_polled_at=d.get('last_polled_ts'),
-                    reachable=d.get('status') in (1, '1', True), status_reason=d.get('status_reason') or '',
-                    mac_table_read_at=sw.mac_table_read_at),
+        device=dict(
+            device_id=dev_id,
+            name=name,
+            hostname=d.get('hostname') or '',
+            model=hw,
+            brand=brand_name,
+            family=family,
+            os=d.get('os') or '',
+            version=d.get('version') or '',
+            serial=d.get('serial') or '',
+            location=location,
+            uptime_seconds=uptime if d.get('uptime') is not None else None,
+            last_polled_at=d.get('last_polled_ts'),
+            reachable=d.get('status') in (1, '1', True),
+            status_reason=d.get('status_reason') or '',
+            mac_table_read_at=sw.mac_table_read_at,
+        ),
         members=[dict(member=m, copper_ports=n) for m, n in sorted(members.items())],
-        ports=ports, health=hl)
+        ports=ports,
+        health=hl,
+    )
     summary_health, issues = health.health_summary(hl)
     count = sum(len(p['neighbours']) for p in ports)
     before = net.previous_neighbours.get(dev_id)
     summary = dict(
-        device_id=dev_id, name=name, hostname=body['device']['hostname'], path=f'devices/{dev_id}.json',
-        entity=conf.entity_of(name).id, model=hw, brand=brand_name, family=family, os=body['device']['os'],
-        version=body['device']['version'], serial=body['device']['serial'], location=location,
-        reachable=body['device']['reachable'], mac_table_read_at=sw.mac_table_read_at, ports_total=len(ports),
+        device_id=dev_id,
+        name=name,
+        hostname=body['device']['hostname'],
+        path=f'devices/{dev_id}.json',
+        entity=conf.entity_of(name).id,
+        model=hw,
+        brand=brand_name,
+        family=family,
+        os=body['device']['os'],
+        version=body['device']['version'],
+        serial=body['device']['serial'],
+        location=location,
+        reachable=body['device']['reachable'],
+        mac_table_read_at=sw.mac_table_read_at,
+        ports_total=len(ports),
         ports_up=sum(1 for p in ports if p['oper_status'] == 'up'),
         ports_with_errors=sum(1 for p in ports if p['errors_in_per_second'] + p['errors_out_per_second'] > 0),
-        outages_24h=sum(p['outages_24h'] for p in ports), health=summary_health, health_issues=issues,
+        outages_24h=sum(p['outages_24h'] for p in ports),
+        health=summary_health,
+        health_issues=issues,
         findings=findings(ports, conf.unused_days),
-        lost_neighbours=before if before and before >= LOST_NEIGHBOURS_MIN and not count and body['device']['reachable'] else 0)
+        lost_neighbours=before
+        if before and before >= LOST_NEIGHBOURS_MIN and not count and body['device']['reachable']
+        else 0,
+    )
     return body, summary, dict(neighbour_count=count, membership=members_by_port)
 
 
 def findings(ports: list[dict[str, Any]], unused_days: int) -> list[dict[str, Any]]:
     """Notable ports for the home page tiles, one object per port and reason."""
+
     def base(kind, p):
-        return dict(kind=kind, port_id=p['port_id'], port=p['short_name'], description=p['description'],
-                    connected_to=P.connected_to(p))
+        return dict(
+            kind=kind,
+            port_id=p['port_id'],
+            port=p['short_name'],
+            description=p['description'],
+            connected_to=P.connected_to(p),
+        )
+
     out = []
     for p in ports:
         errors = p['errors_in_per_second'] + p['errors_out_per_second']
         if errors > 0:
-            out.append(dict(base('errors', p), errors_per_second=round(errors, 2), in_per_second=p['errors_in_per_second'],
-                            out_per_second=p['errors_out_per_second'], error_ratio_percent=p['error_ratio_percent'],
-                            speed_bps=p['speed_bps'], duplex=p['duplex'], medium=p['medium'], optical_dbm=p['optical_dbm'],
-                            oper_status=p['oper_status']))
-    out += [dict(base('stale_errors', p), errors_per_second=p['stale_errors_per_second'],
-                 status_changed_at=p['status_changed_at']) for p in ports if p['stale_errors_per_second'] > 0][:MAX_STALE_FINDINGS]
-    out += [dict(base('outages', p), outages_24h=p['outages_24h'], oper_status=p['oper_status'],
-                 last_outage_at=p['last_outage_at'], status_changed_at=p['status_changed_at'], watch=p['watch'],
-                 medium=p['medium']) for p in ports if p['outages_24h'] > 0]
-    out += [dict(base('unused', p), idle_days=p['idle_seconds'] // 86400, never_up=p['never_up'], medium=p['medium'])
-            for p in ports if P.unused(p, unused_days)]
-    out += [dict(base('desk_switch', p), level=p['desk_switch']['level'], hint=p['desk_switch']['hint'],
-                 mac_count=p['mac_count'] or 0) for p in ports if p['desk_switch']]
+            out.append(
+                dict(
+                    base('errors', p),
+                    errors_per_second=round(errors, 2),
+                    in_per_second=p['errors_in_per_second'],
+                    out_per_second=p['errors_out_per_second'],
+                    error_ratio_percent=p['error_ratio_percent'],
+                    speed_bps=p['speed_bps'],
+                    duplex=p['duplex'],
+                    medium=p['medium'],
+                    optical_dbm=p['optical_dbm'],
+                    oper_status=p['oper_status'],
+                )
+            )
+    out += [
+        dict(
+            base('stale_errors', p),
+            errors_per_second=p['stale_errors_per_second'],
+            status_changed_at=p['status_changed_at'],
+        )
+        for p in ports
+        if p['stale_errors_per_second'] > 0
+    ][:MAX_STALE_FINDINGS]
+    out += [
+        dict(
+            base('outages', p),
+            outages_24h=p['outages_24h'],
+            oper_status=p['oper_status'],
+            last_outage_at=p['last_outage_at'],
+            status_changed_at=p['status_changed_at'],
+            watch=p['watch'],
+            medium=p['medium'],
+        )
+        for p in ports
+        if p['outages_24h'] > 0
+    ]
+    out += [
+        dict(base('unused', p), idle_days=p['idle_seconds'] // 86400, never_up=p['never_up'], medium=p['medium'])
+        for p in ports
+        if P.unused(p, unused_days)
+    ]
+    out += [
+        dict(
+            base('desk_switch', p),
+            level=p['desk_switch']['level'],
+            hint=p['desk_switch']['hint'],
+            mac_count=p['mac_count'] or 0,
+        )
+        for p in ports
+        if p['desk_switch']
+    ]
     for speed, limit in ((10, MAX_SLOW10), (100, MAX_SLOW100)):
-        out += [dict(base('slow', p), speed_mbps=speed, duplex=p['duplex'], medium=p['medium'],
-                     device_type=p['devices'][0]['type'] if p['devices'] else None,
-                     vendor=p['devices'][0]['vendor'] if p['devices'] else '')
-                for p in ports if p['slow_speed_mbps'] == speed][:limit]
+        out += [
+            dict(
+                base('slow', p),
+                speed_mbps=speed,
+                duplex=p['duplex'],
+                medium=p['medium'],
+                device_type=p['devices'][0]['type'] if p['devices'] else None,
+                vendor=p['devices'][0]['vendor'] if p['devices'] else '',
+            )
+            for p in ports
+            if p['slow_speed_mbps'] == speed
+        ][:limit]
     return out

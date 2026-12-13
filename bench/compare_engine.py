@@ -13,6 +13,7 @@ data contract ("Changes from 2.10.1") that explains it. Exit status: 0 every dif
 
 micasama - GPL-3.0-or-later
 """
+
 import argparse
 import json
 import os
@@ -25,7 +26,7 @@ sys.path.insert(0, BENCH)
 
 from compare import diff, files, load, short  # noqa: E402
 
-DOCUMENTS_NOT_COMPARED = {'anomalies.json', 'meta.json', 'schema.json', 'corrections.json'}   # new in 1.0
+DOCUMENTS_NOT_COMPARED = {'anomalies.json', 'meta.json', 'schema.json', 'corrections.json'}  # new in 1.0
 DROPPED = {'contract_version', 'document', 'generated_at', 'if_index'}
 STATE_ORDER = {'critical': 0, 'warning': 1, 'info': 2, 'ok': 3}
 
@@ -38,7 +39,7 @@ def canonical(obj, key=''):
     if isinstance(obj, dict):
         out = {k: canonical(v, k) for k, v in obj.items() if k not in DROPPED}
         if 'source' in out and 'detail' in out and set(out) == {'source', 'detail'}:
-            out.pop('detail')                                     # proof.detail: free text, new in 1.0
+            out.pop('detail')  # proof.detail: free text, new in 1.0
         if 'category' in out and 'unit' in out:
             out['value'] = display_precision(out['value'])
         if key == 'last_seen' or 'last_seen' in out and isinstance(out.get('last_seen'), int) and 'proof_level' in out:
@@ -60,12 +61,18 @@ def keyed(doc, name):
     """vlans document: lists keyed by VLAN, switch and port, so that a port leaving a VLAN is one difference."""
     if name != 'vlans.json':
         return doc
+
     def ports(entry):
         return {k: {str(int(p)): True for p in v} if k.endswith('_ports') else v for k, v in entry.items()}
-    doc['vlans'] = {str(int(v['vlan'])): dict(v, switches={str(int(s.pop('device_id'))): ports(s) for s in v['switches']})
-                    for v in doc['vlans']}
-    doc['switches'] = {str(int(s['device_id'])): dict(s, ports={str(int(p['port_id'])): p for p in s['ports']})
-                       for s in doc['switches']}
+
+    doc['vlans'] = {
+        str(int(v['vlan'])): dict(v, switches={str(int(s.pop('device_id'))): ports(s) for s in v['switches']})
+        for v in doc['vlans']
+    }
+    doc['switches'] = {
+        str(int(s['device_id'])): dict(s, ports={str(int(p['port_id'])): p for p in s['ports']})
+        for s in doc['switches']
+    }
     return doc
 
 
@@ -140,15 +147,26 @@ def main():
         e['used'] = 0
     ref, res = files(a.reference), files(a.result) - DOCUMENTS_NOT_COMPARED
     ports = faceplates(a.result)
-    unexpected = [f'{x}: missing from the result' for x in sorted(ref - res)] + \
-                 [f'{x}: not in the reference' for x in sorted(res - ref)]
+    unexpected = [f'{x}: missing from the result' for x in sorted(ref - res)] + [
+        f'{x}: not in the reference' for x in sorted(res - ref)
+    ]
     total = 0
     for name in sorted(ref & res):
-        for path, before, after in diff(keyed(canonical(load(os.path.join(a.reference, name))), name),
-                                        keyed(canonical(load(os.path.join(a.result, name))), name)):
+        for path, before, after in diff(
+            keyed(canonical(load(os.path.join(a.reference, name))), name),
+            keyed(canonical(load(os.path.join(a.result, name))), name),
+        ):
             total += 1
-            match = next((e for e in expected if e['file'] == name and e['rx'].search(path)
-                          and (not e.get('check') or CHECKS[e['check']](path, before, after, ports))), None)
+            match = next(
+                (
+                    e
+                    for e in expected
+                    if e['file'] == name
+                    and e['rx'].search(path)
+                    and (not e.get('check') or CHECKS[e['check']](path, before, after, ports))
+                ),
+                None,
+            )
             line = f'{name} {path}: {short(before)} -> {short(after)}'
             if match:
                 match['used'] += 1
@@ -164,8 +182,10 @@ def main():
     by_correction = {}
     for e in expected:
         by_correction[e['correction']] = by_correction.get(e['correction'], 0) + e['used']
-    print(f"{len(ref & res)} documents compared, {total} differences: {total - len(unexpected)} expected "
-          f"({', '.join(f'{k}: {v}' for k, v in sorted(by_correction.items(), key=str))}), {len(unexpected)} unexpected")
+    print(
+        f"{len(ref & res)} documents compared, {total} differences: {total - len(unexpected)} expected "
+        f"({', '.join(f'{k}: {v}' for k, v in sorted(by_correction.items(), key=str))}), {len(unexpected)} unexpected"
+    )
     return 1 if unexpected or unused else 0
 
 

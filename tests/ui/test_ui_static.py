@@ -8,6 +8,7 @@
 
 micasama - GPL-3.0-or-later
 """
+
 import glob
 import json
 import os
@@ -25,7 +26,16 @@ PLURAL = {'zero', 'one', 'two', 'few', 'many', 'other'}
 DYNAMIC_KEYS = {
     'access_points.filter': ['all', 'offline', 'unlocated', 'outages'],
     'api': ['read_only', 'invalid', 'refused', 'busy', 'network', 'server'],
-    'errors': ['missing', 'unreadable', 'version', 'document', 'missing_help', 'unreadable_help', 'version_help', 'document_help'],
+    'errors': [
+        'missing',
+        'unreadable',
+        'version',
+        'document',
+        'missing_help',
+        'unreadable_help',
+        'version_help',
+        'document_help',
+    ],
     'faceplate': ['up', 'busy', 'flapping', 'errors', 'down', 'disabled'],
     'home.filter': ['all', 'alerts', 'unreachable'],
     'home.help': ['unreachable', 'health', 'outages', 'errors', 'desk_switch', 'slow', 'unused'],
@@ -36,15 +46,55 @@ DYNAMIC_KEYS = {
     'switch.filter': ['all', 'up', 'neighbours', 'outages', 'errors', 'alerts', 'free', 'poe'],
     'traffic.scope': ['access', 'all'],
     # server document (supervision/server/status.py): check ids, groups, states and finding codes
-    'server.check': ['services', 'web_server', 'php_fpm', 'database', 'cron', 'rrdcached', 'redis', 'snmpd', 'dispatcher',
-                     'scheduler', 'polling', 'discovery', 'poller_nodes', 'librenms_version', 'librenms_cron',
-                     'librenms_database', 'collect', 'desk_map', 'backup', 'certificate', 'db_account', 'disk_data',
-                     'disk_librenms'],
+    'server.check': [
+        'services',
+        'web_server',
+        'php_fpm',
+        'database',
+        'cron',
+        'rrdcached',
+        'redis',
+        'snmpd',
+        'dispatcher',
+        'scheduler',
+        'polling',
+        'discovery',
+        'poller_nodes',
+        'librenms_version',
+        'librenms_cron',
+        'librenms_database',
+        'collect',
+        'desk_map',
+        'backup',
+        'certificate',
+        'db_account',
+        'disk_data',
+        'disk_librenms',
+    ],
     'server.group': ['system', 'librenms', 'supervision'],
     'server.state': ['ok', 'warning', 'critical', 'unknown'],
-    'server.code': ['running', 'starting', 'stopped', 'failed', 'absent', 'remote', 'no_systemd', 'unreachable', 'on_time',
-                    'late', 'stale', 'active', 'version', 'present', 'never', 'age', 'days_left', 'error', 'not_https',
-                    'used'],
+    'server.code': [
+        'running',
+        'starting',
+        'stopped',
+        'failed',
+        'absent',
+        'remote',
+        'no_systemd',
+        'unreachable',
+        'on_time',
+        'late',
+        'stale',
+        'active',
+        'version',
+        'present',
+        'never',
+        'age',
+        'days_left',
+        'error',
+        'not_https',
+        'used',
+    ],
 }
 
 # Code groups of the interface (code('group', value)) and the enumeration of the contract they translate.
@@ -64,8 +114,20 @@ CONTRACT_CODES = {
     'watch': ('faceplate', '$defs', 'watch', 'properties', 'reason'),
     'request': ('server', 'properties', 'requests', 'items', 'properties', 'action'),
     'request_state': ('server', 'properties', 'requests', 'items', 'properties', 'state'),
-    'dns_answer': ('server', 'properties', 'dns_tests', 'items', 'properties', 'results', 'items', 'properties', 'answers',
-                   'items', 'properties', 'state'),
+    'dns_answer': (
+        'server',
+        'properties',
+        'dns_tests',
+        'items',
+        'properties',
+        'results',
+        'items',
+        'properties',
+        'answers',
+        'items',
+        'properties',
+        'state',
+    ),
 }
 
 
@@ -104,7 +166,9 @@ def enum_values(node):
 
 class Markup(unittest.TestCase):
     def test_only_html_module_writes_markup(self):
-        sinks = re.compile(r'\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML|document\.write|\beval\(|new Function\(|createContextualFragment')
+        sinks = re.compile(
+            r'\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML|document\.write|\beval\(|new Function\(|createContextualFragment'
+        )
         for name, text in sources():
             if name == 'core/html.js':
                 continue
@@ -128,7 +192,9 @@ class Markup(unittest.TestCase):
         with open(os.path.join(UI, 'index.html'), encoding='utf-8') as f:
             page = f.read()
         scripts = re.findall(r'<script\b[^>]*>', page)
-        self.assertEqual(scripts, ['<script type="module" src="app.js">'], 'index.html: one module script only, no inline script')
+        self.assertEqual(
+            scripts, ['<script type="module" src="app.js">'], 'index.html: one module script only, no inline script'
+        )
         self.assertNotRegex(page, r'<script[^>]*>[^<]+</script>')
         self.assertNotRegex(page, r'\sstyle=|\son[a-z]+=')
         self.assertIn("script-src 'self'", page)

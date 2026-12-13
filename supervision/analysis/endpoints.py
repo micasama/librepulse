@@ -3,18 +3,27 @@ the search index of every device of the network.
 
 micasama - GPL-3.0-or-later
 """
+
 from __future__ import annotations
 
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from .recognition import RANDOM_VENDOR, Context, bare_mac, classify, colon_mac, is_vm_mac, vendor_of
 
-MAX_DETAILED_MACS = 30       # above, the port is a link: its devices are not detailed
+MAX_DETAILED_MACS = 30  # above, the port is a link: its devices are not detailed
 
 
-def port_endpoints(fdb_rows: list[dict[str, Any]], *, ouis: dict[str, str], arp_ip: Callable[[str], str],
-                   dns_name: Callable[[str], str], ctx: Context, wifi: str = '', access_point_macs: frozenset = frozenset()
-                   ) -> list[dict[str, Any]]:
+def port_endpoints(
+    fdb_rows: list[dict[str, Any]],
+    *,
+    ouis: dict[str, str],
+    arp_ip: Callable[[str], str],
+    dns_name: Callable[[str], str],
+    ctx: Context,
+    wifi: str = '',
+    access_point_macs: frozenset = frozenset(),
+) -> list[dict[str, Any]]:
     """Endpoints of one port, sorted for display.
 
     fdb_rows: rows of LibreNMS.fdb_entries() for this port; arp_ip(mac) -> IP from the ARP memory ('' if none);
@@ -31,14 +40,32 @@ def port_endpoints(fdb_rows: list[dict[str, Any]], *, ouis: dict[str, str], arp_
         client = wifi if wifi and mac not in access_point_macs else ''
         v = classify(vendor, name, ip, mac, ctx, client)
         level, source, detail, dtype = v.level, v.source, v.detail, v.type
-        if vm_host and not is_vm_mac(mac) and level in ('probable', 'unknown') and dtype in ('server', 'unknown', 'workstation'):
+        if (
+            vm_host
+            and not is_vm_mac(mac)
+            and level in ('probable', 'unknown')
+            and dtype in ('server', 'unknown', 'workstation')
+        ):
             # the physical host of the virtual machines seen on the same port
             dtype, level, source, detail = 'virtual_host', 'probable', 'vendor', 'virtual machines on the same port'
         manual = ctx.manual.get(mac) or {}
-        out.append(dict(mac=colon_mac(mac), ip=ip or None, name=manual.get('name') or name, dns_name=name, vendor=vendor,
-                        type=dtype, proof_level=level, proof=dict(source=source, detail=detail), wifi_client=bool(client),
-                        last_seen=r.get('last_seen')))
-    out.sort(key=lambda a: (a['type'] in ('mobile', 'virtual_machine'), not a['name'], a['name'] or a['ip'] or a['mac']))
+        out.append(
+            dict(
+                mac=colon_mac(mac),
+                ip=ip or None,
+                name=manual.get('name') or name,
+                dns_name=name,
+                vendor=vendor,
+                type=dtype,
+                proof_level=level,
+                proof=dict(source=source, detail=detail),
+                wifi_client=bool(client),
+                last_seen=r.get('last_seen'),
+            )
+        )
+    out.sort(
+        key=lambda a: (a['type'] in ('mobile', 'virtual_machine'), not a['name'], a['name'] or a['ip'] or a['mac'])
+    )
     return out
 
 

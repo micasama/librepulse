@@ -10,6 +10,7 @@ column names cannot be parameters: the query layer takes them only from the decl
 
 micasama - GPL-3.0-or-later
 """
+
 from __future__ import annotations
 
 import contextlib
@@ -17,7 +18,8 @@ import datetime as dt
 import decimal
 import os
 import time
-from typing import Any, Iterable, Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
+from typing import Any
 
 from .errors import DatabaseUnavailable, QueryError
 from .settings import DbSettings
@@ -25,11 +27,16 @@ from .settings import DbSettings
 try:
     import pymysql
     import pymysql.cursors
-except ImportError:          # reported when a connection is attempted, so that --help and the tests of pure code still work
+except ImportError:  # reported when a connection is attempted, so that --help and the tests of pure code still work
     pymysql = None
 
 # MariaDB/MySQL error numbers that mean "cannot talk to the database" rather than "this query is wrong"
-DEFAULT_SOCKETS = ('/run/mysqld/mysqld.sock', '/var/run/mysqld/mysqld.sock', '/var/lib/mysql/mysql.sock', '/tmp/mysql.sock')
+DEFAULT_SOCKETS = (
+    '/run/mysqld/mysqld.sock',
+    '/var/run/mysqld/mysqld.sock',
+    '/var/lib/mysql/mysql.sock',
+    '/tmp/mysql.sock',
+)
 _UNAVAILABLE = {1040, 1044, 1045, 1049, 1129, 1130, 1203, 1226, 2002, 2003, 2005, 2006, 2012, 2013, 2026, 2055}
 
 
@@ -70,8 +77,16 @@ class Database:
     leaves them unset so that NOW() and the stored LibreNMS times share the server's clock and time zone.
     """
 
-    def __init__(self, settings: DbSettings, *, connect_timeout: int = 10, read_timeout: int = 120,
-                 session_timestamp: int | None = None, time_zone: str | None = None, writable: bool = False):
+    def __init__(
+        self,
+        settings: DbSettings,
+        *,
+        connect_timeout: int = 10,
+        read_timeout: int = 120,
+        session_timestamp: int | None = None,
+        time_zone: str | None = None,
+        writable: bool = False,
+    ):
         self.settings = settings
         self.writable = writable
         self.connect_timeout = connect_timeout
@@ -79,20 +94,30 @@ class Database:
         self.session_timestamp = session_timestamp
         self.time_zone = time_zone
         self._conn = None
-        self.queries = 0               # statistics for the run summary
+        self.queries = 0  # statistics for the run summary
         self.seconds = 0.0
         self.server_version = ''
 
     # -- connection ------------------------------------------------------------------------------------------------
-    def connect(self) -> 'Database':
+    def connect(self) -> Database:
         if self._conn is not None:
             return self
         if pymysql is None:
-            raise DatabaseUnavailable('the PyMySQL module is not installed (package python3-pymysql, or pip install PyMySQL)')
+            raise DatabaseUnavailable(
+                'the PyMySQL module is not installed (package python3-pymysql, or pip install PyMySQL)'
+            )
         s = self.settings
-        kw = dict(user=s.username, password=s.password, database=s.database, charset='utf8mb4', autocommit=True,
-                  connect_timeout=self.connect_timeout, read_timeout=self.read_timeout,
-                  write_timeout=self.read_timeout, cursorclass=pymysql.cursors.DictCursor)
+        kw = dict(
+            user=s.username,
+            password=s.password,
+            database=s.database,
+            charset='utf8mb4',
+            autocommit=True,
+            connect_timeout=self.connect_timeout,
+            read_timeout=self.read_timeout,
+            write_timeout=self.read_timeout,
+            cursorclass=pymysql.cursors.DictCursor,
+        )
         socket = s.socket or (_default_socket() if s.host == 'localhost' else '')
         if socket:
             kw['unix_socket'] = socket
@@ -102,7 +127,7 @@ class Database:
             self._conn = pymysql.connect(**kw)
         except pymysql.MySQLError as err:
             raise _error(err) from err
-        except OSError as err:          # socket file missing, DNS failure of the host name...
+        except OSError as err:  # socket file missing, DNS failure of the host name...
             raise DatabaseUnavailable(f'database unavailable: {err}') from err
         session = [] if self.writable else ['SET SESSION TRANSACTION READ ONLY']
         if self.time_zone:
@@ -120,10 +145,10 @@ class Database:
             try:
                 self._conn.close()
             except pymysql.MySQLError:
-                pass                 # closing a dead connection: nothing left to release
+                pass  # closing a dead connection: nothing left to release
             self._conn = None
 
-    def __enter__(self) -> 'Database':
+    def __enter__(self) -> Database:
         return self.connect()
 
     def __exit__(self, *exc) -> None:
@@ -152,7 +177,7 @@ class Database:
         return int(self._execute(sql, params, last_id=True) or 0)
 
     @contextlib.contextmanager
-    def transaction(self) -> Iterator['Database']:
+    def transaction(self) -> Iterator[Database]:
         """All the changes of the block, or none of them (rollback when the block raises)."""
         if not self.writable:
             raise QueryError('this session is read-only')
@@ -167,7 +192,7 @@ class Database:
                 try:
                     self._execute('ROLLBACK')
                 except DatabaseUnavailable:
-                    pass             # the server drops an unfinished transaction with the connection
+                    pass  # the server drops an unfinished transaction with the connection
 
     def rows(self, sql: str, params: Sequence[Any] | dict = ()) -> list[dict[str, Any]]:
         """All rows as dicts (column label -> value)."""
@@ -195,6 +220,6 @@ def unix(value: Any) -> int | None:
     """Unix seconds from what the server returned for UNIX_TIMESTAMP(...) (int, float or None)."""
     if value is None or value == '':
         return None
-    if isinstance(value, dt.datetime):       # a naive datetime has no time zone: converting it here would guess one
+    if isinstance(value, dt.datetime):  # a naive datetime has no time zone: converting it here would guess one
         raise TypeError('ask the server for UNIX_TIMESTAMP(...) instead of converting a datetime')
     return int(float(value))

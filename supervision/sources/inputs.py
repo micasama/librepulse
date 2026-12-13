@@ -3,6 +3,7 @@ of the data contract, in the data folder) and the DNS server assigned to each ne
 
 micasama - GPL-3.0-or-later
 """
+
 from __future__ import annotations
 
 import json
@@ -35,7 +36,11 @@ def corrections(path: str, log: AnomalyLog) -> tuple[dict[str, dict], dict[str, 
         return {}, {}
     devices, patterns, bad = {}, {}, 0
     for mac, v in (data.get('devices') or {}).items():
-        if isinstance(v, dict) and len(bare_mac(mac)) == 12 and (v.get('type') in DEVICE_TYPES or v.get('type') is None):
+        if (
+            isinstance(v, dict)
+            and len(bare_mac(mac)) == 12
+            and (v.get('type') in DEVICE_TYPES or v.get('type') is None)
+        ):
             devices[bare_mac(mac)] = dict(name=str(v.get('name') or '')[:80], type=v.get('type'))
         else:
             bad += 1
@@ -45,8 +50,12 @@ def corrections(path: str, log: AnomalyLog) -> tuple[dict[str, dict], dict[str, 
         else:
             bad += 1
     if bad:
-        log.warning('corrections.invalid', f'{bad} entries of {path} ignored (unknown type or malformed)',
-                    source='inputs', subject=path)
+        log.warning(
+            'corrections.invalid',
+            f'{bad} entries of {path} ignored (unknown type or malformed)',
+            source='inputs',
+            subject=path,
+        )
     return devices, patterns
 
 
@@ -66,10 +75,13 @@ def dns_settings(path: str | None, log: AnomalyLog) -> tuple[list[dict[str, Any]
         for a in (s.get('replicas') or [])[:MAX_REPLICAS] if isinstance(s.get('replicas'), list) else []:
             if ipv4(a) and ipv4(a) != ip and ipv4(a) not in replicas:
                 replicas.append(ipv4(a))
-        servers.append(dict(ip=ip, name=re.sub(r'[\x00-\x1f\x7f]', ' ', str(s.get('name') or ''))[:40].strip(),
-                            replicas=replicas))
+        servers.append(
+            dict(ip=ip, name=re.sub(r'[\x00-\x1f\x7f]', ' ', str(s.get('name') or ''))[:40].strip(), replicas=replicas)
+        )
     networks = {}
-    for c, srv in list((data.get('networks') or {}).items())[:MAX_DNS_NETWORKS] if isinstance(data.get('networks'), dict) else []:
+    for c, srv in (
+        list((data.get('networks') or {}).items())[:MAX_DNS_NETWORKS] if isinstance(data.get('networks'), dict) else []
+    ):
         if network(c) and ipv4(srv) in seen:
             networks[network(c)] = ipv4(srv)
     return servers, networks

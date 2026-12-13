@@ -3,6 +3,7 @@ dates, names covered, issuer, and whether the server still accepts TLS 1.0 or 1.
 
 micasama - GPL-3.0-or-later
 """
+
 from __future__ import annotations
 
 import calendar
@@ -51,9 +52,11 @@ def _connect(host: str, port: int, version: ssl.TLSVersion | None = None) -> byt
         ctx.minimum_version = version
         ctx.maximum_version = version
         ctx.set_ciphers('ALL:@SECLEVEL=0')
-    with socket.create_connection((host, port), timeout=TIMEOUT) as raw:
-        with ctx.wrap_socket(raw, server_hostname=host) as tls:
-            return tls.getpeercert(binary_form=True) or b''
+    with (
+        socket.create_connection((host, port), timeout=TIMEOUT) as raw,
+        ctx.wrap_socket(raw, server_hostname=host) as tls,
+    ):
+        return tls.getpeercert(binary_form=True) or b''
 
 
 def check(url: str, now: float | None = None) -> dict[str, Any]:
@@ -61,9 +64,19 @@ def check(url: str, now: float | None = None) -> dict[str, Any]:
     now = time.time() if now is None else now
     parts = urlsplit(url)
     host, port = parts.hostname or '', parts.port or 443
-    result: dict[str, Any] = dict(url=f'https://{host}:{port}/', checked_at=int(now), error='', subject='', issuer='',
-                                  not_before=None, not_after=None, days_left=None, names=[], self_signed=False,
-                                  old_tls=[])
+    result: dict[str, Any] = dict(
+        url=f'https://{host}:{port}/',
+        checked_at=int(now),
+        error='',
+        subject='',
+        issuer='',
+        not_before=None,
+        not_after=None,
+        days_left=None,
+        names=[],
+        self_signed=False,
+        old_tls=[],
+    )
     if parts.scheme != 'https' or not host:
         result['error'] = 'not_https'
         return result
@@ -73,8 +86,12 @@ def check(url: str, now: float | None = None) -> dict[str, Any]:
         result['error'] = f'connection: {err.__class__.__name__}: {str(err)[:160]}'
         return result
     try:
-        text = subprocess.run(['openssl', 'x509', '-inform', 'DER', '-noout', '-subject', '-issuer', '-startdate',
-                               '-enddate', '-text'], input=der, capture_output=True, timeout=10).stdout.decode('utf-8', 'replace')
+        text = subprocess.run(
+            ['openssl', 'x509', '-inform', 'DER', '-noout', '-subject', '-issuer', '-startdate', '-enddate', '-text'],
+            input=der,
+            capture_output=True,
+            timeout=10,
+        ).stdout.decode('utf-8', 'replace')
     except (OSError, subprocess.TimeoutExpired) as err:
         result['error'] = f'openssl: {err.__class__.__name__}'
         return result
@@ -87,7 +104,7 @@ def check(url: str, now: float | None = None) -> dict[str, Any]:
             _connect(host, port, version)
             result['old_tls'].append(label)
         except (OSError, ssl.SSLError, ValueError):
-            pass                      # refused by the server, or by the local OpenSSL: not accepted either way
+            pass  # refused by the server, or by the local OpenSSL: not accepted either way
     return result
 
 

@@ -1,0 +1,75 @@
+# Checks of every push and pull request: linters, fast tests, regression bench, browser tests.
+# Nothing here touches a real LibreNMS: fictitious data, temporary databases and folders only.
+# micasama - GPL-3.0-or-later
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - name: tools
+        run: |
+          pip install ruff
+          npm ci
+          sudo apt-get install -y -qq shellcheck >/dev/null
+      - name: ruff, eslint, shellcheck, php -l
+        run: bash tests/lint.sh
+
+  # Debian 13 is the reference system: Python 3.13, PHP 8.4 (needed by LibreNMS 26.11 and later), MariaDB 11.8;
+  # php-mbstring as on every LibreNMS server
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v5
+      - name: packages
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            python3 python3-pymysql python3-jsonschema php-cli php-mbstring mariadb-server mariadb-client shellcheck nginx-light curl ca-certificates >/dev/null
+      - name: fast tests
+        run: bash tests/run_tests.sh --quick
+      - name: database tests and regression bench
+        run: |
+          service mariadb start || { mariadbd-safe --user=mysql & sleep 10; }
+          # the tests below skip themselves without database access or PyMySQL: fail here instead
+          mysql -e 'SELECT VERSION()' && python3 -c 'import pymysql'
+          BENCH_DB_TESTS=1 python3 -m unittest -v tests/engine/test_librenms.py tests/engine/test_bench.py
+
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Playwright
+        run: |
+          pip install playwright pymysql
+          python -m playwright install --with-deps chromium
+      - name: interface in a browser (FR/EN, traps)
+        run: python3 -m unittest -v tests/ui/test_ui_browser.py

@@ -16,6 +16,7 @@ checked in LibreNMS, commands with fixed arguments. Service restarts are not don
 
 micasama - GPL-3.0-or-later
 """
+
 from __future__ import annotations
 
 import concurrent.futures
@@ -25,19 +26,27 @@ import ipaddress
 import os
 import subprocess
 import time
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from .. import VERSION
 from ..analysis import networks as N
 from ..anomalies import AnomalyLog
-from ..librenms import LibreNMSError, open_librenms, settings as db_settings
+from ..librenms import LibreNMSError, open_librenms
+from ..librenms import settings as db_settings
 from ..outputs.documents import Writer
-from ..sources import dns, inputs, memory as M
+from ..sources import dns, inputs
+from ..sources import memory as M
 from . import backup, certificate, files, status
 
 ACTIONS = ('collect', 'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check')
 ROOT_ACTIONS = ('restart',)
-HISTORY, DNS_TESTS, CERTIFICATE, DESK_MAP = 'requests-history.json', 'dns-tests.json', 'certificate.json', 'desk-map.json'
+HISTORY, DNS_TESTS, CERTIFICATE, DESK_MAP = (
+    'requests-history.json',
+    'dns-tests.json',
+    'certificate.json',
+    'desk-map.json',
+)
 HISTORY_KEPT, DNS_TESTS_KEPT = 50, 100
 MAX_PER_RUN = 10
 MAX_SWITCHES = 200
@@ -48,11 +57,11 @@ DNS_TEST_ADDRESSES = 4
 
 @dataclasses.dataclass
 class Context:
-    conf: Any                                   # config.EngineConfig
+    conf: Any  # config.EngineConfig
     config_file: str | None
     now: Callable[[], float] = time.time
-    run: status.Runner = status.run_command      # commands (systemctl, git, lnms), replaceable by tests
-    collect: Callable[[], int] | None = None     # runs the collection engine; None: the real one
+    run: status.Runner = status.run_command  # commands (systemctl, git, lnms), replaceable by tests
+    collect: Callable[[], int] | None = None  # runs the collection engine; None: the real one
     ptr: Callable[[str, str], str | None] = dns.ptr_query
     system_lookup: Callable[[str], str | None] = dns.system_lookup
     check_certificate: Callable[[str], dict] = certificate.check
@@ -80,14 +89,22 @@ def run(ctx: Context) -> int:
         done = 0
         for req in files.pending_requests(ctx.paths['REQUESTS_DIR']):
             if req['action'] in ROOT_ACTIONS:
-                continue                                     # restarts.py, as root
+                continue  # restarts.py, as root
             if done >= MAX_PER_RUN:
                 break
-            files.remove(req['path'])                        # first: a request that crashes is not done again forever
+            files.remove(req['path'])  # first: a request that crashes is not done again forever
             done += 1
-            entry = dict(id=req['id'], action=req['action'] if req['action'] in ACTIONS else 'invalid', target='', user=req['user'],
-                         requested_at=req['requested_at'], started_at=int(ctx.now()), finished_at=None,
-                         state='running', message='')
+            entry = dict(
+                id=req['id'],
+                action=req['action'] if req['action'] in ACTIONS else 'invalid',
+                target='',
+                user=req['user'],
+                requested_at=req['requested_at'],
+                started_at=int(ctx.now()),
+                finished_at=None,
+                state='running',
+                message='',
+            )
             history.insert(0, entry)
             if req['action'] not in ACTIONS:
                 entry.update(state='refused', message='unknown action', finished_at=int(ctx.now()))
@@ -131,22 +148,36 @@ def _collect(ctx: Context, args: dict) -> tuple[str, str, str]:
 
 
 def _run_collector(ctx: Context) -> int:
-    from ..collector import Options, run as collect_run
+    from ..collector import Options
+    from ..collector import run as collect_run
+
     p = ctx.paths
-    return collect_run(Options(data_dir=p['DATA_DIR'], state_dir=p['STATE_DIR'], config_file=ctx.config_file,
-                               librenms_dir=p['LIBRENMS_DIR'], account_file=p['ACCOUNT_FILE'],
-                               dns_settings_file=os.path.join(p['DATA_DIR'], 'dns-settings.json'),
-                               db_options=ctx.db_options))
+    return collect_run(
+        Options(
+            data_dir=p['DATA_DIR'],
+            state_dir=p['STATE_DIR'],
+            config_file=ctx.config_file,
+            librenms_dir=p['LIBRENMS_DIR'],
+            account_file=p['ACCOUNT_FILE'],
+            dns_settings_file=os.path.join(p['DATA_DIR'], 'dns-settings.json'),
+            db_options=ctx.db_options,
+        )
+    )
 
 
 def _open_librenms(ctx: Context):
-    return open_librenms(db_settings.load(ctx.paths['LIBRENMS_DIR'], ctx.paths['ACCOUNT_FILE']), AnomalyLog(),
-                         **ctx.db_options)
+    return open_librenms(
+        db_settings.load(ctx.paths['LIBRENMS_DIR'], ctx.paths['ACCOUNT_FILE']), AnomalyLog(), **ctx.db_options
+    )
 
 
 def _mac_refresh(ctx: Context, args: dict) -> tuple[str, str, str]:
     raw = args.get('device_ids')
-    ids = [i for i in raw if isinstance(i, int) and not isinstance(i, bool) and 0 < i < 10**9] if isinstance(raw, list) else []
+    ids = (
+        [i for i in raw if isinstance(i, int) and not isinstance(i, bool) and 0 < i < 10**9]
+        if isinstance(raw, list)
+        else []
+    )
     ids = list(dict.fromkeys(ids))[:MAX_SWITCHES]
     if not ids:
         return 'refused', '', 'no switch'
@@ -164,12 +195,15 @@ def _mac_refresh(ctx: Context, args: dict) -> tuple[str, str, str]:
     def discover(dev: int, module: str) -> bool:
         rc, _ = _run_long(ctx, [lnms_cmd, 'device:discover', str(dev), '-m', module, '-q'])
         return rc == 0
+
     with concurrent.futures.ThreadPoolExecutor(DISCOVERY_PARALLEL) as ex:
         fdb_ok = sum(ex.map(lambda d: discover(d, 'fdb-table'), ids))
         arp_ok = sum(ex.map(lambda d: discover(d, 'arp-table'), arp))
     code = ctx.collect() if ctx.collect else _run_collector(ctx)
     target = ','.join(map(str, ids))
-    message = f'MAC tables read again: {fdb_ok}/{len(ids)}; ARP tables: {arp_ok}/{len(arp)}; collection: exit status {code}'
+    message = (
+        f'MAC tables read again: {fdb_ok}/{len(ids)}; ARP tables: {arp_ok}/{len(arp)}; collection: exit status {code}'
+    )
     return ('done' if fdb_ok == len(ids) and code in (0, 4) else 'failed'), target[:200], message
 
 
@@ -177,7 +211,9 @@ def _run_long(ctx: Context, cmd: list[str]) -> tuple[int, str]:
     if ctx.run is not status.run_command:
         return ctx.run(cmd)
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=DISCOVERY_TIMEOUT, cwd=ctx.paths['LIBRENMS_DIR'])
+        r = subprocess.run(
+            cmd, capture_output=True, text=True, timeout=DISCOVERY_TIMEOUT, cwd=ctx.paths['LIBRENMS_DIR']
+        )
         return r.returncode, r.stdout
     except (OSError, subprocess.TimeoutExpired):
         return -1, ''
@@ -218,19 +254,32 @@ def _dns_test(ctx: Context, args: dict) -> tuple[str, str, str]:
             if name is not None:
                 return name
         return None
+
     results = []
     with concurrent.futures.ThreadPoolExecutor(8) as ex:
         for server, label in candidates:
             names = list(ex.map(lambda ip, s=server: ask(s, ip), addresses))
             answers = [dict(ip=ip, name=n or '', state=answer_state(n, ip)) for ip, n in zip(addresses, names)]
-            results.append(dict(server=server['ip'] if server else '', name=label, answers=answers,
-                                score=sum(1 for a in answers if a['state'] == 'real')))
+            results.append(
+                dict(
+                    server=server['ip'] if server else '',
+                    name=label,
+                    answers=answers,
+                    score=sum(1 for a in answers if a['state'] == 'real'),
+                )
+            )
     best = max(results, key=lambda r: (r['score'], r['server'] == ''), default=None)
     declared = [r for r in results if r['server']]
     silent = bool(addresses) and bool(declared) and all(a['state'] == 'silent' for r in declared for a in r['answers'])
     tests = _dns_tests(ctx)
-    tests['tests'][cidr] = dict(network=cidr, tested_at=int(ctx.now()), addresses=addresses, results=results,
-                                advice=best['server'] if best and best['score'] else None, no_server_answers=silent)
+    tests['tests'][cidr] = dict(
+        network=cidr,
+        tested_at=int(ctx.now()),
+        addresses=addresses,
+        results=results,
+        advice=best['server'] if best and best['score'] else None,
+        no_server_answers=silent,
+    )
     tests['tests'] = dict(sorted(tests['tests'].items(), key=lambda kv: -kv[1]['tested_at'])[:DNS_TESTS_KEPT])
     files.write_json(ctx.state(DNS_TESTS), tests)
     if not addresses:
@@ -263,9 +312,16 @@ def _dns_check(ctx: Context, args: dict) -> tuple[str, str, str]:
         server, role, address, sample = job
         start = time.monotonic()
         name = ctx.ptr(sample, address)
-        return dict(server=server, role=role, address=address, question=sample, answered=name is not None,
-                    ms=None if name is None else round((time.monotonic() - start) * 1000),
-                    name=(name or '') if name and not N.fabricated_name(name, sample) else '')
+        return dict(
+            server=server,
+            role=role,
+            address=address,
+            question=sample,
+            answered=name is not None,
+            ms=None if name is None else round((time.monotonic() - start) * 1000),
+            name=(name or '') if name and not N.fabricated_name(name, sample) else '',
+        )
+
     with concurrent.futures.ThreadPoolExecutor(8) as ex:
         results = list(ex.map(one, jobs))
     tests = _dns_tests(ctx)
@@ -304,8 +360,15 @@ def _ssl_check(ctx: Context, args: dict) -> tuple[str, str, str]:
     return ('failed' if cert.get('error') else 'done'), url, cert.get('error') or f"{cert.get('days_left')} days left"
 
 
-HANDLERS = dict(collect=_collect, mac_refresh=_mac_refresh, dns_test=_dns_test, dns_check=_dns_check, backup=_backup,
-                delete_backup=_delete_backup, ssl_check=_ssl_check)
+HANDLERS = dict(
+    collect=_collect,
+    mac_refresh=_mac_refresh,
+    dns_test=_dns_test,
+    dns_check=_dns_check,
+    backup=_backup,
+    delete_backup=_delete_backup,
+    ssl_check=_ssl_check,
+)
 
 
 # ------------------------------------------------------------------------------------------------ server document
@@ -332,19 +395,45 @@ def write_server_document(ctx: Context, history: list[dict[str, Any]]) -> None:
     cert = files.read_json(ctx.state(CERTIFICATE))
     cert = cert if isinstance(cert, dict) else None
     backups = backup.listing(p['BACKUP_DIR'])
-    checks += status.supervision_checks(p, now, files.read_json(os.path.join(p['DATA_DIR'], 'meta.json')), backups, cert)
+    checks += status.supervision_checks(
+        p, now, files.read_json(os.path.join(p['DATA_DIR'], 'meta.json')), backups, cert
+    )
     cert = cert if cert and cert.get('url') else None
     restarts = files.read_json(os.path.join(p['ROOT_DIR'], 'restarts.json'), [])
-    restarts = [e for e in restarts if isinstance(e, dict) and isinstance(e.get('id'), str)] if isinstance(restarts, list) else []
-    pending = [dict(id=r['id'], action=r['action'] if r['action'] in ACTIONS + ROOT_ACTIONS else 'invalid', target=_target(r), user=r['user'],
-                    requested_at=r['requested_at'], started_at=None, finished_at=None, state='pending', message='')
-               for r in files.pending_requests(p['REQUESTS_DIR'])]
+    restarts = (
+        [e for e in restarts if isinstance(e, dict) and isinstance(e.get('id'), str)]
+        if isinstance(restarts, list)
+        else []
+    )
+    pending = [
+        dict(
+            id=r['id'],
+            action=r['action'] if r['action'] in ACTIONS + ROOT_ACTIONS else 'invalid',
+            target=_target(r),
+            user=r['user'],
+            requested_at=r['requested_at'],
+            started_at=None,
+            finished_at=None,
+            state='pending',
+            message='',
+        )
+        for r in files.pending_requests(p['REQUESTS_DIR'])
+    ]
     requests = sorted(pending + history + restarts, key=lambda e: (e.get('requested_at') or 0, e['id']), reverse=True)
     tests = _dns_tests(ctx)
-    Writer(p['DATA_DIR'], int(now), AnomalyLog()).write('server', 'server.json', dict(
-        checks=checks, certificate=cert, backups=backups, requests=requests[:HISTORY_KEPT],
-        restart_enabled=bool(ctx.conf.restart_services),
-        dns_tests=list(tests['tests'].values()), dns_check=tests['check']))
+    Writer(p['DATA_DIR'], int(now), AnomalyLog()).write(
+        'server',
+        'server.json',
+        dict(
+            checks=checks,
+            certificate=cert,
+            backups=backups,
+            requests=requests[:HISTORY_KEPT],
+            restart_enabled=bool(ctx.conf.restart_services),
+            dns_tests=list(tests['tests'].values()),
+            dns_check=tests['check'],
+        ),
+    )
 
 
 def _target(req: dict[str, Any]) -> str:

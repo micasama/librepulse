@@ -11,6 +11,7 @@ more than 60 addresses (a link), ports with a single vendor, and virtual machine
 
 micasama - GPL-3.0-or-later
 """
+
 from __future__ import annotations
 
 import re
@@ -22,7 +23,9 @@ MAX_MACS = 60
 MIN_MACS = 3
 PHONE_VENDORS = re.compile(r'mitel|alcatel|ale international|aastra|polycom|yealink|snom|avaya|grandstream', re.I)
 CAMERA_VENDORS = re.compile(r'axis comm|hikvision|dahua|hanwha|bosch security|vivotek|mobotix|sony', re.I)
-RETAIL_SWITCH_VENDORS = re.compile(r'tp-link|netgear|d-link|tenda|zyxel|edimax|trendnet|mercusys|cudy|level one|digitus', re.I)
+RETAIL_SWITCH_VENDORS = re.compile(
+    r'tp-link|netgear|d-link|tenda|zyxel|edimax|trendnet|mercusys|cudy|level one|digitus', re.I
+)
 EXCLUDED_DESCRIPTIONS = re.compile(r'interco|liaison|uplink|borne|wifi|wi-fi|trk|lien ', re.I)
 EXCLUDED_NAMES = re.compile(r'^(Bridge-Aggregation|Trk|Ten-Gigabit|Vlan|lo)', re.I)
 END_DEVICE_NAMES = re.compile(r'^(mitel|axis|snc-|sep)', re.I)
@@ -34,7 +37,9 @@ def _vendor_family(vendor: str) -> str:
     return re.sub(r'[^a-z0-9]', '', vendor.lower().split(' ')[0])[:12]
 
 
-def suspect(port_name: str, alias: str, macs: list[tuple[str, str]], neighbours: list[dict[str, Any]]) -> dict[str, str] | None:
+def suspect(
+    port_name: str, alias: str, macs: list[tuple[str, str]], neighbours: list[dict[str, Any]]
+) -> dict[str, str] | None:
     """{level, hint} when an unmanaged switch is suspected on this port, else None.
 
     port_name, alias: ifName and ifAlias; macs: [(MAC, vendor)] seen in the last days (vendor '' when unknown,
@@ -44,17 +49,22 @@ def suspect(port_name: str, alias: str, macs: list[tuple[str, str]], neighbours:
     if not MIN_MACS <= len(macs) <= MAX_MACS or EXCLUDED_DESCRIPTIONS.search(alias or ''):
         return None
     if any(is_vm_mac(m) for m, _ in macs):
-        return None                                       # virtual machine host, not a desk switch
+        return None  # virtual machine host, not a desk switch
     vendors = [v or 'unknown' for _, v in macs]
     families = {_vendor_family(v if v != RANDOM_VENDOR else 'random') for v in vendors}
     phones = sum(1 for v in vendors if PHONE_VENDORS.search(v))
     cameras = sum(1 for v in vendors if CAMERA_VENDORS.search(v))
     retail = [v for v in vendors if RETAIL_SWITCH_VENDORS.search(v)]
-    ends = [(n.get('name') or '?', bool(MAC_TEXT.match(n.get('port') or '')) or bool(END_DEVICE_NAMES.match(n.get('name') or '')))
-            for n in neighbours]
+    ends = [
+        (
+            n.get('name') or '?',
+            bool(MAC_TEXT.match(n.get('port') or '')) or bool(END_DEVICE_NAMES.match(n.get('name') or '')),
+        )
+        for n in neighbours
+    ]
     lldp_ends = sum(1 for _, end in ends if end)
     if len(families) < 2 and phones < 2 and cameras < 2 and not retail:
-        return None                                       # one vendor: most likely one device
+        return None  # one vendor: most likely one device
     if retail:
         level, hint = 'very_likely', retail[0].split(' ')[0][:14] + ' seen on the port'
     elif max(lldp_ends, phones, cameras) >= 2:

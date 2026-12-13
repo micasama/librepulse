@@ -10,6 +10,7 @@ absence for a user who is not one.
 Browser: the one of Playwright, else SW_CHROME (path of a Chromium binary).
 micasama - GPL-3.0-or-later
 """
+
 import http.server
 import json
 import os
@@ -32,14 +33,41 @@ except ImportError:
 
 TRAP = '<img src=x onerror="window.__xss=1">'
 TRAP2 = '"><svg onload="window.__xss=2">'
-CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; "
-       "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; "
+    "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+)
 
-VIEWS = ['#/', '#/?show=desk_switch', '#/?show=errors', '#/?show=outages', '#/?show=health', '#/?show=unused',
-         '#/?filter=alerts', '#/switch/2', '#/switch/2?port=63', '#/switch/2?port=86', '#/search?q=pc',
-         '#/search?q=' + 'img', '#/map', '#/map?down=1', '#/access-points', '#/access-points?filter=offline', '#/vlans',
-         '#/vlans/10', '#/vlans/999', '#/networks', '#/networks?all=1', '#/traffic', '#/status', '#/server', '#/tv',
-         '#/settings', '#/switch/999', '#/nowhere']
+VIEWS = [
+    '#/',
+    '#/?show=desk_switch',
+    '#/?show=errors',
+    '#/?show=outages',
+    '#/?show=health',
+    '#/?show=unused',
+    '#/?filter=alerts',
+    '#/switch/2',
+    '#/switch/2?port=63',
+    '#/switch/2?port=86',
+    '#/search?q=pc',
+    '#/search?q=' + 'img',
+    '#/map',
+    '#/map?down=1',
+    '#/access-points',
+    '#/access-points?filter=offline',
+    '#/vlans',
+    '#/vlans/10',
+    '#/vlans/999',
+    '#/networks',
+    '#/networks?all=1',
+    '#/traffic',
+    '#/status',
+    '#/server',
+    '#/tv',
+    '#/settings',
+    '#/switch/999',
+    '#/nowhere',
+]
 
 
 def trapped_examples(folder):
@@ -105,7 +133,7 @@ class Server:
             def translate_path(self, path):
                 path = path.split('?')[0]
                 if path.startswith('/data/'):
-                    return os.path.join(data, path[len('/data/'):])
+                    return os.path.join(data, path[len('/data/') :])
                 return os.path.join(UI, path.lstrip('/') or 'index.html')
 
             def end_headers(self):
@@ -155,7 +183,7 @@ def launch(playwright):
     except PlaywrightError:
         path = os.environ.get('SW_CHROME')
         if not path:
-            raise unittest.SkipTest('no browser for Playwright (set SW_CHROME)')
+            raise unittest.SkipTest('no browser for Playwright (set SW_CHROME)') from None
         return playwright.chromium.launch(executable_path=path, args=['--no-sandbox'])
 
 
@@ -188,8 +216,10 @@ class Browser(unittest.TestCase):
         page.problems = []
         page.on('pageerror', lambda e: page.problems.append(f'error: {e}'))
         page.on('console', lambda m: page.problems.append(f'console: {m.text}') if m.type == 'error' else None)
-        page.add_init_script("document.addEventListener('securitypolicyviolation', e => "
-                             "console.error('CSP ' + e.violatedDirective + ' ' + e.blockedURI))")
+        page.add_init_script(
+            "document.addEventListener('securitypolicyviolation', e => "
+            "console.error('CSP ' + e.violatedDirective + ' ' + e.blockedURI))"
+        )
         return page
 
     def visit(self, page, view):
@@ -207,7 +237,9 @@ class Browser(unittest.TestCase):
                     self.assertIsNone(page.evaluate('window.__xss'), 'a trap ran')
                     self.assertEqual(page.locator('main img, main svg[onload], main [onerror]').count(), 0)
                     text = page.inner_text('body')
-                    self.assertNotRegex(text, r'\b(home|switch|port|status|settings|codes|errors|nav)\.[a-z_]+\b', 'untranslated key')
+                    self.assertNotRegex(
+                        text, r'\b(home|switch|port|status|settings|codes|errors|nav)\.[a-z_]+\b', 'untranslated key'
+                    )
                     self.assertEqual(page.problems, [])
             page.context.close()
 
@@ -246,7 +278,9 @@ class Browser(unittest.TestCase):
         path, headers, body = self.server.posts[-1]
         self.assertEqual(path, '/api')
         self.assertEqual(headers.get('X-Supervision-Request'), '1')
-        self.assertEqual(body, {'action': 'set_device', 'mac': '00:16:3a:00:00:67', 'name': 'reception-pc', 'type': 'laptop'})
+        self.assertEqual(
+            body, {'action': 'set_device', 'mac': '00:16:3a:00:00:67', 'name': 'reception-pc', 'type': 'laptop'}
+        )
         self.assertEqual(page.problems, [])
         page.context.close()
 
@@ -277,7 +311,9 @@ class Browser(unittest.TestCase):
         page.wait_for_timeout(300)
         body = self.server.posts[-1][2]
         self.assertEqual(body['action'], 'set_dns')
-        self.assertEqual(body['servers'][-1], {'ip': '10.98.0.60', 'name': '', 'replicas': ['10.98.0.61', '10.98.0.62']})
+        self.assertEqual(
+            body['servers'][-1], {'ip': '10.98.0.60', 'name': '', 'replicas': ['10.98.0.61', '10.98.0.62']}
+        )
         self.assertEqual(page.problems, [])
         page.context.close()
 
@@ -294,9 +330,14 @@ class Browser(unittest.TestCase):
         self.server.admin = False
         try:
             page = self.page('en-GB')
-            for view, selector in (('#/switch/2?port=63', '[data-action="edit-device"]'), ('#/switch/2', '[data-action="mac_refresh"]'),
-                                   ('#/server', '[data-action="restart"]'), ('#/server', '[data-action="backup"]'),
-                                   ('#/networks', '#server-form'), ('#/settings', '#pattern-form')):
+            for view, selector in (
+                ('#/switch/2?port=63', '[data-action="edit-device"]'),
+                ('#/switch/2', '[data-action="mac_refresh"]'),
+                ('#/server', '[data-action="restart"]'),
+                ('#/server', '[data-action="backup"]'),
+                ('#/networks', '#server-form'),
+                ('#/settings', '#pattern-form'),
+            ):
                 self.visit(page, view)
                 self.assertEqual(page.locator(selector).count(), 0, f'{view} {selector}')
             self.assertEqual(page.locator('button[data-action="collect"]').count(), 0)

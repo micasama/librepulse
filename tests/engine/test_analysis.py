@@ -5,6 +5,7 @@ on a few lines of data each: no database, no network, no clock. A few seconds.
 
 micasama - GPL-3.0-or-later
 """
+
 import json
 import os
 import re
@@ -17,24 +18,34 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, ROOT)
 
 from supervision import config  # noqa: E402
-from supervision.analysis import desk_switches, endpoints, health, networks, ports as P, topology, vlans  # noqa: E402
+from supervision.analysis import desk_switches, endpoints, health, networks, topology, vlans  # noqa: E402
+from supervision.analysis import ports as P  # noqa: E402
 from supervision.analysis.recognition import RANDOM_VENDOR, Context, classify, name_shape, vendor_of  # noqa: E402
 from supervision.anomalies import AnomalyLog  # noqa: E402
 from supervision.sources import memory, snmp  # noqa: E402
 from supervision.sources.dns import ReverseDns  # noqa: E402
 
 NOW = 1_796_126_400
-OUIS = {'00163a': 'Mitel Networks Corporation', '00163c': 'HP Inc.', '00163d': 'TP-LINK TECHNOLOGIES CO.,LTD.',
-        '001644': 'Hewlett Packard Enterprise', '001641': 'Canon Inc.', '0016480': 'Acme Imaging Systems'}
+OUIS = {
+    '00163a': 'Mitel Networks Corporation',
+    '00163c': 'HP Inc.',
+    '00163d': 'TP-LINK TECHNOLOGIES CO.,LTD.',
+    '001644': 'Hewlett Packard Enterprise',
+    '001641': 'Canon Inc.',
+    '0016480': 'Acme Imaging Systems',
+}
 END = re.compile('^(mitel|axis|snc-|sep|linux)', re.I)
 
 
 class Configuration(unittest.TestCase):
     def test_parse(self):
         log = AnomalyLog()
-        c = config.parse('# comment\nORGANISATION = Example\nENTITY = HQ ; ^sw-hq ; Headquarters ; offices\n'
-                         'NAMING_PATTERN = pc-#### : workstation\nNAMING_PATTERN = x : nonexistent\n'
-                         'VENDOR_TYPE = Acme Imaging : printer\nPOE = no\nPOE_MINUTES = 2\nUNKNOWN = 1\nENTITY = bad ; (\n', log)
+        c = config.parse(
+            '# comment\nORGANISATION = Example\nENTITY = HQ ; ^sw-hq ; Headquarters ; offices\n'
+            'NAMING_PATTERN = pc-#### : workstation\nNAMING_PATTERN = x : nonexistent\n'
+            'VENDOR_TYPE = Acme Imaging : printer\nPOE = no\nPOE_MINUTES = 2\nUNKNOWN = 1\nENTITY = bad ; (\n',
+            log,
+        )
         self.assertEqual(c.organisation, 'Example')
         self.assertEqual([e.id for e in c.entities], ['HQ', 'Others'])
         self.assertEqual(c.entity_of('sw-hq-3').id, 'HQ')
@@ -42,7 +53,7 @@ class Configuration(unittest.TestCase):
         self.assertEqual(c.naming_patterns, {'pc-####': 'workstation'})
         self.assertFalse(c.poe)
         self.assertEqual(c.poe_minutes, 5)
-        self.assertEqual(sum(a.count for a in log), 3)           # bad type, unknown key, bad regex
+        self.assertEqual(sum(a.count for a in log), 3)  # bad type, unknown key, bad regex
 
     def test_defaults(self):
         c = config.EngineConfig()
@@ -51,9 +62,12 @@ class Configuration(unittest.TestCase):
 
 
 class Recognition(unittest.TestCase):
-    ctx = Context(manual={'00163c000009': dict(name='lab-pc', type='printer')}, librenms={'10.98.1.5': 'server'},
-                  naming_patterns={'pc-####': 'workstation'},
-                  vendor_types=tuple(config.parse('VENDOR_TYPE = Acme Imaging : printer', AnomalyLog()).vendor_types))
+    ctx = Context(
+        manual={'00163c000009': dict(name='lab-pc', type='printer')},
+        librenms={'10.98.1.5': 'server'},
+        naming_patterns={'pc-####': 'workstation'},
+        vendor_types=tuple(config.parse('VENDOR_TYPE = Acme Imaging : printer', AnomalyLog()).vendor_types),
+    )
 
     def v(self, mac, name='', ip='', wifi=''):
         vendor = vendor_of(mac, OUIS)
@@ -68,7 +82,9 @@ class Recognition(unittest.TestCase):
         self.assertEqual(self.v('00163a000004', 'pc-1234'), ('phone', 'to_check', 'vendor_main_product'))
         self.assertEqual(self.v('005056000001'), ('virtual_machine', 'certain', 'vendor_main_product'))
         self.assertEqual(self.v('00163a000005'), ('phone', 'high', 'vendor_main_product'))
-        self.assertEqual(self.v('001648000001'), ('printer', 'high', 'vendor_main_product'))     # 7-hex prefix + VENDOR_TYPE
+        self.assertEqual(
+            self.v('001648000001'), ('printer', 'high', 'vendor_main_product')
+        )  # 7-hex prefix + VENDOR_TYPE
         self.assertEqual(self.v('da0000000001'), ('unknown', 'unknown', 'random_mac'))
         self.assertEqual(self.v('00163c000006'), ('workstation', 'probable', 'vendor'))
         self.assertEqual(self.v('00aa00000001'), ('unknown', 'unknown', 'none'))
@@ -76,7 +92,7 @@ class Recognition(unittest.TestCase):
     def test_wifi_clients(self):
         self.assertEqual(self.v('da0000000002', wifi='proven'), ('wifi_client', 'certain', 'wifi_client'))
         self.assertEqual(self.v('da0000000002', wifi='located'), ('wifi_client', 'high', 'wifi_client'))
-        self.assertEqual(self.v('00163c000007', 'pc-0007', wifi='located')[0], 'workstation')   # a known name still wins
+        self.assertEqual(self.v('00163c000007', 'pc-0007', wifi='located')[0], 'workstation')  # a known name still wins
 
     def test_shape(self):
         self.assertEqual(name_shape('PC0042-B.example.net'), 'pc####-b')
@@ -96,13 +112,17 @@ class Ports(unittest.TestCase):
         self.assertEqual(P.short_name('Ten-GigabitEthernet1/0/25'), 'XGE1/0/25')
 
     def test_management_and_layout(self):
-        rows = [dict(port_id=i, ifName=n, ifType='ethernetCsmacd', ifIndex=i)
-                for i, n in enumerate(['GigabitEthernet0/0', 'GigabitEthernet1/0/1', 'GigabitEthernet1/0/26', 'Vlan1'], 1)]
+        rows = [
+            dict(port_id=i, ifName=n, ifType='ethernetCsmacd', ifIndex=i)
+            for i, n in enumerate(['GigabitEthernet0/0', 'GigabitEthernet1/0/1', 'GigabitEthernet1/0/26', 'Vlan1'], 1)
+        ]
         kept = P.faceplate_ports(rows)
         self.assertEqual([r['ifName'] for r, _ in kept], ['GigabitEthernet1/0/1', 'GigabitEthernet1/0/26'])
-        ports = [dict(member=m, slot=s, number=n, medium=md, if_index=n, mixed_medium=None) for _, (m, s, n, md) in kept]
+        ports = [
+            dict(member=m, slot=s, number=n, medium=md, if_index=n, mixed_medium=None) for _, (m, s, n, md) in kept
+        ]
         self.assertEqual(P.lay_out_members(ports, '5130 24G 4SFP+', {}), {1: 24})
-        self.assertEqual(ports[1]['medium'], 'sfp')                    # number 26 > 24 copper ports: a cage
+        self.assertEqual(ports[1]['medium'], 'sfp')  # number 26 > 24 copper ports: a cage
         combo = [dict(member=1, slot=0, number=n, medium='rj45', if_index=n, mixed_medium=None) for n in (1, 21, 22)]
         P.lay_out_members(combo, '2920-24G-PoE+ Switch(J9727A)', {'21': 'fiber'})
         self.assertEqual([p['mixed_medium'] for p in combo], [None, 'fiber', None])
@@ -118,18 +138,23 @@ class Ports(unittest.TestCase):
 
     def test_inactivity(self):
         self.assertEqual(P.inactivity(None, True, 100, 1000, None, NOW), (0, False, [NOW, NOW - 1000, NOW]))
-        idle, never, entry = P.inactivity([NOW - 40 * 86400, NOW - 400 * 86400, NOW - 300], False, 10 * 86400, 20 * 86400,
-                                          None, NOW)
-        self.assertEqual((idle, never), (10 * 86400, False))           # last change more recent than the memory
+        idle, never, entry = P.inactivity(
+            [NOW - 40 * 86400, NOW - 400 * 86400, NOW - 300], False, 10 * 86400, 20 * 86400, None, NOW
+        )
+        self.assertEqual((idle, never), (10 * 86400, False))  # last change more recent than the memory
         idle, never, _ = P.inactivity([0, NOW - 90 * 86400, NOW - 300], False, None, 0, None, NOW)
         self.assertEqual((idle, never), (90 * 86400, True))
 
     def test_watch_and_slow(self):
-        base = dict(neighbours=[], medium='rj45', speed_bps=1e8, description='', oper_status='up', name='GigabitEthernet1/0/3')
+        base = dict(
+            neighbours=[], medium='rj45', speed_bps=1e8, description='', oper_status='up', name='GigabitEthernet1/0/3'
+        )
         kw = config.EngineConfig().watch_keywords
         self.assertIsNone(P.watch_reason(base, kw))
         self.assertEqual(P.watch_reason(dict(base, description='uplink'), kw), dict(reason='flagged', detail='uplink'))
-        self.assertEqual(P.watch_reason(dict(base, neighbours=[dict(name='core', network=True)]), kw)['reason'], 'uplink')
+        self.assertEqual(
+            P.watch_reason(dict(base, neighbours=[dict(name='core', network=True)]), kw)['reason'], 'uplink'
+        )
         self.assertEqual(P.slow_speed(base, ''), 100)
         self.assertIsNone(P.slow_speed(dict(base, name='FastEthernet0/1'), ''))
         self.assertTrue(P.is_network_neighbour(dict(name='core-1', port='Gi1/0/1', device_id=1), END))
@@ -139,7 +164,11 @@ class Ports(unittest.TestCase):
 
 class DeskSwitches(unittest.TestCase):
     def test_levels(self):
-        retail = [('00163d000001', 'TP-LINK TECHNOLOGIES CO.,LTD.'), ('00163c000001', 'HP Inc.'), ('00163c000002', 'HP Inc.')]
+        retail = [
+            ('00163d000001', 'TP-LINK TECHNOLOGIES CO.,LTD.'),
+            ('00163c000001', 'HP Inc.'),
+            ('00163c000002', 'HP Inc.'),
+        ]
         self.assertEqual(desk_switches.suspect('Gi1/0/5', '', retail, [])['level'], 'very_likely')
         phones = [('00163a000001', 'Mitel'), ('00163a000002', 'Mitel'), ('00163a000003', 'Mitel')]
         self.assertEqual(desk_switches.suspect('Gi1/0/6', '', phones, []), dict(level='very_likely', hint='3 phones'))
@@ -155,8 +184,10 @@ class DeskSwitches(unittest.TestCase):
 
 class Endpoints(unittest.TestCase):
     def test_virtual_host_and_names(self):
-        rows = [dict(mac_address='001644000002', ipv4=[], last_seen=NOW),
-                dict(mac_address='005056000010', ipv4=['10.98.1.10'], last_seen=NOW)]
+        rows = [
+            dict(mac_address='001644000002', ipv4=[], last_seen=NOW),
+            dict(mac_address='005056000010', ipv4=['10.98.1.10'], last_seen=NOW),
+        ]
         out = endpoints.port_endpoints(rows, ouis=OUIS, arp_ip=lambda m: '', dns_name=lambda ip: 'vm-01', ctx=Context())
         self.assertEqual([(e['type'], e['name']) for e in out], [('virtual_host', ''), ('virtual_machine', 'vm-01')])
         self.assertEqual(out[0]['mac'], '00:16:44:00:00:02')
@@ -169,8 +200,19 @@ class Endpoints(unittest.TestCase):
 
 class Vlans(unittest.TestCase):
     def port(self, **kw):
-        return dict(dict(port_id=1, devices=[], neighbours=[], short_name='1', description='', admin_status='up',
-                         oper_status='up', mac_count=1), **kw)
+        return dict(
+            dict(
+                port_id=1,
+                devices=[],
+                neighbours=[],
+                short_name='1',
+                description='',
+                admin_status='up',
+                oper_status='up',
+                mac_count=1,
+            ),
+            **kw,
+        )
 
     def test_roles(self):
         members = vlans.membership([dict(port_id=1, vlan=10, untagged=1), dict(port_id=1, vlan=30, untagged=0)])
@@ -187,15 +229,26 @@ class Vlans(unittest.TestCase):
 
 class Health(unittest.TestCase):
     def test_components(self):
-        sensors = [dict(sensor_class='temperature', sensor_descr='Chassis', sensor_current=70, sensor_limit=40),
-                   dict(sensor_class='fanspeed', sensor_descr='Fan 1', sensor_current=0, sensor_limit_low=1000),
-                   dict(sensor_class='state', sensor_descr='Power Supply 2', sensor_current=3, state_descr='deactivated',
-                        state_generic_value=2),
-                   dict(sensor_class='temperature', sensor_descr='Te1/0/28 Module', sensor_current=50)]
+        sensors = [
+            dict(sensor_class='temperature', sensor_descr='Chassis', sensor_current=70, sensor_limit=40),
+            dict(sensor_class='fanspeed', sensor_descr='Fan 1', sensor_current=0, sensor_limit_low=1000),
+            dict(
+                sensor_class='state',
+                sensor_descr='Power Supply 2',
+                sensor_current=3,
+                state_descr='deactivated',
+                state_generic_value=2,
+            ),
+            dict(sensor_class='temperature', sensor_descr='Te1/0/28 Module', sensor_current=50),
+        ]
         h = health.device_health([92], [], sensors)
         states = {c['name']: c['state'] for c in h['components']}
-        self.assertEqual(states, {'Processor': 'warning', 'Chassis': 'warning', 'Fan 1': 'critical', 'Power Supply 2': 'info'})
-        self.assertEqual((h['temperature_c'], h['temperature_limit_c']), (70.0, 75.0))   # implausible limit 40: default 75
+        self.assertEqual(
+            states, {'Processor': 'warning', 'Chassis': 'warning', 'Fan 1': 'critical', 'Power Supply 2': 'info'}
+        )
+        self.assertEqual(
+            (h['temperature_c'], h['temperature_limit_c']), (70.0, 75.0)
+        )  # implausible limit 40: default 75
         summary, issues = health.health_summary(h)
         self.assertEqual((summary['state'], summary['critical'], len(issues)), ('critical', 1, 4))
 
@@ -205,17 +258,27 @@ class Networks(unittest.TestCase):
         self.assertTrue(networks.fabricated_name('syn-010-098-000-018', '10.98.0.18'))
         self.assertTrue(networks.fabricated_name('18.0.98.10.in-addr.arpa', '10.98.0.18'))
         self.assertFalse(networks.fabricated_name('pc-1001', '10.98.0.18'))
-        rows = networks.network_table(['10.98.20.5', '10.98.21.7'], {'10.98.20.5': 'pc-1'}, ['10.98.20.0/24'],
-                                      [dict(ip='10.98.0.53', name='', replicas=[])], {'10.98.0.0/16': '10.98.0.53'})
-        self.assertEqual([(r['network'], r['source'], r['devices'], r['named'], r['inherited_dns_server']) for r in rows],
-                         [('10.98.20.0/24', 'librenms', 1, 1, '10.98.0.53'), ('10.98.21.0/24', 'seen', 1, 0, '10.98.0.53'),
-                          ('10.98.0.0/16', 'configured', 0, 0, '')])
+        rows = networks.network_table(
+            ['10.98.20.5', '10.98.21.7'],
+            {'10.98.20.5': 'pc-1'},
+            ['10.98.20.0/24'],
+            [dict(ip='10.98.0.53', name='', replicas=[])],
+            {'10.98.0.0/16': '10.98.0.53'},
+        )
+        self.assertEqual(
+            [(r['network'], r['source'], r['devices'], r['named'], r['inherited_dns_server']) for r in rows],
+            [
+                ('10.98.20.0/24', 'librenms', 1, 1, '10.98.0.53'),
+                ('10.98.21.0/24', 'seen', 1, 0, '10.98.0.53'),
+                ('10.98.0.0/16', 'configured', 0, 0, ''),
+            ],
+        )
 
     def test_reverse_dns_cache(self):
         cache = {'10.98.1.1': ['pc-1', NOW - 60, ''], '10.98.1.2': ['', NOW - 7 * 3600, '']}
         dns = ReverseDns(cache, networks.Assignment([], {}), now=lambda: NOW, lookup=lambda ip, s: 'new.example.net')
         self.assertEqual((dns.name('10.98.1.1'), dns.name('10.98.1.2'), dns.name('10.98.1.3')), ('pc-1', '', ''))
-        self.assertEqual(dns.resolve_pending()['asked'], 2)          # stale absence and unknown address
+        self.assertEqual(dns.resolve_pending()['asked'], 2)  # stale absence and unknown address
         self.assertEqual(cache['10.98.1.3'][0], 'new')
 
 
@@ -227,12 +290,24 @@ class Topology(unittest.TestCase):
         self.assertEqual(pts[-1]['by_entity']['HQ']['all_out_bps'], 4)
 
     def test_access_point_names(self):
-        rows = [dict(device_id=9, hostname='10.98.1.9', sysName='', display='{{ $hostname }}', status=1, status_reason='')]
+        rows = [
+            dict(device_id=9, hostname='10.98.1.9', sysName='', display='{{ $hostname }}', status=1, status_reason='')
+        ]
         place = dict(device_id=1, switch='sw', port_id=5, port='5', name='', others=1)
         items, mem, per_switch, summary = topology.access_points(
-            rows, down_since={}, outages={}, ip_to_mac={'10.98.1.9': '00163f000001'}, lldp_places={'00163f000001': place},
-            seen_places={}, memory={}, port_poe={(1, 5): 'delivering'}, dns_name=lambda ip: '', manual={}, now=NOW)
-        self.assertEqual(items[0]['name'], '10.98.1.9')                 # no name announced, no DNS name: the IP, never '?'
+            rows,
+            down_since={},
+            outages={},
+            ip_to_mac={'10.98.1.9': '00163f000001'},
+            lldp_places={'00163f000001': place},
+            seen_places={},
+            memory={},
+            port_poe={(1, 5): 'delivering'},
+            dns_name=lambda ip: '',
+            manual={},
+            now=NOW,
+        )
+        self.assertEqual(items[0]['name'], '10.98.1.9')  # no name announced, no DNS name: the IP, never '?'
         self.assertEqual((items[0]['location']['source'], items[0]['poe']), ('lldp', 'delivering'))
         self.assertEqual((per_switch, summary['unlocated']), ({1: [1, 0]}, 0))
         self.assertEqual(mem['10.98.1.9']['last_seen'], NOW)
@@ -242,8 +317,10 @@ class Sources(unittest.TestCase):
     def test_snmp_parsing(self):
         poe = '| .1.3.6.1.2.1.105.1.1.1.6.1.3 | deliveringPower(3) |\n| 1.3.6.1.2.1.105.1.1.1.6.1.4 | 2 |\n'
         self.assertEqual(snmp.parse_poe(poe), {'3': 'delivering', '4': 'searching'})
-        mau = ('| .1.3.6.1.2.1.26.2.1.1.3.21.1 | .1.3.6.1.2.1.26.4.30 |\n'
-               '| .1.3.6.1.2.1.26.2.1.1.3.24.1 | dot3MauType1000BaseSXFD |\n')
+        mau = (
+            '| .1.3.6.1.2.1.26.2.1.1.3.21.1 | .1.3.6.1.2.1.26.4.30 |\n'
+            '| .1.3.6.1.2.1.26.2.1.1.3.24.1 | dot3MauType1000BaseSXFD |\n'
+        )
         self.assertEqual(snmp.parse_mau(mau), {'21': 'copper', '24': 'fiber'})
 
     def test_memory_damaged_file(self):
@@ -258,23 +335,29 @@ class Sources(unittest.TestCase):
             m.save(memory.ACTIVITY, {'1': [1, 2, 3], '2': 'bad'})
             self.assertEqual(m.load(memory.ACTIVITY), {'1': [1, 2, 3]})
             with open(m.path(memory.ACTIVITY)) as f:
-                self.assertEqual(json.load(f)['2'], 'bad')       # saved as given; cleaned when read
+                self.assertEqual(json.load(f)['2'], 'bad')  # saved as given; cleaned when read
 
 
 class Run(unittest.TestCase):
     def test_no_database_settings(self):
         import fcntl
+
         from supervision.collector import Options, run
+
         with tempfile.TemporaryDirectory() as d:
-            opt = Options(data_dir=os.path.join(d, 'data'), state_dir=os.path.join(d, 'state'),
-                          librenms_dir=os.path.join(d, 'nowhere'), clock=lambda: NOW)
+            opt = Options(
+                data_dir=os.path.join(d, 'data'),
+                state_dir=os.path.join(d, 'state'),
+                librenms_dir=os.path.join(d, 'nowhere'),
+                clock=lambda: NOW,
+            )
             self.assertEqual(run(opt), 3)
             with open(os.path.join(d, 'data', 'anomalies.json')) as f:
                 self.assertEqual(json.load(f)['items'][0]['code'], 'librenms.config')
             with open(os.path.join(d, 'data', 'meta.json')) as f:
                 meta = json.load(f)
             self.assertEqual((meta['librenms']['schema_status'], meta['anomalies']['fatal']), ('blocking', 1))
-            with open(os.path.join(d, 'state', 'collect.lock'), 'a') as lock:      # another run holds the lock
+            with open(os.path.join(d, 'state', 'collect.lock'), 'a') as lock:  # another run holds the lock
                 fcntl.flock(lock, fcntl.LOCK_EX)
                 self.assertEqual(run(opt), 4)
 
@@ -282,13 +365,39 @@ class Run(unittest.TestCase):
 class DeskMap(unittest.TestCase):
     """The LibreNMS "desk switches" map: layout from switches.json, and what is written (fake database)."""
 
-    DOC = dict(generated_at=NOW, entities=[dict(id='B', name='Bravo'), dict(id='A', name='Alpha')], switches=[
-        dict(name='sw-a', device_id=1, entity='A', location='Hangzhou, China', findings=[
-            dict(kind='desk_switch', port='9', port_id=19, mac_count=3, level='possible', hint='2 vendors'),
-            dict(kind='unused', port='3', port_id=13)]),
-        dict(name='sw-b', device_id=2, entity='B', location='Room 1', findings=[
-            dict(kind='desk_switch', port='GE1/0/4', port_id=24, mac_count=6, level='likely', hint='4 vendors'),
-            dict(kind='desk_switch', port='GE1/0/2', port_id=22, mac_count=3, level='very_likely', hint='2 phones')])])
+    DOC = dict(
+        generated_at=NOW,
+        entities=[dict(id='B', name='Bravo'), dict(id='A', name='Alpha')],
+        switches=[
+            dict(
+                name='sw-a',
+                device_id=1,
+                entity='A',
+                location='Hangzhou, China',
+                findings=[
+                    dict(kind='desk_switch', port='9', port_id=19, mac_count=3, level='possible', hint='2 vendors'),
+                    dict(kind='unused', port='3', port_id=13),
+                ],
+            ),
+            dict(
+                name='sw-b',
+                device_id=2,
+                entity='B',
+                location='Room 1',
+                findings=[
+                    dict(kind='desk_switch', port='GE1/0/4', port_id=24, mac_count=6, level='likely', hint='4 vendors'),
+                    dict(
+                        kind='desk_switch',
+                        port='GE1/0/2',
+                        port_id=22,
+                        mac_count=3,
+                        level='very_likely',
+                        hint='2 phones',
+                    ),
+                ],
+            ),
+        ],
+    )
 
     class FakeDb:
         def __init__(self, maps):
@@ -302,6 +411,7 @@ class DeskMap(unittest.TestCase):
                 self.in_transaction = True
                 yield self
                 self.in_transaction = False
+
             return block()
 
         def rows(self, sql, params=()):
@@ -316,11 +426,21 @@ class DeskMap(unittest.TestCase):
 
     def test_layout(self):
         from supervision.outputs import librenms_map as M
+
         plan = M.layout(self.DOC, 'fr')
         labels = [b.label for b in plan.boxes if b.key.startswith(('site-', 'switch-', 'port-'))]
-        self.assertEqual(labels, ['Bravo · 2 ports', 'sw-b (Room 1)', 'GE1/0/2 · 3 MAC · 2 téléphones',
-                                  'GE1/0/4 · 6 MAC · 4 constructeurs', 'Alpha · 1 port', 'sw-a',
-                                  'port 9 · 3 MAC · 2 constructeurs'])
+        self.assertEqual(
+            labels,
+            [
+                'Bravo · 2 ports',
+                'sw-b (Room 1)',
+                'GE1/0/2 · 3 MAC · 2 téléphones',
+                'GE1/0/4 · 6 MAC · 4 constructeurs',
+                'Alpha · 1 port',
+                'sw-a',
+                'port 9 · 3 MAC · 2 constructeurs',
+            ],
+        )
         self.assertEqual([(e.port_id, e.x) for e in plan.links], [(22, 255), (24, 255), (19, 655)])
         self.assertEqual(plan.ports, 3)
         switch = next(b for b in plan.boxes if b.key == 'switch-0-0')
@@ -331,18 +451,22 @@ class DeskMap(unittest.TestCase):
 
     def test_publish_reuses_the_map(self):
         from supervision.outputs import librenms_map as M
+
         db = self.FakeDb([dict(custom_map_id=7, name='Desk switches - by site')])
         done = M.publish(db, M.layout(self.DOC, 'fr'))
         self.assertEqual(done['map_id'], 7)
         verbs = [(v, t) for v, t, _ in db.calls]
         self.assertNotIn(('INSERT', 'custom_maps'), verbs)
-        self.assertEqual(verbs[:3], [('UPDATE', 'custom_maps'), ('DELETE', 'custom_map_edges'), ('DELETE', 'custom_map_nodes')])
+        self.assertEqual(
+            verbs[:3], [('UPDATE', 'custom_maps'), ('DELETE', 'custom_map_edges'), ('DELETE', 'custom_map_nodes')]
+        )
         self.assertEqual(db.calls[0][2], ('Switchs de bureau - par site', 'Switchs de bureau', 7))
         self.assertEqual(verbs.count(('INSERT', 'custom_map_edges')), 3)
         self.assertTrue(all(p[0] == 7 for v, t, p in db.calls if v == 'INSERT'))
 
     def test_publish_creates_the_map(self):
         from supervision.outputs import librenms_map as M
+
         db = self.FakeDb([])
         done = M.publish(db, M.layout(self.DOC, 'en'))
         self.assertEqual(db.calls[0][:2], ('INSERT', 'custom_maps'))
@@ -351,6 +475,7 @@ class DeskMap(unittest.TestCase):
     def test_read_only_session_refuses_changes(self):
         from supervision.librenms import Database
         from supervision.librenms.errors import QueryError
+
         db = Database(settings=None)
         with self.assertRaises(QueryError):
             db.execute('DELETE FROM custom_maps')

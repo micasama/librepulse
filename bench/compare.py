@@ -9,6 +9,7 @@ A later version whose data format changes (keys renamed, files split) adds a tra
 
 micasama - GPL-3.0-or-later
 """
+
 import argparse
 import json
 import os
@@ -52,9 +53,11 @@ def compare(ref, res, ignore=(), limit=40, stream=sys.stdout):
     fa, fb = files(ref) - set(ignore), files(res) - set(ignore)
     total = 0
     for f in sorted(fa - fb):
-        print(f'{f}: missing from the result', file=stream); total += 1
+        print(f'{f}: missing from the result', file=stream)
+        total += 1
     for f in sorted(fb - fa):
-        print(f'{f}: not in the reference', file=stream); total += 1
+        print(f'{f}: not in the reference', file=stream)
+        total += 1
     for f in sorted(fa & fb):
         d = diff(load(os.path.join(ref, f)), load(os.path.join(res, f)))
         if d:

@@ -11,6 +11,7 @@ The file is specific to your organisation: keep it on the server, never publish 
 Standalone (Python 3.9+, standard library only): copy this file alone to the old server.
 micasama - GPL-3.0-or-later
 """
+
 import argparse
 import datetime as dt
 import json
@@ -22,14 +23,33 @@ CONF = '/etc/supervision-reseau/supervision.conf'
 SOFTWARE = '/opt/supervision-reseau'
 # French type names of 2.10 -> device types of the new data contract
 TYPES = {
-    'poste': 'workstation', 'ordinateur portable': 'laptop', 'téléphone': 'phone', 'imprimante': 'printer',
-    'caméra': 'camera', 'borne Wi-Fi': 'access_point', 'serveur': 'server', 'stockage': 'storage',
-    'machine virtuelle': 'virtual_machine', 'automate / GTB': 'building_automation',
-    'terminal de paiement': 'payment_terminal', "contrôle d'accès": 'access_control', 'audiovisuel': 'audio_video',
-    'pare-feu': 'firewall', 'box / routeur opérateur': 'isp_router', 'switch': 'switch', 'onduleur': 'ups',
-    'mobile': 'mobile', 'objet connecté': 'iot', 'équipement de bureau': 'office_equipment',
-    'mini-PC / industriel': 'mini_pc', 'carte de gestion': 'management_card', 'contrôleur Wi-Fi': 'wifi_controller',
-    'équipement': 'network_device', 'client Wi-Fi': 'wifi_client', 'appareil': 'unknown'}
+    'poste': 'workstation',
+    'ordinateur portable': 'laptop',
+    'téléphone': 'phone',
+    'imprimante': 'printer',
+    'caméra': 'camera',
+    'borne Wi-Fi': 'access_point',
+    'serveur': 'server',
+    'stockage': 'storage',
+    'machine virtuelle': 'virtual_machine',
+    'automate / GTB': 'building_automation',
+    'terminal de paiement': 'payment_terminal',
+    "contrôle d'accès": 'access_control',
+    'audiovisuel': 'audio_video',
+    'pare-feu': 'firewall',
+    'box / routeur opérateur': 'isp_router',
+    'switch': 'switch',
+    'onduleur': 'ups',
+    'mobile': 'mobile',
+    'objet connecté': 'iot',
+    'équipement de bureau': 'office_equipment',
+    'mini-PC / industriel': 'mini_pc',
+    'carte de gestion': 'management_card',
+    'contrôleur Wi-Fi': 'wifi_controller',
+    'équipement': 'network_device',
+    'client Wi-Fi': 'wifi_client',
+    'appareil': 'unknown',
+}
 MAC = re.compile(r'^[0-9a-f]{2}(:[0-9a-f]{2}){5}$')
 SHAPE = re.compile(r'^[a-z0-9#._-]{2,40}$')
 
@@ -66,7 +86,7 @@ def type_of(name, warnings, what):
 
 def export(conf_path, public, state, warnings):
     c = read_conf(conf_path)
-    last = lambda k: (c.get(k) or [''])[-1]           # noqa: E731
+    last = lambda k: (c.get(k) or [''])[-1]  # noqa: E731
     settings = read_json(os.path.join(public, 'donnees', 'parametres.json'), warnings) or {}
     icons = settings.get('icones') if isinstance(settings.get('icones'), dict) else {}
     entities = []
@@ -79,7 +99,9 @@ def export(conf_path, public, state, warnings):
                 warnings.append(f'ENTITE {p[0]}: invalid regex; left out')
                 continue
             icon = icons.get(p[0]) or (p[3] if len(p) > 3 else '') or 'site'
-            entities.append(dict(id=p[0], pattern=p[1] or '.', full_name=p[2] if len(p) > 2 and p[2] else p[0], icon=icon))
+            entities.append(
+                dict(id=p[0], pattern=p[1] or '.', full_name=p[2] if len(p) > 2 and p[2] else p[0], icon=icon)
+            )
     patterns = {}
     for line in c.get('MOTIF_NOM', []):
         shape, _, t = line.rpartition(':')
@@ -106,12 +128,25 @@ def export(conf_path, public, state, warnings):
         if t and SHAPE.match(str(shape).lower()):
             patterns[str(shape).lower()] = t
     dns = read_json(os.path.join(state, 'dns_reseaux.json'), warnings) or {}
-    servers = [dict(ip=s.get('ip'), name=str(s.get('nom') or '')[:40], replicas=list(s.get('secours') or [])[:3])
-               for s in dns.get('serveurs') or [] if isinstance(s, dict) and s.get('ip')]
-    return dict(format='supervision-settings', format_version=1, exported_at=dt.datetime.now().isoformat(timespec='seconds'),
-                source='2.10', organisation=last('ORGANISATION'), entities=entities, naming_patterns=patterns,
-                vendor_types=vendors, watch_keywords=last('MOTS_CRITIQUES'), end_device_neighbours=last('VOISINS_NON_RESEAU'),
-                devices=devices, dns=dict(servers=servers, networks=dict(dns.get('reseaux') or {})))
+    servers = [
+        dict(ip=s.get('ip'), name=str(s.get('nom') or '')[:40], replicas=list(s.get('secours') or [])[:3])
+        for s in dns.get('serveurs') or []
+        if isinstance(s, dict) and s.get('ip')
+    ]
+    return dict(
+        format='supervision-settings',
+        format_version=1,
+        exported_at=dt.datetime.now().isoformat(timespec='seconds'),
+        source='2.10',
+        organisation=last('ORGANISATION'),
+        entities=entities,
+        naming_patterns=patterns,
+        vendor_types=vendors,
+        watch_keywords=last('MOTS_CRITIQUES'),
+        end_device_neighbours=last('VOISINS_NON_RESEAU'),
+        devices=devices,
+        dns=dict(servers=servers, networks=dict(dns.get('reseaux') or {})),
+    )
 
 
 def main():
@@ -132,9 +167,11 @@ def main():
         json.dump(data, f, ensure_ascii=False, indent=1)
     for w in warnings:
         print(f'warning: {w}')
-    print(f"{a.out}: {len(data['entities'])} entities, {len(data['naming_patterns'])} naming patterns, "
-          f"{len(data['vendor_types'])} vendor types, {len(data['devices'])} device corrections, "
-          f"{len(data['dns']['servers'])} DNS servers, {len(data['dns']['networks'])} networks with a DNS server")
+    print(
+        f"{a.out}: {len(data['entities'])} entities, {len(data['naming_patterns'])} naming patterns, "
+        f"{len(data['vendor_types'])} vendor types, {len(data['devices'])} device corrections, "
+        f"{len(data['dns']['servers'])} DNS servers, {len(data['dns']['networks'])} networks with a DNS server"
+    )
 
 
 if __name__ == '__main__':

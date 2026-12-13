@@ -33,13 +33,15 @@ command line win over the settings.
 
 micasama - GPL-3.0-or-later
 """
+
 import argparse
 import json
 import os
 import sys
 import time
 
-from . import CONTRACT_VERSION, config as configuration
+from . import CONTRACT_VERSION
+from . import config as configuration
 from .anomalies import AnomalyLog
 from .librenms import Database, LibreNMSError, check, settings
 
@@ -48,13 +50,21 @@ def settings_of(args):
     """EngineConfig of --config (defaults without it), with the command line options written over its paths."""
     conf = configuration.load(getattr(args, 'config', None), AnomalyLog())
     p = conf.paths
-    for option, key in (('data', 'DATA_DIR'), ('state', 'STATE_DIR'), ('librenms_dir', 'LIBRENMS_DIR'),
-                        ('account_file', 'ACCOUNT_FILE')):
+    for option, key in (
+        ('data', 'DATA_DIR'),
+        ('state', 'STATE_DIR'),
+        ('librenms_dir', 'LIBRENMS_DIR'),
+        ('account_file', 'ACCOUNT_FILE'),
+    ):
         if getattr(args, option, None):
             p[key] = getattr(args, option)
     if getattr(args, 'config', None):
-        for option, key in (('data', 'DATA_DIR'), ('state', 'STATE_DIR'), ('librenms_dir', 'LIBRENMS_DIR'),
-                            ('account_file', 'ACCOUNT_FILE')):
+        for option, key in (
+            ('data', 'DATA_DIR'),
+            ('state', 'STATE_DIR'),
+            ('librenms_dir', 'LIBRENMS_DIR'),
+            ('account_file', 'ACCOUNT_FILE'),
+        ):
             if hasattr(args, option) and not getattr(args, option):
                 setattr(args, option, p[key])
     return conf
@@ -76,8 +86,13 @@ def check_schema(args) -> int:
         return 3
     report.record(log)
     if args.json:
-        print(json.dumps(dict(contract_version=CONTRACT_VERSION, schema=report.to_dict(), anomalies=log.to_list()),
-                         indent=1, ensure_ascii=False))
+        print(
+            json.dumps(
+                dict(contract_version=CONTRACT_VERSION, schema=report.to_dict(), anomalies=log.to_list()),
+                indent=1,
+                ensure_ascii=False,
+            )
+        )
     else:
         print(f'Settings: {conf.source} -> {conf.describe()}')
         print(report.text())
@@ -86,14 +101,24 @@ def check_schema(args) -> int:
 
 def collect(args) -> int:
     from .collector import Options, run
+
     settings_of(args)
     if not args.data or not args.state:
         print('collect needs --data and --state, or --config', file=sys.stderr)
         return 1
     if args.config and not args.dns_settings:
         args.dns_settings = os.path.join(args.data, 'dns-settings.json')
-    code = run(Options(data_dir=args.data, state_dir=args.state, config_file=args.config, librenms_dir=args.librenms_dir,
-                       account_file=args.account_file, dns_settings_file=args.dns_settings, echo=args.verbose))
+    code = run(
+        Options(
+            data_dir=args.data,
+            state_dir=args.state,
+            config_file=args.config,
+            librenms_dir=args.librenms_dir,
+            account_file=args.account_file,
+            dns_settings_file=args.dns_settings,
+            echo=args.verbose,
+        )
+    )
     if code == 4:
         print('another collection is running: nothing done', file=sys.stderr)
     return code
@@ -101,6 +126,7 @@ def collect(args) -> int:
 
 def desk_map(args) -> int:
     from .outputs import librenms_map
+
     engine_conf = settings_of(args)
     if not args.data:
         print('desk-map needs --data, or --config', file=sys.stderr)
@@ -122,12 +148,17 @@ def desk_map(args) -> int:
     except LibreNMSError as err:
         print(f'FATAL {err.code}: {err}', file=sys.stderr)
         return 3
-    print(f"map {done['map_id']} \"{plan.name}\" updated: {done['ports']} suspected ports, {done['boxes']} boxes, "
-          f"{done['links']} links")
-    if args.config:                      # seen by the `server` document (check desk_map)
+    print(
+        f"map {done['map_id']} \"{plan.name}\" updated: {done['ports']} suspected ports, {done['boxes']} boxes, "
+        f"{done['links']} links"
+    )
+    if args.config:  # seen by the `server` document (check desk_map)
         from .server import files
+
         try:
-            files.write_json(os.path.join(engine_conf.paths['STATE_DIR'], 'desk-map.json'), dict(done, at=int(time.time())))
+            files.write_json(
+                os.path.join(engine_conf.paths['STATE_DIR'], 'desk-map.json'), dict(done, at=int(time.time()))
+            )
         except OSError as err:
             print(f'state not written: {err}', file=sys.stderr)
     return 0
@@ -135,6 +166,7 @@ def desk_map(args) -> int:
 
 def tasks(args) -> int:
     from .server import tasks as server_tasks
+
     conf = settings_of(args)
     code = server_tasks.run(server_tasks.Context(conf=conf, config_file=args.config))
     if code == 4:
@@ -144,6 +176,7 @@ def tasks(args) -> int:
 
 def import_settings(args) -> int:
     from .server import settings_import
+
     conf = settings_of(args)
     try:
         done, warnings = settings_import.run(args.file, args.config, conf.paths)
@@ -159,6 +192,7 @@ def import_settings(args) -> int:
 
 def restarts(args) -> int:
     from .server import restarts as server_restarts
+
     if os.geteuid() != 0:
         print('restarts must run as root (it is the only command that does)', file=sys.stderr)
         return 1
@@ -172,14 +206,20 @@ def main(argv=None) -> int:
     r.add_argument('--data', help='folder of the documents read by the interface (default: DATA_DIR of --config)')
     r.add_argument('--state', help='private folder of the engine (memory between runs, lock; default: STATE_DIR)')
     r.add_argument('--config', help='settings of the engine (KEY = VALUE file, see supervision/config.py)')
-    r.add_argument('--librenms-dir', help='LibreNMS folder holding .env and lnms (default: $LIBRENMS_DIR or /opt/librenms)')
-    r.add_argument('--account-file', help='read-only database account (DB_USERNAME, DB_PASSWORD) replacing the one of .env')
+    r.add_argument(
+        '--librenms-dir', help='LibreNMS folder holding .env and lnms (default: $LIBRENMS_DIR or /opt/librenms)'
+    )
+    r.add_argument(
+        '--account-file', help='read-only database account (DB_USERNAME, DB_PASSWORD) replacing the one of .env'
+    )
     r.add_argument('--dns-settings', help='DNS server per network (JSON: servers, networks)')
     r.add_argument('--verbose', action='store_true', help='print anomalies as they happen')
     c = sub.add_parser('check-schema', help='check the LibreNMS database against what the software reads')
     c.add_argument('--config', help='settings (LIBRENMS_DIR, ACCOUNT_FILE)')
     c.add_argument('--librenms-dir', help='LibreNMS folder holding .env (default: $LIBRENMS_DIR or /opt/librenms)')
-    c.add_argument('--account-file', help='read-only database account (DB_USERNAME, DB_PASSWORD) replacing the one of .env')
+    c.add_argument(
+        '--account-file', help='read-only database account (DB_USERNAME, DB_PASSWORD) replacing the one of .env'
+    )
     c.add_argument('--json', action='store_true', help='print the report as JSON (data contract: schema document)')
     m = sub.add_parser('desk-map', help='rebuild the "desk switches" custom map in LibreNMS from switches.json')
     m.add_argument('--config', help='settings (DATA_DIR, STATE_DIR, LIBRENMS_DIR, ACCOUNT_FILE)')
@@ -187,7 +227,9 @@ def main(argv=None) -> int:
     m.add_argument('--lang', choices=('en', 'fr'), default='en', help='language of the map (default: en)')
     m.add_argument('--dry-run', action='store_true', help='print the map without changing LibreNMS')
     m.add_argument('--librenms-dir', help='LibreNMS folder holding .env (default: $LIBRENMS_DIR or /opt/librenms)')
-    m.add_argument('--account-file', help='database account allowed to change the custom maps, replacing the one of .env')
+    m.add_argument(
+        '--account-file', help='database account allowed to change the custom maps, replacing the one of .env'
+    )
     t = sub.add_parser('tasks', help='every minute, LibreNMS user: requests of the interface, backup, server document')
     t.add_argument('--config', required=True, help='settings file')
     t = sub.add_parser('restarts', help='every minute, root: service restarts asked by an administrator')
@@ -196,8 +238,14 @@ def main(argv=None) -> int:
     t.add_argument('file', help='file written by tools/export-2.10.py')
     t.add_argument('--config', required=True, help='settings file to complete')
     args = p.parse_args(argv)
-    commands = {'import-settings': import_settings, 'collect': collect, 'check-schema': check_schema, 'desk-map': desk_map, 'tasks': tasks,
-                'restarts': restarts}
+    commands = {
+        'import-settings': import_settings,
+        'collect': collect,
+        'check-schema': check_schema,
+        'desk-map': desk_map,
+        'tasks': tasks,
+        'restarts': restarts,
+    }
     return commands[args.command](args)
 
 
