@@ -1,6 +1,6 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "https://micasama.github.io/supervision-reseau/contract/v1/dns-settings.schema.json",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/dns-settings.schema.json",
  "title": "DNS settings (input)",
  "description": "Written by the interface (administrators) through api.php, read by the engine and the server tasks: the DNS servers asked for reverse names, and the server of each network (the most precise network containing an address decides; none: the resolver of the server).",
  "type": "object",

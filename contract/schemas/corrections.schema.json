@@ -1,6 +1,6 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "https://micasama.github.io/supervision-reseau/contract/v1/corrections.schema.json",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/corrections.schema.json",
  "title": "Manual corrections (input)",
  "description": "Written by the interface (administrators), read by the engine: names and types fixed by hand, naming patterns validated.",
  "type": "object",

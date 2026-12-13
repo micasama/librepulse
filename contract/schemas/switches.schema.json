@@ -1,6 +1,6 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "https://micasama.github.io/supervision-reseau/contract/v1/switches.schema.json",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/switches.schema.json",
  "title": "Switch list (home page)",
  "description": "One summary per switch, grouped by entity: what the home page and its tiles need without loading the faceplates.",
  "type": "object",

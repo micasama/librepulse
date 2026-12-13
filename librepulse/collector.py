@@ -1,6 +1,6 @@
 """collector.py - one run of the engine: read (sources), understand (analysis), write (outputs).
 
-    python3 -m supervision collect --data <folder> --state <folder> [--config FILE] [--librenms-dir DIR] ...
+    python3 -m librepulse collect --data <folder> --state <folder> [--config FILE] [--librenms-dir DIR] ...
 
 Exit status: 0 done (anomalies, if any, are in anomalies.json), 2 the LibreNMS schema blocks the run,
 3 the database is unreachable or its settings unreadable, 4 another run holds the lock.

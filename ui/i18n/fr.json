@@ -1,6 +1,6 @@
 {
  "app": {
-  "name": "Supervision réseau"
+  "name": "LibrePulse"
  },
  "nav": {
   "label": "Menu principal",
@@ -11,7 +11,7 @@
   "vlans": "VLAN",
   "networks": "Réseaux",
   "traffic": "Trafic",
-  "status": "État de la supervision",
+  "status": "État de LibrePulse",
   "tv": "Mode TV",
   "settings": "Paramètres",
   "server": "Serveur"
@@ -407,7 +407,7 @@
   "empty": "Pas encore d'historique de trafic."
  },
  "status": {
-  "title": "État de la supervision",
+  "title": "État de LibrePulse",
   "subtitle": "Dernier passage du moteur de collecte, contrôle de la base LibreNMS, problèmes rencontrés.",
   "run": "Dernier passage",
   "finished": "Terminé",
@@ -425,7 +425,7 @@
   "feature": "Fonction",
   "effects": "Ce qui manque",
   "missing": "absent : {list}",
-  "schema_ok": "Toutes les fonctions de LibreNMS dont la supervision a besoin sont disponibles.",
+  "schema_ok": "Toutes les fonctions de LibreNMS dont LibrePulse a besoin sont disponibles.",
   "schema_degraded": "Des fonctions de LibreNMS sont désactivées ou incomplètes : une partie des informations manque.",
   "schema_blocking": "La base LibreNMS ne peut pas être lue : rien n'est à jour.",
   "anomaly_list": {
@@ -685,11 +685,11 @@
   "restart": "Relancer",
   "check_again": "Vérifier à nouveau",
   "requested": "Demandé : fait dans la minute, voir les demandes ci-dessous.",
-  "no_document": "Pas encore d’état du serveur : la tâche planifiée « supervision tasks » n’est pas passée.",
+  "no_document": "Pas encore d’état du serveur : la tâche planifiée « librepulse tasks » n’est pas passée.",
   "group": {
    "system": "Système",
    "librenms": "LibreNMS",
-   "supervision": "Supervision réseau"
+   "librepulse": "LibrePulse"
   },
   "state": {
    "ok": "OK",

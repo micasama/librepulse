@@ -1,6 +1,6 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "https://micasama.github.io/supervision-reseau/contract/v1/links.schema.json",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/links.schema.json",
  "title": "Links between network devices (map)",
  "description": "Network devices and the LLDP/CDP links between them, deduplicated.",
  "type": "object",

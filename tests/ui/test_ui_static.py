@@ -45,7 +45,7 @@ DYNAMIC_KEYS = {
     'status': ['schema_ok', 'schema_degraded', 'schema_blocking'],
     'switch.filter': ['all', 'up', 'neighbours', 'outages', 'errors', 'alerts', 'free', 'poe'],
     'traffic.scope': ['access', 'all'],
-    # server document (supervision/server/status.py): check ids, groups, states and finding codes
+    # server document (librepulse/server/status.py): check ids, groups, states and finding codes
     'server.check': [
         'services',
         'web_server',
@@ -71,7 +71,7 @@ DYNAMIC_KEYS = {
         'disk_data',
         'disk_librenms',
     ],
-    'server.group': ['system', 'librenms', 'supervision'],
+    'server.group': ['system', 'librenms', 'librepulse'],
     'server.state': ['ok', 'warning', 'critical', 'unknown'],
     'server.code': [
         'running',

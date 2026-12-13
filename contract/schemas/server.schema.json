@@ -1,8 +1,8 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "https://micasama.github.io/supervision-reseau/contract/v1/server.schema.json",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/server.schema.json",
  "title": "State of the server",
- "description": "Written every minute by `supervision tasks`: state of the services and of LibreNMS, HTTPS certificate, backups, requests made from the interface and their results, DNS tests.",
+ "description": "Written every minute by `librepulse tasks`: state of the services and of LibreNMS, HTTPS certificate, backups, requests made from the interface and their results, DNS tests.",
  "type": "object",
  "additionalProperties": false,
  "properties": {
@@ -29,7 +29,7 @@
       "enum": [
        "system",
        "librenms",
-       "supervision"
+       "librepulse"
       ]
      },
      "state": {
@@ -147,7 +147,7 @@
     "properties": {
      "file": {
       "type": "string",
-      "pattern": "^supervision-backup-\\d{4}-\\d\\d-\\d\\d\\.tar\\.gz$"
+      "pattern": "^librepulse-backup-\\d{4}-\\d\\d-\\d\\d\\.tar\\.gz$"
      },
      "created_at": {
       "$ref": "common.schema.json#/$defs/unix_time"

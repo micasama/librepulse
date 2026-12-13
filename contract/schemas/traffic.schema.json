@@ -1,6 +1,6 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "https://micasama.github.io/supervision-reseau/contract/v1/traffic.schema.json",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/traffic.schema.json",
  "title": "Traffic history",
  "description": "Total traffic of all ports and of access ports only (links between devices left out), one point per run, 7 days.",
  "type": "object",

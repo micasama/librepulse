@@ -1,4 +1,4 @@
-# Network supervision - /etc/logrotate.d/supervision, written by install.sh from server/logrotate.in
+# LibrePulse - /etc/logrotate.d/librepulse, written by install.sh from server/logrotate.in
 @LOG_DIR@/*.log {
     weekly
     rotate 8

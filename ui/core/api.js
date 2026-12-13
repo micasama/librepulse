@@ -68,7 +68,7 @@ async function send(body) {
     response = await fetch(API_URL, {
       method: 'POST',
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', 'X-Supervision-Request': '1' },
+      headers: { 'Content-Type': 'application/json', 'X-LibrePulse-Request': '1' },
       body: JSON.stringify(body),
     });
   } catch (error) {

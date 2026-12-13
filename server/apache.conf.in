@@ -1,20 +1,20 @@
-# Network supervision - Apache: global configuration (conf-available/supervision.conf on Debian and Ubuntu,
-# conf.d/supervision.conf elsewhere), written by install.sh from server/apache.conf.in. Needs mod_alias,
+# LibrePulse - Apache: global configuration (conf-available/librepulse.conf on Debian and Ubuntu,
+# conf.d/librepulse.conf elsewhere), written by install.sh from server/apache.conf.in. Needs mod_alias,
 # mod_proxy_fcgi (when LibreNMS runs PHP through PHP-FPM) and mod_headers.
 # The interface files are public code (served as they are); the page itself, the data, the backups and the
 # requests go through api.php, which checks the LibreNMS session.
 
-RedirectMatch 301 "^/supervision$" "/supervision/"
-AliasMatch "^/supervision/(?:index\.html|api|data/.*|backups/.*)?$" "@PREFIX@/server/api.php"
-Alias "/supervision/" "@PREFIX@/ui/"
+RedirectMatch 301 "^/librepulse$" "/librepulse/"
+AliasMatch "^/librepulse/(?:index\.html|api|data/.*|backups/.*)?$" "@PREFIX@/server/api.php"
+Alias "/librepulse/" "@PREFIX@/ui/"
 
 <Directory "@PREFIX@/server">
     Require all denied
     <Files "api.php">
         Require all granted
         @PHP_HANDLER@
-        SetEnv SUPERVISION_CONFIG "@CONF_DIR@/supervision.conf"
-        SetEnv SUPERVISION_BASE "/supervision/"
+        SetEnv LIBREPULSE_CONFIG "@CONF_DIR@/librepulse.conf"
+        SetEnv LIBREPULSE_BASE "/librepulse/"
     </Files>
 </Directory>
 

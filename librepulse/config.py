@@ -17,12 +17,12 @@ add one item each. Every key is optional.
 Where things are on the server (written by install.sh; the defaults below are those of a standard installation):
 
     LIBRENMS_DIR = /opt/librenms                   LibreNMS folder (.env, lnms)
-    ACCOUNT_FILE = /etc/supervision/db-account.env database account of this software (DB_USERNAME, DB_PASSWORD)
-    DATA_DIR = /var/lib/supervision/data           documents of the data contract, read by the interface
-    STATE_DIR = /var/lib/supervision/state         private memory of the engine and of the server tasks
-    REQUESTS_DIR = /var/lib/supervision/requests   requests left by the interface (api.php), done by `tasks`
-    ROOT_DIR = /var/lib/supervision/root           written by root only: history of the service restarts
-    BACKUP_DIR = /var/lib/supervision/backups      daily backups
+    ACCOUNT_FILE = /etc/librepulse/db-account.env database account of this software (DB_USERNAME, DB_PASSWORD)
+    DATA_DIR = /var/lib/librepulse/data           documents of the data contract, read by the interface
+    STATE_DIR = /var/lib/librepulse/state         private memory of the engine and of the server tasks
+    REQUESTS_DIR = /var/lib/librepulse/requests   requests left by the interface (api.php), done by `tasks`
+    ROOT_DIR = /var/lib/librepulse/root           written by root only: history of the service restarts
+    BACKUP_DIR = /var/lib/librepulse/backups      daily backups
     BACKUP_DAYS = 7                                backups kept
     RESTART_SERVICES = yes                         administrators may restart a stopped service from the interface
     CERTIFICATE_URL = https://librenms.example     HTTPS address whose certificate is checked (empty: APP_URL of
@@ -47,15 +47,15 @@ DEFAULT_WATCH_KEYWORDS = (
     r'nas\b|firewall|pare-feu|routeur|box|onduleur|borne|wifi|wi-fi|camera|caméra|video|vidéo'
 )
 DEFAULT_END_DEVICE_NEIGHBOURS = r'mitel|axis|snc-|sep|linux'
-DEFAULT_ORGANISATION = 'Network supervision'
+DEFAULT_ORGANISATION = 'LibrePulse'
 DEFAULT_PATHS = dict(
     LIBRENMS_DIR='/opt/librenms',
-    ACCOUNT_FILE='/etc/supervision/db-account.env',
-    DATA_DIR='/var/lib/supervision/data',
-    STATE_DIR='/var/lib/supervision/state',
-    REQUESTS_DIR='/var/lib/supervision/requests',
-    ROOT_DIR='/var/lib/supervision/root',
-    BACKUP_DIR='/var/lib/supervision/backups',
+    ACCOUNT_FILE='/etc/librepulse/db-account.env',
+    DATA_DIR='/var/lib/librepulse/data',
+    STATE_DIR='/var/lib/librepulse/state',
+    REQUESTS_DIR='/var/lib/librepulse/requests',
+    ROOT_DIR='/var/lib/librepulse/root',
+    BACKUP_DIR='/var/lib/librepulse/backups',
 )
 
 

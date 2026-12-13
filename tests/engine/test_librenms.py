@@ -26,9 +26,9 @@ sys.path[:0] = [ROOT, os.path.join(ROOT, 'bench')]
 import run_legacy  # noqa: E402
 import scenario  # noqa: E402
 
-from supervision.anomalies import AnomalyLog  # noqa: E402
-from supervision.librenms import Database, DbSettings, SchemaError, check, open_librenms  # noqa: E402
-from supervision.librenms import database as dbmod  # noqa: E402
+from librepulse.anomalies import AnomalyLog  # noqa: E402
+from librepulse.librenms import Database, DbSettings, SchemaError, check, open_librenms  # noqa: E402
+from librepulse.librenms import database as dbmod  # noqa: E402
 
 SETTINGS = DbSettings(database=run_legacy.DB_NAME, username=run_legacy.DB_USER, password=run_legacy.DB_PASS)
 FROZEN = dict(session_timestamp=scenario.NOW_TS, time_zone='+00:00')
@@ -394,7 +394,7 @@ class Equivalence(unittest.TestCase):
         self.assertEqual(table(old), table(self.lnms.discovery_times().items()))
 
     def test_read_only_session(self):
-        from supervision.librenms import QueryError
+        from librepulse.librenms import QueryError
 
         with self.assertRaises(QueryError):
             self.lnms.db.rows('UPDATE devices SET hostname = hostname WHERE 0 = 1')

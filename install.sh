@@ -1,6 +1,6 @@
 #!/bin/bash
 # =====================================================================================================
-# install.sh - network supervision beside LibreNMS - new installation in one command
+# install.sh - LibrePulse beside LibreNMS - new installation in one command
 # micasama - GPL-3.0-or-later
 #
 # As root, from the folder of the software (extracted archive or cloned repository):
@@ -14,27 +14,27 @@
 #   --no-db-account      no database account of its own: the tools use the account of LibreNMS (.env)
 #   --yes                no question (installs python3-pymysql with apt when it is missing)
 #
-# Where things go: software /opt/supervision (root, read-only) · settings /etc/supervision/ · data, state, requests,
-# backups /var/lib/supervision/ · logs /var/log/supervision/ · command /usr/local/bin/supervision ·
-# tasks /etc/cron.d/supervision · page https://<LibreNMS>/supervision/ (LibreNMS session required).
+# Where things go: software /opt/librepulse (root, read-only) · settings /etc/librepulse/ · data, state, requests,
+# backups /var/lib/librepulse/ · logs /var/log/librepulse/ · command /usr/local/bin/librepulse ·
+# tasks /etc/cron.d/librepulse · page https://<LibreNMS>/librepulse/ (LibreNMS session required).
 # Nothing of LibreNMS is changed, except: one include line in its nginx server block (nginx only) and, in its
-# database, a read-only account "supervision" allowed to change the one map it draws (custom_map* tables).
+# database, a read-only account "librepulse" allowed to change the one map it draws (custom_map* tables).
 # =====================================================================================================
 set -euo pipefail
 umask 022
 HERE=$(cd "$(dirname "$0")" && pwd)
-PREFIX=/opt/supervision
-CONF_DIR=/etc/supervision
-CONF=$CONF_DIR/supervision.conf
+PREFIX=/opt/librepulse
+CONF_DIR=/etc/librepulse
+CONF=$CONF_DIR/librepulse.conf
 ACCOUNT=$CONF_DIR/db-account.env
-VAR=/var/lib/supervision
-LOG_DIR=/var/log/supervision
-BIN=/usr/local/bin/supervision
-CRON=/etc/cron.d/supervision
-LOGROTATE=/etc/logrotate.d/supervision
+VAR=/var/lib/librepulse
+LOG_DIR=/var/log/librepulse
+BIN=/usr/local/bin/librepulse
+CRON=/etc/cron.d/librepulse
+LOGROTATE=/etc/logrotate.d/librepulse
 RUN_USER=librenms
-DB_USER=supervision
-PARTS="supervision ui server contract config tools docs README.md LICENCE CHANGELOG.md install.sh uninstall.sh"
+DB_USER=librepulse
+PARTS="librepulse ui server contract config tools docs README.md LICENCE CHANGELOG.md install.sh uninstall.sh"
 
 L=/opt/librenms; WEB=""; MAP_LANG=""; IMPORT=""; DB_ACCOUNT=1; YES=0; CHECK=0
 while [ $# -gt 0 ]; do
@@ -72,8 +72,8 @@ env_value() { sed -n "s/^[[:space:]]*$1=//p" "$L/.env" | tail -1 | sed -e 's/^"\
 as_user() { if command -v runuser >/dev/null; then runuser -u "$RUN_USER" -- "$@"; else sudo -u "$RUN_USER" "$@"; fi; }
 
 [ "$(id -u)" -eq 0 ] || { echo "Run as root: sudo $0"; exit 1; }
-if [ ! -d "$HERE/supervision" ] || [ ! -f "$HERE/server/api.php" ]; then echo "Run install.sh from the folder of the software."; exit 1; fi
-VERSION=$(sed -n "s/^VERSION = '\([^']*\)'.*/\1/p" "$HERE/supervision/__init__.py")
+if [ ! -d "$HERE/librepulse" ] || [ ! -f "$HERE/server/api.php" ]; then echo "Run install.sh from the folder of the software."; exit 1; fi
+VERSION=$(sed -n "s/^VERSION = '\([^']*\)'.*/\1/p" "$HERE/librepulse/__init__.py")
 
 # ---------------------------------------------------------------------------------------------------
 title "1. LibreNMS and the web server"
@@ -109,7 +109,7 @@ case "$WEB" in
     PHP_HANDLER=$(grep -hoE 'SetHandler[[:space:]]+"?proxy:[^"]*"?' "$APACHE_SITE" | head -1 || true)
     if [ -n "$PHP_HANDLER" ]; then ok "Apache: $APACHE_SITE (PHP-FPM: ${PHP_HANDLER#SetHandler })"
     else ok "Apache: $APACHE_SITE"; warn "PHP-FPM handler not found: PHP must then run as $RUN_USER (as LibreNMS needs)"; fi
-    if [ -d /etc/apache2/conf-available ]; then APACHE_CONF=/etc/apache2/conf-available/supervision.conf; else APACHE_CONF=/etc/httpd/conf.d/supervision.conf; fi ;;
+    if [ -d /etc/apache2/conf-available ]; then APACHE_CONF=/etc/apache2/conf-available/librepulse.conf; else APACHE_CONF=/etc/httpd/conf.d/librepulse.conf; fi ;;
   none) warn "no web server set up (--web none): the page will not be served" ;;
   *) fail "--web: nginx, apache or none" ;;
 esac
@@ -135,7 +135,7 @@ if [ $CHECK -eq 1 ]; then
   title "3. Installation check (nothing is changed)"
   bad=0
   check() { if eval "$2"; then ok "$1"; else warn "$1: NO"; bad=1; fi; }
-  check "software in $PREFIX ($(sed -n "s/^VERSION = '\([^']*\)'.*/\1/p" "$PREFIX/supervision/__init__.py" 2>/dev/null))" "[ -f '$PREFIX/server/api.php' ]"
+  check "software in $PREFIX ($(sed -n "s/^VERSION = '\([^']*\)'.*/\1/p" "$PREFIX/librepulse/__init__.py" 2>/dev/null))" "[ -f '$PREFIX/server/api.php' ]"
   check "settings $CONF (root:$RUN_USER 640)" "[ \"\$(stat -c '%U:%G %a' '$CONF' 2>/dev/null)\" = 'root:$RUN_USER 640' ]"
   check "database account $ACCOUNT" "[ -f '$ACCOUNT' ]"
   check "scheduled tasks $CRON" "[ -f '$CRON' ]"
@@ -145,10 +145,10 @@ if [ $CHECK -eq 1 ]; then
     nginx) check "include line in $NGINX_SITE" "grep -q 'include $CONF_DIR/nginx.conf;' '$NGINX_SITE'" ;;
     apache) check "Apache configuration $APACHE_CONF" "[ -f '$APACHE_CONF' ]" ;;
   esac
-  if as_user "$BIN" check-schema --config "$CONF" >/tmp/supervision-check.$$ 2>&1; then ok "LibreNMS database: usable"; else warn "LibreNMS database:"; bad=1; fi
-  sed 's/^/         /' /tmp/supervision-check.$$ | tail -15; rm -f /tmp/supervision-check.$$
-  code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1/supervision/api 2>/dev/null || true)
-  check "page answers without a session: 401 expected (http://127.0.0.1/supervision/api: $code)" "[ '$code' = 401 ]"
+  if as_user "$BIN" check-schema --config "$CONF" >/tmp/librepulse-check.$$ 2>&1; then ok "LibreNMS database: usable"; else warn "LibreNMS database:"; bad=1; fi
+  sed 's/^/         /' /tmp/librepulse-check.$$ | tail -15; rm -f /tmp/librepulse-check.$$
+  code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1/librepulse/api 2>/dev/null || true)
+  check "page answers without a session: 401 expected (http://127.0.0.1/librepulse/api: $code)" "[ '$code' = 401 ]"
   if [ $bad -eq 0 ]; then echo; echo "Installation in order."
   else echo; echo "Something is missing: sudo ./install.sh puts it back."; fi
   exit $bad
@@ -169,7 +169,7 @@ sed -i -e 's/data-api-url="[^"]*"/data-api-url="api"/' -e 's#data-librenms-url="
 [ -d "$PREFIX" ] && mv "$PREFIX" "$PREFIX.old"
 mv "$PREFIX.new" "$PREFIX"
 rm -rf "$PREFIX.old"
-render "$PREFIX/server/supervision.in" > "$BIN"; chmod 755 "$BIN"
+render "$PREFIX/server/librepulse.in" > "$BIN"; chmod 755 "$BIN"
 ok "files copied, command $BIN"
 
 title "4. Settings ($CONF) and folders"
@@ -177,7 +177,7 @@ install -d -m 750 -o root -g "$RUN_USER" "$CONF_DIR"
 if [ -f "$CONF" ]; then
   ok "settings kept"
 else
-  sed -e "s#^LIBRENMS_DIR = .*#LIBRENMS_DIR = $L#" "$PREFIX/config/supervision.conf.example" > "$CONF.tmp"
+  sed -e "s#^LIBRENMS_DIR = .*#LIBRENMS_DIR = $L#" "$PREFIX/config/librepulse.conf.example" > "$CONF.tmp"
   chown "root:$RUN_USER" "$CONF.tmp"; chmod 640 "$CONF.tmp"; mv "$CONF.tmp" "$CONF"
   ok "settings created from the example (edit $CONF at any time)"
 fi
@@ -209,7 +209,7 @@ else
     for t in $MAPS; do echo "GRANT SELECT, INSERT, UPDATE, DELETE ON \`$DB_NAME\`.\`$t\` TO '$DB_USER'@'localhost';"; done
   } | mysql -u root || fail "creation of the database account failed"
   umask 027
-  printf '# database account of the network supervision (install.sh); never put it in a backup or a message\nDB_USERNAME=%s\nDB_PASSWORD=%s\n' "$DB_USER" "$PASS" > "$ACCOUNT.tmp"
+  printf '# database account of the LibrePulse (install.sh); never put it in a backup or a message\nDB_USERNAME=%s\nDB_PASSWORD=%s\n' "$DB_USER" "$PASS" > "$ACCOUNT.tmp"
   umask 022
   chown "root:$RUN_USER" "$ACCOUNT.tmp"; chmod 640 "$ACCOUNT.tmp"; mv "$ACCOUNT.tmp" "$ACCOUNT"
   unset PASS
@@ -231,7 +231,7 @@ path, librenms, conf_dir = sys.argv[1:4]
 text = open(path, encoding='utf-8').read()
 root = re.compile(r'^([ \t]*)root[ \t]+' + re.escape(librenms) + r'/html/?[ \t]*;.*$', re.M)
 m = root.search(text)
-line = f'\n{m.group(1)}include {conf_dir}/nginx.conf;  # network supervision (uninstall.sh removes it)'
+line = f'\n{m.group(1)}include {conf_dir}/nginx.conf;  # LibrePulse (uninstall.sh removes it)'
 open(path, 'w', encoding='utf-8').write(text[:m.end()] + line + text[m.end():])
 PY
     fi
@@ -241,23 +241,23 @@ PY
       fail "nginx refuses the configuration: site file put back as it was"
     fi
     reload_service nginx
-    ok "nginx: /supervision/ served (include line in $NGINX_SITE)" ;;
+    ok "nginx: /librepulse/ served (include line in $NGINX_SITE)" ;;
   apache)
     render "$PREFIX/server/apache.conf.in" > "$APACHE_CONF"; chmod 644 "$APACHE_CONF"
     if command -v a2enconf >/dev/null; then
       a2enmod -q alias headers >/dev/null
       [ -n "${PHP_HANDLER:-}" ] && a2enmod -q proxy_fcgi >/dev/null
-      a2enconf -q supervision >/dev/null
+      a2enconf -q librepulse >/dev/null
     fi
     APACHECTL=$(command -v apache2ctl || command -v apachectl)
     if ! "$APACHECTL" configtest >/dev/null 2>&1; then
       "$APACHECTL" configtest 2>&1 | sed 's/^/         /' | tail -5
-      command -v a2disconf >/dev/null && a2disconf -q supervision >/dev/null
+      command -v a2disconf >/dev/null && a2disconf -q librepulse >/dev/null
       rm -f "$APACHE_CONF"
       fail "Apache refuses the configuration: removed again"
     fi
     if [ -d /etc/apache2 ]; then reload_service apache2; else reload_service httpd; fi
-    ok "Apache: /supervision/ served ($APACHE_CONF)" ;;
+    ok "Apache: /librepulse/ served ($APACHE_CONF)" ;;
 esac
 
 title "7. Scheduled tasks"
@@ -284,5 +284,5 @@ else warn "first collection: see $LOG_DIR/collect.log"; fi
 if as_user "$BIN" tasks --config "$CONF" >> "$LOG_DIR/tasks.log" 2>&1; then ok "state of the server written"
 else warn "tasks: see $LOG_DIR/tasks.log"; fi
 echo
-echo "Installed. Page: <address of LibreNMS>/supervision/ (signed-in LibreNMS users; administrators can change things)."
+echo "Installed. Page: <address of LibreNMS>/librepulse/ (signed-in LibreNMS users; administrators can change things)."
 echo "Check at any time: sudo $PREFIX/install.sh --check"

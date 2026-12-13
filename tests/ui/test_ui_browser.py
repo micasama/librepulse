@@ -277,7 +277,7 @@ class Browser(unittest.TestCase):
         page.wait_for_selector('#sheet .form-message.ok')
         path, headers, body = self.server.posts[-1]
         self.assertEqual(path, '/api')
-        self.assertEqual(headers.get('X-Supervision-Request'), '1')
+        self.assertEqual(headers.get('X-LibrePulse-Request'), '1')
         self.assertEqual(
             body, {'action': 'set_device', 'mac': '00:16:3a:00:00:67', 'name': 'reception-pc', 'type': 'laptop'}
         )

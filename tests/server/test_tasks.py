@@ -17,9 +17,9 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
-from supervision import config  # noqa: E402
-from supervision.anomalies import AnomalyLog  # noqa: E402
-from supervision.server import backup, certificate, files, restarts, settings_import, status, tasks  # noqa: E402
+from librepulse import config  # noqa: E402
+from librepulse.anomalies import AnomalyLog  # noqa: E402
+from librepulse.server import backup, certificate, files, restarts, settings_import, status, tasks  # noqa: E402
 
 NOW = 1797200000
 
@@ -53,7 +53,7 @@ class Folders(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp)
-        self.conf_file = os.path.join(self.tmp, 'supervision.conf')
+        self.conf_file = os.path.join(self.tmp, 'librepulse.conf')
         lines = [f'{k} = {os.path.join(self.tmp, k.lower())}' for k in config.DEFAULT_PATHS if k != 'ACCOUNT_FILE']
         with open(self.conf_file, 'w', encoding='utf-8') as f:
             f.write('\n'.join(lines + [f"ACCOUNT_FILE = {os.path.join(self.tmp, 'account.env')}"]) + '\n')
@@ -86,7 +86,7 @@ class Settings(unittest.TestCase):
 
     def test_example_is_valid(self):
         log = AnomalyLog()
-        config.load(os.path.join(ROOT, 'config', 'supervision.conf.example'), log)
+        config.load(os.path.join(ROOT, 'config', 'librepulse.conf.example'), log)
         self.assertEqual(log.to_list(), [])
 
 
@@ -123,7 +123,7 @@ class Status(unittest.TestCase):
 
     def test_every_check_and_code_has_its_words(self):
         """Ids and codes written by status.py exist in the texts of the interface (both languages)."""
-        with open(os.path.join(ROOT, 'supervision', 'server', 'status.py'), encoding='utf-8') as f:
+        with open(os.path.join(ROOT, 'librepulse', 'server', 'status.py'), encoding='utf-8') as f:
             text = f.read()
         ids = set(re.findall(r"^    \('([a-z_]+)', '(?:system|librenms)'", text, re.M))
         ids |= set(re.findall(r"_check\('([a-z_]+)'", text)) | {'disk_data', 'disk_librenms'}
@@ -187,10 +187,10 @@ class Backups(Folders):
             members = tar.getnames()
             content = b''.join(tar.extractfile(m).read() for m in tar.getmembers() if m.isfile())
         self.assertEqual(
-            sorted(members), ['backup.json', 'data/corrections.json', 'etc/supervision.conf', 'state/arp.json']
+            sorted(members), ['backup.json', 'data/corrections.json', 'etc/librepulse.conf', 'state/arp.json']
         )
         self.assertNotIn(b'never-in-a-backup', content)
-        self.assertFalse(backup.remove(p['BACKUP_DIR'], '../supervision.conf'))
+        self.assertFalse(backup.remove(p['BACKUP_DIR'], '../librepulse.conf'))
         self.assertTrue(backup.remove(p['BACKUP_DIR'], names[0]))
 
 
@@ -281,7 +281,7 @@ class Tasks(Folders):
                 s = json.load(f)
             store[s['$id']] = Resource.from_contents(s)
         registry = Registry().with_resources(store.items())
-        schema = store['https://micasama.github.io/supervision-reseau/contract/v1/server.schema.json'].contents
+        schema = store['https://micasama.github.io/librepulse/contract/v1/server.schema.json'].contents
         jsonschema.Draft202012Validator(schema, registry=registry).validate(self.server_document())
 
     def test_lock(self):

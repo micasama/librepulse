@@ -1,13 +1,15 @@
-# Supervision Réseau
+# LibrePulse
 
 **Tableau de bord des switchs pour LibreNMS** : la façade de chaque switch telle qu'on la voit dans la baie, l'état de
 tous les ports d'un coup d'œil, la recherche d'un appareil par son nom, son IP ou son adresse MAC, la carte des liaisons
 et un mode TV pour l'écran de supervision.
 
-Supervision Réseau **lit** la base de LibreNMS et ne modifie aucun équipement. Seules exceptions : l'état PoE des ports,
+LibrePulse **lit** la base de LibreNMS et ne modifie aucun équipement. Seules exceptions : l'état PoE des ports,
 lu sur les switchs par LibreNMS lui-même (`lnms snmp:walk`, lecture seule), et la carte LibreNMS « Switchs de bureau »,
 que le logiciel redessine chaque semaine.
 
+> LibrePulse est le nouveau nom de **Supervision Réseau** (versions 1 et 2).
+>
 > Version 3 en préparation (refonte complète). Elle s'installe à neuf : ce n'est pas une mise à jour de la 2.10.
 > Les réglages utiles de la 2.10 se reprennent avec `tools/export-2.10.py` (voir le [guide](docs/GUIDE.md#reprendre-les-réglages-de-la-210)).
 
@@ -23,7 +25,7 @@ que le logiciel redessine chaque semaine.
 
 *(captures réalisées sur des données fictives)*
 
-## Ce que fait Supervision Réseau
+## Ce que fait LibrePulse
 
 - **Accueil** : compteurs (switchs joignables, alertes matériel, coupures sur 24 h, ports en erreur, switchs de bureau,
   ports lents, ports inutilisés, bornes Wi-Fi) ; un clic sur un compteur liste les ports concernés ; switchs regroupés
@@ -36,7 +38,7 @@ que le logiciel redessine chaque semaine.
 - **Carte des liaisons** entre équipements réseau, **bornes Wi-Fi** et le port où chacune est branchée, **VLAN** (tous
   les ports d'un VLAN sur tous les switchs), **réseaux IP** et leur DNS inverse, **trafic** sur 7 jours.
 - **Mode TV** : écran mural, compteurs et problèmes en cours, pages qui défilent seules.
-- **État** de la supervision (dernier passage, contrôle de la base LibreNMS, anomalies) et **état du serveur**
+- **État** de LibrePulse (dernier passage, contrôle de la base LibreNMS, anomalies) et **état du serveur**
   (services, certificat HTTPS, sauvegardes) ; un administrateur peut relancer un service arrêté.
 - **Corrections à la main** du nom ou du type d'un appareil et conventions de nommage, depuis la page.
 - **Export CSV** de chaque liste. Interface en **français et en anglais** (langue du navigateur), thèmes clair et sombre.
@@ -48,13 +50,13 @@ que le logiciel redessine chaque semaine.
 Sur le serveur LibreNMS (Debian ou Ubuntu, nginx ou Apache), en root, depuis le dossier du logiciel :
 
 ```sh
-git clone https://github.com/<compte>/supervision-reseau.git
-cd supervision-reseau
+git clone https://github.com/<compte>/librepulse.git
+cd librepulse
 sudo ./install.sh            # installe, ou réinstalle par-dessus en gardant réglages et données
 sudo ./install.sh --check    # vérifie une installation, ne modifie rien
 ```
 
-Puis ouvrir **`https://<votre serveur LibreNMS>/supervision/`** en étant connecté à LibreNMS.
+Puis ouvrir **`https://<votre serveur LibreNMS>/librepulse/`** en étant connecté à LibreNMS.
 
 Pas à pas, options, reprise des réglages de la 2.10, utilisation et dépannage : **[docs/GUIDE.md](docs/GUIDE.md)**.
 
@@ -72,7 +74,7 @@ Pas à pas, options, reprise des réglages de la 2.10, utilisation et dépannage
 | Dossier | Contenu |
 |---|---|
 | `install.sh`, `uninstall.sh` | installation en une commande, vérification, retrait |
-| `supervision/` | moteur de collecte (paquet Python) : lecture de LibreNMS, analyse, documents JSON, tâches du serveur |
+| `librepulse/` | moteur de collecte (paquet Python) : lecture de LibreNMS, analyse, documents JSON, tâches du serveur |
 | `ui/` | la page : modules JavaScript natifs, sans compilation ni ressource extérieure |
 | `server/` | `api.php` (seul code PHP), modèles de configuration nginx, Apache, cron, logrotate |
 | `contract/` | contrat de données entre moteur et page : schémas JSON versionnés et exemples |
@@ -103,5 +105,5 @@ de la page dans un navigateur, sous Debian 13 (Python 3.13, PHP 8.4). Détails :
 © 2026 micasama — licence **GPL-3.0-or-later** (voir [LICENCE](LICENCE)). Logiciel libre fourni sans garantie : à
 relire et à tester avant une mise en production. Réalisé avec l'assistance d'une IA.
 
-LibreNMS est un projet indépendant ([librenms.org](https://www.librenms.org/)) : Supervision Réseau n'en fait pas partie et
+LibreNMS est un projet indépendant ([librenms.org](https://www.librenms.org/)) : LibrePulse n'en fait pas partie et
 s'installe à côté, sans modifier son code.

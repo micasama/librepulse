@@ -18,8 +18,8 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
-from supervision.analysis.recognition import DEVICE_TYPES  # noqa: E402
-from supervision.server import status, tasks  # noqa: E402
+from librepulse.analysis.recognition import DEVICE_TYPES  # noqa: E402
+from librepulse.server import status, tasks  # noqa: E402
 
 PLACEHOLDERS = {'PREFIX', 'CONF_DIR', 'LOG_DIR', 'BIN', 'USER', 'LANG', 'PHP_FPM', 'PHP_HANDLER', 'PYTHON'}
 
@@ -46,7 +46,7 @@ class Installer(unittest.TestCase):
     def test_shellcheck(self):
         files = [
             os.path.join(ROOT, f)
-            for f in ('install.sh', 'uninstall.sh', 'tests/run_tests.sh', 'tests/lint.sh', 'server/supervision.in')
+            for f in ('install.sh', 'uninstall.sh', 'tests/run_tests.sh', 'tests/lint.sh', 'server/librepulse.in')
         ]
         r = subprocess.run(['shellcheck'] + files, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout)
@@ -69,9 +69,9 @@ class Installer(unittest.TestCase):
         text = render(
             'cron.in',
             USER='librenms',
-            BIN='/usr/local/bin/supervision',
-            CONF_DIR='/etc/supervision',
-            LOG_DIR='/var/log/supervision',
+            BIN='/usr/local/bin/librepulse',
+            CONF_DIR='/etc/librepulse',
+            LOG_DIR='/var/log/librepulse',
             LANG='fr',
         )
         jobs = [
@@ -88,7 +88,7 @@ class Installer(unittest.TestCase):
     def test_nginx_accepts_the_configuration(self):
         tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, tmp)
-        values = dict(PREFIX='/opt/supervision', CONF_DIR=tmp, PHP_FPM='unix:/run/php-fpm-librenms.sock')
+        values = dict(PREFIX='/opt/librepulse', CONF_DIR=tmp, PHP_FPM='unix:/run/php-fpm-librenms.sock')
         for name in ('nginx.conf', 'nginx-api.conf'):
             with open(os.path.join(tmp, name), 'w', encoding='utf-8') as f:
                 f.write(render(f'{name}.in', **values))

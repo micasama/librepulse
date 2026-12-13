@@ -1,6 +1,6 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "https://micasama.github.io/supervision-reseau/contract/v1/faceplate.schema.json",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/faceplate.schema.json",
  "title": "Faceplate of one switch",
  "description": "Everything the faceplate page of one switch shows. Path: devices/<device_id>.json.",
  "type": "object",

@@ -3,13 +3,13 @@
 micasama — GPL-3.0-or-later
 
 The engine reads LibreNMS (read-only), works out what the data means, and writes the documents of the
-[data contract](data-contract.md). It never builds HTML and never writes into LibreNMS. Provisional package name
-`supervision`, until the new name of the software is chosen.
+[data contract](data-contract.md). It never builds HTML and never writes into LibreNMS. Package name
+`librepulse`, the name of the software.
 
 ## Layout
 
 ```
-supervision/
+librepulse/
   librenms/      the only access to the LibreNMS database: one read-only connection, named parameterised queries,
                  schema check (step 1)
   sources/       everything else read from outside: SNMP through `lnms snmp:walk` (PoE, combo ports), reverse DNS,
@@ -34,10 +34,10 @@ supervision/
 ## Command
 
 ```sh
-python3 -m supervision collect --data <folder> --state <folder> [--config FILE] [--librenms-dir DIR] \
+python3 -m librepulse collect --data <folder> --state <folder> [--config FILE] [--librenms-dir DIR] \
     [--account-file FILE] [--dns-settings FILE] [--verbose]
-python3 -m supervision check-schema [--json]
-python3 -m supervision desk-map --data <folder> [--lang en|fr] [--dry-run] [--librenms-dir DIR] [--account-file FILE]
+python3 -m librepulse check-schema [--json]
+python3 -m librepulse desk-map --data <folder> [--lang en|fr] [--dry-run] [--librenms-dir DIR] [--account-file FILE]
 ```
 
 `--data` receives the documents the interface reads (and holds `corrections.json`, written by the interface);
@@ -56,11 +56,11 @@ the map keeps its number, whatever its language. The account needs SELECT, INSER
 
 ## Settings
 
-One `KEY = VALUE` per line, every key optional (details in `supervision/config.py`):
+One `KEY = VALUE` per line, every key optional (details in `librepulse/config.py`):
 
 | Key | Meaning | Default |
 |---|---|---|
-| `ORGANISATION` | name shown by the interface | Network supervision |
+| `ORGANISATION` | name shown by the interface | LibrePulse |
 | `ENTITY` (repeated) | `id ; regex on the switch name ; full name ; icon`, in display order | one group |
 | `NAMING_PATTERN` (repeated) | `shape : device type`, digits as `#` (`pc-#### : workstation`) | none |
 | `VENDOR_TYPE` (repeated) | `vendor : device type`, added to the vendors that make one kind of device | none |

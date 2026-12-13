@@ -1,6 +1,6 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "https://micasama.github.io/supervision-reseau/contract/v1/common.schema.json",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/common.schema.json",
  "title": "Shared definitions of the data contract",
  "$defs": {
   "unix_time": {

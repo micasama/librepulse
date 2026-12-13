@@ -1,8 +1,8 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "https://micasama.github.io/supervision-reseau/contract/v1/schema.schema.json",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/schema.schema.json",
  "title": "LibreNMS schema check",
- "description": "What the software reads in LibreNMS and what this database provides, feature by feature (supervision/librenms/schema.py).",
+ "description": "What the software reads in LibreNMS and what this database provides, feature by feature (librepulse/librenms/schema.py).",
  "type": "object",
  "additionalProperties": false,
  "properties": {

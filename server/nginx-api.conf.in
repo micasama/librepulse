@@ -1,8 +1,8 @@
-# Network supervision - nginx: how the page, the data and the requests reach api.php (included by nginx.conf).
+# LibrePulse - nginx: how the page, the data and the requests reach api.php (included by nginx.conf).
 fastcgi_pass @PHP_FPM@;
 include fastcgi_params;
 fastcgi_param SCRIPT_FILENAME @PREFIX@/server/api.php;
-fastcgi_param SCRIPT_NAME /supervision/api.php;
-fastcgi_param SUPERVISION_CONFIG @CONF_DIR@/supervision.conf;
-fastcgi_param SUPERVISION_BASE /supervision/;
+fastcgi_param SCRIPT_NAME /librepulse/api.php;
+fastcgi_param LIBREPULSE_CONFIG @CONF_DIR@/librepulse.conf;
+fastcgi_param LIBREPULSE_BASE /librepulse/;
 client_max_body_size 256k;

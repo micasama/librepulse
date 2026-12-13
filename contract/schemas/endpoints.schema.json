@@ -1,6 +1,6 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "https://micasama.github.io/supervision-reseau/contract/v1/endpoints.schema.json",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/endpoints.schema.json",
  "title": "Connected devices (search index)",
  "description": "Every device seen on an access port, with its place: what the search box of the home page looks into.",
  "type": "object",

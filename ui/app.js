@@ -167,5 +167,5 @@ async function start() {
 
 window.addEventListener('hashchange', () => draw());
 window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyTheme);
-document.addEventListener('supervision:preferences', () => start());
+document.addEventListener('librepulse:preferences', () => start());
 start();

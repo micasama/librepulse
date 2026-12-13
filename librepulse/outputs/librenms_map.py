@@ -70,7 +70,7 @@ TEXTS = {
 }
 # every name the map has had: the map is found again (and renamed) whatever language it was built in
 KNOWN_NAMES = [t['name'] for t in TEXTS.values()] + ['Réseau - Switchs de bureau']
-MAC_DAYS = 7  # supervision.analysis.faceplate: MAC addresses seen in the last 7 days
+MAC_DAYS = 7  # librepulse.analysis.faceplate: MAC addresses seen in the last 7 days
 
 MAP_SETTINGS = dict(
     width='1900px',

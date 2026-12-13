@@ -1,6 +1,6 @@
 """backup.py - daily backup of what cannot be rebuilt from LibreNMS: settings, manual corrections, DNS settings,
 memory of the engine (ARP history, port activity, access point places). The database account file is never put in a
-backup (a secret); restore it with install.sh. Archives: <BACKUP_DIR>/supervision-backup-YYYY-MM-DD.tar.gz.
+backup (a secret); restore it with install.sh. Archives: <BACKUP_DIR>/librepulse-backup-YYYY-MM-DD.tar.gz.
 
 micasama - GPL-3.0-or-later
 """
@@ -15,13 +15,13 @@ import tarfile
 import time
 from typing import Any
 
-FILE = re.compile(r'^supervision-backup-(\d{4}-\d\d-\d\d)\.tar\.gz$')
+FILE = re.compile(r'^librepulse-backup-(\d{4}-\d\d-\d\d)\.tar\.gz$')
 DATA_INPUTS = ('corrections.json', 'dns-settings.json')
 MAX_STATE_FILE = 64 * 1024 * 1024
 
 
 def name_for(now: float) -> str:
-    return f'supervision-backup-{time.strftime("%Y-%m-%d", time.localtime(now))}.tar.gz'
+    return f'librepulse-backup-{time.strftime("%Y-%m-%d", time.localtime(now))}.tar.gz'
 
 
 def listing(folder: str) -> list[dict[str, Any]]:
@@ -64,8 +64,8 @@ def create(config_file: str | None, paths: dict[str, str], now: float, keep: int
     tmp = os.path.join(folder, f'.{name}.tmp')
     files = []
     with tarfile.open(tmp, 'w:gz') as tar:
-        if config_file and _add(tar, config_file, 'etc/supervision.conf'):
-            files.append('etc/supervision.conf')
+        if config_file and _add(tar, config_file, 'etc/librepulse.conf'):
+            files.append('etc/librepulse.conf')
         for n in DATA_INPUTS:
             if _add(tar, os.path.join(paths['DATA_DIR'], n), f'data/{n}'):
                 files.append(f'data/{n}')
@@ -77,7 +77,7 @@ def create(config_file: str | None, paths: dict[str, str], now: float, keep: int
             if n.endswith('.json') and _add(tar, os.path.join(paths['STATE_DIR'], n), f'state/{n}'):
                 files.append(f'state/{n}')
         about = json.dumps(
-            dict(software='supervision', version=version, created_at=int(now), files=files), indent=1
+            dict(software='librepulse', version=version, created_at=int(now), files=files), indent=1
         ).encode()
         info = tarfile.TarInfo('backup.json')
         info.size, info.mtime, info.mode = len(about), int(now), 0o640

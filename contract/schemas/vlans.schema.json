@@ -1,6 +1,6 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "https://micasama.github.io/supervision-reseau/contract/v1/vlans.schema.json",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/vlans.schema.json",
  "title": "VLAN view",
  "description": "For each VLAN and each switch: access ports, voice ports and trunks carrying it (LibreNMS VLAN tables only).",
  "type": "object",

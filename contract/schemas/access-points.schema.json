@@ -1,6 +1,6 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "https://micasama.github.io/supervision-reseau/contract/v1/access-points.schema.json",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/access-points.schema.json",
  "title": "Access points monitored by ping",
  "description": "Access points LibreNMS pings (type wireless, os ping), with the switch port they hang from.",
  "type": "object",

@@ -1,4 +1,4 @@
-"""test_analysis.py - the pure functions of the engine (supervision/analysis, configuration, SNMP parsing, memory),
+"""test_analysis.py - the pure functions of the engine (librepulse/analysis, configuration, SNMP parsing, memory),
 on a few lines of data each: no database, no network, no clock. A few seconds.
 
     python3 -m unittest tests/engine/test_analysis.py
@@ -17,13 +17,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.dont_write_bytecode = True
 sys.path.insert(0, ROOT)
 
-from supervision import config  # noqa: E402
-from supervision.analysis import desk_switches, endpoints, health, networks, topology, vlans  # noqa: E402
-from supervision.analysis import ports as P  # noqa: E402
-from supervision.analysis.recognition import RANDOM_VENDOR, Context, classify, name_shape, vendor_of  # noqa: E402
-from supervision.anomalies import AnomalyLog  # noqa: E402
-from supervision.sources import memory, snmp  # noqa: E402
-from supervision.sources.dns import ReverseDns  # noqa: E402
+from librepulse import config  # noqa: E402
+from librepulse.analysis import desk_switches, endpoints, health, networks, topology, vlans  # noqa: E402
+from librepulse.analysis import ports as P  # noqa: E402
+from librepulse.analysis.recognition import RANDOM_VENDOR, Context, classify, name_shape, vendor_of  # noqa: E402
+from librepulse.anomalies import AnomalyLog  # noqa: E402
+from librepulse.sources import memory, snmp  # noqa: E402
+from librepulse.sources.dns import ReverseDns  # noqa: E402
 
 NOW = 1_796_126_400
 OUIS = {
@@ -342,7 +342,7 @@ class Run(unittest.TestCase):
     def test_no_database_settings(self):
         import fcntl
 
-        from supervision.collector import Options, run
+        from librepulse.collector import Options, run
 
         with tempfile.TemporaryDirectory() as d:
             opt = Options(
@@ -425,7 +425,7 @@ class DeskMap(unittest.TestCase):
             return self.next_id
 
     def test_layout(self):
-        from supervision.outputs import librenms_map as M
+        from librepulse.outputs import librenms_map as M
 
         plan = M.layout(self.DOC, 'fr')
         labels = [b.label for b in plan.boxes if b.key.startswith(('site-', 'switch-', 'port-'))]
@@ -450,7 +450,7 @@ class DeskMap(unittest.TestCase):
         self.assertIn('GE1/0/2 · 3 MAC · 2 phones', [b.label for b in en.boxes])
 
     def test_publish_reuses_the_map(self):
-        from supervision.outputs import librenms_map as M
+        from librepulse.outputs import librenms_map as M
 
         db = self.FakeDb([dict(custom_map_id=7, name='Desk switches - by site')])
         done = M.publish(db, M.layout(self.DOC, 'fr'))
@@ -465,7 +465,7 @@ class DeskMap(unittest.TestCase):
         self.assertTrue(all(p[0] == 7 for v, t, p in db.calls if v == 'INSERT'))
 
     def test_publish_creates_the_map(self):
-        from supervision.outputs import librenms_map as M
+        from librepulse.outputs import librenms_map as M
 
         db = self.FakeDb([])
         done = M.publish(db, M.layout(self.DOC, 'en'))
@@ -473,8 +473,8 @@ class DeskMap(unittest.TestCase):
         self.assertEqual(done['map_id'], 101)
 
     def test_read_only_session_refuses_changes(self):
-        from supervision.librenms import Database
-        from supervision.librenms.errors import QueryError
+        from librepulse.librenms import Database
+        from librepulse.librenms.errors import QueryError
 
         db = Database(settings=None)
         with self.assertRaises(QueryError):

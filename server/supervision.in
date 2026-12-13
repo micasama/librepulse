@@ -1,5 +1,0 @@
-#!/bin/sh
-# Network supervision - command line (/usr/local/bin/supervision), written by install.sh from server/supervision.in.
-#   supervision collect|tasks|desk-map|check-schema|import-settings ... --config @CONF_DIR@/supervision.conf
-# Python runs isolated (-I): neither the current folder nor PYTHONPATH can put code in front of the installed one.
-exec @PYTHON@ -I -c 'import sys; sys.path.insert(0, "@PREFIX@"); from supervision.__main__ import main; sys.exit(main())' "$@"
