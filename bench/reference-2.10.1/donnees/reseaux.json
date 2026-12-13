@@ -1,0 +1,71 @@
+{
+ "etat_serveurs": {},
+ "genere": "2026-12-01T12:00:00",
+ "reseaux": [
+  {
+   "appareils": 76,
+   "dns": "",
+   "exemple": "ap-hall",
+   "herite": "",
+   "noms": 73,
+   "reseau": "10.98.20.0/24",
+   "source": "configuré"
+  },
+  {
+   "appareils": 20,
+   "dns": "",
+   "exemple": "",
+   "herite": "",
+   "noms": 0,
+   "reseau": "10.98.21.0/24",
+   "source": "vu"
+  },
+  {
+   "appareils": 6,
+   "dns": "",
+   "exemple": "srv-1",
+   "herite": "",
+   "noms": 6,
+   "reseau": "10.98.10.0/24",
+   "source": "configuré"
+  },
+  {
+   "appareils": 3,
+   "dns": "",
+   "exemple": "axis-accc8e000001",
+   "herite": "",
+   "noms": 2,
+   "reseau": "10.98.30.0/24",
+   "source": "configuré"
+  },
+  {
+   "appareils": 2,
+   "dns": "",
+   "exemple": "pc-6001",
+   "herite": "",
+   "noms": 2,
+   "reseau": "10.98.40.0/24",
+   "source": "configuré"
+  },
+  {
+   "appareils": 0,
+   "dns": "",
+   "exemple": "",
+   "herite": "",
+   "noms": 0,
+   "reseau": "10.98.0.0/24",
+   "source": "configuré"
+  },
+  {
+   "appareils": 0,
+   "dns": "",
+   "exemple": "",
+   "herite": "",
+   "noms": 0,
+   "reseau": "10.99.0.0/24",
+   "source": "configuré"
+  }
+ ],
+ "serveurs": [],
+ "version": "2.10.1"
+}

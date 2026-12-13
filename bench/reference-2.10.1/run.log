@@ -1,0 +1,4 @@
+$ carte_switchs_bureau.py  (exit 0)
+01/12/2026 12:00 carte « Switchs de bureau - par site » mise à jour : 8 ports suspects - 1	22	8
+
+$ collecte_switchs.py --tous  (exit 0)
