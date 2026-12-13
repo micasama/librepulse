@@ -72,12 +72,12 @@ env_value() { sed -n "s/^[[:space:]]*$1=//p" "$L/.env" | tail -1 | sed -e 's/^"\
 as_user() { if command -v runuser >/dev/null; then runuser -u "$RUN_USER" -- "$@"; else sudo -u "$RUN_USER" "$@"; fi; }
 
 [ "$(id -u)" -eq 0 ] || { echo "Run as root: sudo $0"; exit 1; }
-[ -d "$HERE/supervision" ] && [ -f "$HERE/server/api.php" ] || { echo "Run install.sh from the folder of the software."; exit 1; }
+if [ ! -d "$HERE/supervision" ] || [ ! -f "$HERE/server/api.php" ]; then echo "Run install.sh from the folder of the software."; exit 1; fi
 VERSION=$(sed -n "s/^VERSION = '\([^']*\)'.*/\1/p" "$HERE/supervision/__init__.py")
 
 # ---------------------------------------------------------------------------------------------------
 title "1. LibreNMS and the web server"
-[ -f "$L/.env" ] && [ -x "$L/lnms" ] && [ -f "$L/bootstrap/app.php" ] || fail "LibreNMS not found in $L (other folder: --librenms DIR)"
+if [ ! -f "$L/.env" ] || [ ! -x "$L/lnms" ] || [ ! -f "$L/bootstrap/app.php" ]; then fail "LibreNMS not found in $L (other folder: --librenms DIR)"; fi
 ok "LibreNMS: $L"
 id "$RUN_USER" >/dev/null 2>&1 || fail "system account \"$RUN_USER\" not found"
 

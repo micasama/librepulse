@@ -38,7 +38,7 @@ if [ -f "$CONF_DIR/nginx.conf" ] && command -v nginx >/dev/null; then
 fi
 for f in /etc/apache2/conf-available/supervision.conf /etc/httpd/conf.d/supervision.conf; do
   [ -f "$f" ] || continue
-  command -v a2disconf >/dev/null && a2disconf -q supervision >/dev/null || true
+  if command -v a2disconf >/dev/null; then a2disconf -q supervision >/dev/null || true; fi
   rm -f "$f"
   if [ -d /etc/apache2 ]; then reload_service apache2; else reload_service httpd; fi
   ok "Apache: $f removed"
