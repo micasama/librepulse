@@ -1,0 +1,10 @@
+/* chart.css - line charts. micasama - GPL-3.0-or-later */
+.chart { width: 100%; height: auto; display: block; font-family: var(--font); }
+.chart .grid { stroke: var(--border); }
+.chart .axis { fill: var(--muted); font-size: 11px; text-anchor: end; }
+.chart .axis.day { text-anchor: start; }
+.chart .series { fill: none; stroke-width: 1.6; }
+.series-0 { stroke: var(--accent2); } .series-1 { stroke: #c084fc; }
+.chart-legend { list-style: none; display: flex; gap: 16px; padding: 0; color: var(--muted); font-size: 12.5px; }
+.chart-legend i { display: inline-block; width: 18px; height: 3px; margin-right: 6px; vertical-align: middle; }
+.chart-legend i.series-0 { background: var(--accent2); } .chart-legend i.series-1 { background: #c084fc; }

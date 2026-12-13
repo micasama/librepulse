@@ -19,10 +19,12 @@ lancer "outils (syntaxe, versions, configuration…)" test_scripts
 lancer "confidentialité (aucune donnée d'un site réel)" test_confidentialite
 lancer "moteur v3 : fondations (contrat, règles)" engine/test_foundations.py
 lancer "moteur v3 : analyse (fonctions pures)" engine/test_analysis.py
+lancer "interface v3 : règles (échappement, CSP, textes)" ui/test_ui_static.py
 if command -v php >/dev/null; then lancer "actions.php (refus, rôle, réglages)" test_php
 else echo "  actions.php                                  ignoré (php absent)"; fi
 if [ "${1:-}" != "--rapide" ]; then
   if python3 -c 'import playwright' 2>/dev/null; then lancer "page web (navigateur, CSP, pièges)" test_page
+    lancer "interface v3 (navigateur, FR/EN, pièges)" ui/test_ui_browser.py
   else echo "  page web                                     ignoré (Playwright absent : poste de développement seulement)"; fi
 fi
 rm -rf /tmp/sw-test-* /tmp/sw-mod-* 2>/dev/null

@@ -1,0 +1,52 @@
+// prefs.js - preferences of this browser (language, theme, refresh, home page choices), kept in localStorage.
+// micasama - GPL-3.0-or-later
+
+const KEY = 'supervision.preferences.v1';
+const DEFAULTS = {
+  language: 'auto',          // auto | fr | en
+  theme: 'auto',             // auto | dark | light
+  refresh_seconds: 60,       // how often the interface checks for a new run
+  hidden_entities: [],       // entity ids folded on the home page
+  tv_rotate_seconds: 15,
+  map_external: false,
+};
+
+let values = { ...DEFAULTS };
+
+function storage() {
+  try {
+    return window.localStorage;
+  } catch (error) {
+    if (error instanceof DOMException) return null;   // storage disabled by the browser
+    throw error;
+  }
+}
+
+export function loadPrefs() {
+  const store = storage();
+  const text = store ? store.getItem(KEY) : null;
+  if (!text) return values;
+  try {
+    const saved = JSON.parse(text);
+    if (saved && typeof saved === 'object') values = { ...DEFAULTS, ...saved };
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;  // unreadable preferences: defaults
+  }
+  return values;
+}
+
+export function pref(name) {
+  return values[name];
+}
+
+export function setPref(name, value) {
+  values = { ...values, [name]: value };
+  const store = storage();
+  if (store) store.setItem(KEY, JSON.stringify(values));
+}
+
+export function resetPrefs() {
+  values = { ...DEFAULTS };
+  const store = storage();
+  if (store) store.removeItem(KEY);
+}

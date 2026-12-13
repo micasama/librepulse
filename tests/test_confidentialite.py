@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from outils_test import ARCHIVE  # noqa: E402
 
 IGNORES = {'.git', '__pycache__', 'captures'}
-SUFFIXES = ('.py', '.sh', '.php', '.html', '.md', '.conf', '.exemple', '.txt', '.json', '.cron', '')
+SUFFIXES = ('.py', '.sh', '.php', '.html', '.md', '.conf', '.exemple', '.txt', '.json', '.cron', '.js', '.css', '')
 IP_FICTIVES = (ipaddress.ip_network('10.98.0.0/16'), ipaddress.ip_network('10.99.0.0/16'))
 MAILS_PERMIS = re.compile(r'@(exemple\.fr|example\.(com|org)|exemple\.org|t)$|noreply@anthropic\.com$', re.I)
 

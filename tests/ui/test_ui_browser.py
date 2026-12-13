@@ -1,0 +1,269 @@
+"""test_ui_browser.py - web interface (ui/) in a real browser (optional: skipped without Playwright).
+
+The page is served with the documents of contract/examples/, in which names, descriptions and messages are replaced
+by traps (markup that would run if it were not escaped). Every view is drawn in French and English under a strict
+Content-Security-Policy; the test fails on a script error, a policy violation, a trap that ran or text left
+untranslated. Also checked: refusal of another major version of the contract, the "Desk switches" tile, the request
+sent when a device is corrected.
+
+Browser: the one of Playwright, else SW_CHROME (path of a Chromium binary).
+micasama - GPL-3.0-or-later
+"""
+import http.server
+import json
+import os
+import shutil
+import sys
+import tempfile
+import threading
+import unittest
+
+sys.dont_write_bytecode = True
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+UI = os.path.join(ROOT, 'ui')
+EXAMPLES = os.path.join(ROOT, 'contract', 'examples')
+
+try:
+    from playwright.sync_api import Error as PlaywrightError
+    from playwright.sync_api import sync_playwright
+except ImportError:
+    sync_playwright = None
+
+TRAP = '<img src=x onerror="window.__xss=1">'
+TRAP2 = '"><svg onload="window.__xss=2">'
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; "
+       "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+
+VIEWS = ['#/', '#/?show=desk_switch', '#/?show=errors', '#/?show=outages', '#/?show=health', '#/?show=unused',
+         '#/?filter=alerts', '#/switch/2', '#/switch/2?port=63', '#/switch/2?port=86', '#/search?q=pc',
+         '#/search?q=' + 'img', '#/map', '#/map?down=1', '#/access-points', '#/access-points?filter=offline', '#/vlans',
+         '#/vlans/10', '#/vlans/999', '#/networks', '#/networks?all=1', '#/traffic', '#/status', '#/tv', '#/settings',
+         '#/switch/999', '#/nowhere']
+
+
+def trapped_examples(folder):
+    """Copies the examples of the contract, with traps in every free text the interface shows."""
+    docs = {}
+    for name in os.listdir(EXAMPLES):
+        with open(os.path.join(EXAMPLES, name), encoding='utf-8') as f:
+            docs[name] = json.load(f)
+    sw = docs['switches.json']
+    sw['organisation'] = TRAP
+    sw['entities'][0]['full_name'] = TRAP2
+    s = sw['switches'][0]
+    s['location'] = TRAP
+    s['model'] = TRAP2
+    s['findings'][0]['description'] = TRAP
+    s['findings'][5]['hint'] = TRAP2
+    s['health_issues'][0]['name'] = TRAP
+    fp = docs['faceplate.json']
+    fp['device']['location'] = TRAP
+    fp['device']['model'] = TRAP2
+    fp['device']['brand'] = TRAP2
+    fp['ports'][0]['description'] = TRAP
+    fp['ports'][0]['devices'][0]['name'] = TRAP
+    fp['ports'][0]['devices'][0]['vendor'] = TRAP2
+    fp['ports'][0]['devices'][0]['proof']['detail'] = TRAP2
+    fp['ports'][1]['neighbours'][0]['platform'] = TRAP
+    fp['health']['components'][1]['name'] = TRAP2
+    docs['endpoints.json']['items'][0]['name'] = 'img ' + TRAP
+    docs['endpoints.json']['port_descriptions'][0]['description'] = 'img ' + TRAP2
+    docs['vlans.json']['vlans'][0]['name'] = TRAP
+    docs['vlans.json']['switches'][0]['ports'][0]['description'] = TRAP2
+    docs['links.json']['nodes'][0]['name'] = TRAP
+    docs['access-points.json']['items'][0]['name'] = TRAP
+    docs['networks.json']['networks'][0]['example_name'] = TRAP
+    docs['anomalies.json']['items'][0]['message'] = TRAP
+    docs['anomalies.json']['items'][1]['subject'] = TRAP2
+    docs['schema.json']['features'][1]['effects'][0]['effect'] = TRAP
+    docs['corrections.json']['devices']['00:16:46:00:00:01']['name'] = TRAP
+    os.makedirs(os.path.join(folder, 'devices'))
+    for name, doc in docs.items():
+        target = os.path.join(folder, 'devices', '2.json') if name == 'faceplate.json' else os.path.join(folder, name)
+        with open(target, 'w', encoding='utf-8') as f:
+            json.dump(doc, f)
+
+
+class Server:
+    """Serves ui/ at /, the data folder at /data/, records POST /api; the page gets data-api-url="api"."""
+
+    def __init__(self, data):
+        self.posts = []
+        server = self
+
+        class Handler(http.server.SimpleHTTPRequestHandler):
+            def translate_path(self, path):
+                path = path.split('?')[0]
+                if path.startswith('/data/'):
+                    return os.path.join(data, path[len('/data/'):])
+                return os.path.join(UI, path.lstrip('/') or 'index.html')
+
+            def end_headers(self):
+                self.send_header('Content-Security-Policy', CSP)
+                self.send_header('X-Content-Type-Options', 'nosniff')
+                super().end_headers()
+
+            def do_GET(self):
+                if self.path.split('?')[0] in ('/', '/index.html'):
+                    with open(os.path.join(UI, 'index.html'), encoding='utf-8') as f:
+                        body = f.read().replace('data-api-url=""', 'data-api-url="api"').encode()
+                    self.send_response(200)
+                    self.send_header('Content-Type', 'text/html; charset=utf-8')
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
+                super().do_GET()
+
+            def do_POST(self):
+                length = int(self.headers.get('Content-Length', 0))
+                server.posts.append((self.path, dict(self.headers), json.loads(self.rfile.read(length))))
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(b'{"ok": true}')
+
+            def log_message(self, *args):
+                pass
+
+        self.httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        self.url = f'http://127.0.0.1:{self.httpd.server_address[1]}/'
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+
+    def close(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+
+
+def launch(playwright):
+    try:
+        return playwright.chromium.launch()
+    except PlaywrightError:
+        path = os.environ.get('SW_CHROME')
+        if not path:
+            raise unittest.SkipTest('no browser for Playwright (set SW_CHROME)')
+        return playwright.chromium.launch(executable_path=path, args=['--no-sandbox'])
+
+
+@unittest.skipUnless(sync_playwright, 'Playwright absent')
+class Browser(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp()
+        cls.data = os.path.join(cls.tmp, 'data')
+        trapped_examples(cls.data)
+        cls.server = Server(cls.data)
+        cls.pw = sync_playwright().start()
+        try:
+            cls.browser = launch(cls.pw)
+        except unittest.SkipTest:
+            cls.pw.stop()
+            cls.server.close()
+            raise
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.pw.stop()
+        cls.server.close()
+        shutil.rmtree(cls.tmp)
+
+    def page(self, locale):
+        context = self.browser.new_context(locale=locale, viewport={'width': 1300, 'height': 900})
+        page = context.new_page()
+        page.problems = []
+        page.on('pageerror', lambda e: page.problems.append(f'error: {e}'))
+        page.on('console', lambda m: page.problems.append(f'console: {m.text}') if m.type == 'error' else None)
+        page.add_init_script("document.addEventListener('securitypolicyviolation', e => "
+                             "console.error('CSP ' + e.violatedDirective + ' ' + e.blockedURI))")
+        return page
+
+    def visit(self, page, view):
+        page.goto(self.server.url + view)
+        page.wait_for_selector('main#view > :not(.loading)', timeout=5000)
+        page.wait_for_timeout(150)
+
+    def test_every_view_in_both_languages(self):
+        for locale, lang in (('fr-FR', 'fr'), ('en-GB', 'en')):
+            page = self.page(locale)
+            for view in VIEWS:
+                with self.subTest(lang=lang, view=view):
+                    self.visit(page, view)
+                    self.assertEqual(page.evaluate('document.documentElement.lang'), lang)
+                    self.assertIsNone(page.evaluate('window.__xss'), 'a trap ran')
+                    self.assertEqual(page.locator('main img, main svg[onload], main [onerror]').count(), 0)
+                    text = page.inner_text('body')
+                    self.assertNotRegex(text, r'\b(home|switch|port|status|settings|codes|errors|nav)\.[a-z_]+\b', 'untranslated key')
+                    self.assertEqual(page.problems, [])
+            page.context.close()
+
+    def test_traps_are_shown_as_text(self):
+        page = self.page('en-GB')
+        self.visit(page, '#/switch/2?port=63')
+        self.assertIn(TRAP, page.inner_text('#sheet'))
+        self.assertIn(TRAP, page.inner_text('main'))
+        self.assertIn(TRAP, page.title())
+        page.context.close()
+
+    def test_desk_switch_tile(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        tile = page.locator('[data-tile="desk_switch"]')
+        self.assertIn('Switchs de bureau', tile.inner_text())
+        self.assertIn('1', tile.inner_text())
+        tile.click()
+        page.wait_for_selector('#detail')
+        self.assertIn('GE1/0/13', page.inner_text('#detail'))
+        self.assertIn('probable', page.inner_text('#detail'))
+        page.context.close()
+
+    def test_port_sheet_from_faceplate_and_correction(self):
+        page = self.page('en-GB')
+        self.visit(page, '#/switch/2')
+        page.click('g[data-port="63"]')
+        self.assertIn('port=63', page.url)
+        self.assertIn('GE1/0/1', page.inner_text('#sheet h2'))
+        page.click('#sheet [data-action="edit-device"]')
+        page.fill('#sheet .device-form input[name="name"]', 'reception-pc')
+        page.select_option('#sheet .device-form select[name="type"]', 'laptop')
+        self.server.posts.clear()
+        page.click('#sheet .device-form button[type="submit"]')
+        page.wait_for_selector('#sheet .form-message.ok')
+        path, headers, body = self.server.posts[-1]
+        self.assertEqual(path, '/api')
+        self.assertEqual(headers.get('X-Supervision-Request'), '1')
+        self.assertEqual(body, {'action': 'set_device', 'mac': '00:16:3a:00:00:67', 'name': 'reception-pc', 'type': 'laptop'})
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_other_major_version_is_refused(self):
+        path = os.path.join(self.data, 'switches.json')
+        with open(path, encoding='utf-8') as f:
+            original = f.read()
+        doc = json.loads(original)
+        doc['contract_version'] = '2.0.0'
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(doc, f)
+        try:
+            page = self.page('en-GB')
+            self.visit(page, '#/')
+            self.assertIn('Unsupported data version 2.0.0', page.inner_text('main'))
+            page.context.close()
+        finally:
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(original)
+
+    def test_language_and_theme_switch(self):
+        page = self.page('en-GB')
+        self.visit(page, '#/')
+        page.click('button[data-action="language"]')
+        page.wait_for_selector('html[lang="fr"]', state='attached')
+        page.wait_for_selector('main#view > :not(.loading)')
+        self.assertIn('Switchs de bureau', page.inner_text('main'))
+        before = page.evaluate('document.documentElement.dataset.theme')
+        page.click('button[data-action="theme"]')
+        self.assertNotEqual(page.evaluate('document.documentElement.dataset.theme'), before)
+        page.context.close()
+
+
+if __name__ == '__main__':
+    unittest.main()
