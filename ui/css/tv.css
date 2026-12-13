@@ -1,0 +1,18 @@
+/* tv.css - full-screen board for a wall screen. micasama - GPL-3.0-or-later */
+body.tv-mode .app-header, body.tv-mode .app-footer { display: none; }
+body.tv-mode main { max-width: none; padding: 2vh 2.5vw; }
+.tv { display: flex; flex-direction: column; gap: 2.5vh; min-height: 95vh; }
+.tv-head { display: flex; align-items: center; gap: 20px; }
+.tv-head h1 { margin: 0; font-size: 3.4vh; flex: 1; }
+.tv-clock { font-size: 3.4vh; font-variant-numeric: tabular-nums; color: var(--muted); }
+.tv-counters { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5vw; }
+.tv-counter { padding: 2vh 1.5vw; border-radius: 18px; background: var(--card); border: 1px solid var(--border); border-top: 6px solid var(--ok); }
+.tv-counter.warning { border-top-color: var(--warning); } .tv-counter.critical { border-top-color: var(--critical); }
+.tv-counter b { display: block; font-size: 6vh; font-variant-numeric: tabular-nums; }
+.tv-counter span { color: var(--muted); font-size: 2.2vh; }
+.tv-problems { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 1.2vh 1.5vw; }
+.tv-problem { display: grid; gap: .4vh; padding: 1.6vh 1.4vw; border-radius: 14px; background: var(--card); border-left: 8px solid var(--warning); }
+.tv-problem.critical { border-left-color: var(--critical); }
+.tv-problem b { font-size: 2.6vh; } .tv-problem span { font-size: 2.1vh; } .tv-problem small { color: var(--muted); font-size: 1.8vh; }
+.tv-all-good { flex: 1; display: grid; place-items: center; font-size: 6vh; color: var(--ok); }
+.tv-page, .tv-foot { color: var(--muted); text-align: center; font-size: 1.8vh; margin: 0; }

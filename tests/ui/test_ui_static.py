@@ -1,0 +1,201 @@
+"""test_ui_static.py - web interface (ui/): rules checked on the sources, without a browser (fast).
+
+- markup reaches the page only through core/html.js (escaped by default);
+- no global script, no inline script, style or event handler (strict Content-Security-Policy);
+- no outside resource;
+- French and English texts have the same keys, every key used by the code exists, every code of the data contract
+  has a translation.
+
+micasama - GPL-3.0-or-later
+"""
+import glob
+import json
+import os
+import re
+import sys
+import unittest
+
+sys.dont_write_bytecode = True
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+UI = os.path.join(ROOT, 'ui')
+SCHEMAS = os.path.join(ROOT, 'contract', 'schemas')
+PLURAL = {'zero', 'one', 'two', 'few', 'many', 'other'}
+
+# Keys built at run time (t(`prefix.${value}`)): every value the code can give.
+DYNAMIC_KEYS = {
+    'access_points.filter': ['all', 'offline', 'unlocated', 'outages'],
+    'api': ['read_only', 'invalid', 'refused', 'network', 'server'],
+    'errors': ['missing', 'unreadable', 'version', 'document', 'missing_help', 'unreadable_help', 'version_help', 'document_help'],
+    'faceplate': ['up', 'busy', 'flapping', 'errors', 'down', 'disabled'],
+    'home.filter': ['all', 'alerts', 'unreachable'],
+    'home.help': ['unreachable', 'health', 'outages', 'errors', 'desk_switch', 'slow', 'unused'],
+    'home.tiles': ['unreachable', 'health', 'outages', 'errors', 'desk_switch', 'slow', 'unused'],
+    'home.marks': ['outages', 'errors', 'desk_switch', 'slow'],
+    'settings': ['lang_fr', 'lang_en'],
+    'status': ['schema_ok', 'schema_degraded', 'schema_blocking'],
+    'switch.filter': ['all', 'up', 'neighbours', 'outages', 'errors', 'alerts', 'free', 'poe'],
+    'traffic.scope': ['access', 'all'],
+}
+
+# Code groups of the interface (code('group', value)) and the enumeration of the contract they translate.
+CONTRACT_CODES = {
+    'device_type': ('common', '$defs', 'device_type'),
+    'proof_level': ('common', '$defs', 'proof_level'),
+    'proof_source': ('common', '$defs', 'proof', 'properties', 'source'),
+    'oper_status': ('common', '$defs', 'oper_status'),
+    'admin_status': ('common', '$defs', 'admin_status'),
+    'medium': ('common', '$defs', 'medium'),
+    'health_state': ('common', '$defs', 'health_state'),
+    'health_category': ('common', '$defs', 'health_component', 'properties', 'category'),
+    'severity': ('common', '$defs', 'severity'),
+    'schema_status': ('schema', 'properties', 'features', 'items', 'properties', 'status'),
+    'run_scope': ('meta', 'properties', 'run', 'properties', 'scope'),
+    'network_source': ('networks', 'properties', 'networks', 'items', 'properties', 'source'),
+    'watch': ('faceplate', '$defs', 'watch', 'properties', 'reason'),
+}
+
+
+def sources():
+    for path in sorted(glob.glob(os.path.join(UI, '**', '*.js'), recursive=True)):
+        with open(path, encoding='utf-8') as f:
+            yield os.path.relpath(path, UI), f.read()
+
+
+def texts(lang):
+    with open(os.path.join(UI, 'i18n', f'{lang}.json'), encoding='utf-8') as f:
+        return json.load(f)
+
+
+def leaves(tree, prefix=''):
+    out = {}
+    for key, value in tree.items():
+        if isinstance(value, dict) and not set(value) <= PLURAL:
+            out.update(leaves(value, f'{prefix}{key}.'))
+        else:
+            out[prefix + key] = value
+    return out
+
+
+def enum_values(node):
+    if isinstance(node, dict):
+        if 'enum' in node:
+            return [v for v in node['enum'] if v is not None]
+        for key in ('anyOf', 'oneOf'):
+            for option in node.get(key, []):
+                values = enum_values(option)
+                if values:
+                    return values
+    return []
+
+
+class Markup(unittest.TestCase):
+    def test_only_html_module_writes_markup(self):
+        sinks = re.compile(r'\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML|document\.write|\beval\(|new Function\(|createContextualFragment')
+        for name, text in sources():
+            if name == 'core/html.js':
+                continue
+            self.assertIsNone(sinks.search(text), f'{name}: markup written outside core/html.js')
+
+    def test_trusted_markup_only_for_static_icons(self):
+        for name, text in sources():
+            if name in ('core/html.js', 'core/icons.js'):
+                continue
+            self.assertNotIn('trustedMarkup', text, f'{name}: trustedMarkup is reserved to core/icons.js')
+
+    def test_no_inline_style_or_handler_in_templates(self):
+        for name, text in sources():
+            self.assertNotRegex(text, r'\sstyle="', f'{name}: inline style (blocked by the CSP)')
+            self.assertNotRegex(text, r'<[^>]*\son[a-z]+="', f'{name}: inline event handler (blocked by the CSP)')
+            self.assertNotRegex(text, r'javascript:', name)
+
+    def test_no_global_variable(self):
+        for name, text in sources():
+            self.assertNotRegex(text, r'\bwindow\.[A-Za-z_$][\w$]*\s*=(?!=)', f'{name}: global variable')
+        with open(os.path.join(UI, 'index.html'), encoding='utf-8') as f:
+            page = f.read()
+        scripts = re.findall(r'<script\b[^>]*>', page)
+        self.assertEqual(scripts, ['<script type="module" src="app.js">'], 'index.html: one module script only, no inline script')
+        self.assertNotRegex(page, r'<script[^>]*>[^<]+</script>')
+        self.assertNotRegex(page, r'\sstyle=|\son[a-z]+=')
+        self.assertIn("script-src 'self'", page)
+        self.assertNotIn('unsafe-inline', page)
+
+    def test_no_outside_resource(self):
+        for path in glob.glob(os.path.join(UI, '**', '*.*'), recursive=True):
+            with open(path, encoding='utf-8') as f:
+                text = f.read()
+            self.assertNotRegex(text, r'(src|href)=["\']?(https?:)?//', os.path.relpath(path, UI))
+            self.assertNotRegex(text, r'@import|url\(\s*["\']?https?:', os.path.relpath(path, UI))
+
+    def test_every_stylesheet_is_linked(self):
+        with open(os.path.join(UI, 'index.html'), encoding='utf-8') as f:
+            page = f.read()
+        for path in glob.glob(os.path.join(UI, 'css', '*.css')):
+            self.assertIn(f'href="css/{os.path.basename(path)}"', page)
+
+    def test_every_view_module_is_routed(self):
+        with open(os.path.join(UI, 'app.js'), encoding='utf-8') as f:
+            app = f.read()
+        helpers = {'findings.js', 'port-sheet.js'}
+        for path in glob.glob(os.path.join(UI, 'views', '*.js')):
+            name = os.path.basename(path)
+            if name not in helpers:
+                self.assertIn(f"'./views/{name}'", app)
+
+
+class Texts(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.en = leaves(texts('en'))
+        cls.fr = leaves(texts('fr'))
+
+    def test_same_keys_in_french_and_english(self):
+        self.assertEqual(sorted(set(self.en) ^ set(self.fr)), [])
+        for key, value in self.en.items():
+            self.assertEqual(type(value), type(self.fr[key]), key)
+            if isinstance(value, dict):
+                self.assertEqual(set(value), set(self.fr[key]), key)
+
+    def test_placeholders_match(self):
+        names = re.compile(r'\{(\w+)\}')
+        for key, value in self.en.items():
+            en = json.dumps(value)
+            fr = json.dumps(self.fr[key])
+            self.assertEqual(set(names.findall(en)), set(names.findall(fr)), key)
+
+    def test_keys_used_by_the_code_exist(self):
+        used = set()
+        for name, text in sources():
+            for key in re.findall(r"\bt\('([a-z_.]+)'", text):
+                used.add(key)
+            for prefix in re.findall(r"\bt\(`([a-z_.]+)\.\$\{", text):
+                self.assertIn(prefix, DYNAMIC_KEYS, f'{name}: dynamic key {prefix}.* not declared in DYNAMIC_KEYS')
+        for prefix, values in DYNAMIC_KEYS.items():
+            used.update(f'{prefix}.{v}' for v in values)
+        missing = sorted(k for k in used if k not in self.en and not any(e.startswith(k + '.') for e in self.en))
+        self.assertEqual(missing, [])
+
+    def test_contract_codes_are_translated(self):
+        schemas = {}
+        for path in glob.glob(os.path.join(SCHEMAS, '*.schema.json')):
+            with open(path, encoding='utf-8') as f:
+                schemas[os.path.basename(path).split('.')[0].replace('-', '_')] = json.load(f)
+        for group, path in CONTRACT_CODES.items():
+            node = schemas[path[0]]
+            for piece in path[1:]:
+                node = node[piece]
+            values = enum_values(node)
+            self.assertTrue(values, f'{group}: no enumeration at {path}')
+            for value in values:
+                for lang, table in (('en', self.en), ('fr', self.fr)):
+                    self.assertIn(f'codes.{group}.{value}', table, f'{lang}: codes.{group}.{value}')
+
+    def test_code_groups_used_by_the_code_exist(self):
+        groups = {k.split('.')[1] for k in self.en if k.startswith('codes.')}
+        for name, text in sources():
+            for group in re.findall(r"\bcode\('([a-z_]+)'", text):
+                self.assertIn(group, groups, f'{name}: codes.{group}')
+
+
+if __name__ == '__main__':
+    unittest.main()

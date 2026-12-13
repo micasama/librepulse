@@ -69,6 +69,7 @@ python3 bench/compare_engine.py /tmp/ref1 /tmp/engine/data            # exit 0 =
 | `translate_legacy.py` | rewrites the outputs of 2.10.1 in the contract, key by key, values unchanged |
 | `compare_engine.py` | canonical comparison (format removed, behaviour kept), each difference explained or reported |
 | `expected-differences.json` | the expected differences and the correction behind each |
+| `serve_ui.py` | shows the new web interface (`ui/`) on the documents of `run_engine.py`: `python3 bench/serve_ui.py --data /tmp/engine/data` |
 
 Correction 2 (`port_id` always an integer) does not show: the translation already makes every identifier an integer.
 With `--desk-map fr`, the map rebuilt in the bench database is dumped to `librenms_custom_map.json`: it equals the

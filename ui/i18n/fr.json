@@ -1,0 +1,633 @@
+{
+ "app": {
+  "name": "Supervision réseau"
+ },
+ "nav": {
+  "label": "Menu principal",
+  "skip": "Aller au contenu",
+  "home": "Switchs",
+  "map": "Carte",
+  "access_points": "Bornes Wi-Fi",
+  "vlans": "VLAN",
+  "networks": "Réseaux",
+  "traffic": "Trafic",
+  "status": "État de la supervision",
+  "tv": "Mode TV",
+  "settings": "Paramètres"
+ },
+ "common": {
+  "unknown": "inconnu",
+  "loading": "Chargement…",
+  "close": "Fermer",
+  "save": "Enregistrer",
+  "cancel": "Annuler",
+  "add": "Ajouter",
+  "remove": "Retirer",
+  "export_csv": "Exporter (CSV)",
+  "switch": "Switch",
+  "port": "Port",
+  "description": "Description"
+ },
+ "time": {
+  "seconds": {
+   "one": "{count} seconde",
+   "other": "{count} secondes"
+  },
+  "minutes": {
+   "one": "{count} minute",
+   "other": "{count} minutes"
+  },
+  "hours_minutes": "{hours} h {minutes} min",
+  "days_hours": "{days} j {hours} h"
+ },
+ "footer": {
+  "data": "Données du {date} ({ago})",
+  "contract": "contrat de données {version}",
+  "no_data": "Pas encore de données : le moteur de collecte n'a pas écrit ses documents."
+ },
+ "errors": {
+  "missing": "Document introuvable : {path}",
+  "missing_help": "Le moteur de collecte ne l'a pas encore produit, ou le dossier des données n'est pas là où la page le cherche (data-data-url).",
+  "unreadable": "Document illisible : {path} {detail}",
+  "unreadable_help": "Le fichier est abîmé ou le serveur l'a refusé. Le prochain passage du moteur le réécrit.",
+  "version": "Version de données non prise en charge {detail} dans {path}",
+  "version_help": "Cette interface lit la version 1.x du contrat de données. Mettez à jour l'interface et le moteur ensemble.",
+  "document": "Document inattendu dans {path} ({detail})",
+  "document_help": "Le dossier des données contient un fichier qui n'est pas le document attendu.",
+  "unexpected": "Un problème est survenu en dessinant cette page.",
+  "no_view": "Cette page n'existe pas."
+ },
+ "home": {
+  "title": "Switchs",
+  "subtitle": {
+   "one": "{count} switch",
+   "other": "{count} switchs"
+  },
+  "tiles": {
+   "reachable": "Switchs joignables",
+   "health": "Alertes matériel",
+   "outages": "Coupures (24 h)",
+   "errors": "Ports en erreur",
+   "desk_switch": "Switchs de bureau",
+   "slow": "Ports lents",
+   "unused": "Ports inutilisés",
+   "access_points": "Bornes Wi-Fi en ligne",
+   "unreachable": "Switchs injoignables",
+   "unlocated": {
+    "one": "{count} non localisée",
+    "other": "{count} non localisées"
+   }
+  },
+  "help": {
+   "unreachable": "Les switchs que LibreNMS n'arrive pas à joindre en ce moment.",
+   "health": "Alimentations, ventilateurs, températures et autres composants en avertissement ou en état critique.",
+   "outages": "Ports tombés dans les dernières 24 heures : liaisons et ports surveillés d'abord.",
+   "errors": "Ports avec des erreurs de transmission (câble, prise, duplex), et erreurs figées sur des ports maintenant éteints.",
+   "desk_switch": "Petits switchs non administrables soupçonnés derrière une prise : plusieurs appareils ou un switch annoncé sur un seul port.",
+   "slow": "Ports négociés à 10 ou 100 Mb/s là où 1 Gb/s est attendu : câble ou carte réseau à vérifier.",
+   "unused": "Ports éteints depuis longtemps : libres pour un nouvel appareil."
+  },
+  "nothing": "Rien à signaler.",
+  "filter": {
+   "all": "Tous",
+   "alerts": "Avec alertes",
+   "unreachable": "Injoignables"
+  },
+  "quick_filter": "Filtrer les switchs par nom",
+  "switch_count": {
+   "one": "{count} switch",
+   "other": "{count} switchs"
+  },
+  "unreachable_count": {
+   "one": "{count} injoignable",
+   "other": "{count} injoignables"
+  },
+  "ports_up": "{up}/{total} ports actifs",
+  "lost_neighbours": {
+   "one": "{count} voisin perdu",
+   "other": "{count} voisins perdus"
+  },
+  "other_entity": "Autres switchs",
+  "marks": {
+   "outages": {
+    "one": "{count} coupure",
+    "other": "{count} coupures"
+   },
+   "errors": {
+    "one": "{count} en erreur",
+    "other": "{count} en erreur"
+   },
+   "desk_switch": {
+    "one": "{count} switch de bureau",
+    "other": "{count} switchs de bureau"
+   },
+   "slow": {
+    "one": "{count} lent",
+    "other": "{count} lents"
+   }
+  }
+ },
+ "findings": {
+  "kind": "Type",
+  "connected_to": "Branché à",
+  "detail_title": "Détail",
+  "detail": {
+   "outages": {
+    "one": "{count} coupure, dernière le {last}",
+    "other": "{count} coupures, dernière le {last}"
+   },
+   "errors": "{rate} erreurs/s · {ratio} des paquets",
+   "stale_errors": "{rate} erreurs/s figées depuis l'extinction du port ({since})",
+   "unused": {
+    "one": "éteint depuis {count} jour",
+    "other": "éteint depuis {count} jours"
+   },
+   "never_up": "jamais utilisé",
+   "macs": {
+    "one": "{count} adresse",
+    "other": "{count} adresses"
+   },
+   "slow": "{speed} Mb/s"
+  }
+ },
+ "switch": {
+  "back": "Tous les switchs",
+  "reachable": "Joignable",
+  "unreachable": "Injoignable",
+  "ok": "OK",
+  "serial": "n° de série",
+  "uptime": "allumé depuis {value}",
+  "polled": "relevé {value}",
+  "memory": "Mémoire",
+  "temperature": "Température",
+  "limit": "limite {value} °C",
+  "all_components": {
+   "one": "{count} composant",
+   "other": "Les {count} composants"
+  },
+  "faceplate_of": "Façade de {name}",
+  "member": "membre {member}",
+  "faceplate_help": "Survol d'un port : résumé · clic : sa fiche. Données du dernier relevé LibreNMS ; la page se met à jour toute seule.",
+  "port_search": "Chercher un port, un appareil, une IP, une adresse MAC, un VLAN…",
+  "connected": "Branché",
+  "filter": {
+   "all": "Tous",
+   "up": "Actifs",
+   "neighbours": "Avec voisin",
+   "outages": "Coupures",
+   "errors": "Erreurs",
+   "alerts": "Autres alertes",
+   "free": "Libres",
+   "poe": "PoE"
+  }
+ },
+ "faceplate": {
+  "up": "Actif",
+  "busy": "Charge ≥ 70 %",
+  "flapping": "Coupures (24 h)",
+  "errors": "Erreurs",
+  "down": "Éteint",
+  "disabled": "Désactivé",
+  "poe": "PoE en service",
+  "desk": "Switch de bureau soupçonné",
+  "watched": "Port surveillé"
+ },
+ "port": {
+  "status": "État",
+  "admin": "admin",
+  "since": "Depuis",
+  "idle": "Éteint depuis",
+  "never_up": "jamais allumé",
+  "speed": "Vitesse",
+  "traffic": "Trafic",
+  "errors": "Erreurs entrée / sortie",
+  "per_second": "par seconde",
+  "stale_errors": "Erreurs figées",
+  "outages": "Coupures (24 h)",
+  "outages_short": "Coupures",
+  "last_outage": "dernière le {date}",
+  "vlans": "VLAN",
+  "tagged": "tagué",
+  "optical": "Puissance optique",
+  "transceiver": "Module",
+  "medium": "Support",
+  "mac": "MAC du port",
+  "neighbour": "Voisin",
+  "neighbours": "Voisins (LLDP/CDP)",
+  "devices": {
+   "one": "Appareil branché",
+   "other": "Appareils branchés ({count})"
+  },
+  "devices_not_detailed": {
+   "one": "{count} adresse MAC vue : port de liaison, appareils non détaillés.",
+   "other": "{count} adresses MAC vues : port de liaison, appareils non détaillés."
+  },
+  "no_device": "Aucun appareil vu sur ce port.",
+  "mac_count": {
+   "one": "{count} adresse",
+   "other": "{count} adresses"
+  },
+  "desk_switch_short": "Switch de bureau soupçonné",
+  "watched": "Surveillé"
+ },
+ "advice": {
+  "title": "À vérifier sur place",
+  "disabled": "Le port est désactivé dans la configuration du switch.",
+  "errors": "Erreurs de transmission : vérifier le câble, la prise murale et le cordon, puis la carte réseau de l'appareil.",
+  "half_duplex": "Half duplex : un désaccord de duplex provoque erreurs et lenteurs ; mettre les deux côtés en automatique.",
+  "slow": "Négocié à {speed} Mb/s : câble abîmé (paires 4-5 / 7-8) ou ancienne carte réseau.",
+  "outages": {
+   "one": "Le port est tombé une fois en 24 heures : câble mal enfoncé, appareil redémarré ou mis en veille.",
+   "other": "Le port est tombé {count} fois en 24 heures : câble mal enfoncé, appareil qui redémarre ou se met en veille."
+  },
+  "desk_switch": "Un petit switch semble branché ici : il masque des appareils et peut créer des boucles.",
+  "poe_fault": "Défaut PoE : l'appareil alimenté consomme trop ou est en panne.",
+  "optical_low": "Puissance optique faible ({dbm} dBm) : nettoyer les connecteurs, vérifier la fibre et le module.",
+  "stale_errors": "Le taux d'erreurs affiché est figé depuis la dernière fois où le port était actif : rien à faire s'il ne revient pas."
+ },
+ "device": {
+  "name": "Nom",
+  "address": "Adresse",
+  "type": "Type",
+  "proof": "Preuve",
+  "vendor": "Constructeur",
+  "last_seen": "Vu",
+  "wifi_client": "Wi-Fi",
+  "correct": "Corriger cet appareil",
+  "correct_title": "Corriger l'appareil {mac}",
+  "saved": "Enregistré. Le changement apparaît après le prochain passage du moteur."
+ },
+ "api": {
+  "read_only": "Les corrections sont en lecture seule sur ce serveur.",
+  "invalid": "Valeur invalide.",
+  "refused": "Refusé : votre compte ne peut pas modifier les corrections.",
+  "network": "Le serveur ne répond pas.",
+  "server": "Le serveur n'a pas pu enregistrer le changement."
+ },
+ "search": {
+  "title": "Recherche",
+  "label": "Rechercher",
+  "go": "Rechercher",
+  "placeholder": "Switch, appareil, IP, adresse MAC, description de port…",
+  "help": "Tapez un nom, une adresse IP, une adresse MAC (tout format), un constructeur ou des mots d'une description de port.",
+  "results_for": "Résultats pour « {query} »",
+  "nothing": "Rien trouvé.",
+  "switches": {
+   "one": "{count} switch",
+   "other": "{count} switchs"
+  },
+  "devices": {
+   "one": "{count} appareil",
+   "other": "{count} appareils"
+  },
+  "ports": {
+   "one": "{count} description de port",
+   "other": "{count} descriptions de port"
+  },
+  "limited": "Seuls les {count} premiers sont affichés : précisez la recherche.",
+  "no_endpoints": "La liste des appareils (endpoints.json) n'est pas disponible : seuls les switchs sont cherchés."
+ },
+ "map": {
+  "title": "Carte des liaisons",
+  "subtitle": "{nodes} équipements, {links} liens, {down} coupés",
+  "external": "Autres équipements suivis",
+  "only_down": "Liens coupés seulement",
+  "fit": "Tout voir",
+  "down": "lien coupé",
+  "alarm": "charge ≥ 70 % ou erreurs",
+  "outages": {
+   "one": "{count} coupure",
+   "other": "{count} coupures"
+  },
+  "empty": "Aucun lien connu : LLDP ou CDP n'est pas activé sur les switchs.",
+  "help": "Clic sur un switch : l'ouvrir. Molette : zoom ; glisser le fond : déplacer."
+ },
+ "access_points": {
+  "title": "Bornes Wi-Fi",
+  "subtitle": "{total} bornes, {offline} hors ligne, {unlocated} non localisées",
+  "name": "Borne",
+  "online": "En ligne",
+  "offline": "Hors ligne",
+  "down_since": "Hors ligne {since}",
+  "unlocated": "Non localisée",
+  "source": "Localisée par",
+  "others": {
+   "one": "{count} autre appareil LLDP sur ce port",
+   "other": "{count} autres appareils LLDP sur ce port"
+  },
+  "filter": {
+   "all": "Toutes",
+   "offline": "Hors ligne",
+   "unlocated": "Non localisées",
+   "outages": "Coupures (24 h)"
+  }
+ },
+ "vlans": {
+  "title": "VLAN",
+  "subtitle": {
+   "one": "{count} VLAN",
+   "other": "{count} VLAN"
+  },
+  "filter": "Numéro ou nom de VLAN",
+  "back": "Tous les VLAN",
+  "summary": "{switches} switchs · {access} ports d'accès",
+  "access": {
+   "one": "{count} port d'accès",
+   "other": "{count} ports d'accès"
+  },
+  "voice": {
+   "one": "{count} port voix",
+   "other": "{count} ports voix"
+  },
+  "trunk": {
+   "one": "{count} trunk",
+   "other": "{count} trunks"
+  },
+  "devices": {
+   "one": "{count} appareil",
+   "other": "{count} appareils"
+  },
+  "other_names": "Aussi nommé : {names}",
+  "unknown": "Le VLAN {vlan} n'est vu sur aucun switch."
+ },
+ "networks": {
+  "title": "Réseaux et DNS inverse",
+  "subtitle": {
+   "one": "{count} réseau IP",
+   "other": "{count} réseaux IP"
+  },
+  "dns_servers": "Serveurs DNS interrogés pour les noms",
+  "no_dns": "Aucun serveur DNS configuré : le résolveur du serveur est utilisé.",
+  "filter": "Filtrer : 10.98., un nom…",
+  "show_empty": "Afficher les réseaux sans appareil",
+  "network": "Réseau",
+  "source": "Source",
+  "devices": "Appareils",
+  "named": "Nommés",
+  "coverage": "Noms trouvés",
+  "example": "Exemple",
+  "inherited": "hérité : {server}",
+  "help": "Nommés : appareils branchés sur un port de switch dont le nom est connu (DNS inverse, LLDP ou manuel). Une part faible signale une zone DNS inverse manquante."
+ },
+ "traffic": {
+  "title": "Trafic",
+  "subtitle": "7 jours, un point toutes les {minutes} minutes",
+  "whole_network": "Tout le réseau",
+  "in": "Entrant",
+  "out": "Sortant",
+  "scope": {
+   "access": "Ports d'accès (utilisateurs)",
+   "all": "Tous les ports"
+  },
+  "now": "Maintenant : ↓ {in} · ↑ {out} · pointe {peak}",
+  "empty": "Pas encore d'historique de trafic."
+ },
+ "status": {
+  "title": "État de la supervision",
+  "subtitle": "Dernier passage du moteur de collecte, contrôle de la base LibreNMS, problèmes rencontrés.",
+  "run": "Dernier passage",
+  "finished": "Terminé",
+  "duration": "Durée",
+  "queries": {
+   "one": "{count} requête",
+   "other": "{count} requêtes"
+  },
+  "scope": "Étendue",
+  "engine": "Moteur",
+  "anomalies": "Anomalies",
+  "no_anomaly": "Aucune anomalie",
+  "no_meta": "Le moteur n'a pas encore terminé de passage (meta.json absent).",
+  "schema": "Base LibreNMS",
+  "feature": "Fonction",
+  "effects": "Ce qui manque",
+  "missing": "absent : {list}",
+  "schema_ok": "Toutes les fonctions de LibreNMS dont la supervision a besoin sont disponibles.",
+  "schema_degraded": "Des fonctions de LibreNMS sont désactivées ou incomplètes : une partie des informations manque.",
+  "schema_blocking": "La base LibreNMS ne peut pas être lue : rien n'est à jour.",
+  "anomaly_list": {
+   "one": "{count} anomalie",
+   "other": "{count} anomalies"
+  },
+  "severity": "Gravité",
+  "code": "Code",
+  "message": "Message",
+  "subject": "Concerne",
+  "count": "Fois",
+  "last_seen": "Vu",
+  "anomaly_help": "Problèmes rencontrés lors du dernier passage, regroupés quand ils sont identiques. Le message est en anglais, comme dans les journaux."
+ },
+ "tv": {
+  "leave": "Quitter le mode TV",
+  "link_down": "Lien coupé",
+  "all_good": "Tout va bien"
+ },
+ "settings": {
+  "title": "Paramètres",
+  "preferences": "Préférences de ce navigateur",
+  "language": "Langue",
+  "theme": "Thème",
+  "auto": "Automatique",
+  "dark": "Sombre",
+  "light": "Clair",
+  "lang_fr": "Français",
+  "lang_en": "English",
+  "refresh": "Chercher de nouvelles données toutes les",
+  "tv_rotate": "Mode TV : page suivante toutes les",
+  "reset": "Réinitialiser",
+  "local_help": "Gardé dans ce navigateur uniquement.",
+  "corrections": "Corrections manuelles des appareils",
+  "corrections_help": "Les noms et types corrigés à la main l'emportent sur la reconnaissance automatique. Les changements s'appliquent au prochain passage du moteur.",
+  "read_only": "Lecture seule ici : ce serveur n'accepte pas de changement depuis la page.",
+  "manual_devices": {
+   "one": "{count} appareil corrigé",
+   "other": "{count} appareils corrigés"
+  },
+  "no_manual_device": "Aucun appareil corrigé à la main.",
+  "device_from_port": "Pour corriger un appareil, ouvrez la fiche de son port et cliquez sur le crayon.",
+  "patterns": {
+   "one": "{count} motif de nommage",
+   "other": "{count} motifs de nommage"
+  },
+  "pattern": "Motif",
+  "no_pattern": "Aucun motif de nommage.",
+  "pattern_help": "Un chiffre s'écrit # : pc-#### reconnaît pc-0042.",
+  "about": "Origine des données",
+  "data_url": "Dossier des données",
+  "api_url": "Adresse des corrections",
+  "none": "aucune",
+  "about_help": "Réglé par l'installation (attributs de la page)."
+ },
+ "codes": {
+  "device_type": {
+   "workstation": "Poste",
+   "laptop": "Ordinateur portable",
+   "phone": "Téléphone",
+   "printer": "Imprimante",
+   "camera": "Caméra",
+   "access_point": "Borne Wi-Fi",
+   "server": "Serveur",
+   "storage": "Stockage",
+   "virtual_machine": "Machine virtuelle",
+   "virtual_host": "Hôte de machines virtuelles",
+   "building_automation": "Automate / GTB",
+   "payment_terminal": "Terminal de paiement",
+   "access_control": "Contrôle d'accès",
+   "audio_video": "Audiovisuel",
+   "firewall": "Pare-feu",
+   "isp_router": "Box / routeur opérateur",
+   "switch": "Switch",
+   "ups": "Onduleur",
+   "mobile": "Mobile",
+   "iot": "Objet connecté",
+   "office_equipment": "Équipement de bureau",
+   "mini_pc": "Mini-PC / industriel",
+   "management_card": "Carte de gestion",
+   "wifi_controller": "Contrôleur Wi-Fi",
+   "network_device": "Équipement réseau",
+   "wifi_client": "Client Wi-Fi",
+   "unknown": "Appareil"
+  },
+  "proof_level": {
+   "manual": "manuel",
+   "certain": "certain",
+   "high": "sûr",
+   "probable": "probable",
+   "to_check": "à vérifier",
+   "unknown": "inconnu"
+  },
+  "proof_source": {
+   "manual": "corrigé à la main",
+   "librenms": "LibreNMS",
+   "lldp": "LLDP",
+   "default_hostname": "nom par défaut",
+   "naming_pattern": "motif de nommage",
+   "vendor": "constructeur",
+   "vendor_main_product": "produit principal du constructeur",
+   "wifi_client": "derrière une borne",
+   "random_mac": "MAC aléatoire",
+   "none": "aucun indice"
+  },
+  "oper_status": {
+   "up": "actif",
+   "down": "éteint",
+   "testing": "en test",
+   "unknown": "inconnu",
+   "dormant": "en sommeil",
+   "notPresent": "absent",
+   "lowerLayerDown": "couche basse éteinte"
+  },
+  "admin_status": {
+   "up": "activé",
+   "down": "désactivé",
+   "testing": "en test",
+   "unknown": "inconnu"
+  },
+  "poe": {
+   "delivering": "alimente",
+   "searching": "prêt",
+   "disabled": "désactivé",
+   "fault": "défaut",
+   "test": "test"
+  },
+  "duplex": {
+   "full": "full duplex",
+   "half": "half duplex"
+  },
+  "medium": {
+   "rj45": "cuivre (RJ45)",
+   "sfp": "SFP",
+   "sfp+": "SFP+",
+   "sfp28": "SFP28",
+   "qsfp": "QSFP",
+   "qsfp28": "QSFP28",
+   "management": "administration"
+  },
+  "mixed_medium": {
+   "fiber": "fibre utilisée",
+   "copper": "cuivre utilisé"
+  },
+  "watch": {
+   "uplink": "liaison",
+   "optical": "port optique",
+   "high_speed": "10 Gb/s ou plus",
+   "flagged": "mot-clé de description"
+  },
+  "desk_switch_level": {
+   "very_likely": "très probable",
+   "likely": "probable",
+   "possible": "possible"
+  },
+  "finding": {
+   "outages": "coupures",
+   "errors": "erreurs",
+   "stale_errors": "erreurs figées",
+   "unused": "inutilisé",
+   "desk_switch": "switch de bureau",
+   "slow": "lent"
+  },
+  "health_state": {
+   "ok": "OK",
+   "warning": "avertissement",
+   "critical": "critique",
+   "info": "info"
+  },
+  "health_category": {
+   "processor": "Processeur",
+   "memory": "Mémoire",
+   "temperature": "Température",
+   "fan": "Ventilateur",
+   "power_supply": "Alimentation",
+   "power": "Puissance",
+   "voltage": "Tension",
+   "current": "Courant",
+   "humidity": "Humidité",
+   "state": "État"
+  },
+  "location_source": {
+   "lldp": "LLDP",
+   "mac_table": "table MAC",
+   "memory": "dernier emplacement connu"
+  },
+  "network_source": {
+   "librenms": "LibreNMS",
+   "seen": "vu (ARP)",
+   "configured": "configuré"
+  },
+  "severity": {
+   "info": "info",
+   "warning": "avertissement",
+   "error": "erreur",
+   "fatal": "fatale"
+  },
+  "schema_status": {
+   "ok": "OK",
+   "degraded": "dégradé",
+   "blocking": "bloquant",
+   "off": "désactivé"
+  },
+  "run_scope": {
+   "full": "complet",
+   "partial": "partiel"
+  },
+  "feature": {
+   "devices": "Équipements et ports",
+   "neighbours": "Voisins (LLDP/CDP)",
+   "mac_tables": "Tables MAC",
+   "arp": "Tables ARP",
+   "vlans": "VLAN",
+   "vlan_names": "Noms des VLAN",
+   "stp": "Spanning tree",
+   "port_outages": "Coupures de ports",
+   "device_outages": "Coupures d'équipements",
+   "health": "Santé du matériel",
+   "sensor_states": "États des capteurs",
+   "optics": "Puissance optique",
+   "locations": "Emplacements",
+   "vendors": "Constructeurs (OUI)",
+   "wifi_controllers": "Contrôleurs Wi-Fi",
+   "networks": "Réseaux IP",
+   "poller": "Relevés",
+   "librenms_version": "Version de LibreNMS"
+  }
+ }
+}
