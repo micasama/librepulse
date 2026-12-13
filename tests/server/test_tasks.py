@@ -1,0 +1,326 @@
+"""test_tasks.py - the server tasks without a server: requests done or refused, state of the services from systemctl
+answers, certificate fields, backups, restarts by root, import of the settings exported from 2.10. Temporary folders,
+fake command runner, no network, no database.
+
+micasama - GPL-3.0-or-later
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, ROOT)
+from supervision import config  # noqa: E402
+from supervision.anomalies import AnomalyLog  # noqa: E402
+from supervision.server import backup, certificate, files, restarts, settings_import, status, tasks  # noqa: E402
+
+NOW = 1797200000
+
+
+class Runner:
+    """Fake command runner: answers by the first words of the command, records every command."""
+
+    def __init__(self, answers):
+        self.answers = answers
+        self.calls = []
+
+    def __call__(self, cmd):
+        self.calls.append(cmd)
+        for prefix, answer in self.answers.items():
+            if ' '.join(cmd).startswith(prefix):
+                return answer(cmd) if callable(answer) else answer
+        return 1, ''
+
+
+UNITS = ('nginx.service loaded active running A high performance web server\n'
+         'php8.4-fpm.service loaded failed failed The PHP FastCGI Process Manager\n'
+         'mariadb.service loaded active running MariaDB\n'
+         'cron.service loaded active running cron\n'
+         'rrdcached.service loaded inactive dead rrdcached\n')
+SHOW = 'Id=nginx.service\nActiveEnterTimestamp=@1797100000\n\nId=php8.4-fpm.service\nActiveEnterTimestamp=\n'
+
+
+class Folders(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.conf_file = os.path.join(self.tmp, 'supervision.conf')
+        lines = [f'{k} = {os.path.join(self.tmp, k.lower())}' for k in config.DEFAULT_PATHS if k != 'ACCOUNT_FILE']
+        with open(self.conf_file, 'w', encoding='utf-8') as f:
+            f.write('\n'.join(lines + [f"ACCOUNT_FILE = {os.path.join(self.tmp, 'account.env')}"]) + '\n')
+        self.conf = config.load(self.conf_file, AnomalyLog())
+        for k, p in self.conf.paths.items():
+            if k.endswith('_DIR'):
+                os.makedirs(p, exist_ok=True)
+
+    def request(self, rid, action, args=None, user='admin'):
+        path = os.path.join(self.conf.paths['REQUESTS_DIR'], f'{rid}.json')
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(dict(id=rid, action=action, args=args or {}, user=user, requested_at=NOW - 30), f)
+        return path
+
+
+class Settings(unittest.TestCase):
+    def test_new_keys(self):
+        log = AnomalyLog()
+        c = config.parse('DATA_DIR = /srv/data/\nRESTART_SERVICES = no\nBACKUP_DAYS = 900\nCERTIFICATE_URL = https://nms.example.org\n'
+                         'STATE_DIR = relative\nCERTIFICATE_URL = http://nms.example.org\n', log)
+        self.assertEqual((c.paths['DATA_DIR'], c.restart_services, c.backup_days, c.certificate_url),
+                         ('/srv/data', False, 365, 'https://nms.example.org'))
+        self.assertEqual(c.paths['STATE_DIR'], config.DEFAULT_PATHS['STATE_DIR'])
+        self.assertEqual(len(log.to_list()), 2)
+
+    def test_example_is_valid(self):
+        log = AnomalyLog()
+        config.load(os.path.join(ROOT, 'config', 'supervision.conf.example'), log)
+        self.assertEqual(log.to_list(), [])
+
+
+class Status(unittest.TestCase):
+    def test_services(self):
+        run = Runner({'systemctl list-units': (0, UNITS), 'systemctl show': (0, SHOW)})
+        checks = {c['id']: c for c in status.service_checks(run, True, True)}
+        self.assertEqual((checks['web_server']['state'], checks['web_server']['values']['since']), ('ok', 1797100000))
+        self.assertEqual((checks['php_fpm']['state'], checks['php_fpm']['code'], checks['php_fpm']['restartable']),
+                         ('critical', 'failed', True))
+        self.assertEqual((checks['rrdcached']['state'], checks['rrdcached']['restartable']), ('warning', True))
+        self.assertNotIn('redis', checks)                          # optional and absent: left out
+        self.assertFalse(status.service_checks(run, False, True)[1]['restartable'])
+
+    def test_needed_service_absent_and_remote_database(self):
+        run = Runner({'systemctl list-units': (0, 'nginx.service loaded active running x\n'), 'systemctl show': (0, '')})
+        checks = {c['id']: c for c in status.service_checks(run, True, False)}
+        self.assertEqual(checks['php_fpm']['code'], 'absent')
+        self.assertEqual(checks['database']['code'], 'remote')
+
+    def test_without_systemd(self):
+        self.assertEqual([c['id'] for c in status.service_checks(Runner({'systemctl': (-1, '')}), True, True)], ['services'])
+
+    def test_cron_is_never_restartable(self):
+        self.assertIsNone(status.RESTARTABLE.match('cron.service'))
+        self.assertIsNone(status.RESTARTABLE.match('nginx.service\nx'))
+        self.assertTrue(status.RESTARTABLE.match('php8.4-fpm.service'))
+
+    def test_every_check_and_code_has_its_words(self):
+        """Ids and codes written by status.py exist in the texts of the interface (both languages)."""
+        with open(os.path.join(ROOT, 'supervision', 'server', 'status.py'), encoding='utf-8') as f:
+            text = f.read()
+        ids = set(re.findall(r"^    \('([a-z_]+)', '(?:system|librenms)'", text, re.M))
+        ids |= set(re.findall(r"_check\('([a-z_]+)'", text)) | {'disk_data', 'disk_librenms'}
+        codes = set(re.findall(r"'(running|starting|stopped|failed|absent|remote|no_systemd|unreachable|on_time|late|stale|"
+                               r"active|version|present|never|age|days_left|error|not_https|used)'", text))
+        for lang in ('en', 'fr'):
+            with open(os.path.join(ROOT, 'ui', 'i18n', f'{lang}.json'), encoding='utf-8') as f:
+                words = json.load(f)['server']
+            self.assertLessEqual(ids, set(words['check']), lang)
+            self.assertLessEqual(codes, set(words['code']), lang)
+
+
+class Certificate(unittest.TestCase):
+    def test_fields(self):
+        text = ('subject=CN = nms.example.org\nissuer=CN = Example CA\nnotBefore=Jan  1 00:00:00 2026 GMT\n'
+                'notAfter=Mar 10 12:00:00 2027 GMT\n        X509v3 Subject Alternative Name: \n'
+                '            DNS:nms.example.org, DNS:nms, IP Address:10.98.0.5\n')
+        f = certificate.parse_x509_text(text)
+        self.assertEqual((f['subject'], f['issuer'], f['names']), ('CN = nms.example.org', 'CN = Example CA',
+                                                                  ['nms.example.org', 'nms', '10.98.0.5']))
+        self.assertEqual(f['not_after'] - f['not_before'], (31 + 28 + 31 + 365 - 22) * 86400 + 12 * 3600 + 22 * 86400 - 22 * 86400)
+
+    def test_state(self):
+        self.assertEqual(certificate.state(dict(error='', days_left=200, old_tls=[])), 'ok')
+        self.assertEqual(certificate.state(dict(error='', days_left=200, old_tls=['TLSv1'])), 'warning')
+        self.assertEqual(certificate.state(dict(error='', days_left=20, old_tls=[])), 'warning')
+        self.assertEqual(certificate.state(dict(error='', days_left=3, old_tls=[])), 'critical')
+        self.assertEqual(certificate.state(dict(error='connection: refused', days_left=None)), 'critical')
+        self.assertEqual(certificate.state(dict(error='not_https', days_left=None)), 'unknown')
+
+    def test_not_https(self):
+        self.assertEqual(certificate.check('http://nms.example.org')['error'], 'not_https')
+
+
+class Backups(Folders):
+    def test_create_list_prune(self):
+        p = self.conf.paths
+        with open(os.path.join(self.tmp, 'account.env'), 'w') as f:
+            f.write('DB_PASSWORD=never-in-a-backup\n')
+        with open(os.path.join(p['DATA_DIR'], 'corrections.json'), 'w') as f:
+            f.write('{}')
+        with open(os.path.join(p['STATE_DIR'], 'arp.json'), 'w') as f:
+            f.write('{}')
+        os.symlink('/etc/passwd', os.path.join(p['STATE_DIR'], 'link.json'))
+        for day in range(1, 5):
+            backup.create(self.conf_file, p, NOW + day * 86400, 3, 'test')
+        names = [b['file'] for b in backup.listing(p['BACKUP_DIR'])]
+        self.assertEqual(len(names), 3)
+        with tarfile.open(os.path.join(p['BACKUP_DIR'], names[0])) as tar:
+            members = tar.getnames()
+            content = b''.join(tar.extractfile(m).read() for m in tar.getmembers() if m.isfile())
+        self.assertEqual(sorted(members), ['backup.json', 'data/corrections.json', 'etc/supervision.conf', 'state/arp.json'])
+        self.assertNotIn(b'never-in-a-backup', content)
+        self.assertFalse(backup.remove(p['BACKUP_DIR'], '../supervision.conf'))
+        self.assertTrue(backup.remove(p['BACKUP_DIR'], names[0]))
+
+
+class Tasks(Folders):
+    def context(self, **kw):
+        return tasks.Context(conf=self.conf, config_file=self.conf_file, now=lambda: NOW,
+                             run=Runner({'systemctl list-units': (0, UNITS), 'systemctl show': (0, SHOW)}),
+                             check_certificate=lambda url: dict(url=url, checked_at=NOW, error='', days_left=99, old_tls=[]),
+                             **kw)
+
+    def server_document(self):
+        with open(os.path.join(self.conf.paths['DATA_DIR'], 'server.json'), encoding='utf-8') as f:
+            return json.load(f)
+
+    def test_requests(self):
+        ran = []
+        ctx = self.context(collect=lambda: ran.append('collect') or 0,
+                           ptr=lambda ip, server: 'pc-1.example.org' if server == '10.98.0.53' else None,
+                           system_lookup=lambda ip: '')
+        with open(os.path.join(self.conf.paths['STATE_DIR'], 'arp.json'), 'w') as f:
+            json.dump({'001122334455': ['10.98.1.20', NOW], '001122334466': ['10.98.2.20', NOW]}, f)
+        files.write_json(os.path.join(self.conf.paths['DATA_DIR'], 'dns-settings.json'),
+                         dict(servers=[dict(ip='10.98.0.53', name='main', replicas=['10.98.0.54'])], networks={}))
+        self.request('20261213-100000-00000001', 'collect', user='someone')
+        self.request('20261213-100001-00000002', 'dns_test', {'network': '10.98.1.0/24'})
+        self.request('20261213-100002-00000003', 'drop_tables')
+        self.request('20261213-100003-00000004', 'delete_backup', {'file': '../../etc/passwd'})
+        self.request('20261213-100004-00000005', 'restart', {'unit': 'nginx.service'})
+        self.request('20261213-100005-00000006', 'dns_check')
+        with open(os.path.join(self.conf.paths['REQUESTS_DIR'], '20261213-100006-00000007.json'), 'w') as f:
+            f.write('not json')
+        self.assertEqual(tasks.run(self.context(**{k: getattr(ctx, k) for k in ('collect', 'ptr', 'system_lookup')})), 0)
+        self.assertEqual(ran, ['collect'])
+        left = os.listdir(self.conf.paths['REQUESTS_DIR'])
+        self.assertEqual(left, ['20261213-100004-00000005.json'], 'restarts are left for root')
+        doc = self.server_document()
+        states = {r['id'][-1]: (r['action'], r['state']) for r in doc['requests']}
+        self.assertEqual(states, {'1': ('collect', 'done'), '2': ('dns_test', 'done'), '3': ('invalid', 'refused'),
+                                  '4': ('delete_backup', 'refused'), '5': ('restart', 'pending'), '6': ('dns_check', 'done'),
+                                  '7': ('invalid', 'refused')})
+        test = doc['dns_tests'][0]
+        self.assertEqual((test['network'], test['addresses'], test['advice']), ('10.98.1.0/24', ['10.98.1.20'], '10.98.0.53'))
+        self.assertEqual([a['state'] for r in test['results'] for a in r['answers']], ['real', 'none'])
+        self.assertEqual([(r['role'], r['answered']) for r in doc['dns_check']['results']], [('main', True), ('replica', False)])
+        self.assertEqual(len(doc['backups']), 1, 'daily backup made')
+        self.assertEqual(doc['certificate'], None, 'no https address: no certificate shown')
+        self.assertEqual({c['id'] for c in doc['checks']} >= {'web_server', 'php_fpm', 'collect', 'backup', 'librenms_database'}, True)
+
+    def test_document_validates(self):
+        try:
+            import jsonschema
+        except ImportError:
+            self.skipTest('jsonschema not installed (development only)')
+        self.request('20261213-100000-00000001', 'backup')
+        tasks.run(self.context())
+        from referencing import Registry, Resource
+        schemas = os.path.join(ROOT, 'contract', 'schemas')
+        store = {}
+        for n in os.listdir(schemas):
+            with open(os.path.join(schemas, n), encoding='utf-8') as f:
+                s = json.load(f)
+            store[s['$id']] = Resource.from_contents(s)
+        registry = Registry().with_resources(store.items())
+        schema = store['https://micasama.github.io/supervision-reseau/contract/v1/server.schema.json'].contents
+        jsonschema.Draft202012Validator(schema, registry=registry).validate(self.server_document())
+
+    def test_lock(self):
+        import fcntl
+        with open(os.path.join(self.conf.paths['STATE_DIR'], 'tasks.lock'), 'a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            self.assertEqual(tasks.run(self.context()), 4)
+
+
+class Restarts(Folders):
+    def runner(self, active='active'):
+        return Runner({'systemctl show': (0, 'loaded\n'), 'systemctl restart': (0, ''), 'systemctl is-active': (0, active + '\n'),
+                       'logger': (0, '')})
+
+    def history(self):
+        with open(os.path.join(self.conf.paths['ROOT_DIR'], 'restarts.json'), encoding='utf-8') as f:
+            return [(e['target'], e['state'], e['message']) for e in json.load(f)]
+
+    def test_rules(self):
+        clock = [NOW]
+        self.request('20261213-100000-00000001', 'restart', {'unit': 'nginx.service'})
+        self.request('20261213-100001-00000002', 'restart', {'unit': 'cron.service'})
+        self.request('20261213-100002-00000003', 'backup')
+        run = self.runner()
+        self.assertEqual(restarts.run(self.conf, lambda: clock[0], run), 0)
+        self.assertIn(['systemctl', 'restart', 'nginx.service'], run.calls)
+        self.assertNotIn(['systemctl', 'restart', 'cron.service'], run.calls)
+        self.assertEqual(os.listdir(self.conf.paths['REQUESTS_DIR']), ['20261213-100002-00000003.json'], 'not a restart: left')
+        self.request('20261213-100100-00000004', 'restart', {'unit': 'nginx.service'})
+        clock[0] += 60
+        restarts.run(self.conf, lambda: clock[0], run)
+        self.assertEqual(self.history()[0], ('nginx.service', 'refused', 'already restarted less than 10 minutes ago'))
+        self.assertEqual(self.history()[1:], [('cron.service', 'refused', 'not a service that may be restarted'),
+                                              ('nginx.service', 'done', 'running')])
+
+    def test_turned_off_and_unknown_unit(self):
+        self.conf.restart_services = False
+        self.request('20261213-100000-00000001', 'restart', {'unit': 'nginx.service'})
+        restarts.run(self.conf, lambda: NOW, self.runner())
+        self.assertEqual(self.history()[0][1], 'refused')
+        self.conf.restart_services = True
+        self.request('20261213-100001-00000002', 'restart', {'unit': 'redis.service'})
+        run = Runner({'systemctl show': (0, 'not-found\n'), 'logger': (0, '')})
+        restarts.run(self.conf, lambda: NOW, run)
+        self.assertEqual(self.history()[0], ('redis.service', 'refused', 'unit not found on this server'))
+
+
+class Import(Folders):
+    def test_export_then_import(self):
+        old = os.path.join(self.tmp, 'old')
+        os.makedirs(os.path.join(old, 'librenms', 'html', 'supervision', 'donnees'))
+        os.makedirs(os.path.join(old, 'software', 'etat'))
+        old_conf = os.path.join(old, 'supervision.conf')
+        with open(old_conf, 'w', encoding='utf-8') as f:
+            f.write(f"ORGANISATION = Example Org\nLIBRENMS_DIR = {os.path.join(old, 'librenms')}\n"
+                    'ENTITE = HQ ; ^sw-hq ; Headquarters ; i_bureaux\nENTITE = Bad ; ([ ; x ; site\nENTITE = Others ; . ; Others ; site\n'
+                    'MOTIF_NOM = pc-#### : poste\nMOTIF_NOM = x-# : grille-pain\nCONSTRUCTEUR_TYPE = Acme Imaging : imprimante\n'
+                    'MOTS_CRITIQUES = uplink|core\n')
+        donnees = os.path.join(old, 'librenms', 'html', 'supervision', 'donnees')
+        with open(os.path.join(donnees, 'appareils_manuels.json'), 'w', encoding='utf-8') as f:
+            json.dump({'appareils': {'AA:BB:CC:00:00:01': {'t': 'imprimante', 'n': 'Copier'}, 'bad': {'t': 'poste', 'n': ''}},
+                       'motifs': {'imp-###': 'imprimante'}}, f)
+        with open(os.path.join(donnees, 'parametres.json'), 'w', encoding='utf-8') as f:
+            json.dump({'icones': {'HQ': 'i_datacenter'}}, f)
+        with open(os.path.join(old, 'software', 'etat', 'dns_reseaux.json'), 'w', encoding='utf-8') as f:
+            json.dump({'serveurs': [{'ip': '10.98.0.53', 'nom': 'main', 'secours': ['10.98.0.54']}],
+                       'reseaux': {'10.98.1.0/24': '10.98.0.53', '10.98.2.0/24': '10.98.0.99'}}, f)
+        export = os.path.join(self.tmp, 'export.json')
+        out = subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'tools', 'export-2.10.py'), '--out', export,
+                              '--config', old_conf, '--software', os.path.join(old, 'software')],
+                             capture_output=True, text=True, check=True).stdout
+        self.assertIn('2 entities', out)
+        self.assertIn("unknown type 'grille-pain'", out)
+        self.assertEqual(os.stat(export).st_mode & 0o777, 0o600)
+        done, warnings = settings_import.run(export, self.conf_file, self.conf.paths)
+        self.assertTrue(any('10.98.2.0/24' in w for w in warnings))
+        conf = config.load(self.conf_file, AnomalyLog())
+        self.assertEqual(conf.organisation, 'Example Org')
+        self.assertEqual([(e.id, e.full_name, e.icon) for e in conf.entities],
+                         [('HQ', 'Headquarters', 'i_datacenter'), ('Others', 'Others', 'site')])
+        self.assertEqual(conf.vendor_types[0][0], 'printer')
+        self.assertEqual(conf.watch_keywords.pattern, 'uplink|core')
+        with open(os.path.join(self.conf.paths['DATA_DIR'], 'corrections.json'), encoding='utf-8') as f:
+            corrections = json.load(f)
+        self.assertEqual(corrections['devices'], {'aa:bb:cc:00:00:01': {'name': 'Copier', 'type': 'printer'}})
+        self.assertEqual(corrections['naming_patterns'], {'imp-###': 'printer', 'pc-####': 'workstation'})
+        with open(os.path.join(self.conf.paths['DATA_DIR'], 'dns-settings.json'), encoding='utf-8') as f:
+            dns = json.load(f)
+        self.assertEqual(dns['networks'], {'10.98.1.0/24': '10.98.0.53'})
+        settings_import.run(export, self.conf_file, self.conf.paths)              # again: no duplicate line
+        with open(self.conf_file, encoding='utf-8') as f:
+            self.assertEqual(f.read().count('ENTITY = HQ'), 1)
+
+
+if __name__ == '__main__':
+    unittest.main()

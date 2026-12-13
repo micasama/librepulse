@@ -1,0 +1,11 @@
+# Network supervision - /etc/logrotate.d/supervision, written by install.sh from server/logrotate.in
+@LOG_DIR@/*.log {
+    weekly
+    rotate 8
+    compress
+    delaycompress
+    missingok
+    notifempty
+    su @USER@ @USER@
+    create 0640 @USER@ @USER@
+}

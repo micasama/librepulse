@@ -1,0 +1,8 @@
+# Network supervision - nginx: how the page, the data and the requests reach api.php (included by nginx.conf).
+fastcgi_pass @PHP_FPM@;
+include fastcgi_params;
+fastcgi_param SCRIPT_FILENAME @PREFIX@/server/api.php;
+fastcgi_param SCRIPT_NAME /supervision/api.php;
+fastcgi_param SUPERVISION_CONFIG @CONF_DIR@/supervision.conf;
+fastcgi_param SUPERVISION_BASE /supervision/;
+client_max_body_size 256k;

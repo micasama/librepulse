@@ -1,0 +1,30 @@
+# Network supervision - Apache: global configuration (conf-available/supervision.conf on Debian and Ubuntu,
+# conf.d/supervision.conf elsewhere), written by install.sh from server/apache.conf.in. Needs mod_alias,
+# mod_proxy_fcgi (when LibreNMS runs PHP through PHP-FPM) and mod_headers.
+# The interface files are public code (served as they are); the page itself, the data, the backups and the
+# requests go through api.php, which checks the LibreNMS session.
+
+RedirectMatch 301 "^/supervision$" "/supervision/"
+AliasMatch "^/supervision/(?:index\.html|api|data/.*|backups/.*)?$" "@PREFIX@/server/api.php"
+Alias "/supervision/" "@PREFIX@/ui/"
+
+<Directory "@PREFIX@/server">
+    Require all denied
+    <Files "api.php">
+        Require all granted
+        @PHP_HANDLER@
+        SetEnv SUPERVISION_CONFIG "@CONF_DIR@/supervision.conf"
+        SetEnv SUPERVISION_BASE "/supervision/"
+    </Files>
+</Directory>
+
+<Directory "@PREFIX@/ui">
+    Require all granted
+    Options -Indexes -MultiViews
+    AllowOverride None
+    <IfModule mod_headers.c>
+        Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"
+        Header always set X-Content-Type-Options nosniff
+        Header always set Cache-Control "no-cache"
+    </IfModule>
+</Directory>

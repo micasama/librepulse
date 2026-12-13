@@ -13,7 +13,8 @@
   "traffic": "Traffic",
   "status": "Supervision status",
   "tv": "TV mode",
-  "settings": "Settings"
+  "settings": "Settings",
+  "server": "Server"
  },
  "common": {
   "unknown": "unknown",
@@ -179,7 +180,10 @@
    "alerts": "Other alerts",
    "free": "Free",
    "poe": "PoE"
-  }
+  },
+  "mac_refresh": "Read MAC table again",
+  "mac_refresh_help": "LibreNMS reads the MAC table of this switch now, then the page is updated (a few minutes).",
+  "mac_refresh_requested": "Requested: a few minutes"
  },
  "faceplate": {
   "up": "Up",
@@ -260,9 +264,10 @@
  "api": {
   "read_only": "Corrections are read-only on this server.",
   "invalid": "Invalid value.",
-  "refused": "Refused: your account cannot change corrections.",
+  "refused": "Refused: your account cannot do this (LibreNMS administrators only).",
   "network": "The server cannot be reached.",
-  "server": "The server could not save the change."
+  "server": "The server could not save the change.",
+  "busy": "Too many requests waiting: try again in a minute."
  },
  "search": {
   "title": "Search",
@@ -367,7 +372,26 @@
   "coverage": "Names found",
   "example": "Example",
   "inherited": "inherited: {server}",
-  "help": "Named: devices on a switch port whose name is known (reverse DNS, LLDP or manual). A low share means a reverse DNS zone is missing."
+  "help": "Named: devices on a switch port whose name is known (reverse DNS, LLDP or manual). A low share means a reverse DNS zone is missing.",
+  "server": "DNS server",
+  "server_name": "Name",
+  "replicas": "Replicas",
+  "check_servers": "Check the servers",
+  "last_check": "Checked {ago}",
+  "silent": "no answer",
+  "servers_help": "Each network asks the server chosen in the DNS column; without a choice, the most precise network containing it decides, else the resolver of this server. Replicas are asked when the main address does not answer.",
+  "tests": "DNS tests",
+  "advice": "best: {server}",
+  "no_advice": "no resolver knows these addresses",
+  "no_address": "no address seen in this network yet",
+  "no_server_answers": "no declared server answers",
+  "resolver": "Resolver",
+  "system_resolver": "resolver of this server",
+  "choose_server": "DNS server of {network}",
+  "test": "Test",
+  "test_help": "Ask a few addresses of this network to every DNS server (within a minute).",
+  "test_requested": "Requested: the result appears here within a minute or two.",
+  "saved": "Saved. Names are asked again at the next runs of the engine."
  },
  "traffic": {
   "title": "Traffic",
@@ -628,6 +652,129 @@
    "networks": "IP networks",
    "poller": "Poller",
    "librenms_version": "LibreNMS version"
+  },
+  "request": {
+   "collect": "Collection now",
+   "mac_refresh": "MAC tables read again",
+   "dns_test": "DNS test",
+   "dns_check": "DNS servers check",
+   "backup": "Backup",
+   "delete_backup": "Backup deleted",
+   "ssl_check": "Certificate check",
+   "restart": "Service restart",
+   "invalid": "Invalid request"
+  },
+  "request_state": {
+   "pending": "waiting",
+   "running": "running",
+   "done": "done",
+   "failed": "failed",
+   "refused": "refused"
+  },
+  "dns_answer": {
+   "real": "name",
+   "none": "no name",
+   "fabricated": "made-up name",
+   "silent": "no answer"
   }
+ },
+ "server": {
+  "title": "Server",
+  "subtitle": "State written {ago}, every minute.",
+  "collect_now": "Collect now",
+  "restart": "Restart",
+  "check_again": "Check again",
+  "requested": "Requested: done within a minute, see the requests below.",
+  "no_document": "No server state yet: the scheduled task \"supervision tasks\" has not run.",
+  "group": {
+   "system": "System",
+   "librenms": "LibreNMS",
+   "supervision": "Network supervision"
+  },
+  "state": {
+   "ok": "OK",
+   "warning": "Warning",
+   "critical": "Problem",
+   "unknown": "Unknown"
+  },
+  "check": {
+   "services": "Services",
+   "web_server": "Web server",
+   "php_fpm": "PHP-FPM",
+   "database": "Database",
+   "cron": "Scheduled tasks (cron)",
+   "rrdcached": "rrdcached",
+   "redis": "Redis",
+   "snmpd": "SNMP agent",
+   "dispatcher": "Poller service",
+   "scheduler": "LibreNMS scheduler",
+   "polling": "Polling of devices",
+   "discovery": "Discoveries",
+   "poller_nodes": "Poller nodes",
+   "librenms_version": "LibreNMS version",
+   "librenms_cron": "LibreNMS cron file",
+   "librenms_database": "LibreNMS database",
+   "collect": "Collection engine",
+   "desk_map": "\"Desk switches\" map",
+   "backup": "Daily backup",
+   "certificate": "HTTPS certificate",
+   "db_account": "Database account of its own",
+   "disk_data": "Disk (data)",
+   "disk_librenms": "Disk (LibreNMS)"
+  },
+  "code": {
+   "running": "running since {since}",
+   "starting": "starting",
+   "stopped": "stopped",
+   "failed": "failed",
+   "absent": "not installed on this server",
+   "remote": "on another server",
+   "no_systemd": "cannot be checked (no systemd)",
+   "unreachable": "cannot be read",
+   "on_time": "on time",
+   "late": {
+    "one": "{late} device of {reachable} late by more than 15 minutes",
+    "other": "{late} devices of {reachable} late by more than 15 minutes"
+   },
+   "stale": "{stale} devices not discovered for 26 hours",
+   "active": "{active} of {total} active",
+   "version": "{version}",
+   "present": "in place",
+   "never": "never done yet",
+   "age": "last {ago}",
+   "days_left": "{days} days left",
+   "error": "check failed",
+   "not_https": "LibreNMS is not served over HTTPS",
+   "used": "{percent} % used, {free} free"
+  },
+  "certificate": "HTTPS certificate",
+  "address": "Address",
+  "subject": "Subject",
+  "issuer": "Issuer",
+  "self_signed": "self-signed",
+  "valid_until": "Valid until",
+  "days_left": {
+   "one": "{count} day left",
+   "other": "{count} days left"
+  },
+  "names": "Names covered",
+  "old_tls": "TLS 1.0 / 1.1",
+  "old_tls_refused": "refused",
+  "checked": "Checked",
+  "backups": {
+   "one": "{count} backup",
+   "other": "{count} backups"
+  },
+  "backup_now": "Back up now",
+  "no_backup": "No backup yet.",
+  "backup_help": "Settings, corrections, DNS settings and memory of the engine, every day. The database password is never in it.",
+  "requests": "Requests from the interface",
+  "no_request": "No request.",
+  "when": "When",
+  "action": "Request",
+  "target": "On",
+  "who": "By",
+  "result": "Result",
+  "requests_help": "Done by the server within a minute; restarts by root, checked again there."
  }
 }

@@ -1,0 +1,19 @@
+# Network supervision - nginx: included in the server block of LibreNMS by install.sh
+# (line "include @CONF_DIR@/nginx.conf;"). Written from server/nginx.conf.in; install.sh writes it again.
+# The interface files are public code (served as they are); the page itself, the data, the backups and the
+# requests go through api.php, which checks the LibreNMS session (fastcgi settings: nginx-api.conf).
+
+location = /supervision { return 301 /supervision/; }
+location = /supervision/ { include @CONF_DIR@/nginx-api.conf; }
+location = /supervision/index.html { include @CONF_DIR@/nginx-api.conf; }
+location = /supervision/api { include @CONF_DIR@/nginx-api.conf; }
+location ^~ /supervision/data/ { include @CONF_DIR@/nginx-api.conf; }
+location ^~ /supervision/backups/ { include @CONF_DIR@/nginx-api.conf; }
+
+location ^~ /supervision/ {
+    alias @PREFIX@/ui/;
+    location ~ \.php$ { return 404; }
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Cache-Control "no-cache" always;
+}

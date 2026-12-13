@@ -21,6 +21,8 @@ export const DOCUMENTS = {
   networks: 'networks.json',
   traffic: 'traffic.json',
   corrections: 'corrections.json',
+  dns_settings: 'dns-settings.json',
+  server: 'server.json',
 };
 
 export class DataError extends Error {
@@ -95,8 +97,9 @@ export async function loadOptional(name) {
   }
 }
 
-export function forget() {
-  cache.clear();
+export function forget(name = null) {
+  if (name === null) cache.clear();
+  else cache.delete(DOCUMENTS[name]);
 }
 
 // Calls onNewRun() whenever meta.json shows a new run. Returns a function that stops watching.

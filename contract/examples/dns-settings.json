@@ -1,0 +1,17 @@
+{
+ "contract_version": "1.0.0",
+ "document": "dns_settings",
+ "generated_at": 1797200295,
+ "servers": [
+  {
+   "ip": "10.98.0.53",
+   "name": "dns1",
+   "replicas": [
+    "10.98.0.54"
+   ]
+  }
+ ],
+ "networks": {
+  "10.98.1.0/24": "10.98.0.53"
+ }
+}

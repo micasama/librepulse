@@ -54,6 +54,8 @@ Paths are relative to the data folder the engine writes and the interface reads.
 | `networks` | `networks.json` | IP networks seen, reverse DNS coverage |
 | `traffic` | `traffic.json` | total traffic, one point per run, 7 days |
 | `corrections` | `corrections.json` | **input**: names and types fixed by hand, naming patterns, written by the interface |
+| `dns_settings` | `dns-settings.json` | **input**: DNS servers (with their replicas) and the server of each network, written by the interface |
+| `server` | `server.json` | written by `supervision tasks`: state of the services, of LibreNMS and of the supervision, certificate, backups, last requests of the page and their results, DNS tests |
 
 Each document is written to a temporary file then renamed: a reader never sees half a document.
 
@@ -117,7 +119,9 @@ Also:
 - `switch.mac` of 2.10.1 was the time the MAC table was last read: it is `mac_table_read_at`;
 - one-letter keys and positional arrays (`pe`, `pc`, `pl`, `sb`, `sa`, `sk`, `l10`, `l100`, `bornes[].c`...) are
   named objects;
-- `version` of the software is in `meta.generator` only (it was copied into several files).
+- `version` of the software is in `meta.generator` only (it was copied into several files);
+- the DNS servers of each network (`etat/dns_reseaux.json` of 2.10.1) are the `dns_settings` document, and the
+  state of the server (services, certificate, backups) the `server` document; both were private files of 2.10.1.
 
 ## From 2.10.1 to 1.0 (for the bench comparison)
 

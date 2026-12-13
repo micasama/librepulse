@@ -12,6 +12,7 @@ import { load, loadOptional, watchRuns, DataError } from './core/data.js';
 import { icon } from './core/icons.js';
 import { dateTime, relative } from './core/format.js';
 import { errorBox, loading } from './components/ui.js';
+import { loadSession } from './core/api.js';
 
 const VIEWS = {
   '': () => import('./views/home.js'),
@@ -23,6 +24,7 @@ const VIEWS = {
   networks: () => import('./views/networks.js'),
   traffic: () => import('./views/traffic.js'),
   status: () => import('./views/status.js'),
+  server: () => import('./views/server.js'),
   tv: () => import('./views/tv.js'),
   settings: () => import('./views/settings.js'),
 };
@@ -57,6 +59,7 @@ function frame() {
       </form>
       <div class="header-tools">
         <a href="${link(['status'])}" class="tool status-link" id="status-link" data-nav="status" title="${t('nav.status')}">${icon('status')}<span class="dot" id="status-dot"></span></a>
+        <a href="${link(['server'])}" class="tool" data-nav="server" title="${t('nav.server')}">${icon('server')}</a>
         <a href="${link(['tv'])}" class="tool" data-nav="tv" title="${t('nav.tv')}">${icon('tv')}</a>
         <a href="${link(['settings'])}" class="tool" data-nav="settings" title="${t('nav.settings')}">${icon('settings')}</a>
         <button type="button" class="tool" data-action="theme" title="${t('settings.theme')}">${icon('moon')}</button>
@@ -151,7 +154,7 @@ let stopWatching = null;
 async function start() {
   loadPrefs();
   applyTheme();
-  await loadLanguage(pref('language'));
+  await Promise.all([loadLanguage(pref('language')), loadSession()]);
   frame();
   updateFrame();
   await draw();
