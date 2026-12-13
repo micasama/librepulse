@@ -1,0 +1,11 @@
+# Supervision Réseau - rotation des journaux (/etc/logrotate.d/supervision-reseau, posé par installer.sh)
+/var/log/supervision-reseau/*.log {
+    weekly
+    rotate 8
+    compress
+    delaycompress
+    missingok
+    notifempty
+    su librenms librenms
+    create 0640 librenms librenms
+}

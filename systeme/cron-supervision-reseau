@@ -1,0 +1,12 @@
+# Supervision Réseau - tâches planifiées (/etc/cron.d/supervision-reseau, posé par installer.sh)
+# Journaux : /var/log/supervision-reseau/ (rotation : /etc/logrotate.d/supervision-reseau)
+SHELL=/bin/sh
+PYTHONDONTWRITEBYTECODE=1
+# collecte des switchs pour la page, toutes les 5 minutes (rythme des relevés LibreNMS)
+*/5 * * * * librenms /usr/bin/python3 /opt/supervision-reseau/outils/collecte_switchs.py --tous >> /var/log/supervision-reseau/collecte.log 2>&1
+# bouton « Mettre à jour » de la page : ne fait rien tant que personne n'a cliqué
+* * * * *   librenms /usr/bin/python3 /opt/supervision-reseau/outils/collecte_switchs.py --si-demande >> /var/log/supervision-reseau/collecte.log 2>&1
+# relance des services arrêtés demandée depuis la page (bouton « i ») : en root, ne fait rien sans demande
+* * * * *   root     /usr/bin/python3 /opt/supervision-reseau/outils/relancer_services.py 2>&1 | logger -t supervision-reseau
+# carte « Switchs de bureau » (lundi 7 h 40)
+40 7 * * 1  librenms /usr/bin/python3 /opt/supervision-reseau/outils/carte_switchs_bureau.py >> /var/log/supervision-reseau/carte.log 2>&1

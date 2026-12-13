@@ -1,0 +1,8 @@
+# Supervision Réseau - fichiers jamais publiés
+__pycache__/
+*.pyc
+# configuration réelle d'un site (seul l'exemple est publié)
+config/supervision.conf
+# liste de mots propres à votre organisation pour tests/test_confidentialite.py
+tests/mots_interdits.local
+*.local

@@ -1,0 +1,462 @@
+# Historique des versions
+
+Numérotation : `majeure.mineure.correctif`. Le numéro est le même dans `outils/commun.py`, `web/supervision.html` et `web/actions.php`.
+
+## 2.10.0 — 12/12/2026
+
+- **Reconnaissance des appareils sur preuve** (nouveau module `outils/reconnaissance.py`, commun à la collecte et aux outils) : chaque
+  appareil branché porte son type et un **niveau de preuve** affiché dans les listes et la fiche du port : *manuel* (corrigé à la main),
+  *certain* (suivi par LibreNMS, annoncé en LLDP, nom d'hôte du fabricant — MFP…, NPI…, SEP…, DESKTOP-… —, convention de nommage
+  validée, préfixe MAC de virtualisation), *sûr* (constructeur qui ne fait que ce type), *probable* (constructeur à plusieurs métiers),
+  *à vérifier* (nom et constructeur en désaccord : ancien enregistrement DNS…), *inconnu*. Liste des constructeurs complétée (anciens
+  noms, filiales, marques : Tokyo Electric = Toshiba TEC, FUJIFILM Business Innovation = Fuji Xerox…), reconnus en mots entiers (plus de
+  faux positif « oki » dans « Nokia »). Nouveaux types et vignettes : serveur, stockage, automate / GTB, terminal de paiement, contrôle
+  d'accès, audiovisuel, pare-feu, box / routeur opérateur, objet connecté, équipement de bureau, mini-PC / industriel, carte de gestion,
+  contrôleur Wi-Fi, clients Wi-Fi, appareils non identifiés. Une adresse MAC locale n'est plus prise pour un mobile ; le type
+  « appliance » de LibreNMS est précisé par le constructeur.
+- **Clients Wi-Fi à part** : ce qui est vu sur le port d'une borne prouvée (LLDP, ou borne suivie en ping) est un client Wi-Fi, compté à
+  part des appareils branchés ; un poste reconnu reste un poste, marqué « Wi-Fi ».
+- **Un appareil vu sur plusieurs ports** (port d'accès et liaisons montantes) n'est gardé qu'une fois, sur son port d'accès ; un poste à
+  deux cartes réseau (Wi-Fi et Ethernet, station d'accueil) n'est compté qu'une fois dans les vignettes.
+- **Corriger un appareil à la main** : bouton « Modifier » dans les listes des vignettes et dans la fiche du port (type et nom affiché),
+  réservé aux administrateurs ; la correction prime toujours, suit l'appareil par son adresse MAC, est commune à tous les postes
+  (`donnees/appareils_manuels.json`, incluse dans la sauvegarde) ; « Revenir à la détection automatique ».
+- **Conventions de nommage** (Paramètres › Appareils) : la page détecte les formes de noms du parc (chiffres remplacés par #) portées
+  par plusieurs appareils presque tous du même type ; une fois validée, une forme devient une preuve. Aussi dans la configuration
+  (`MOTIF_NOM`), avec `CONSTRUCTEUR_TYPE` pour un constructeur propre à un parc. Rien de propre à un établissement dans le logiciel.
+- **Bornes Wi-Fi** : emplacement **prouvé par le LLDP** de la borne, quel que soit le nombre d'adresses MAC du port (bornes très
+  fréquentées, ports d'agrégats) ; plusieurs bornes vues sur un même port signalent un équipement intermédiaire ; **vrai nom** de la
+  borne (celui de LibreNMS, sinon celui qu'elle annonce en LLDP, sinon le DNS) ; **pannes groupées** : plusieurs bornes hors ligne sur un
+  même switch forment une seule ligne « regarder le switch, son PoE ou sa liaison montante ».
+- **Voisins perdus** (vignette, carte des liaisons) : un switch qui perd d'un coup tous ses voisins LLDP/CDP après une découverte
+  LibreNMS (lecture SNMP expirée) est signalé, avec la commande pour relancer la découverte.
+- **Voisins réseau** : un voisin qui annonce son adresse MAC comme port (téléphone, borne, caméra) n'est plus pris pour une liaison,
+  sans nom propre à un parc dans le code (page, collecte, carte des switchs de bureau).
+- **Vignettes** : le texte « voir le détail › » est remplacé par une pastille ronde en bas à droite (› pour ouvrir, × pour fermer) ; le
+  texte de la vignette ne passe plus dessous.
+- **Mise à jour en une commande** : `sudo supervision-maj supervision-reseau-X.Y.Z.tar.gz [empreinte]` (installée par l'installeur) :
+  contrôle l'empreinte, extrait dans un dossier temporaire, lance l'installeur, nettoie.
+- Outils : `verifier_types.py` (lecture seule) résume la reconnaissance par type et niveau, les constructeurs probables ou inconnus, les
+  conventions de nommage ; le rôle des outils est lu dans leur en-tête pour la documentation.
+- Nettoyage : anciennes règles de types, constantes et styles inutilisés retirés.
+
+## 2.9.2 — 12/12/2026
+
+- **Bornes Wi-Fi** (vignette « Bornes Wi-Fi (ping) », à ajouter par Organiser) : les bornes suivies en ping par LibreNMS (type
+  « wireless », sans SNMP). Pour chacune : en ligne ou non, depuis quand, coupures sur 24 h, le switch et le port où elle est
+  branchée (adresse IP -> MAC par les tables ARP -> port d'accès ; dernier emplacement connu gardé 90 jours, une borne éteinte
+  disparaissant vite des tables MAC), l'état de ce port et son PoE, et une piste : port coupé, défaut PoE, PoE non fourni, port
+  actif et alimenté (la borne elle-même ou son VLAN), emplacement inconnu, borne qui coupe souvent. Hors ligne et instables en
+  tête, les autres repliées. Une borne hors ligne est un avertissement : elle ne change ni l'état des switchs ni celui des entités.
+- **Carte des liaisons** : pastille du nombre de bornes branchées sur chaque switch, en orange avec le nombre hors ligne.
+- **Fiche du port** : la borne branchée, son état ping et la piste.
+- **Jamais un équipement en ping seul parmi les switchs** : un équipement de type « network » sans SNMP (ni port ni MAC) est
+  écarté de la collecte au lieu d'apparaître comme un switch vide.
+- Nouvel outil `outils/verifier_remontees.py` (lecture seule) : compare LibreNMS et la supervision (switchs absents ou en trop,
+  relevés ou découvertes en retard, switchs sans port, sans MAC, sans voisin LLDP, sans capteur, absents de la carte, bornes,
+  autres types d'équipements) ; `--tout` : une ligne par switch.
+
+## 2.9.1 — 12/12/2026
+
+- **Carte des liaisons** (bouton « Carte », vue `?carte=`) : les switchs et leurs liens LLDP/CDP, dédoublonnés (chaque lien
+  vu des deux côtés), colorés par vitesse (100 Mb/s, 1, 10, 25 Gb/s et plus), en pointillés s'ils sont coupés, en rose s'ils
+  sont chargés (≥ 70 %) ou en erreur ; agrégats côte à côte. Disposition automatique par entité ; un switch glissé garde sa
+  place (réglage du navigateur, commun à tous par Paramètres › Enregistrement) ; « Réorganiser » recalcule. Molette :
+  zoom ; fond : déplacer ; survol d'un lien : ports des deux côtés, vitesse, charge, coupures ; survol d'un switch : ses liens
+  ressortent ; clic : sa page. Filtres par entité, « liens coupés seulement », autres équipements suivis par LibreNMS
+  (pare-feu…), recherche. Écrite par la collecte (`donnees/liaisons.json`).
+- **Ports lents, 10 Mb/s et 100 Mb/s séparés partout, sans alerte** : liseré bleu (10 Mb/s) ou lilas en pointillés
+  (100 Mb/s sur un port capable du Gigabit ; les ports 10/100 par construction ne sont pas marqués) sur la façade ; boutons
+  « Repérer les ports à 10 Mb/s » et « … à 100 Mb/s » ; vignettes « Ports à 10 Mb/s » et « Ports à 100 Mb/s » (couleur neutre)
+  avec appareil branché, duplex et piste (half duplex, câble à 2 paires, carte d'onduleur…). Verdict sur chaque port, depuis la
+  liste ou la fiche du port : « C'est normal » retire le repère, « À vérifier » le garde et l'inscrit sur la fiche
+  d'intervention PDF. Jamais compté dans les alertes, le mode TV ou la couleur des entités.
+- **Alimentation unique voulue** : « C'est voulu » sur le rappel (page du switch, détail de la santé), « Tout le modèle »,
+  « Tout valider » ; « Surveiller à nouveau » pour revenir. Seul le rappel disparaît : une vraie panne d'alimentation reste
+  une alerte.
+- **Graphes du port** dans sa fiche : trafic, paquets ou erreurs, sur 6 h, 24 h, 7 jours ou 30 jours (graphes de LibreNMS),
+  clic : tous les graphes du port dans LibreNMS ; message clair si le graphe n'est pas disponible.
+- **Réglages synchronisés entre onglets** : un onglet n'écrit plus que ce qu'il a changé lui-même, et les autres onglets ouverts
+  reçoivent aussitôt le changement et se redessinent (fin des vignettes qui disparaissaient quand deux onglets étaient ouverts).
+- Le démarrage de la page est dans son propre module (`web/js/99-demarrage.js`), chargé en dernier.
+
+## 2.9.0 — 12/12/2026
+
+Version de structure, **sans changement visible** : à installer seule pour vérifier que tout est identique.
+
+- **Page découpée en modules** : `web/supervision.html` ne garde que la structure ; styles dans `web/css/supervision.css`,
+  code dans `web/js/` (16 fichiers, un par partie : accueil, détail des vignettes, VLAN, Réseaux et DNS, page d'un switch,
+  façade, export, commandes, fiche d'intervention, mode TV, paramètres, vignettes, tableau de bord, MAC et rangement,
+  entités et services), chargés dans l'ordre de leur numéro. Code déplacé à l'identique (seul le démarrage de la page est
+  regroupé à la fin du dernier module) ; captures de chaque écran comparées avant et après : identiques.
+- **Fin des anciennes versions gardées en cache** : chaque module est appelé avec `?v=<version>`, et nginx demande au
+  navigateur de toujours revalider la page et ses fichiers (`Cache-Control: no-cache`, réponse 304 si rien n'a changé).
+- Installateur : copie des modules (un ancien module retiré n'est plus servi) ; contrôle d'installation : chaque module
+  comparé à la version installée ; page « Code source » : rôle de chaque module.
+- Préparation de la future version en plugin LibreNMS : les modules pourront être repris tels quels.
+
+## 2.8.3 — 12/12/2026
+
+- Vignettes : plus d'effet d'étirement au clic (l'onde du clic prenait la règle de mise en page des textes).
+- **Logo** plus grand dans l'en-tête (54 px), **taille réglable** dans Paramètres › Apparence (32 à 80 px, aperçu en direct) ;
+  un logo importé est gardé jusqu'à 160 px de haut pour rester net.
+- **Export** : les **VLAN** en plus (case cochée par défaut) — Excel : onglets « VLAN » (synthèse : nom, switchs, ports
+  d'accès, actifs, liaisons, appareils) et « Ports par VLAN » ; CSV : second fichier `…-vlans.csv` ; PDF : synthèse des VLAN.
+  Filtré par l'entité choisie.
+- **Appareils** (fiche du port, recherche, détail des vignettes) : pastille colorée selon le type (téléphone en vert, plus de
+  rouge ; ordinateur en bleu ; imprimante, caméra, borne…) avec le **nom court du constructeur** en étiquette (Mitel, HP,
+  Lenovo, Dell…, d'après le registre IEEE).
+- **Ignorer l'alerte « injoignable » d'un switch** (switch de test, hors service) : bouton sur sa page et dans le détail des
+  injoignables ; il n'est plus compté (vignette, entité, mode TV, filtre « Avec alertes »), reste visible en gris « ignoré » ;
+  « Alerter à nouveau » pour revenir. Réglage du navigateur, commun à tous par Paramètres › Enregistrement.
+- **Entités** au style des vignettes : couleur selon l'état (vert, pêche, rose), barre de couleur en haut, grande icône de
+  l'entité inclinée en filigrane, même effet au survol ; une entité en alerte luit doucement.
+
+## 2.8.2 — 11/12/2026
+
+- **Santé : fin des fausses alertes.** Les limites de température que LibreNMS calcule à la découverte (valeur du moment à
+  quelques degrés près, limite basse au-dessus de la valeur…) ne comptent plus : seule une limite haute plausible (55 °C et
+  plus) est retenue, sinon attention à 65 °C et « trop chaud » à 75 °C ; le froid n'est jamais une alerte. Tension, courant,
+  puissance : affichés seulement. Un « autre état » en défaut (pile, carte…) est « à surveiller », seules les alimentations et
+  les ventilateurs peuvent être « en panne ». Processeur : attention à 85 %, saturé à 98 % ; mémoire : 90 % / 98 %.
+- **Vignettes** : couleurs plus vives, grande icône inclinée en filigrane qui occupe le coin de la vignette, même effet au
+  survol pour toutes (la vignette monte, l'icône se redresse) ; une vignette en alerte luit doucement.
+- **Groupes de l'accueil** : espace régulier entre eux, quel que soit leur ordre.
+
+## 2.8.1 — 11/12/2026
+
+- **Alimentation inactive (« deactive », absente, éteinte) : simple rappel, plus une panne** : « le switch tourne sur une
+  seule alimentation, vérifier que le cordon est branché ». Les capteurs des modules optiques (Te1/0/28 Bias Current,
+  Module…) ne sont plus comptés comme composants du switch (ils sont sur la fiche du port).
+- **Santé du switch plus sobre** : une ligne d'état, trois mesures fines (processeur, mémoire, température / limite), un
+  résumé par catégorie (« Alimentation 1/2 en service », « Ventilateur 3/3 », « Température max 49 °C »), les messages utiles
+  seulement, le détail des relevés replié.
+- **Firmwares** : une ligne par modèle (versions installées avec leur nombre, la plus récente en vert, les switchs à mettre à
+  jour en liens), sans le tableau en double.
+- **Vignettes** : couleur pastel propre à chacune, icônes bicolores redessinées, effets au survol (icône qui s'incline,
+  reflet, battement pour la santé) ; alerte en rose, à surveiller en pêche (plus de jaune vif).
+- **Trois groupes sur l'accueil** (vignettes, entités, tableau de bord) : en mode « Organiser », des flèches les montent ou
+  les descendent ; ordre gardé dans le navigateur, commun à tous par Paramètres › Enregistrement.
+
+## 2.8.0 — 11/12/2026
+
+- **Vignettes de l'accueil à la carte** : en mode « Organiser », elles se rangent par glisser-déposer, se retirent (×) et
+  s'ajoutent (« Ajouter une vignette ») ; choix et ordre gardés dans le navigateur, communs à tous par Paramètres ›
+  Enregistrement. Nouvelles vignettes, chacune avec son détail au clic :
+  - **Santé des composants** (affichée par défaut) : alerte rouge dès qu'une alimentation, un ventilateur ou une température
+    lâche, ou qu'un processeur sature ; détail par switch avec « que faire » ;
+  - **Firmwares** : version de chaque switch par modèle, ceux qui ne sont pas à la version la plus récente du parc ;
+  - **Switchs de bureau** : mini-switchs suspectés, avec la localité du switch, le port et la description de la prise ;
+  - **Imprimantes, Ordinateurs, Téléphones, Caméras, Bornes Wi-Fi** : nombre, et au clic chaque appareil avec son switch et
+    son port.
+- **Santé des composants sur la page de chaque switch** : jauges processeur, mémoire et température (limite du constructeur),
+  anneau bons / attention / en panne, composants par catégorie, bandeau d'alerte avec la conduite à tenir. Relevé par la
+  collecte dans les tables de LibreNMS (processeurs, mémoire, capteurs et leurs états, en lecture seule) ; un capteur dont
+  l'alerte est coupée dans LibreNMS est ignoré, un état inconnu (module absent) aussi.
+- Un composant en panne marque aussi la tuile du switch, son entité et le mode TV (switch en rouge).
+
+## 2.7.1 — 11/12/2026
+
+- **Ports qui coupent : seuil relevé et réglable.** Un agent peut éteindre ou mettre en veille son PC plusieurs fois par jour :
+  un port de poste n'est « à surveiller » qu'à partir de **10 coupures en 24 h** (au lieu de 3), réglable à 5, 10 ou 20 dans le
+  détail des coupures de l'accueil (gardé dans le navigateur, commun à tous par Paramètres › Enregistrement). Liaisons, ports
+  optiques ou 10G et descriptions importantes restent signalés dès la première coupure.
+- **Mode TV** : le bandeau « Coupures sur 24 h » affiche l'**heure** de chaque coupure, les plus récentes d'abord, seulement
+  celles à surveiller, avec « toujours coupé » ou « rétabli » ; sans rien à surveiller, il le dit et compte les postes.
+- **Recherche de l'accueil** : le champ s'allonge dès le clic, et cherche aussi dans les **descriptions de ports**
+  (résultats « Descriptions de ports », texte trouvé surligné, port actif ou non, clic : le port sur la façade).
+
+## 2.7.0 — 11/12/2026
+
+- **Ports en erreur, plus fiables et plus parlants** : seuls les ports actifs comptent (sur un port coupé, LibreNMS garde le
+  débit d'erreurs de son dernier relevé actif : valeur figée, parfois énorme, qui faisait de fausses alertes ; ces ports sont
+  listés à part, repliés, sans alerte). Tableau aligné : switch et entité, port, ce qui est branché, erreurs en entrée et en
+  sortie, **part des paquets abîmés** (gravité forte au-delà de 1 %, moyenne au-delà de 0,05 %), vitesse et duplex, et une
+  **piste** de cause (half duplex, optique et niveau dBm, réception ou émission).
+- **Coupures expliquées** : pour chaque port, **pourquoi il est signalé** en une phrase (liaison vers tel équipement, port
+  optique ou 10G, description importante, coupé N fois en 24 h), l'heure de la dernière coupure et l'état actuel (« coupé
+  depuis 3 h » ou « rétabli depuis 20 min ») ; toujours coupés en premier ; les postes (arrêt, veille) repliés à part.
+- **Tableau de bord** sur l'accueil, sous les entités : menu « Ajouter un widget », widgets déplaçables par leur poignée,
+  personnalisables (titre, largeur, hauteur, données, couleurs des courbes, du texte, du quadrillage, du fond et de la bordure
+  du cadre, opacité). Premier widget : **Volume de données** (débit total en direct, 6 h, 24 h ou 7 jours, pic, volume
+  transféré ; ports d'accès seulement ou tous les ports ; une entité ou toutes ; reçu et émis, total ou une courbe par entité).
+  Historique tenu par la collecte (`donnees/trafic.json`, un point toutes les 5 minutes, 7 jours). Configuration gardée dans
+  le navigateur, commune à tous par Paramètres › Enregistrement (valeurs contrôlées par le serveur).
+
+## 2.6.6 — 11/12/2026
+
+- **Rafraîchir les adresses MAC à la demande** (administrateurs) : bouton sur la page d'un switch, ou sélection de plusieurs
+  switchs depuis l'accueil (« Rafraîchir les MAC », tuiles à cocher, « Tout » par entité). La tâche planifiée traite la demande
+  dans la minute : découverte LibreNMS des adresses MAC (`discovery.php -m fdb-table`) des switchs choisis, 4 à la fois, puis
+  des tables ARP (`-m arp-table`) des 5 équipements qui en fournissent le plus (pare-feu, cœurs), puis collecte. Numéros
+  d'équipement vérifiés dans la base, commande et arguments fixes, compte librenms ; avancement dans `donnees/rafraichir.json`
+  (« MAC en attente », « MAC en cours », « MAC à jour » sur les tuiles), rechargement automatique à la fin.
+- **Dernier relevé des adresses MAC** en haut à droite de l'accueil (le plus ancien en survol) et sur la page de chaque switch.
+- **Organiser** : les entités et les switchs se rangent par glisser-déposer ; ordre gardé dans le navigateur, commun à tous les
+  postes par Paramètres › Enregistrement (aussi appliqué au mode TV). « Ordre d'origine » pour revenir en arrière.
+- Tuiles alignées : même hauteur sur une rangée, pastilles en bas.
+- Pied de page toujours en bas de l'écran, quelle que soit la résolution.
+- Paramètres : fenêtre agrandie, une icône par onglet, effet au survol.
+
+## 2.6.5 — 11/12/2026
+
+- **Réseaux et DNS : tri** des sous-réseaux par colonne (clic sur le titre, second clic = ordre inverse) : réseau (ordre des
+  adresses), source, appareils, noms, exemple, DNS (serveurs déclarés d'abord, par libellé).
+- **« Vérifier les serveurs »** : chaque serveur déclaré et chacun de ses réplicas reçoit une question (une adresse d'un réseau
+  qui lui est attribué, sinon la sienne) ; la colonne « État » montre, adresse par adresse, ✓ et le temps de réponse ou ✗ ;
+  résumé « répond », « un réplica ne répond pas », « réplica seulement » ou « ne répond pas ». Résultat dans la minute
+  (`action=verifier_dns`, demande `V-…` traitée par la tâche planifiée).
+- Plus de faux message « Configuration illisible » à la première ouverture, avant tout enregistrement.
+- **« Modifier » un serveur** sans le retirer : libellé, adresse et réplicas dans la ligne (Entrée = enregistrer, Échap =
+  annuler) ; si l'adresse change, les réseaux attribués suivent.
+
+## 2.6.4 — 11/12/2026
+
+- **Lecture des réponses DNS durcie** (repéré par les tests de l'installateur sur un serveur réel) : un pointeur de
+  compression ne peut plus viser que plus haut dans le message, après l'en-tête ; une réponse piégée qui pointait vers
+  l'en-tête donnait un nom fait d'octets quelconques (selon l'identifiant aléatoire de la question, d'où un test qui passait
+  ou non selon les fois). Seuls les noms d'hôte (lettres, chiffres, point, tiret, souligné) sont retenus. Le test rejoue
+  maintenant la réponse piégée 40 fois.
+
+## 2.6.3 — 11/12/2026
+
+- **Réseaux et DNS : réplicas.** Chaque serveur DNS déclaré peut avoir jusqu'à 3 réplicas : si le premier ne répond pas, la
+  collecte et les tests interrogent les suivants, dans l'ordre. Colonne « Réplicas » modifiable (enregistrée en quittant le
+  champ) ; le test indique quand c'est un réplica qui a répondu.
+- **Symbole d'échec** à côté d'un réseau : ✗ rouge quand aucun DNS déclaré (ni ses réplicas) n'a répondu au dernier test, ou
+  quand le DNS attribué au réseau n'a pas répondu au dernier passage de la collecte ; ? orange quand les DNS répondent mais ne
+  connaissent pas les noms. Le détail est dans l'info-bulle.
+- **État de chaque serveur** (dernier passage de la collecte) : répond, répond en partie, ne répond pas, ou par quel réplica.
+  `etat/dns_etat.json`, repris dans `donnees/reseaux.json`.
+
+## 2.6.2 — 11/12/2026
+
+- **Réseaux et DNS : valider un test.** Sous le résultat d'un test, « Valider : <DNS conseillé> » attribue ce DNS au réseau et
+  clôt le test ; « Clore sans changer » le clôt en gardant le DNS actuel (« Utiliser » sur une autre ligne fait de même avec
+  ce DNS). Le test clos se replie : la ligne du réseau affiche « ✓ test validé (date) · voir » pour le relire. La clôture est
+  enregistrée (`clos` dans `etat/dns_reseaux.json`) : elle tient au rechargement et pour les autres administrateurs ; un
+  nouveau test du même réseau se rouvre.
+
+## 2.6.1 — 11/12/2026
+
+- **Réseaux et DNS** : les serveurs DNS ajoutés semblaient perdus au rechargement de la page, et un serveur ajouté ne pouvait
+  pas être testé. La page lisait les serveurs dans la liste des réseaux, réécrite seulement par la collecte suivante. Elle lit
+  maintenant la configuration enregistrée (`action=lire_dns`, administrateurs) ; chaque changement (serveur ajouté ou retiré,
+  réseau attribué, « Utiliser ») est enregistré aussitôt, sans bouton « Enregistrer » ; un test enregistre d'abord ce qui ne
+  l'est pas. Un refus du serveur s'affiche en clair (droits, débit, session).
+
+## 2.6.0 — 11/12/2026
+
+- **Réseaux et DNS** (Paramètres > Réseaux et DNS, ou `?dns=`) : les sous-réseaux découverts (configurés sur les équipements
+  supervisés, table `ipv4_networks`, et adresses vues dans les tables ARP), avec le nombre d'appareils, la part qui a un vrai
+  nom et un exemple. On y déclare ses serveurs DNS et on attribue à chaque réseau celui qui connaît ses noms (le réseau le plus
+  précis l'emporte, un réseau plus large se transmet). « Tester » interroge chaque DNS déclaré et celui du système sur
+  quelques adresses du réseau (dans la minute) et propose le meilleur ; « Utiliser » le retient. Modification réservée aux
+  administrateurs LibreNMS (`/supervision/admin`), lecture pour les autres. Questions PTR en lecture seule, vers les DNS
+  déclarés seulement ; rien n'est modifié sur le serveur ni sur les DNS.
+- **Noms fabriqués ignorés** : un nom qui ne fait que recopier l'adresse (« syn-010-098-000-018 », « ip-10-98-0-1 »…) n'est
+  plus affiché comme nom d'appareil ; l'étiquette montre alors l'IP et le constructeur.
+- Vue par VLAN : son titre n'est plus remplacé par celui de l'accueil après le chargement des paramètres.
+- Collecte : `outils/dns_reseaux.py` (bibliothèque standard seulement) ; un changement de DNS attribué relance la recherche des
+  noms du réseau au passage suivant. Fichiers : `etat/dns_reseaux.json` (configuration), `etat/dns_tests/` (demandes),
+  `donnees/reseaux.json`, `donnees/dns_tests.json`.
+
+## 2.5.1 — 11/12/2026
+
+- Bouton SSH retiré (et les scripts Windows qui l'accompagnaient) : seul l'aide-mémoire des commandes est gardé.
+
+## 2.5.0 — 11/12/2026
+
+- **Aide-mémoire des commandes** (bouton « Commandes ») : HPE Comware, ProCurve / Aruba OS-Switch et Aruba CX. Consulter
+  (ports, MAC, LLDP, VLAN, PoE, optique, journal, IRF), gérer un port (désactiver, réactiver, description, VLAN d'accès ou
+  tagué, PoE, test de câble), VLAN, enregistrer ; exemples avec le vrai nom de port et son VLAN, filtre, bouton Copier. La
+  fiche d'un port propose ses commandes prêtes à copier ; la fiche d'intervention imprime les commandes utiles du modèle.
+  La page n'envoie rien au switch.
+
+## 2.4.8 — 11/12/2026
+
+- Même contenu que la 2.4.7 finale, sous un numéro distinct (plusieurs archives 2.4.7 ont circulé pendant la vérification).
+- Vérificateur : l'ancien rapport est effacé au lancement (jamais de rapport périmé si la vérification échoue) ; l'en-tête
+  porte la date, l'heure et le dossier de l'archive vérifiée.
+
+## 2.4.7 — 11/12/2026
+
+- **Ports à surveiller en 3 catégories** sur la page d'un switch : **Coupures** (orange : liaison coupée ou 3 coupures et plus
+  en 24 h), **Erreurs** (rouge) et **Autres alertes** (jaune : charge ≥ 70 %, switch de bureau suspecté, PoE en défaut).
+  Chaque catégorie a son bouton avec son nombre, se repère seule sur la façade et filtre le tableau ; les puces du tableau
+  et les tuiles font la même chose. Depuis l'accueil, la liste des erreurs ouvre le switch sur « Erreurs », celle des
+  coupures sur « Coupures » (`?rep=er`, `?rep=cp`). La fiche d'intervention sépare aussi les trois catégories.
+- **Formes physiques connues** : table `FORMATS` de la collecte (ProCurve/Aruba 2510, 2520, 2530, 2610, 2620, 2626, 2650,
+  2810, 2900, 2910al, 2920, 2930F, 3500yl) : nombre exact de ports cuivre et ports mixtes (2626/2650 : 25-26 / 49-50).
+- Table `FORMATS` complétée d'après la vérification d'un parc réel : 2824/2848 (mixtes 21-24 / 45-48), 2530-8G (mixtes 9-10),
+  2530 10/100 (2 cuivre giga + 2 SFP), 2610-24-PWR (26 cuivre + 2 SFP, les ports 25-26 étaient dessinés en cages), 1920.
+- Port de gestion hors bande `oobm0` (Aruba 2920, 2930…) écarté de la façade : il était compté comme un 49e port cuivre.
+- Modèle tiré de la description SNMP quand LibreNMS n'en donne pas (1920 : « modèle inconnu » auparavant).
+- **Vérification avant installation** : `outils/verifier_facades.py` lance la collecte de la version extraite sur la vraie
+  base, dans un dossier temporaire (rien n'est publié), puis compare chaque switch à la forme physique de son modèle et à la
+  page actuelle. Rapport dans `/tmp/verification-facades.txt`.
+
+## 2.4.6 — 11/12/2026
+
+- **Ports mixtes** (« dual personality » : ProCurve 2810, 2510G, 2910al, 2900, 3500yl) : les 4 derniers ports cuivre ont aussi
+  une cage SFP, un seul des deux sert à la fois. La façade dessine maintenant ces cages SFP à droite. Le support en service
+  est lu en SNMP (MAU-MIB, `ifMauType`) au rythme du relevé PoE, par LibreNMS : le côté utilisé est dessiné normalement,
+  l'autre est grisé (« F » = la fibre sert, « C » = le cuivre sert, « ? » en pointillés = pas encore lu). Bulle, fiche du port
+  et fiche d'intervention l'indiquent. État dans `etat/mau.json`.
+
+## 2.4.5 — 11/12/2026
+
+- **Façades à plusieurs centaines de ports (ProCurve/Aruba)** : sur ces switchs, une interface de VLAN porte le nom du VLAN ;
+  un VLAN nommé « 402 » était pris pour le port 402 (façade « RJ45 1-402 » avec des emplacements vides, nombre de ports
+  faux), et un VLAN nommé « SERVEURS 2 » pouvait doubler le port 2. Les interfaces sont maintenant triées par leur type SNMP
+  (`ifType`) : interfaces de VLAN, agrégats, boucles et tunnels sont écartés de la façade, quel que soit leur nom.
+
+## 2.4.4 — 11/12/2026
+
+- **Même règle partout pour « port à surveiller »** : la collecte écrit pour chaque port sa raison d'être critique (liaison,
+  optique, 10G, mot de `MOTS_CRITIQUES` dans la description) ; la page du switch, son bouton « Repérer les ports à surveiller »,
+  sa tuile des coupures et la fiche d'intervention l'utilisent, comme l'accueil. Avant, une coupure sur un port critique par
+  sa seule description (« borne », « caméra »…) était signalée à l'accueil mais pas sur la page du switch.
+- Bouton « Fiche d'intervention (PDF) » déplacé dans l'en-tête du switch (à côté de « fiche LibreNMS ») : plus de ligne vide
+  au-dessus des tuiles, qui faisait un décalage en escalier sur les grands écrans.
+- Fiche d'intervention en **paysage** quand la façade est très large (48 SFP + QSFP, piles…), pour garder les numéros de
+  ports lisibles ; portrait sinon. La raison d'un port critique est écrite dans le constat.
+
+## 2.4.3 — 11/12/2026
+
+- **Fiche d'intervention (PDF)** : bouton en haut de la page d'un switch. Fiche A4 à imprimer ou à enregistrer en PDF
+  (« Enregistrer au format PDF » dans la fenêtre d'impression) : identité du switch (entité, lieu, IP, modèle, version, n° de
+  série, temps de fonctionnement), façade avec les ports à surveiller (orange) et libres (tirets cyan), points d'attention avec
+  leur constat, liaisons réseau, ports libres, tableau de tous les ports (description, état, vitesse, VLAN, PoE, voisin ou
+  appareils branchés, colonne « Vérifié / note » à remplir sur place) et zone de notes (intervenant, date, ticket). Mention
+  « document interne » en pied de page.
+
+## 2.4.2 — 10/12/2026
+
+- **Repérer les ports à surveiller** sur la façade d'un switch, comme les ports libres : bouton « Repérer les ports à surveiller (N) »
+  de la légende, ou clic sur les tuiles coupures, erreurs, ports chargés, switchs de bureau, PoE en défaut. Les autres ports
+  s'estompent, les ports à surveiller sont cerclés d'orange (clignement lent) et le tableau se filtre sur eux. Un port à
+  surveiller : liaison coupée ou coupures répétées, erreurs, charge ≥ 70 %, switch de bureau suspecté, PoE en défaut. Les deux
+  repérages s'excluent (un clic sur l'autre bascule). Depuis la liste des coupures ou des erreurs de l'accueil, la façade s'ouvre
+  déjà en repérage. Adresse directe : `?sw=…&surv=1`.
+
+## 2.4.1 — 10/12/2026
+
+- Bouton « VLAN » collé à « Exporter », dans un vert d'eau plus doux.
+- **Coupures recalibrées** : un poste éteint le soir ou mis en veille fait tomber son port, ce n'est pas une anomalie. Seuls les
+  **ports à surveiller** passent en orange : liaison ou port critique coupé (voisin réseau, optique, 10G, description
+  « serveur », « borne »…) ou port coupé 3 fois et plus en 24 h (câble, prise, carte réseau). La tuile de l'accueil compte ces
+  ports et rappelle le total des coupures ; les entités et les switchs affichent « N ports à surveiller » en orange, les autres
+  coupures en gris ; la liste détaillée met les ports à surveiller en premier ; le filtre « Avec alertes » et le mode TV suivent
+  la même règle.
+
+## 2.4.0 — 10/12/2026
+
+- **Vue par VLAN** : bouton « VLAN » de l'accueil (ou `?vlan=` dans l'adresse) ; tous les VLAN avec leur nom, le nombre de
+  switchs, de ports d'accès et de liaisons ; un VLAN choisi : tuiles (switchs, ports d'accès actifs, liaisons, appareils) et,
+  par entité puis par switch, ses ports d'accès (pastille verte = actif) et les liaisons qui le transportent, avec le switch
+  d'en face ; un clic ouvre le port sur la façade. La recherche de l'accueil propose le VLAN (« vlan 30 », ou une partie de son
+  nom) ; dans la fiche d'un port, chaque VLAN mène à sa vue. Données de LibreNMS (`ports_vlans`, `vlans`) : `donnees/vlans.json`,
+  écrit par la collecte toutes les 5 minutes.
+
+## 2.3.2 — 10/12/2026
+
+- État des services : les services facultatifs absents du serveur ne sont plus affichés (ils apparaissent d'eux-mêmes une fois
+  installés) ; version du paquet de chaque service (suit les mises à jour apt), version de LibreNMS, système et noyau.
+- Bouton « i » : vert plein avec le « i » en blanc quand tout fonctionne (orange ou rouge plein sinon).
+
+## 2.3.1 — 10/12/2026
+
+- État des services : la ligne « Équipements injoignables » est retirée (déjà visible sur l'accueil, tuile « injoignables »).
+
+## 2.3.0 — 10/12/2026
+
+- **État des services** : bouton « i » dans l'en-tête (pastille verte, orange ou rouge selon le plus mauvais état) qui ouvre la
+  liste de tout ce dont LibreNMS et la supervision ont besoin : services du serveur (nginx, PHP-FPM, MariaDB, cron, rrdcached,
+  Redis, syslog, snmpd, planificateur et distributeur de LibreNMS), relevés et découvertes de LibreNMS, collecte, PoE,
+  sauvegarde, certificat, Rapports Réseau, disques, mémoire, charge, redémarrage en attente. Un bouton de couleur par élément
+  (En service, À surveiller, Arrêté, Non installé) ; un clic montre la commande pour vérifier ou relancer. Vérifié par la
+  collecte toutes les 5 minutes, en lecture seule (`donnees/services.json`). Le bouton entier change d'aspect : contour vert,
+  orange plein, rouge plein qui pulse (aussi quand la collecte elle-même ne tourne plus).
+- **Relance des services arrêtés depuis la page** (administrateurs LibreNMS, deux clics) : nginx, PHP-FPM, MariaDB, rrdcached,
+  Redis, syslog, snmpd, services de LibreNMS (jamais cron). La page ne relance rien elle-même : elle dépose une demande, que
+  `outils/relancer_services.py` (tâche planifiée en root, chaque minute) vérifie puis exécute ; au plus une relance par service
+  toutes les 10 minutes. Chaque relance a un identifiant `R-AAAAMMJJ-HHMMSS-xxxx`, est notée dans
+  `/var/log/supervision-reseau-relances.log` et le journal système, et apparaît dans « Dernières relances » (clé `RELANCE_SERVICES`).
+- Listes fermées de `actions.php` : fin de chaîne stricte (une valeur suivie d'un retour à la ligne est refusée).
+
+## 2.2.1 — 10/12/2026
+
+- PoE : relevé par `lnms snmp:walk` (les identifiants SNMP ne sont plus dans la table `devices` des versions récentes de
+  LibreNMS, d'où des « Timeout » en 2.2.0) ; l'installateur attend la fin d'une collecte en cours.
+
+## 2.2.0 — 10/12/2026
+
+- **PoE des ports** : petit éclair sur la façade pour chaque port qui alimente un appareil (rouge en cas de défaut), état PoE
+  dans la bulle et la fiche du port, tuile « ports alimentés en PoE », filtre « PoE » de la liste, colonne de l'export, défaut
+  PoE dans les points d'attention du PDF. LibreNMS ne relevant pas le PoE par port de toutes les marques (HPE Comware, ProCurve…),
+  la collecte fait lire par LibreNMS (`lnms snmp:walk`, avec ses propres réglages SNMP) la table PoE standard des switchs
+  (POWER-ETHERNET-MIB), en lecture seule, toutes les 15 minutes (`POE`, `POE_MINUTES` ; `collecte_switchs.py --poe` pour un
+  relevé immédiat).
+- L'installateur attend la fin d'une collecte en cours avant sa première collecte (verdict juste du contrôle).
+
+## 2.1.1 — 10/12/2026
+
+- Correction : une **mise à jour** rendait le dossier `etat/` à root, et la collecte s'arrêtait (« Permission denied » sur le
+  verrou) ; elle rendait aussi `ancienne-version/` lisible par tous. L'installateur ne touche plus qu'aux fichiers du logiciel
+  et répare ces deux dossiers ; le contrôle de l'installation vérifie leurs droits.
+- L'installateur refuse un dossier d'installation qui contient des fichiers absents de la version publiée (reste d'une
+  ancienne copie extraite au même endroit).
+
+## 2.1.0 — 10/12/2026
+
+- **Ports libres** : ports de façade inactifs depuis 30 ou 90 jours (seuil au choix), ou jamais vus actifs, sans voisin réseau.
+  Tuile et détail par switch sur l'accueil (total par entité), pastille sur chaque entité et chaque switch, bouton « Repérer les
+  ports libres » sur la façade (les autres ports s'estompent), filtre « Libres » dans la liste, durée d'inactivité dans la bulle
+  et la fiche du port, colonnes dans l'export. LibreNMS ne garde le dernier changement d'état que depuis le démarrage du switch :
+  la collecte tient sa propre mémoire (`etat/activite_ports.json`), amorcée avec le journal des événements de LibreNMS.
+
+## 2.0.0 — 10/12/2026
+
+Version publiable : logiciel indépendant de toute organisation, installable sur n'importe quel serveur LibreNMS.
+
+- **Rapports séparés** : la détection des boucles et les bulletins de santé (réseau, infrastructure) deviennent un logiciel à
+  part, **Rapports Réseau**, avec son dépôt, son installateur, sa configuration et ses tâches planifiées. Supervision Réseau
+  se consacre à la page des switchs.
+- **Nouveaux noms** : `outils/collecte_switchs.py` (ancien `facade_temps_reel.py`), `outils/recherche_appareil.py` (`trouve_pc.py`),
+  `outils/controle_installation.py` (`verifier_installation.py`), `web/supervision.html` (`sw.html`), `web/actions.php`
+  (`sw_actualiser.php`), `securite/durcir_nginx.sh` (`securiser_nginx.sh`).
+- **Emplacements** : logiciel dans `/opt/supervision-reseau` (en lecture seule pour le compte librenms), configuration dans
+  `/etc/supervision-reseau/`, page à l'adresse `/supervision/`, journaux dans `/var/log/supervision-reseau/`, une seule tâche
+  planifiée `/etc/cron.d/supervision-reseau`. Plus rien dans les dossiers de LibreNMS en dehors de `html/supervision/`.
+- **Fichier de configuration unique** (`supervision.conf`) : organisation, adresse de LibreNMS, entités (regroupement des switchs,
+  noms complets et icônes), mots des ports critiques, Wi-Fi. Plus aucune valeur propre à un site dans le code.
+- **Installateur** : assistant de configuration (3 questions), migration automatique depuis la version 1 (état, réglages,
+  sauvegardes repris ; anciennes tâches planifiées retirées ; anciens fichiers rangés dans
+  `/opt/supervision-reseau/ancienne-version/` ; rapports de boucle de la version 1 laissés en service et protégés, en attendant
+  Rapports Réseau), première collecte et contrôle. **Désinstallateur** (`desinstaller.sh`).
+- **Anciennes adresses** `/sw.html` et `/sw/` renvoyées vers `/supervision/` (favoris, écrans TV).
+- **Sauvegarde** quotidienne refaite : logiciel avec son installateur, configuration, état, réglages ; restauration =
+  `restaurer.sh`, qui relance l'installateur.
+- **Tests** : contrôle de confidentialité (aucune adresse IP privée, adresse mail ou mot propre à un site dans les fichiers publiés).
+- Corrections : outils Wi-Fi sans adresse en dur ; bilan serveur générique (`outils/bilan_serveur.sh`) ; mémoire ARP ou cache DNS
+  abîmé : la collecte repart de zéro au lieu de s'arrêter.
+
+## 1.x — décembre 2026 (version interne)
+
+| Version | Contenu |
+|---|---|
+| 1.9.0 | Installateur en une commande avec contrôle d'intégrité SHA-256 et tests ; réglages communs enregistrés sur le serveur par un administrateur ; tests automatiques. |
+| 1.8.1 | Contrôle du rôle administrateur fait dans le contrôleur de LibreNMS 26 (`settings.view`) reconnu. |
+| 1.8.0 | Sécurité : actions réservées aux administrateurs LibreNMS, en-têtes de sécurité (CSP…), limitation de débit, compte MariaDB à droits limités. |
+| 1.7.0 | Titre et description de l'en-tête modifiables. |
+| 1.6.0 | Champ de recherche extensible ; suppression des sauvegardes depuis la page. |
+| 1.5.0 | Bouton « Mettre à jour » (collecte immédiate). |
+| 1.4.0 | Icône de chaque entité au choix dans un catalogue de 30 icônes. |
+| 1.3.x | Sauvegarde complète quotidienne (7 jours) ; tuiles de l'accueil redessinées ; audit des insertions de données (XSS). |
+| 1.2.0 | Façades toutes marques (HPE, Aruba, ProCurve, Cisco, Juniper, MikroTik, Ubiquiti, Dell, Fortinet…). |
+| 1.1.x | Contrôle HTTPS dans les paramètres. |
+| 1.0.0 | Première version : accueil par entité, façades, recherche de PC, export Excel/CSV/PDF, mode TV, paramètres. |
+
+Les versions 1.x comprenaient aussi la détection des boucles et les bulletins (`rapport_boucle.py`, `bulletin_infra.py`),
+reprises par Rapports Réseau.

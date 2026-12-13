@@ -1,0 +1,87 @@
+# =====================================================================================================
+# Supervision Réseau - fichier de configuration
+# Emplacement : /etc/supervision-reseau/supervision.conf  (root:librenms, droits 640)
+#
+# L'installateur crée ce fichier en posant quelques questions ; on peut ensuite le modifier à tout moment :
+# les changements sont pris en compte au passage suivant des outils (rien à redémarrer).
+# Format : CLÉ = valeur, une par ligne ; les lignes qui commencent par # sont des commentaires.
+# Une clé laissée vide prend sa valeur par défaut (indiquée en commentaire).
+# =====================================================================================================
+
+# ---------------------------------------------------------------- Votre organisation
+# Nom affiché dans l'export PDF de la page.
+ORGANISATION = Ma Collectivité - Service informatique
+
+# Adresse d'une image (PNG) téléchargée par l'installateur comme logo de la page.
+# Vide : pas de logo (on peut aussi en importer un depuis la page : Paramètres > Apparence).
+LOGO_URL =
+
+# ---------------------------------------------------------------- Serveur LibreNMS
+# Dossier de LibreNMS (par défaut /opt/librenms).
+LIBRENMS_DIR = /opt/librenms
+
+# Adresse de LibreNMS utilisée dans les liens vers les équipements.
+# Vide : reprise de APP_URL dans le fichier .env de LibreNMS.
+LIBRENMS_URL =
+
+# Adresse IP du serveur LibreNMS (certificat HTTPS).
+# Vide : détectée automatiquement.
+SERVEUR_IP =
+
+# Noms DNS du serveur pour le certificat HTTPS, séparés par des espaces (le premier est le nom principal).
+# Vide : nom complet de la machine, puis nom court.
+SERVEUR_NOMS =
+
+# ---------------------------------------------------------------- Entités (regroupement des switchs)
+# Une ligne ENTITE par entité, dans l'ordre d'affichage. Format :
+#   ENTITE = nom court ; expression régulière sur le nom du switch ; nom complet ; icône
+# Le premier motif qui correspond l'emporte : mettre en dernier une entité « . » qui prend tous les autres.
+# Icônes possibles : i_mairie, i_ecole, i_creche, i_biblio, i_theatre, i_piscine, i_sport, i_sante, i_secours,
+#   i_police, i_eau, i_dechets, i_transport, i_atelier, i_usine, i_parc, i_patrimoine, i_tourisme, i_bureaux,
+#   i_datacenter, i_antenne, i_maison, i_montagne, i_etoile, i_universite, i_thermes, i_tour, i_pont, i_edifice, site
+# (modifiable ensuite depuis la page : Paramètres > Entités).
+ENTITE = Siège ; ^sw-siege|^core ; Hôtel de ville ; i_mairie
+ENTITE = Écoles ; ecole ; Groupes scolaires ; i_ecole
+ENTITE = Sports ; piscine|gymnase|stade ; Équipements sportifs ; i_sport
+ENTITE = Autres ; . ; Autres sites ; site
+
+# ---------------------------------------------------------------- Façades et alertes
+# Mots de la description d'un port qui en font un port critique (alerte en mode TV en cas de coupure).
+# Vide : interco, liaison, uplink, trunk, coeur, fibre, serveur, esx, baie, stockage, nas, firewall, borne, wifi, caméra…
+MOTS_CRITIQUES =
+
+# Début du nom des voisins LLDP/CDP qui ne sont pas des équipements réseau (téléphones, caméras, serveurs Linux…).
+VOISINS_NON_RESEAU = mitel|axis|snc-|sep|linux
+
+# ---- Reconnaissance des appareils branchés sur les ports (outils/reconnaissance.py)
+# Conventions de nommage du parc : forme du nom (chiffres remplacés par #) : type. Une ligne par convention.
+# Plus simple : Paramètres › Appareils, dans la page, propose les formes détectées sur le parc et les valide en un clic.
+# Types : poste, téléphone, imprimante, caméra, borne Wi-Fi, serveur, stockage, machine virtuelle, automate / GTB, terminal de paiement,
+# contrôle d'accès, audiovisuel, pare-feu, box / routeur opérateur, switch, onduleur, mobile, objet connecté, équipement de bureau,
+# mini-PC / industriel, carte de gestion, contrôleur Wi-Fi, équipement
+# MOTIF_NOM = pc-#### : poste
+# MOTIF_NOM = imp-### : imprimante
+# Constructeur (tel qu'il apparaît dans le registre IEEE) qui ne fabrique qu'un type d'appareil, absent de la liste fournie :
+# CONSTRUCTEUR_TYPE = Acme Imaging : imprimante
+
+# ---------------------------------------------------------------- PoE des ports
+# LibreNMS ne relève pas le PoE port par port de toutes les marques : la collecte fait donc lire par LibreNMS lui-même
+# (lnms snmp:walk, avec ses propres réglages SNMP) la table PoE standard des switchs (POWER-ETHERNET-MIB), en lecture seule.
+# Seule exception au principe « on ne lit que LibreNMS ». non : pas de relevé, pas d'indication PoE sur la page.
+POE = oui
+# Intervalle entre deux relevés, en minutes (5 au minimum ; vide : 15).
+POE_MINUTES = 15
+
+# ---------------------------------------------------------------- Relance des services depuis la page
+# Bouton « i » de la page : un administrateur LibreNMS peut demander la relance d'un service arrêté (nginx, PHP-FPM, MariaDB,
+# rrdcached, Redis, syslog, snmpd, services de LibreNMS ; jamais cron). La demande est exécutée dans la minute, en root, par
+# outils/relancer_services.py, et notée avec un identifiant dans /var/log/supervision-reseau-relances.log.
+# non : bouton masqué, demandes refusées.
+RELANCE_SERVICES = oui
+
+# ---------------------------------------------------------------- Bornes Wi-Fi Ruckus (facultatif)
+# Contrôleur SmartZone tel qu'il est déclaré dans LibreNMS (nom ou IP) ; vide : outils Wi-Fi inutilisés.
+WIFI_CONTROLEUR =
+WIFI_GROUPE = Bornes WiFi Ruckus
+# Bornes injoignables en ping (derrière un NAT, liaison satellite…) suivies par un service chacune, séparées par des virgules.
+WIFI_BORNES_NAT =

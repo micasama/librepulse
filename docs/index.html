@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code source - Supervision Réseau</title>
+<!-- produit par docs/construire.py à partir des fichiers Markdown : ne pas modifier à la main -->
+<style>
+  :root { --fond:#0b1220; --carte:#121b2e; --bord:rgba(148,163,184,.16); --texte:#e2e8f0; --gris:#94a3b8; --accent:#4f8cff; --accent2:#22d3ee; --code:#0a1020; }
+  @media (prefers-color-scheme: light) { :root { --fond:#eef2f7; --carte:#fff; --bord:rgba(15,23,42,.12); --texte:#0f172a; --gris:#64748b; --code:#f1f5f9; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--fond); color:var(--texte); }
+  header { padding:26px 32px 20px; border-bottom:1px solid var(--bord); display:flex; gap:18px; align-items:center; flex-wrap:wrap;
+           background:linear-gradient(180deg, rgba(79,140,255,.12), transparent); }
+  header .logo { width:46px; height:46px; border-radius:14px; display:grid; place-items:center; color:#fff;
+                 background:linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow:0 8px 22px rgba(79,140,255,.35); }
+  header h1 { margin:0; font-size:23px; } header p { margin:2px 0 0; color:var(--gris); font-size:13.5px; }
+  .mise { display:grid; grid-template-columns:250px minmax(0,1fr); gap:32px; max-width:1200px; margin:0 auto; padding:26px 32px 60px; }
+  nav { position:sticky; top:18px; align-self:start; font-size:13.5px; max-height:calc(100vh - 36px); overflow:auto; }
+  nav a { display:block; padding:4px 10px; border-radius:8px; color:var(--gris); text-decoration:none; border-left:2px solid transparent; }
+  nav a.n3 { padding-left:22px; font-size:12.8px; }
+  nav a:hover { color:var(--texte); background:rgba(79,140,255,.08); border-left-color:var(--accent); }
+  section { background:var(--carte); border:1px solid var(--bord); border-radius:16px; padding:8px 26px 18px; margin-bottom:18px; }
+  h1, h2, h3 { scroll-margin-top:16px; } section > h1 { font-size:22px; } h2 { font-size:19px; margin-top:26px; } h3 { font-size:15.5px; }
+  a { color:var(--accent2); } img { max-width:100%; border-radius:10px; border:1px solid var(--bord); }
+  code { font:13px ui-monospace, SFMono-Regular, Consolas, monospace; background:var(--code); padding:1px 5px; border-radius:5px; }
+  pre { background:var(--code); border:1px solid var(--bord); border-radius:10px; padding:12px 14px; overflow-x:auto; font:12.8px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; }
+  pre code { background:none; padding:0; }
+  table { width:100%; border-collapse:collapse; font-size:13.8px; margin:8px 0; }
+  th, td { text-align:left; padding:7px 9px; border-bottom:1px solid var(--bord); vertical-align:top; }
+  th { color:var(--gris); font-weight:600; font-size:12.5px; text-transform:uppercase; letter-spacing:.4px; }
+  hr { border:0; border-top:1px solid var(--bord); margin:22px 0; }
+  footer { text-align:center; color:var(--gris); font-size:12.5px; padding:0 0 30px; }
+  @media (max-width:860px) { .mise { grid-template-columns:1fr; } nav { position:static; max-height:none; } }
+</style>
+</head>
+<body>
+<header><div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 12h.01M10 12h.01M14 12h.01M18 12h.01"/></svg></div><div><h1>Code source</h1><p>Supervision Réseau 2.10.0 · logiciel libre GPL-3.0-or-later</p></div></header>
+<div class="mise">
+<nav><a class="n2" href="#l-supervision-réseau">Supervision Réseau</a><a class="n2" href="#l-ce-que-fait-supervision-réseau">Ce que fait Supervision Réseau</a><a class="n2" href="#l-installation-rapide">Installation rapide</a><a class="n2" href="#l-prérequis">Prérequis</a><a class="n2" href="#l-organisation-des-fichiers">Organisation des fichiers</a><a class="n2" href="#l-logiciel-compagnon-rapports-réseau">Logiciel compagnon : Rapports Réseau</a><a class="n2" href="#l-licence-et-auteur">Licence et auteur</a><a class="n2" href="#f-fichiers">Fichiers</a></nav>
+<main><section id="presentation"><h1 id="l-supervision-réseau">Supervision Réseau</h1>
+<p><strong>Tableau de bord des switchs pour LibreNMS</strong> : la façade de chaque switch telle qu'on la voit dans la baie, l'état de tous
+les ports en un coup d'œil, la recherche d'un poste par son nom, son IP ou son adresse MAC, et un mode TV pour l'écran de
+supervision.</p>
+<p>Tout repose sur les données que LibreNMS relève déjà : Supervision Réseau <strong>lit</strong> sa base et ne modifie aucun équipement.
+Seule exception, facultative : l'état PoE de chaque port, que LibreNMS ne relève pas pour toutes les marques, est lu
+sur les switchs par LibreNMS lui-même (<code>lnms snmp:walk</code>, lecture seule).</p>
+<p><img alt="Accueil : switchs regroupés par entité" src="captures/accueil.png"></p>
+<table>
+<thead>
+<tr>
+<th>Façade d'un switch</th>
+<th>Mode TV</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><img alt="Façade" src="captures/facade.png"></td>
+<td><img alt="Mode TV" src="captures/mode-tv.png"></td>
+</tr>
+</tbody>
+</table>
+<p><em>(captures réalisées sur des données fictives)</em></p>
+<h2 id="l-ce-que-fait-supervision-réseau">Ce que fait Supervision Réseau</h2>
+<ul>
+<li><strong>Accueil</strong> : les switchs regroupés par entité (sites, bâtiments, services), switchs injoignables, ports en erreur, coupures sur 24 h.</li>
+<li><strong>Façade de chaque switch</strong>, quelle que soit sa marque (HPE/Aruba, ProCurve, Cisco, Juniper, MikroTik, Ubiquiti, Dell,
+  Fortinet, Extreme, Zyxel, Netgear, TP-Link, Allied Telesis, Huawei…) : état, vitesse et charge de chaque port, voisins
+  LLDP/CDP, VLAN, appareils branchés (nom, IP, adresse MAC, constructeur), puissance optique, PoE, switchs de bureau suspectés.</li>
+<li><strong>Ports libres</strong> : ports inactifs depuis 30 ou 90 jours, par switch et par entité, repérés sur la façade.</li>
+<li><strong>Réseaux et DNS</strong> : sous-réseaux découverts et DNS qui connaît les noms de chacun (autres domaines de la collectivité).</li>
+<li><strong>Aide-mémoire des commandes</strong> : commandes utiles par marque (Comware, ProCurve, Aruba CX), avec le vrai nom de port.</li>
+<li><strong>Fiche d'intervention</strong> : fiche A4 (PDF) d'un switch pour partir sur place.</li>
+<li><strong>Vue par VLAN</strong> : un VLAN choisi, tous les ports qui le portent sur tous les switchs (accès et liaisons).</li>
+<li><strong>Recherche</strong> d'un switch, d'un poste, d'une IP ou d'une adresse MAC : switch et port où l'appareil est branché.</li>
+<li><strong>Export</strong> Excel, CSV ou PDF, de toutes les entités ou d'une seule.</li>
+<li><strong>État des services</strong> : un bouton qui montre d'un coup d'œil si tout ce dont LibreNMS et la supervision ont besoin tourne.</li>
+<li><strong>Mode TV</strong> : écran de supervision en direct, alerte sur coupure d'un port critique (liaison, serveur, borne, caméra…).</li>
+<li><strong>Carte LibreNMS</strong> des switchs de bureau (petits switchs branchés sous un bureau), par site.</li>
+<li><strong>Sécurisé</strong> : réservé aux utilisateurs connectés à LibreNMS, actions sensibles réservées aux administrateurs, en-têtes de
+  sécurité, compte de base de données à droits limités, sauvegarde quotidienne.</li>
+</ul>
+<h2 id="l-installation-rapide">Installation rapide</h2>
+<p>Sur le serveur LibreNMS (Debian ou Ubuntu, nginx), en root :</p>
+<pre><code class="language-bash">git clone https://github.com/&lt;compte&gt;/supervision-reseau.git
+cd supervision-reseau
+sudo bash installer.sh --simulation     # facultatif : affiche ce qui sera fait, sans rien modifier
+sudo bash installer.sh                  # installation : 3 questions, puis tout est automatique
+</code></pre>
+<p>Puis ouvrir <strong><code>https://&lt;votre serveur LibreNMS&gt;/supervision/</code></strong> en étant connecté à LibreNMS.</p>
+<p>L'installateur vérifie les prérequis et l'intégrité des fichiers, lance les tests, crée la configuration, installe le
+logiciel, pose les tâches planifiées et le bloc nginx, crée un compte de base de données à droits limités, fait une
+première collecte et termine par un contrôle complet. Une version 1 déjà installée est reprise automatiquement.</p>
+<p><strong>Guide pas à pas : <a href="guide.html#installation">docs/INSTALLATION.md</a></strong> · Utilisation, configuration, sécurité, dépannage :
+<a href="guide.html#guide">docs/GUIDE.md</a> · Historique : <a href="guide.html#historique">CHANGELOG.md</a></p>
+<h2 id="l-prérequis">Prérequis</h2>
+<ul>
+<li>LibreNMS installé (dossier <code>/opt/librenms</code> par défaut), avec nginx et PHP-FPM, sur Debian 11+ ou Ubuntu 22.04+.</li>
+<li><code>python3</code> 3.9 ou plus (bibliothèque standard uniquement : rien à installer), client <code>mysql</code>, <code>curl</code>, <code>openssl</code>.</li>
+<li>MariaDB ou MySQL sur le même serveur (pour le compte à droits limités ; sinon option <code>--sans-compte</code>).</li>
+<li>Module nginx <code>auth_request</code> (présent dans les paquets nginx de Debian et Ubuntu).</li>
+</ul>
+<h2 id="l-organisation-des-fichiers">Organisation des fichiers</h2>
+<table>
+<thead>
+<tr>
+<th>Dossier</th>
+<th>Contenu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>installer.sh</code>, <code>desinstaller.sh</code></td>
+<td>installation, mise à jour, migration ; retrait propre</td>
+</tr>
+<tr>
+<td><code>outils/</code></td>
+<td>outils en Python : collecte des switchs, carte, recherche, contrôle</td>
+</tr>
+<tr>
+<td><code>web/</code></td>
+<td>la page (<code>supervision.html</code>), ses styles (<code>css/</code>), ses modules (<code>js/</code>, un par partie) et ses actions côté serveur (<code>actions.php</code>)</td>
+</tr>
+<tr>
+<td><code>config/</code></td>
+<td>exemple commenté du fichier de configuration</td>
+</tr>
+<tr>
+<td><code>securite/</code></td>
+<td>bloc nginx, limitation de débit, compte de base de données à droits limités</td>
+</tr>
+<tr>
+<td><code>https/</code></td>
+<td>passage de LibreNMS en HTTPS (certificat d'une autorité locale, configuration nginx)</td>
+</tr>
+<tr>
+<td><code>systeme/</code></td>
+<td>tâches planifiées et rotation des journaux</td>
+</tr>
+<tr>
+<td><code>tests/</code></td>
+<td>tests automatiques (lancés par l'installateur)</td>
+</tr>
+<tr>
+<td><code>docs/</code></td>
+<td>guides et captures</td>
+</tr>
+</tbody>
+</table>
+<h2 id="l-logiciel-compagnon-rapports-réseau">Logiciel compagnon : Rapports Réseau</h2>
+<p>La détection des boucles réseau (rapport d'incident et alerte par mail) et les bulletins de santé quotidiens du réseau et de
+l'infrastructure forment un logiciel séparé, <strong>Rapports Réseau</strong>, qui s'installe indépendamment, avant ou après celui-ci.
+Installés ensemble, les rapports de boucle citent les switchs de bureau repérés par Supervision Réseau.</p>
+<h2 id="l-licence-et-auteur">Licence et auteur</h2>
+<p>© 2026 micasama — licence <strong>GPL-3.0-or-later</strong> (voir <a href="../LICENCE">LICENCE</a>). Logiciel libre fourni sans garantie : à
+relire et à tester avant une mise en production. Réalisé avec l'assistance d'une IA.</p>
+<p>LibreNMS est un projet indépendant (<a href="https://www.librenms.org/">librenms.org</a>) : Supervision Réseau n'en fait pas partie et
+s'installe à côté, sans modifier son code.</p></section><section id="fichiers"><h1 id="f-fichiers">Fichiers de la version 2.10.0</h1><p>Archive complète : <a href="../supervision-reseau-2.10.0.tar.gz" download>supervision-reseau-2.10.0.tar.gz</a> (si elle a été publiée avec le logiciel) · empreintes : <a href="../SHA256SUMS" download>SHA256SUMS</a> · licence : <a href="../LICENCE" download>LICENCE</a></p><table><tr><th>Fichier</th><th>Rôle</th><th>Taille</th></tr><tr><td><a href="../config/supervision.conf.exemple" download>config/supervision.conf.exemple</a></td><td>exemple commenté de la configuration</td><td style="text-align:right;white-space:nowrap">5.5 Ko</td></tr><tr><td><a href="../desinstaller.sh" download>desinstaller.sh</a></td><td>retrait propre (--tout : configuration et compte de base compris)</td><td style="text-align:right;white-space:nowrap">4.4 Ko</td></tr><tr><td><a href="../docs/construire.py" download>docs/construire.py</a></td><td>produit ces pages à partir des fichiers Markdown</td><td style="text-align:right;white-space:nowrap">11.5 Ko</td></tr><tr><td><a href="../https/activer_https.sh" download>https/activer_https.sh</a></td><td>LibreNMS en HTTPS (avec retour arrière)</td><td style="text-align:right;white-space:nowrap">6.0 Ko</td></tr><tr><td><a href="../https/creer_certificat.sh" download>https/creer_certificat.sh</a></td><td>autorité locale et certificat du serveur</td><td style="text-align:right;white-space:nowrap">2.8 Ko</td></tr><tr><td><a href="../https/lire_configuration.sh" download>https/lire_configuration.sh</a></td><td>noms et adresse du serveur, lus par les scripts HTTPS</td><td style="text-align:right;white-space:nowrap">0.9 Ko</td></tr><tr><td><a href="../installer.sh" download>installer.sh</a></td><td>installation, mise à jour, migration depuis la version 1 (--simulation : sans rien modifier)</td><td style="text-align:right;white-space:nowrap">19.7 Ko</td></tr><tr><td><a href="../outils/bilan_serveur.sh" download>outils/bilan_serveur.sh</a></td><td>bilan du serveur après des mises à jour</td><td style="text-align:right;white-space:nowrap">6.0 Ko</td></tr><tr><td><a href="../outils/carte_switchs_bureau.py" download>outils/carte_switchs_bureau.py</a></td><td>carte LibreNMS « Switchs de bureau - par site »</td><td style="text-align:right;white-space:nowrap">14.1 Ko</td></tr><tr><td><a href="../outils/collecte_switchs.py" download>outils/collecte_switchs.py</a></td><td>données de la page, contrôle HTTPS, sauvegarde quotidienne</td><td style="text-align:right;white-space:nowrap">126.7 Ko</td></tr><tr><td><a href="../outils/commun.py" download>outils/commun.py</a></td><td>configuration, emplacements et accès à la base, communs à tous les outils</td><td style="text-align:right;white-space:nowrap">6.3 Ko</td></tr><tr><td><a href="../outils/controle_installation.py" download>outils/controle_installation.py</a></td><td>contrôle complet de l&#x27;installation</td><td style="text-align:right;white-space:nowrap">16.8 Ko</td></tr><tr><td><a href="../outils/dns_reseaux.py" download>outils/dns_reseaux.py</a></td><td>outil</td><td style="text-align:right;white-space:nowrap">9.0 Ko</td></tr><tr><td><a href="../outils/mettre_a_jour.sh" download>outils/mettre_a_jour.sh</a></td><td>mise à jour en une commande (installée sous le nom supervision-maj)</td><td style="text-align:right;white-space:nowrap">1.7 Ko</td></tr><tr><td><a href="../outils/recherche_appareil.py" download>outils/recherche_appareil.py</a></td><td>diagnostic de la recherche d&#x27;un poste</td><td style="text-align:right;white-space:nowrap">5.9 Ko</td></tr><tr><td><a href="../outils/reconnaissance.py" download>outils/reconnaissance.py</a></td><td>type des appareils branchés sur les ports, avec le niveau de preuve</td><td style="text-align:right;white-space:nowrap">13.7 Ko</td></tr><tr><td><a href="../outils/relancer_services.py" download>outils/relancer_services.py</a></td><td>relance des services arrêtés demandée depuis la page (tâche planifiée, root)</td><td style="text-align:right;white-space:nowrap">8.7 Ko</td></tr><tr><td><a href="../outils/verifier_facades.py" download>outils/verifier_facades.py</a></td><td>outil</td><td style="text-align:right;white-space:nowrap">10.5 Ko</td></tr><tr><td><a href="../outils/verifier_remontees.py" download>outils/verifier_remontees.py</a></td><td>contrôle, en lecture seule, que chaque équipement de LibreNMS remonte bien</td><td style="text-align:right;white-space:nowrap">7.8 Ko</td></tr><tr><td><a href="../outils/verifier_types.py" download>outils/verifier_types.py</a></td><td>contrôle, en lecture seule, de la reconnaissance des appareils branchés sur les ports</td><td style="text-align:right;white-space:nowrap">3.7 Ko</td></tr><tr><td><a href="../outils/wifi/ajout_bornes_ruckus.py" download>outils/wifi/ajout_bornes_ruckus.py</a></td><td>bornes Wi-Fi Ruckus dans LibreNMS (facultatif)</td><td style="text-align:right;white-space:nowrap">10.6 Ko</td></tr><tr><td><a href="../outils/wifi/services_bornes.py" download>outils/wifi/services_bornes.py</a></td><td>services et alerte des bornes Wi-Fi (facultatif)</td><td style="text-align:right;white-space:nowrap">5.9 Ko</td></tr><tr><td><a href="../securite/creer_compte_base.sh" download>securite/creer_compte_base.sh</a></td><td>compte MariaDB à droits limités</td><td style="text-align:right;white-space:nowrap">5.4 Ko</td></tr><tr><td><a href="../securite/durcir_nginx.sh" download>securite/durcir_nginx.sh</a></td><td>bloc nginx : session, rôle administrateur, en-têtes, débit</td><td style="text-align:right;white-space:nowrap">9.1 Ko</td></tr><tr><td><a href="../securite/limitation-debit.conf" download>securite/limitation-debit.conf</a></td><td>zone de limitation de débit (conf.d)</td><td style="text-align:right;white-space:nowrap">0.4 Ko</td></tr><tr><td><a href="../securite/nginx-supervision.conf" download>securite/nginx-supervision.conf</a></td><td>le bloc nginx posé par durcir_nginx.sh</td><td style="text-align:right;white-space:nowrap">4.3 Ko</td></tr><tr><td><a href="../systeme/cron-supervision-reseau" download>systeme/cron-supervision-reseau</a></td><td>tâches planifiées</td><td style="text-align:right;white-space:nowrap">1.1 Ko</td></tr><tr><td><a href="../systeme/logrotate-supervision-reseau" download>systeme/logrotate-supervision-reseau</a></td><td>rotation des journaux</td><td style="text-align:right;white-space:nowrap">0.3 Ko</td></tr><tr><td><a href="../tests/lancer_tests.sh" download>tests/lancer_tests.sh</a></td><td>lance les tests automatiques</td><td style="text-align:right;white-space:nowrap">1.7 Ko</td></tr><tr><td><a href="../tests/outils_test.py" download>tests/outils_test.py</a></td><td>banc de test et données fictives</td><td style="text-align:right;white-space:nowrap">19.8 Ko</td></tr><tr><td><a href="../tests/routeur.php" download>tests/routeur.php</a></td><td>imitation de nginx pour les tests</td><td style="text-align:right;white-space:nowrap">2.2 Ko</td></tr><tr><td><a href="../tests/test_confidentialite.py" download>tests/test_confidentialite.py</a></td><td>aucune donnée d&#x27;un site réel dans les fichiers publiés</td><td style="text-align:right;white-space:nowrap">3.4 Ko</td></tr><tr><td><a href="../tests/test_page.py" download>tests/test_page.py</a></td><td>tests de la page dans un navigateur (Playwright)</td><td style="text-align:right;white-space:nowrap">60.0 Ko</td></tr><tr><td><a href="../tests/test_php.py" download>tests/test_php.py</a></td><td>tests de actions.php</td><td style="text-align:right;white-space:nowrap">17.8 Ko</td></tr><tr><td><a href="../tests/test_scripts.py" download>tests/test_scripts.py</a></td><td>tests des outils et de la configuration</td><td style="text-align:right;white-space:nowrap">38.5 Ko</td></tr><tr><td><a href="../web/actions.php" download>web/actions.php</a></td><td>actions de la page côté serveur (mise à jour, sauvegardes, réglages communs)</td><td style="text-align:right;white-space:nowrap">26.2 Ko</td></tr><tr><td><a href="../web/css/supervision.css" download>web/css/supervision.css</a></td><td>styles de la page (thèmes, accueil, façades, mode TV, paramètres)</td><td style="text-align:right;white-space:nowrap">95.2 Ko</td></tr><tr><td><a href="../web/js/01-commun.js" download>web/js/01-commun.js</a></td><td>constantes, outils communs, icônes, vignettes et appels au serveur</td><td style="text-align:right;white-space:nowrap">29.6 Ko</td></tr><tr><td><a href="../web/js/02-detail-vignettes.js" download>web/js/02-detail-vignettes.js</a></td><td>détail des vignettes de l&#x27;accueil (tableaux)</td><td style="text-align:right;white-space:nowrap">18.5 Ko</td></tr><tr><td><a href="../web/js/03-accueil.js" download>web/js/03-accueil.js</a></td><td>accueil : entités, grille des switchs, recherche</td><td style="text-align:right;white-space:nowrap">11.9 Ko</td></tr><tr><td><a href="../web/js/04-vlan.js" download>web/js/04-vlan.js</a></td><td>vue par VLAN</td><td style="text-align:right;white-space:nowrap">1.1 Ko</td></tr><tr><td><a href="../web/js/05-reseaux-dns.js" download>web/js/05-reseaux-dns.js</a></td><td>page « Réseaux et DNS »</td><td style="text-align:right;white-space:nowrap">28.9 Ko</td></tr><tr><td><a href="../web/js/06-switch.js" download>web/js/06-switch.js</a></td><td>page d&#x27;un switch (en-tête, vignettes, santé)</td><td style="text-align:right;white-space:nowrap">14.0 Ko</td></tr><tr><td><a href="../web/js/07-facade.js" download>web/js/07-facade.js</a></td><td>façade dessinée, fiche du port</td><td style="text-align:right;white-space:nowrap">28.9 Ko</td></tr><tr><td><a href="../web/js/08-export.js" download>web/js/08-export.js</a></td><td>export Excel, CSV, PDF (switchs et VLAN)</td><td style="text-align:right;white-space:nowrap">24.0 Ko</td></tr><tr><td><a href="../web/js/09-commandes.js" download>web/js/09-commandes.js</a></td><td>aide-mémoire des commandes par famille de switch</td><td style="text-align:right;white-space:nowrap">10.9 Ko</td></tr><tr><td><a href="../web/js/10-fiche-intervention.js" download>web/js/10-fiche-intervention.js</a></td><td>fiche d&#x27;intervention PDF d&#x27;un switch</td><td style="text-align:right;white-space:nowrap">15.1 Ko</td></tr><tr><td><a href="../web/js/11-mode-tv.js" download>web/js/11-mode-tv.js</a></td><td>mode TV (kiosque)</td><td style="text-align:right;white-space:nowrap">18.0 Ko</td></tr><tr><td><a href="../web/js/12-parametres.js" download>web/js/12-parametres.js</a></td><td>paramètres, réglages communs, vérification, sauvegarde, mise à jour</td><td style="text-align:right;white-space:nowrap">29.5 Ko</td></tr><tr><td><a href="../web/js/13-groupes-vignettes.js" download>web/js/13-groupes-vignettes.js</a></td><td>groupes de l&#x27;accueil, catalogue des vignettes et leurs détails</td><td style="text-align:right;white-space:nowrap">31.1 Ko</td></tr><tr><td><a href="../web/js/14-tableau-de-bord.js" download>web/js/14-tableau-de-bord.js</a></td><td>tableau de bord : widgets</td><td style="text-align:right;white-space:nowrap">20.1 Ko</td></tr><tr><td><a href="../web/js/15-mac-organiser.js" download>web/js/15-mac-organiser.js</a></td><td>adresses MAC (rafraîchissement), sélection et rangement</td><td style="text-align:right;white-space:nowrap">14.5 Ko</td></tr><tr><td><a href="../web/js/16-entites-https-services.js" download>web/js/16-entites-https-services.js</a></td><td>icônes des entités, contrôle HTTPS, état des services</td><td style="text-align:right;white-space:nowrap">20.3 Ko</td></tr><tr><td><a href="../web/js/17-carte-liaisons.js" download>web/js/17-carte-liaisons.js</a></td><td>carte des liaisons entre switchs (LLDP/CDP), vue ?carte=</td><td style="text-align:right;white-space:nowrap">13.8 Ko</td></tr><tr><td><a href="../web/js/18-appareils.js" download>web/js/18-appareils.js</a></td><td>appareils branchés : corrections à la main, conventions de nommage, éditeur</td><td style="text-align:right;white-space:nowrap">7.7 Ko</td></tr><tr><td><a href="../web/js/99-demarrage.js" download>web/js/99-demarrage.js</a></td><td>démarrage de la page, une fois tous les modules chargés</td><td style="text-align:right;white-space:nowrap">1.0 Ko</td></tr><tr><td><a href="../web/supervision.html" download>web/supervision.html</a></td><td>la page : structure HTML, charge les styles (web/css) et les modules (web/js) dans l&#x27;ordre</td><td style="text-align:right;white-space:nowrap">34.8 Ko</td></tr></table></section></main>
+</div>
+<footer>© 2026 micasama · Supervision Réseau 2.10.0 du 12/12/2026 · licence GPL-3.0-or-later ·
+<a href="index.html">Code source</a> · <a href="guide.html">Guide</a> · <a href="../../">Retour à la page</a></footer>
+</body>
+</html>
