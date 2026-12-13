@@ -44,7 +44,10 @@
  "footer": {
   "data": "Données du {date} ({ago})",
   "contract": "contrat de données {version}",
-  "no_data": "Pas encore de données : le moteur de collecte n'a pas écrit ses documents."
+  "no_data": "Pas encore de données : le moteur de collecte n'a pas écrit ses documents.",
+  "from": "données issues de",
+  "source": "Code source",
+  "guide": "Guide d'installation"
  },
  "errors": {
   "missing": "Document introuvable : {path}",
@@ -61,8 +64,8 @@
  "home": {
   "title": "Switchs",
   "subtitle": {
-   "one": "{count} switch",
-   "other": "{count} switchs"
+   "one": "{count} switch supervisé par LibreNMS",
+   "other": "{count} switchs supervisés par LibreNMS"
   },
   "tiles": {
    "reachable": "Switchs joignables",
@@ -126,7 +129,108 @@
     "one": "{count} lent",
     "other": "{count} lents"
    }
-  }
+  },
+  "search": "Rechercher un switch, un PC, une IP, une adresse MAC, une description de port…",
+  "clear": "Effacer la recherche",
+  "export": "Exporter",
+  "button_help": {
+   "vlans": "Vue par VLAN : choisir un VLAN et voir tous les ports qui le portent, sur tous les switchs",
+   "map": "Carte des liaisons entre les switchs (LLDP/CDP) : vitesse, état et charge de chaque lien",
+   "access_points": "Bornes Wi-Fi suivies : en ligne, hors ligne, switch et port de branchement",
+   "networks": "Réseaux IP, serveurs DNS et noms des appareils",
+   "export": "Exporter la liste des switchs (CSV)"
+  },
+  "tile": {
+   "switches": {
+    "one": "switch",
+    "other": "switchs"
+   },
+   "unreachable": "injoignables",
+   "ports": "des ports actifs ({up} / {total})",
+   "errors": {
+    "one": "port en erreur",
+    "other": "ports en erreur"
+   },
+   "outages": "ports qui coupent à surveiller (sur {total} coupures en 24 h)",
+   "free": "ports libres depuis {days} jours ou plus",
+   "health_down": {
+    "one": "switch en panne",
+    "other": "switchs en panne"
+   },
+   "health_none": "panne sur {count} switchs",
+   "health_warning": "{count} à surveiller",
+   "health_info": {
+    "one": "{count} rappel",
+    "other": "{count} rappels"
+   },
+   "desk_switch": "switchs de bureau suspectés",
+   "slow": "ports lents (10 ou 100 Mb/s)",
+   "access_points_none": "borne Wi-Fi suivie",
+   "access_points_offline": {
+    "one": "borne Wi-Fi hors ligne sur {total}",
+    "other": "bornes Wi-Fi hors ligne sur {total}"
+   },
+   "access_points_online": "bornes Wi-Fi, toutes en ligne"
+  },
+  "detail": {
+   "unreachable": "Switchs injoignables",
+   "errors": "Ports en erreur",
+   "outages": "Coupures (24 h)",
+   "free": "Ports libres",
+   "health": "Santé du matériel",
+   "desk_switch": "Switchs de bureau suspectés",
+   "slow": "Ports lents",
+   "access_points": "Bornes Wi-Fi"
+  },
+  "unreachable_short": "injoignable",
+  "component_down": "composant en panne",
+  "in_error": "{count} en erreur",
+  "to_watch": {
+   "one": "{count} à surveiller",
+   "other": "{count} à surveiller"
+  },
+  "outages": {
+   "one": "{count} coupure",
+   "other": "{count} coupures"
+  },
+  "free": {
+   "one": "{count} libre",
+   "other": "{count} libres"
+  },
+  "components_down": {
+   "one": "{count} composant en panne",
+   "other": "{count} composants en panne"
+  },
+  "ports_to_watch": {
+   "one": "{count} port à surveiller",
+   "other": "{count} ports à surveiller"
+  },
+  "all_good": "tout va bien",
+  "free_ports": {
+   "one": "{count} port libre",
+   "other": "{count} ports libres"
+  },
+  "entity_summary": {
+   "one": "{count} switch · {percent} % des ports actifs",
+   "other": "{count} switchs · {percent} % des ports actifs"
+  },
+  "entity_toggle": "Cliquer pour afficher ou masquer les switchs",
+  "no_match": "Aucun switch ne correspond.",
+  "search_more": "Chercher « {q} » dans les appareils, les adresses MAC et les descriptions de ports",
+  "dashboard": "Tableau de bord",
+  "widgets": {
+   "one": "{count} widget",
+   "other": "{count} widgets"
+  },
+  "dashboard_more": "Voir tout le trafic",
+  "widget_traffic": "Volume de données",
+  "period": {
+   "6h": "6 h",
+   "24h": "24 h",
+   "7d": "7 jours"
+  },
+  "widget_building": "Historique en cours de constitution : un point à chaque collecte (toutes les {minutes} minutes).\nChoisir une période plus longue pour voir les points déjà relevés.",
+  "widget_scope": "ports d'accès (sans les liaisons entre équipements) · toutes les entités"
  },
  "findings": {
   "kind": "Type",
@@ -776,5 +880,13 @@
   "who": "Par",
   "result": "Résultat",
   "requests_help": "Faites par le serveur dans la minute ; les relances par root, après une nouvelle vérification."
+ },
+ "header": {
+  "updated": "Mise à jour",
+  "mac": "Adresses MAC :",
+  "mac_last": "dernier relevé {date}",
+  "info": "État des services : tout ce dont LibreNMS et LibrePulse ont besoin pour fonctionner",
+  "collect": "Mettre à jour : relire LibreNMS maintenant au lieu d'attendre le prochain passage",
+  "tv": "Écran de supervision pour une TV (plein écran, état en direct)"
  }
 }

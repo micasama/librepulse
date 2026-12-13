@@ -44,7 +44,10 @@
  "footer": {
   "data": "Data of {date} ({ago})",
   "contract": "data contract {version}",
-  "no_data": "No data yet: the collection engine has not written its documents."
+  "no_data": "No data yet: the collection engine has not written its documents.",
+  "from": "data from",
+  "source": "Source code",
+  "guide": "Installation guide"
  },
  "errors": {
   "missing": "Document not found: {path}",
@@ -61,8 +64,8 @@
  "home": {
   "title": "Switches",
   "subtitle": {
-   "one": "{count} switch",
-   "other": "{count} switches"
+   "one": "{count} switch monitored by LibreNMS",
+   "other": "{count} switches monitored by LibreNMS"
   },
   "tiles": {
    "reachable": "Switches reachable",
@@ -126,7 +129,108 @@
     "one": "{count} slow",
     "other": "{count} slow"
    }
-  }
+  },
+  "search": "Search a switch, a PC, an IP, a MAC address, a port description…",
+  "clear": "Clear the search",
+  "export": "Export",
+  "button_help": {
+   "vlans": "By VLAN: pick a VLAN and see every port carrying it, on every switch",
+   "map": "Map of the links between switches (LLDP/CDP): speed, state and load of each link",
+   "access_points": "Monitored Wi-Fi access points: online, offline, switch and port they are plugged into",
+   "networks": "IP networks, DNS servers and device names",
+   "export": "Export the list of switches (CSV)"
+  },
+  "tile": {
+   "switches": {
+    "one": "switch",
+    "other": "switches"
+   },
+   "unreachable": "unreachable",
+   "ports": "of the ports up ({up} / {total})",
+   "errors": {
+    "one": "port with errors",
+    "other": "ports with errors"
+   },
+   "outages": "flapping ports to watch (out of {total} outages in 24 h)",
+   "free": "ports free for {days} days or more",
+   "health_down": {
+    "one": "switch with a failure",
+    "other": "switches with a failure"
+   },
+   "health_none": "failures on {count} switches",
+   "health_warning": "{count} to watch",
+   "health_info": {
+    "one": "{count} reminder",
+    "other": "{count} reminders"
+   },
+   "desk_switch": "suspected desk switches",
+   "slow": "slow ports (10 or 100 Mb/s)",
+   "access_points_none": "Wi-Fi access point monitored",
+   "access_points_offline": {
+    "one": "Wi-Fi access point offline out of {total}",
+    "other": "Wi-Fi access points offline out of {total}"
+   },
+   "access_points_online": "Wi-Fi access points, all online"
+  },
+  "detail": {
+   "unreachable": "Unreachable switches",
+   "errors": "Ports with errors",
+   "outages": "Outages (24 h)",
+   "free": "Free ports",
+   "health": "Hardware health",
+   "desk_switch": "Suspected desk switches",
+   "slow": "Slow ports",
+   "access_points": "Wi-Fi access points"
+  },
+  "unreachable_short": "unreachable",
+  "component_down": "failed component",
+  "in_error": "{count} with errors",
+  "to_watch": {
+   "one": "{count} to watch",
+   "other": "{count} to watch"
+  },
+  "outages": {
+   "one": "{count} outage",
+   "other": "{count} outages"
+  },
+  "free": {
+   "one": "{count} free",
+   "other": "{count} free"
+  },
+  "components_down": {
+   "one": "{count} failed component",
+   "other": "{count} failed components"
+  },
+  "ports_to_watch": {
+   "one": "{count} port to watch",
+   "other": "{count} ports to watch"
+  },
+  "all_good": "all good",
+  "free_ports": {
+   "one": "{count} free port",
+   "other": "{count} free ports"
+  },
+  "entity_summary": {
+   "one": "{count} switch · {percent} % of the ports up",
+   "other": "{count} switches · {percent} % of the ports up"
+  },
+  "entity_toggle": "Click to show or hide the switches",
+  "no_match": "No switch matches.",
+  "search_more": "Search « {q} » in devices, MAC addresses and port descriptions",
+  "dashboard": "Dashboard",
+  "widgets": {
+   "one": "{count} widget",
+   "other": "{count} widgets"
+  },
+  "dashboard_more": "See all the traffic",
+  "widget_traffic": "Data volume",
+  "period": {
+   "6h": "6 h",
+   "24h": "24 h",
+   "7d": "7 days"
+  },
+  "widget_building": "History being built: one point per run (every {minutes} minutes).\nPick a longer period to see the points already read.",
+  "widget_scope": "access ports (without the links between devices) · all entities"
  },
  "findings": {
   "kind": "Kind",
@@ -776,5 +880,13 @@
   "who": "By",
   "result": "Result",
   "requests_help": "Done by the server within a minute; restarts by root, checked again there."
+ },
+ "header": {
+  "updated": "Updated",
+  "mac": "MAC addresses:",
+  "mac_last": "last read {date}",
+  "info": "State of the services: everything LibreNMS and LibrePulse need to work",
+  "collect": "Update: read LibreNMS now instead of waiting for the next run",
+  "tv": "Monitoring screen for a TV (full screen, live state)"
  }
 }

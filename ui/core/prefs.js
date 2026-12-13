@@ -6,7 +6,8 @@ const DEFAULTS = {
   language: 'auto',          // auto | fr | en
   theme: 'auto',             // auto | dark | light
   refresh_seconds: 60,       // how often the interface checks for a new run
-  hidden_entities: [],       // entity ids folded on the home page
+  open_entities: [],         // entity cards opened on the home page (closed by default, as in 2.10.1)
+  home_tiles: ['switches', 'unreachable', 'ports', 'errors', 'outages', 'free', 'health'],   // tiles of the home page, in order
   tv_rotate_seconds: 15,
   map_external: false,
 };

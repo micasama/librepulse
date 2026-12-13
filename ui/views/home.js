@@ -1,136 +1,356 @@
-// home.js - home page: counters (tiles), the notable ports behind each tile, every switch grouped by entity.
+// home.js - home page, laid out as in 2.10.1: search and tool bar, pastel tiles (a detail opens under them),
+// one card per entity (opens on its switches), dashboard with the traffic of the network.
 // micasama - GPL-3.0-or-later
 
 import { html, render } from '../core/html.js';
 import { t, code } from '../core/i18n.js';
 import { load, loadOptional } from '../core/data.js';
-import { number, percent } from '../core/format.js';
-import { link } from '../core/router.js';
+import { link, replaceQuery } from '../core/router.js';
 import { pref, setPref } from '../core/prefs.js';
-import { entitySymbol, icon } from '../core/icons.js';
+import { entityIcon, tileIcon, icon } from '../core/icons.js';
 import { downloadCsv } from '../core/csv.js';
-import { componentLabel, chip, bar, healthLevel, makeSortable, pageHeader, empty } from '../components/ui.js';
-import { collect, findingsTable, findingsCsv, FINDING_KINDS } from './findings.js';
+import { componentLabel, chip, healthLevel, makeSortable, empty, ripple, followPointer, applyWidths } from '../components/ui.js';
+import { setHeader, headerDefaults } from '../components/header.js';
+import { lineChart } from '../components/chart.js';
+import { collect, findingsTable, findingsCsv } from './findings.js';
+
+const TILE_KINDS = ['switches', 'unreachable', 'ports', 'errors', 'outages', 'free', 'health', 'desk_switch', 'slow', 'access_points'];
+let firstDraw = true;   // numbers count up on the first display only, as in 2.10.1
+
+const kindCount = (sw, kind) => sw.findings.filter((f) => f.kind === kind).length;
+const watched = (sw) => sw.findings.filter((f) => f.kind === 'outages').length;   // the engine lists only the ports to watch
+const healthDown = (sw) => sw.health.state === 'critical';
 
 function hasAlert(sw) {
-  return !sw.reachable || sw.health.state === 'critical' || sw.health.state === 'warning'
-    || sw.findings.some((f) => f.kind !== 'unused');
+  return !sw.reachable || healthDown(sw) || kindCount(sw, 'errors') > 0 || watched(sw) > 0;
 }
 
-function tiles(doc, show) {
+// One tile: value, text, watermark picture, colour (class), clickable when it has a detail.
+function tile(id, value, text, picture, { level = '', suffix = '', open = '', clickable = false } = {}) {
+  const attributes = clickable ? html` data-tile="${id}" tabindex="0" role="button" aria-expanded="${open === id}"` : '';
+  return html`<div class="tile appear tile-${picture}${level ? ` ${level}` : ''}${clickable ? ' click' : ''}${open === id ? ' open' : ''}"${attributes}>
+    <i class="tile-picture">${tileIcon(picture)}</i><b data-n="${value}" data-suffix="${suffix}">${value}${suffix}</b><span>${text}</span></div>`;
+}
+
+function freeDays(doc) {
+  // threshold of the configuration, 30 or 90 days as in 2.10.1, seen through the shortest idle time listed
+  const days = collect(doc, 'unused').map(({ f }) => f.idle_days);
+  return days.length && Math.min(...days) >= 90 ? 90 : 30;
+}
+
+function tiles(doc, open) {
   const all = doc.switches;
-  const count = (kind) => collect(doc, kind).length;
-  const unreachable = all.filter((s) => !s.reachable).length;
-  const health = all.filter((s) => s.health.state === 'critical').length;
+  const sum = (fn) => all.reduce((n, sw) => n + fn(sw), 0);
   const ap = doc.access_points;
-  const list = [
-    { id: 'unreachable', value: `${all.length - unreachable} / ${all.length}`, label: t('home.tiles.reachable'), level: unreachable ? 'critical' : 'ok' },
-    { id: 'health', value: number(health), label: t('home.tiles.health'), level: health ? 'critical' : 'ok' },
-    { id: 'outages', value: number(count('outages')), label: t('home.tiles.outages'), level: count('outages') ? 'warning' : 'ok' },
-    { id: 'errors', value: number(count('errors') + count('stale_errors')), label: t('home.tiles.errors'), level: count('errors') ? 'critical' : 'ok' },
-    { id: 'desk_switch', value: number(count('desk_switch')), label: t('home.tiles.desk_switch'), level: count('desk_switch') ? 'warning' : 'ok' },
-    { id: 'slow', value: number(count('slow')), label: t('home.tiles.slow'), level: count('slow') ? 'warning' : 'ok' },
-    { id: 'unused', value: number(count('unused')), label: t('home.tiles.unused'), level: 'muted' },
-  ];
-  const apTile = ap
-    ? html`<a class="tile tile-${ap.offline ? 'critical' : 'ok'}" href="${link(['access-points'], ap.offline ? { filter: 'offline' } : {})}">
-        <b>${ap.total - ap.offline} / ${ap.total}</b><span>${t('home.tiles.access_points')}</span>
-        ${ap.unlocated ? html`<small>${t('home.tiles.unlocated', { count: ap.unlocated })}</small>` : ''}</a>`
-    : '';
-  return html`<div class="tiles">${list.map((tile) => html`<a class="tile tile-${tile.level}${show === tile.id ? ' selected' : ''}"
-      href="${link([], show === tile.id ? {} : { show: tile.id })}" data-tile="${tile.id}" aria-pressed="${show === tile.id}">
-      <b>${tile.value}</b><span>${tile.label}</span></a>`)}${apTile}</div>`;
+  const make = {
+    switches: () => tile('switches', all.length, t('home.tile.switches', { count: all.length }), 'switch'),
+    unreachable: () => {
+      const n = all.filter((s) => !s.reachable).length;
+      return tile('unreachable', n, t('home.tile.unreachable', { count: n }), 'error', { level: n ? 'alert' : '', open, clickable: n > 0 });
+    },
+    ports: () => {
+      const up = sum((s) => s.ports_up);
+      const total = sum((s) => s.ports_total);
+      return tile('ports', total ? Math.round((100 * up) / total) : 0, t('home.tile.ports', { up, total }), 'ports', { suffix: ' %' });
+    },
+    errors: () => {
+      const n = sum((s) => kindCount(s, 'errors'));
+      return tile('errors', n, t('home.tile.errors', { count: n }), 'error', { level: n ? 'alert' : '', open, clickable: n > 0 });
+    },
+    outages: () => {
+      const n = sum(watched);
+      const total = sum((s) => s.outages_24h || 0);
+      return tile('outages', n, t('home.tile.outages', { count: n, total }), 'outage', { level: n ? 'warning' : '', open, clickable: total > 0 });
+    },
+    free: () => {
+      const n = sum((s) => kindCount(s, 'unused'));
+      return tile('free', n, t('home.tile.free', { count: n, days: freeDays(doc) }), 'free', { open, clickable: n > 0 });
+    },
+    health: () => {
+      const down = all.filter(healthDown).length;
+      const warn = all.filter((s) => s.health.state === 'warning').length;
+      const info = all.filter((s) => s.health.state === 'info').length;
+      const text = [down ? t('home.tile.health_down', { count: down }) : t('home.tile.health_none', { count: all.length }),
+        warn ? t('home.tile.health_warning', { count: warn }) : '', info ? t('home.tile.health_info', { count: info }) : ''].filter(Boolean).join(' · ');
+      return tile('health', down, text, 'health', { level: down ? 'alert' : warn ? 'warning' : '', open, clickable: down + warn + info > 0 });
+    },
+    desk_switch: () => {
+      const n = sum((s) => kindCount(s, 'desk_switch'));
+      return tile('desk_switch', n, t('home.tile.desk_switch', { count: n }), 'desk', { level: n ? 'warning' : '', open, clickable: n > 0 });
+    },
+    slow: () => {
+      const n = sum((s) => kindCount(s, 'slow'));
+      return tile('slow', n, t('home.tile.slow', { count: n }), 'slow', { open, clickable: n > 0 });
+    },
+    access_points: () => {
+      if (!ap || !ap.total) return tile('access_points', 0, t('home.tile.access_points_none'), 'wifi');
+      return ap.offline
+        ? tile('access_points', ap.offline, t('home.tile.access_points_offline', { count: ap.offline, total: ap.total }), 'wifi', { level: 'warning', open, clickable: true })
+        : tile('access_points', ap.total, t('home.tile.access_points_online', { count: ap.total }), 'wifi', { open, clickable: true });
+    },
+  };
+  const chosen = pref('home_tiles').filter((id) => TILE_KINDS.includes(id));
+  return html`${chosen.map((id) => make[id]())}`;
 }
 
-function detail(doc, show) {
-  if (!show) return '';
-  let body;
-  if (show === 'unreachable' || show === 'health') {
-    const list = doc.switches.filter((s) => (show === 'unreachable' ? !s.reachable : s.health.state === 'critical' || s.health.state === 'warning'));
-    body = list.length ? html`<ul class="detail-list">${list.map((s) => html`<li><a href="${link(['switch', s.device_id])}">${s.name}</a>
-        <small>${s.hostname} · ${s.location}</small>
-        ${s.health_issues.map((h) => chip(healthLevel(h.state), `${componentLabel(h)}${h.text ? ` : ${h.text}` : ''}`))}</li>`)}</ul>`
-      : empty(t('home.nothing'));
-  } else {
-    const rows = show === 'errors' ? [...collect(doc, 'errors'), ...collect(doc, 'stale_errors')] : collect(doc, show);
-    body = rows.length ? findingsTable(rows, { showKind: show === 'errors' }) : empty(t('home.nothing'));
+function detailBody(doc, open) {
+  if (open === 'unreachable' || open === 'health') {
+    const list = doc.switches.filter((s) => (open === 'unreachable' ? !s.reachable : s.health.state !== 'ok' && s.health.state !== 'unknown'));
+    return list.length ? html`${list.map((s) => html`<a class="detail-line" href="${link(['switch', s.device_id])}">
+        <b>${s.name}</b><small>${s.hostname}${s.location ? ` · ${s.location}` : ''}</small>
+        <span class="detail-chips">${open === 'unreachable' ? chip('critical', t('switch.unreachable'))
+          : s.health_issues.map((h) => chip(healthLevel(h.state), `${componentLabel(h)}${h.text ? ` : ${h.text}` : ''}`))}</span>
+        <span class="detail-arrow">→</span></a>`)}` : empty(t('home.nothing'));
   }
-  const exportable = FINDING_KINDS.includes(show) || show === 'errors';
-  return html`<section class="card detail" id="detail" aria-live="polite">
-    <div class="card-head"><h2>${t(`home.tiles.${show}`)}</h2><p class="help">${t(`home.help.${show}`)}</p>
-      ${exportable ? html`<button type="button" class="button" data-action="export">${icon('download', 14)}${t('common.export_csv')}</button>` : ''}
-      <a class="button ghost" href="${link([])}">${t('common.close')}</a></div>${body}</section>`;
+  const rows = open === 'errors' ? [...collect(doc, 'errors'), ...collect(doc, 'stale_errors')]
+    : open === 'free' ? collect(doc, 'unused') : collect(doc, open);
+  return rows.length ? findingsTable(rows, { showKind: open === 'errors' }) : empty(t('home.nothing'));
+}
+
+function detail(doc, open) {
+  if (!open) return '';
+  const exportable = !['unreachable', 'health'].includes(open);
+  return html`<div class="detail-card">
+    <div class="detail-head"><h2>${t(`home.detail.${open}`)}</h2><p class="help">${t(`home.help.${open}`)}</p>
+      ${exportable ? html`<button type="button" class="button small" data-action="export">${icon('download', 14)}${t('common.export_csv')}</button>` : ''}</div>
+    ${detailBody(doc, open)}</div>`;
 }
 
 function switchCard(sw) {
-  const kinds = {};
-  sw.findings.forEach((f) => { kinds[f.kind] = (kinds[f.kind] || 0) + 1; });
-  const state = !sw.reachable ? chip('critical', t('switch.unreachable'))
-    : sw.health.state !== 'ok' ? chip(healthLevel(sw.health.state), code('health_state', sw.health.state)) : chip('ok', t('switch.ok'));
-  const used = sw.ports_total ? (100 * sw.ports_up) / sw.ports_total : 0;
-  const marks = ['outages', 'errors', 'desk_switch', 'slow'].filter((k) => kinds[k])
-    .map((k) => chip(k === 'errors' ? 'critical' : 'warning', t(`home.marks.${k}`, { count: kinds[k] })));
-  return html`<a class="switch-card${sw.reachable ? '' : ' down'}" href="${link(['switch', sw.device_id])}" data-name="${sw.name.toLowerCase()}">
-    <div class="switch-card-head"><b>${sw.name}</b>${state}</div>
-    <small>${sw.model}${sw.location ? ` · ${sw.location}` : ''}</small>
-    <div class="ports-line">${bar(used)}<span>${t('home.ports_up', { up: sw.ports_up, total: sw.ports_total })}</span></div>
-    <div class="marks">${marks}${sw.lost_neighbours ? chip('critical', t('home.lost_neighbours', { count: sw.lost_neighbours })) : ''}
-      ${sw.health.temperature_c !== null ? html`<span class="metric">${number(sw.health.temperature_c)} °C</span>` : ''}
-      ${sw.health.cpu_percent !== null ? html`<span class="metric">CPU ${percent(sw.health.cpu_percent, 0)}</span>` : ''}</div></a>`;
+  const used = sw.ports_total ? Math.round((100 * sw.ports_up) / sw.ports_total) : 0;
+  const errors = kindCount(sw, 'errors');
+  const watch = watched(sw);
+  const free = kindCount(sw, 'unused');
+  const outages = sw.outages_24h || 0;
+  const problems = sw.health_issues.filter((h) => h.state === 'critical').map((h) => `${componentLabel(h)}${h.text ? ` : ${h.text}` : ''}`).join(' · ');
+  return html`<a class="sw" href="${link(['switch', sw.device_id])}" data-search="${[sw.name, sw.hostname, sw.location, sw.model].join(' ').toLowerCase()}">
+    <div class="sw-head"><span class="dot ${sw.reachable ? 'ok' : 'down'}"></span><span class="name">${sw.name}</span><span class="arrow">→</span></div>
+    <div class="info">${sw.model || ' '}</div><div class="info">${sw.hostname}${sw.location ? ` · ${sw.location}` : ''}</div>
+    <div class="mini"><i data-w="${used}"></i></div>
+    <div class="bottom"><span>${t('home.ports_up', { up: sw.ports_up, total: sw.ports_total })}</span>
+      ${sw.reachable ? '' : chip('critical', t('home.unreachable_short'))}
+      ${healthDown(sw) ? chip('critical', t('home.component_down'), problems) : ''}
+      ${errors ? chip('critical', t('home.in_error', { count: errors })) : ''}
+      ${watch ? chip('warning', t('home.ports_to_watch', { count: watch })) : outages ? chip('muted', t('home.outages', { count: outages })) : ''}
+      ${free ? chip('free', t('home.free', { count: free })) : ''}
+      ${sw.lost_neighbours ? chip('warning', t('home.lost_neighbours', { count: sw.lost_neighbours })) : ''}</div></a>`;
 }
 
-function entities(doc, filter) {
-  const hidden = new Set(pref('hidden_entities'));
+function entityCards(doc, query, filters, opened) {
   const groups = doc.entities.map((e) => ({ e, list: doc.switches.filter((s) => s.entity === e.id) }));
   const known = new Set(doc.entities.map((e) => e.id));
   const orphans = doc.switches.filter((s) => !known.has(s.entity));
-  if (orphans.length) groups.push({ e: { id: '', name: t('home.other_entity'), full_name: '', icon: '' }, list: orphans });
-  return groups.filter((g) => g.list.length).map(({ e, list }) => {
-    const shown = list.filter((s) => (filter === 'alerts' ? hasAlert(s) : filter === 'unreachable' ? !s.reachable : true));
-    if (!shown.length && filter) return '';
+  if (orphans.length) groups.push({ e: { id: '', name: t('home.other_entity'), full_name: '', icon: 'site' }, list: orphans });
+  const searching = query !== '' || filters.size > 0;
+  const cards = groups.filter((g) => g.list.length).map(({ e, list }, index) => {
+    const shown = list.filter((s) => (!query || [s.name, s.hostname, s.location, s.model].join(' ').toLowerCase().includes(query))
+      && (!filters.has('alerts') || hasAlert(s)) && (!filters.has('unreachable') || !s.reachable));
+    if (!shown.length) return '';
+    const sum = (fn) => list.reduce((n, sw) => n + fn(sw), 0);
     const down = list.filter((s) => !s.reachable).length;
-    const folded = hidden.has(e.id);
-    return html`<section class="entity" data-entity="${e.id}">
-      <button type="button" class="entity-head" data-action="fold" data-entity="${e.id}" aria-expanded="${!folded}">
-        <span class="entity-icon">${entitySymbol(e.icon)}</span><h2>${e.name}</h2><small>${e.full_name !== e.name ? e.full_name : ''}</small>
-        <span class="entity-count">${t('home.switch_count', { count: list.length })}</span>${down ? chip('critical', t('home.unreachable_count', { count: down })) : ''}</button>
-      ${folded ? '' : html`<div class="switch-grid">${shown.map(switchCard)}</div>`}</section>`;
+    const broken = list.filter(healthDown).length;
+    const errors = sum((s) => kindCount(s, 'errors'));
+    const watch = sum(watched);
+    const outages = sum((s) => s.outages_24h || 0);
+    const free = sum((s) => kindCount(s, 'unused'));
+    const up = sum((s) => s.ports_up);
+    const total = sum((s) => s.ports_total);
+    const used = total ? Math.round((100 * up) / total) : 0;
+    const state = down || broken || errors ? 'critical' : watch ? 'warning' : 'ok';
+    const open = searching || opened.has(e.id);
+    return html`<section class="entity state-${state}${open ? ' open' : ''}${firstDraw ? ' appear' : ''} delay-${Math.min(index, 9)}" data-entity="${e.id}">
+      <i class="entity-watermark" aria-hidden="true">${entityIcon(e.icon, 26)}</i>
+      <div class="entity-head" tabindex="0" role="button" aria-expanded="${open}" title="${t('home.entity_toggle')}">
+        <div class="entity-icon ${state}">${entityIcon(e.icon, 26)}</div>
+        <div class="entity-text"><h2>${e.name}${e.full_name && e.full_name.toLowerCase() !== e.name.toLowerCase() ? html` <span class="entity-name">${e.full_name}</span>` : ''}</h2>
+          <div class="entity-summary">${t('home.entity_summary', { count: list.length, percent: used })}</div>
+          <div class="mini"><i data-w="${used}"></i></div>
+          <div class="entity-state">${down ? chip('critical', t('home.unreachable_count', { count: down })) : ''}
+            ${broken ? chip('critical', t('home.components_down', { count: broken })) : ''}
+            ${errors ? chip('critical', t('home.in_error', { count: errors })) : ''}
+            ${watch ? chip('warning', t('home.ports_to_watch', { count: watch })) : outages ? chip('muted', t('home.outages', { count: outages })) : ''}
+            ${!down && !errors && !watch && !broken ? chip('ok', t('home.all_good')) : ''}
+            ${free ? chip('free', t('home.free_ports', { count: free })) : ''}</div></div>
+        <span class="chevron">${icon('chevron', 18)}</span>
+      </div>
+      <div class="entity-body"><div><div class="grid">${shown.map(switchCard)}</div></div></div></section>`;
+  });
+  const any = cards.some((c) => c !== '');
+  return any ? html`<div class="entities">${cards}</div>` : query ? '' : html`<div class="card muted-text">${t('home.no_match')}</div>`;
+}
+
+function searchMore(query) {
+  if (query.length < 2) return '';
+  return html`<a class="card search-more appear" href="${link(['search'], { q: query })}">${icon('search', 16)}
+    <span>${t('home.search_more', { q: query })}</span><span class="arrow">→</span></a>`;
+}
+
+// Traffic of the whole network, as the « Data volume » widget of the 2.10.1 dashboard.
+function dashboard(traffic, period) {
+  const hours = { '6h': 6, '24h': 24, '7d': 168 }[period] || 24;
+  const points = traffic ? traffic.points.filter((p) => p.t >= traffic.generated_at - hours * 3600) : [];
+  const series = [
+    { name: t('traffic.in'), points: points.map((p) => ({ t: p.t, value: p.access_in_bps })) },
+    { name: t('traffic.out'), points: points.map((p) => ({ t: p.t, value: p.access_out_bps })) },
+  ];
+  const periods = ['6h', '24h', '7d'].map((p) => html`<button type="button" class="${p === period ? 'active' : ''}" data-period="${p}">${t(`home.period.${p}`)}</button>`);
+  return html`<section class="dashboard">
+    <div class="dashboard-head"><h2>${t('home.dashboard')}</h2><small>${t('home.widgets', { count: 1 })}</small>
+      <a class="button push" href="${link(['traffic'])}">${icon('plus', 15)}${t('home.dashboard_more')}</a></div>
+    <div class="widgets"><div class="widget">
+      <div class="widget-head"><span class="widget-icon">${icon('chart', 16)}</span><h3>${t('home.widget_traffic')}</h3>
+        <div class="widget-periods">${periods}</div></div>
+      <div class="widget-body">${points.length > 1 ? lineChart(series, { label: t('home.widget_traffic') })
+        : html`<div class="widget-empty">${icon('chart', 22)}<span>${t('home.widget_building', { minutes: traffic ? Math.round(traffic.step_seconds / 60) : 5 })}</span></div>`}</div>
+      <div class="widget-foot">${t('home.widget_scope')}</div></div></div></section>`;
+}
+
+function countUp(root) {
+  if (!firstDraw) return;
+  root.querySelectorAll('[data-n]').forEach((b) => {
+    const end = Number(b.dataset.n);
+    const suffix = b.dataset.suffix || '';
+    if (!end) return;
+    const start = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - start) / 700);
+      b.textContent = `${Math.round(end * (1 - (1 - k) ** 3))}${suffix}`;
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   });
 }
 
 export async function show(main, route) {
   const doc = await load('switches');
-  const schema = await loadOptional('schema');
-  const showTile = route.query.get('show') || '';
-  const filter = route.query.get('filter') || '';
-  const filters = ['', 'alerts', 'unreachable'].map((f) => html`<a class="filter${filter === f ? ' on' : ''}" href="${link([], { show: showTile, filter: f })}">${t(`home.filter.${f || 'all'}`)}</a>`);
+  const [schema, traffic] = await Promise.all([loadOptional('schema'), loadOptional('traffic')]);
+  setHeader({ title: headerDefaults().title, subtitle: t('home.subtitle', { count: doc.switches.length }), back: false });
+  let open = route.query.get('show') || '';
+  let query = (route.query.get('q') || '').trim().toLowerCase();
+  const filters = new Set((route.query.get('filter') || '').split(',').filter((f) => f === 'alerts' || f === 'unreachable'));
+  let period = '24h';
+  const opened = new Set(pref('open_entities'));
+
   const warning = schema && schema.status !== 'ok'
     ? html`<a class="banner banner-${schema.status === 'blocking' ? 'critical' : 'warning'}" href="${link(['status'])}">${t(`status.schema_${schema.status}`)}</a>` : '';
-  const draw = () => render(main, html`${pageHeader(t('home.title'), t('home.subtitle', { count: doc.switches.length }))}
-    ${warning}${tiles(doc, showTile)}${detail(doc, showTile)}
-    <div class="filters">${filters}<input class="quick-filter" type="search" id="quick-filter" placeholder="${t('home.quick_filter')}" aria-label="${t('home.quick_filter')}"></div>
-    <div id="entities">${entities(doc, filter)}</div>`);
-  draw();
+  const filterChip = (id) => html`<button type="button" class="filter${filters.has(id) ? ' on' : ''}" data-filter="${id}">${t(`home.filter.${id}`)}</button>`;
+  const remember = () => replaceQuery({ show: open, q: query, filter: [...filters].join(',') });
+
+  render(main, html`${warning}
+    <div class="toolbar">
+      <div class="field grow${query ? ' filled' : ''}">${icon('search', 14)}
+        <input id="home-search" type="search" autocomplete="off" value="${query}" placeholder="${t('home.search')}" aria-label="${t('search.label')}">
+        <button type="button" class="clear" data-action="clear" title="${t('home.clear')}" aria-label="${t('home.clear')}">×</button></div>
+      ${filterChip('alerts')}${filterChip('unreachable')}
+      <span class="toolbar-buttons">
+        <a class="button teal" href="${link(['vlans'])}" title="${t('home.button_help.vlans')}">${icon('vlan', 15)}${t('nav.vlans')}</a>
+        <a class="button teal" href="${link(['map'])}" title="${t('home.button_help.map')}">${icon('map', 15)}${t('nav.map')}</a>
+        <a class="button teal" href="${link(['access-points'])}" title="${t('home.button_help.access_points')}">${icon('wifi', 15)}${t('nav.access_points')}</a>
+        <a class="button teal" href="${link(['networks'])}" title="${t('home.button_help.networks')}">${icon('network', 15)}${t('nav.networks')}</a>
+        <button type="button" class="button" data-action="export-all" title="${t('home.button_help.export')}">${icon('download', 15)}${t('home.export')}</button>
+      </span>
+    </div>
+    <div class="tiles" id="tiles">${tiles(doc, open)}</div>
+    <div class="tile-detail${open ? ' open' : ''}" id="tile-detail"><div id="tile-detail-in">${detail(doc, open)}</div></div>
+    <div id="search-more">${searchMore(query)}</div>
+    <div id="entities">${entityCards(doc, query, filters, opened)}</div>
+    <div id="dashboard">${dashboard(traffic, period)}</div>`);
+  countUp(main);
+  applyWidths(main);
+  firstDraw = false;
+
+  const drawEntities = () => {
+    render(main.querySelector('#entities'), html`${entityCards(doc, query, filters, opened)}`);
+    render(main.querySelector('#search-more'), html`${searchMore(query)}`);
+    applyWidths(main.querySelector('#entities'));
+  };
+  const openTile = (id) => {
+    open = open === id ? '' : id;
+    render(main.querySelector('#tiles'), html`${tiles(doc, open)}`);
+    const box = main.querySelector('#tile-detail');
+    if (open) render(main.querySelector('#tile-detail-in'), detail(doc, open));
+    box.classList.toggle('open', open !== '');
+    remember();
+  };
+  const toggleEntity = (section, event) => {
+    if (query || filters.size) return;   // while searching every entity stays open
+    ripple(event, section);
+    const id = section.dataset.entity;
+    const now = !section.classList.contains('open');
+    section.classList.toggle('open', now);
+    section.querySelector('.entity-head').setAttribute('aria-expanded', String(now));
+    if (now) opened.add(id);
+    else opened.delete(id);
+    setPref('open_entities', [...opened]);
+    section.classList.remove('pop');
+    void section.offsetWidth;   // restarts the animation
+    section.classList.add('pop');
+    if (now) setTimeout(() => section.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 250);
+  };
 
   main.addEventListener('click', (event) => {
+    const tileElement = event.target.closest('[data-tile]');
+    if (tileElement) {
+      ripple(event, tileElement);
+      openTile(tileElement.dataset.tile);
+      return;
+    }
+    const head = event.target.closest('.entity-head');
+    if (head) {
+      toggleEntity(head.closest('.entity'), event);
+      return;
+    }
+    const filter = event.target.closest('[data-filter]');
+    if (filter) {
+      const id = filter.dataset.filter;
+      if (filters.has(id)) filters.delete(id);
+      else filters.add(id);
+      filter.classList.toggle('on', filters.has(id));
+      remember();
+      drawEntities();
+      return;
+    }
+    const periodButton = event.target.closest('[data-period]');
+    if (periodButton) {
+      period = periodButton.dataset.period;
+      render(main.querySelector('#dashboard'), dashboard(traffic, period));
+      return;
+    }
     const button = event.target.closest('[data-action]');
     if (!button) return;
-    if (button.dataset.action === 'fold') {
-      const hidden = new Set(pref('hidden_entities'));
-      if (hidden.has(button.dataset.entity)) hidden.delete(button.dataset.entity);
-      else hidden.add(button.dataset.entity);
-      setPref('hidden_entities', [...hidden]);
-      render(main.querySelector('#entities'), html`${entities(doc, filter)}`);
+    if (button.dataset.action === 'clear') {
+      const input = main.querySelector('#home-search');
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
     } else if (button.dataset.action === 'export') {
-      const rows = showTile === 'errors' ? [...collect(doc, 'errors'), ...collect(doc, 'stale_errors')] : collect(doc, showTile);
+      const rows = open === 'errors' ? [...collect(doc, 'errors'), ...collect(doc, 'stale_errors')] : collect(doc, open === 'free' ? 'unused' : open);
       const csv = findingsCsv(rows);
-      downloadCsv(`${showTile}.csv`, csv.header, csv.rows);
+      downloadCsv(`${open}.csv`, csv.header, csv.rows);
+    } else if (button.dataset.action === 'export-all') {
+      const header = ['entity', 'name', 'hostname', 'model', 'location', 'reachable', 'health', 'ports_up', 'ports_total', 'outages_24h'];
+      downloadCsv('switches.csv', header, doc.switches.map((s) => [s.entity, s.name, s.hostname, s.model, s.location, s.reachable ? 'yes' : 'no',
+        code('health_state', s.health.state), s.ports_up, s.ports_total, s.outages_24h || 0]));
     }
   });
-  main.addEventListener('input', (event) => {
-    if (event.target.id !== 'quick-filter') return;
-    const q = event.target.value.trim().toLowerCase();
-    main.querySelectorAll('.switch-card').forEach((card) => { card.hidden = q !== '' && !card.dataset.name.includes(q); });
+  main.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const target = event.target.closest('[data-tile], .entity-head');
+    if (!target) {
+      if (event.key === 'Enter' && event.target.id === 'home-search' && query) window.location.hash = link(['search'], { q: query });
+      return;
+    }
+    event.preventDefault();
+    if (target.dataset.tile) openTile(target.dataset.tile);
+    else toggleEntity(target.closest('.entity'), event);
   });
+  main.addEventListener('input', (event) => {
+    if (event.target.id !== 'home-search') return;
+    query = event.target.value.trim().toLowerCase();
+    event.target.parentElement.classList.toggle('filled', query !== '');   // the field grows to the right
+    remember();
+    drawEntities();
+  });
+  followPointer(main, '.sw');
   makeSortable(main);
 }
