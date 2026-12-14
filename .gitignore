@@ -7,3 +7,4 @@ config/librepulse.conf
 tests/mots_interdits.local
 *.local
 node_modules/
+ui/docs/captures/
