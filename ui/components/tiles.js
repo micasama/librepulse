@@ -5,10 +5,10 @@
 import { html } from '../core/html.js';
 import { tileIcon } from '../core/icons.js';
 
-// classes: extra classes (click, open...), attributes: html fragment of extra attributes.
-export function tile(value, text, picture, { level = '', suffix = '', classes = '', attributes = '' } = {}) {
+// classes: extra classes (click, open...), attributes: html fragment of extra attributes, extra: html added inside (home: ×).
+export function tile(value, text, picture, { level = '', suffix = '', classes = '', attributes = '', extra = '' } = {}) {
   return html`<div class="tile appear tile-${picture}${level ? ` ${level}` : ''}${classes ? ` ${classes}` : ''}"${attributes}>
-    <i class="tile-picture">${tileIcon(picture)}</i><b data-n="${value}" data-suffix="${suffix}">${value}${suffix}</b><span>${text}</span></div>`;
+    <i class="tile-picture">${tileIcon(picture)}</i><b data-n="${value}" data-suffix="${suffix}">${value}${suffix}</b><span>${text}</span>${extra}</div>`;
 }
 
 // Numbers rolling up to their value (first display of a page only, as in 2.10.1).

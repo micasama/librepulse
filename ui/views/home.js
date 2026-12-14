@@ -1,120 +1,57 @@
-// home.js - home page, laid out as in 2.10.1: search and tool bar, pastel tiles (a detail opens under them),
-// one card per entity (opens on its switches), dashboard with the traffic of the network.
+// home.js - home page, laid out as in 2.10.1: search and tool bar, then three groups (pastel tiles with their
+// detail, one card per entity that opens on its switches, dashboard), put in order with « Organiser ».
 // micasama - GPL-3.0-or-later
 
 import { html, render } from '../core/html.js';
 import { t, code } from '../core/i18n.js';
 import { load, loadOptional } from '../core/data.js';
-import { link, replaceQuery } from '../core/router.js';
-import { pref, setPref } from '../core/prefs.js';
-import { entityIcon, icon } from '../core/icons.js';
+import { link, replaceQuery, parseHash } from '../core/router.js';
+import { pref, setPref, resetPref, isChanged } from '../core/prefs.js';
+import { canWrite, request, ApiError } from '../core/api.js';
+import { entityIcon, icon, grip } from '../core/icons.js';
 import { downloadCsv } from '../core/csv.js';
-import { componentLabel, chip, healthLevel, makeSortable, empty, ripple, followPointer, applyWidths } from '../components/ui.js';
+import { chip, makeSortable, ripple, followPointer, applyWidths } from '../components/ui.js';
 import { setHeader, headerDefaults } from '../components/header.js';
-import { tile as pastelTile, countUp } from '../components/tiles.js';
+import { countUp } from '../components/tiles.js';
 import { outageToWatch, OUTAGE_WATCH_COUNT } from '../components/faceplate.js';
 import { lineChart } from '../components/chart.js';
-import { collect, findingsTable, findingsCsv } from './findings.js';
+import { tiles, detail, catalogueMenu, chosenTiles, isTile, needsEndpoints, exportFindings, freeDays } from './home-tiles.js';
 
-const TILE_KINDS = ['switches', 'unreachable', 'ports', 'errors', 'outages', 'free', 'health', 'desk_switch', 'slow', 'access_points'];
 let firstDraw = true;   // numbers count up on the first display only, as in 2.10.1
+// « Organiser » (org: blocks, tiles, entities and switches put in order) or « Rafraîchir les MAC » (sel: switches chosen);
+// kept while the page is drawn again with new data, left with Escape, « Terminé » or another page.
+let mode = '';
+const picked = new Set();
+const BLOCKS = ['tiles', 'entities', 'dashboard'];
 
 const kindCount = (sw, kind) => sw.findings.filter((f) => f.kind === kind).length;
 const watched = (sw) => sw.findings.filter((f) => f.kind === 'outages' && outageToWatch(f)).length;
 const healthDown = (sw) => sw.health.state === 'critical';
+// minutes for the MAC tables of n switches, then the ARP tables (2.10.1)
+const macMinutes = (n) => Math.round(Math.max(1, Math.ceil(n / 4) * 0.5 + 1));
 
 function hasAlert(sw) {
   return !sw.reachable || healthDown(sw) || kindCount(sw, 'errors') > 0 || watched(sw) > 0;
 }
 
-// One tile: value, text, watermark picture, colour (class), clickable when it has a detail.
-function tile(id, value, text, picture, { level = '', suffix = '', open = '', clickable = false } = {}) {
-  const attributes = clickable ? html` data-tile="${id}" tabindex="0" role="button" aria-expanded="${open === id}"` : '';
-  return pastelTile(value, text, picture, { level, suffix, attributes, classes: [clickable ? 'click' : '', open === id ? 'open' : ''].filter(Boolean).join(' ') });
+function blockOrder() {
+  const saved = pref('home_blocks');
+  return Array.isArray(saved) && saved.length === BLOCKS.length && BLOCKS.every((b) => saved.includes(b)) ? saved : BLOCKS;
 }
 
-function freeDays(doc) {
-  // threshold of the configuration, 30 or 90 days as in 2.10.1, seen through the shortest idle time listed
-  const days = collect(doc, 'unused').map(({ f }) => f.idle_days);
-  return days.length && Math.min(...days) >= 90 ? 90 : 30;
+// Entities and switches placed by hand come first, in their order; the others keep the order of the data.
+function byOrder(list, key, saved) {
+  const order = Array.isArray(saved) ? saved : [];
+  const rank = new Map(list.map((x, i) => [x, i]));
+  const place = (x) => { const i = order.indexOf(key(x)); return i < 0 ? 1e6 + rank.get(x) : i; };
+  return [...list].sort((a, b) => place(a) - place(b));
 }
+const entityOrder = (ids) => byOrder(ids, (id) => id, pref('entity_order'));
 
-function tiles(doc, open) {
-  const all = doc.switches;
-  const sum = (fn) => all.reduce((n, sw) => n + fn(sw), 0);
-  const ap = doc.access_points;
-  const make = {
-    switches: () => tile('switches', all.length, t('home.tile.switches', { count: all.length }), 'switch'),
-    unreachable: () => {
-      const n = all.filter((s) => !s.reachable).length;
-      return tile('unreachable', n, t('home.tile.unreachable', { count: n }), 'error', { level: n ? 'alert' : '', open, clickable: n > 0 });
-    },
-    ports: () => {
-      const up = sum((s) => s.ports_up);
-      const total = sum((s) => s.ports_total);
-      return tile('ports', total ? Math.round((100 * up) / total) : 0, t('home.tile.ports', { up, total }), 'ports', { suffix: ' %' });
-    },
-    errors: () => {
-      const n = sum((s) => kindCount(s, 'errors'));
-      return tile('errors', n, t('home.tile.errors', { count: n }), 'error', { level: n ? 'alert' : '', open, clickable: n > 0 });
-    },
-    outages: () => {
-      const n = sum(watched);
-      const total = sum((s) => s.outages_24h || 0);
-      return tile('outages', n, t('home.tile.outages', { count: n, total }), 'outage', { level: n ? 'warning' : '', open, clickable: total > 0 });
-    },
-    free: () => {
-      const n = sum((s) => kindCount(s, 'unused'));
-      return tile('free', n, t('home.tile.free', { count: n, days: freeDays(doc) }), 'free', { open, clickable: n > 0 });
-    },
-    health: () => {
-      const down = all.filter(healthDown).length;
-      const warn = all.filter((s) => s.health.state === 'warning').length;
-      const info = all.filter((s) => s.health.info > 0).length;   // reminders count even on a failing switch, as in 2.10.1
-      const text = [down ? t('home.tile.health_down', { count: down }) : t('home.tile.health_none', { count: all.filter((s) => s.health.state !== 'unknown').length }),
-        warn ? t('home.tile.health_warning', { count: warn }) : '', info ? t('home.tile.health_info', { count: info }) : ''].filter(Boolean).join(' · ');
-      return tile('health', down, text, 'health', { level: down ? 'alert' : warn ? 'warning' : '', open, clickable: down + warn + info > 0 });
-    },
-    desk_switch: () => {
-      const n = sum((s) => kindCount(s, 'desk_switch'));
-      return tile('desk_switch', n, t('home.tile.desk_switch', { count: n }), 'desk', { level: n ? 'warning' : '', open, clickable: n > 0 });
-    },
-    slow: () => {
-      const n = sum((s) => kindCount(s, 'slow'));
-      return tile('slow', n, t('home.tile.slow', { count: n }), 'slow', { open, clickable: n > 0 });
-    },
-    access_points: () => {
-      if (!ap || !ap.total) return tile('access_points', 0, t('home.tile.access_points_none'), 'wifi');
-      return ap.offline
-        ? tile('access_points', ap.offline, t('home.tile.access_points_offline', { count: ap.offline, total: ap.total }), 'wifi', { level: 'warning', open, clickable: true })
-        : tile('access_points', ap.total, t('home.tile.access_points_online', { count: ap.total }), 'wifi', { open, clickable: true });
-    },
-  };
-  const chosen = pref('home_tiles').filter((id) => TILE_KINDS.includes(id));
-  return html`${chosen.map((id) => make[id]())}`;
-}
-
-function detailBody(doc, open) {
-  if (open === 'unreachable' || open === 'health') {
-    const list = doc.switches.filter((s) => (open === 'unreachable' ? !s.reachable : s.health.state !== 'ok' && s.health.state !== 'unknown'));
-    return list.length ? html`${list.map((s) => html`<a class="detail-line" href="${link(['switch', s.device_id])}">
-        <b>${s.name}</b><small>${s.hostname}${s.location ? ` · ${s.location}` : ''}</small>
-        <span class="detail-chips">${open === 'unreachable' ? chip('critical', t('switch.unreachable'))
-          : s.health_issues.map((h) => chip(healthLevel(h.state), `${componentLabel(h)}${h.text ? ` : ${h.text}` : ''}`))}</span>
-        <span class="detail-arrow">→</span></a>`)}` : empty(t('home.nothing'));
-  }
-  const rows = open === 'errors' ? [...collect(doc, 'errors'), ...collect(doc, 'stale_errors')]
-    : open === 'free' ? collect(doc, 'unused') : collect(doc, open);
-  return rows.length ? findingsTable(rows, { showKind: open === 'errors' }) : empty(t('home.nothing'));
-}
-
-function detail(doc, open) {
-  if (!open) return '';
-  const exportable = !['unreachable', 'health'].includes(open);
-  return html`<div class="detail-card">
-    <div class="detail-head"><h2>${t(`home.detail.${open}`)}</h2><p class="help">${t(`home.help.${open}`)}</p>
-      ${exportable ? html`<button type="button" class="button small" data-action="export">${icon('download', 14)}${t('common.export_csv')}</button>` : ''}</div>
-    ${detailBody(doc, open)}</div>`;
+function blockBar(id, index) {
+  return html`<div class="block-bar"><span class="block-name">${t(`home.blocks.${id}`)}</span>
+    <button type="button" class="block-move" data-move="-1" title="${t('home.block_up')}" aria-label="${t('home.block_up')}"${index === 0 ? ' disabled' : ''}>${icon('chevron_up', 15)}</button>
+    <button type="button" class="block-move" data-move="1" title="${t('home.block_down')}" aria-label="${t('home.block_down')}"${index === BLOCKS.length - 1 ? ' disabled' : ''}>${icon('chevron', 15)}</button></div>`;
 }
 
 function switchCard(sw, days) {
@@ -124,9 +61,9 @@ function switchCard(sw, days) {
   const free = kindCount(sw, 'unused');
   const outages = sw.outages_24h || 0;
   const problems = sw.health_issues.filter((h) => h.state === 'critical').map((h) => `${code('health_category', h.category)} : ${h.name}`).join(' · ');
-  return html`<a class="sw" href="${link(['switch', sw.device_id])}" data-search="${[sw.name, sw.hostname, sw.location, sw.model].join(' ').toLowerCase()}">
-    <div class="sw-head"><span class="dot ${sw.reachable ? 'ok' : 'down'}"></span><span class="name">${sw.name}</span><span class="arrow">→</span></div>
-    <div class="info">${sw.model || ' '}</div><div class="info">${sw.hostname}${sw.location ? ` · ${sw.location}` : ''}</div>
+  return html`<a class="sw${picked.has(sw.device_id) ? ' chosen' : ''}" href="${link(['switch', sw.device_id])}" data-id="${sw.device_id}"${mode === 'org' ? html` draggable="true"` : ''} data-search="${[sw.name, sw.hostname, sw.location, sw.model].join(' ').toLowerCase()}">
+    <div class="sw-head">${grip()}<span class="dot ${sw.reachable ? 'ok' : 'down'}"></span><span class="name">${sw.name}</span><span class="arrow">→</span><i class="check"></i></div>
+    <div class="info">${sw.model || ' '}</div><div class="info">${sw.hostname}${sw.location ? ` · ${sw.location}` : ''}</div>
     <div class="mini"><i data-w="${used}"></i></div>
     <div class="bottom"><span>${t('home.ports_up', { up: sw.ports_up, total: sw.ports_total })}</span>
       ${sw.reachable ? '' : chip('critical', t('home.unreachable_short'))}
@@ -139,9 +76,11 @@ function switchCard(sw, days) {
 }
 
 function entityCards(doc, query, filters, opened) {
-  const groups = doc.entities.map((e) => ({ e, list: doc.switches.filter((s) => s.entity === e.id) }));
+  const switches = byOrder(doc.switches, (s) => s.device_id, pref('switch_order'));
+  const entities = byOrder(doc.entities, (e) => e.id, pref('entity_order'));
+  const groups = entities.map((e) => ({ e, list: switches.filter((s) => s.entity === e.id) }));
   const known = new Set(doc.entities.map((e) => e.id));
-  const orphans = doc.switches.filter((s) => !known.has(s.entity));
+  const orphans = switches.filter((s) => !known.has(s.entity));
   if (orphans.length) groups.push({ e: { id: '', name: t('home.other_entity'), full_name: '', icon: 'site' }, list: orphans });
   const searching = query !== '' || filters.size > 0;
   const days = freeDays(doc);
@@ -160,8 +99,8 @@ function entityCards(doc, query, filters, opened) {
     const total = sum((s) => s.ports_total);
     const used = total ? Math.round((100 * up) / total) : 0;
     const state = down || broken || errors ? 'critical' : watch ? 'warning' : 'ok';
-    const open = searching || opened.has(e.id);
-    return html`<section class="entity state-${state}${open ? ' open' : ''}${firstDraw ? ' appear' : ''} delay-${Math.min(index, 9)}" data-entity="${e.id}">
+    const open = searching || opened.has(e.id) || mode === 'sel';
+    return html`<section class="entity state-${state}${open ? ' open' : ''}${firstDraw ? ' appear' : ''} delay-${Math.min(index, 9)}" data-entity="${e.id}"${mode === 'org' ? html` draggable="true"` : ''}>
       <i class="entity-watermark" aria-hidden="true">${entityIcon(e.icon, 26)}</i>
       <div class="entity-head" tabindex="0" role="button" aria-expanded="${open}" title="${t('home.entity_toggle')}">
         <div class="entity-icon ${state}">${entityIcon(e.icon, 26)}</div>
@@ -175,6 +114,7 @@ function entityCards(doc, query, filters, opened) {
     : outages ? chip('muted', t('home.outages', { count: outages }), t('home.chip_help.outages')) : ''}
             ${!down && !errors && !watch && !broken ? chip('ok', t('home.all_good')) : ''}
             ${free ? chip('free', t('home.free_ports', { count: free }), t('home.chip_help.free', { count: days })) : ''}</div></div>
+        <button type="button" class="mode-button secondary entity-all" title="${t('home.entity_all_help')}">${t('home.entity_all')}</button>
         <span class="chevron">${icon('chevron', 18)}</span>
       </div>
       <div class="entity-body"><div><div class="grid">${shown.map((sw) => switchCard(sw, days))}</div></div></div></section>`;
@@ -210,21 +150,70 @@ function dashboard(traffic, period) {
 }
 
 
+// Message at the bottom of the page for a while (2.10.1 « toast »): ok, warning or waiting.
+function toast(text, level, ms) {
+  let box = document.getElementById('home-toast');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'home-toast';
+    box.setAttribute('role', 'status');
+    document.body.append(box);
+  }
+  box.className = `visible ${level}`;
+  render(box, html`<i></i><span>${text}</span>`);
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => box.classList.remove('visible'), ms);
+}
+
+function modeBar(bar) {
+  if (!mode) {
+    bar.classList.remove('visible');
+    return;
+  }
+  if (mode === 'sel') {
+    const n = picked.size;
+    render(bar, html`<span class="mode-text"><b>${n}</b> ${t('home.mode.selected', { count: n })}${n ? t('home.mode.minutes', { minutes: macMinutes(n) }) : t('home.mode.click_switches')}</span>
+      <button type="button" class="mode-button secondary" data-mode-action="all">${t('home.mode.all')}</button>
+      <button type="button" class="mode-button secondary" data-mode-action="none">${t('home.mode.none')}</button>
+      <button type="button" class="mode-button" data-mode-action="go"${n ? '' : ' disabled'}>${t('home.mode.go')}</button>
+      <button type="button" class="mode-button secondary" data-mode-action="done">${t('home.mode.cancel')}</button>`);
+  } else {
+    const changed = ['home_blocks', 'home_tiles', 'entity_order', 'switch_order'].some(isChanged);
+    render(bar, html`<span class="mode-text">${t('home.mode.organise_text')}</span>
+      <button type="button" class="mode-button secondary" data-mode-action="reset" title="${t('home.mode.reset_help')}"${changed ? '' : ' disabled'}>${t('home.mode.reset')}</button>
+      <button type="button" class="mode-button" data-mode-action="done">${t('home.mode.done')}</button>`);
+  }
+  bar.classList.add('visible');
+}
+
 export async function show(main, route) {
   const doc = await load('switches');
-  const [schema, traffic] = await Promise.all([loadOptional('schema'), loadOptional('traffic')]);
-  setHeader({ title: headerDefaults().title, subtitle: t('home.subtitle', { count: doc.switches.length }), back: false });
   const asked = route.query.get('show') || '';
-  let open = asked === 'unused' ? 'free' : TILE_KINDS.includes(asked) ? asked : '';   // « unused »: name of the finding
+  let open = asked === 'unused' ? 'free' : isTile(asked) ? asked : '';   // « unused »: name of the finding
+  let chosen = chosenTiles(pref('home_tiles'));
+  const [schema, traffic] = await Promise.all([loadOptional('schema'), loadOptional('traffic')]);
+  let endpoints = needsEndpoints([...chosen, open]) ? await loadOptional('endpoints') : null;
+  setHeader({ title: headerDefaults().title, subtitle: t('home.subtitle', { count: doc.switches.length }), back: false });
   let query = (route.query.get('q') || '').trim().toLowerCase();
   const filters = new Set((route.query.get('filter') || '').split(',').filter((f) => f === 'alerts' || f === 'unreachable'));
   let period = '24h';
   const opened = new Set(pref('open_entities'));
+  if (mode === 'sel' && !canWrite()) mode = '';
+  if (mode === 'org') {
+    query = '';
+    filters.clear();
+  }
 
   const warning = schema && schema.status !== 'ok'
     ? html`<a class="banner banner-${schema.status === 'blocking' ? 'critical' : 'warning'}" href="${link(['status'])}">${t(`status.schema_${schema.status}`)}</a>` : '';
   const filterChip = (id) => html`<button type="button" class="filter${filters.has(id) ? ' on' : ''}" data-filter="${id}">${t(`home.filter.${id}`)}</button>`;
   const remember = () => replaceQuery({ show: open, q: query, filter: [...filters].join(',') });
+  const blocks = {
+    tiles: html`<div class="tiles" id="tiles">${tiles(doc, endpoints, chosen, open, mode === 'org')}</div>
+      <div class="tile-detail${open ? ' open' : ''}" id="tile-detail"><div id="tile-detail-in">${detail(doc, endpoints, open, entityOrder)}</div></div>`,
+    entities: html`<div id="search-more">${searchMore(query)}</div><div id="entities">${entityCards(doc, query, filters, opened)}</div>`,
+    dashboard: html`<div id="dashboard">${dashboard(traffic, period)}</div>`,
+  };
 
   render(main, html`${warning}
     <div class="toolbar">
@@ -237,22 +226,63 @@ export async function show(main, route) {
         <a class="button teal" href="${link(['map'])}" title="${t('home.button_help.map')}">${icon('map', 15)}${t('nav.map')}</a>
         <a class="button teal" href="${link(['access-points'])}" title="${t('home.button_help.access_points')}">${icon('wifi', 15)}${t('nav.access_points')}</a>
         <a class="button teal" href="${link(['networks'])}" title="${t('home.button_help.networks')}">${icon('network', 15)}${t('nav.networks')}</a>
+        <button type="button" class="button teal mode-switch${mode === 'org' ? ' on' : ''}" data-mode="org" title="${t('home.button_help.organise')}">${icon('organise', 15)}${t('home.organise')}</button>
+        ${canWrite() ? html`<button type="button" class="button teal mode-switch${mode === 'sel' ? ' on' : ''}" data-mode="sel" title="${t('home.button_help.mac_select')}">${icon('refresh', 15)}${t('home.mac_select')}</button>` : ''}
         <button type="button" class="button" data-action="export-all" title="${t('home.button_help.export')}">${icon('download', 15)}${t('home.export')}</button>
       </span>
     </div>
-    <div class="tiles" id="tiles">${tiles(doc, open)}</div>
-    <div class="tile-detail${open ? ' open' : ''}" id="tile-detail"><div id="tile-detail-in">${detail(doc, open)}</div></div>
-    <div id="search-more">${searchMore(query)}</div>
-    <div id="entities">${entityCards(doc, query, filters, opened)}</div>
-    <div id="dashboard">${dashboard(traffic, period)}</div>`);
+    <div class="blocks" id="blocks">${blockOrder().map((id, index) => html`<section class="block" data-block="${id}">${blockBar(id, index)}${blocks[id]}</section>`)}</div>`);
   if (firstDraw) countUp(main);
   applyWidths(main);
   firstDraw = false;
 
+  let bar = document.getElementById('mode-bar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'mode-bar';
+    bar.setAttribute('role', 'toolbar');
+    document.body.append(bar);
+  }
+  const applyMode = () => {
+    document.body.classList.toggle('mode-org', mode === 'org');
+    document.body.classList.toggle('mode-sel', mode === 'sel');
+    main.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
+    modeBar(bar);
+  };
+
+  const drawTiles = () => {
+    render(main.querySelector('#tiles'), tiles(doc, endpoints, chosen, open, mode === 'org'));
+    const box = main.querySelector('#tile-detail');
+    if (open) render(main.querySelector('#tile-detail-in'), detail(doc, endpoints, open, entityOrder));
+    box.classList.toggle('open', open !== '');
+  };
   const drawEntities = () => {
     render(main.querySelector('#entities'), html`${entityCards(doc, query, filters, opened)}`);
     render(main.querySelector('#search-more'), html`${searchMore(query)}`);
     applyWidths(main.querySelector('#entities'));
+  };
+  const setMode = (next) => {
+    mode = mode === next ? '' : next;
+    if (mode === 'org') {
+      query = '';
+      filters.clear();
+      main.querySelector('#home-search').value = '';
+      main.querySelector('.toolbar .field').classList.remove('filled');
+      main.querySelectorAll('[data-filter]').forEach((f) => f.classList.remove('on'));
+      remember();
+    }
+    if (!mode) picked.clear();
+    applyMode();
+    drawTiles();
+    drawEntities();
+  };
+  const saveTiles = (list) => {
+    chosen = chosenTiles(list);
+    setPref('home_tiles', chosen);
+    if (open && !chosen.includes(open)) {   // tile taken away: its detail closes
+      open = '';
+      remember();
+    }
   };
   const openTile = (id) => {
     if (id === 'access_points') {
@@ -260,14 +290,11 @@ export async function show(main, route) {
       return;
     }
     open = open === id ? '' : id;
-    render(main.querySelector('#tiles'), html`${tiles(doc, open)}`);
-    const box = main.querySelector('#tile-detail');
-    if (open) render(main.querySelector('#tile-detail-in'), detail(doc, open));
-    box.classList.toggle('open', open !== '');
+    drawTiles();
     remember();
   };
   const toggleEntity = (section, event) => {
-    if (query || filters.size) return;   // while searching every entity stays open
+    if (query || filters.size || mode === 'sel') return;   // while searching or choosing every entity stays open
     ripple(event, section);
     const id = section.dataset.entity;
     const now = !section.classList.contains('open');
@@ -281,12 +308,83 @@ export async function show(main, route) {
     section.classList.add('pop');
     if (now) setTimeout(() => section.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 250);
   };
+  const markPicked = () => {
+    main.querySelectorAll('.sw[data-id]').forEach((a) => a.classList.toggle('chosen', picked.has(Number(a.dataset.id))));
+    modeBar(bar);
+  };
+  const moveBlock = (button) => {
+    const order = [...blockOrder()];
+    const id = button.closest('.block').dataset.block;
+    const i = order.indexOf(id);
+    const j = i + Number(button.dataset.move);
+    if (j < 0 || j >= order.length) return;
+    [order[i], order[j]] = [order[j], order[i]];
+    setPref('home_blocks', order);
+    const zone = main.querySelector('#blocks');
+    order.forEach((b, k) => {
+      const section = zone.querySelector(`[data-block="${b}"]`);
+      zone.append(section);
+      section.querySelector('[data-move="-1"]').disabled = k === 0;
+      section.querySelector('[data-move="1"]').disabled = k === order.length - 1;
+    });
+    const moved = zone.querySelector(`[data-block="${id}"]`);
+    moved.classList.remove('moved');
+    void moved.offsetWidth;   // restarts the animation
+    moved.classList.add('moved');
+    modeBar(bar);
+  };
+  const addTile = async (id) => {
+    saveTiles([...chosen, id]);
+    if (!endpoints && needsEndpoints([id])) endpoints = await loadOptional('endpoints');
+    drawTiles();
+    modeBar(bar);
+  };
 
   main.addEventListener('click', (event) => {
+    const remove = event.target.closest('[data-remove]');
+    if (remove) {
+      event.stopPropagation();
+      saveTiles(chosen.filter((id) => id !== remove.dataset.remove));
+      drawTiles();
+      modeBar(bar);
+      return;
+    }
+    const add = event.target.closest('[data-add]');
+    if (add) {
+      addTile(add.dataset.add);
+      return;
+    }
+    const menu = main.querySelector('#tile-menu');
+    if (event.target.closest('.tile-add') && !event.target.closest('#tile-menu')) {
+      if (menu.hidden) render(menu, catalogueMenu(chosen));
+      menu.hidden = !menu.hidden;
+      return;
+    }
+    if (menu && !menu.hidden && !event.target.closest('.tile-add')) menu.hidden = true;
     const tileElement = event.target.closest('[data-tile]');
     if (tileElement) {
       ripple(event, tileElement);
       openTile(tileElement.dataset.tile);
+      return;
+    }
+    const all = event.target.closest('.entity-all');
+    if (all) {
+      event.stopPropagation();
+      const ids = [...all.closest('.entity').querySelectorAll('.sw[data-id]')].map((a) => Number(a.dataset.id));
+      const every = ids.every((i) => picked.has(i));
+      ids.forEach((i) => (every ? picked.delete(i) : picked.add(i)));
+      markPicked();
+      return;
+    }
+    const card = event.target.closest('.sw');
+    if (card && mode) {
+      event.preventDefault();   // the switch page does not open while organising or choosing
+      if (mode === 'sel') {
+        const id = Number(card.dataset.id);
+        if (picked.has(id)) picked.delete(id);
+        else picked.add(id);
+        markPicked();
+      }
       return;
     }
     const head = event.target.closest('.entity-head');
@@ -294,8 +392,19 @@ export async function show(main, route) {
       toggleEntity(head.closest('.entity'), event);
       return;
     }
+    const move = event.target.closest('[data-move]');
+    if (move) {
+      moveBlock(move);
+      return;
+    }
+    const modeButton = event.target.closest('[data-mode]');
+    if (modeButton) {
+      setMode(modeButton.dataset.mode);
+      return;
+    }
     const filter = event.target.closest('[data-filter]');
     if (filter) {
+      if (mode === 'org') return;
       const id = filter.dataset.filter;
       if (filters.has(id)) filters.delete(id);
       else filters.add(id);
@@ -318,8 +427,7 @@ export async function show(main, route) {
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.focus();
     } else if (button.dataset.action === 'export') {
-      const rows = open === 'errors' ? [...collect(doc, 'errors'), ...collect(doc, 'stale_errors')] : collect(doc, open === 'free' ? 'unused' : open);
-      const csv = findingsCsv(rows);
+      const csv = exportFindings(doc, open);
       downloadCsv(`${open}.csv`, csv.header, csv.rows);
     } else if (button.dataset.action === 'export-all') {
       const header = ['entity', 'name', 'hostname', 'model', 'location', 'reachable', 'health', 'ports_up', 'ports_total', 'outages_24h'];
@@ -329,13 +437,15 @@ export async function show(main, route) {
   });
   main.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter' && event.key !== ' ') return;
-    const target = event.target.closest('[data-tile], .entity-head');
+    const target = event.target.closest('[data-tile], .entity-head, .tile-add');
     if (!target) {
       if (event.key === 'Enter' && event.target.id === 'home-search' && query) window.location.hash = link(['search'], { q: query });
       return;
     }
+    if (event.target.closest('#tile-menu')) return;
     event.preventDefault();
-    if (target.dataset.tile) openTile(target.dataset.tile);
+    if (target.classList.contains('tile-add')) target.click();
+    else if (target.dataset.tile) openTile(target.dataset.tile);
     else toggleEntity(target.closest('.entity'), event);
   });
   main.addEventListener('input', (event) => {
@@ -345,6 +455,105 @@ export async function show(main, route) {
     remember();
     drawEntities();
   });
+
+  // « Organiser »: tiles, entities and switches are dragged into place (a switch stays in its entity), as in 2.10.1.
+  let dragged = null;
+  const saveOrder = () => {
+    if (dragged.dataset.tileId) {
+      saveTiles([...main.querySelectorAll('#tiles [data-tile-id]')].map((x) => x.dataset.tileId));
+    } else {
+      setPref('entity_order', [...main.querySelectorAll('#entities .entity')].map((x) => x.dataset.entity));
+      const seen = [...main.querySelectorAll('#entities .sw[data-id]')].map((x) => Number(x.dataset.id));
+      const rest = byOrder(doc.switches, (x) => x.device_id, pref('switch_order')).map((x) => x.device_id).filter((id) => !seen.includes(id));
+      setPref('switch_order', [...seen, ...rest]);
+    }
+  };
+  main.addEventListener('dragstart', (event) => {
+    if (mode !== 'org') return;
+    dragged = event.target.closest('[data-tile-id], .sw, .entity');
+    if (!dragged) return;
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', '');
+    setTimeout(() => dragged && dragged.classList.add('dragged'), 0);
+  });
+  main.addEventListener('dragover', (event) => {
+    if (!dragged) return;
+    event.preventDefault();
+    const selector = dragged.dataset.tileId ? '[data-tile-id]' : dragged.classList.contains('sw') ? '.sw' : '.entity';
+    const target = event.target.closest(selector);
+    if (!target || target === dragged || target.parentNode !== dragged.parentNode) return;
+    const r = target.getBoundingClientRect();
+    const after = dragged.dataset.tileId ? event.clientX > r.left + r.width / 2
+      : event.clientY > r.bottom - r.height / 4 || (event.clientY > r.top + r.height / 4 && event.clientX > r.left + r.width / 2);
+    target.parentNode.insertBefore(dragged, after ? target.nextSibling : target);
+  });
+  const dropped = () => {
+    if (!dragged) return;
+    dragged.classList.remove('dragged');
+    saveOrder();
+    dragged = null;
+    modeBar(bar);
+  };
+  main.addEventListener('drop', (event) => {
+    if (dragged) event.preventDefault();
+    dropped();
+  });
+  main.addEventListener('dragend', dropped);
+
+  bar.onclick = async (event) => {
+    const button = event.target.closest('[data-mode-action]');
+    if (!button) return;
+    const action = button.dataset.modeAction;
+    if (action === 'done') {
+      setMode(mode);
+    } else if (action === 'all') {
+      doc.switches.forEach((s) => picked.add(s.device_id));
+      markPicked();
+    } else if (action === 'none') {
+      picked.clear();
+      markPicked();
+    } else if (action === 'reset') {
+      ['home_blocks', 'home_tiles', 'entity_order', 'switch_order'].forEach(resetPref);
+      chosen = chosenTiles(pref('home_tiles'));
+      const zone = main.querySelector('#blocks');
+      BLOCKS.forEach((b, k) => {
+        const section = zone.querySelector(`[data-block="${b}"]`);
+        zone.append(section);
+        section.querySelector('[data-move="-1"]').disabled = k === 0;
+        section.querySelector('[data-move="1"]').disabled = k === BLOCKS.length - 1;
+      });
+      drawTiles();
+      drawEntities();
+      modeBar(bar);
+    } else if (action === 'go') {
+      const ids = [...picked].slice(0, 200);
+      button.disabled = true;
+      try {
+        await request('mac_refresh', { device_ids: ids });
+      } catch (error) {
+        if (!(error instanceof ApiError)) throw error;
+        toast(t('home.mac_refused', { reason: t(`api.${error.code}`) }), 'warning', 8000);
+        button.disabled = false;
+        return;
+      }
+      toast(t('home.mac_requested', { count: ids.length, minutes: macMinutes(ids.length) }), 'waiting', 9000);
+      setMode(mode);
+    }
+  };
+  const escape = (event) => {
+    if (event.key === 'Escape' && mode && !document.querySelector('dialog[open]')) setMode(mode);
+  };
+  document.addEventListener('keydown', escape);
+  applyMode();
   followPointer(main, '.sw');
   makeSortable(main);
+  return () => {
+    document.removeEventListener('keydown', escape);
+    if (parseHash().parts.length) {   // another page: the mode ends (a new run draws the home page again and keeps it)
+      mode = '';
+      picked.clear();
+    }
+    document.body.classList.remove('mode-org', 'mode-sel');
+    bar.classList.remove('visible');
+  };
 }

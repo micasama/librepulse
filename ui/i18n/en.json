@@ -88,10 +88,14 @@
    "outages": "Ports that went down in the last 24 hours: uplinks and watched ports first.",
    "errors": "Ports with transmission errors (cable, socket, duplex), and errors frozen on ports now down.",
    "desk_switch": "Small unmanaged switches suspected behind an access port: several devices or a switch announced on one port.",
-   "slow": "Ports negotiated at 10 or 100 Mb/s where 1 Gb/s is expected: cable or network card to check.",
    "unused": "Ports down for a long time: free for a new device.",
    "free": "Ports down for a long time, without a neighbour: free for a new device.",
-   "access_points": "Wi-Fi access points followed by ping: online, offline, and where they are plugged in."
+   "access_points": "Wi-Fi access points followed by ping: online, offline, and where they are plugged in.",
+   "firmware": "Software version of each switch, grouped by model. A switch is « to update » when another switch of the same model has a newer version.",
+   "slow_10": "Ports up negotiated at 10 Mb/s: damaged cable or socket, failed negotiation, or very old device. A marker, not an alert.",
+   "slow_100": "Gigabit-capable ports negotiated at 100 Mb/s: often a cable that only carries 2 pairs out of 4. Ports that are 10/100 by design are not listed.",
+   "lost_neighbours": "At the last discovery, LibreNMS read no LLDP/CDP neighbour for these switches although it knew some at the previous pass: most often the SNMP read timed out (busy switch, many ports). Their links are missing from the map until the next discovery (6 h). If it happens again, raise the SNMP timeout of the switch in LibreNMS (Device settings › SNMP). Run it now: sudo -u librenms /opt/librenms/lnms device:discover <switch> -m discovery-protocols",
+   "device": "Devices seen on access ports (MAC and ARP tables read by LibreNMS, name from DNS), once each, on their access port. Under each name, the proof level of the type: certain (LibreNMS, LLDP, name, naming pattern), high (vendor that only makes this type), probable (vendor with several trades). The port sheet lets administrators correct the type or the name; the correction always wins."
   },
   "nothing": "Nothing to report.",
   "filter": {
@@ -140,7 +144,9 @@
    "map": "Map of the links between switches (LLDP/CDP): speed, state and load of each link",
    "access_points": "Monitored Wi-Fi access points: online, offline, switch and port they are plugged into",
    "networks": "IP networks, DNS servers and device names",
-   "export": "Export the list of switches (CSV)"
+   "export": "Export the list of switches (CSV)",
+   "organise": "Put the entities and switches in the order you want (drag and drop)",
+   "mac_select": "Choose switches then read their MAC addresses and the ARP tables right away (instead of waiting for the LibreNMS discovery, every 6 hours)"
   },
   "tile": {
    "switches": {
@@ -166,13 +172,22 @@
     "other": "{count} reminders"
    },
    "desk_switch": "suspected desk switches",
-   "slow": "slow ports (10 or 100 Mb/s)",
    "access_points_none": "Wi-Fi access point monitored",
    "access_points_offline": {
     "one": "Wi-Fi access point offline out of {total}",
     "other": "Wi-Fi access points offline out of {total}"
    },
-   "access_points_online": "Wi-Fi access points, all online"
+   "access_points_online": "Wi-Fi access points, all online",
+   "firmware": {
+    "one": "switch not on the newest version of the network ({versions} versions)",
+    "other": "switches not on the newest version of the network ({versions} versions)"
+   },
+   "slow_10": "ports at 10 Mb/s",
+   "slow_100": "Gigabit ports at 100 Mb/s",
+   "lost_neighbours": {
+    "one": "switch without LLDP neighbours since the last discovery",
+    "other": "switches without LLDP neighbours since the last discovery"
+   }
   },
   "detail": {
    "unreachable": "Unreachable switches",
@@ -181,8 +196,11 @@
    "free": "Free ports",
    "health": "Hardware health",
    "desk_switch": "Suspected desk switches",
-   "slow": "Slow ports",
-   "access_points": "Wi-Fi access points"
+   "access_points": "Wi-Fi access points",
+   "firmware": "Switch firmwares",
+   "slow_10": "Ports at 10 Mb/s",
+   "slow_100": "Gigabit ports at 100 Mb/s",
+   "lost_neighbours": "Switches that lost their neighbours"
   },
   "unreachable_short": "unreachable",
   "component_down": "failed component",
@@ -238,7 +256,155 @@
    "watch_total": "Links down or ports down {count} times or more in 24 h ({total} outages in all)",
    "outages": "Outages of desk ports (shutdown, sleep): nothing to do",
    "free": "Ports idle for {count} days or more"
-  }
+  },
+  "catalogue": {
+   "switches": {
+    "name": "Switches",
+    "desc": "Number of monitored switches"
+   },
+   "unreachable": {
+    "name": "Unreachable",
+    "desc": "Switches LibreNMS can no longer poll"
+   },
+   "ports": {
+    "name": "Ports up",
+    "desc": "Share of the ports up across the whole network"
+   },
+   "errors": {
+    "name": "Ports with errors",
+    "desc": "Ports up whose errors are growing"
+   },
+   "outages": {
+    "name": "Flapping ports",
+    "desc": "Outages to watch over 24 h (uplinks, important ports, ports that often go down)"
+   },
+   "free": {
+    "name": "Free ports",
+    "desc": "Ports down for 30 or 90 days, reusable"
+   },
+   "health": {
+    "name": "Component health",
+    "desc": "Power supplies, fans, temperatures, processor and memory: alert as soon as a component fails"
+   },
+   "firmware": {
+    "name": "Firmwares",
+    "desc": "Software versions per model: which switches are not on the newest version of the network"
+   },
+   "slow_10": {
+    "name": "Ports at 10 Mb/s",
+    "desc": "Ports up at 10 Mb/s: a marker (cable, negotiation, old device), not an alert"
+   },
+   "slow_100": {
+    "name": "Ports at 100 Mb/s",
+    "desc": "Gigabit ports up at 100 Mb/s: a marker (2-pair cable, negotiation), not an alert"
+   },
+   "access_points": {
+    "name": "Wi-Fi access points (ping)",
+    "desc": "Wi-Fi access points followed by ping in LibreNMS: offline, since when, on which switch and port, with a lead"
+   },
+   "desk_switch": {
+    "name": "Desk switches",
+    "desc": "Mini switches suspected behind a wall socket: click to see where"
+   },
+   "lost_neighbours": {
+    "name": "Lost neighbours",
+    "desc": "Switches that suddenly lost all their LLDP/CDP neighbours (failed read by LibreNMS): the link map is incomplete for them"
+   }
+  },
+  "device_tiles": {
+   "workstation": "Computers",
+   "laptop": "Laptops",
+   "phone": "IP phones",
+   "printer": "Printers",
+   "camera": "Cameras",
+   "access_point": "Connected Wi-Fi access points",
+   "server": "Servers",
+   "storage": "Storage",
+   "virtual_machine": "Virtual machines",
+   "virtual_host": "Virtual machine hosts",
+   "building_automation": "Controllers and building automation",
+   "payment_terminal": "Payment terminals",
+   "access_control": "Access control",
+   "audio_video": "Audio-video",
+   "firewall": "Firewalls",
+   "isp_router": "ISP boxes and routers",
+   "switch": "Switches seen on ports",
+   "ups": "UPS",
+   "mobile": "Mobiles and tablets",
+   "iot": "Connected objects",
+   "office_equipment": "Office equipment",
+   "mini_pc": "Mini PCs and industrial",
+   "management_card": "Management cards",
+   "wifi_controller": "Wi-Fi controllers",
+   "network_device": "Other equipment",
+   "wifi_client": "Wi-Fi clients",
+   "unknown": "Unidentified devices"
+  },
+  "device_tile_desc": "{name} seen on ports",
+  "device_tile_desc_wifi_client": "Devices seen behind access points (phones, laptops on Wi-Fi)",
+  "device_tile_desc_unknown": "Devices whose type could not be established: to correct by hand",
+  "device_tile_desc_end": ": click to see where, with the proof level of the type",
+  "lost_neighbours_chip": "{count} neighbours → 0",
+  "firmware": {
+   "to_update": {
+    "one": "{count} switch to update",
+    "other": "{count} switches to update"
+   },
+   "all_latest": "all on the newest version of their model",
+   "models": "{count} models · {switches} switches",
+   "legend": "in green: the newest version installed in the network for this model (not necessarily the latest published by the vendor)",
+   "model": "Model",
+   "switches": "Switches",
+   "versions": "Installed versions",
+   "late": "To update",
+   "newest": "newest in the network",
+   "older": "older"
+  },
+  "devices": {
+   "none": "No device of this type seen on the ports.",
+   "levels": "type {levels}",
+   "cards": "{cards} network cards for {devices} devices",
+   "ip_mac": "IP address · MAC",
+   "vendor_proof": "Vendor · proof",
+   "open_port": "Open the port sheet"
+  },
+  "blocks": {
+   "tiles": "Tiles",
+   "entities": "Entities",
+   "dashboard": "Dashboard"
+  },
+  "block_up": "Move this group up",
+  "block_down": "Move this group down",
+  "tile_remove": "Remove this tile",
+  "tile_remove_short": "Remove",
+  "tile_add": "Add a tile",
+  "tile_add_one": "Add",
+  "tile_all_shown": "All tiles are already shown.",
+  "organise": "Organise",
+  "mac_select": "Refresh MACs",
+  "entity_all": "All",
+  "entity_all_help": "Tick or untick all the switches of this entity",
+  "mode": {
+   "organise_text": "Arrows: move a group up or down. Drag the tiles, entities and switches to put them in order; × removes a tile. Order kept in this browser.",
+   "reset": "Original order",
+   "reset_help": "Back to the original order",
+   "done": "Done",
+   "selected": {
+    "one": "switch selected",
+    "other": "switches selected"
+   },
+   "minutes": " · about {minutes} min",
+   "click_switches": ": click on the cards",
+   "all": "All",
+   "none": "None",
+   "go": "Refresh MACs and ARP",
+   "cancel": "Cancel"
+  },
+  "mac_requested": {
+   "one": "Request filed: {count} switch, handled within the minute (about {minutes} min in all, ARP tables included).",
+   "other": "Request filed: {count} switches, handled within the minute (about {minutes} min in all, ARP tables included)."
+  },
+  "mac_refused": "Refresh refused: {reason}"
  },
  "findings": {
   "kind": "Kind",
