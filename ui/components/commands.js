@@ -164,6 +164,15 @@ export function portCommands(name, p, vlan) {
     .map((l) => line(l, p.name, vlan));
 }
 
+// Lines of the intervention sheet: the port lines and the main look commands, with <port> and VLAN 30.
+export function reportCommands(device) {
+  const name = family(device);
+  if (!name) return null;
+  const lines = FAMILIES[name].sections.flatMap(([, l]) => l)
+    .filter((l) => l[3] || /version|brief|lldp|logbuffer|logging|mac-address 0|mac-address 00/.test(l[1]));
+  return { family: say(FAMILIES[name].name).split(' (')[0], lines: lines.map((l) => [say(l[0]), fill(l[1], '<port>', 30)]) };
+}
+
 function body(name, port, vlan, filter) {
   const wanted = filter.trim().toLowerCase();
   const sections = FAMILIES[name].sections.map(([title, lines]) => {

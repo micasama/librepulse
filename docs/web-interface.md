@@ -31,7 +31,8 @@ ui/
   core/            html (escaping), i18n, format, data (documents, version check, new runs), router, prefs,
                    settings (attributes of the page), api (corrections), csv, icons
   components/      ui (chips, bars, sortable tables...), faceplate (SVG drawing of a switch), chart (SVG lines),
-                   commands (useful commands per switch family: dialog and port sheet lines, never run)
+                   commands (useful commands per switch family: dialog and port sheet lines, never run),
+                   report (intervention sheet of a switch, printed from print/report.html)
   views/           one module per page: home, switch (+ port-sheet), search, map, access-points, vlans, networks,
                    traffic, status, tv, settings; findings (notable ports, shared)
   i18n/            fr.json, en.json

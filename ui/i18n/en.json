@@ -1290,5 +1290,91 @@
   "select": "Select",
   "port_title": "Commands for this port",
   "all": "All the commands"
+ },
+ "report": {
+  "button": "Intervention sheet (PDF)",
+  "button_help": "A4 sheet to print or save as PDF: switch identity, faceplate, points of attention, links, free ports, every port and room for notes",
+  "title": "Intervention sheet · {name}",
+  "title_short": "Intervention sheet",
+  "printed": "Printed on {date}",
+  "polled": "LibreNMS reading: {date}",
+  "entity": "Entity",
+  "location": "Location",
+  "ip": "IP address",
+  "model": "Model",
+  "version": "Version",
+  "serial": "Serial number",
+  "uptime": "Up for",
+  "state_title": "State",
+  "reachable": "reachable",
+  "unreachable": "unreachable",
+  "ports": "Ports",
+  "ports_text": "{up} up out of {total} · {free} free (≥ {days} d)",
+  "ports_poe": "{count} powered over PoE",
+  "faceplate": "Faceplate",
+  "no_faceplate": "Faceplate unavailable.",
+  "legend": {
+   "speed": "Colour = port speed (as on screen)",
+   "errors": "errors",
+   "outages": "outages",
+   "others": "other alerts",
+   "free": "free (≥ {days} days) · ● network neighbour · ⚡ PoE · ✕ disabled"
+  },
+  "attention": "Points of attention ({count})",
+  "no_attention": "No point of attention.",
+  "group": {
+   "errors": "Ports with errors",
+   "outages": "Ports that drop",
+   "others": "Other alerts (load, desk switch, PoE)"
+  },
+  "reason": {
+   "errors": "errors {rate}/s (cable, socket, duplex)",
+   "outages": {
+    "one": "{count} outage in 24 h",
+    "other": "{count} outages in 24 h"
+   },
+   "busy": "loaded at {value} %",
+   "desk_switch": "suspected desk switch (check on site)",
+   "poe_fault": "PoE fault"
+  },
+  "state": {
+   "up": "up",
+   "down": "down",
+   "disabled": "disabled"
+  },
+  "mixed": {
+   "fiber": "fibre",
+   "copper": "copper"
+  },
+  "slow": "Slow ports to check ({count}, mark without alert)",
+  "links": "Network links ({count})",
+  "no_link": "No network link.",
+  "free": "Free ports ({count}, idle for {days} days or more)",
+  "none": "None.",
+  "all_ports": "All ports ({count})",
+  "poe_fault": "fault",
+  "col": {
+   "port": "Port",
+   "description": "Description",
+   "finding": "Finding",
+   "connected": "Connected",
+   "speed": "Speed",
+   "duplex": "Duplex",
+   "to": "To",
+   "state": "State",
+   "vlans": "VLAN (T = tagged)",
+   "vlan": "VLAN",
+   "poe": "PoE",
+   "connected_all": "Connected (neighbour or devices)",
+   "since": "Since",
+   "checked": "Checked / note",
+   "verdict": "Verdict"
+  },
+  "commands": "Useful commands · {family} (<port> = {port}…)",
+  "notes": "Intervention notes",
+  "technician": "Technician",
+  "date": "Date",
+  "ticket": "Ticket / request",
+  "foot": "Internal document: it holds addresses and names of the network, do not share. Data of the last LibreNMS reading; « suspected desk switch » is a network deduction, to check on site. ⚠ = port to watch."
  }
 }

@@ -18,6 +18,7 @@ import { tile as pastelTile, countUp } from '../components/tiles.js';
 import { faceplate, portSummary, isFree, ALERTS, OUTAGE_WATCH_COUNT } from '../components/faceplate.js';
 import { portSheet, bindSheet } from './port-sheet.js';
 import { family } from '../components/commands.js';
+import { printReport } from '../components/report.js';
 import { canWrite, request, ApiError } from '../core/api.js';
 
 const MARKS = ['free', 'cp', 'er', 'au', 'l10', 'l100'];   // highlights of the faceplate, also filters of the table
@@ -178,7 +179,8 @@ function headerOf(doc) {
     ${external ? html` · <a href="${external}" target="_blank" rel="noopener">${t('switch.librenms_sheet')} ↗</a>` : ''}
     ${commands ? html`<button type="button" class="header-button secondary" data-commands="${commands}" data-switch="${d.name}" data-port="${example ? example.name : ''}" data-vlan="${example && example.native ? example.native : ''}" title="${t('commands.button_help')}">${icon('book', 13)}<span>${t('commands.button')}</span></button>` : ''}
     ${canWrite() ? html`<button type="button" class="header-button secondary" data-action="mac_refresh" data-device="${d.device_id}" title="${t('switch.mac_refresh_help')}">${icon('refresh', 13)}<span>${t('switch.mac_refresh_short')}</span></button>` : ''}
-    <button type="button" class="header-button" data-action="export" title="${t('switch.export_help')}">${icon('download', 13)}<span>${t('switch.export')}</span></button>`;
+    <button type="button" class="header-button" data-action="report" title="${t('report.button_help')}">${icon('print', 13)}<span>${t('report.button')}</span></button>
+    <button type="button" class="header-button secondary" data-action="export" title="${t('switch.export_help')}">${icon('download', 13)}<span>${t('switch.export')}</span></button>`;
   const polled = d.last_polled_at ? new Intl.DateTimeFormat(language(), { hour: '2-digit', minute: '2-digit' }).format(new Date(d.last_polled_at * 1000)) : '—';
   const old = d.last_polled_at ? (Date.now() / 1000 - d.last_polled_at) / 60 > 15 : true;
   const mac = d.mac_table_read_at ? new Intl.DateTimeFormat(language(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(d.mac_table_read_at * 1000)) : '—';
@@ -355,6 +357,7 @@ export async function show(main, route) {
     const button = event.target.closest('#header-subtitle [data-action]');
     if (!button) return;
     if (button.dataset.action === 'export') exportPorts(doc);
+    if (button.dataset.action === 'report') await printReport(doc, freeDays);
     if (button.dataset.action === 'mac_refresh') {
       button.disabled = true;
       const text = button.querySelector('span');

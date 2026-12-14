@@ -1290,5 +1290,91 @@
   "select": "Sélectionner",
   "port_title": "Commandes pour ce port",
   "all": "Toutes les commandes"
+ },
+ "report": {
+  "button": "Fiche d'intervention (PDF)",
+  "button_help": "Fiche A4 à imprimer ou à enregistrer en PDF : identité du switch, façade, points d'attention, liaisons, ports libres, tous les ports et une zone de notes",
+  "title": "Fiche d'intervention · {name}",
+  "title_short": "Fiche d'intervention",
+  "printed": "Imprimée le {date}",
+  "polled": "Relevé LibreNMS : {date}",
+  "entity": "Entité",
+  "location": "Lieu",
+  "ip": "Adresse IP",
+  "model": "Modèle",
+  "version": "Version",
+  "serial": "N° de série",
+  "uptime": "En service depuis",
+  "state_title": "État",
+  "reachable": "joignable",
+  "unreachable": "injoignable",
+  "ports": "Ports",
+  "ports_text": "{up} actifs sur {total} · {free} libres (≥ {days} j)",
+  "ports_poe": "{count} alimentés en PoE",
+  "faceplate": "Façade",
+  "no_faceplate": "Façade indisponible.",
+  "legend": {
+   "speed": "Couleur = vitesse du port (comme à l'écran)",
+   "errors": "erreurs",
+   "outages": "coupures",
+   "others": "autres alertes",
+   "free": "libre (≥ {days} jours) · ● voisin réseau · ⚡ PoE · ✕ désactivé"
+  },
+  "attention": "Points d'attention ({count})",
+  "no_attention": "Aucun point d'attention.",
+  "group": {
+   "errors": "Ports en erreur",
+   "outages": "Ports qui coupent",
+   "others": "Autres alertes (charge, switch de bureau, PoE)"
+  },
+  "reason": {
+   "errors": "erreurs {rate}/s (câble, prise, duplex)",
+   "outages": {
+    "one": "{count} coupure en 24 h",
+    "other": "{count} coupures en 24 h"
+   },
+   "busy": "chargé à {value} %",
+   "desk_switch": "switch de bureau suspecté (à vérifier sur place)",
+   "poe_fault": "PoE en défaut"
+  },
+  "state": {
+   "up": "actif",
+   "down": "inactif",
+   "disabled": "désactivé"
+  },
+  "mixed": {
+   "fiber": "fibre",
+   "copper": "cuivre"
+  },
+  "slow": "Ports lents à contrôler ({count}, repère sans alerte)",
+  "links": "Liaisons réseau ({count})",
+  "no_link": "Aucune liaison réseau.",
+  "free": "Ports libres ({count}, inactifs depuis {days} jours ou plus)",
+  "none": "Aucun.",
+  "all_ports": "Tous les ports ({count})",
+  "poe_fault": "défaut",
+  "col": {
+   "port": "Port",
+   "description": "Description",
+   "finding": "Constat",
+   "connected": "Branché",
+   "speed": "Vitesse",
+   "duplex": "Duplex",
+   "to": "Vers",
+   "state": "État",
+   "vlans": "VLAN (T = tagué)",
+   "vlan": "VLAN",
+   "poe": "PoE",
+   "connected_all": "Branché (voisin ou appareils)",
+   "since": "Depuis",
+   "checked": "Vérifié / note",
+   "verdict": "Verdict"
+  },
+  "commands": "Commandes utiles · {family} (<port> = {port}…)",
+  "notes": "Notes d'intervention",
+  "technician": "Intervenant",
+  "date": "Date",
+  "ticket": "Ticket / demande",
+  "foot": "Document interne : il contient des adresses et des noms du réseau, à ne pas diffuser. Données du dernier relevé LibreNMS ; « switch de bureau suspecté » est une déduction réseau, à vérifier sur place. ⚠ = port à surveiller."
  }
 }
