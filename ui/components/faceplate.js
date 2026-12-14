@@ -46,10 +46,14 @@ function speedClass(p) {
 
 const hasErrors = (p) => (p.errors_in_per_second || 0) + (p.errors_out_per_second || 0) > 0;
 const networkNeighbour = (p) => p.neighbours.find((n) => n.network);
+// Port to watch for its outages, as in 2.10.1: a link, optical, 10G or flagged port (`watch`) from the first outage,
+// any other port (a desk PC switched off or put to sleep) from OUTAGE_WATCH_COUNT outages in 24 h. Works on ports and findings.
+export const OUTAGE_WATCH_COUNT = 10;
+export const outageToWatch = (p) => p.outages_24h > 0 && (Boolean(p.watch) || p.outages_24h >= OUTAGE_WATCH_COUNT);
 export const isFree = (p, days) => p.oper_status !== 'up' && p.medium !== 'management' && !p.neighbours.length && (p.idle_seconds || 0) >= days * 86400;
 // Highlights of 2.10.1: ports that drop (« cp »), with errors (« er »), other alerts (« au »), slow ports (« l10 », « l100 »).
 export const ALERTS = {
-  cp: (p) => p.outages_24h > 0 && Boolean(p.watch),
+  cp: outageToWatch,
   er: hasErrors,
   au: (p) => (p.utilisation_percent || 0) >= 70 || Boolean(p.desk_switch) || p.poe === 'fault',
 };

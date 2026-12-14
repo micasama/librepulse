@@ -47,9 +47,9 @@ export function deviceName(device) {
   return device.name || device.dns_name || device.ip || device.mac || t('common.unknown');
 }
 
-export function proofLevel(level) {
+export function proofLevel(level, why = '') {
   const tone = { manual: 'info', certain: 'ok', high: 'ok', probable: 'muted', to_check: 'warning', unknown: 'muted' }[level] || 'muted';
-  return chip(tone, code('proof_level', level));
+  return chip(tone, code('proof_level', level), why);
 }
 
 // Title and subtitle of a view go to the page header (as in 2.10.1); only the actions stay in the view.

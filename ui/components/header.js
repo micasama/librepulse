@@ -38,10 +38,13 @@ function format(unixSeconds, options) {
 }
 
 // « Updated 01/12/2026 12:00 / MAC addresses: last read 01/12 11:50 », as in 2.10.1.
-export function dataState(generatedAt, macReadAt) {
+// `oldest` = { at, names }: the oldest MAC table reading and its switches, shown on hover as in 2.10.1.
+export function dataState(generatedAt, macReadAt, oldest = null) {
   const updated = generatedAt ? format(generatedAt, { dateStyle: 'short', timeStyle: 'short' }) : t('common.unknown');
-  const mac = macReadAt ? t('header.mac_last', { date: format(macReadAt, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) }) : '—';
-  return html`${t('header.updated')} <b>${updated}</b><div class="header-mac">${t('header.mac')} <b>${mac}</b></div>`;
+  const short = { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' };
+  const mac = macReadAt ? t('header.mac_last', { date: format(macReadAt, short) }) : '—';
+  const help = oldest ? t('header.mac_oldest', { date: format(oldest.at, short), names: oldest.names.join(', ') }) : '';
+  return html`${t('header.updated')} <b>${updated}</b><div class="header-mac" title="${help}">${t('header.mac')} <b>${mac}</b></div>`;
 }
 
 // « Updated / 01/12/2026 12:00 » on two lines, for the views without MAC addresses (VLAN, networks), as in 2.10.1.

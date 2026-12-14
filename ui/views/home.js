@@ -12,6 +12,7 @@ import { downloadCsv } from '../core/csv.js';
 import { componentLabel, chip, healthLevel, makeSortable, empty, ripple, followPointer, applyWidths } from '../components/ui.js';
 import { setHeader, headerDefaults } from '../components/header.js';
 import { tile as pastelTile, countUp } from '../components/tiles.js';
+import { outageToWatch, OUTAGE_WATCH_COUNT } from '../components/faceplate.js';
 import { lineChart } from '../components/chart.js';
 import { collect, findingsTable, findingsCsv } from './findings.js';
 
@@ -19,7 +20,7 @@ const TILE_KINDS = ['switches', 'unreachable', 'ports', 'errors', 'outages', 'fr
 let firstDraw = true;   // numbers count up on the first display only, as in 2.10.1
 
 const kindCount = (sw, kind) => sw.findings.filter((f) => f.kind === kind).length;
-const watched = (sw) => sw.findings.filter((f) => f.kind === 'outages').length;   // the engine lists only the ports to watch
+const watched = (sw) => sw.findings.filter((f) => f.kind === 'outages' && outageToWatch(f)).length;
 const healthDown = (sw) => sw.health.state === 'critical';
 
 function hasAlert(sw) {
@@ -69,8 +70,8 @@ function tiles(doc, open) {
     health: () => {
       const down = all.filter(healthDown).length;
       const warn = all.filter((s) => s.health.state === 'warning').length;
-      const info = all.filter((s) => s.health.state === 'info').length;
-      const text = [down ? t('home.tile.health_down', { count: down }) : t('home.tile.health_none', { count: all.length }),
+      const info = all.filter((s) => s.health.info > 0).length;   // reminders count even on a failing switch, as in 2.10.1
+      const text = [down ? t('home.tile.health_down', { count: down }) : t('home.tile.health_none', { count: all.filter((s) => s.health.state !== 'unknown').length }),
         warn ? t('home.tile.health_warning', { count: warn }) : '', info ? t('home.tile.health_info', { count: info }) : ''].filter(Boolean).join(' · ');
       return tile('health', down, text, 'health', { level: down ? 'alert' : warn ? 'warning' : '', open, clickable: down + warn + info > 0 });
     },
@@ -116,13 +117,13 @@ function detail(doc, open) {
     ${detailBody(doc, open)}</div>`;
 }
 
-function switchCard(sw) {
+function switchCard(sw, days) {
   const used = sw.ports_total ? Math.round((100 * sw.ports_up) / sw.ports_total) : 0;
   const errors = kindCount(sw, 'errors');
   const watch = watched(sw);
   const free = kindCount(sw, 'unused');
   const outages = sw.outages_24h || 0;
-  const problems = sw.health_issues.filter((h) => h.state === 'critical').map((h) => `${componentLabel(h)}${h.text ? ` : ${h.text}` : ''}`).join(' · ');
+  const problems = sw.health_issues.filter((h) => h.state === 'critical').map((h) => `${code('health_category', h.category)} : ${h.name}`).join(' · ');
   return html`<a class="sw" href="${link(['switch', sw.device_id])}" data-search="${[sw.name, sw.hostname, sw.location, sw.model].join(' ').toLowerCase()}">
     <div class="sw-head"><span class="dot ${sw.reachable ? 'ok' : 'down'}"></span><span class="name">${sw.name}</span><span class="arrow">→</span></div>
     <div class="info">${sw.model || ' '}</div><div class="info">${sw.hostname}${sw.location ? ` · ${sw.location}` : ''}</div>
@@ -131,8 +132,9 @@ function switchCard(sw) {
       ${sw.reachable ? '' : chip('critical', t('home.unreachable_short'))}
       ${healthDown(sw) ? chip('critical', t('home.component_down'), problems) : ''}
       ${errors ? chip('critical', t('home.in_error', { count: errors })) : ''}
-      ${watch ? chip('warning', t('home.ports_to_watch', { count: watch })) : outages ? chip('muted', t('home.outages', { count: outages })) : ''}
-      ${free ? chip('free', t('home.free', { count: free })) : ''}
+      ${watch ? chip('warning', t('home.ports_to_watch', { count: watch }), t('home.chip_help.watch_total', { count: OUTAGE_WATCH_COUNT, total: outages }))
+    : outages ? chip('muted', t('home.outages', { count: outages }), t('home.chip_help.outages')) : ''}
+      ${free ? chip('free', t('home.free', { count: free }), t('home.chip_help.free', { count: days })) : ''}
       ${sw.lost_neighbours ? chip('warning', t('home.lost_neighbours', { count: sw.lost_neighbours })) : ''}</div></a>`;
 }
 
@@ -142,6 +144,7 @@ function entityCards(doc, query, filters, opened) {
   const orphans = doc.switches.filter((s) => !known.has(s.entity));
   if (orphans.length) groups.push({ e: { id: '', name: t('home.other_entity'), full_name: '', icon: 'site' }, list: orphans });
   const searching = query !== '' || filters.size > 0;
+  const days = freeDays(doc);
   const cards = groups.filter((g) => g.list.length).map(({ e, list }, index) => {
     const shown = list.filter((s) => (!query || [s.name, s.hostname, s.location, s.model].join(' ').toLowerCase().includes(query))
       && (!filters.has('alerts') || hasAlert(s)) && (!filters.has('unreachable') || !s.reachable));
@@ -168,12 +171,13 @@ function entityCards(doc, query, filters, opened) {
           <div class="entity-state">${down ? chip('critical', t('home.unreachable_count', { count: down })) : ''}
             ${broken ? chip('critical', t('home.components_down', { count: broken })) : ''}
             ${errors ? chip('critical', t('home.in_error', { count: errors })) : ''}
-            ${watch ? chip('warning', t('home.ports_to_watch', { count: watch })) : outages ? chip('muted', t('home.outages', { count: outages })) : ''}
+            ${watch ? chip('warning', t('home.ports_to_watch', { count: watch }), t('home.chip_help.watch', { count: OUTAGE_WATCH_COUNT }))
+    : outages ? chip('muted', t('home.outages', { count: outages }), t('home.chip_help.outages')) : ''}
             ${!down && !errors && !watch && !broken ? chip('ok', t('home.all_good')) : ''}
-            ${free ? chip('free', t('home.free_ports', { count: free })) : ''}</div></div>
+            ${free ? chip('free', t('home.free_ports', { count: free }), t('home.chip_help.free', { count: days })) : ''}</div></div>
         <span class="chevron">${icon('chevron', 18)}</span>
       </div>
-      <div class="entity-body"><div><div class="grid">${shown.map(switchCard)}</div></div></div></section>`;
+      <div class="entity-body"><div><div class="grid">${shown.map((sw) => switchCard(sw, days))}</div></div></div></section>`;
   });
   const any = cards.some((c) => c !== '');
   return any ? html`<div class="entities">${cards}</div>` : query ? '' : html`<div class="card muted-text">${t('home.no_match')}</div>`;

@@ -232,7 +232,13 @@
    "7d": "7 days"
   },
   "widget_building": "History being built: one point per run (every {minutes} minutes).\nPick a longer period to see the points already read.",
-  "widget_scope": "access ports (without the links between devices) · all entities"
+  "widget_scope": "access ports (without the links between devices) · all entities",
+  "chip_help": {
+   "watch": "Links down or ports down {count} times or more in 24 h",
+   "watch_total": "Links down or ports down {count} times or more in 24 h ({total} outages in all)",
+   "outages": "Outages of desk ports (shutdown, sleep): nothing to do",
+   "free": "Ports idle for {count} days or more"
+  }
  },
  "findings": {
   "kind": "Kind",
@@ -267,7 +273,7 @@
   "polled": "polled {value}",
   "memory": "Memory",
   "temperature": "Temperature",
-  "limit": "limit {value} °C",
+  "limit": "limit {value}",
   "all_components": {
    "one": "{count} component",
    "other": "All {count} components"
@@ -291,7 +297,7 @@
    "au": "Other alerts"
   },
   "mac_refresh": "Read MAC table again",
-  "mac_refresh_help": "LibreNMS reads the MAC table of this switch now, then the page is updated (a few minutes).",
+  "mac_refresh_help": "Read the MAC addresses of this switch and the ARP tables (firewalls, cores) right now, instead of waiting for the LibreNMS discovery (every 6 hours)",
   "mac_refresh_requested": "Requested: a few minutes",
   "tile": {
    "up": "ports up out of {total}",
@@ -310,9 +316,9 @@
    "poe_fault": "{count} faulty"
   },
   "mark_help": {
-   "cp": "Click to spot the flapping ports on the faceplate",
-   "er": "Click to spot the ports with errors on the faceplate",
-   "au": "Click to spot these ports on the faceplate (load ≥ 70 %, suspected desk switch, PoE fault)",
+   "cp": "Spot on the faceplate: link down or port down {count} times or more in 24 h",
+   "er": "Spot on the faceplate: ports with errors: cable, socket, duplex",
+   "au": "Spot on the faceplate: load ≥ 70 %, suspected desk switch, PoE fault",
    "free": "Brings out the ports down since the chosen threshold",
    "l10": "port up at 10 Mb/s: damaged cable, failed negotiation or old device (a mark, not an alert)",
    "l100": "Gigabit port up at 100 Mb/s: often a 2-pair or damaged cable (a mark, not an alert)"
@@ -412,7 +418,18 @@
    "au": "Load ≥ 70 %, suspected desk switch, PoE fault",
    "free": "Ports free since the chosen threshold",
    "poe": "Ports powering a PoE device"
-  }
+  },
+  "tile_help": {
+   "cp": "Click to spot the ports that drop on the faceplate",
+   "er": "Click to spot the ports with errors on the faceplate",
+   "au": "Click to spot these ports on the faceplate",
+   "free": "Click to spot the free ports on the faceplate"
+  },
+  "poe_help": "Powers a device over PoE",
+  "idle_less_day": "less than a day",
+  "idle_years": "more than {count} years",
+  "idle_help": "idle for {age}",
+  "idle_never_help": "never seen up (idle for at least {age})"
  },
  "faceplate": {
   "up": "Up",
@@ -450,16 +467,12 @@
   "medium": "Medium",
   "mac": "Port MAC",
   "neighbour": "Neighbour",
-  "neighbours": "Neighbours (LLDP/CDP)",
-  "devices": {
-   "one": "Connected device",
-   "other": "Connected devices ({count})"
-  },
+  "devices": "Connected devices",
   "devices_not_detailed": {
-   "one": "{count} MAC address seen: link port, devices not detailed.",
-   "other": "{count} MAC addresses seen: link port, devices not detailed."
+   "one": "{count} device seen: this is a link or an access point, it is not detailed.",
+   "other": "{count} devices seen: this is a link or an access point, they are not detailed."
   },
-  "no_device": "No device seen on this port.",
+  "no_device": "no device seen over 7 days",
   "mac_count": {
    "one": "{count} address",
    "other": "{count} addresses"
@@ -492,7 +505,11 @@
   "ago": "{value} ago",
   "poe_delivering": "powers a device",
   "errors_short": "Errors",
-  "kind": "Port type"
+  "kind": "Port type",
+  "neighbours_title": {
+   "one": "Neighbour",
+   "other": "Neighbours"
+  }
  },
  "advice": {
   "title": "To check on site",
@@ -517,7 +534,7 @@
   "vendor": "Vendor",
   "last_seen": "Last seen",
   "wifi_client": "Wi-Fi",
-  "correct": "Correct this device",
+  "correct": "Correct the type or the name",
   "correct_title": "Correct device {mac}",
   "saved": "Saved. The change appears after the next run of the engine.",
   "edit": "Edit"
@@ -906,7 +923,11 @@
   "detected": "detected at {time}",
   "shrinks_in": "shrinks in {left}",
   "open_switch": "Open the faceplate",
-  "dismiss": "Close for good"
+  "dismiss": "Close for good",
+  "no_outage_desk": {
+   "one": "({count} desk port switched off or asleep: nothing to do)",
+   "other": "({count} desk ports switched off or asleep: nothing to do)"
+  }
  },
  "settings": {
   "title": "Settings",
@@ -986,7 +1007,7 @@
    "manual": "corrected by hand",
    "librenms": "LibreNMS",
    "lldp": "LLDP",
-   "default_hostname": "default name",
+   "default_hostname": "maker's default host name",
    "naming_pattern": "naming pattern",
    "vendor": "vendor",
    "vendor_main_product": "vendor's main product",
@@ -1021,7 +1042,7 @@
    "half": "half duplex"
   },
   "medium": {
-   "rj45": "copper (RJ45)",
+   "rj45": "RJ45",
    "sfp": "SFP",
    "sfp+": "SFP+",
    "sfp28": "SFP28",
@@ -1053,10 +1074,10 @@
    "slow": "slow"
   },
   "health_state": {
-   "ok": "OK",
-   "warning": "warning",
-   "critical": "critical",
-   "info": "info"
+   "ok": "good",
+   "warning": "to watch",
+   "critical": "failed",
+   "info": "reminder"
   },
   "health_category": {
    "processor": "Processor",
@@ -1250,7 +1271,9 @@
   "mac": "MAC addresses:",
   "mac_last": "last read {date}",
   "info": "State of the services: everything LibreNMS and LibrePulse need to work",
-  "collect": "Update: read LibreNMS now instead of waiting for the next run",
-  "tv": "Monitoring screen for a TV (full screen, live state)"
+  "collect": "Update: read LibreNMS now instead of waiting for the 5-minute run",
+  "tv": "Monitoring screen for a TV (full screen, live state)",
+  "theme": "Light / dark theme",
+  "mac_oldest": "Oldest reading: {date} ({names}). LibreNMS reads the MAC addresses at each discovery (every 6 hours); “Refresh the MACs” does it right away."
  }
 }
