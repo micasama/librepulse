@@ -93,7 +93,9 @@ function frame() {
 function footer(version) {
   const librenms = LIBRENMS_URL ? html`<a class="text-link" href="${LIBRENMS_URL.href}">LibreNMS</a>` : html`<b>LibreNMS</b>`;
   return html`<div>© micasama · <b>${t('app.name')}</b> ${version ? html`<span class="version">${version}</span>` : ''} · ${t('footer.from')} ${librenms}</div>
-    <nav><a href="${link(['server'])}" data-nav="server">${icon('server', 14)}${t('nav.server')}</a>
+    <nav><a href="docs/index.html">${icon('code', 14)}${t('footer.source')}</a>
+      <a href="docs/guide.html">${icon('book', 14)}${t('footer.guide')}</a>
+      <a href="${link(['server'])}" data-nav="server">${icon('server', 14)}${t('nav.server')}</a>
       <a href="${link(['status'])}">${icon('status', 14)}${t('nav.status')}</a></nav>`;
 }
 

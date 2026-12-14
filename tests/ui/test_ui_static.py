@@ -220,9 +220,13 @@ class Markup(unittest.TestCase):
 
     def test_no_outside_resource(self):
         for path in glob.glob(os.path.join(UI, '**', '*.*'), recursive=True):
+            if path.endswith('.png'):  # screenshots copied by install.sh next to the documentation pages
+                continue
             with open(path, encoding='utf-8') as f:
                 text = f.read()
-            self.assertNotRegex(text, r'(src|href)=["\']?(https?:)?//', os.path.relpath(path, UI))
+            # the documentation pages (ui/docs, written by tools/build-docs.py) may link to the repository, never load from it
+            links = '' if os.path.relpath(path, UI).startswith('docs' + os.sep) else '|href'
+            self.assertNotRegex(text, rf'(src{links})=["\']?(https?:)?//', os.path.relpath(path, UI))
             self.assertNotRegex(text, r'@import|url\(\s*["\']?https?:', os.path.relpath(path, UI))
 
     def test_every_stylesheet_is_linked(self):

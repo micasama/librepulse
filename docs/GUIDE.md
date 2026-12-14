@@ -249,6 +249,10 @@ bash tests/run_tests.sh --quick        # tests rapides, quelques secondes, sans 
 bash tests/run_tests.sh                # et la page dans un navigateur (Playwright)
 ```
 
+Après une modification de `README.md`, `docs/GUIDE.md`, `docs/install.md` ou `CHANGELOG.md`, refaire les pages
+« Code source » et « Guide » liées depuis le pied de la page : `python3 tools/build-docs.py` (paquet Debian
+`python3-markdown`, jamais nécessaire sur le serveur).
+
 Le banc de non-régression (fausse base LibreNMS riche, résultats de la 2.10.1 comme référence) a besoin d'une MariaDB
 locale : voir [bench/README.md](../bench/README.md) et `BENCH_DB_TESTS=1`. Ces tests créent et suppriment des bases :
 jamais sur un serveur de production.

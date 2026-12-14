@@ -162,6 +162,7 @@ echo "   $(date '+%Y-%m-%d %H:%M') install.sh $VERSION on $(hostname)"
 rm -rf "$PREFIX.new"
 mkdir -p "$PREFIX.new"
 for p in $PARTS; do [ -e "$HERE/$p" ] && cp -R "$HERE/$p" "$PREFIX.new/"; done
+cp -R "$PREFIX.new/docs/captures" "$PREFIX.new/ui/docs/"   # screenshots of the « Code source » and « Guide » pages
 find "$PREFIX.new" \( -name __pycache__ -o -name '*.pyc' -o -name '*.local' \) -prune -exec rm -rf {} +
 chown -R root:root "$PREFIX.new"
 chmod -R u=rwX,go=rX "$PREFIX.new"
