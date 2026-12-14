@@ -232,7 +232,13 @@
    "7d": "7 jours"
   },
   "widget_building": "Historique en cours de constitution : un point à chaque collecte (toutes les {minutes} minutes).\nChoisir une période plus longue pour voir les points déjà relevés.",
-  "widget_scope": "ports d'accès (sans les liaisons entre équipements) · toutes les entités"
+  "widget_scope": "ports d'accès (sans les liaisons entre équipements) · toutes les entités",
+  "chip_help": {
+   "watch": "Liaisons coupées ou ports coupés {count} fois et plus en 24 h",
+   "watch_total": "Liaisons coupées ou ports coupés {count} fois et plus en 24 h ({total} coupures au total)",
+   "outages": "Coupures de ports de postes (arrêt, veille) : rien à faire",
+   "free": "Ports inactifs depuis {count} jours ou plus"
+  }
  },
  "findings": {
   "kind": "Type",
@@ -267,7 +273,7 @@
   "polled": "relevé {value}",
   "memory": "Mémoire",
   "temperature": "Température",
-  "limit": "limite {value} °C",
+  "limit": "limite {value}",
   "all_components": {
    "one": "{count} composant",
    "other": "Les {count} composants"
@@ -291,7 +297,7 @@
    "au": "Autres alertes"
   },
   "mac_refresh": "Relire les adresses MAC",
-  "mac_refresh_help": "LibreNMS relit tout de suite la table MAC de ce switch, puis la page est mise à jour (quelques minutes).",
+  "mac_refresh_help": "Relire tout de suite les adresses MAC de ce switch et les tables ARP (pare-feu, cœurs), au lieu d'attendre la découverte LibreNMS (toutes les 6 heures)",
   "mac_refresh_requested": "Demandé : quelques minutes",
   "tile": {
    "up": "ports actifs sur {total}",
@@ -310,9 +316,9 @@
    "poe_fault": "{count} en défaut"
   },
   "mark_help": {
-   "cp": "Cliquer pour repérer les ports qui coupent sur la façade",
-   "er": "Cliquer pour repérer les ports en erreur sur la façade",
-   "au": "Cliquer pour repérer ces ports sur la façade (charge ≥ 70 %, switch de bureau suspecté, PoE en défaut)",
+   "cp": "Repérer sur la façade : Liaison coupée ou port coupé {count} fois et plus en 24 h",
+   "er": "Repérer sur la façade : Ports en erreur : câble, prise, duplex",
+   "au": "Repérer sur la façade : Charge ≥ 70 %, switch de bureau suspecté, PoE en défaut",
    "free": "Fait ressortir les ports inactifs depuis le seuil choisi",
    "l10": "port actif à 10 Mb/s : câble abîmé, négociation ratée ou appareil ancien (repère, pas une alerte)",
    "l100": "port Gigabit actif à 100 Mb/s : souvent un câble à 2 paires ou abîmé (repère, pas une alerte)"
@@ -412,7 +418,18 @@
    "au": "Charge ≥ 70 %, switch de bureau suspecté, PoE en défaut",
    "free": "Ports libres depuis le seuil choisi",
    "poe": "Ports qui alimentent un appareil en PoE"
-  }
+  },
+  "tile_help": {
+   "cp": "Cliquer pour repérer les ports qui coupent sur la façade",
+   "er": "Cliquer pour repérer les ports en erreur sur la façade",
+   "au": "Cliquer pour repérer ces ports sur la façade",
+   "free": "Cliquer pour repérer les ports libres sur la façade"
+  },
+  "poe_help": "Alimente un appareil en PoE",
+  "idle_less_day": "moins d'un jour",
+  "idle_years": "plus de {count} ans",
+  "idle_help": "inactif depuis {age}",
+  "idle_never_help": "jamais vu actif (inactif depuis au moins {age})"
  },
  "faceplate": {
   "up": "Actif",
@@ -450,16 +467,12 @@
   "medium": "Support",
   "mac": "MAC du port",
   "neighbour": "Voisin",
-  "neighbours": "Voisins (LLDP/CDP)",
-  "devices": {
-   "one": "Appareil branché",
-   "other": "Appareils branchés ({count})"
-  },
+  "devices": "Appareils branchés",
   "devices_not_detailed": {
-   "one": "{count} adresse MAC vue : port de liaison, appareils non détaillés.",
-   "other": "{count} adresses MAC vues : port de liaison, appareils non détaillés."
+   "one": "{count} appareil vu : c'est une liaison ou une borne, il n'est pas détaillé.",
+   "other": "{count} appareils vus : c'est une liaison ou une borne, ils ne sont pas détaillés."
   },
-  "no_device": "Aucun appareil vu sur ce port.",
+  "no_device": "aucun appareil vu sur 7 jours",
   "mac_count": {
    "one": "{count} adresse",
    "other": "{count} adresses"
@@ -492,7 +505,11 @@
   "ago": "il y a {value}",
   "poe_delivering": "alimente un appareil",
   "errors_short": "Erreurs",
-  "kind": "Type de port"
+  "kind": "Type de port",
+  "neighbours_title": {
+   "one": "Voisin",
+   "other": "Voisins"
+  }
  },
  "advice": {
   "title": "À vérifier sur place",
@@ -517,7 +534,7 @@
   "vendor": "Constructeur",
   "last_seen": "Vu",
   "wifi_client": "Wi-Fi",
-  "correct": "Corriger cet appareil",
+  "correct": "Corriger le type ou le nom",
   "correct_title": "Corriger l'appareil {mac}",
   "saved": "Enregistré. Le changement apparaît après le prochain passage du moteur.",
   "edit": "Modifier"
@@ -906,7 +923,11 @@
   "detected": "détectée à {time}",
   "shrinks_in": "se range dans {left}",
   "open_switch": "Ouvrir la façade",
-  "dismiss": "Fermer définitivement"
+  "dismiss": "Fermer définitivement",
+  "no_outage_desk": {
+   "one": "({count} port de poste éteint ou en veille : rien à faire)",
+   "other": "({count} ports de poste éteints ou en veille : rien à faire)"
+  }
  },
  "settings": {
   "title": "Paramètres",
@@ -946,33 +967,33 @@
  },
  "codes": {
   "device_type": {
-   "workstation": "Poste",
-   "laptop": "Ordinateur portable",
-   "phone": "Téléphone",
-   "printer": "Imprimante",
-   "camera": "Caméra",
-   "access_point": "Borne Wi-Fi",
-   "server": "Serveur",
-   "storage": "Stockage",
-   "virtual_machine": "Machine virtuelle",
-   "virtual_host": "Hôte de machines virtuelles",
-   "building_automation": "Automate / GTB",
-   "payment_terminal": "Terminal de paiement",
-   "access_control": "Contrôle d'accès",
-   "audio_video": "Audiovisuel",
-   "firewall": "Pare-feu",
-   "isp_router": "Box / routeur opérateur",
-   "switch": "Switch",
-   "ups": "Onduleur",
-   "mobile": "Mobile",
-   "iot": "Objet connecté",
-   "office_equipment": "Équipement de bureau",
-   "mini_pc": "Mini-PC / industriel",
-   "management_card": "Carte de gestion",
-   "wifi_controller": "Contrôleur Wi-Fi",
-   "network_device": "Équipement réseau",
-   "wifi_client": "Client Wi-Fi",
-   "unknown": "Appareil"
+   "workstation": "poste",
+   "laptop": "ordinateur portable",
+   "phone": "téléphone",
+   "printer": "imprimante",
+   "camera": "caméra",
+   "access_point": "borne Wi-Fi",
+   "server": "serveur",
+   "storage": "stockage",
+   "virtual_machine": "machine virtuelle",
+   "virtual_host": "hôte de machines virtuelles",
+   "building_automation": "automate / GTB",
+   "payment_terminal": "terminal de paiement",
+   "access_control": "contrôle d'accès",
+   "audio_video": "audiovisuel",
+   "firewall": "pare-feu",
+   "isp_router": "box / routeur opérateur",
+   "switch": "switch",
+   "ups": "onduleur",
+   "mobile": "mobile",
+   "iot": "objet connecté",
+   "office_equipment": "équipement de bureau",
+   "mini_pc": "mini-PC / industriel",
+   "management_card": "carte de gestion",
+   "wifi_controller": "contrôleur Wi-Fi",
+   "network_device": "équipement réseau",
+   "wifi_client": "client Wi-Fi",
+   "unknown": "appareil"
   },
   "proof_level": {
    "manual": "manuel",
@@ -986,7 +1007,7 @@
    "manual": "corrigé à la main",
    "librenms": "LibreNMS",
    "lldp": "LLDP",
-   "default_hostname": "nom par défaut",
+   "default_hostname": "nom d'hôte du fabricant",
    "naming_pattern": "motif de nommage",
    "vendor": "constructeur",
    "vendor_main_product": "produit principal du constructeur",
@@ -1021,7 +1042,7 @@
    "half": "half duplex"
   },
   "medium": {
-   "rj45": "cuivre (RJ45)",
+   "rj45": "RJ45",
    "sfp": "SFP",
    "sfp+": "SFP+",
    "sfp28": "SFP28",
@@ -1053,10 +1074,10 @@
    "slow": "lent"
   },
   "health_state": {
-   "ok": "OK",
-   "warning": "avertissement",
-   "critical": "critique",
-   "info": "info"
+   "ok": "bon",
+   "warning": "à surveiller",
+   "critical": "en panne",
+   "info": "rappel"
   },
   "health_category": {
    "processor": "Processeur",
@@ -1250,7 +1271,9 @@
   "mac": "Adresses MAC :",
   "mac_last": "dernier relevé {date}",
   "info": "État des services : tout ce dont LibreNMS et LibrePulse ont besoin pour fonctionner",
-  "collect": "Mettre à jour : relire LibreNMS maintenant au lieu d'attendre le prochain passage",
-  "tv": "Écran de supervision pour une TV (plein écran, état en direct)"
+  "collect": "Mettre à jour : relire LibreNMS maintenant au lieu d'attendre le passage des 5 minutes",
+  "tv": "Écran de supervision pour une TV (plein écran, état en direct)",
+  "theme": "Thème clair / sombre",
+  "mac_oldest": "Relevé le plus ancien : {date} ({names}). LibreNMS relit les adresses MAC à chaque découverte (toutes les 6 heures) ; « Rafraîchir les MAC » le fait tout de suite."
  }
 }

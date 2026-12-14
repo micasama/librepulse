@@ -12,13 +12,15 @@ import { load, forget, DataError } from '../core/data.js';
 import { pref } from '../core/prefs.js';
 import { link } from '../core/router.js';
 import { entityIcon, icon } from '../core/icons.js';
+import { outageToWatch } from '../components/faceplate.js';
 
 const STORE = 'librepulse.tv.v1';
 const SHRINK_MS = 5 * 60 * 1000;
 const MEMORY_MS = 6 * 3600 * 1000;   // a previous state older than this is not compared (TV switched off overnight)
 const SMALLEST = 0.6;                // smallest text scale of the switch dots before scrolling
 
-const outagesOf = (sw) => sw.findings.filter((f) => f.kind === 'outages');   // the engine lists only the ports to watch
+const allOutages = (sw) => sw.findings.filter((f) => f.kind === 'outages');
+const outagesOf = (sw) => allOutages(sw).filter(outageToWatch);   // ports to watch, as in 2.10.1
 const errorsOf = (sw) => sw.findings.filter((f) => f.kind === 'errors').length;
 const unreachable = (sw) => !sw.reachable;
 const clock = (ms, seconds = false) => new Intl.DateTimeFormat(language(), { hour: '2-digit', minute: '2-digit', ...(seconds ? { second: '2-digit' } : {}) }).format(new Date(ms));
@@ -281,8 +283,9 @@ export async function show(main) {
       return d.toDateString() === today.toDateString() ? t('tv.yesterday', { time: h }) : h;
     };
     const band = $('tv-band');
+    const quiet = S.reduce((n, sw) => n + allOutages(sw).length, 0);
     const items = list.length ? list.map(({ sw, f }) => html`<span class="${f.oper_status !== 'up' ? 'ko' : ''}">${f.last_outage_at ? html`<em class="tv-hour">${when(f.last_outage_at)}</em>` : ''}${f.watch ? '⚠ ' : ''}<b>${sw}</b> ${f.port} · ${t('tv.outage', { count: f.outages_24h })}${f.description ? ` · ${f.description}` : ''} · ${f.oper_status !== 'up' ? t('tv.still_down') : t('tv.back_up')}</span>`)
-      : [html`<span class="ok">${t('tv.no_outage')}</span>`];
+      : [html`<span class="ok">${t('tv.no_outage')}${quiet ? ` ${t('tv.no_outage_desk', { count: quiet })}` : ''}</span>`];
     render(band, html`${items}${list.length > 3 ? items : ''}`);
     band.classList.toggle('scroll', list.length > 3);
     band.style.setProperty('--duration', `${list.length * 6}s`);

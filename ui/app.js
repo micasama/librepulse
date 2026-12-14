@@ -54,7 +54,7 @@ function frame() {
         <button type="button" class="round refresh" data-action="collect" title="${t('header.collect')}">${icon('refresh', 17)}</button>
         <a class="round settings" href="${link(['settings'])}" data-nav="settings" title="${t('nav.settings')}">${icon('settings', 17)}</a>
         <a class="tv-button" href="${link(['tv'])}" data-nav="tv" title="${t('header.tv')}"><i></i>${t('nav.tv')}</a>
-        <button type="button" class="round theme" data-action="theme" title="${t('settings.theme')}">${icon('moon', 16)}</button>
+        <button type="button" class="round theme" data-action="theme" title="${t('header.theme')}">${icon('moon', 16)}</button>
         <button type="button" class="round lang" data-action="language" title="${t('settings.language')}">${language() === 'fr' ? 'EN' : 'FR'}</button>
       </div>
     </header>
@@ -101,8 +101,11 @@ async function updateFrame() {
   const box = document.getElementById('footer');
   try {
     const [switches, meta] = await Promise.all([load('switches'), loadOptional('meta')]);
-    const macRead = Math.max(0, ...switches.switches.map((s) => s.mac_table_read_at || 0));
-    setHeaderDefaults({ title: switches.organisation || t('app.name'), status: dataState(switches.generated_at, macRead) });
+    const readings = switches.switches.filter((s) => s.mac_table_read_at);
+    const macRead = Math.max(0, ...readings.map((s) => s.mac_table_read_at));
+    const first = Math.min(...readings.map((s) => s.mac_table_read_at));
+    const oldest = readings.length ? { at: first, names: readings.filter((s) => s.mac_table_read_at === first).map((s) => s.name) } : null;
+    setHeaderDefaults({ title: switches.organisation || t('app.name'), status: dataState(switches.generated_at, macRead, oldest) });
     const counts = meta ? meta.anomalies : null;
     const level = !meta ? 'muted'
       : meta.librenms.schema_status === 'blocking' || counts.fatal ? 'critical'

@@ -31,6 +31,9 @@ export function advice(p) {
   return list;
 }
 
+// as in 2.10.1, the maker's default host name is its own proof: no detail after it
+const proofText = (d) => `${code('proof_source', d.proof.source)}${d.proof.detail && d.proof.source !== 'default_hostname' ? ` : ${d.proof.detail}` : ''}`;
+
 function devicesList(p) {
   if (p.devices.length === 0) {
     return html`<div class="muted-text">${p.mac_count ? t('port.devices_not_detailed', { count: p.mac_count }) : t('port.no_device')}</div>`;
@@ -38,9 +41,9 @@ function devicesList(p) {
   const editable = canWrite();
   return html`${p.devices.map((d) => html`<div class="neighbour" data-mac="${d.mac}">
     ${deviceBadge(d.type, d.vendor)}
-    <div class="neighbour-text"><b>${deviceName(d)}</b> <span class="muted-small">${code('device_type', d.type)}</span> ${proofLevel(d.proof_level)}${d.wifi_client ? html` ${chip('muted', 'Wi-Fi')}` : ''}
+    <div class="neighbour-text"><b>${deviceName(d)}</b> <span class="muted-small">${code('device_type', d.type)}</span> ${proofLevel(d.proof_level, proofText(d))}${d.wifi_client ? html` ${chip('muted', 'Wi-Fi')}` : ''}
       <div class="muted-small">${[d.name && d.ip ? d.ip : '', d.mac, d.vendor].filter(Boolean).join(' · ')}</div>
-      <div class="muted-tiny">${[`${code('proof_source', d.proof.source)}${d.proof.detail ? ` : ${d.proof.detail}` : ''}`, d.last_seen ? t('port.seen', { date: shortDate(d.last_seen) }) : ''].filter(Boolean).join(' · ')}</div></div>
+      <div class="muted-tiny">${[proofText(d), d.last_seen ? t('port.seen', { date: shortDate(d.last_seen) }) : ''].filter(Boolean).join(' · ')}</div></div>
     ${editable ? html`<button type="button" class="small-button" data-action="edit-device" data-mac="${d.mac}" title="${t('device.correct')}">${icon('edit', 13)}${t('device.edit')}</button>` : ''}
   </div>`)}`;
 }
@@ -95,8 +98,8 @@ export function portSheet(doc, p) {
       ${row('MTU', p.mtu ?? '—')}
       ${row(t('port.mac'), p.mac_address ? html`<code>${p.mac_address}</code>` : '—')}
     </tbody></table>
-    <h3>${t('port.neighbours')}</h3>${neighbours.length ? neighbours : html`<div class="muted-text">${t('port.no_neighbour')}</div>`}
-    <h3>${t('port.devices', { count: p.devices.length })}</h3>
+    <h3>${t('port.neighbours_title', { count: Math.max(1, neighbours.length) })}</h3>${neighbours.length ? neighbours : html`<div class="muted-text">${t('port.no_neighbour')}</div>`}
+    <h3>${t('port.devices')}${p.devices.length ? ` (${p.devices.length})` : ''}</h3>
     <div class="devices">${devicesList(p)}</div>
     <div class="note">${t('port.devices_note')}</div>
     ${external ? html`<a class="link-button" href="${external}" target="_blank" rel="noopener">${t('port.open_librenms')} ↗</a>` : ''}

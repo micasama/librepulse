@@ -15,7 +15,7 @@ import { downloadCsv } from '../core/csv.js';
 import { componentLabel, unit, chip, makeSortable, deviceName, ripple, applyWidths } from '../components/ui.js';
 import { setHeader } from '../components/header.js';
 import { tile as pastelTile, countUp } from '../components/tiles.js';
-import { faceplate, portSummary, isFree, ALERTS } from '../components/faceplate.js';
+import { faceplate, portSummary, isFree, ALERTS, OUTAGE_WATCH_COUNT } from '../components/faceplate.js';
 import { portSheet, bindSheet } from './port-sheet.js';
 import { canWrite, request, ApiError } from '../core/api.js';
 
@@ -23,7 +23,7 @@ const MARKS = ['free', 'cp', 'er', 'au', 'l10', 'l100'];   // highlights of the 
 let firstDraw = true;
 
 function tile(id, value, text, picture, { level = '', clickable = false, mark = '' } = {}) {
-  const attributes = clickable ? html` data-mark="${id}" tabindex="0" role="button" aria-pressed="${mark === id}" title="${t(`switch.mark_help.${id}`)}"` : '';
+  const attributes = clickable ? html` data-mark="${id}" tabindex="0" role="button" aria-pressed="${mark === id}" title="${t(`switch.tile_help.${id}`)}"` : '';
   return pastelTile(value, text, picture, { level, attributes, classes: [clickable ? 'click' : '', mark === id ? 'open' : ''].filter(Boolean).join(' ') });
 }
 
@@ -99,7 +99,7 @@ function legend(doc, mark, names, freeDays) {
   const counts = Object.fromEntries(Object.entries(ALERTS).map(([k, test]) => [k, P.filter(test).length]));
   const slow10 = P.filter((p) => p.slow_speed_mbps === 10).length;
   const slow100 = P.filter((p) => p.slow_speed_mbps === 100).length;
-  const button = (id, text, count) => html`<button type="button" class="filter${mark === id ? ' on' : ''}" data-mark="${id}" title="${t(`switch.mark_help.${id}`)}">${text}${count !== undefined ? html`<span class="count">${count}</span>` : ''}</button>`;
+  const button = (id, text, count) => html`<button type="button" class="filter${mark === id ? ' on' : ''}" data-mark="${id}" title="${t(`switch.mark_help.${id}`, { count: OUTAGE_WATCH_COUNT })}">${text}${count !== undefined ? html`<span class="count">${count}</span>` : ''}</button>`;
   return html`${[['s100', '10/100M'], ['s1g', '1G'], ['s10g', '10G'], ['s25g', t('switch.legend.25g')], ['off', t('switch.legend.off')], ['disabled', t('switch.legend.disabled')]]
     .map(([c, text]) => html`<span><i class="sw-${c}"></i>${text}</span>`)}
     <button type="button" class="filter push${names ? ' on' : ''}" data-action="names">${t('switch.legend.names')}</button>
@@ -120,10 +120,15 @@ function searchText(p) {
     ...p.devices.flatMap((d) => [d.name, d.ip, d.mac, d.dns_name, d.vendor, code('device_type', d.type)])].join(' ').toLowerCase();
 }
 
-function idleText(p) {
-  const days = Math.floor((p.idle_seconds || 0) / 86400);
-  return p.never_up ? t('switch.never_up') : days < 60 ? t('switch.idle_days', { count: days }) : days < 365 ? t('switch.idle_months', { count: Math.floor(days / 30) }) : t('switch.idle_year');
+// 45 jours, 4 mois, plus d'un an... as in 2.10.1
+function age(seconds) {
+  const days = Math.floor((seconds || 0) / 86400);
+  return days < 1 ? t('switch.idle_less_day') : days < 60 ? t('switch.idle_days', { count: days }) : days < 365 ? t('switch.idle_months', { count: Math.floor(days / 30) })
+    : days < 730 ? t('switch.idle_year') : t('switch.idle_years', { count: Math.floor(days / 365) });
 }
+
+const idleText = (p) => (p.never_up ? t('switch.never_up') : age(p.idle_seconds));
+const idleHelp = (p) => (p.never_up ? t('switch.idle_never_help', { age: age(p.idle_seconds) }) : t('switch.idle_help', { age: age(p.idle_seconds) }));
 
 function portRows(ports, freeDays) {
   return ports.map((p) => {
@@ -132,8 +137,8 @@ function portRows(ports, freeDays) {
     const native = p.vlans.find((v) => !v.tagged);
     const signals = [ALERTS.er(p) ? chip('critical', t('switch.signal.errors')) : '', p.outages_24h ? chip('warning', t('switch.signal.outages', { count: p.outages_24h })) : '',
       load >= 70 ? chip('warning', t('switch.signal.busy')) : '', p.desk_switch ? chip('warning', t('switch.signal.desk')) : '',
-      isFree(p, freeDays) ? chip('free', `${t('switch.signal.free')} · ${idleText(p)}`) : '',
-      p.poe === 'delivering' ? chip('warning', '⚡ PoE') : p.poe === 'fault' ? chip('critical', t('switch.signal.poe_fault')) : ''];
+      isFree(p, freeDays) ? chip('free', `${t('switch.signal.free')} · ${idleText(p)}`, idleHelp(p)) : '',
+      p.poe === 'delivering' ? chip('warning', '⚡ PoE', t('switch.poe_help')) : p.poe === 'fault' ? chip('critical', t('switch.signal.poe_fault')) : ''];
     return html`<tr data-port="${p.port_id}" data-search="${searchText(p)}">
       <td data-value="${p.member * 10000 + (p.number || 0)}"><span class="port-swatch sw-${SPEED_SWATCH(p)}"></span><b>${p.short_name || p.name}</b></td>
       <td>${p.description}</td>

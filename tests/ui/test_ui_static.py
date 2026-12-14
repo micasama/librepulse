@@ -28,6 +28,7 @@ DYNAMIC_KEYS = {
     'home.period': ['6h', '24h', '7d'],
     'vlans.state': ['up', 'admin', 'down'],
     'switch.mark_help': ['cp', 'er', 'au', 'free', 'l10', 'l100'],
+    'switch.tile_help': ['cp', 'er', 'au', 'free'],
     'switch.legend': ['cp', 'er', 'au'],
     'switch.filter_help': ['up', 'neighbours', 'cp', 'er', 'au', 'free', 'poe'],
     'switch.health.advice': ['power_supply', 'fan', 'temperature', 'processor', 'processor_warning', 'memory', 'other'],
