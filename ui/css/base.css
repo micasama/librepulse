@@ -230,3 +230,16 @@ table.facts td { padding: 3px 0; }
 .ex-check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; cursor: pointer; }
 select { color-scheme: dark; }
 [data-theme="light"] select { color-scheme: light; }
+
+/* Dialogs (2.10.1 « export » dialogs): command reference */
+dialog.modal { border: 1px solid var(--border); border-radius: 20px; padding: 0; width: min(560px, 94vw); color: var(--text);
+  background: var(--card-solid); box-shadow: 0 30px 80px rgba(0, 0, 0, .5); }
+dialog.modal[open] { animation: dialog-open .35s var(--ease); }
+dialog.modal::backdrop { background: rgba(5, 10, 20, .55); backdrop-filter: blur(4px); }
+@keyframes dialog-open { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+dialog.modal form { padding: 20px 22px 18px; }
+.dialog-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.dialog-head h2 { margin: 0; font-size: 18px; }
+.dialog-close { border: 0; background: none; color: var(--muted); font-size: 24px; cursor: pointer; line-height: 1; }
+.dialog-note { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.dialog-select { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 7px 10px; font-family: inherit; font-size: 13px; min-width: 260px; }

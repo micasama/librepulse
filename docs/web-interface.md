@@ -30,7 +30,8 @@ ui/
   app.js           preferences, language, header and footer, views by address, new runs of the engine
   core/            html (escaping), i18n, format, data (documents, version check, new runs), router, prefs,
                    settings (attributes of the page), api (corrections), csv, icons
-  components/      ui (chips, bars, sortable tables...), faceplate (SVG drawing of a switch), chart (SVG lines)
+  components/      ui (chips, bars, sortable tables...), faceplate (SVG drawing of a switch), chart (SVG lines),
+                   commands (useful commands per switch family: dialog and port sheet lines, never run)
   views/           one module per page: home, switch (+ port-sheet), search, map, access-points, vlans, networks,
                    traffic, status, tv, settings; findings (notable ports, shared)
   i18n/            fr.json, en.json

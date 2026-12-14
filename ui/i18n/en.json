@@ -1275,5 +1275,20 @@
   "tv": "Monitoring screen for a TV (full screen, live state)",
   "theme": "Light / dark theme",
   "mac_oldest": "Oldest reading: {date} ({names}). LibreNMS reads the MAC addresses at each discovery (every 6 hours); “Refresh the MACs” does it right away."
+ },
+ "commands": {
+  "button": "Commands",
+  "button_help": "Useful commands for this model: look, enable or disable a port, VLAN, PoE, save",
+  "title": "Useful commands · {name}",
+  "intro": "{family}. {format}. Examples with {port} and VLAN {vlan}; copy the commands into your SSH or console session, the page sends nothing to the switch.",
+  "the_port": "port {port}",
+  "a_port": "a port",
+  "filter": "Filter: vlan, poe, mac, disable…",
+  "no_match": "No command matches.",
+  "copy": "Copy",
+  "copied": "Copied",
+  "select": "Select",
+  "port_title": "Commands for this port",
+  "all": "All the commands"
  }
 }

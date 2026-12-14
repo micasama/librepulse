@@ -1275,5 +1275,20 @@
   "tv": "Écran de supervision pour une TV (plein écran, état en direct)",
   "theme": "Thème clair / sombre",
   "mac_oldest": "Relevé le plus ancien : {date} ({names}). LibreNMS relit les adresses MAC à chaque découverte (toutes les 6 heures) ; « Rafraîchir les MAC » le fait tout de suite."
+ },
+ "commands": {
+  "button": "Commandes",
+  "button_help": "Commandes utiles pour ce modèle : consulter, activer ou désactiver un port, VLAN, PoE, enregistrer",
+  "title": "Commandes utiles · {name}",
+  "intro": "{family}. {format}. Exemples avec {port} et le VLAN {vlan} ; les commandes sont à copier dans ta session SSH ou console, la page n'envoie rien au switch.",
+  "the_port": "le port {port}",
+  "a_port": "un port",
+  "filter": "Filtrer : vlan, poe, mac, désactiver…",
+  "no_match": "Aucune commande ne correspond.",
+  "copy": "Copier",
+  "copied": "Copié",
+  "select": "Sélectionner",
+  "port_title": "Commandes pour ce port",
+  "all": "Toutes les commandes"
  }
 }
