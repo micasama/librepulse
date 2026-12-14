@@ -222,3 +222,11 @@ table.facts td { padding: 3px 0; }
   body { background: #fff; color: #000; }
   body::before { display: none; }
 }
+/* buttons and check boxes of the 2.10.1 forms (map, networks and DNS) */
+.ex-button { border: 0; border-radius: 10px; padding: 9px 18px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; color: #fff;
+  background: linear-gradient(135deg, var(--accent), #6d5bff); }
+.ex-button.secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+.ex-button:disabled { opacity: .5; cursor: wait; }
+.ex-check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; cursor: pointer; }
+select { color-scheme: dark; }
+[data-theme="light"] select { color-scheme: light; }

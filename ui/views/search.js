@@ -35,7 +35,7 @@ export async function show(main, route) {
 
   render(main, html`${pageHeader(t('search.title'), query ? t('search.results_for', { query }) : t('search.help'),
       devices.length ? html`<button type="button" class="button ghost" data-action="export">${icon('download', 14)}${t('common.export_csv')}</button>` : '')}
-    <form class="search-page" id="search-page" role="search"><input name="q" type="search" value="${query}" placeholder="${t('search.placeholder')}" aria-label="${t('search.label')}">
+    <form class="search-page" id="search-page" role="search"><div class="field${query ? ' filled' : ''}">${icon('search', 14)}<input name="q" type="search" value="${query}" placeholder="${t('search.placeholder')}" aria-label="${t('search.label')}"></div>
       <button class="button" type="submit">${icon('search', 14)}${t('search.go')}</button></form>
     ${!endpointsDoc ? html`<p class="help">${t('search.no_endpoints')}</p>` : ''}
     ${query && !switches.length && !devices.length && !ports.length ? empty(t('search.nothing')) : ''}

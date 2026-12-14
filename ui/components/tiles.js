@@ -1,0 +1,28 @@
+// tiles.js - pastel tiles of 2.10.1 (home, switch page, VLAN): a number that counts up on the first display,
+// a text and a watermark picture whose name gives the colour (class tile-<picture> of home.css).
+// micasama - GPL-3.0-or-later
+
+import { html } from '../core/html.js';
+import { tileIcon } from '../core/icons.js';
+
+// classes: extra classes (click, open...), attributes: html fragment of extra attributes.
+export function tile(value, text, picture, { level = '', suffix = '', classes = '', attributes = '' } = {}) {
+  return html`<div class="tile appear tile-${picture}${level ? ` ${level}` : ''}${classes ? ` ${classes}` : ''}"${attributes}>
+    <i class="tile-picture">${tileIcon(picture)}</i><b data-n="${value}" data-suffix="${suffix}">${value}${suffix}</b><span>${text}</span></div>`;
+}
+
+// Numbers rolling up to their value (first display of a page only, as in 2.10.1).
+export function countUp(root) {
+  root.querySelectorAll('[data-n]').forEach((b) => {
+    const end = Number(b.dataset.n);
+    const suffix = b.dataset.suffix || '';
+    if (!end) return;
+    const start = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - start) / 700);
+      b.textContent = `${Math.round(end * (1 - (1 - k) ** 3))}${suffix}`;
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}

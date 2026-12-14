@@ -246,21 +246,26 @@ class Browser(unittest.TestCase):
     def test_traps_are_shown_as_text(self):
         page = self.page('en-GB')
         self.visit(page, '#/switch/2?port=63')
-        self.assertIn(TRAP, page.inner_text('#sheet'))
+        self.assertIn(TRAP, page.inner_text('.panel'))
         self.assertIn(TRAP, page.inner_text('main'))
-        self.assertIn(TRAP, page.title())
+        self.visit(page, '#/')
+        self.assertIn(TRAP, page.title())  # organisation, title of the home page
         page.context.close()
 
     def test_desk_switch_tile(self):
         page = self.page('fr-FR')
+        # not among the tiles shown by default (as in 2.10.1): added to the preferences
+        page.add_init_script(
+            "localStorage.setItem('librepulse.preferences.v1', JSON.stringify({home_tiles: ['switches', 'desk_switch']}))"
+        )
         self.visit(page, '#/')
         tile = page.locator('[data-tile="desk_switch"]')
-        self.assertIn('Switchs de bureau', tile.inner_text())
+        self.assertIn('switchs de bureau', tile.inner_text())
         self.assertIn('1', tile.inner_text())
         tile.click()
-        page.wait_for_selector('#detail')
-        self.assertIn('GE1/0/13', page.inner_text('#detail'))
-        self.assertIn('probable', page.inner_text('#detail'))
+        page.wait_for_selector('#tile-detail.open')
+        self.assertIn('GE1/0/13', page.inner_text('#tile-detail'))
+        self.assertIn('probable', page.inner_text('#tile-detail'))
         page.context.close()
 
     def test_port_sheet_from_faceplate_and_correction(self):
@@ -268,13 +273,13 @@ class Browser(unittest.TestCase):
         self.visit(page, '#/switch/2')
         page.click('g[data-port="63"]')
         self.assertIn('port=63', page.url)
-        self.assertIn('GE1/0/1', page.inner_text('#sheet h2'))
-        page.click('#sheet [data-action="edit-device"]')
-        page.fill('#sheet .device-form input[name="name"]', 'reception-pc')
-        page.select_option('#sheet .device-form select[name="type"]', 'laptop')
+        self.assertIn('GE1/0/1', page.inner_text('.panel h2'))
+        page.click('.panel [data-action="edit-device"]')
+        page.fill('.panel .device-form input[name="name"]', 'reception-pc')
+        page.select_option('.panel .device-form select[name="type"]', 'laptop')
         self.server.posts.clear()
-        page.click('#sheet .device-form button[type="submit"]')
-        page.wait_for_selector('#sheet .form-message.ok')
+        page.click('.panel .device-form button[type="submit"]')
+        page.wait_for_selector('.panel .form-message.ok')
         path, headers, body = self.server.posts[-1]
         self.assertEqual(path, '/api')
         self.assertEqual(headers.get('X-LibrePulse-Request'), '1')
@@ -292,7 +297,7 @@ class Browser(unittest.TestCase):
         page.click('button[data-action="restart"][data-unit="rrdcached.service"]')
         page.wait_for_selector('#server-message.ok')
         self.assertEqual(self.server.posts[-1][2], {'action': 'restart', 'unit': 'rrdcached.service'})
-        page.click('button[data-action="collect"]')
+        page.click('main button[data-action="collect"]')
         page.wait_for_function('document.querySelector("#server-message").textContent !== ""')
         self.assertEqual(self.server.posts[-1][2], {'action': 'collect'})
         self.assertEqual(page.problems, [])
@@ -302,12 +307,12 @@ class Browser(unittest.TestCase):
         page = self.page('en-GB')
         self.visit(page, '#/networks')
         self.server.posts.clear()
-        page.click('button[data-action="dns_test"]')
-        page.wait_for_selector('#dns-message.ok')
+        page.click('button[data-action="test"]')
+        page.wait_for_timeout(300)
         self.assertEqual(self.server.posts[-1][2]['action'], 'dns_test')
-        page.fill('#server-form input[name="ip"]', '10.98.0.60')
-        page.fill('#server-form input[name="replicas"]', '10.98.0.61, 10.98.0.62')
-        page.click('#server-form button[type="submit"]')
+        page.fill('#dns-ip', '10.98.0.60')
+        page.fill('#dns-replicas', '10.98.0.61, 10.98.0.62')
+        page.click('button[data-action="add"]')
         page.wait_for_timeout(300)
         body = self.server.posts[-1][2]
         self.assertEqual(body['action'], 'set_dns')
@@ -335,14 +340,15 @@ class Browser(unittest.TestCase):
                 ('#/switch/2', '[data-action="mac_refresh"]'),
                 ('#/server', '[data-action="restart"]'),
                 ('#/server', '[data-action="backup"]'),
-                ('#/networks', '#server-form'),
+                ('#/networks', '[data-action="test"]'),
+                ('#/networks', '[data-action="add"]:not([disabled])'),
                 ('#/settings', '#pattern-form'),
             ):
                 self.visit(page, view)
                 self.assertEqual(page.locator(selector).count(), 0, f'{view} {selector}')
-            self.assertEqual(page.locator('button[data-action="collect"]').count(), 0)
+            self.assertEqual(page.locator('main button[data-action="collect"]').count(), 0)
             self.visit(page, '#/server')
-            self.assertEqual(page.locator('button[data-action="collect"]').count(), 1)
+            self.assertEqual(page.locator('main button[data-action="collect"]').count(), 1)
             page.context.close()
         finally:
             self.server.admin = True
@@ -370,7 +376,7 @@ class Browser(unittest.TestCase):
         page.click('button[data-action="language"]')
         page.wait_for_selector('html[lang="fr"]', state='attached')
         page.wait_for_selector('main#view > :not(.loading)')
-        self.assertIn('Switchs de bureau', page.inner_text('main'))
+        self.assertIn('Tableau de bord', page.inner_text('main'))
         before = page.evaluate('document.documentElement.dataset.theme')
         page.click('button[data-action="theme"]')
         self.assertNotEqual(page.evaluate('document.documentElement.dataset.theme'), before)

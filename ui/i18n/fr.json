@@ -555,18 +555,65 @@
  },
  "map": {
   "title": "Carte des liaisons",
-  "subtitle": "{nodes} équipements, {links} liens, {down} coupés",
+  "subtitle": "{switches} switchs · {links} liaisons · relevé du {date}",
   "external": "Autres équipements suivis",
   "only_down": "Liens coupés seulement",
   "fit": "Tout voir",
   "down": "lien coupé",
   "alarm": "charge ≥ 70 % ou erreurs",
   "outages": {
-   "one": "{count} coupure",
-   "other": "{count} coupures"
+   "one": "{count} coupure en 24 h",
+   "other": "{count} coupures en 24 h"
   },
   "empty": "Aucun lien connu : LLDP ou CDP n'est pas activé sur les switchs.",
-  "help": "Clic sur un switch : l'ouvrir. Molette : zoom ; glisser le fond : déplacer."
+  "help": "Glisser un switch pour le placer (position gardée) · molette : zoom · glisser le fond : déplacer · clic : ouvrir le switch",
+  "search": "Trouver un switch sur la carte",
+  "reset": "Réorganiser",
+  "reset_help": "Recalculer la disposition (oublie les positions déplacées à la main)",
+  "legend_25g": "25 Gb/s et plus",
+  "legend_slow": "100 Mb/s ou moins",
+  "legend_ap": "bornes Wi-Fi branchées (✕ : hors ligne)",
+  "stat_switches": {
+   "one": "{count} switch",
+   "other": "{count} switchs"
+  },
+  "stat_links": {
+   "one": "{count} liaison",
+   "other": "{count} liaisons"
+  },
+  "stat_cut": {
+   "one": "{count} coupée",
+   "other": "{count} coupées"
+  },
+  "stat_none_cut": "aucune liaison coupée",
+  "stat_loaded": {
+   "one": "{count} chargée ou en erreur",
+   "other": "{count} chargées ou en erreur"
+  },
+  "stat_lost": {
+   "one": "{count} switch sans voisins : {names}",
+   "other": "{count} switchs sans voisins : {names}"
+  },
+  "stat_lost_help": "Lecture LLDP ratée par LibreNMS à la dernière découverte : leurs liaisons manquent jusqu'à la suivante",
+  "up": "actif",
+  "cut": "coupé",
+  "load": "charge {value} %",
+  "errors": "erreurs",
+  "node_links": {
+   "one": "{count} liaison",
+   "other": "{count} liaisons"
+  },
+  "unreachable": "injoignable",
+  "node_ap": {
+   "one": "{count} borne Wi-Fi",
+   "other": "{count} bornes Wi-Fi"
+  },
+  "node_ap_offline": {
+   "one": "{count} hors ligne",
+   "other": "{count} hors ligne"
+  },
+  "node_ap_online": "toutes en ligne",
+  "other_device": "autre équipement suivi par LibreNMS"
  },
  "access_points": {
   "title": "Bornes Wi-Fi",
@@ -589,70 +636,155 @@
   }
  },
  "vlans": {
-  "title": "VLAN",
+  "title": "Vue par VLAN",
   "subtitle": {
-   "one": "{count} VLAN",
-   "other": "{count} VLAN"
+   "one": "{count} VLAN sur {switches} switchs",
+   "other": "{count} VLAN sur {switches} switchs"
   },
-  "filter": "Numéro ou nom de VLAN",
-  "back": "Tous les VLAN",
-  "summary": "{switches} switchs · {access} ports d'accès",
-  "access": {
-   "one": "{count} port d'accès",
-   "other": "{count} ports d'accès"
+  "filter": "Numéro ou nom de VLAN (Entrée pour ouvrir)",
+  "all": "tous les VLAN",
+  "other_names": "Noms selon les switchs : {names}",
+  "unknown": "VLAN {vlan} vu sur aucun switch",
+  "none": "Aucun VLAN ne correspond.",
+  "card": {
+   "switches": {
+    "one": "{count} switch",
+    "other": "{count} switchs"
+   },
+   "access": {
+    "one": "{count} port d'accès ({active} actifs)",
+    "other": "{count} ports d'accès ({active} actifs)"
+   },
+   "trunks": {
+    "one": "{count} liaison",
+    "other": "{count} liaisons"
+   }
   },
-  "voice": {
-   "one": "{count} port voix",
-   "other": "{count} ports voix"
+  "tile": {
+   "switches": "switchs le portent",
+   "access": "ports d'accès ({active} actifs)",
+   "trunks": "liaisons le transportent",
+   "devices": "appareils branchés"
   },
-  "trunk": {
-   "one": "{count} trunk",
-   "other": "{count} trunks"
+  "entity_switches": {
+   "one": "{count} switch",
+   "other": "{count} switchs"
   },
+  "switch_access": {
+   "one": "{count} accès",
+   "other": "{count} accès"
+  },
+  "switch_trunks": {
+   "one": "{count} liaison",
+   "other": "{count} liaisons"
+  },
+  "label": {
+   "access": "accès",
+   "voice": "voix",
+   "trunks": "liaisons"
+  },
+  "more": "… +{count}",
+  "towards": "vers {name}",
   "devices": {
    "one": "{count} appareil",
    "other": "{count} appareils"
   },
-  "other_names": "Aussi nommé : {names}",
-  "unknown": "Le VLAN {vlan} n'est vu sur aucun switch."
+  "state": {
+   "up": "actif",
+   "admin": "désactivé",
+   "down": "inactif"
+  },
+  "note": "Ports de façade qui portent ce VLAN, d'après LibreNMS : accès = VLAN non tagué d'un port de poste ; voix = VLAN voix d'un port de poste ; liaisons = ports qui le transportent vers un autre switch (tagué, ou VLAN natif d'une liaison). Pastille verte = actif. Les agrégats de liens (LACP) ne sont pas listés, seulement leurs ports physiques s'ils portent le VLAN."
  },
  "networks": {
-  "title": "Réseaux et DNS inverse",
-  "subtitle": {
-   "one": "{count} réseau IP",
-   "other": "{count} réseaux IP"
+  "title": "Réseaux et DNS",
+  "subtitle": "Quel serveur DNS connaît les noms des appareils de chaque réseau",
+  "dns_servers": "Serveurs DNS",
+  "role_admin": "administrateur : modifiable",
+  "role_read": "lecture seule (réservé aux administrateurs LibreNMS)",
+  "check_servers": "Vérifier les serveurs",
+  "check_help": "Interroger maintenant chaque serveur et ses réplicas : répond-il, en combien de temps (résultat dans la minute)",
+  "servers_intro": "Les serveurs que la collecte peut interroger pour retrouver le nom d'une adresse (question PTR, lecture seule). Sans attribution, un réseau utilise le DNS du serveur de supervision.",
+  "add_ip": "Adresse IPv4 du DNS",
+  "add_name": "Libellé (DC principal, AD autre domaine…)",
+  "add_replicas": "Réplicas, si le premier ne répond pas (facultatif)",
+  "replicas_help": "Jusqu'à 3 adresses, séparées par des virgules ou des espaces",
+  "replicas_none": "aucun (3 au plus, séparés par des virgules)",
+  "discovered": "Sous-réseaux découverts",
+  "filter": "Filtrer : 10.98., sans nom…",
+  "unnamed": "sans nom",
+  "show_empty": "afficher les réseaux sans appareil vu",
+  "intro": "Réseaux configurés sur les équipements supervisés (LibreNMS) et adresses vues dans les tables ARP (7 jours). « Noms » : appareils branchés sur un port de switch dont le nom est connu ; un nom fabriqué avec l'adresse ne compte pas. « Tester » interroge chaque DNS sur quelques adresses du réseau (résultat dans la minute) et propose le meilleur.",
+  "server_name": "Libellé",
+  "server": "Adresse",
+  "replicas": "Réplicas (si le premier ne répond pas)",
+  "state": "État",
+  "networks": "Réseaux",
+  "edit": "Modifier",
+  "edit_help": "Modifier le libellé, l'adresse ou les réplicas (les réseaux attribués suivent)",
+  "remove_help": "Retirer ce serveur (ses réseaux reviennent au DNS du serveur de supervision)",
+  "no_dns": "Aucun serveur déclaré : tous les réseaux utilisent le DNS du serveur de supervision.",
+  "not_asked": "pas encore interrogé",
+  "silent": "ne répond pas",
+  "answers": "répond",
+  "replica_silent": "un réplica ne répond pas",
+  "replica_only": "réplica seulement",
+  "checked_at": "Vérifié le {date}",
+  "replica": "réplica",
+  "no_answer": "pas de réponse",
+  "shown": {
+   "one": "{count} réseau affiché sur {total} · liste du {date}",
+   "other": "{count} réseaux affichés sur {total} · liste du {date}"
   },
-  "dns_servers": "Serveurs DNS interrogés pour les noms",
-  "no_dns": "Aucun serveur DNS configuré : le résolveur du serveur est utilisé.",
-  "filter": "Filtrer : 10.98., un nom…",
-  "show_empty": "Afficher les réseaux sans appareil",
+  "sort": "Trier",
   "network": "Réseau",
   "source": "Source",
   "devices": "Appareils",
-  "named": "Nommés",
-  "coverage": "Noms trouvés",
+  "named": "Noms",
   "example": "Exemple",
-  "inherited": "hérité : {server}",
-  "help": "Nommés : appareils branchés sur un port de switch dont le nom est connu (DNS inverse, LLDP ou manuel). Une part faible signale une zone DNS inverse manquante.",
-  "server": "Serveur DNS",
-  "server_name": "Nom",
-  "replicas": "Réplicas",
-  "check_servers": "Vérifier les serveurs",
-  "last_check": "Vérifié {ago}",
-  "silent": "muet",
-  "servers_help": "Chaque réseau interroge le serveur choisi dans la colonne DNS ; sans choix, le réseau le plus précis qui le contient décide, sinon le résolveur de ce serveur. Les réplicas sont interrogés quand l’adresse principale ne répond pas.",
-  "tests": "Tests DNS",
-  "advice": "meilleur : {server}",
-  "no_advice": "aucun résolveur ne connaît ces adresses",
-  "no_address": "aucune adresse vue dans ce réseau pour l’instant",
-  "no_server_answers": "aucun serveur déclaré ne répond",
-  "resolver": "Résolveur",
-  "system_resolver": "résolveur de ce serveur",
+  "dns": "DNS à interroger",
+  "system_resolver": "DNS du serveur de supervision",
   "choose_server": "Serveur DNS de {network}",
+  "inherited": "hérité : {server}",
+  "test_closed": "test validé ({date})",
+  "see": "voir",
+  "hide": "masquer",
   "test": "Tester",
-  "test_help": "Demander quelques adresses de ce réseau à chaque serveur DNS (dans la minute).",
-  "test_requested": "Demandé : le résultat apparaît ici d’ici une ou deux minutes.",
-  "saved": "Enregistré. Les noms sont redemandés aux prochains passages du moteur."
+  "testing": "Test en cours…",
+  "test_help": "Demander quelques adresses de ce réseau à chaque serveur DNS (résultat dans la minute)",
+  "bad": "Aucun DNS déclaré n'a répondu au test du {date}",
+  "doubt": "Au dernier test, aucun DNS ne connaît les noms de ce réseau",
+  "first": "{count} premiers réseaux affichés : filtrer pour voir les autres.",
+  "test_empty": "Test du {date} : aucune adresse vue dans ce réseau.",
+  "no_server_answers": "Aucun DNS déclaré n'a répondu (ni leurs réplicas) : vérifier le pare-feu (port 53) ou les adresses.",
+  "test_on": "Test du {date} sur {addresses}",
+  "advice": "conseillé :",
+  "no_advice": "aucun DNS ne connaît ces noms",
+  "validate": "Valider : {server}",
+  "validate_help": "Attribuer le DNS conseillé à ce réseau et clore le test",
+  "close": "Clore sans changer",
+  "close_help": "Clore le test sans changer le DNS de ce réseau",
+  "keep": "Valider et clore",
+  "keep_help": "Garder le DNS actuel et clore le test",
+  "use": "Utiliser",
+  "saving": "Enregistrement…",
+  "saved": "Enregistré à {time} : {servers} serveur(s), {networks} réseau(x) attribué(s). Les noms suivent à la prochaine collecte.",
+  "not_saved": "Non enregistré : {reason}",
+  "refused": "{what} refusé : {reason}",
+  "test_requested": "Test de {network} demandé : résultat dans la minute.",
+  "test_done": "Test de {network} terminé.",
+  "test_late": "Test de {network} sans réponse pour l'instant (la tâche planifiée tourne chaque minute) : recharger la page plus tard.",
+  "nothing_to_check": "Aucun serveur à vérifier.",
+  "checking": "Vérification en cours…",
+  "check_requested": "Vérification des serveurs demandée : résultat dans la minute.",
+  "checked": "Serveurs vérifiés à {time}.",
+  "check_late": "Vérification sans réponse pour l'instant (la tâche planifiée tourne chaque minute) : recharger la page plus tard.",
+  "first_server": "Ajouter un premier serveur DNS : il est enregistré aussitôt et peut être testé tout de suite.",
+  "error_ip": "Adresse IPv4 attendue, par exemple 10.98.0.53",
+  "error_twice": "Ce serveur est déjà dans la liste",
+  "error_other": "Cette adresse est déjà celle d'un autre serveur",
+  "error_many": "20 serveurs au plus",
+  "error_replicas": "Réplicas : adresses IPv4 séparées par des virgules (3 au plus)"
  },
  "traffic": {
   "title": "Trafic",
@@ -703,8 +835,78 @@
  },
  "tv": {
   "leave": "Quitter le mode TV",
-  "link_down": "Lien coupé",
-  "all_good": "Tout va bien"
+  "full_screen": "Plein écran",
+  "live": "EN DIRECT",
+  "lost": "CONNEXION PERDUE",
+  "kpi_online": "switchs en ligne",
+  "kpi_active": "ports actifs ({up} / {total})",
+  "kpi_errors": "ports en erreur",
+  "kpi_watch": "ports à surveiller · {count} coupures sur 24 h",
+  "kpi_unreachable": "injoignables",
+  "weather_unreachable": {
+   "one": "{count} switch injoignable",
+   "other": "{count} switchs injoignables"
+  },
+  "weather_outages": {
+   "one": "{count} coupure en cours",
+   "other": "{count} coupures en cours"
+  },
+  "weather_act": "Intervention à prévoir",
+  "weather_watch": "À surveiller",
+  "weather_watch_detail": "{errors} port(s) en erreur · {watch} port(s) qui coupe(nt) (liaison ou à répétition)",
+  "weather_ok": "Tout fonctionne",
+  "weather_ok_detail": "Aucune anomalie sur le réseau",
+  "fresh": "données de {time}",
+  "stale": "données non mises à jour depuis {minutes} min",
+  "entity_summary": {
+   "one": "{count} switch · {up}/{total} ports actifs",
+   "other": "{count} switchs · {up}/{total} ports actifs"
+  },
+  "entity_unreachable": {
+   "one": "{count} injoignable",
+   "other": "{count} injoignables"
+  },
+  "entity_errors": "{count} en erreur",
+  "entity_watch": "{count} à surveiller",
+  "switch_ports": "{up}/{total} ports",
+  "outages_title": "Coupures sur 24 h",
+  "outage": {
+   "one": "{count} coupure",
+   "other": "{count} coupures"
+  },
+  "still_down": "TOUJOURS COUPÉ",
+  "back_up": "rétabli",
+  "yesterday": "hier {time}",
+  "no_outage": "Aucune coupure à surveiller sur les dernières 24 h",
+  "alarm": "ALERTE RÉSEAU",
+  "alarm_count": {
+   "one": "{count} alerte",
+   "other": "{count} alertes"
+  },
+  "shrink": "Réduire",
+  "alerts": "Alertes",
+  "reopen": "Rouvrir",
+  "reopen_one": "Rouvrir",
+  "more": "+ {count} autre(s)",
+  "alert_switch": "Switch injoignable",
+  "alert_port": {
+   "one": "Coupure de port",
+   "other": "{count} coupures de port"
+  },
+  "alert_test": "Coupure de port (ESSAI)",
+  "alert_test_detail": "alerte d'essai (touche T)",
+  "running": "en cours",
+  "restored": "rétabli",
+  "port": "port",
+  "reason": "port signalé : {reason}",
+  "outages_day": {
+   "one": "{count} coupure sur 24 h",
+   "other": "{count} coupures sur 24 h"
+  },
+  "detected": "détectée à {time}",
+  "shrinks_in": "se range dans {left}",
+  "open_switch": "Ouvrir la façade",
+  "dismiss": "Fermer définitivement"
  },
  "settings": {
   "title": "Paramètres",
@@ -717,7 +919,6 @@
   "lang_fr": "Français",
   "lang_en": "English",
   "refresh": "Chercher de nouvelles données toutes les",
-  "tv_rotate": "Mode TV : page suivante toutes les",
   "reset": "Réinitialiser",
   "local_help": "Gardé dans ce navigateur uniquement.",
   "corrections": "Corrections manuelles des appareils",
@@ -740,7 +941,8 @@
   "data_url": "Dossier des données",
   "api_url": "Adresse des corrections",
   "none": "aucune",
-  "about_help": "Réglé par l'installation (attributs de la page)."
+  "about_help": "Réglé par l'installation (attributs de la page).",
+  "tv_refresh": "Mode TV : actualisation toutes les"
  },
  "codes": {
   "device_type": {
@@ -874,9 +1076,9 @@
    "memory": "dernier emplacement connu"
   },
   "network_source": {
-   "librenms": "LibreNMS",
-   "seen": "vu (ARP)",
-   "configured": "configuré"
+   "librenms": "configuré",
+   "seen": "vu",
+   "configured": "attribué"
   },
   "severity": {
    "info": "info",
@@ -933,10 +1135,10 @@
    "refused": "refusé"
   },
   "dns_answer": {
-   "real": "nom",
+   "real": "vrai nom",
    "none": "pas de nom",
-   "fabricated": "nom fabriqué",
-   "silent": "muet"
+   "fabricated": "nom fabriqué avec l'adresse",
+   "silent": "pas de réponse"
   },
   "unit": {
    "C": "°C",

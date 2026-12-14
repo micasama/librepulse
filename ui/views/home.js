@@ -7,10 +7,11 @@ import { t, code } from '../core/i18n.js';
 import { load, loadOptional } from '../core/data.js';
 import { link, replaceQuery } from '../core/router.js';
 import { pref, setPref } from '../core/prefs.js';
-import { entityIcon, tileIcon, icon } from '../core/icons.js';
+import { entityIcon, icon } from '../core/icons.js';
 import { downloadCsv } from '../core/csv.js';
 import { componentLabel, chip, healthLevel, makeSortable, empty, ripple, followPointer, applyWidths } from '../components/ui.js';
 import { setHeader, headerDefaults } from '../components/header.js';
+import { tile as pastelTile, countUp } from '../components/tiles.js';
 import { lineChart } from '../components/chart.js';
 import { collect, findingsTable, findingsCsv } from './findings.js';
 
@@ -28,8 +29,7 @@ function hasAlert(sw) {
 // One tile: value, text, watermark picture, colour (class), clickable when it has a detail.
 function tile(id, value, text, picture, { level = '', suffix = '', open = '', clickable = false } = {}) {
   const attributes = clickable ? html` data-tile="${id}" tabindex="0" role="button" aria-expanded="${open === id}"` : '';
-  return html`<div class="tile appear tile-${picture}${level ? ` ${level}` : ''}${clickable ? ' click' : ''}${open === id ? ' open' : ''}"${attributes}>
-    <i class="tile-picture">${tileIcon(picture)}</i><b data-n="${value}" data-suffix="${suffix}">${value}${suffix}</b><span>${text}</span></div>`;
+  return pastelTile(value, text, picture, { level, suffix, attributes, classes: [clickable ? 'click' : '', open === id ? 'open' : ''].filter(Boolean).join(' ') });
 }
 
 function freeDays(doc) {
@@ -205,27 +205,13 @@ function dashboard(traffic, period) {
       <div class="widget-foot">${t('home.widget_scope')}</div></div></div></section>`;
 }
 
-function countUp(root) {
-  if (!firstDraw) return;
-  root.querySelectorAll('[data-n]').forEach((b) => {
-    const end = Number(b.dataset.n);
-    const suffix = b.dataset.suffix || '';
-    if (!end) return;
-    const start = performance.now();
-    const step = (now) => {
-      const k = Math.min(1, (now - start) / 700);
-      b.textContent = `${Math.round(end * (1 - (1 - k) ** 3))}${suffix}`;
-      if (k < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  });
-}
 
 export async function show(main, route) {
   const doc = await load('switches');
   const [schema, traffic] = await Promise.all([loadOptional('schema'), loadOptional('traffic')]);
   setHeader({ title: headerDefaults().title, subtitle: t('home.subtitle', { count: doc.switches.length }), back: false });
-  let open = route.query.get('show') || '';
+  const asked = route.query.get('show') || '';
+  let open = asked === 'unused' ? 'free' : TILE_KINDS.includes(asked) ? asked : '';   // « unused »: name of the finding
   let query = (route.query.get('q') || '').trim().toLowerCase();
   const filters = new Set((route.query.get('filter') || '').split(',').filter((f) => f === 'alerts' || f === 'unreachable'));
   let period = '24h';
@@ -255,7 +241,7 @@ export async function show(main, route) {
     <div id="search-more">${searchMore(query)}</div>
     <div id="entities">${entityCards(doc, query, filters, opened)}</div>
     <div id="dashboard">${dashboard(traffic, period)}</div>`);
-  countUp(main);
+  if (firstDraw) countUp(main);
   applyWidths(main);
   firstDraw = false;
 

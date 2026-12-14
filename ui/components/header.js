@@ -43,3 +43,9 @@ export function dataState(generatedAt, macReadAt) {
   const mac = macReadAt ? t('header.mac_last', { date: format(macReadAt, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) }) : '—';
   return html`${t('header.updated')} <b>${updated}</b><div class="header-mac">${t('header.mac')} <b>${mac}</b></div>`;
 }
+
+// « Updated / 01/12/2026 12:00 » on two lines, for the views without MAC addresses (VLAN, networks), as in 2.10.1.
+export function updatedState(generatedAt) {
+  const updated = generatedAt ? format(generatedAt, { dateStyle: 'short', timeStyle: 'short' }) : t('common.unknown');
+  return html`${t('header.updated')}<br><b>${updated}</b>`;
+}

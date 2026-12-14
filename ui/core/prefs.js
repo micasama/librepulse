@@ -8,8 +8,9 @@ const DEFAULTS = {
   refresh_seconds: 60,       // how often the interface checks for a new run
   open_entities: [],         // entity cards opened on the home page (closed by default, as in 2.10.1)
   home_tiles: ['switches', 'unreachable', 'ports', 'errors', 'outages', 'free', 'health'],   // tiles of the home page, in order
-  tv_rotate_seconds: 15,
-  map_external: false,
+  tv_refresh_seconds: 30,     // the TV mode reads the data again every 15, 30, 60 or 120 s
+  map_positions: {},         // switches placed by hand on the map
+  dns_closed: {},            // DNS tests closed (network: time of the test), as in 2.10.1
   free_days: 30,             // a port is « free » after 30 or 90 days down (switch page)
 };
 

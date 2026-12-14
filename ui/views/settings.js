@@ -20,7 +20,7 @@ function preferences() {
     <label>${t('settings.language')} ${select('language', pref('language'), [['auto', t('settings.auto')], ...LANGUAGES.map((l) => [l, t(`settings.lang_${l}`)])])}</label>
     <label>${t('settings.theme')} ${select('theme', pref('theme'), [['auto', t('settings.auto')], ['dark', t('settings.dark')], ['light', t('settings.light')]])}</label>
     <label>${t('settings.refresh')} ${select('refresh_seconds', pref('refresh_seconds'), [30, 60, 120, 300].map((s) => [s, t('time.seconds', { count: s })]))}</label>
-    <label>${t('settings.tv_rotate')} ${select('tv_rotate_seconds', pref('tv_rotate_seconds'), [10, 15, 30, 60].map((s) => [s, t('time.seconds', { count: s })]))}</label>
+    <label>${t('settings.tv_refresh')} ${select('tv_refresh_seconds', pref('tv_refresh_seconds'), [15, 30, 60, 120].map((s) => [s, t('time.seconds', { count: s })]))}</label>
     <div><button type="submit" class="button">${t('common.save')}</button> <button type="button" class="button ghost" data-action="reset">${t('settings.reset')}</button></div>
     <p class="help">${t('settings.local_help')}</p></form></section>`;
 }
@@ -78,7 +78,7 @@ export async function show(main) {
     setPref('language', data.get('language'));
     setPref('theme', data.get('theme'));
     setPref('refresh_seconds', Number(data.get('refresh_seconds')));
-    setPref('tv_rotate_seconds', Number(data.get('tv_rotate_seconds')));
+    setPref('tv_refresh_seconds', Number(data.get('tv_refresh_seconds')));
     document.dispatchEvent(new CustomEvent('librepulse:preferences'));
   });
   main.addEventListener('click', (event) => {

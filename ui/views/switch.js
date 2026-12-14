@@ -14,6 +14,7 @@ import { librenmsDevice } from '../core/settings.js';
 import { downloadCsv } from '../core/csv.js';
 import { componentLabel, unit, chip, makeSortable, deviceName, ripple, applyWidths } from '../components/ui.js';
 import { setHeader } from '../components/header.js';
+import { tile as pastelTile, countUp } from '../components/tiles.js';
 import { faceplate, portSummary, isFree, ALERTS } from '../components/faceplate.js';
 import { portSheet, bindSheet } from './port-sheet.js';
 import { canWrite, request, ApiError } from '../core/api.js';
@@ -23,8 +24,7 @@ let firstDraw = true;
 
 function tile(id, value, text, picture, { level = '', clickable = false, mark = '' } = {}) {
   const attributes = clickable ? html` data-mark="${id}" tabindex="0" role="button" aria-pressed="${mark === id}" title="${t(`switch.mark_help.${id}`)}"` : '';
-  return html`<div class="tile appear tile-${picture}${level ? ` ${level}` : ''}${clickable ? ' click' : ''}${mark === id ? ' open' : ''}"${attributes}>
-    <i class="tile-picture">${tileIcon(picture)}</i><b data-n="${value}">${value}</b><span>${text}</span></div>`;
+  return pastelTile(value, text, picture, { level, attributes, classes: [clickable ? 'click' : '', mark === id ? 'open' : ''].filter(Boolean).join(' ') });
 }
 
 function tiles(doc, mark, freeDays) {
@@ -178,20 +178,6 @@ function headerOf(doc) {
   setHeader({ title: d.name, subtitle, status, back: true });
 }
 
-function countUp(root) {
-  if (!firstDraw) return;
-  root.querySelectorAll('[data-n]').forEach((b) => {
-    const end = Number(b.dataset.n);
-    if (!end) return;
-    const start = performance.now();
-    const step = (now) => {
-      const k = Math.min(1, (now - start) / 700);
-      b.textContent = String(Math.round(end * (1 - (1 - k) ** 3)));
-      if (k < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  });
-}
 
 export async function show(main, route) {
   const id = Number.parseInt(route.parts[1], 10);
@@ -244,7 +230,7 @@ export async function show(main, route) {
 
   const drawTiles = () => {
     render(main.querySelector('#switch-tiles'), html`${tiles(doc, mark, freeDays)}`);
-    countUp(main.querySelector('#switch-tiles'));
+    if (firstDraw) countUp(main.querySelector('#switch-tiles'));
   };
   const drawFaceplate = () => {
     const box = main.querySelector('#faceplates');
