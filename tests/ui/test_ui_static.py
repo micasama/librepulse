@@ -220,7 +220,7 @@ class Markup(unittest.TestCase):
 
     def test_no_outside_resource(self):
         for path in glob.glob(os.path.join(UI, '**', '*.*'), recursive=True):
-            if path.endswith('.png'):   # screenshots copied by install.sh next to the documentation pages
+            if path.endswith('.png'):  # screenshots copied by install.sh next to the documentation pages
                 continue
             with open(path, encoding='utf-8') as f:
                 text = f.read()
