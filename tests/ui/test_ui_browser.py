@@ -89,6 +89,7 @@ def trapped_examples(folder):
     fp['device']['location'] = TRAP
     fp['device']['model'] = TRAP2
     fp['device']['brand'] = TRAP2
+    fp['device']['os'] = 'comware'  # a family with a command reference
     fp['ports'][0]['description'] = TRAP
     fp['ports'][0]['devices'][0]['name'] = TRAP
     fp['ports'][0]['devices'][0]['vendor'] = TRAP2
@@ -215,7 +216,15 @@ class Browser(unittest.TestCase):
         page = context.new_page()
         page.problems = []
         page.on('pageerror', lambda e: page.problems.append(f'error: {e}'))
-        page.on('console', lambda m: page.problems.append(f'console: {m.text}') if m.type == 'error' else None)
+        # the browser asks for /favicon.ico by itself; the test server has none
+        page.on(
+            'console',
+            lambda m: (
+                page.problems.append(f'console: {m.text}')
+                if m.type == 'error' and not m.location.get('url', '').endswith('/favicon.ico')
+                else None
+            ),
+        )
         page.add_init_script(
             "document.addEventListener('securitypolicyviolation', e => "
             "console.error('CSP ' + e.violatedDirective + ' ' + e.blockedURI))"
@@ -261,7 +270,8 @@ class Browser(unittest.TestCase):
         self.visit(page, '#/')
         tile = page.locator('[data-tile="desk_switch"]')
         self.assertIn('switchs de bureau', tile.inner_text())
-        self.assertIn('1', tile.inner_text())
+        # the number counts up on the first display
+        page.wait_for_function("document.querySelector('[data-tile=\"desk_switch\"]')?.innerText.startsWith('1')")
         tile.click()
         page.wait_for_selector('#tile-detail.open')
         self.assertIn('GE1/0/13', page.inner_text('#tile-detail'))
@@ -329,6 +339,23 @@ class Browser(unittest.TestCase):
         page.click('button[data-action="mac_refresh"]')
         page.wait_for_timeout(300)
         self.assertEqual(self.server.posts[-1][2], {'action': 'mac_refresh', 'device_ids': [2]})
+        page.context.close()
+
+    def test_command_reference(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/switch/2')
+        page.click('g[data-port="63"]')
+        sheet = page.locator('.panel')
+        self.assertIn('display interface GigabitEthernet1/0/1', sheet.inner_text())
+        page.click('.panel button[data-commands]')  # « Toutes les commandes »
+        dialog = page.locator('dialog#commands')
+        dialog.wait_for(state='visible')
+        self.assertIn('display irf', dialog.inner_text())
+        page.fill('#commands-filter', 'irf')
+        self.assertEqual(dialog.locator('.cmd-line').count(), 1)
+        page.select_option('#commands-family', 'procurve')
+        self.assertIn('Aucune commande', dialog.inner_text())
+        self.assertEqual(page.problems, [])
         page.context.close()
 
     def test_no_change_offered_to_a_user_who_is_not_administrator(self):

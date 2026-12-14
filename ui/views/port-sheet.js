@@ -11,6 +11,7 @@ import { icon } from '../core/icons.js';
 import { librenmsPort, librenmsDevice } from '../core/settings.js';
 import { canWrite, setDevice, DEVICE_TYPES, ApiError } from '../core/api.js';
 import { chip, deviceName, proofLevel, deviceBadge } from '../components/ui.js';
+import { family, portCommands } from '../components/commands.js';
 
 function row(label, value) {
   return value === '' || value === null || value === undefined ? '' : html`<tr><td>${label}</td><td>${value}</td></tr>`;
@@ -61,6 +62,7 @@ function editForm(d) {
 export function portSheet(doc, p) {
   const vlans = p.vlans.map((v, i) => html`${i ? ', ' : ''}<a href="${link(['vlans', v.vlan])}">${v.vlan}</a>${v.tagged ? html` <small>${t('port.tagged')}</small>` : ''}`);
   const native = p.vlans.find((v) => !v.tagged);
+  const commands = family(doc.device);
   const neighbours = p.neighbours.map((n) => html`<div class="neighbour">${icon(n.network ? 'switch' : 'plug', 22)}
     <div>${n.device_id && n.network ? html`<a href="${link(['switch', n.device_id])}"><b>${n.name}</b></a>` : html`<b>${n.name}</b>`}
       <div class="muted-small">${n.port} · ${n.protocol}</div>${n.platform ? html`<div class="muted-tiny">${n.platform}</div>` : ''}</div></div>`);
@@ -102,6 +104,8 @@ export function portSheet(doc, p) {
     <h3>${t('port.devices')}${p.devices.length ? ` (${p.devices.length})` : ''}</h3>
     <div class="devices">${devicesList(p)}</div>
     <div class="note">${t('port.devices_note')}</div>
+    ${commands ? html`<h3>${t('commands.port_title')}</h3>${portCommands(commands, p, native ? native.vlan : '')}
+      <button type="button" class="link-button" data-commands="${commands}" data-switch="${doc.device.name}" data-port="${p.name}" data-vlan="${native ? native.vlan : ''}">${t('commands.all')} ↗</button>` : ''}
     ${external ? html`<a class="link-button" href="${external}" target="_blank" rel="noopener">${t('port.open_librenms')} ↗</a>` : ''}
     ${device ? html`<a class="link-button" href="${device}" target="_blank" rel="noopener">${t('port.switch_sheet')} ↗</a>` : ''}
     </div>`;

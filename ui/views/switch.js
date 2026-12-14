@@ -17,6 +17,7 @@ import { setHeader } from '../components/header.js';
 import { tile as pastelTile, countUp } from '../components/tiles.js';
 import { faceplate, portSummary, isFree, ALERTS, OUTAGE_WATCH_COUNT } from '../components/faceplate.js';
 import { portSheet, bindSheet } from './port-sheet.js';
+import { family } from '../components/commands.js';
 import { canWrite, request, ApiError } from '../core/api.js';
 
 const MARKS = ['free', 'cp', 'er', 'au', 'l10', 'l100'];   // highlights of the faceplate, also filters of the table
@@ -169,9 +170,13 @@ function exportPorts(doc) {
 
 function headerOf(doc) {
   const d = doc.device;
+  const commands = family(d);
+  const first = doc.ports.find((p) => p.medium !== 'management');
+  const example = first ? { name: first.name, native: (first.vlans.find((v) => !v.tagged) || {}).vlan } : null;
   const external = librenmsDevice(d.device_id);
   const subtitle = html`${[d.model, d.hostname, d.location, d.version ? t('switch.version', { version: d.version }) : ''].filter(Boolean).join(' · ')}
     ${external ? html` · <a href="${external}" target="_blank" rel="noopener">${t('switch.librenms_sheet')} ↗</a>` : ''}
+    ${commands ? html`<button type="button" class="header-button secondary" data-commands="${commands}" data-switch="${d.name}" data-port="${example ? example.name : ''}" data-vlan="${example && example.native ? example.native : ''}" title="${t('commands.button_help')}">${icon('book', 13)}<span>${t('commands.button')}</span></button>` : ''}
     ${canWrite() ? html`<button type="button" class="header-button secondary" data-action="mac_refresh" data-device="${d.device_id}" title="${t('switch.mac_refresh_help')}">${icon('refresh', 13)}<span>${t('switch.mac_refresh_short')}</span></button>` : ''}
     <button type="button" class="header-button" data-action="export" title="${t('switch.export_help')}">${icon('download', 13)}<span>${t('switch.export')}</span></button>`;
   const polled = d.last_polled_at ? new Intl.DateTimeFormat(language(), { hour: '2-digit', minute: '2-digit' }).format(new Date(d.last_polled_at * 1000)) : '—';
