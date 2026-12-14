@@ -23,8 +23,67 @@ SCHEMAS = os.path.join(ROOT, 'contract', 'schemas')
 PLURAL = {'zero', 'one', 'two', 'few', 'many', 'other'}
 
 # Keys built at run time (t(`prefix.${value}`)): every value the code can give.
+DEVICE_TYPES = [
+    'workstation',
+    'laptop',
+    'phone',
+    'printer',
+    'camera',
+    'access_point',
+    'server',
+    'storage',
+    'virtual_machine',
+    'virtual_host',
+    'building_automation',
+    'payment_terminal',
+    'access_control',
+    'audio_video',
+    'firewall',
+    'isp_router',
+    'switch',
+    'ups',
+    'mobile',
+    'iot',
+    'office_equipment',
+    'mini_pc',
+    'management_card',
+    'wifi_controller',
+    'network_device',
+    'wifi_client',
+    'unknown',
+]
 DYNAMIC_KEYS = {
-    'home.detail': ['unreachable', 'errors', 'outages', 'free', 'health', 'desk_switch', 'slow', 'access_points'],
+    'home.detail': [
+        'unreachable',
+        'errors',
+        'outages',
+        'free',
+        'health',
+        'desk_switch',
+        'slow_10',
+        'slow_100',
+        'access_points',
+        'firmware',
+        'lost_neighbours',
+    ],
+    'home.catalogue': [
+        'switches',
+        'unreachable',
+        'ports',
+        'errors',
+        'outages',
+        'free',
+        'health',
+        'firmware',
+        'slow_10',
+        'slow_100',
+        'access_points',
+        'desk_switch',
+        'lost_neighbours',
+    ],
+    'home.device_tiles': DEVICE_TYPES,
+    'home.tile': ['slow_10', 'slow_100'],
+    'home.blocks': ['tiles', 'entities', 'dashboard'],
     'home.period': ['6h', '24h', '7d'],
     'vlans.state': ['up', 'admin', 'down'],
     'switch.mark_help': ['cp', 'er', 'au', 'free', 'l10', 'l100'],
@@ -52,10 +111,14 @@ DYNAMIC_KEYS = {
         'outages',
         'errors',
         'desk_switch',
-        'slow',
+        'slow_10',
+        'slow_100',
         'unused',
         'free',
         'access_points',
+        'firmware',
+        'lost_neighbours',
+        'device',
     ],
     'home.tiles': ['unreachable', 'health', 'outages', 'errors', 'desk_switch', 'slow', 'unused'],
     'home.marks': ['outages', 'errors', 'desk_switch', 'slow'],
@@ -238,7 +301,7 @@ class Markup(unittest.TestCase):
     def test_every_view_module_is_routed(self):
         with open(os.path.join(UI, 'app.js'), encoding='utf-8') as f:
             app = f.read()
-        helpers = {'findings.js', 'port-sheet.js'}
+        helpers = {'findings.js', 'port-sheet.js', 'home-tiles.js'}
         for path in glob.glob(os.path.join(UI, 'views', '*.js')):
             name = os.path.basename(path)
             if name not in helpers:

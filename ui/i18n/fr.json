@@ -88,10 +88,14 @@
    "outages": "Ports tombés dans les dernières 24 heures : liaisons et ports surveillés d'abord.",
    "errors": "Ports avec des erreurs de transmission (câble, prise, duplex), et erreurs figées sur des ports maintenant éteints.",
    "desk_switch": "Petits switchs non administrables soupçonnés derrière une prise : plusieurs appareils ou un switch annoncé sur un seul port.",
-   "slow": "Ports négociés à 10 ou 100 Mb/s là où 1 Gb/s est attendu : câble ou carte réseau à vérifier.",
    "unused": "Ports éteints depuis longtemps : libres pour un nouvel appareil.",
    "free": "Ports éteints depuis longtemps, sans voisin : libres pour un nouvel appareil.",
-   "access_points": "Bornes Wi-Fi suivies en ping : en ligne, hors ligne, et où elles sont branchées."
+   "access_points": "Bornes Wi-Fi suivies en ping : en ligne, hors ligne, et où elles sont branchées.",
+   "firmware": "Version logicielle de chaque switch, regroupée par modèle. Un switch est « à mettre à jour » quand un autre switch du même modèle a une version plus récente.",
+   "slow_10": "Ports actifs négociés à 10 Mb/s : câble ou prise abîmé, négociation ratée, ou appareil très ancien. Un repère, pas une alerte.",
+   "slow_100": "Ports capables du Gigabit mais négociés à 100 Mb/s : souvent un câble qui ne fait passer que 2 paires sur 4. Les ports 10/100 par construction ne sont pas listés.",
+   "lost_neighbours": "À la dernière découverte, LibreNMS n'a relu aucun voisin LLDP/CDP pour ces switchs alors qu'il en connaissait au passage précédent : le plus souvent, la lecture SNMP a expiré (switch chargé, beaucoup de ports). Leurs liaisons manquent sur la carte jusqu'à la découverte suivante (6 h). Si cela se répète, augmenter le délai SNMP du switch dans LibreNMS (Paramètres de l'équipement › SNMP). Relancer tout de suite : sudo -u librenms /opt/librenms/lnms device:discover <switch> -m discovery-protocols",
+   "device": "Appareils vus sur les ports d'accès (tables MAC et ARP relevées par LibreNMS, nom par le DNS), une fois chacun, sur leur port d'accès. Sous chaque nom, le niveau de preuve du type : certain (LibreNMS, LLDP, nom, motif de nommage), sûr (constructeur qui ne fait que ce type), probable (constructeur à plusieurs métiers). La fiche du port permet de corriger le type ou le nom (administrateurs) ; la correction prime toujours."
   },
   "nothing": "Rien à signaler.",
   "filter": {
@@ -140,7 +144,9 @@
    "map": "Carte des liaisons entre les switchs (LLDP/CDP) : vitesse, état et charge de chaque lien",
    "access_points": "Bornes Wi-Fi suivies : en ligne, hors ligne, switch et port de branchement",
    "networks": "Réseaux IP, serveurs DNS et noms des appareils",
-   "export": "Exporter la liste des switchs (CSV)"
+   "export": "Exporter la liste des switchs (CSV)",
+   "organise": "Ranger les entités et les switchs dans l'ordre voulu (glisser-déposer)",
+   "mac_select": "Choisir des switchs puis relire tout de suite leurs adresses MAC et les tables ARP (au lieu d'attendre la découverte LibreNMS, toutes les 6 heures)"
   },
   "tile": {
    "switches": {
@@ -166,13 +172,22 @@
     "other": "{count} rappels"
    },
    "desk_switch": "switchs de bureau suspectés",
-   "slow": "ports lents (10 ou 100 Mb/s)",
    "access_points_none": "borne Wi-Fi suivie",
    "access_points_offline": {
     "one": "borne Wi-Fi hors ligne sur {total}",
     "other": "bornes Wi-Fi hors ligne sur {total}"
    },
-   "access_points_online": "bornes Wi-Fi, toutes en ligne"
+   "access_points_online": "bornes Wi-Fi, toutes en ligne",
+   "firmware": {
+    "one": "switch pas à la dernière version du parc ({versions} versions)",
+    "other": "switchs pas à la dernière version du parc ({versions} versions)"
+   },
+   "slow_10": "ports à 10 Mb/s",
+   "slow_100": "ports Gigabit à 100 Mb/s",
+   "lost_neighbours": {
+    "one": "switch sans voisins LLDP depuis la dernière découverte",
+    "other": "switchs sans voisins LLDP depuis la dernière découverte"
+   }
   },
   "detail": {
    "unreachable": "Switchs injoignables",
@@ -181,8 +196,11 @@
    "free": "Ports libres",
    "health": "Santé du matériel",
    "desk_switch": "Switchs de bureau suspectés",
-   "slow": "Ports lents",
-   "access_points": "Bornes Wi-Fi"
+   "access_points": "Bornes Wi-Fi",
+   "firmware": "Firmwares des switchs",
+   "slow_10": "Ports à 10 Mb/s",
+   "slow_100": "Ports Gigabit à 100 Mb/s",
+   "lost_neighbours": "Switchs qui ont perdu leurs voisins"
   },
   "unreachable_short": "injoignable",
   "component_down": "composant en panne",
@@ -238,7 +256,155 @@
    "watch_total": "Liaisons coupées ou ports coupés {count} fois et plus en 24 h ({total} coupures au total)",
    "outages": "Coupures de ports de postes (arrêt, veille) : rien à faire",
    "free": "Ports inactifs depuis {count} jours ou plus"
-  }
+  },
+  "catalogue": {
+   "switches": {
+    "name": "Switchs",
+    "desc": "Nombre de switchs supervisés"
+   },
+   "unreachable": {
+    "name": "Injoignables",
+    "desc": "Switchs que LibreNMS n'arrive plus à interroger"
+   },
+   "ports": {
+    "name": "Ports actifs",
+    "desc": "Part des ports actifs sur l'ensemble du parc"
+   },
+   "errors": {
+    "name": "Ports en erreur",
+    "desc": "Ports actifs dont les erreurs augmentent"
+   },
+   "outages": {
+    "name": "Ports qui coupent",
+    "desc": "Coupures à surveiller sur 24 h (liaisons, ports importants, ports qui coupent souvent)"
+   },
+   "free": {
+    "name": "Ports libres",
+    "desc": "Ports inactifs depuis 30 ou 90 jours, réutilisables"
+   },
+   "health": {
+    "name": "Santé des composants",
+    "desc": "Alimentations, ventilateurs, températures, processeur et mémoire : alerte dès qu'un composant lâche"
+   },
+   "firmware": {
+    "name": "Firmwares",
+    "desc": "Versions logicielles par modèle : quels switchs ne sont pas à la version la plus récente du parc"
+   },
+   "slow_10": {
+    "name": "Ports à 10 Mb/s",
+    "desc": "Ports actifs à 10 Mb/s : repère (câble, négociation, appareil ancien), pas une alerte"
+   },
+   "slow_100": {
+    "name": "Ports à 100 Mb/s",
+    "desc": "Ports Gigabit actifs à 100 Mb/s : repère (câble à 2 paires, négociation), pas une alerte"
+   },
+   "access_points": {
+    "name": "Bornes Wi-Fi (ping)",
+    "desc": "Bornes Wi-Fi suivies en ping par LibreNMS : hors ligne, depuis quand, sur quel switch et quel port, avec une piste"
+   },
+   "desk_switch": {
+    "name": "Switchs de bureau",
+    "desc": "Mini-switchs suspectés derrière une prise murale : cliquer pour voir où"
+   },
+   "lost_neighbours": {
+    "name": "Voisins perdus",
+    "desc": "Switchs qui ont perdu d'un coup tous leurs voisins LLDP/CDP (lecture ratée par LibreNMS) : la carte des liaisons est incomplète pour eux"
+   }
+  },
+  "device_tiles": {
+   "workstation": "Ordinateurs",
+   "laptop": "Ordinateurs portables",
+   "phone": "Téléphones IP",
+   "printer": "Imprimantes",
+   "camera": "Caméras",
+   "access_point": "Bornes Wi-Fi branchées",
+   "server": "Serveurs",
+   "storage": "Stockage",
+   "virtual_machine": "Machines virtuelles",
+   "virtual_host": "Hôtes de machines virtuelles",
+   "building_automation": "Automates et GTB",
+   "payment_terminal": "Terminaux de paiement",
+   "access_control": "Contrôle d'accès",
+   "audio_video": "Audiovisuel",
+   "firewall": "Pare-feu",
+   "isp_router": "Box et routeurs opérateur",
+   "switch": "Switchs vus sur les ports",
+   "ups": "Onduleurs",
+   "mobile": "Mobiles et tablettes",
+   "iot": "Objets connectés",
+   "office_equipment": "Équipements de bureau",
+   "mini_pc": "Mini-PC et industriels",
+   "management_card": "Cartes de gestion",
+   "wifi_controller": "Contrôleurs Wi-Fi",
+   "network_device": "Autres équipements",
+   "wifi_client": "Clients Wi-Fi",
+   "unknown": "Appareils non identifiés"
+  },
+  "device_tile_desc": "{name} vus sur les ports",
+  "device_tile_desc_wifi_client": "Appareils vus derrière les bornes (téléphones, portables en Wi-Fi)",
+  "device_tile_desc_unknown": "Appareils dont le type n'a pas pu être établi : à corriger à la main",
+  "device_tile_desc_end": " : cliquer pour voir où, avec le niveau de preuve du type",
+  "lost_neighbours_chip": "{count} voisins → 0",
+  "firmware": {
+   "to_update": {
+    "one": "{count} switch à mettre à jour",
+    "other": "{count} switchs à mettre à jour"
+   },
+   "all_latest": "tous à la version la plus récente de leur modèle",
+   "models": "{count} modèles · {switches} switchs",
+   "legend": "en vert : la version la plus récente installée dans le parc pour ce modèle (pas forcément la dernière publiée par le constructeur)",
+   "model": "Modèle",
+   "switches": "Switchs",
+   "versions": "Versions installées",
+   "late": "À mettre à jour",
+   "newest": "la plus récente du parc",
+   "older": "plus ancienne"
+  },
+  "devices": {
+   "none": "Aucun appareil de ce type vu sur les ports.",
+   "levels": "type {levels}",
+   "cards": "{cards} cartes réseau pour {devices} appareils",
+   "ip_mac": "Adresse IP · MAC",
+   "vendor_proof": "Constructeur · preuve",
+   "open_port": "Ouvrir la fiche du port"
+  },
+  "blocks": {
+   "tiles": "Vignettes",
+   "entities": "Entités",
+   "dashboard": "Tableau de bord"
+  },
+  "block_up": "Monter ce groupe",
+  "block_down": "Descendre ce groupe",
+  "tile_remove": "Retirer cette vignette",
+  "tile_remove_short": "Retirer",
+  "tile_add": "Ajouter une vignette",
+  "tile_add_one": "Ajouter",
+  "tile_all_shown": "Toutes les vignettes sont déjà affichées.",
+  "organise": "Organiser",
+  "mac_select": "Rafraîchir les MAC",
+  "entity_all": "Tout",
+  "entity_all_help": "Cocher ou décocher tous les switchs de cette entité",
+  "mode": {
+   "organise_text": "Flèches : monter ou descendre un groupe. Glisser les vignettes, les entités et les switchs pour les ranger ; × retire une vignette. Ordre gardé dans ce navigateur.",
+   "reset": "Ordre d'origine",
+   "reset_help": "Revenir à l'ordre d'origine",
+   "done": "Terminé",
+   "selected": {
+    "one": "switch sélectionné",
+    "other": "switchs sélectionnés"
+   },
+   "minutes": " · environ {minutes} min",
+   "click_switches": " : cliquer sur les tuiles",
+   "all": "Tout",
+   "none": "Aucun",
+   "go": "Rafraîchir les MAC et l'ARP",
+   "cancel": "Annuler"
+  },
+  "mac_requested": {
+   "one": "Demande déposée : {count} switch, traitée dans la minute (environ {minutes} min en tout, tables ARP comprises).",
+   "other": "Demande déposée : {count} switchs, traitée dans la minute (environ {minutes} min en tout, tables ARP comprises)."
+  },
+  "mac_refused": "Rafraîchissement refusé : {reason}"
  },
  "findings": {
   "kind": "Type",

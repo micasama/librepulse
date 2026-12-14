@@ -8,6 +8,9 @@ const DEFAULTS = {
   refresh_seconds: 60,       // how often the interface checks for a new run
   open_entities: [],         // entity cards opened on the home page (closed by default, as in 2.10.1)
   home_tiles: ['switches', 'unreachable', 'ports', 'errors', 'outages', 'free', 'health'],   // tiles of the home page, in order
+  home_blocks: ['tiles', 'entities', 'dashboard'],   // groups of the home page, in order (« Organiser »)
+  entity_order: [],          // entities placed by hand (« Organiser »), the others follow in their own order
+  switch_order: [],          // switches placed by hand (device ids), the others follow
   tv_refresh_seconds: 30,     // the TV mode reads the data again every 15, 30, 60 or 120 s
   map_positions: {},         // switches placed by hand on the map
   dns_closed: {},            // DNS tests closed (network: time of the test), as in 2.10.1
@@ -46,6 +49,16 @@ export function setPref(name, value) {
   values = { ...values, [name]: value };
   const store = storage();
   if (store) store.setItem(KEY, JSON.stringify(values));
+}
+
+// Back to the default value of one preference.
+export function resetPref(name) {
+  setPref(name, DEFAULTS[name]);
+}
+
+// The preference was changed in this browser.
+export function isChanged(name) {
+  return JSON.stringify(values[name]) !== JSON.stringify(DEFAULTS[name]);
 }
 
 export function resetPrefs() {

@@ -285,6 +285,75 @@ class Browser(unittest.TestCase):
         self.assertIn('probable', page.inner_text('#tile-detail'))
         page.context.close()
 
+    def test_organise_home_page(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        page.wait_for_selector('#tiles [data-tile-id="health"]')
+        self.assertFalse(page.is_visible('.block-bar'))
+        page.click('[data-mode="org"]')
+        page.wait_for_selector('#mode-bar.visible')
+        self.assertIn('Glisser les vignettes', page.inner_text('#mode-bar'))
+        # groups: the tiles go down under the entities
+        page.click('[data-block="tiles"] [data-move="1"]')
+        order = page.eval_on_selector_all('#blocks > .block', 'b => b.map(x => x.dataset.block)')
+        self.assertEqual(order, ['entities', 'tiles', 'dashboard'])
+        # catalogue: a tile per type of device, with its detail
+        page.click('.tile-add')
+        page.click('[data-add="device_workstation"]')
+        page.wait_for_selector('[data-tile="device_workstation"]')
+        self.assertIn('ordinateurs', page.inner_text('[data-tile-id="device_workstation"]'))
+        # × takes a tile away
+        page.click('[data-tile-id="ports"] .tile-remove')
+        self.assertEqual(page.locator('[data-tile-id="ports"]').count(), 0)
+        # tiles dragged into place
+        page.wait_for_timeout(600)  # the group that moved and the new tiles end their animation
+        page.drag_and_drop('[data-tile-id="health"]', '[data-tile-id="switches"]')
+        tiles = page.eval_on_selector_all('#tiles [data-tile-id]', 'b => b.map(x => x.dataset.tileId)')
+        self.assertLess(tiles.index('health'), tiles.index('switches'))
+        # a switch card does not open its page while organising
+        page.click('.entity[data-entity] .entity-head')
+        page.click('.entity.open .sw >> nth=0')
+        self.assertNotIn('switch/', page.url)
+        page.keyboard.press('Escape')
+        self.assertFalse(page.is_visible('#mode-bar.visible'))
+        saved = page.evaluate("JSON.parse(localStorage.getItem('librepulse.preferences.v1'))")
+        self.assertEqual(saved['home_blocks'], ['entities', 'tiles', 'dashboard'])
+        self.assertIn('device_workstation', saved['home_tiles'])
+        self.assertNotIn('ports', saved['home_tiles'])
+        # the order stays after a new visit; the detail of a device tile lists the devices
+        self.visit(page, '#/?show=device_workstation')
+        self.assertIn('Ordinateurs', page.inner_text('#tile-detail'))
+        self.assertIn('GE1/0/1', page.inner_text('#tile-detail'))
+        # « Ordre d'origine » puts everything back
+        page.click('[data-mode="org"]')
+        page.click('[data-mode-action="reset"]')
+        order = page.eval_on_selector_all('#blocks > .block', 'b => b.map(x => x.dataset.block)')
+        self.assertEqual(order, ['tiles', 'entities', 'dashboard'])
+        self.assertEqual(page.locator('[data-tile-id="device_workstation"]').count(), 0)
+        page.context.close()
+
+    def test_mac_refresh_of_chosen_switches(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        page.click('[data-mode="sel"]')
+        page.wait_for_selector('#mode-bar.visible')
+        self.assertTrue(page.is_disabled('[data-mode-action="go"]'))
+        page.click('.entity[data-entity] .entity-all >> nth=0')
+        self.assertIn('1 switch sélectionné', page.inner_text('#mode-bar'))
+        page.click('.sw[data-id="2"]')
+        self.assertIn('0 switch sélectionné', page.inner_text('#mode-bar'))
+        page.click('.sw[data-id="2"]')
+        self.assertTrue(page.is_visible('.sw[data-id="2"].chosen'))
+        self.server.posts.clear()
+        page.click('[data-mode-action="go"]')
+        page.wait_for_selector('#home-toast.visible')
+        body = self.server.posts[-1][2]
+        self.assertEqual(body['action'], 'mac_refresh')
+        self.assertEqual(body['device_ids'], [2])
+        self.assertIn('Demande déposée', page.inner_text('#home-toast'))
+        self.assertFalse(page.is_visible('#mode-bar.visible'))
+        page.context.close()
+
     def test_port_sheet_from_faceplate_and_correction(self):
         page = self.page('en-GB')
         self.visit(page, '#/switch/2')
