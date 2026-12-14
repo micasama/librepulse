@@ -122,6 +122,13 @@ def trapped_examples(folder):
             json.dump(doc, f)
 
 
+# smallest valid PNG, for a LibreNMS graph
+PNG = bytes.fromhex(
+    '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489'
+    '0000000b49444154789c63f80f040009fb03fdfb5e6b2b0000000049454e44ae426082'
+)
+
+
 class Server:
     """Serves ui/ at /, the data folder at /data/, records POST /api; the page gets data-api-url="api"."""
 
@@ -371,6 +378,36 @@ class Browser(unittest.TestCase):
         self.assertIn('display interface brief', text)
         self.assertEqual(frame.locator('.faceplate-box svg').count() > 0, True)
         self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_port_graphs(self):
+        page = self.page('en-GB')
+
+        def with_librenms(route):
+            response = route.fetch()
+            route.fulfill(
+                response=response, body=response.text().replace('data-librenms-url=""', 'data-librenms-url="/"')
+            )
+
+        asked = []
+
+        def graph(route):
+            asked.append(route.request.url)
+            route.fulfill(status=404, body='') if len(asked) > 1 else route.fulfill(
+                status=200, content_type='image/png', body=PNG
+            )
+
+        page.route(self.server.url, with_librenms)
+        page.route('**/graph.php*', graph)
+        self.visit(page, '#/switch/2')
+        page.click('g[data-port="63"]')
+        page.wait_for_selector('.panel .graph-image img')
+        self.assertIn('type=port_bits', asked[0])
+        self.assertIn('from=-86400', asked[0])
+        page.click('.panel [data-graph-period="604800"]')
+        page.wait_for_selector('.panel .graph-error:not([hidden])')
+        self.assertIn('from=-604800', asked[-1])
+        self.assertTrue(page.locator('.panel .graph-image').is_hidden())
         page.context.close()
 
     def test_no_change_offered_to_a_user_who_is_not_administrator(self):
