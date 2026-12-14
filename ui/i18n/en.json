@@ -89,7 +89,9 @@
    "errors": "Ports with transmission errors (cable, socket, duplex), and errors frozen on ports now down.",
    "desk_switch": "Small unmanaged switches suspected behind an access port: several devices or a switch announced on one port.",
    "slow": "Ports negotiated at 10 or 100 Mb/s where 1 Gb/s is expected: cable or network card to check.",
-   "unused": "Ports down for a long time: free for a new device."
+   "unused": "Ports down for a long time: free for a new device.",
+   "free": "Ports down for a long time, without a neighbour: free for a new device.",
+   "access_points": "Wi-Fi access points followed by ping: online, offline, and where they are plugged in."
   },
   "nothing": "Nothing to report.",
   "filter": {
@@ -272,8 +274,8 @@
   },
   "faceplate_of": "Faceplate of {name}",
   "member": "member {member}",
-  "faceplate_help": "Hover a port for a summary, click it for its sheet. Data of the last LibreNMS poll; the page updates by itself.",
-  "port_search": "Find a port, a device, an IP, a MAC address, a VLAN…",
+  "faceplate_help": "Hover a port: summary · click: detailed sheet. Data of the last LibreNMS reading; the page updates by itself. The lights blink faster when the port is busier.",
+  "port_search": "Search a port, a PC, an IP, a MAC address, a VLAN…",
   "connected": "Connected",
   "filter": {
    "all": "All",
@@ -283,22 +285,149 @@
    "errors": "Errors",
    "alerts": "Other alerts",
    "free": "Free",
-   "poe": "PoE"
+   "poe": "PoE",
+   "cp": "Outages",
+   "er": "Errors",
+   "au": "Other alerts"
   },
   "mac_refresh": "Read MAC table again",
   "mac_refresh_help": "LibreNMS reads the MAC table of this switch now, then the page is updated (a few minutes).",
-  "mac_refresh_requested": "Requested: a few minutes"
+  "mac_refresh_requested": "Requested: a few minutes",
+  "tile": {
+   "up": "ports up out of {total}",
+   "links": "network links",
+   "traffic": "Mbit/s in total",
+   "outages_watch": {
+    "one": "outages in 24 h · {count} port to watch",
+    "other": "outages in 24 h · {count} ports to watch"
+   },
+   "outages": "outages in 24 h (computers switched off or asleep)",
+   "errors": "ports with errors",
+   "busy": "ports loaded ≥ 70 %",
+   "desk": "suspected desk switches",
+   "free": "free ports (≥ {days} days)",
+   "poe": "ports powering a PoE device",
+   "poe_fault": "{count} faulty"
+  },
+  "mark_help": {
+   "cp": "Click to spot the flapping ports on the faceplate",
+   "er": "Click to spot the ports with errors on the faceplate",
+   "au": "Click to spot these ports on the faceplate (load ≥ 70 %, suspected desk switch, PoE fault)",
+   "free": "Brings out the ports down since the chosen threshold",
+   "l10": "port up at 10 Mb/s: damaged cable, failed negotiation or old device (a mark, not an alert)",
+   "l100": "Gigabit port up at 100 Mb/s: often a 2-pair or damaged cable (a mark, not an alert)"
+  },
+  "health": {
+   "title": "Switch health",
+   "too_hot": "too hot",
+   "down": {
+    "one": "{count} failed component",
+    "other": "{count} failed components"
+   },
+   "watch": "to watch",
+   "good": "good",
+   "no_sensor": "no sensor",
+   "max": "max {value} °C",
+   "running": "{ok}/{total} running",
+   "sensors": {
+    "one": "{count} sensor",
+    "other": "{count} sensors"
+   },
+   "single_power": "{name} inactive: the switch runs on a single power supply. Check that the cord is plugged in (not a failure).",
+   "detail": "Details of the {count} readings",
+   "none": "LibreNMS reads no fan, power supply or temperature for this switch (« sensors » module of the discovery).",
+   "advice": {
+    "power_supply": "Check the cable and the socket of this power supply, otherwise replace it (the switch runs on the other one)",
+    "fan": "Fan stopped or weak: replace it, watch the temperature",
+    "temperature": "Check the ventilation of the rack and the air conditioning of the room",
+    "processor": "Processor saturated: network loop, broadcast storm or attack?",
+    "processor_warning": "High load: to watch",
+    "memory": "Memory almost full: planned restart or firmware update",
+    "other": "See the details in LibreNMS (Health)"
+   }
+  },
+  "legend": {
+   "25g": "25G and more",
+   "off": "down",
+   "disabled": "disabled",
+   "names": "Show the devices on the faceplate",
+   "cp": "Outages",
+   "er": "Errors",
+   "au": "Other alerts",
+   "free": "Spot the free ports",
+   "threshold": "Idle threshold of the free ports",
+   "days": "{count} days",
+   "l10": "Spot the ports at 10 Mb/s",
+   "l100": "Spot the ports at 100 Mb/s",
+   "slow100": "100 Mb/s (Gigabit port)",
+   "errors": "errors",
+   "activity": "green light = activity",
+   "neighbour": "LLDP neighbour",
+   "desk": "suspected desk switch",
+   "poe": "PoE powered"
+  },
+  "never_up": "never up",
+  "idle_days": {
+   "one": "{count} day",
+   "other": "{count} days"
+  },
+  "idle_months": "{count} months",
+  "idle_year": "more than a year",
+  "signal": {
+   "errors": "errors",
+   "outages": {
+    "one": "{count} outage",
+    "other": "{count} outages"
+   },
+   "busy": "loaded",
+   "desk": "desk switch?",
+   "free": "free",
+   "poe_fault": "PoE fault"
+  },
+  "state": {
+   "disabled": "disabled",
+   "up": "up",
+   "down": "down"
+  },
+  "version": "version {version}",
+  "librenms_sheet": "LibreNMS page",
+  "mac_refresh_short": "Refresh the MACs",
+  "export": "Export (CSV)",
+  "export_help": "Every port and the devices plugged in, for a spreadsheet",
+  "polled_at": "Read by LibreNMS {time}",
+  "old": "old",
+  "in_service": "running for {value}",
+  "mac_read": "MAC addresses: read {date}",
+  "in": "In",
+  "out": "Out",
+  "use": "Use",
+  "devices": "Devices",
+  "signal_title": "Signal",
+  "port_sheet": "Port sheet",
+  "filter_help": {
+   "up": "Ports up",
+   "neighbours": "Ports with an LLDP/CDP neighbour",
+   "cp": "Link down, or access port down many times in 24 h",
+   "er": "Ports with errors (cable, socket, duplex)",
+   "au": "Load ≥ 70 %, suspected desk switch, PoE fault",
+   "free": "Ports free since the chosen threshold",
+   "poe": "Ports powering a PoE device"
+  }
  },
  "faceplate": {
   "up": "Up",
   "busy": "Load ≥ 70 %",
   "flapping": "Outages (24 h)",
-  "errors": "Errors",
+  "errors": "Transmission errors",
   "down": "Down",
   "disabled": "Disabled",
   "poe": "PoE delivering",
   "desk": "Desk switch suspected",
-  "watched": "Watched port"
+  "watched": "Watched port",
+  "mixed": "mixed",
+  "summary_disabled": "Disabled (shutdown)",
+  "summary_up": "Up",
+  "summary_down": "Down: nothing plugged in or cable unplugged"
  },
  "port": {
   "status": "Status",
@@ -336,7 +465,34 @@
    "other": "{count} addresses"
   },
   "desk_switch_short": "Desk switch suspected",
-  "watched": "Watched"
+  "watched": "Watched",
+  "no_description": "no description",
+  "check_on_site": "To check on site.",
+  "incoming": "in",
+  "outgoing": "out",
+  "utilisation": "utilisation",
+  "speed_duplex": "Speed / duplex",
+  "slow": "{speed} Mb/s: cable or negotiation to check?",
+  "mixed": "Mixed port",
+  "no_errors": "none",
+  "last_change": "Last change",
+  "native_vlan": "Native VLAN",
+  "stp": "Spanning tree",
+  "behind": "Devices behind",
+  "no_poe": "no PoE (or not read)",
+  "no_neighbour": "no LLDP/CDP neighbour",
+  "devices_note": "DNS name, IP and vendor from LibreNMS. The type carries its level of proof; « Edit » corrects it (administrators).",
+  "open_librenms": "Open the port in LibreNMS",
+  "switch_sheet": "Switch page",
+  "seen": "seen {date}",
+  "behind_count": {
+   "one": "{count} MAC address over 7 days",
+   "other": "{count} MAC addresses over 7 days"
+  },
+  "ago": "{value} ago",
+  "poe_delivering": "powers a device",
+  "errors_short": "Errors",
+  "kind": "Port type"
  },
  "advice": {
   "title": "To check on site",
@@ -363,7 +519,8 @@
   "wifi_client": "Wi-Fi",
   "correct": "Correct this device",
   "correct_title": "Correct device {mac}",
-  "saved": "Saved. The change appears after the next run of the engine."
+  "saved": "Saved. The change appears after the next run of the engine.",
+  "edit": "Edit"
  },
  "api": {
   "read_only": "Corrections are read-only on this server.",
@@ -780,6 +937,11 @@
    "none": "no name",
    "fabricated": "made-up name",
    "silent": "no answer"
+  },
+  "unit": {
+   "C": "°C",
+   "%RH": "% RH",
+   "rpm": "rpm"
   }
  },
  "server": {

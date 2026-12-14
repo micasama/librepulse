@@ -24,6 +24,12 @@ PLURAL = {'zero', 'one', 'two', 'few', 'many', 'other'}
 
 # Keys built at run time (t(`prefix.${value}`)): every value the code can give.
 DYNAMIC_KEYS = {
+    'home.detail': ['unreachable', 'errors', 'outages', 'free', 'health', 'desk_switch', 'slow', 'access_points'],
+    'home.period': ['6h', '24h', '7d'],
+    'switch.mark_help': ['cp', 'er', 'au', 'free', 'l10', 'l100'],
+    'switch.legend': ['cp', 'er', 'au'],
+    'switch.filter_help': ['up', 'neighbours', 'cp', 'er', 'au', 'free', 'poe'],
+    'switch.health.advice': ['power_supply', 'fan', 'temperature', 'processor', 'processor_warning', 'memory', 'other'],
     'access_points.filter': ['all', 'offline', 'unlocated', 'outages'],
     'api': ['read_only', 'invalid', 'refused', 'busy', 'network', 'server'],
     'errors': [
@@ -38,12 +44,12 @@ DYNAMIC_KEYS = {
     ],
     'faceplate': ['up', 'busy', 'flapping', 'errors', 'down', 'disabled'],
     'home.filter': ['all', 'alerts', 'unreachable'],
-    'home.help': ['unreachable', 'health', 'outages', 'errors', 'desk_switch', 'slow', 'unused'],
+    'home.help': ['unreachable', 'health', 'outages', 'errors', 'desk_switch', 'slow', 'unused', 'free', 'access_points'],
     'home.tiles': ['unreachable', 'health', 'outages', 'errors', 'desk_switch', 'slow', 'unused'],
     'home.marks': ['outages', 'errors', 'desk_switch', 'slow'],
     'settings': ['lang_fr', 'lang_en'],
     'status': ['schema_ok', 'schema_degraded', 'schema_blocking'],
-    'switch.filter': ['all', 'up', 'neighbours', 'outages', 'errors', 'alerts', 'free', 'poe'],
+    'switch.filter': ['up', 'neighbours', 'cp', 'er', 'au', 'free', 'poe'],
     'traffic.scope': ['access', 'all'],
     # server document (librepulse/server/status.py): check ids, groups, states and finding codes
     'server.check': [

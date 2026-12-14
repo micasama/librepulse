@@ -265,6 +265,10 @@ export async function show(main, route) {
     applyWidths(main.querySelector('#entities'));
   };
   const openTile = (id) => {
+    if (id === 'access_points') {
+      window.location.hash = link(['access-points']);
+      return;
+    }
     open = open === id ? '' : id;
     render(main.querySelector('#tiles'), html`${tiles(doc, open)}`);
     const box = main.querySelector('#tile-detail');

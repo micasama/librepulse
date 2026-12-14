@@ -67,6 +67,17 @@ export function entitySymbol(name) {
 
 // Big tile pictures of 2.10.1 (filled shape plus outline), drawn as a tilted watermark in the corner of each tile.
 const TILE_PATHS = {
+  disk: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  payment: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6 15h4"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  screen: '<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  shield: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/>',
+  box: '<rect x="3" y="12" width="18" height="7" rx="2"/><path d="M7 15.5h.01M11 15.5h.01M8 12l-2-6M16 12l2-6"/>',
+  tuning: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  server: '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  load: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
+  poe: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
   slow: '<path d="M2.5 17a9.5 9.5 0 1 1 19 0z" fill="currentColor" opacity=".24" stroke="none"/><path d="M2.5 17a9.5 9.5 0 1 1 19 0"/><path d="m12 15-5-4"/><circle cx="12" cy="15" r="1.6"/><path d="M7 20.5h10"/>',
   switch: '<rect x="2" y="7" width="20" height="10" rx="2.5" fill="currentColor" opacity=".24" stroke="none"/><rect x="2" y="7" width="20" height="10" rx="2.5"/><path d="M6 12h.01M9.5 12h.01M13 12h.01M16.5 12h.01"/><path d="M8 4h8M12 4v3"/>',
   error: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" fill="currentColor" opacity=".24" stroke="none"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
@@ -127,7 +138,7 @@ export function entityIcon(name, size = 26) {
   return picture(ENTITY_PATHS[name] || ENTITY_PATHS.site, size, 'icon', 2);
 }
 
-// Watermark picture of a tile: slow, switch, error, ports, outage, free, health, chip, desk, printer, laptop, computer, phone, camera, wifi.
+// Watermark picture of a tile: link, load, poe, slow, switch, error, ports, outage, free, health, chip, desk, printer, laptop, computer, phone, camera, wifi.
 export function tileIcon(name, size = 22) {
   return picture(TILE_PATHS[name] || TILE_PATHS.switch, size, 'icon', 2);
 }

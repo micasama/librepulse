@@ -21,6 +21,7 @@
 .tile-slow { --p: #60a5fa; } .tile-switch { --p: #818cf8; } .tile-error { --p: #fb7185; } .tile-ports { --p: #4ade80; }
 .tile-outage { --p: #fb923c; } .tile-free { --p: #38bdf8; } .tile-health { --p: #f472b6; } .tile-chip { --p: #a78bfa; }
 .tile-desk { --p: #fbbf24; } .tile-printer { --p: #2dd4bf; } .tile-computer { --p: #60a5fa; } .tile-phone { --p: #34d399; }
+.tile-link { --p: #818cf8; } .tile-load { --p: #60a5fa; } .tile-poe { --p: #facc15; }
 .tile-camera { --p: #c084fc; } .tile-wifi { --p: #22d3ee; } .tile-laptop { --p: #60a5fa; }
 .tile.alert { --c: #fb7185; } .tile.warning { --c: #fdba74; }
 .tile b { display: block; font-size: 36px; font-weight: 800; line-height: 1.1; letter-spacing: -.5px; font-variant-numeric: tabular-nums; position: relative; z-index: 1; }
@@ -37,7 +38,7 @@
 @keyframes alert-glow { 50% { box-shadow: inset 0 3px 0 var(--c), 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent), var(--shadow); } }
 .tile.appear.alert { animation: rise .55s var(--ease) both, alert-glow 2.6s ease-in-out .55s infinite; }
 /* clickable tile: round pastille at the bottom right (› to open, × to close); the text never goes under it */
-.tile.click { cursor: pointer; padding-right: 44px; }
+.tile.click { cursor: pointer; }   /* 2.10.1: the text may run under the pastille */
 .tile.click::after { content: "›"; position: absolute; right: 10px; bottom: 10px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
   font-size: 17px; font-weight: 700; line-height: 1; color: var(--accent2); background: color-mix(in srgb, var(--accent) 14%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); opacity: .55; transition: .25s; z-index: 2; }

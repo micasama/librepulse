@@ -89,7 +89,9 @@
    "errors": "Ports avec des erreurs de transmission (câble, prise, duplex), et erreurs figées sur des ports maintenant éteints.",
    "desk_switch": "Petits switchs non administrables soupçonnés derrière une prise : plusieurs appareils ou un switch annoncé sur un seul port.",
    "slow": "Ports négociés à 10 ou 100 Mb/s là où 1 Gb/s est attendu : câble ou carte réseau à vérifier.",
-   "unused": "Ports éteints depuis longtemps : libres pour un nouvel appareil."
+   "unused": "Ports éteints depuis longtemps : libres pour un nouvel appareil.",
+   "free": "Ports éteints depuis longtemps, sans voisin : libres pour un nouvel appareil.",
+   "access_points": "Bornes Wi-Fi suivies en ping : en ligne, hors ligne, et où elles sont branchées."
   },
   "nothing": "Rien à signaler.",
   "filter": {
@@ -272,8 +274,8 @@
   },
   "faceplate_of": "Façade de {name}",
   "member": "membre {member}",
-  "faceplate_help": "Survol d'un port : résumé · clic : sa fiche. Données du dernier relevé LibreNMS ; la page se met à jour toute seule.",
-  "port_search": "Chercher un port, un appareil, une IP, une adresse MAC, un VLAN…",
+  "faceplate_help": "Survol d'un port : résumé · clic : fiche détaillée. Les données sont celles du dernier relevé LibreNMS ; la page se met à jour toute seule. Les voyants clignotent d'autant plus vite que le port est chargé.",
+  "port_search": "Rechercher un port, un PC, une IP, une adresse MAC, un VLAN…",
   "connected": "Branché",
   "filter": {
    "all": "Tous",
@@ -283,22 +285,149 @@
    "errors": "Erreurs",
    "alerts": "Autres alertes",
    "free": "Libres",
-   "poe": "PoE"
+   "poe": "PoE",
+   "cp": "Coupures",
+   "er": "Erreurs",
+   "au": "Autres alertes"
   },
   "mac_refresh": "Relire les adresses MAC",
   "mac_refresh_help": "LibreNMS relit tout de suite la table MAC de ce switch, puis la page est mise à jour (quelques minutes).",
-  "mac_refresh_requested": "Demandé : quelques minutes"
+  "mac_refresh_requested": "Demandé : quelques minutes",
+  "tile": {
+   "up": "ports actifs sur {total}",
+   "links": "liaisons réseau",
+   "traffic": "Mbit/s au total",
+   "outages_watch": {
+    "one": "coupures sur 24 h · {count} port à surveiller",
+    "other": "coupures sur 24 h · {count} ports à surveiller"
+   },
+   "outages": "coupures sur 24 h (postes éteints ou en veille)",
+   "errors": "ports en erreur",
+   "busy": "ports chargés ≥ 70 %",
+   "desk": "switchs de bureau suspectés",
+   "free": "ports libres (≥ {days} jours)",
+   "poe": "ports alimentés en PoE",
+   "poe_fault": "{count} en défaut"
+  },
+  "mark_help": {
+   "cp": "Cliquer pour repérer les ports qui coupent sur la façade",
+   "er": "Cliquer pour repérer les ports en erreur sur la façade",
+   "au": "Cliquer pour repérer ces ports sur la façade (charge ≥ 70 %, switch de bureau suspecté, PoE en défaut)",
+   "free": "Fait ressortir les ports inactifs depuis le seuil choisi",
+   "l10": "port actif à 10 Mb/s : câble abîmé, négociation ratée ou appareil ancien (repère, pas une alerte)",
+   "l100": "port Gigabit actif à 100 Mb/s : souvent un câble à 2 paires ou abîmé (repère, pas une alerte)"
+  },
+  "health": {
+   "title": "Santé du switch",
+   "too_hot": "trop chaud",
+   "down": {
+    "one": "{count} composant en panne",
+    "other": "{count} composants en panne"
+   },
+   "watch": "à surveiller",
+   "good": "bon état",
+   "no_sensor": "aucun capteur",
+   "max": "max {value} °C",
+   "running": "{ok}/{total} en service",
+   "sensors": {
+    "one": "{count} capteur",
+    "other": "{count} capteurs"
+   },
+   "single_power": "{name} inactive : le switch tourne sur une seule alimentation. Vérifier que le cordon est branché (pas une panne).",
+   "detail": "Détail des {count} relevés",
+   "none": "LibreNMS ne relève ni ventilateur, ni alimentation, ni température pour ce switch (module « sensors » de la découverte).",
+   "advice": {
+    "power_supply": "Vérifier le câble et la prise de cette alimentation, sinon la remplacer (le switch tourne sur l'autre)",
+    "fan": "Ventilateur arrêté ou faible : le remplacer, surveiller la température",
+    "temperature": "Vérifier la ventilation de la baie et la climatisation du local",
+    "processor": "Processeur saturé : boucle réseau, tempête de diffusion ou attaque ?",
+    "processor_warning": "Charge élevée : à surveiller",
+    "memory": "Mémoire presque pleine : redémarrage planifié ou mise à jour du firmware",
+    "other": "Voir le détail dans LibreNMS (Santé)"
+   }
+  },
+  "legend": {
+   "25g": "25G et plus",
+   "off": "inactif",
+   "disabled": "désactivé",
+   "names": "Afficher les appareils sur la façade",
+   "cp": "Coupures",
+   "er": "Erreurs",
+   "au": "Autres alertes",
+   "free": "Repérer les ports libres",
+   "threshold": "Seuil d'inactivité des ports libres",
+   "days": "{count} jours",
+   "l10": "Repérer les ports à 10 Mb/s",
+   "l100": "Repérer les ports à 100 Mb/s",
+   "slow100": "100 Mb/s (port Gigabit)",
+   "errors": "erreurs",
+   "activity": "voyant vert = activité",
+   "neighbour": "voisin LLDP",
+   "desk": "switch de bureau suspecté",
+   "poe": "alimenté en PoE"
+  },
+  "never_up": "jamais actif",
+  "idle_days": {
+   "one": "{count} jour",
+   "other": "{count} jours"
+  },
+  "idle_months": "{count} mois",
+  "idle_year": "plus d'un an",
+  "signal": {
+   "errors": "erreurs",
+   "outages": {
+    "one": "{count} coupure",
+    "other": "{count} coupures"
+   },
+   "busy": "chargé",
+   "desk": "switch de bureau ?",
+   "free": "libre",
+   "poe_fault": "défaut PoE"
+  },
+  "state": {
+   "disabled": "désactivé",
+   "up": "actif",
+   "down": "inactif"
+  },
+  "version": "version {version}",
+  "librenms_sheet": "fiche LibreNMS",
+  "mac_refresh_short": "Rafraîchir les MAC",
+  "export": "Exporter (CSV)",
+  "export_help": "Tous les ports et les appareils branchés, pour un tableur",
+  "polled_at": "Relevé LibreNMS {time}",
+  "old": "ancien",
+  "in_service": "en service depuis {value}",
+  "mac_read": "Adresses MAC : relevé {date}",
+  "in": "Entrée",
+  "out": "Sortie",
+  "use": "Utilisation",
+  "devices": "Appareils",
+  "signal_title": "Signal",
+  "port_sheet": "Fiche du port",
+  "filter_help": {
+   "up": "Ports actifs",
+   "neighbours": "Ports avec un voisin LLDP/CDP",
+   "cp": "Liaison coupée, ou port de poste coupé de nombreuses fois en 24 h",
+   "er": "Ports en erreur (câble, prise, duplex)",
+   "au": "Charge ≥ 70 %, switch de bureau suspecté, PoE en défaut",
+   "free": "Ports libres depuis le seuil choisi",
+   "poe": "Ports qui alimentent un appareil en PoE"
+  }
  },
  "faceplate": {
   "up": "Actif",
   "busy": "Charge ≥ 70 %",
   "flapping": "Coupures (24 h)",
-  "errors": "Erreurs",
+  "errors": "Erreurs de transmission",
   "down": "Éteint",
   "disabled": "Désactivé",
   "poe": "PoE en service",
   "desk": "Switch de bureau soupçonné",
-  "watched": "Port surveillé"
+  "watched": "Port surveillé",
+  "mixed": "mixtes",
+  "summary_disabled": "Désactivé (shutdown)",
+  "summary_up": "Actif",
+  "summary_down": "Inactif : rien de branché ou câble débranché"
  },
  "port": {
   "status": "État",
@@ -336,7 +465,34 @@
    "other": "{count} adresses"
   },
   "desk_switch_short": "Switch de bureau soupçonné",
-  "watched": "Surveillé"
+  "watched": "Surveillé",
+  "no_description": "sans description",
+  "check_on_site": "À vérifier sur place.",
+  "incoming": "entrant",
+  "outgoing": "sortant",
+  "utilisation": "utilisation",
+  "speed_duplex": "Vitesse / duplex",
+  "slow": "{speed} Mb/s : câble ou négociation à vérifier ?",
+  "mixed": "Port mixte",
+  "no_errors": "aucune",
+  "last_change": "Dernier changement",
+  "native_vlan": "VLAN natif",
+  "stp": "Spanning-tree",
+  "behind": "Appareils derrière",
+  "no_poe": "sans PoE (ou non relevé)",
+  "no_neighbour": "aucun voisin LLDP/CDP",
+  "devices_note": "Nom DNS, IP et constructeur d'après LibreNMS. Le type porte son niveau de preuve ; « Modifier » le corrige (administrateurs).",
+  "open_librenms": "Ouvrir le port dans LibreNMS",
+  "switch_sheet": "Fiche du switch",
+  "seen": "vu le {date}",
+  "behind_count": {
+   "one": "{count} adresse MAC sur 7 jours",
+   "other": "{count} adresses MAC sur 7 jours"
+  },
+  "ago": "il y a {value}",
+  "poe_delivering": "alimente un appareil",
+  "errors_short": "Erreurs",
+  "kind": "Type de port"
  },
  "advice": {
   "title": "À vérifier sur place",
@@ -363,7 +519,8 @@
   "wifi_client": "Wi-Fi",
   "correct": "Corriger cet appareil",
   "correct_title": "Corriger l'appareil {mac}",
-  "saved": "Enregistré. Le changement apparaît après le prochain passage du moteur."
+  "saved": "Enregistré. Le changement apparaît après le prochain passage du moteur.",
+  "edit": "Modifier"
  },
  "api": {
   "read_only": "Les corrections sont en lecture seule sur ce serveur.",
@@ -780,6 +937,11 @@
    "none": "pas de nom",
    "fabricated": "nom fabriqué",
    "silent": "muet"
+  },
+  "unit": {
+   "C": "°C",
+   "%RH": "% HR",
+   "rpm": "tr/min"
   }
  },
  "server": {

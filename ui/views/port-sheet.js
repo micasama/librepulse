@@ -5,16 +5,15 @@
 
 import { html, render } from '../core/html.js';
 import { t, code } from '../core/i18n.js';
-import { bitRate, speed, number, percent, dateTime, duration, relative } from '../core/format.js';
+import { bitRate, speed, number, percent, dateTime, duration, shortDate } from '../core/format.js';
 import { link } from '../core/router.js';
 import { icon } from '../core/icons.js';
-import { librenmsPort } from '../core/settings.js';
+import { librenmsPort, librenmsDevice } from '../core/settings.js';
 import { canWrite, setDevice, DEVICE_TYPES, ApiError } from '../core/api.js';
-import { chip, deviceType, deviceName, proofLevel } from '../components/ui.js';
-import { portState } from '../components/faceplate.js';
+import { chip, deviceName, proofLevel, deviceBadge } from '../components/ui.js';
 
 function row(label, value) {
-  return value === '' || value === null || value === undefined ? '' : html`<tr><th scope="row">${label}</th><td>${value}</td></tr>`;
+  return value === '' || value === null || value === undefined ? '' : html`<tr><td>${label}</td><td>${value}</td></tr>`;
 }
 
 // What a technician should look at, in plain words, from the facts of the port.
@@ -32,22 +31,18 @@ export function advice(p) {
   return list;
 }
 
-function devicesTable(p) {
+function devicesList(p) {
   if (p.devices.length === 0) {
-    return p.mac_count ? html`<p class="help">${t('port.devices_not_detailed', { count: p.mac_count })}</p>` : html`<p class="help">${t('port.no_device')}</p>`;
+    return html`<div class="muted-text">${p.mac_count ? t('port.devices_not_detailed', { count: p.mac_count }) : t('port.no_device')}</div>`;
   }
   const editable = canWrite();
-  return html`<table class="data compact"><thead><tr><th></th><th>${t('device.name')}</th><th>${t('device.address')}</th>
-      <th>${t('device.type')}</th><th>${t('device.proof')}</th><th>${t('device.last_seen')}</th>${editable ? html`<th></th>` : ''}</tr></thead>
-    <tbody>${p.devices.map((d) => html`<tr data-mac="${d.mac}">
-      <td>${deviceType(d.type)}</td>
-      <td><b>${deviceName(d)}</b>${d.dns_name && d.dns_name !== d.name ? html`<br><small>${d.dns_name}</small>` : ''}${d.wifi_client ? html` ${chip('info', t('device.wifi_client'))}` : ''}</td>
-      <td><code>${d.ip || ''}</code><br><code>${d.mac}</code>${d.vendor ? html`<br><small>${d.vendor}</small>` : ''}</td>
-      <td>${code('device_type', d.type)}</td>
-      <td>${proofLevel(d.proof_level)}<br><small title="${d.proof.detail}">${code('proof_source', d.proof.source)}${d.proof.detail ? ` : ${d.proof.detail}` : ''}</small></td>
-      <td>${relative(d.last_seen)}</td>
-      ${editable ? html`<td><button type="button" class="button small" data-action="edit-device" data-mac="${d.mac}" title="${t('device.correct')}">${icon('edit', 13)}</button></td>` : ''}
-    </tr>`)}</tbody></table>`;
+  return html`${p.devices.map((d) => html`<div class="neighbour" data-mac="${d.mac}">
+    ${deviceBadge(d.type, d.vendor)}
+    <div class="neighbour-text"><b>${deviceName(d)}</b> <span class="muted-small">${code('device_type', d.type)}</span> ${proofLevel(d.proof_level)}${d.wifi_client ? html` ${chip('muted', 'Wi-Fi')}` : ''}
+      <div class="muted-small">${[d.name && d.ip ? d.ip : '', d.mac, d.vendor].filter(Boolean).join(' · ')}</div>
+      <div class="muted-tiny">${[`${code('proof_source', d.proof.source)}${d.proof.detail ? ` : ${d.proof.detail}` : ''}`, d.last_seen ? t('port.seen', { date: shortDate(d.last_seen) }) : ''].filter(Boolean).join(' · ')}</div></div>
+    ${editable ? html`<button type="button" class="small-button" data-action="edit-device" data-mac="${d.mac}" title="${t('device.correct')}">${icon('edit', 13)}${t('device.edit')}</button>` : ''}
+  </div>`)}`;
 }
 
 function editForm(d) {
@@ -61,41 +56,52 @@ function editForm(d) {
 }
 
 export function portSheet(doc, p) {
-  const vlans = p.vlans.map((v) => html`<span class="vlan-tag"><a href="${link(['vlans', v.vlan])}">${v.vlan}</a>${v.tagged ? html`<small>${t('port.tagged')}</small>` : ''}</span>`);
-  const neighbours = p.neighbours.map((n) => html`<li>${n.device_id && n.network ? html`<a href="${link(['switch', n.device_id])}">${n.name}</a>` : html`<b>${n.name}</b>`}
-    <small>${n.port} · ${n.protocol}${n.platform ? ` · ${n.platform}` : ''}</small></li>`);
+  const vlans = p.vlans.map((v, i) => html`${i ? ', ' : ''}<a href="${link(['vlans', v.vlan])}">${v.vlan}</a>${v.tagged ? html` <small>${t('port.tagged')}</small>` : ''}`);
+  const native = p.vlans.find((v) => !v.tagged);
+  const neighbours = p.neighbours.map((n) => html`<div class="neighbour">${icon(n.network ? 'switch' : 'plug', 22)}
+    <div>${n.device_id && n.network ? html`<a href="${link(['switch', n.device_id])}"><b>${n.name}</b></a>` : html`<b>${n.name}</b>`}
+      <div class="muted-small">${n.port} · ${n.protocol}</div>${n.platform ? html`<div class="muted-tiny">${n.platform}</div>` : ''}</div></div>`);
   const tips = advice(p);
   const external = librenmsPort(doc.device.device_id, p.port_id);
-  const state = portState(p);
-  return html`<div class="sheet-head"><div><h2>${p.short_name || p.name}</h2><p class="subtitle">${p.description || p.name}</p></div>
-      <div class="sheet-actions">${external ? html`<a class="button ghost" href="${external}" target="_blank" rel="noopener">${icon('external', 14)} LibreNMS</a>` : ''}
-      <button type="button" class="button ghost" data-action="close-sheet" title="${t('common.close')}">${icon('close', 14)}</button></div></div>
-    <p>${chip({ up: 'ok', busy: 'warning', flapping: 'warning', errors: 'critical', down: 'muted', disabled: 'muted' }[state], t(`faceplate.${state}`))}
-      ${p.watch ? chip('info', `${t('port.watched')} : ${code('watch', p.watch.reason)}${p.watch.detail ? ` (${p.watch.detail})` : ''}`) : ''}
-      ${p.desk_switch ? chip('warning', `${t('port.desk_switch_short')} · ${code('desk_switch_level', p.desk_switch.level)}`) : ''}</p>
-    ${tips.length ? html`<div class="advice"><b>${t('advice.title')}</b><ul>${tips.map((x) => html`<li>${x}</li>`)}</ul></div>` : ''}
-    <table class="facts"><tbody>
-      ${row(t('port.status'), `${code('oper_status', p.oper_status)} · ${t('port.admin')} ${code('admin_status', p.admin_status)}`)}
-      ${row(t('port.since'), p.status_changed_at ? `${dateTime(p.status_changed_at)} (${relative(p.status_changed_at)})` : '')}
-      ${p.oper_status !== 'up' && p.idle_seconds ? row(t('port.idle'), p.never_up ? t('port.never_up') : duration(p.idle_seconds)) : ''}
-      ${row(t('port.speed'), p.oper_status === 'up' ? `${speed(p.speed_bps)}${p.duplex ? ` · ${code('duplex', p.duplex)}` : ''}` : '')}
-      ${row(t('port.traffic'), p.oper_status === 'up' ? `↓ ${bitRate(p.traffic_in_bps)} · ↑ ${bitRate(p.traffic_out_bps)} · ${percent(p.utilisation_percent)}` : '')}
-      ${row(t('port.errors'), `${number(p.errors_in_per_second, 2)} / ${number(p.errors_out_per_second, 2)} ${t('port.per_second')}${p.error_ratio_percent !== null ? ` · ${percent(p.error_ratio_percent, 2)}` : ''}`)}
+  const device = librenmsDevice(doc.device.device_id);
+  const up = p.oper_status === 'up';
+  const state = p.admin_status === 'down' ? chip('critical', t('switch.state.disabled')) : up ? chip('ok', t('switch.state.up')) : chip('warning', t('switch.state.down'));
+  return html`<div class="panel-head"><button type="button" data-action="close-sheet" title="${t('common.close')}" aria-label="${t('common.close')}">×</button>
+      <h2>${p.short_name || p.name}</h2><div class="panel-sub">${p.description || t('port.no_description')} · ${doc.device.name}</div></div>
+    <div class="panel-body">
+    ${p.desk_switch ? html`<div class="alert-box"><b>${t('port.desk_switch_short')}</b> : ${code('desk_switch_level', p.desk_switch.level)}. ${t('port.check_on_site')}</div>` : ''}
+    ${p.watch ? html`<div class="alert-box">${t('port.watched')} : ${code('watch', p.watch.reason)}${p.watch.detail ? ` (${p.watch.detail})` : ''}</div>` : ''}
+    ${tips.length ? html`<div class="alert-box"><b>${t('advice.title')}</b><ul>${tips.map((x) => html`<li>${x}</li>`)}</ul></div>` : ''}
+    <div class="kpis"><div class="kpi"><b>${up ? bitRate(p.traffic_in_bps) : '—'}</b><span>${t('port.incoming')}</span></div>
+      <div class="kpi"><b>${up ? bitRate(p.traffic_out_bps) : '—'}</b><span>${t('port.outgoing')}</span></div>
+      <div class="kpi"><b>${up ? `${Math.round(p.utilisation_percent || 0)} %` : '—'}</b><span>${t('port.utilisation')}</span></div></div>
+    <table class="panel-facts"><tbody>
+      ${row(t('port.status'), state)}
+      ${row(t('port.speed_duplex'), up ? html`${speed(p.speed_bps)} ${p.duplex ? code('duplex', p.duplex) : ''}${p.slow_speed_mbps ? html` ${chip('info', t('port.slow', { speed: p.slow_speed_mbps }))}` : ''}` : '—')}
+      ${p.mixed_medium ? row(t('port.mixed'), code('mixed_medium', p.mixed_medium)) : ''}
+      ${row(t('port.errors_short'), (p.errors_in_per_second || 0) + (p.errors_out_per_second || 0) > 0
+        ? html`<b class="critical-text">${number(p.errors_in_per_second, 2)} / ${number(p.errors_out_per_second, 2)} ${t('port.per_second')}</b>${p.error_ratio_percent !== null ? ` · ${percent(p.error_ratio_percent, 2)}` : ''}` : t('port.no_errors'))}
       ${p.stale_errors_per_second ? row(t('port.stale_errors'), `${number(p.stale_errors_per_second, 1)} ${t('port.per_second')}`) : ''}
       ${row(t('port.outages'), p.outages_24h ? `${p.outages_24h} · ${t('port.last_outage', { date: dateTime(p.last_outage_at) })}` : '0')}
-      ${row(t('port.vlans'), vlans.length ? vlans : t('common.unknown'))}
-      ${row('PoE', p.poe ? code('poe', p.poe) : '')}
-      ${row('STP', p.stp_state || '')}
-      ${row(t('port.optical'), p.optical_dbm !== null ? `${number(p.optical_dbm, 1)} dBm` : '')}
-      ${row(t('port.transceiver'), p.transceiver)}
-      ${row(t('port.medium'), `${code('medium', p.medium)}${p.mixed_medium ? ` (${code('mixed_medium', p.mixed_medium)})` : ''}`)}
-      ${row('MTU', p.mtu ?? '')}
-      ${row(t('port.mac'), p.mac_address ? html`<code>${p.mac_address}</code>` : '')}
-      ${row('ifIndex', p.if_index ?? '')}
+      ${row(t('port.last_change'), p.status_changed_at ? html`<span title="${dateTime(p.status_changed_at)}">${t('port.ago', { value: duration(Math.max(0, Date.now() / 1000 - p.status_changed_at)) })}</span>` : '—')}
+      ${!up && p.idle_seconds ? row(t('port.idle'), p.never_up ? t('port.never_up') : duration(p.idle_seconds)) : ''}
+      ${row(t('port.native_vlan'), native ? html`<a href="${link(['vlans', native.vlan])}">${native.vlan}</a>` : '—')}
+      ${row(t('port.vlans'), vlans.length ? vlans : '—')}
+      ${row(t('port.stp'), p.stp_state || '—')}
+      ${row(t('port.behind'), p.mac_count ? t('port.behind_count', { count: p.mac_count }) : '—')}
+      ${row(t('port.kind'), `${code('medium', p.medium)}${p.transceiver ? ` · ${p.transceiver}` : ''}`)}
+      ${row('PoE', p.poe === 'delivering' ? chip('warning', `⚡ ${t('port.poe_delivering')}`) : p.poe === 'fault' ? chip('critical', code('poe', p.poe)) : p.poe ? code('poe', p.poe) : t('port.no_poe'))}
+      ${row(t('port.optical'), p.optical_dbm !== null ? `${number(p.optical_dbm, 1)} dBm` : '—')}
+      ${row('MTU', p.mtu ?? '—')}
+      ${row(t('port.mac'), p.mac_address ? html`<code>${p.mac_address}</code>` : '—')}
     </tbody></table>
-    ${neighbours.length ? html`<h3>${t('port.neighbours')}</h3><ul class="neighbours">${neighbours}</ul>` : ''}
+    <h3>${t('port.neighbours')}</h3>${neighbours.length ? neighbours : html`<div class="muted-text">${t('port.no_neighbour')}</div>`}
     <h3>${t('port.devices', { count: p.devices.length })}</h3>
-    <div class="devices">${devicesTable(p)}</div>`;
+    <div class="devices">${devicesList(p)}</div>
+    <div class="note">${t('port.devices_note')}</div>
+    ${external ? html`<a class="link-button" href="${external}" target="_blank" rel="noopener">${t('port.open_librenms')} ↗</a>` : ''}
+    ${device ? html`<a class="link-button" href="${device}" target="_blank" rel="noopener">${t('port.switch_sheet')} ↗</a>` : ''}
+    </div>`;
 }
 
 // Click and submit handling of the sheet (edit a device); `container` is the element holding the sheet.

@@ -13,6 +13,7 @@ import { icon } from './core/icons.js';
 import { errorBox, loading } from './components/ui.js';
 import { loadSession, canRequest, request, ApiError } from './core/api.js';
 import { setHeader, setHeaderDefaults, dataState } from './components/header.js';
+import { LIBRENMS_URL } from './core/settings.js';
 
 const VIEWS = {
   '': () => import('./views/home.js'),
@@ -60,9 +61,6 @@ function frame() {
     <main id="view" tabindex="-1"></main>
     <svg class="shared-defs" aria-hidden="true" focusable="false"><defs>
       <linearGradient id="bar-gradient" x1="0" x2="1" y1="0" y2="0"><stop class="stop-accent" offset="0"/><stop class="stop-accent2" offset="1"/></linearGradient>
-      <linearGradient id="chassis-gradient" x1="0" y1="0" x2="0" y2="1"><stop class="chassis-a" offset="0"/><stop class="chassis-b" offset=".5"/><stop class="chassis-c" offset="1"/></linearGradient>
-      <linearGradient id="chassis-sheen" x1="0" y1="0" x2="1" y2="0"><stop class="sheen-edge" offset="0"/><stop class="sheen-mid" offset=".5"/><stop class="sheen-edge" offset="1"/></linearGradient>
-      <linearGradient id="cage-gradient" x1="0" y1="0" x2="0" y2="1"><stop class="cage-a" offset="0"/><stop class="cage-b" offset="1"/></linearGradient>
     </defs></svg>
     <footer class="app-footer" id="footer"></footer>`);
 
@@ -93,11 +91,10 @@ function frame() {
 }
 
 function footer(version) {
-  return html`<div>© micasama · <b>${t('app.name')}</b> ${version ? html`<span class="version">${version}</span>` : ''}
-      · ${t('footer.from')} <a class="text-link" href="https://www.librenms.org/" target="_blank" rel="noopener noreferrer">LibreNMS</a></div>
+  const librenms = LIBRENMS_URL ? html`<a class="text-link" href="${LIBRENMS_URL.href}">LibreNMS</a>` : html`<b>LibreNMS</b>`;
+  return html`<div>© micasama · <b>${t('app.name')}</b> ${version ? html`<span class="version">${version}</span>` : ''} · ${t('footer.from')} ${librenms}</div>
     <nav><a href="${link(['server'])}" data-nav="server">${icon('server', 14)}${t('nav.server')}</a>
-      <a href="https://github.com/micasama/librepulse" target="_blank" rel="noopener noreferrer">${icon('code', 14)}${t('footer.source')}</a>
-      <a href="https://github.com/micasama/librepulse/blob/main/docs/GUIDE.md" target="_blank" rel="noopener noreferrer">${icon('book', 14)}${t('footer.guide')}</a></nav>`;
+      <a href="${link(['status'])}">${icon('status', 14)}${t('nav.status')}</a></nav>`;
 }
 
 async function updateFrame() {

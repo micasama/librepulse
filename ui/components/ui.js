@@ -4,7 +4,7 @@
 import { html } from '../core/html.js';
 import { t, code } from '../core/i18n.js';
 import { DataError } from '../core/data.js';
-import { deviceSymbol } from '../core/icons.js';
+import { deviceSymbol, tileIcon } from '../core/icons.js';
 import { setHeader } from './header.js';
 
 // level: ok | warning | critical | muted | info
@@ -99,7 +99,7 @@ export function componentLabel(c) {
 
 // Unit of a health component, as the contract writes it ("C", "%RH"...), for display.
 export function unit(text) {
-  return { C: '°C', '%RH': '% HR' }[text] ?? text;
+  return code('unit', text);
 }
 
 // Ripple from the point clicked (tiles, entity heads), as in 2.10.1. Position set through the CSSOM: allowed by the CSP.
@@ -133,4 +133,25 @@ export function applyWidths(root) {
   root.querySelectorAll('[data-w]').forEach((element) => {
     element.style.width = `${Math.max(0, Math.min(100, Number(element.dataset.w) || 0))}%`;
   });
+}
+
+// Badge of a device as in 2.10.1: picture of its type in a soft colour, short vendor name as a tag underneath.
+const TYPE_PICTURES = {
+  workstation: 'computer', laptop: 'laptop', phone: 'phone', printer: 'printer', camera: 'camera', access_point: 'wifi', server: 'server',
+  storage: 'disk', virtual_machine: 'chip', virtual_host: 'server', building_automation: 'tuning', payment_terminal: 'payment', access_control: 'lock',
+  audio_video: 'screen', firewall: 'shield', isp_router: 'box', switch: 'switch', ups: 'load', mobile: 'phone', iot: 'chip', office_equipment: 'desk',
+  mini_pc: 'chip', management_card: 'tuning', wifi_controller: 'wifi', network_device: 'ports', wifi_client: 'wifi', unknown: 'ports',
+};
+// Vendor detection table: a short, readable name for the tag of the badge.
+const VENDOR_MARKS = [[/mitel|aastra/i, 'Mitel'], [/hewlett|\bhp\b|hp inc/i, 'HP'], [/lenovo/i, 'Lenovo'], [/\bdell\b/i, 'Dell'], [/apple/i, 'Apple'],
+  [/cisco/i, 'Cisco'], [/aruba/i, 'Aruba'], [/ruckus/i, 'Ruckus'], [/hikvision/i, 'Hikvision'], [/\baxis\b/i, 'Axis'], [/brother/i, 'Brother'],
+  [/canon/i, 'Canon'], [/xerox/i, 'Xerox'], [/kyocera/i, 'Kyocera'], [/ricoh/i, 'Ricoh'], [/samsung/i, 'Samsung'], [/intel/i, 'Intel'],
+  [/microsoft/i, 'Microsoft'], [/vmware/i, 'VMware'], [/yealink/i, 'Yealink'], [/polycom|\bpoly\b/i, 'Poly'], [/asus/i, 'Asus'], [/fujitsu/i, 'Fujitsu'],
+  [/\bacer\b/i, 'Acer'], [/\bapc\b|schneider/i, 'APC'], [/eaton/i, 'Eaton'], [/epson/i, 'Epson'], [/lexmark/i, 'Lexmark'], [/konica/i, 'Konica'],
+  [/sharp/i, 'Sharp'], [/synology/i, 'Synology'], [/raspberry/i, 'Raspberry']];
+
+export function deviceBadge(type, vendor = '', size = 40) {
+  const found = VENDOR_MARKS.find(([re]) => re.test(vendor || ''));
+  return html`<span class="device-badge type-${TYPE_PICTURES[type] ? type : 'unknown'} size-${size}" title="${code('device_type', type)}${vendor ? ` · ${vendor}` : ''}">
+    ${tileIcon(TYPE_PICTURES[type] || 'ports', Math.round(size * 0.56))}${found ? html`<em>${found[1]}</em>` : ''}</span>`;
 }

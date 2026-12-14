@@ -1,94 +1,152 @@
-// switch.js - one switch: identity, health, faceplate, table of ports, sheet of the selected port.
+// switch.js - one switch, laid out as in 2.10.1: header line with the state on the right, tiles (a click highlights the
+// ports on the faceplate), health card, legend with the highlight buttons, drawn faceplate, table of the ports, and the
+// sheet of a port sliding in from the right.
 // micasama - GPL-3.0-or-later
 
 import { html, render } from '../core/html.js';
-import { t, code } from '../core/i18n.js';
+import { t, code, language, hasKey } from '../core/i18n.js';
 import { load, loadFaceplate, DataError } from '../core/data.js';
-import { bitRate, speed, number, percent, duration, relative } from '../core/format.js';
+import { bitRate, speed, number, duration } from '../core/format.js';
 import { link } from '../core/router.js';
-import { icon } from '../core/icons.js';
+import { icon, tileIcon, deviceSymbol } from '../core/icons.js';
+import { pref, setPref } from '../core/prefs.js';
 import { librenmsDevice } from '../core/settings.js';
 import { downloadCsv } from '../core/csv.js';
-import { componentLabel, unit, chip, healthLevel, makeSortable, pageHeader, deviceName, deviceType, bar } from '../components/ui.js';
-import { faceplate, legend, portState } from '../components/faceplate.js';
+import { componentLabel, unit, chip, makeSortable, deviceName, ripple, applyWidths } from '../components/ui.js';
+import { setHeader } from '../components/header.js';
+import { faceplate, portSummary, isFree, ALERTS } from '../components/faceplate.js';
 import { portSheet, bindSheet } from './port-sheet.js';
 import { canWrite, request, ApiError } from '../core/api.js';
 
-const FILTERS = {
-  all: () => true,
-  up: (p) => p.oper_status === 'up',
-  neighbours: (p) => p.neighbours.length > 0,
-  outages: (p) => p.outages_24h > 0,
-  errors: (p) => (p.errors_in_per_second || 0) + (p.errors_out_per_second || 0) > 0 || p.stale_errors_per_second > 0,
-  alerts: (p) => Boolean(p.desk_switch || p.slow_speed_mbps || p.poe === 'fault' || (p.utilisation_percent || 0) >= 70),
-  free: (p) => p.oper_status !== 'up' && p.admin_status === 'up',
-  poe: (p) => p.poe === 'delivering',
-};
+const MARKS = ['free', 'cp', 'er', 'au', 'l10', 'l100'];   // highlights of the faceplate, also filters of the table
+let firstDraw = true;
 
-function connected(p) {
-  const network = p.neighbours.find((n) => n.network);
-  if (network) return network.device_id ? html`<a href="${link(['switch', network.device_id])}">${network.name}</a>` : network.name;
-  if (p.devices.length) {
-    const d = p.devices[0];
-    return html`${deviceType(d.type)} ${deviceName(d)}${p.devices.length > 1 ? html` <small>+${p.devices.length - 1}</small>` : ''}`;
-  }
-  if (p.neighbours.length) return p.neighbours[0].name;
-  return p.mac_count ? t('port.mac_count', { count: p.mac_count }) : '';
+function tile(id, value, text, picture, { level = '', clickable = false, mark = '' } = {}) {
+  const attributes = clickable ? html` data-mark="${id}" tabindex="0" role="button" aria-pressed="${mark === id}" title="${t(`switch.mark_help.${id}`)}"` : '';
+  return html`<div class="tile appear tile-${picture}${level ? ` ${level}` : ''}${clickable ? ' click' : ''}${mark === id ? ' open' : ''}"${attributes}>
+    <i class="tile-picture">${tileIcon(picture)}</i><b data-n="${value}">${value}</b><span>${text}</span></div>`;
 }
 
-function searchText(p) {
-  return [p.name, p.short_name, p.description, ...p.vlans.map((v) => v.vlan), ...p.neighbours.map((n) => n.name),
-    ...p.devices.flatMap((d) => [d.name, d.ip, d.mac, d.dns_name, d.vendor])].join(' ').toLowerCase();
+function tiles(doc, mark, freeDays) {
+  const P = doc.ports.filter((p) => p.medium !== 'management');
+  const up = P.filter((p) => p.oper_status === 'up').length;
+  const links = P.filter((p) => p.neighbours.some((n) => n.network)).length;
+  const outages = P.reduce((n, p) => n + (p.outages_24h || 0), 0);
+  const watch = P.filter(ALERTS.cp).length;
+  const errors = P.filter(ALERTS.er).length;
+  const busy = P.filter((p) => (p.utilisation_percent || 0) >= 70).length;
+  const desk = P.filter((p) => p.desk_switch).length;
+  const free = P.filter((p) => isFree(p, freeDays)).length;
+  const traffic = P.reduce((n, p) => n + (p.oper_status === 'up' ? (p.traffic_in_bps || 0) + (p.traffic_out_bps || 0) : 0), 0);
+  const poe = P.some((p) => p.poe);
+  const delivering = P.filter((p) => p.poe === 'delivering').length;
+  const fault = P.filter((p) => p.poe === 'fault').length;
+  return html`${tile('up', up, t('switch.tile.up', { total: P.length }), 'ports')}
+    ${tile('links', links, t('switch.tile.links'), 'link')}
+    ${tile('traffic', Math.round(traffic / 1e6), t('switch.tile.traffic'), 'load')}
+    ${tile('cp', outages, watch ? t('switch.tile.outages_watch', { count: watch }) : t('switch.tile.outages'), 'outage', { level: watch ? 'warning' : '', clickable: watch > 0, mark })}
+    ${tile('er', errors, t('switch.tile.errors'), 'error', { level: errors ? 'alert' : '', clickable: true, mark })}
+    ${tile('au', busy, t('switch.tile.busy'), 'load', { level: busy ? 'warning' : '', clickable: true, mark })}
+    ${desk ? tile('au', desk, t('switch.tile.desk'), 'desk', { level: 'warning', clickable: true, mark }) : ''}
+    ${tile('free', free, t('switch.tile.free', { days: freeDays }), 'free', { clickable: true, mark })}
+    ${poe ? tile('au', delivering, `${t('switch.tile.poe')}${fault ? ` · ${t('switch.tile.poe_fault', { count: fault })}` : ''}`, 'poe', { level: fault ? 'warning' : '', clickable: fault > 0, mark }) : ''}`;
 }
 
-function portRows(ports) {
-  return ports.map((p) => {
-    const state = portState(p);
-    return html`<tr data-port="${p.port_id}" data-search="${searchText(p)}" class="state-${state}">
-      <td data-value="${p.member * 10000 + (p.number || 0)}"><button type="button" class="link" data-port="${p.port_id}">${p.short_name || p.name}</button></td>
-      <td><span class="state-dot p-${state}"></span>${code('oper_status', p.oper_status)}</td>
-      <td>${p.description}</td>
-      <td>${p.vlans.map((v) => `${v.vlan}${v.tagged ? 't' : ''}`).join(' ')}</td>
-      <td data-value="${p.oper_status === 'up' ? p.speed_bps || 0 : 0}">${p.oper_status === 'up' ? speed(p.speed_bps) : ''}</td>
-      <td data-value="${(p.traffic_in_bps || 0) + (p.traffic_out_bps || 0)}">${p.oper_status === 'up' ? html`↓ ${bitRate(p.traffic_in_bps)}<br>↑ ${bitRate(p.traffic_out_bps)}` : ''}</td>
-      <td>${connected(p)}</td>
-      <td>${p.poe ? code('poe', p.poe) : ''}</td>
-      <td data-value="${p.outages_24h}">${p.outages_24h || ''}</td></tr>`;
-  });
+// Health card (« Santé du switch »): measures, one chip per category, a message per failing component, details.
+function healthMetric(label, value, max, suffix, thresholds, limit = '') {
+  const level = value === null ? 'ok' : value >= thresholds[1] ? 'critical' : value >= thresholds[0] ? 'warning' : 'ok';
+  const width = value === null ? 0 : Math.min(100, Math.round((value / max) * 100));
+  return html`<div class="health-metric ${level}" title="${label}${limit ? ` (${t('switch.limit', { value: limit })})` : ''}"><small>${label}</small>
+    <span class="health-bar"><i data-w="${width}"></i></span><b>${value === null ? '—' : `${number(value)}${suffix}`}</b></div>`;
 }
 
 function healthCard(doc) {
   const h = doc.health;
-  const temp = h.temperature_c;
-  const hot = temp !== null && h.temperature_limit_c ? temp >= h.temperature_limit_c - 5 : false;
-  const metrics = [
-    h.cpu_percent !== null ? html`<div class="metric-box"><span>CPU</span><b>${percent(h.cpu_percent, 0)}</b>${bar(h.cpu_percent, h.cpu_percent >= 80 ? 'critical' : 'ok')}</div>` : '',
-    h.memory_percent !== null ? html`<div class="metric-box"><span>${t('switch.memory')}</span><b>${percent(h.memory_percent, 0)}</b>${bar(h.memory_percent, h.memory_percent >= 90 ? 'critical' : 'ok')}</div>` : '',
-    temp !== null ? html`<div class="metric-box"><span>${t('switch.temperature')}</span><b>${number(temp)} °C</b>${h.temperature_limit_c ? html`<small>${t('switch.limit', { value: number(h.temperature_limit_c) })}</small>` : ''}${bar(h.temperature_limit_c ? (100 * temp) / h.temperature_limit_c : 0, hot ? 'critical' : 'ok')}</div>` : '',
-  ];
-  const issues = h.components.filter((c) => c.state !== 'ok');
-  return html`<section class="card health"><div class="metrics">${metrics}</div>
-    ${issues.length ? html`<ul class="components">${issues.map((c) => html`<li>${chip(healthLevel(c.state), code('health_state', c.state))}
-      <b>${componentLabel(c)}</b>${c.value !== null ? ` · ${number(c.value, 1)} ${unit(c.unit)}` : ''}${c.text ? ` · ${c.text}` : ''}</li>`)}</ul>` : ''}
-    ${h.components.length ? html`<details><summary>${t('switch.all_components', { count: h.components.length })}</summary>
-      <table class="data compact"><tbody>${h.components.map((c) => html`<tr><td>${code('health_category', c.category)}</td><td>${c.name}</td>
-        <td>${c.value !== null ? `${number(c.value, 1)} ${unit(c.unit)}` : c.text}</td><td>${chip(healthLevel(c.state), code('health_state', c.state))}</td></tr>`)}</tbody></table></details>` : ''}
-  </section>`;
+  const C = h.components;
+  const failing = C.filter((c) => c.state === 'critical').sort((a, b) => (a.category === 'processor' ? -1 : 0) - (b.category === 'processor' ? -1 : 0));
+  const warning = C.filter((c) => c.state === 'warning');
+  const info = C.filter((c) => c.state === 'info');
+  const overall = failing.length ? ['critical', failing.every((c) => c.category === 'temperature') ? t('switch.health.too_hot') : t('switch.health.down', { count: failing.length })]
+    : warning.length ? ['warning', t('switch.health.watch')] : C.length ? ['ok', t('switch.health.good')] : ['muted', t('switch.health.no_sensor')];
+  const limit = h.temperature_limit_c ? Math.round(h.temperature_limit_c) : 75;
+  const groups = {};
+  C.filter((c) => c.category !== 'processor' && c.category !== 'memory').forEach((c) => { (groups[c.category] = groups[c.category] || []).push(c); });
+  const worst = (list) => (list.some((c) => c.state === 'critical') ? 'critical' : list.some((c) => c.state === 'warning') ? 'warning' : list.some((c) => c.state === 'info') ? 'info' : 'ok');
+  const summary = (category, list) => (category === 'temperature' ? t('switch.health.max', { value: Math.round(Math.max(...list.map((c) => Number(c.value) || 0))) })
+    : category === 'power_supply' || category === 'fan' ? t('switch.health.running', { ok: list.filter((c) => c.state === 'ok').length, total: list.length })
+      : t('switch.health.sensors', { count: list.length }));
+  const value = (c) => (c.value !== null ? `${c.value.toFixed(c.unit === 'C' || c.unit === '%' ? 0 : 1)} ${unit(c.unit)}`.trim() : c.text || '');
+  const adviceKey = (c) => {
+    const key = `switch.health.advice.${c.category}${c.category === 'processor' && c.state !== 'critical' ? '_warning' : ''}`;
+    return hasKey(key) ? key : 'switch.health.advice.other';
+  };
+  const message = (c) => (c.state === 'info' ? t('switch.health.single_power', { name: c.name })
+    : `${code('health_category', c.category)} « ${c.name} » : ${value(c)} — ${t(adviceKey(c))}`);
+  return html`<section class="card appear health-card">
+    <div class="health-head"><span class="health-icon">${tileIcon('health', 18)}</span><h2>${t('switch.health.title')}</h2>${chip(overall[0], overall[1])}
+      <div class="health-metrics">${healthMetric(code('health_category', 'processor'), h.cpu_percent, 100, ' %', [85, 98])}
+        ${healthMetric(code('health_category', 'memory'), h.memory_percent, 100, ' %', [90, 98])}
+        ${healthMetric(code('health_category', 'temperature'), h.temperature_c, limit, ' °C', [limit - 10, limit], `${limit} °C`)}</div></div>
+    ${Object.keys(groups).length ? html`<div class="health-cats">${Object.entries(groups).map(([category, list]) => html`<span class="health-cat ${worst(list)}"><i></i>${code('health_category', category)}<em>${summary(category, list)}</em></span>`)}</div>` : ''}
+    ${[...failing, ...warning].map((c) => html`<div class="health-message ${c.state}">${icon('alert', 14)}<span>${message(c)}</span></div>`)}
+    ${info.map((c) => html`<div class="health-message info">${icon('status', 14)}<span>${message(c)}</span></div>`)}
+    ${C.length ? html`<details class="health-detail"><summary>${t('switch.health.detail', { count: C.length })}</summary><div class="health-list">${C.map((c) => html`<span class="health-item ${c.state}" title="${code('health_category', c.category)} · ${code('health_state', c.state)}"><i></i>${componentLabel(c)}<em>${value(c)}</em></span>`)}</div></details>`
+      : html`<div class="health-message muted"><span>${t('switch.health.none')}</span></div>`}</section>`;
 }
 
-function identity(doc) {
-  const d = doc.device;
-  const external = librenmsDevice(d.device_id);
-  const facts = [
-    d.hostname, `${d.os} ${d.version}`.trim(), d.serial ? `${t('switch.serial')} ${d.serial}` : '',
-    d.uptime_seconds !== null ? t('switch.uptime', { value: duration(d.uptime_seconds) }) : '',
-    t('switch.polled', { value: relative(d.last_polled_at) }),
-  ].filter(Boolean).join(' · ');
-  const state = d.reachable ? chip('ok', t('switch.reachable')) : chip('critical', `${t('switch.unreachable')}${d.status_reason ? ` (${d.status_reason})` : ''}`);
-  const actions = html`${state}${external ? html`<a class="button ghost" href="${external}" target="_blank" rel="noopener">${icon('external', 14)} LibreNMS</a>` : ''}
-    <button type="button" class="button ghost" data-action="export">${icon('download', 14)}${t('common.export_csv')}</button>
-    ${canWrite() ? html`<button type="button" class="button ghost" data-action="mac_refresh" data-device="${d.device_id}" title="${t('switch.mac_refresh_help')}">${icon('refresh', 14)}${t('switch.mac_refresh')}</button>` : ''}`;
-  return pageHeader(d.name, html`${d.model}${d.location ? ` · ${d.location}` : ''}<br><small>${facts}</small>`, actions);
+function legend(doc, mark, names, freeDays) {
+  const P = doc.ports;
+  const counts = Object.fromEntries(Object.entries(ALERTS).map(([k, test]) => [k, P.filter(test).length]));
+  const slow10 = P.filter((p) => p.slow_speed_mbps === 10).length;
+  const slow100 = P.filter((p) => p.slow_speed_mbps === 100).length;
+  const button = (id, text, count) => html`<button type="button" class="filter${mark === id ? ' on' : ''}" data-mark="${id}" title="${t(`switch.mark_help.${id}`)}">${text}${count !== undefined ? html`<span class="count">${count}</span>` : ''}</button>`;
+  return html`${[['s100', '10/100M'], ['s1g', '1G'], ['s10g', '10G'], ['s25g', t('switch.legend.25g')], ['off', t('switch.legend.off')], ['disabled', t('switch.legend.disabled')]]
+    .map(([c, text]) => html`<span><i class="sw-${c}"></i>${text}</span>`)}
+    <button type="button" class="filter push${names ? ' on' : ''}" data-action="names">${t('switch.legend.names')}</button>
+    ${['cp', 'er', 'au'].filter((k) => counts[k]).map((k) => button(k, t(`switch.legend.${k}`), counts[k]))}
+    ${button('free', t('switch.legend.free'))}
+    <span class="threshold" title="${t('switch.legend.threshold')}">${[30, 90].map((d) => html`<button type="button" class="${freeDays === d ? 'on' : ''}" data-days="${d}">${t('switch.legend.days', { count: d })}</button>`)}</span>
+    ${slow10 ? button('l10', t('switch.legend.l10'), slow10) : ''}${slow100 ? button('l100', t('switch.legend.l100'), slow100) : ''}
+    ${slow10 || slow100 ? html`<span><i class="sw-slow10"></i>10 Mb/s</span><span><i class="sw-slow100"></i>${t('switch.legend.slow100')}</span>` : ''}
+    <span><i class="sw-errors"></i>${t('switch.legend.errors')}</span><span>${t('switch.legend.activity')}</span><span>● ${t('switch.legend.neighbour')}</span>
+    <span>▲ ${t('switch.legend.desk')}</span>${P.some((p) => p.poe) ? html`<span><b class="bolt">⚡</b> ${t('switch.legend.poe')}</span>` : ''}`;
+}
+
+const SPEED_SWATCH = (p) => (p.admin_status === 'down' ? 'disabled' : p.oper_status !== 'up' ? 'off'
+  : ({ 10: 's100', 100: 's100', 1000: 's1g', 10000: 's10g' }[Math.round((p.speed_bps || 0) / 1e6)] || ((p.speed_bps || 0) > 1e10 ? 's25g' : (p.speed_bps || 0) >= 1e9 ? 's1g' : 's100')));
+
+function searchText(p) {
+  return [p.name, p.short_name, p.description, ...p.vlans.map((v) => v.vlan), ...p.neighbours.map((n) => n.name),
+    ...p.devices.flatMap((d) => [d.name, d.ip, d.mac, d.dns_name, d.vendor, code('device_type', d.type)])].join(' ').toLowerCase();
+}
+
+function idleText(p) {
+  const days = Math.floor((p.idle_seconds || 0) / 86400);
+  return p.never_up ? t('switch.never_up') : days < 60 ? t('switch.idle_days', { count: days }) : days < 365 ? t('switch.idle_months', { count: Math.floor(days / 30) }) : t('switch.idle_year');
+}
+
+function portRows(ports, freeDays) {
+  return ports.map((p) => {
+    const up = p.oper_status === 'up';
+    const load = Math.min(100, Math.round(p.utilisation_percent || 0));
+    const native = p.vlans.find((v) => !v.tagged);
+    const signals = [ALERTS.er(p) ? chip('critical', t('switch.signal.errors')) : '', p.outages_24h ? chip('warning', t('switch.signal.outages', { count: p.outages_24h })) : '',
+      load >= 70 ? chip('warning', t('switch.signal.busy')) : '', p.desk_switch ? chip('warning', t('switch.signal.desk')) : '',
+      isFree(p, freeDays) ? chip('free', `${t('switch.signal.free')} · ${idleText(p)}`) : '',
+      p.poe === 'delivering' ? chip('warning', '⚡ PoE') : p.poe === 'fault' ? chip('critical', t('switch.signal.poe_fault')) : ''];
+    return html`<tr data-port="${p.port_id}" data-search="${searchText(p)}">
+      <td data-value="${p.member * 10000 + (p.number || 0)}"><span class="port-swatch sw-${SPEED_SWATCH(p)}"></span><b>${p.short_name || p.name}</b></td>
+      <td>${p.description}</td>
+      <td>${p.admin_status === 'down' ? chip('critical', t('switch.state.disabled')) : up ? chip('ok', t('switch.state.up')) : html`<span class="muted-text">${t('switch.state.down')}</span>`}</td>
+      <td data-value="${up ? p.speed_bps || 0 : 0}">${up ? speed(p.speed_bps) : ''}</td>
+      <td data-value="${up ? p.traffic_in_bps || 0 : 0}">${up ? bitRate(p.traffic_in_bps) : ''}</td>
+      <td data-value="${up ? p.traffic_out_bps || 0 : 0}">${up ? bitRate(p.traffic_out_bps) : ''}</td>
+      <td data-value="${up ? load : -1}">${up ? html`<span class="gauge"><i data-w="${load}" class="g-${load >= 90 ? 'critical' : load >= 70 ? 'warning' : 'ok'}"></i></span>${load} %` : ''}</td>
+      <td>${native ? native.vlan : ''}</td>
+      <td>${p.neighbours.map((n, i) => html`${i ? html`<br>` : ''}${n.name}`)}</td>
+      <td>${p.devices.length ? html`${p.devices.slice(0, 2).map((d, i) => html`${i ? html`<br>` : ''}${deviceSymbol(d.type)} ${deviceName(d)}`)}${p.devices.length > 2 ? html`<br><span class="muted-text">+${p.devices.length - 2}</span>` : ''}` : p.mac_count || ''}</td>
+      <td class="signals">${signals}</td></tr>`;
+  });
 }
 
 function exportPorts(doc) {
@@ -104,6 +162,37 @@ function exportPorts(doc) {
   downloadCsv(`${doc.device.name}-ports.csv`, header, rows);
 }
 
+function headerOf(doc) {
+  const d = doc.device;
+  const external = librenmsDevice(d.device_id);
+  const subtitle = html`${[d.model, d.hostname, d.location, d.version ? t('switch.version', { version: d.version }) : ''].filter(Boolean).join(' · ')}
+    ${external ? html` · <a href="${external}" target="_blank" rel="noopener">${t('switch.librenms_sheet')} ↗</a>` : ''}
+    ${canWrite() ? html`<button type="button" class="header-button secondary" data-action="mac_refresh" data-device="${d.device_id}" title="${t('switch.mac_refresh_help')}">${icon('refresh', 13)}<span>${t('switch.mac_refresh_short')}</span></button>` : ''}
+    <button type="button" class="header-button" data-action="export" title="${t('switch.export_help')}">${icon('download', 13)}<span>${t('switch.export')}</span></button>`;
+  const polled = d.last_polled_at ? new Intl.DateTimeFormat(language(), { hour: '2-digit', minute: '2-digit' }).format(new Date(d.last_polled_at * 1000)) : '—';
+  const old = d.last_polled_at ? (Date.now() / 1000 - d.last_polled_at) / 60 > 15 : true;
+  const mac = d.mac_table_read_at ? new Intl.DateTimeFormat(language(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(d.mac_table_read_at * 1000)) : '—';
+  const status = html`${d.reachable ? chip('ok', t('switch.reachable')) : chip('critical', `${t('switch.unreachable')}${d.status_reason ? ` ${d.status_reason}` : ''}`)}
+    <div class="header-line">${t('switch.polled_at', { time: polled })}${old ? html` ${chip('warning', t('switch.old'))}` : ''}${d.uptime_seconds !== null ? ` · ${t('switch.in_service', { value: duration(d.uptime_seconds) })}` : ''}</div>
+    <div class="header-line">${t('switch.mac_read', { date: mac })}</div>`;
+  setHeader({ title: d.name, subtitle, status, back: true });
+}
+
+function countUp(root) {
+  if (!firstDraw) return;
+  root.querySelectorAll('[data-n]').forEach((b) => {
+    const end = Number(b.dataset.n);
+    if (!end) return;
+    const start = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - start) / 700);
+      b.textContent = String(Math.round(end * (1 - (1 - k) ** 3)));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
+
 export async function show(main, route) {
   const id = Number.parseInt(route.parts[1], 10);
   const list = await load('switches');
@@ -112,82 +201,191 @@ export async function show(main, route) {
   const doc = await loadFaceplate(summary.path);
   let selected = Number.parseInt(route.query.get('port'), 10);
   if (!doc.ports.some((p) => p.port_id === selected)) selected = null;
-  let filter = 'all';
+  let mark = MARKS.includes(route.query.get('mark')) ? route.query.get('mark') : '';
+  let names = false;
+  let freeDays = pref('free_days') === 90 ? 90 : 30;
+  const filters = new Set(mark ? [mark] : []);
+  const FILTERS = {
+    up: (p) => p.oper_status === 'up',
+    neighbours: (p) => p.neighbours.length > 0,
+    cp: ALERTS.cp, er: ALERTS.er, au: ALERTS.au,
+    free: (p) => isFree(p, freeDays),
+    poe: (p) => p.poe === 'delivering',
+    l10: (p) => p.slow_speed_mbps === 10,
+    l100: (p) => p.slow_speed_mbps === 100,
+  };
 
-  render(main, html`<a class="back" href="${link([])}">${icon('back', 14)}${t('switch.back')}</a>
-    ${identity(doc)}
+  headerOf(doc);
+  render(main, html`<div class="tiles" id="switch-tiles"></div>
     ${healthCard(doc)}
-    <div class="switch-layout">
-      <section class="card faceplates"><div id="faceplates"></div>${legend()}
-        <p class="help">${t('switch.faceplate_help')}</p></section>
-      <aside class="card port-sheet" id="sheet" hidden></aside>
-    </div>
-    <section class="card">
-      <div class="filters" id="port-filters">${Object.keys(FILTERS).map((f) => html`<button type="button" class="filter${f === 'all' ? ' on' : ''}" data-filter="${f}">${t(`switch.filter.${f}`)}</button>`)}
-        <input type="search" class="quick-filter" id="port-search" placeholder="${t('switch.port_search')}" aria-label="${t('switch.port_search')}"></div>
-      <div class="table-wrap"><table class="data" id="ports"><thead><tr>
-        <th data-sort="number">${t('common.port')}</th><th data-sort="text">${t('port.status')}</th><th data-sort="text">${t('common.description')}</th>
-        <th data-sort="text">VLAN</th><th data-sort="number">${t('port.speed')}</th><th data-sort="number">${t('port.traffic')}</th>
-        <th data-sort="text">${t('switch.connected')}</th><th data-sort="text">PoE</th><th data-sort="number">${t('port.outages_short')}</th></tr></thead>
-        <tbody>${portRows(doc.ports)}</tbody></table></div>
+    <section class="card appear"><div class="legend" id="legend"></div>
+      <div class="faceplates" id="faceplates"></div>
+      <div class="note">${t('switch.faceplate_help')}</div></section>
+    <section class="card appear delay-table">
+      <div class="toolbar"><div class="field">${icon('search', 14)}<input type="search" id="port-search" autocomplete="off" placeholder="${t('switch.port_search')}" aria-label="${t('switch.port_search')}"></div>
+        <span id="port-filters">${['up', 'neighbours', 'cp', 'er', 'au', 'free', 'poe'].map((f) => html`<button type="button" class="filter" data-filter="${f}" title="${t(`switch.filter_help.${f}`)}">${t(`switch.filter.${f}`)}</button>`)}</span></div>
+      <div class="table-wrap"><table class="data ports" id="ports"><thead><tr>
+        <th data-sort="number">${t('common.port')}</th><th data-sort="text">${t('common.description')}</th><th data-sort="text">${t('port.status')}</th>
+        <th data-sort="number">${t('port.speed')}</th><th data-sort="number">↓ ${t('switch.in')}</th><th data-sort="number">↑ ${t('switch.out')}</th>
+        <th data-sort="number">${t('switch.use')}</th><th data-sort="number">VLAN</th><th data-sort="text">${t('port.neighbour')}</th>
+        <th data-sort="text">${t('switch.devices')}</th><th>${t('switch.signal_title')}</th></tr></thead><tbody id="port-rows"></tbody></table></div>
     </section>`);
 
-  const sheet = main.querySelector('#sheet');
-  const drawFaceplate = () => render(main.querySelector('#faceplates'), faceplate(doc, selected));
-  const select = (portId) => {
-    selected = portId;
-    const port = doc.ports.find((p) => p.port_id === portId);
-    sheet.hidden = !port;
-    if (port) render(sheet, portSheet(doc, port));
-    main.querySelectorAll('#ports tr.selected').forEach((r) => r.classList.remove('selected'));
-    if (port) main.querySelector(`#ports tr[data-port="${portId}"]`).classList.add('selected');
-    drawFaceplate();
-    window.history.replaceState(null, '', link(['switch', id], { port: port ? portId : null }));
+  // sheet of a port: fixed panel sliding from the right over a veil, as in 2.10.1
+  const veil = document.createElement('div');
+  veil.className = 'veil';
+  const panel = document.createElement('aside');
+  panel.className = 'panel';
+  panel.setAttribute('aria-label', t('switch.port_sheet'));
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.hidden = true;
+  document.body.append(veil, panel, bubble);
+
+  const drawTiles = () => {
+    render(main.querySelector('#switch-tiles'), html`${tiles(doc, mark, freeDays)}`);
+    countUp(main.querySelector('#switch-tiles'));
   };
-  const applyFilter = () => {
+  const drawFaceplate = () => {
+    const box = main.querySelector('#faceplates');
+    MARKS.forEach((m) => box.classList.toggle(`highlight-${m}`, mark === m));
+    render(box, faceplate(doc, { selectedId: selected, names, freeDays, switchLink: (deviceId) => link(['switch', deviceId]) }));
+  };
+  const drawLegend = () => render(main.querySelector('#legend'), legend(doc, mark, names, freeDays));
+  const drawRows = () => {
+    render(main.querySelector('#port-rows'), html`${portRows(doc.ports.filter((p) => p.medium !== 'management'), freeDays)}`);
+    applyWidths(main.querySelector('#port-rows'));
+    applyFilters();
+  };
+  const applyFilters = () => {
     const q = main.querySelector('#port-search').value.trim().toLowerCase();
-    main.querySelectorAll('#ports tbody tr').forEach((r) => {
+    main.querySelectorAll('#port-filters .filter').forEach((b) => b.classList.toggle('on', filters.has(b.dataset.filter)));
+    main.querySelectorAll('#port-rows tr').forEach((r) => {
       const port = doc.ports.find((p) => p.port_id === Number(r.dataset.port));
-      r.hidden = !FILTERS[filter](port) || (q !== '' && !r.dataset.search.includes(q));
+      r.hidden = [...filters].some((f) => !FILTERS[f](port)) || (q !== '' && !r.dataset.search.includes(q));
+      r.classList.toggle('selected', port.port_id === selected);
     });
   };
+  const drawAll = () => {
+    drawTiles();
+    drawLegend();
+    drawFaceplate();
+    drawRows();
+  };
+  const setMark = (m) => {
+    mark = mark === m ? '' : m;
+    MARKS.forEach((k) => filters.delete(k));
+    if (mark) filters.add(mark);
+    window.history.replaceState(null, '', link(['switch', id], { port: selected, mark }));
+    drawAll();
+  };
+  const open = (portId) => {
+    selected = portId;
+    const port = doc.ports.find((p) => p.port_id === portId);
+    if (port) render(panel, portSheet(doc, port));
+    panel.classList.toggle('open', Boolean(port));
+    veil.classList.toggle('open', Boolean(port));
+    drawFaceplate();
+    applyFilters();
+    window.history.replaceState(null, '', link(['switch', id], { port: port ? portId : null, mark }));
+  };
 
-  main.addEventListener('click', (event) => {
-    const target = event.target.closest('[data-port], [data-filter], [data-action="export"]');
-    if (!target || target.closest('#sheet')) return;
-    if (target.dataset.action === 'export') exportPorts(doc);
-    else if (target.dataset.filter) {
-      filter = target.dataset.filter;
-      main.querySelectorAll('#port-filters .filter').forEach((b) => b.classList.toggle('on', b === target));
-      applyFilter();
-    } else {
-      select(Number(target.dataset.port));
-      if (target.closest('#ports')) sheet.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-  });
+  drawAll();
+  applyWidths(main);
+  firstDraw = false;
+
   main.addEventListener('click', async (event) => {
-    const button = event.target.closest('[data-action="mac_refresh"]');
-    if (!button) return;
-    button.disabled = true;
-    try {
-      await request('mac_refresh', { device_ids: [Number(button.dataset.device)] });
-      button.lastChild.textContent = t('switch.mac_refresh_requested');
-    } catch (error) {
-      if (!(error instanceof ApiError)) throw error;
-      button.lastChild.textContent = t(`api.${error.code}`);
-      button.disabled = false;
+    const markButton = event.target.closest('[data-mark]');
+    if (markButton) {
+      if (markButton.classList.contains('tile')) ripple(event, markButton);
+      setMark(markButton.dataset.mark);
+      return;
+    }
+    const port = event.target.closest('g[data-port], tr[data-port]');
+    if (port) {
+      open(Number(port.dataset.port));
+      return;
+    }
+    const filter = event.target.closest('[data-filter]');
+    if (filter) {
+      const f = filter.dataset.filter;
+      if (filters.has(f)) filters.delete(f);
+      else filters.add(f);
+      if (MARKS.includes(f)) setMark(f);
+      else applyFilters();
+      return;
+    }
+    const days = event.target.closest('[data-days]');
+    if (days) {
+      freeDays = Number(days.dataset.days);
+      setPref('free_days', freeDays);
+      drawAll();
+      return;
+    }
+    const action = event.target.closest('[data-action]');
+    if (action && action.dataset.action === 'names') {
+      names = !names;
+      drawLegend();
+      drawFaceplate();
     }
   });
   main.addEventListener('keydown', (event) => {
-    const g = event.target.closest('g[data-port]');
-    if (g && (event.key === 'Enter' || event.key === ' ')) {
-      event.preventDefault();
-      select(Number(g.dataset.port));
-    }
+    const target = event.target.closest('g[data-port], .tile[data-mark]');
+    if (!target || (event.key !== 'Enter' && event.key !== ' ')) return;
+    event.preventDefault();
+    if (target.dataset.mark) setMark(target.dataset.mark);
+    else open(Number(target.dataset.port));
   });
-  main.querySelector('#port-search').addEventListener('input', applyFilter);
-  bindSheet(sheet, () => doc.ports.find((p) => p.port_id === selected), () => select(null));
+  main.addEventListener('mousemove', (event) => {
+    const g = event.target.closest('g[data-port]');
+    if (!g) {
+      bubble.hidden = true;
+      return;
+    }
+    const port = doc.ports.find((p) => p.port_id === Number(g.dataset.port));
+    render(bubble, portSummary(port));
+    bubble.hidden = false;
+    bubble.style.left = `${Math.min(event.clientX + 16, window.innerWidth - bubble.offsetWidth - 10)}px`;
+    bubble.style.top = `${Math.min(event.clientY + 16, window.innerHeight - bubble.offsetHeight - 10)}px`;
+  });
+  main.addEventListener('mouseleave', () => { bubble.hidden = true; });
+  main.querySelector('#port-search').addEventListener('input', (event) => {
+    event.target.parentElement.classList.toggle('filled', event.target.value.trim() !== '');
+    applyFilters();
+  });
+
+  // header buttons (outside main)
+  const headerClick = async (event) => {
+    const button = event.target.closest('#header-subtitle [data-action]');
+    if (!button) return;
+    if (button.dataset.action === 'export') exportPorts(doc);
+    if (button.dataset.action === 'mac_refresh') {
+      button.disabled = true;
+      const text = button.querySelector('span');
+      try {
+        await request('mac_refresh', { device_ids: [Number(button.dataset.device)] });
+        text.textContent = t('switch.mac_refresh_requested');
+      } catch (error) {
+        if (!(error instanceof ApiError)) throw error;
+        text.textContent = t(`api.${error.code}`);
+        button.disabled = false;
+      }
+    }
+  };
+  const close = () => open(null);
+  const escape = (event) => { if (event.key === 'Escape') close(); };
+  document.addEventListener('click', headerClick);
+  document.addEventListener('keydown', escape);
+  veil.addEventListener('click', close);
+  bindSheet(panel, () => doc.ports.find((p) => p.port_id === selected), close);
   makeSortable(main.querySelector('#ports'));
-  select(selected);
-  if (selected) sheet.scrollIntoView({ block: 'nearest' });
+  if (selected) open(selected);
+
+  return () => {
+    document.removeEventListener('click', headerClick);
+    document.removeEventListener('keydown', escape);
+    veil.remove();
+    panel.remove();
+    bubble.remove();
+  };
 }

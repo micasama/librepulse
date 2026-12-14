@@ -10,6 +10,7 @@ const DEFAULTS = {
   home_tiles: ['switches', 'unreachable', 'ports', 'errors', 'outages', 'free', 'health'],   // tiles of the home page, in order
   tv_rotate_seconds: 15,
   map_external: false,
+  free_days: 30,             // a port is « free » after 30 or 90 days down (switch page)
 };
 
 let values = { ...DEFAULTS };
