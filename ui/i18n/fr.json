@@ -509,7 +509,18 @@
   "neighbours_title": {
    "one": "Voisin",
    "other": "Voisins"
-  }
+  },
+  "graphs": "Graphes",
+  "graph_bits": "Trafic",
+  "graph_packets": "Paquets",
+  "graph_errors": "Erreurs",
+  "graph_6h": "6 h",
+  "graph_24h": "24 h",
+  "graph_7d": "7 jours",
+  "graph_30d": "30 jours",
+  "graph_open": "Ouvrir tous les graphes du port dans LibreNMS",
+  "graph_alt": "Graphe LibreNMS",
+  "graph_error": "Graphe indisponible : LibreNMS ne le fournit pas pour ce port, ou la session LibreNMS a expiré."
  },
  "advice": {
   "title": "À vérifier sur place",

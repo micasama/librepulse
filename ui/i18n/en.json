@@ -509,7 +509,18 @@
   "neighbours_title": {
    "one": "Neighbour",
    "other": "Neighbours"
-  }
+  },
+  "graphs": "Graphs",
+  "graph_bits": "Traffic",
+  "graph_packets": "Packets",
+  "graph_errors": "Errors",
+  "graph_6h": "6 h",
+  "graph_24h": "24 h",
+  "graph_7d": "7 days",
+  "graph_30d": "30 days",
+  "graph_open": "Open every graph of the port in LibreNMS",
+  "graph_alt": "LibreNMS graph",
+  "graph_error": "Graph unavailable: LibreNMS does not provide it for this port, or the LibreNMS session has expired."
  },
  "advice": {
   "title": "To check on site",

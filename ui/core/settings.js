@@ -26,3 +26,12 @@ export function librenmsPort(deviceId, portId) {
   if (!LIBRENMS_URL || !Number.isInteger(deviceId) || !Number.isInteger(portId)) return null;
   return new URL(`device/device=${deviceId}/tab=port/port=${portId}/`, LIBRENMS_URL).href;
 }
+
+// Graph image of a port drawn by LibreNMS (its session cookie goes with it: same server as the page).
+export function librenmsGraph(type, portId, seconds, width) {
+  if (!LIBRENMS_URL || !Number.isInteger(portId)) return null;
+  const url = new URL('graph.php', LIBRENMS_URL);
+  Object.entries({ type, id: portId, from: `-${seconds}`, to: 'now', width, height: 150, legend: 'yes', t: Date.now() })
+    .forEach(([k, v]) => url.searchParams.set(k, String(v)));
+  return url.href;
+}

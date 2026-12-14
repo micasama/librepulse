@@ -8,10 +8,23 @@ import { t, code } from '../core/i18n.js';
 import { bitRate, speed, number, percent, dateTime, duration, shortDate } from '../core/format.js';
 import { link } from '../core/router.js';
 import { icon } from '../core/icons.js';
-import { librenmsPort, librenmsDevice } from '../core/settings.js';
+import { librenmsPort, librenmsDevice, librenmsGraph } from '../core/settings.js';
 import { canWrite, setDevice, DEVICE_TYPES, ApiError } from '../core/api.js';
 import { chip, deviceName, proofLevel, deviceBadge } from '../components/ui.js';
 import { family, portCommands } from '../components/commands.js';
+
+// LibreNMS graphs of the port, as in 2.10.1: kind and period kept while the page is open.
+const GRAPH_TYPES = [['port_bits', 'port.graph_bits'], ['port_upkts', 'port.graph_packets'], ['port_errors', 'port.graph_errors']];
+const GRAPH_PERIODS = [[6 * 3600, 'port.graph_6h'], [86400, 'port.graph_24h'], [7 * 86400, 'port.graph_7d'], [30 * 86400, 'port.graph_30d']];
+const graphChoice = { type: 'port_bits', period: 86400 };
+
+function graphs(deviceId, p, width = 520) {
+  const external = librenmsPort(deviceId, p.port_id);
+  return html`<div class="graph-choice">${GRAPH_TYPES.map(([type, key]) => html`<button type="button" data-graph-type="${type}" class="${graphChoice.type === type ? 'on' : ''}">${t(key)}</button>`)}</div>
+    <div class="graph-choice">${GRAPH_PERIODS.map(([seconds, key]) => html`<button type="button" data-graph-period="${seconds}" class="${graphChoice.period === seconds ? 'on' : ''}">${t(key)}</button>`)}</div>
+    <a class="graph-image" href="${external}" target="_blank" rel="noopener" title="${t('port.graph_open')}"><img alt="${t('port.graph_alt')}" src="${librenmsGraph(graphChoice.type, p.port_id, graphChoice.period, width)}"></a>
+    <div class="graph-error" hidden>${t('port.graph_error')} <a href="${external}" target="_blank" rel="noopener">${t('port.open_librenms')} ↗</a></div>`;
+}
 
 function row(label, value) {
   return value === '' || value === null || value === undefined ? '' : html`<tr><td>${label}</td><td>${value}</td></tr>`;
@@ -106,6 +119,7 @@ export function portSheet(doc, p) {
     <div class="note">${t('port.devices_note')}</div>
     ${commands ? html`<h3>${t('commands.port_title')}</h3>${portCommands(commands, p, native ? native.vlan : '')}
       <button type="button" class="link-button" data-commands="${commands}" data-switch="${doc.device.name}" data-port="${p.name}" data-vlan="${native ? native.vlan : ''}">${t('commands.all')} ↗</button>` : ''}
+    ${external ? html`<h3>${t('port.graphs')}</h3><div class="port-graphs" data-device="${doc.device.device_id}">${graphs(doc.device.device_id, p)}</div>` : ''}
     ${external ? html`<a class="link-button" href="${external}" target="_blank" rel="noopener">${t('port.open_librenms')} ↗</a>` : ''}
     ${device ? html`<a class="link-button" href="${device}" target="_blank" rel="noopener">${t('port.switch_sheet')} ↗</a>` : ''}
     </div>`;
@@ -113,7 +127,22 @@ export function portSheet(doc, p) {
 
 // Click and submit handling of the sheet (edit a device); `container` is the element holding the sheet.
 export function bindSheet(container, getPort, onClose) {
+  // a graph LibreNMS cannot draw (no such graph, LibreNMS session expired): message instead of a broken image
+  container.addEventListener('error', (event) => {
+    const image = event.target.closest && event.target.closest('.graph-image');
+    if (!image) return;
+    image.hidden = true;
+    image.parentElement.querySelector('.graph-error').hidden = false;
+  }, true);
   container.addEventListener('click', (event) => {
+    const choice = event.target.closest('[data-graph-type], [data-graph-period]');
+    if (choice) {
+      if (choice.dataset.graphType) graphChoice.type = choice.dataset.graphType;
+      if (choice.dataset.graphPeriod) graphChoice.period = Number(choice.dataset.graphPeriod);
+      const zone = choice.closest('.port-graphs');
+      render(zone, graphs(Number(zone.dataset.device), getPort(), Math.max(320, Math.min(560, zone.clientWidth - 4))));
+      return;
+    }
     const button = event.target.closest('[data-action]');
     if (!button) return;
     const action = button.dataset.action;
