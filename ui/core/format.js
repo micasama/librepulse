@@ -51,6 +51,12 @@ export function dateTime(unixSeconds) {
   return new Intl.DateTimeFormat(language(), { dateStyle: 'short', timeStyle: 'short' }).format(new Date(unixSeconds * 1000));
 }
 
+// « 01/12 11:50 »: day, month and time, as the 2.10.1 pages write recent readings.
+export function shortDate(unixSeconds) {
+  if (!unixSeconds) return '—';
+  return new Intl.DateTimeFormat(language(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(unixSeconds * 1000));
+}
+
 export function time(unixSeconds) {
   if (!unixSeconds) return t('common.unknown');
   return new Intl.DateTimeFormat(language(), { timeStyle: 'short' }).format(new Date(unixSeconds * 1000));

@@ -12,7 +12,7 @@ const PATHS = {
   traffic: '<path d="M3 17l5-6 4 4 8-9"/><path d="M15 6h5v5"/>',
   status: '<circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><path d="M12 7.5h.01"/>',
   tv: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>',
-  settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   download: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
@@ -22,7 +22,22 @@ const PATHS = {
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
   back: '<path d="M15 6l-6 6 6 6"/>',
   server: '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/>',
-  refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+  heart: '<path d="M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 0 0-7.1 7.1L12 21.5l8.8-8.8a5 5 0 0 0 0-7.1z"/><path d="M3.5 12h4l2-3 3 6 2-3h6"/>',
+  bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+  hub: '<rect x="3" y="9" width="18" height="7" rx="1.5"/><path d="M7 12.5h.01M10 12.5h.01M13 12.5h.01"/><path d="M17 9V5M12 9V6M17 16v3M7 16v3"/>',
+  gauge: '<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l-4-5"/><path d="M12 18h.01"/>',
+  plug: '<path d="M9 2v6M15 2v6"/><path d="M6 8h12v4a6 6 0 0 1-12 0z"/><path d="M12 18v4"/>',
+  building: '<path d="M4 21V5l8-3v19"/><path d="M12 9l8 3v9"/><path d="M2 21h20"/><path d="M7.5 8h.01M7.5 12h.01M7.5 16h.01M16 15h.01M16 18h.01"/>',
+  antenna: '<path d="M12 12v10"/><path d="M8 22h8"/><circle cx="12" cy="9" r="2"/><path d="M7.8 4.8a6 6 0 0 0 0 8.4M16.2 4.8a6 6 0 0 1 0 8.4M4.9 2a10 10 0 0 0 0 14M19.1 2a10 10 0 0 1 0 14"/>',
+  school: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/><path d="M22 9v6"/>',
+  pin: '<path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
+  code: '<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>',
+  book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  chart: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
+  chevron: '<path d="m6 9 6 6 6-6"/>',
+  refresh: '<path d="M21 12a9 9 0 0 1-15.5 6.2L3 15.5"/><path d="M3 21v-5.5h5.5"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8.5"/><path d="M21 3v5.5h-5.5"/>',
 };
 
 export function icon(name, size = 16) {
@@ -47,6 +62,83 @@ export function deviceSymbol(type) {
 const ENTITY_SYMBOLS = { datacenter: '🗄', offices: '🏢', bureaux: '🏢', antenne: '📡', school: '🏫', site: '📍', home: '🏠' };
 
 export function entitySymbol(name) {
-  const key = String(name || '').toLowerCase().replace(/^i_/, '');
-  return ENTITY_SYMBOLS[key] || '🏢';
+  return ENTITY_SYMBOLS[String(name || '').toLowerCase().replace(/^i_/, '')] || '🏢';
+}
+
+// Big tile pictures of 2.10.1 (filled shape plus outline), drawn as a tilted watermark in the corner of each tile.
+const TILE_PATHS = {
+  disk: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  payment: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6 15h4"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  screen: '<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  shield: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/>',
+  box: '<rect x="3" y="12" width="18" height="7" rx="2"/><path d="M7 15.5h.01M11 15.5h.01M8 12l-2-6M16 12l2-6"/>',
+  tuning: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  server: '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  load: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
+  poe: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  slow: '<path d="M2.5 17a9.5 9.5 0 1 1 19 0z" fill="currentColor" opacity=".24" stroke="none"/><path d="M2.5 17a9.5 9.5 0 1 1 19 0"/><path d="m12 15-5-4"/><circle cx="12" cy="15" r="1.6"/><path d="M7 20.5h10"/>',
+  switch: '<rect x="2" y="7" width="20" height="10" rx="2.5" fill="currentColor" opacity=".24" stroke="none"/><rect x="2" y="7" width="20" height="10" rx="2.5"/><path d="M6 12h.01M9.5 12h.01M13 12h.01M16.5 12h.01"/><path d="M8 4h8M12 4v3"/>',
+  error: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" fill="currentColor" opacity=".24" stroke="none"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+  ports: '<rect x="3" y="4" width="18" height="16" rx="3" fill="currentColor" opacity=".24" stroke="none"/><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 16v-4h8v4M10 12V9.5h4V12"/>',
+  outage: '<circle cx="12" cy="12" r="9.5" fill="currentColor" opacity=".24" stroke="none"/><path d="M9 16.5H7.5a4.5 4.5 0 0 1 0-9H9"/><path d="M15 7.5h1.5a4.5 4.5 0 0 1 2.8 8"/><path d="M8.5 12h2"/><path d="m3.5 3.5 17 17"/>',
+  free: '<rect x="3" y="5" width="18" height="14" rx="3" fill="currentColor" opacity=".24" stroke="none"/><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+  health: '<path d="M19.5 12.6 12 20l-7.5-7.4A5 5 0 1 1 12 6a5 5 0 1 1 7.5 6.6z" fill="currentColor" opacity=".24" stroke="none"/><path d="M19.5 12.6 12 20l-7.5-7.4A5 5 0 1 1 12 6a5 5 0 1 1 7.5 6.6z"/><path d="M6 12.5h3l1.5-3 3 6 1.5-3h3"/>',
+  chip: '<rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" opacity=".24" stroke="none"/><rect x="6" y="6" width="12" height="12" rx="2.5"/><path d="M9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9h3.5M2.5 15h3.5M18 9h3.5M18 15h3.5"/><path d="M10 10h4v4h-4z"/>',
+  desk: '<rect x="4" y="8" width="16" height="7" rx="2" fill="currentColor" opacity=".24" stroke="none"/><rect x="4" y="8" width="16" height="7" rx="2"/><path d="M8 11.5h.01M11 11.5h.01M14 11.5h.01"/><path d="M2 19h20M6 15v4M18 15v4"/>',
+  printer: '<rect x="3" y="9" width="18" height="8" rx="2" fill="currentColor" opacity=".24" stroke="none"/><path d="M6 9V3.5h12V9"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v6.5H6z"/><path d="M17 11.5h.01"/>',
+  laptop: '<rect x="5" y="5" width="14" height="10" rx="1.5" fill="currentColor" opacity=".24" stroke="none"/><rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2.5 18.5h19l-1.5-3.5H4z"/>',
+  computer: '<rect x="3" y="4" width="18" height="12" rx="2" fill="currentColor" opacity=".24" stroke="none"/><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20.5h8M12 16v4.5"/>',
+  phone: '<rect x="5" y="2.5" width="14" height="19" rx="3" fill="currentColor" opacity=".24" stroke="none"/><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M9 7h6M9 11h.01M12 11h.01M15 11h.01M9 14h.01M12 14h.01M15 14h.01M9 17h.01M12 17h.01M15 17h.01"/>',
+  camera: '<rect x="2" y="6" width="14" height="12" rx="2.5" fill="currentColor" opacity=".24" stroke="none"/><rect x="2" y="6" width="14" height="12" rx="2.5"/><path d="m16 10.5 5.5-3.5v10L16 13.5"/><circle cx="9" cy="12" r="2.5"/>',
+  wifi: '<circle cx="12" cy="12" r="9.5" fill="currentColor" opacity=".24" stroke="none"/><path d="M6.5 11.5a8 8 0 0 1 11 0"/><path d="M9 14.5a4.3 4.3 0 0 1 6 0"/><path d="M4 8.5a12 12 0 0 1 16 0"/><path d="M12 17.5h.01"/>',
+};
+
+// Entity pictures of 2.10.1, keyed by the icon name written in the configuration (contract: entities[].icon).
+const ENTITY_PATHS = {
+  i_universite: '<path d="M22 9.5 12 4.5 2 9.5l10 5 10-5z"/><path d="M6 11.5V16c3.5 2.6 8.5 2.6 12 0v-4.5"/><path d="M22 9.5V15"/>',
+  i_thermes: '<path d="M12 21.5a6 6 0 0 0 6-6c0-4-6-11-6-11s-6 7-6 11a6 6 0 0 0 6 6z"/><path d="M9 15.5c1 .9 2 .9 3 0s2-.9 3 0"/><path d="M18.5 3.5c.8.8.8 1.7 0 2.5M21 2.5c1 1.2 1 2.6 0 3.8"/>',
+  i_tour: '<path d="M2 21h20"/><path d="M4 21V9h2.5V6.5H9V9h6V6.5h2.5V9H20v12"/><path d="M10 21v-3.5a2 2 0 0 1 4 0V21"/><path d="M8 13h.01M16 13h.01"/>',
+  i_pont: '<path d="M2 8.5h20"/><path d="M4 8.5V16M20 8.5V16"/><path d="M4 16a8 6.5 0 0 1 16 0"/><path d="M2 20c1.7 1 3.3 1 5 0s3.3-1 5 0 3.3 1 5 0 3.3-1 5 0"/>',
+  i_edifice: '<path d="M12 2.5 3 7.5h18z"/><path d="M4 10h16"/><path d="M6 10v8M10 10v8M14 10v8M18 10v8"/><path d="M3 21h18"/>',
+  i_mairie: '<path d="M3 21h18"/><path d="M5 21V10h14v11"/><path d="M12 3 4 10h16z"/><circle cx="12" cy="7.5" r="1.3"/><path d="M9 21v-5h6v5"/><path d="M7.5 13h1M15.5 13h1"/>',
+  i_ecole: '<path d="M3 21h18"/><path d="M5 21V11l7-4 7 4v10"/><path d="M12 7V3l3 1-3 1"/><path d="M9.5 21v-4h5v4"/><path d="M8 13h2M14 13h2"/>',
+  i_creche: '<rect x="3" y="13" width="7" height="7" rx="1"/><rect x="14" y="13" width="7" height="7" rx="1"/><rect x="8.5" y="5" width="7" height="7" rx="1"/><path d="M6.5 15.5v2M17.5 15.5v2M12 7.5v2"/>',
+  i_biblio: '<path d="M4 19.5V5a1.5 1.5 0 0 1 1.5-1.5H11v16H5.5A1.5 1.5 0 0 0 4 21"/><path d="M20 19.5V5a1.5 1.5 0 0 0-1.5-1.5H13v16h5.5A1.5 1.5 0 0 1 20 21"/><path d="M7 7.5h2M15 7.5h2"/>',
+  i_theatre: '<path d="M3 4h8v6a4 4 0 0 1-8 0z"/><path d="M5.5 7.5h.01M8.5 7.5h.01M5.5 11a2 2 0 0 0 3 0"/><path d="M13 9h8v6a4 4 0 0 1-8 0z"/><path d="M15.5 12.5h.01M18.5 12.5h.01M15.5 16.5a2 2 0 0 1 3 0"/>',
+  i_piscine: '<path d="M8 15V5a2 2 0 0 1 4 0M16 15V5a2 2 0 0 0-4 0"/><path d="M8 8h8M8 11.5h8"/><path d="M2 18c1.7 1 3.3 1 5 0s3.3-1 5 0 3.3 1 5 0 3.3-1 5 0"/>',
+  i_sport: '<circle cx="12" cy="12" r="9"/><path d="m12 7.5 4 2.9-1.5 4.7h-5L8 10.4z"/><path d="M12 3v4.5M20.6 9.2l-4.6 1.2M17.3 19.3l-2.8-4.2M6.7 19.3l2.8-4.2M3.4 9.2l4.6 1.2"/>',
+  i_sante: '<path d="M12 21s-7.5-4.6-9-9.4A5 5 0 0 1 12 6a5 5 0 0 1 9 5.6C19.5 16.4 12 21 12 21z"/><path d="M12 10v5M9.5 12.5h5"/>',
+  i_secours: '<path d="M12 22a7 7 0 0 0 7-7c0-4-3-6-4-10-2 2-2 4-2 5-1-1-2-2-2-4C8 9 5 11 5 15a7 7 0 0 0 7 7z"/><path d="M12 22a3 3 0 0 0 3-3c0-2-1.5-3-3-5-1.5 2-3 3-3 5a3 3 0 0 0 3 3z"/>',
+  i_police: '<path d="M12 2.5 4.5 5.5v6c0 5 3.2 8.6 7.5 10 4.3-1.4 7.5-5 7.5-10v-6z"/><path d="m12 8 1.2 2.6 2.8.3-2.1 1.9.6 2.8L12 14.2l-2.5 1.4.6-2.8L8 10.9l2.8-.3z"/>',
+  i_eau: '<path d="M12 3s-6 6.5-6 11a6 6 0 0 0 12 0c0-4.5-6-11-6-11z"/><circle cx="12" cy="14.5" r="2.2"/><path d="M12 10.8v1.5M12 16.7v1.5M8.3 14.5h1.5M14.2 14.5h1.5"/>',
+  i_dechets: '<path d="m7 19.5-3-5 2.5-4.3"/><path d="M4 14.5h7"/><path d="M9 4.5h6l2.5 4.3"/><path d="m13 6.5 2 3.5h-4"/><path d="M20 14.5 17 19.5h-5"/><path d="m14 17.5-2 2 2 2"/>',
+  i_transport: '<rect x="4" y="3.5" width="16" height="14" rx="3"/><path d="M4 10.5h16M4 14h16"/><path d="M7.5 17.5V20M16.5 17.5V20"/><circle cx="8" cy="14" r=".6"/><circle cx="16" cy="14" r=".6"/><path d="M8 6.5h8"/>',
+  i_atelier: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3.5 17.5a2 2 0 0 0 3 3l5.8-5.8a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.6-.6-2.5z"/>',
+  i_usine: '<path d="M3 21V10l5 3V10l5 3V10l5 3V4h3v17z"/><path d="M3 21h18"/><path d="M7 17h2M12 17h2M17 17h1"/>',
+  i_parc: '<path d="M12 22v-6"/><path d="M12 16a5 5 0 0 0 5-5 4 4 0 0 0-2-3.5A4 4 0 0 0 12 3a4 4 0 0 0-3 4.5A4 4 0 0 0 7 11a5 5 0 0 0 5 5z"/><path d="M9 22h6"/>',
+  i_patrimoine: '<path d="M12 2v4M10.5 3.5h3"/><path d="m8 10 4-4 4 4v11H8z"/><path d="M4 21v-7l4-3M20 21v-7l-4-3"/><path d="M11 21v-3a1 1 0 0 1 2 0v3"/><path d="M3 21h18"/>',
+  i_tourisme: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".7"/>',
+  i_bureaux: '<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 7h1.5M13.5 7H15M9 11h1.5M13.5 11H15M9 15h1.5M13.5 15H15"/><path d="M10.5 21v-3h3v3"/>',
+  i_datacenter: '<rect x="4" y="3" width="16" height="5.5" rx="1.5"/><rect x="4" y="9.5" width="16" height="5.5" rx="1.5"/><rect x="4" y="16" width="16" height="5" rx="1.5"/><path d="M7.5 5.75h.01M7.5 12.25h.01M7.5 18.5h.01M11 5.75h6M11 12.25h6M11 18.5h6"/>',
+  i_antenne: '<path d="M12 12v9M8.5 21h7"/><circle cx="12" cy="10" r="1.6"/><path d="M8.5 6.5a5 5 0 0 0 0 7M15.5 6.5a5 5 0 0 1 0 7M5.7 3.7a9 9 0 0 0 0 12.6M18.3 3.7a9 9 0 0 1 0 12.6"/>',
+  i_maison: '<path d="m3 11 9-7.5 9 7.5"/><path d="M5.5 9v12h13V9"/><path d="M10 21v-6h4v6"/>',
+  i_montagne: '<path d="m2 20 7-11 4 6 2.5-3.5L22 20z"/><path d="m7.5 11.5 1.5 1 1.5-1"/><circle cx="17.5" cy="5.5" r="2"/>',
+  i_etoile: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>',
+  site: '<path d="M3 21h18M5 21V7l7-4 7 4v14"/>',
+};
+
+function picture(paths, size, className, strokeWidth) {
+  return trustedMarkup(`<svg class="${className}" width="${Number(size)}" height="${Number(size)}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`);
+}
+
+// Line icon of an entity (gradient badge and watermark of the home page); unknown names fall back to « site ».
+export function entityIcon(name, size = 26) {
+  return picture(ENTITY_PATHS[name] || ENTITY_PATHS.site, size, 'icon', 2);
+}
+
+// Watermark picture of a tile: link, load, poe, slow, switch, error, ports, outage, free, health, chip, desk, printer, laptop, computer, phone, camera, wifi.
+export function tileIcon(name, size = 22) {
+  return picture(TILE_PATHS[name] || TILE_PATHS.switch, size, 'icon', 2);
 }

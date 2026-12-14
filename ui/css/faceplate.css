@@ -1,48 +1,90 @@
-/* faceplate.css - drawing of a switch front and its legend. micasama - GPL-3.0-or-later */
-.faceplates { overflow-x: auto; }
-.faceplate-wrap { margin: 4px 0 10px; }
-.faceplate { display: block; max-width: none; font-family: Arial, sans-serif; }
-.chassis { fill: #36424f; stroke: #1b232c; stroke-width: 2; }
-.chassis-line { fill: var(--accent2); opacity: .8; }
-.brand-text { fill: #f1f5f9; font-size: 15px; font-weight: 800; letter-spacing: 1px; }
-.model-text { fill: #cbd5e1; font-size: 9.5px; }
-.member-text { fill: #fde68a; font-size: 11px; }
-.sys-text { fill: #94a3b8; font-size: 10px; }
-.sys-led { fill: #64748b; } .sys-led.on { fill: #22c55e; }
-.port-empty { fill: #1e2733; opacity: .45; }
-.port { cursor: pointer; outline: none; }
-.port-body { fill: #0f172a; stroke: #64748b; stroke-width: 1.2; }
-.port-body.cage { fill: #1e293b; stroke: #94a3b8; }
-.port-latch { fill: #475569; }
-.port-number { fill: #cbd5e1; font-size: 9px; text-anchor: middle; }
-.led { fill: #475569; }
-.poe { fill: #facc15; }
-.desk-mark { fill: #fbbf24; font-size: 11px; font-weight: 800; text-anchor: middle; }
-.p-up .led { fill: #22c55e; } .p-up .port-body { stroke: #22c55e; }
-.p-busy .led { fill: #a3e635; } .p-busy .port-body { stroke: #a3e635; stroke-width: 2; }
-.p-flapping .led { fill: #fb923c; } .p-flapping .port-body { stroke: #fb923c; stroke-width: 2; }
-.p-errors .led { fill: #f87171; } .p-errors .port-body { stroke: #f87171; stroke-width: 2.4; fill: #3b1219; }
-.p-down .port-body { stroke: #475569; }
-.p-disabled .port-body { stroke: #334155; fill: #111827; stroke-dasharray: 3 2; }
-.watched .port-body { stroke-width: 2.6; }
-.port:hover .port-body, .port:focus .port-body { stroke: #fff; }
-.port.selected .port-body { stroke: var(--accent2); stroke-width: 3; }
-.faceplate-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0; margin: 6px 0; font-size: 12px; color: var(--muted); }
-.faceplate-legend li { display: flex; align-items: center; gap: 6px; }
-.swatch { width: 14px; height: 12px; border-radius: 3px; border: 2px solid #475569; display: inline-grid; place-items: center; font-size: 9px; font-weight: 800; }
-.swatch.p-up { border-color: #22c55e; } .swatch.p-busy { border-color: #a3e635; } .swatch.p-flapping { border-color: #fb923c; }
-.swatch.p-errors { border-color: #f87171; background: #3b1219; } .swatch.p-disabled { border-style: dashed; }
-.poe-swatch { border: 0; background: #facc15; border-radius: 50%; width: 9px; height: 9px; }
-.desk-swatch { border-color: #fbbf24; color: #fbbf24; }
-.watch-swatch { border-width: 3px; }
-.state-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: #64748b; }
-.state-dot.p-up { background: #22c55e; } .state-dot.p-busy { background: #a3e635; } .state-dot.p-flapping { background: #fb923c; }
-.state-dot.p-errors { background: #f87171; } .state-dot.p-disabled { background: transparent; border: 1px dashed #64748b; }
+/* faceplate.css - page of a switch as in 2.10.1: health card, legend and highlight buttons, drawn faceplate, bubble.
+   micasama - GPL-3.0-or-later */
 
-.health .metrics { display: flex; flex-wrap: wrap; gap: 10px 24px; }
-.metric-box { display: grid; gap: 2px; min-width: 120px; }
-.metric-box span, .metric-box small { color: var(--muted); font-size: 12px; }
-.metric-box b { font-size: 18px; }
-.components { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 4px; }
-.health details { margin-top: 8px; }
-.health summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
+/* health card (« santé du switch ») */
+.health-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.health-head h2 { margin: 0; font-size: 16px; }
+.health-icon { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; color: #f9a8d4; background: rgba(249, 168, 212, .14);
+  border: 1px solid rgba(249, 168, 212, .3); }
+.health-metrics { display: flex; gap: 18px; margin-left: auto; flex-wrap: wrap; }
+.health-metric { display: grid; grid-template-columns: auto 90px auto; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.health-metric b { color: var(--text); font-size: 13px; font-variant-numeric: tabular-nums; min-width: 44px; text-align: right; }
+.health-bar { height: 6px; border-radius: 3px; background: rgba(148, 163, 184, .18); overflow: hidden; }
+.health-bar i { display: block; height: 100%; width: 0; border-radius: 3px; background: #86efac; transition: width .6s var(--ease); }
+.health-metric.warning .health-bar i { background: #fdba74; } .health-metric.critical .health-bar i { background: #fda4af; } .health-metric.critical b { color: #fda4af; }
+.health-cats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.health-cat { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border-radius: 999px; font-size: 12px; background: var(--card); border: 1px solid var(--border); }
+.health-cat i, .health-item i { width: 7px; height: 7px; border-radius: 50%; background: #86efac; flex: none; }
+.health-cat em, .health-item em { font-style: normal; color: var(--muted); }
+.health-cat.warning i, .health-item.warning i { background: #fdba74; }
+.health-cat.critical i, .health-item.critical i { background: #fda4af; box-shadow: 0 0 0 3px rgba(253, 164, 175, .25); }
+.health-cat.info i, .health-item.info i { background: #93c5fd; }
+.health-cat.critical { border-color: rgba(253, 164, 175, .5); }
+.health-message { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; padding: 7px 11px; border-radius: 10px; font-size: 12.5px; line-height: 1.4; }
+.health-message svg { flex: none; margin-top: 2px; }
+.health-message.critical { background: rgba(253, 164, 175, .12); color: #fecdd3; border: 1px solid rgba(253, 164, 175, .35); }
+.health-message.warning { background: rgba(253, 186, 116, .1); color: #fed7aa; }
+.health-message.info { background: rgba(147, 197, 253, .1); color: #bfdbfe; } .health-message.muted { color: var(--muted); }
+[data-theme="light"] .health-message.critical { color: #9f1239; } [data-theme="light"] .health-message.warning { color: #9a3412; } [data-theme="light"] .health-message.info { color: #1e40af; }
+.health-detail { margin-top: 8px; } .health-detail summary { cursor: pointer; color: var(--muted); font-size: 12px; } .health-detail summary:hover { color: var(--text); }
+.health-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 14px; margin-top: 8px; }
+.health-item { display: flex; align-items: center; gap: 7px; font-size: 12px; padding: 3px 0; border-bottom: 1px solid var(--border); min-width: 0; overflow: hidden; white-space: nowrap; }
+.health-item em { margin-left: auto; white-space: nowrap; }
+
+/* legend and highlight buttons */
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin: 0 0 6px; align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
+.legend .push { margin-left: auto; }
+.legend .filter { padding: 6px 13px; }
+.sw-s100 { background: #f59e0b; } .sw-s1g { background: #22c55e; } .sw-s10g { background: #3b82f6; } .sw-s25g { background: #a78bfa; }
+.sw-off { background: #1e2733; } .sw-disabled { background: #5b2333; }
+.sw-errors { border: 2px solid #f87171; } .sw-slow10 { border: 2px solid #60a5fa; } .sw-slow100 { border: 2px dashed #c4b5fd; }
+.legend .bolt { color: #fde047; }
+.threshold { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); }
+.threshold button { border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 999px; cursor: pointer; }
+.threshold button.on { color: #fff; background: linear-gradient(135deg, var(--accent), var(--violet)); }
+
+/* drawn faceplate */
+.faceplates { overflow-x: auto; padding: 6px 2px 4px; }
+.faceplate { display: block; margin: 4px 0; max-width: none; font-family: Arial, sans-serif; }
+.faceplate .port-number { font-size: 9px; fill: #cbd5e1; }
+.faceplate.light .port-number { fill: #334155; }
+.faceplate .port { cursor: pointer; transition: transform .18s; transform-box: fill-box; transform-origin: center; outline: none; }
+.faceplate .port:hover, .faceplate .port:focus-visible { transform: scale(1.12); }
+.faceplate .port:hover .frame, .faceplate .port:focus-visible .frame, .faceplate .selected .frame { stroke: #fde047; stroke-width: 2.5; filter: drop-shadow(0 0 6px rgba(253, 224, 71, .8)); }
+.glow.s100 { filter: drop-shadow(0 0 4px rgba(245, 158, 11, .35)); } .glow.s1g { filter: drop-shadow(0 0 4px rgba(34, 197, 94, .35)); }
+.glow.s10g { filter: drop-shadow(0 0 4px rgba(59, 130, 246, .35)); } .glow.s25g { filter: drop-shadow(0 0 4px rgba(167, 139, 250, .35)); }
+.glow.s100g { filter: drop-shadow(0 0 4px rgba(192, 132, 252, .35)); }
+rect.glow:not(.frame).s100 { filter: drop-shadow(0 0 4px #f59e0b); } rect.glow:not(.frame).s1g { filter: drop-shadow(0 0 4px #22c55e); }
+rect.glow:not(.frame).s10g { filter: drop-shadow(0 0 4px #3b82f6); } rect.glow:not(.frame).s25g { filter: drop-shadow(0 0 4px #a78bfa); }
+.glow-led { filter: drop-shadow(0 0 4px #a3e635); }
+.glow-sys { filter: drop-shadow(0 0 4px #22c55e); }
+.blink { animation: blink 1s steps(2, jump-none) infinite; }
+.blink.d-1 { animation-duration: 1.4s; } .blink.d-2 { animation-duration: 1.1s; } .blink.d-3 { animation-duration: .85s; }
+.blink.d-4 { animation-duration: .6s; } .blink.d-5 { animation-duration: .35s; } .blink.d-6 { animation-duration: .12s; }
+@keyframes blink { 50% { opacity: .15; } }
+.flow { stroke-dasharray: 4 4; animation: flow 1.2s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -16; } }
+.faceplate .label rect { transition: filter .2s; }
+.faceplate .label:hover rect { filter: brightness(1.25) drop-shadow(0 0 5px rgba(79, 140, 255, .7)); }
+.faceplate .label text { font-family: Arial, sans-serif; }
+
+/* highlight modes (« repérer »): the other ports fade, the chosen ones blink */
+.faceplates.highlight-free .port:not(.free), .faceplates.highlight-cp .port:not(.a-cp), .faceplates.highlight-er .port:not(.a-er),
+.faceplates.highlight-au .port:not(.a-au), .faceplates.highlight-l10 .port:not(.slow10), .faceplates.highlight-l100 .port:not(.slow100) { opacity: .22; }
+.faceplates.highlight-free .port.free .frame { stroke: var(--accent2); stroke-width: 2.4; stroke-dasharray: 3 2; filter: drop-shadow(0 0 4px rgba(34, 211, 238, .7)); }
+.faceplates.highlight-cp { --mark: #f59e0b; } .faceplates.highlight-er { --mark: #f87171; } .faceplates.highlight-au { --mark: #fde047; }
+.faceplates.highlight-cp .port.a-cp .frame, .faceplates.highlight-er .port.a-er .frame, .faceplates.highlight-au .port.a-au .frame {
+  stroke: var(--mark); stroke-width: 2.6; filter: drop-shadow(0 0 5px var(--mark)); animation: watch-blink 1.6s ease-in-out infinite; }
+@keyframes watch-blink { 50% { stroke-opacity: .35; } }
+.faceplate .port.slow10 .frame { stroke: #60a5fa; stroke-width: 2.2; }
+.faceplate .port.slow100 .frame { stroke: #c4b5fd; stroke-width: 1.8; stroke-dasharray: 3 2; }
+.faceplates.highlight-l10 .port.slow10 .frame { stroke-width: 3; filter: drop-shadow(0 0 5px rgba(96, 165, 250, .9)); }
+.faceplates.highlight-l100 .port.slow100 .frame { stroke-width: 2.6; filter: drop-shadow(0 0 5px rgba(196, 181, 253, .9)); }
+
+/* bubble that follows the mouse */
+.bubble { position: fixed; pointer-events: none; background: rgba(15, 23, 42, .92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #f1f5f9;
+  padding: 10px 12px; border: 1px solid rgba(148, 163, 184, .25); border-radius: 12px; font-size: 12.5px; line-height: 1.5; max-width: 360px; z-index: 30;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .4); }
+.bubble b { color: #fde68a; }
+@media (prefers-reduced-motion: reduce) { .faceplate .port .frame { animation: none !important; } }

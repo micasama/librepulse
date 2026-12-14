@@ -1,112 +1,293 @@
-// faceplate.js - draws the front of a switch (one drawing per stack member) in SVG: copper ports in two rows (odd on
-// top, even below, blocks of six), cages (SFP, QSFP...) on the right. Colours come from faceplate.css classes.
+// faceplate.js - the front of a switch drawn in SVG as in 2.10.1: chassis in the colours of its brand, copper ports in
+// two rows (odd on top, even below, blocks of six), cages (SFP, QSFP...) on the right, activity lights that blink faster
+// when the port is busier, neighbour labels on several levels joined to their port by a flowing dashed line.
 // micasama - GPL-3.0-or-later
+//
+// Colours are SVG presentation attributes (fill, stroke, stop-color), allowed by the Content-Security-Policy; glows and
+// animations come from classes of faceplate.css. No inline style.
 
 import { html } from '../core/html.js';
 import { t, code } from '../core/i18n.js';
 import { speed, bitRate } from '../core/format.js';
+import { deviceSymbol } from '../core/icons.js';
 
-const W = 30;          // copper port pitch
-const H = 26;
-const GAP = 12;        // between blocks of six columns
-const X0 = 176;        // ports start after the label area
-const ROWS = [34, 34 + H + 18];
+// Chassis colours by family (vendor detection table of the engine: device.family).
+const FAMILIES = {
+  hpe: { body: ['#4A5868', '#36424F', '#2A333D'], edge: '#1B232C', frame: '#56667A', text: '#F1F5F9', accent: '#01A982', label: 'HPE' },
+  aruba: { body: ['#3F4650', '#2E333A', '#23272D'], edge: '#16191D', frame: '#5A626C', text: '#FFFFFF', accent: '#FF8300', label: 'aruba' },
+  procurve: { body: ['#5E6B78', '#4A5561', '#3A434C'], edge: '#252B31', frame: '#7A8794', text: '#F8FAFC', accent: '#0096D6', label: 'ProCurve' },
+  cisco: { body: ['#3C4A57', '#2C3743', '#212A33'], edge: '#151B21', frame: '#4F6274', text: '#FFFFFF', accent: '#049FD9', label: 'cisco' },
+  juniper: { body: ['#3A4048', '#2A2F36', '#1F2328'], edge: '#121417', frame: '#555C66', text: '#FFFFFF', accent: '#84B135', label: 'JUNIPER' },
+  mikrotik: { body: ['#4B5058', '#383C42', '#2A2D32'], edge: '#1A1C1F', frame: '#666B73', text: '#FFFFFF', accent: '#E03A3E', label: 'MikroTik' },
+  ubiquiti: { body: ['#EEF1F4', '#DDE2E7', '#C9D0D7'], edge: '#9AA4AE', frame: '#B8C1CA', text: '#1F2937', accent: '#006FFF', label: 'UBIQUITI' },
+  dell: { body: ['#3B4149', '#2B3037', '#20242A'], edge: '#14171A', frame: '#565D66', text: '#FFFFFF', accent: '#0076CE', label: 'DELL' },
+  fortinet: { body: ['#3E4247', '#2D3035', '#222428'], edge: '#151618', frame: '#5A5E64', text: '#FFFFFF', accent: '#EE3124', label: 'FORTINET' },
+  extreme: { body: ['#40354F', '#30283D', '#241E2E'], edge: '#17131E', frame: '#5C5070', text: '#FFFFFF', accent: '#9B59D0', label: 'EXTREME' },
+  zyxel: { body: ['#3D4652', '#2D343D', '#22272E'], edge: '#15191E', frame: '#58636F', text: '#FFFFFF', accent: '#00A3E0', label: 'ZYXEL' },
+  netgear: { body: ['#3A3F46', '#2B2F35', '#202328'], edge: '#141619', frame: '#565C64', text: '#FFFFFF', accent: '#7B2CBF', label: 'NETGEAR' },
+  tplink: { body: ['#3B4047', '#2C3036', '#212429'], edge: '#141619', frame: '#575C64', text: '#FFFFFF', accent: '#4ACBD6', label: 'tp-link' },
+  allied: { body: ['#394452', '#2A333E', '#1F262E'], edge: '#13181D', frame: '#54606E', text: '#FFFFFF', accent: '#1E9BD7', label: 'Allied Telesis' },
+  huawei: { body: ['#454A50', '#33373C', '#26292D'], edge: '#17191B', frame: '#5F646B', text: '#FFFFFF', accent: '#CF0A2C', label: 'HUAWEI' },
+  generic: { body: ['#4A5868', '#36424F', '#2A333D'], edge: '#1B232C', frame: '#56667A', text: '#F1F5F9', accent: '#94A3B8', label: '' },
+};
+const BRAND_PREFIX = /^(HPE|HP|Aruba|Cisco|Juniper|Dell|MikroTik|Ubiquiti|Netgear|Zyxel|Huawei|TP-Link)\s*/i;
+
+// Port colour by speed as in 2.10.1; the class gives the matching glow in faceplate.css.
+const SPEEDS = { 10: 's100', 100: 's100', 1000: 's1g', 10000: 's10g', 25000: 's25g', 40000: 's25g', 100000: 's100g' };
+const COLOURS = { s100: '#F59E0B', s1g: '#22C55E', s10g: '#3B82F6', s25g: '#A78BFA', s100g: '#C084FC' };
+
+function speedClass(p) {
+  if (p.admin_status === 'down') return ['#5B2333', 'disabled'];
+  if (p.oper_status !== 'up') return ['#1E2733', 'off'];
+  const mb = Math.round((p.speed_bps || 0) / 1e6);
+  const name = SPEEDS[mb] || (mb > 10000 ? 's25g' : mb >= 1000 ? 's1g' : 's100');
+  return [COLOURS[name], name];
+}
+
+const hasErrors = (p) => (p.errors_in_per_second || 0) + (p.errors_out_per_second || 0) > 0;
+const networkNeighbour = (p) => p.neighbours.find((n) => n.network);
+export const isFree = (p, days) => p.oper_status !== 'up' && p.medium !== 'management' && !p.neighbours.length && (p.idle_seconds || 0) >= days * 86400;
+// Highlights of 2.10.1: ports that drop (« cp »), with errors (« er »), other alerts (« au »), slow ports (« l10 », « l100 »).
+export const ALERTS = {
+  cp: (p) => p.outages_24h > 0 && Boolean(p.watch),
+  er: hasErrors,
+  au: (p) => (p.utilisation_percent || 0) >= 70 || Boolean(p.desk_switch) || p.poe === 'fault',
+};
 
 export function portState(p) {
   if (p.admin_status === 'down') return 'disabled';
   if (p.oper_status !== 'up') return 'down';
-  if ((p.errors_in_per_second || 0) + (p.errors_out_per_second || 0) > 0) return 'errors';
+  if (hasErrors(p)) return 'errors';
   if (p.outages_24h > 0) return 'flapping';
   if ((p.utilisation_percent || 0) >= 70) return 'busy';
   return 'up';
 }
 
-export function portTitle(p) {
-  const lines = [`${p.short_name || p.name}${p.description ? ` · ${p.description}` : ''}`,
-    `${code('oper_status', p.oper_status)}${p.oper_status === 'up' ? ` · ${speed(p.speed_bps)}` : ''}`];
-  if (p.oper_status === 'up') lines.push(`↓ ${bitRate(p.traffic_in_bps)} · ↑ ${bitRate(p.traffic_out_bps)}`);
-  const network = p.neighbours.find((n) => n.network);
-  if (network) lines.push(`${t('port.neighbour')} : ${network.name}`);
-  else if (p.devices.length) lines.push(`${p.devices[0].name || p.devices[0].mac}${p.devices.length > 1 ? ` +${p.devices.length - 1}` : ''}`);
-  if (p.poe) lines.push(`PoE : ${code('poe', p.poe)}`);
-  if (p.desk_switch) lines.push(t('port.desk_switch_short'));
-  return lines.join('\n');
+function portClasses(p, selectedId, freeDays) {
+  return ['port', p.port_id === selectedId ? 'selected' : '', isFree(p, freeDays) ? 'free' : '',
+    ...Object.entries(ALERTS).filter(([, test]) => test(p)).map(([k]) => `a-${k}`),
+    p.slow_speed_mbps === 10 ? 'slow10' : p.slow_speed_mbps === 100 ? 'slow100' : ''].filter(Boolean).join(' ');
 }
 
-function portShape(p, x, y, w, selected) {
-  const state = portState(p);
-  const classes = ['port', `p-${state}`, selected ? 'selected' : '', p.watch ? 'watched' : '', p.desk_switch ? 'desk' : ''].filter(Boolean).join(' ');
-  const cage = p.medium !== 'rj45' || p.mixed_medium === 'fiber';
-  const label = p.number ?? '';
-  return html`<g class="${classes}" data-port="${p.port_id}" tabindex="0" role="button" aria-label="${p.short_name || p.name}">
-    <title>${portTitle(p)}</title>
-    <rect class="port-body${cage ? ' cage' : ''}" x="${x}" y="${y}" width="${w}" height="${H}" rx="3"/>
-    ${cage ? '' : html`<rect class="port-latch" x="${x + w / 2 - 5}" y="${y + H - 7}" width="10" height="5" rx="1"/>`}
-    <circle class="led" cx="${x + 5}" cy="${y + 5}" r="2.6"/>
-    ${p.poe === 'delivering' ? html`<circle class="poe" cx="${x + w - 5}" cy="${y + 5}" r="2.2"/>` : ''}
-    ${p.desk_switch ? html`<text class="desk-mark" x="${x + w / 2}" y="${y + H / 2 + 3}">D</text>` : ''}
-    <text class="port-number" x="${x + w / 2}" y="${y > ROWS[0] ? y + H + 11 : y - 4}">${label}</text></g>`;
-}
-
-function memberDrawing(device, member, ports, selectedId, stacked) {
-  const copper = ports.filter((p) => p.medium === 'rj45' && p.mixed_medium !== 'fiber');
-  const cages = ports.filter((p) => p.medium !== 'rj45' || p.mixed_medium === 'fiber');
-  const numbered = copper.filter((p) => Number.isInteger(p.number));
-  const loose = copper.filter((p) => !Number.isInteger(p.number));
-  const highest = Math.max(member.copper_ports || 0, ...numbered.map((p) => p.number), 0);
-  const columns = Math.ceil(highest / 2) + Math.ceil(loose.length / 2);
-  const blocks = Math.ceil(columns / 6);
-  const copperWidth = columns * W + Math.max(0, blocks - 1) * GAP;
-  const cageCols = cages.length > 2 ? Math.ceil(cages.length / 2) : cages.length;
-  const cageWidth = cageCols * 38;
-  const width = X0 + copperWidth + (cages.length ? 30 + cageWidth : 0) + 24;
-  const height = 120;
-  const byNumber = new Map(numbered.map((p) => [p.number, p]));
-  const shapes = [];
-  const place = (col) => X0 + col * W + Math.floor(col / 6) * GAP;
-  for (let n = 1; n <= Math.ceil(highest / 2) * 2; n += 1) {
-    const col = Math.ceil(n / 2) - 1;
-    const row = n % 2 ? 0 : 1;
-    const p = byNumber.get(n);
-    shapes.push(p ? portShape(p, place(col), ROWS[row], W - 4, p.port_id === selectedId)
-      : html`<rect class="port-empty" x="${place(col)}" y="${ROWS[row]}" width="${W - 4}" height="${H}" rx="3"/>`);
+// Marks on a port: activity light, load bar, neighbour dot, desk switch triangle, PoE bolt, disabled cross.
+function marks(p, x, y, w, h) {
+  const out = [];
+  const load = p.utilisation_percent || 0;
+  if (p.oper_status === 'up') {
+    // activity light: blinks faster when the port is busier (2.10.1: 1.4 s down to 0.12 s)
+    const step = load > 0 ? Math.min(6, Math.max(1, Math.round((1.4 - Math.max(0.12, 1.4 - load / 70)) / 0.22) + 1)) : 0;
+    out.push(html`<rect class="led glow-led${step ? ` blink d-${step}` : ''}" x="${x + 3}" y="${y + 3}" width="5" height="3" rx="1" fill="#A3E635"/>`);
+    if (load > 0) {
+      const colour = load >= 90 ? '#F87171' : load >= 70 ? '#FBBF24' : '#E2E8F0';
+      out.push(html`<rect x="${x + 2}" y="${y + h - 5}" width="${Math.max(2, ((w - 4) * Math.min(load, 100)) / 100)}" height="3" rx="1" fill="${colour}"/>`);
+    }
   }
-  loose.forEach((p, i) => {
-    const col = Math.ceil(highest / 2) + Math.floor(i / 2);
-    shapes.push(portShape(p, place(col), ROWS[i % 2], W - 4, p.port_id === selectedId));
-  });
-  const xc = X0 + copperWidth + 30;
-  cages.forEach((p, i) => {
-    const two = cages.length > 2;
-    const col = two ? Math.floor(i / 2) : i;
-    const row = two ? i % 2 : 0;
-    shapes.push(portShape(p, xc + col * 38, two ? ROWS[row] : ROWS[0] + 22, 34, p.port_id === selectedId));
-  });
-  const model = String(device.model || '').slice(0, 26);
-  return html`<svg class="faceplate" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="group"
-      aria-label="${t('switch.faceplate_of', { name: device.name })}${stacked ? ` ${t('switch.member', { member: member.member })}` : ''}">
-    <rect class="chassis" x="1" y="1" width="${width - 2}" height="${height - 2}" rx="8"/>
-    <rect class="chassis-line" x="10" y="${height - 6}" width="${width - 20}" height="2.5" rx="1"/>
-    <text class="brand-text" x="16" y="36">${String(device.brand || '').toUpperCase().slice(0, 13)}</text>
-    <text class="model-text" x="16" y="54">${model}</text>
-    ${stacked ? html`<text class="member-text" x="16" y="72">${t('switch.member', { member: member.member })}</text>` : ''}
-    <circle class="${device.reachable ? 'sys-led on' : 'sys-led'}" cx="20" cy="94" r="4"/><text class="sys-text" x="30" y="98">SYS</text>
-    ${shapes}</svg>`;
+  if (p.neighbours.length) out.push(html`<circle cx="${x + w - 5}" cy="${y + 5}" r="2.6" fill="#F8FAFC"/>`);
+  if (p.desk_switch) out.push(html`<path d="M${x + 2} ${y + h - 3} L${x + 7} ${y + h - 11} L${x + 12} ${y + h - 3} Z" fill="#FBBF24" stroke="#7C2D12" stroke-width=".6"/>`);
+  if (p.poe === 'delivering' || p.poe === 'fault') {
+    out.push(html`<path class="poe" d="M${x + w - 5.5} ${y + h - 11} l-3 5.2 h2.4 l-1.4 4.3 l4-5.6 h-2.4 l1.6-3.9 z" fill="${p.poe === 'fault' ? '#F87171' : '#FDE047'}" stroke="#1F2937" stroke-width=".5"/>`);
+  }
+  if (p.admin_status === 'down') {
+    out.push(html`<path d="M${x + 7} ${y + 7} L${x + w - 7} ${y + h - 7} M${x + w - 7} ${y + 7} L${x + 7} ${y + h - 7}" stroke="#FCA5A5" stroke-width="1.8" stroke-linecap="round"/>`);
+  }
+  return out;
 }
 
-export function faceplate(doc, selectedId = null) {
+function number(p, x, y, w, h, below) {
+  return html`<text class="port-number" x="${x + w / 2}" y="${below ? y + h + 12 : y - 4}" text-anchor="middle">${p.number ?? p.short_name}</text>`;
+}
+
+function rj45(p, x, y, w, h, below, options) {
+  const [fill, speedName] = speedClass(p);
+  const errors = hasErrors(p);
+  const latchY = below ? y + h - 6 : y + 1;
+  return html`<g class="${portClasses(p, options.selectedId, options.freeDays)}" data-port="${p.port_id}" tabindex="0" role="button" aria-label="${p.short_name || p.name}">
+    <rect class="frame${p.oper_status === 'up' ? ` glow ${speedName}` : ''}" x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${fill}"
+      stroke="${errors ? '#F87171' : '#0B1118'}" stroke-width="${errors ? 2.4 : 1}"/>
+    <rect x="${x + w / 2 - 4}" y="${latchY}" width="8" height="5" fill="#0B1118"/>${marks(p, x, y, w, h)}${number(p, x, y, w, h, below)}</g>`;
+}
+
+function cage(p, x, y, w, h, below, id, options) {
+  const [fill, speedName] = speedClass(p);
+  const errors = hasErrors(p);
+  return html`<g class="${portClasses(p, options.selectedId, options.freeDays)}" data-port="${p.port_id}" tabindex="0" role="button" aria-label="${p.short_name || p.name}">
+    <rect class="frame" x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="url(#c${id})" stroke="${errors ? '#F87171' : '#CBD5E1'}" stroke-width="${errors ? 2.4 : 1.5}"/>
+    <rect class="${p.oper_status === 'up' ? `glow ${speedName}` : ''}" x="${x + 3}" y="${y + 6}" width="${w - 6}" height="${h - 12}" rx="1.5" fill="${fill}"/>
+    ${marks(p, x, y, w, h)}${number(p, x, y, w, h, below)}</g>`;
+}
+
+// Unused side of a mixed port (copper or cage): greyed, same port on click.
+function mixedUnused(p, x, y, w, h, below, isCage, options) {
+  const letter = p.mixed_medium === 'fiber' ? 'F' : p.mixed_medium === 'copper' ? 'C' : '?';
+  return html`<g class="port mixed-unused${p.port_id === options.selectedId ? ' selected' : ''}" data-port="${p.port_id}">
+    <rect class="frame" x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${isCage ? '#2A3441' : '#1E2733'}" stroke="#64748B" stroke-width="1"
+      stroke-dasharray="${p.mixed_medium ? 'none' : '3 2'}" opacity=".75"/>
+    <text x="${x + w / 2}" y="${y + h / 2 + 3.5}" text-anchor="middle" font-size="9" font-weight="700" fill="#94A3B8">${letter}</text>${number(p, x, y, w, h, below)}</g>`;
+}
+
+let measure = null;
+function textWidth(text) {
+  if (!measure) {
+    measure = document.createElement('canvas').getContext('2d');
+    measure.font = '11px Arial';
+  }
+  return measure.measureText(text).width;
+}
+
+// Labels over (top row) and under (bottom row) the chassis: measured, never cut at the edge, on several levels without
+// overlapping; lines first so that no label is crossed by the line of another port.
+function labels(list, top, width, options) {
+  const levels = options.names ? 5 : 3;
+  const ends = new Array(levels).fill(-1e9);
+  const lines = [];
+  const bubbles = [];
+  list.forEach(([p, x, y]) => {
+    const network = networkNeighbour(p);
+    let text;
+    let kind;
+    let target = null;
+    if (network) {
+      text = network.name;
+      kind = network.device_id ? 'switch' : 'network';
+      target = network.device_id ? options.switchLink(network.device_id) : null;
+    } else if (options.names && p.devices.length) {
+      const d = p.devices[0];
+      text = `${deviceSymbol(d.type)} ${d.name || d.dns_name || d.ip || d.mac}${p.devices.length > 1 ? ` +${p.devices.length - 1}` : ''}`;
+      kind = 'device';
+    } else return;
+    const shown = text.length > 48 ? `${text.slice(0, 47)}…` : text;
+    const lw = Math.ceil(textWidth(shown)) + 18;
+    const gx = Math.max(2, Math.min(x - 6, width - 4 - lw));
+    let level = ends.findIndex((end) => gx >= end + 6);
+    if (level < 0) level = ends.indexOf(Math.min(...ends));
+    ends[level] = gx + lw;
+    const yy = top ? -16 - level * 19 : 176 + level * 19;
+    lines.push(html`<line class="${p.oper_status === 'up' ? 'flow' : ''}" x1="${x}" y1="${y}" x2="${x}" y2="${top ? yy + 4 : yy - 13}" stroke="${p.oper_status === 'up' ? '#60A5FA' : '#64748B'}" stroke-width="1.5"/>`);
+    const bubble = html`<rect x="${gx}" y="${yy - 13}" width="${lw}" height="18" rx="9" fill="${{ switch: '#1D4ED8', device: '#0F3D3A', network: '#334155' }[kind]}"
+      stroke="${{ switch: '#60A5FA', device: '#2DD4BF', network: '#64748B' }[kind]}"/><text x="${gx + 9}" y="${yy}" font-size="11" fill="#F8FAFC">${shown}</text>`;
+    bubbles.push(html`<g class="label"><title>${text} (${t('common.port')} ${p.short_name || p.name})</title>${target ? html`<a href="${target}">${bubble}</a>` : bubble}</g>`);
+  });
+  return html`${lines}${bubbles}`;
+}
+
+function memberDrawing(doc, member, ports, options) {
+  const device = doc.device;
+  const copper = ports.filter((p) => p.medium === 'rj45');
+  // combo ports: those whose medium is known, and the ports between them (medium not read yet, drawn with a dashed cage)
+  const known = copper.filter((p) => p.mixed_medium && Number.isInteger(p.number)).map((p) => p.number);
+  const mixed = copper.filter((p) => p.mixed_medium || (known.length && p.number >= Math.min(...known) && p.number <= Math.max(...known)));
+  const cages = [...ports.filter((p) => p.medium !== 'rj45'), ...mixed.map((p) => ({ ...p, cageSide: true }))];
+  const W = 30;
+  const H = 26;
+  const G = 12;
+  const numbered = copper.filter((p) => Number.isInteger(p.number));
+  const columns = Math.ceil(Math.max(numbered.length ? Math.max(...numbered.map((p) => p.number)) : 0, member.copper_ports || 0) / 2);
+  const blocks = Math.ceil(columns / 6);
+  const copperWidth = columns * W + Math.max(0, blocks - 1) * G;
+  const quad = cages.some((p) => String(p.medium).startsWith('qsfp'));
+  const cageCols = cages.length > 2 ? Math.ceil(cages.length / 2) : cages.length;
+  const cageWidth = cageCols * (quad ? 48 : 36);
+  const x0 = 160;
+  const tall = 156;
+  const width = x0 + copperWidth + (cages.length ? 34 + cageWidth : 0) + 44 + (mixed.length ? 40 : 0);
+  const rows = [50, 50 + H + 18];
+  const above = [];
+  const below = [];
+  const id = `m${options.index}`;
+  const margin = options.names ? 110 : 72;
+  const family = FAMILIES[device.family] || FAMILIES.generic;
+  const label = family.label || String(device.brand || '').toUpperCase();
+  const light = Number.parseInt(family.body[0].slice(1, 3), 16) > 180;   // white chassis: dark texts
+  const shapes = [];
+
+  const byNumber = new Map(numbered.map((p) => [p.number, p]));
+  for (let n = 1; n <= columns * 2; n += 1) {
+    const c = Math.ceil(n / 2) - 1;
+    const r = n % 2 ? 0 : 1;
+    const x = x0 + c * W + Math.floor(c / 6) * G;
+    const y = rows[r];
+    const p = byNumber.get(n);
+    if (!p) shapes.push(html`<rect x="${x}" y="${y}" width="${W - 4}" height="${H}" rx="2" fill="#1E2733" opacity=".45"/>`);
+    else if (p.mixed_medium === 'fiber') shapes.push(mixedUnused(p, x, y, W - 4, H, r, false, options));
+    else shapes.push(rj45(p, x, y, W - 4, H, r, options));
+    if (p && p.mixed_medium !== 'fiber') (r ? below : above).push([p, x + (W - 4) / 2, r ? y + H + 4 : y - 4]);
+  }
+  const xc = x0 + copperWidth + 34;
+  cages.forEach((p, i) => {
+    const w = String(p.medium).startsWith('qsfp') ? 44 : 32;
+    const c = cages.length > 2 ? Math.floor(i / 2) : i;
+    const r = cages.length > 2 ? i % 2 : 0;
+    const x = xc + c * (w + 4);
+    const y = cages.length > 2 ? rows[r] : rows[0] + 22;
+    if (p.cageSide && p.mixed_medium !== 'fiber') {
+      shapes.push(mixedUnused(p, x, y, w, H, r, true, options));
+      return;
+    }
+    shapes.push(cage(p, x, y, w, H, r, id, options));
+    (r ? below : above).push([p, x + w / 2, r ? y + H + 4 : y - 4]);
+  });
+
+  const words = String(device.model || '').replace(BRAND_PREFIX, '').split(/\s+/).filter(Boolean);
+  const modelLines = [''];
+  words.forEach((word) => {
+    if (`${modelLines[modelLines.length - 1]} ${word}`.trim().length > 17 && modelLines.length < 2) modelLines.push('');
+    modelLines[modelLines.length - 1] = `${modelLines[modelLines.length - 1]} ${word}`.trim();
+  });
+  let yb = 66 + modelLines.length * 13;
+  const version = device.version ? `${device.os || ''} ${device.version}`.trim().slice(0, 26) : '';
+  if (version) yb += 12;
+  const labelSize = label.length > 9 ? 15 : label.length > 6 ? 18 : 21;
+  const labelColour = light ? '#475569' : '#94A3B8';
+  const legendText = (x, text) => html`<text x="${x}" y="${rows[1] + H + 30}" fill="${labelColour}" font-size="10">${text}</text>`;
+  const copperNumbers = copper.filter((p) => Number.isInteger(p.number)).map((p) => p.number);
+  const cageKinds = [...new Set(cages.filter((p) => !p.cageSide).map((p) => String(p.medium).toUpperCase()))].join(' / ');
+  const mixedNumbers = mixed.map((p) => p.number).filter(Number.isInteger);
+
+  return html`<svg class="faceplate${light ? ' light' : ''}" width="${width}" height="${tall + 2 * margin + 6}" viewBox="0 -${margin} ${width} ${tall + 2 * margin + 6}"
+      role="group" aria-label="${t('switch.faceplate_of', { name: device.name })}${options.stacked ? ` ${t('switch.member', { member: member.member })}` : ''}">
+    <defs><linearGradient id="g${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${family.body[0]}"/><stop offset=".5" stop-color="${family.body[1]}"/><stop offset="1" stop-color="${family.body[2]}"/></linearGradient>
+      <linearGradient id="r${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity="0"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".07"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
+      <linearGradient id="c${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E2E8F0"/><stop offset="1" stop-color="#94A3B8"/></linearGradient></defs>
+    <rect x="2" y="2" width="${width - 4}" height="${tall}" rx="10" fill="url(#g${id})" stroke="${family.edge}" stroke-width="2"/>
+    <rect x="2" y="2" width="${width - 4}" height="${tall}" rx="10" fill="url(#r${id})"/>
+    <rect x="12" y="12" width="${width - 24}" height="${tall - 20}" rx="6" fill="none" stroke="${family.frame}" stroke-opacity=".6"/>
+    <rect x="14" y="${tall - 3}" width="${width - 28}" height="3" rx="1.5" fill="${family.accent}" opacity=".9"/>
+    ${[0, 1, 2, 3, 4, 5].map((k) => html`<rect x="${width - 30}" y="${30 + k * 16}" width="10" height="3" rx="1.5" fill="#1F2730"/>`)}
+    <text x="24" y="46" fill="${family.text}" font-size="${labelSize}" font-weight="800" letter-spacing="1">${label}</text>
+    <rect x="24" y="50" width="${Math.min(110, label.length * labelSize * 0.62)}" height="2.5" rx="1" fill="${family.accent}"/>
+    ${modelLines.map((line, i) => html`<text x="24" y="${66 + i * 13}" fill="${family.text}" fill-opacity=".8" font-size="10.5">${line.slice(0, 20)}</text>`)}
+    ${version ? html`<text x="24" y="${66 + modelLines.length * 13}" fill="${family.text}" fill-opacity=".55" font-size="9.5">${version}</text>` : ''}
+    ${options.stacked ? html`<text x="24" y="${Math.min(yb, 102)}" fill="#FDE68A" font-size="11">${t('switch.member', { member: member.member })}</text>` : ''}
+    ${['SYS', 'PWR'].map((name, i) => html`<circle class="${device.reachable ? 'glow-sys' : ''}" cx="30" cy="${112 + i * 16}" r="4" fill="${device.reachable ? '#22C55E' : '#64748B'}"/>
+      <text x="40" y="${116 + i * 16}" fill="#94A3B8" font-size="10">${name}</text>`)}
+    ${shapes}
+    ${copperNumbers.length ? legendText(x0, `RJ45 ${Math.min(...copperNumbers)}-${Math.max(...copperNumbers)}`) : ''}
+    ${cages.length ? legendText(xc, `${cageKinds}${mixedNumbers.length ? `${cageKinds ? ' · ' : 'SFP '}${t('faceplate.mixed')} ${Math.min(...mixedNumbers)}-${Math.max(...mixedNumbers)}` : ''}`) : ''}
+    ${labels(above, true, width, options)}${labels(below, false, width, options)}</svg>`;
+}
+
+// options: selectedId, names (devices shown on the faceplate), freeDays (30 or 90), switchLink(deviceId) -> href.
+export function faceplate(doc, options = {}) {
   const ports = doc.ports.filter((p) => p.medium !== 'management');
   const members = doc.members.length ? doc.members : [{ member: 1, copper_ports: 0 }];
   const stacked = members.length > 1;
-  return html`${members.map((m) => {
+  const settings = { selectedId: null, names: false, freeDays: 30, switchLink: () => null, ...options, stacked };
+  return html`${members.map((m, index) => {
     const own = ports.filter((p) => (stacked ? p.member === m.member : true));
-    return own.length || !stacked ? html`<div class="faceplate-wrap">${memberDrawing(doc.device, m, own, selectedId, stacked)}</div>` : '';
+    return own.length || !stacked ? memberDrawing(doc, m, own, { ...settings, index }) : '';
   })}`;
 }
 
-export function legend() {
-  const items = ['up', 'busy', 'flapping', 'errors', 'down', 'disabled'];
-  return html`<ul class="faceplate-legend">${items.map((s) => html`<li><span class="swatch p-${s}"></span>${t(`faceplate.${s}`)}</li>`)}
-    <li><span class="swatch poe-swatch"></span>${t('faceplate.poe')}</li><li><span class="swatch desk-swatch">D</span>${t('faceplate.desk')}</li>
-    <li><span class="swatch watch-swatch"></span>${t('faceplate.watched')}</li></ul>`;
+// Summary shown in the bubble that follows the mouse over a port.
+export function portSummary(p) {
+  const network = networkNeighbour(p);
+  const state = p.admin_status === 'down' ? t('faceplate.summary_disabled')
+    : p.oper_status === 'up' ? `${t('faceplate.summary_up')} · ${speed(p.speed_bps)} ${p.duplex || ''}` : t('faceplate.summary_down');
+  return html`<b>${p.short_name || p.name}</b>${p.description ? ` · ${p.description}` : ''}<br>${state}
+    ${p.oper_status === 'up' ? html`<br>↓ ${bitRate(p.traffic_in_bps)} · ↑ ${bitRate(p.traffic_out_bps)}` : ''}
+    ${network ? html`<br>${t('port.neighbour')} : ${network.name}${network.port ? ` (${network.port})` : ''}`
+      : p.devices.length ? html`<br>${deviceSymbol(p.devices[0].type)} ${p.devices[0].name || p.devices[0].ip || p.devices[0].mac}${p.devices.length > 1 ? ` +${p.devices.length - 1}` : ''}` : ''}
+    ${p.poe ? html`<br>${p.poe === 'delivering' ? '⚡ ' : ''}PoE : ${code('poe', p.poe)}` : ''}
+    ${p.desk_switch ? html`<br>▲ ${t('port.desk_switch_short')}` : ''}
+    ${hasErrors(p) ? html`<br>${t('faceplate.errors')}` : ''}`;
 }

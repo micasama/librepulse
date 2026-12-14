@@ -44,7 +44,10 @@
  "footer": {
   "data": "Data of {date} ({ago})",
   "contract": "data contract {version}",
-  "no_data": "No data yet: the collection engine has not written its documents."
+  "no_data": "No data yet: the collection engine has not written its documents.",
+  "from": "data from",
+  "source": "Source code",
+  "guide": "Installation guide"
  },
  "errors": {
   "missing": "Document not found: {path}",
@@ -61,8 +64,8 @@
  "home": {
   "title": "Switches",
   "subtitle": {
-   "one": "{count} switch",
-   "other": "{count} switches"
+   "one": "{count} switch monitored by LibreNMS",
+   "other": "{count} switches monitored by LibreNMS"
   },
   "tiles": {
    "reachable": "Switches reachable",
@@ -86,7 +89,9 @@
    "errors": "Ports with transmission errors (cable, socket, duplex), and errors frozen on ports now down.",
    "desk_switch": "Small unmanaged switches suspected behind an access port: several devices or a switch announced on one port.",
    "slow": "Ports negotiated at 10 or 100 Mb/s where 1 Gb/s is expected: cable or network card to check.",
-   "unused": "Ports down for a long time: free for a new device."
+   "unused": "Ports down for a long time: free for a new device.",
+   "free": "Ports down for a long time, without a neighbour: free for a new device.",
+   "access_points": "Wi-Fi access points followed by ping: online, offline, and where they are plugged in."
   },
   "nothing": "Nothing to report.",
   "filter": {
@@ -126,7 +131,108 @@
     "one": "{count} slow",
     "other": "{count} slow"
    }
-  }
+  },
+  "search": "Search a switch, a PC, an IP, a MAC address, a port description…",
+  "clear": "Clear the search",
+  "export": "Export",
+  "button_help": {
+   "vlans": "By VLAN: pick a VLAN and see every port carrying it, on every switch",
+   "map": "Map of the links between switches (LLDP/CDP): speed, state and load of each link",
+   "access_points": "Monitored Wi-Fi access points: online, offline, switch and port they are plugged into",
+   "networks": "IP networks, DNS servers and device names",
+   "export": "Export the list of switches (CSV)"
+  },
+  "tile": {
+   "switches": {
+    "one": "switch",
+    "other": "switches"
+   },
+   "unreachable": "unreachable",
+   "ports": "of the ports up ({up} / {total})",
+   "errors": {
+    "one": "port with errors",
+    "other": "ports with errors"
+   },
+   "outages": "flapping ports to watch (out of {total} outages in 24 h)",
+   "free": "ports free for {days} days or more",
+   "health_down": {
+    "one": "switch with a failure",
+    "other": "switches with a failure"
+   },
+   "health_none": "failures on {count} switches",
+   "health_warning": "{count} to watch",
+   "health_info": {
+    "one": "{count} reminder",
+    "other": "{count} reminders"
+   },
+   "desk_switch": "suspected desk switches",
+   "slow": "slow ports (10 or 100 Mb/s)",
+   "access_points_none": "Wi-Fi access point monitored",
+   "access_points_offline": {
+    "one": "Wi-Fi access point offline out of {total}",
+    "other": "Wi-Fi access points offline out of {total}"
+   },
+   "access_points_online": "Wi-Fi access points, all online"
+  },
+  "detail": {
+   "unreachable": "Unreachable switches",
+   "errors": "Ports with errors",
+   "outages": "Outages (24 h)",
+   "free": "Free ports",
+   "health": "Hardware health",
+   "desk_switch": "Suspected desk switches",
+   "slow": "Slow ports",
+   "access_points": "Wi-Fi access points"
+  },
+  "unreachable_short": "unreachable",
+  "component_down": "failed component",
+  "in_error": "{count} with errors",
+  "to_watch": {
+   "one": "{count} to watch",
+   "other": "{count} to watch"
+  },
+  "outages": {
+   "one": "{count} outage",
+   "other": "{count} outages"
+  },
+  "free": {
+   "one": "{count} free",
+   "other": "{count} free"
+  },
+  "components_down": {
+   "one": "{count} failed component",
+   "other": "{count} failed components"
+  },
+  "ports_to_watch": {
+   "one": "{count} port to watch",
+   "other": "{count} ports to watch"
+  },
+  "all_good": "all good",
+  "free_ports": {
+   "one": "{count} free port",
+   "other": "{count} free ports"
+  },
+  "entity_summary": {
+   "one": "{count} switch · {percent} % of the ports up",
+   "other": "{count} switches · {percent} % of the ports up"
+  },
+  "entity_toggle": "Click to show or hide the switches",
+  "no_match": "No switch matches.",
+  "search_more": "Search « {q} » in devices, MAC addresses and port descriptions",
+  "dashboard": "Dashboard",
+  "widgets": {
+   "one": "{count} widget",
+   "other": "{count} widgets"
+  },
+  "dashboard_more": "See all the traffic",
+  "widget_traffic": "Data volume",
+  "period": {
+   "6h": "6 h",
+   "24h": "24 h",
+   "7d": "7 days"
+  },
+  "widget_building": "History being built: one point per run (every {minutes} minutes).\nPick a longer period to see the points already read.",
+  "widget_scope": "access ports (without the links between devices) · all entities"
  },
  "findings": {
   "kind": "Kind",
@@ -168,8 +274,8 @@
   },
   "faceplate_of": "Faceplate of {name}",
   "member": "member {member}",
-  "faceplate_help": "Hover a port for a summary, click it for its sheet. Data of the last LibreNMS poll; the page updates by itself.",
-  "port_search": "Find a port, a device, an IP, a MAC address, a VLAN…",
+  "faceplate_help": "Hover a port: summary · click: detailed sheet. Data of the last LibreNMS reading; the page updates by itself. The lights blink faster when the port is busier.",
+  "port_search": "Search a port, a PC, an IP, a MAC address, a VLAN…",
   "connected": "Connected",
   "filter": {
    "all": "All",
@@ -179,22 +285,149 @@
    "errors": "Errors",
    "alerts": "Other alerts",
    "free": "Free",
-   "poe": "PoE"
+   "poe": "PoE",
+   "cp": "Outages",
+   "er": "Errors",
+   "au": "Other alerts"
   },
   "mac_refresh": "Read MAC table again",
   "mac_refresh_help": "LibreNMS reads the MAC table of this switch now, then the page is updated (a few minutes).",
-  "mac_refresh_requested": "Requested: a few minutes"
+  "mac_refresh_requested": "Requested: a few minutes",
+  "tile": {
+   "up": "ports up out of {total}",
+   "links": "network links",
+   "traffic": "Mbit/s in total",
+   "outages_watch": {
+    "one": "outages in 24 h · {count} port to watch",
+    "other": "outages in 24 h · {count} ports to watch"
+   },
+   "outages": "outages in 24 h (computers switched off or asleep)",
+   "errors": "ports with errors",
+   "busy": "ports loaded ≥ 70 %",
+   "desk": "suspected desk switches",
+   "free": "free ports (≥ {days} days)",
+   "poe": "ports powering a PoE device",
+   "poe_fault": "{count} faulty"
+  },
+  "mark_help": {
+   "cp": "Click to spot the flapping ports on the faceplate",
+   "er": "Click to spot the ports with errors on the faceplate",
+   "au": "Click to spot these ports on the faceplate (load ≥ 70 %, suspected desk switch, PoE fault)",
+   "free": "Brings out the ports down since the chosen threshold",
+   "l10": "port up at 10 Mb/s: damaged cable, failed negotiation or old device (a mark, not an alert)",
+   "l100": "Gigabit port up at 100 Mb/s: often a 2-pair or damaged cable (a mark, not an alert)"
+  },
+  "health": {
+   "title": "Switch health",
+   "too_hot": "too hot",
+   "down": {
+    "one": "{count} failed component",
+    "other": "{count} failed components"
+   },
+   "watch": "to watch",
+   "good": "good",
+   "no_sensor": "no sensor",
+   "max": "max {value} °C",
+   "running": "{ok}/{total} running",
+   "sensors": {
+    "one": "{count} sensor",
+    "other": "{count} sensors"
+   },
+   "single_power": "{name} inactive: the switch runs on a single power supply. Check that the cord is plugged in (not a failure).",
+   "detail": "Details of the {count} readings",
+   "none": "LibreNMS reads no fan, power supply or temperature for this switch (« sensors » module of the discovery).",
+   "advice": {
+    "power_supply": "Check the cable and the socket of this power supply, otherwise replace it (the switch runs on the other one)",
+    "fan": "Fan stopped or weak: replace it, watch the temperature",
+    "temperature": "Check the ventilation of the rack and the air conditioning of the room",
+    "processor": "Processor saturated: network loop, broadcast storm or attack?",
+    "processor_warning": "High load: to watch",
+    "memory": "Memory almost full: planned restart or firmware update",
+    "other": "See the details in LibreNMS (Health)"
+   }
+  },
+  "legend": {
+   "25g": "25G and more",
+   "off": "down",
+   "disabled": "disabled",
+   "names": "Show the devices on the faceplate",
+   "cp": "Outages",
+   "er": "Errors",
+   "au": "Other alerts",
+   "free": "Spot the free ports",
+   "threshold": "Idle threshold of the free ports",
+   "days": "{count} days",
+   "l10": "Spot the ports at 10 Mb/s",
+   "l100": "Spot the ports at 100 Mb/s",
+   "slow100": "100 Mb/s (Gigabit port)",
+   "errors": "errors",
+   "activity": "green light = activity",
+   "neighbour": "LLDP neighbour",
+   "desk": "suspected desk switch",
+   "poe": "PoE powered"
+  },
+  "never_up": "never up",
+  "idle_days": {
+   "one": "{count} day",
+   "other": "{count} days"
+  },
+  "idle_months": "{count} months",
+  "idle_year": "more than a year",
+  "signal": {
+   "errors": "errors",
+   "outages": {
+    "one": "{count} outage",
+    "other": "{count} outages"
+   },
+   "busy": "loaded",
+   "desk": "desk switch?",
+   "free": "free",
+   "poe_fault": "PoE fault"
+  },
+  "state": {
+   "disabled": "disabled",
+   "up": "up",
+   "down": "down"
+  },
+  "version": "version {version}",
+  "librenms_sheet": "LibreNMS page",
+  "mac_refresh_short": "Refresh the MACs",
+  "export": "Export (CSV)",
+  "export_help": "Every port and the devices plugged in, for a spreadsheet",
+  "polled_at": "Read by LibreNMS {time}",
+  "old": "old",
+  "in_service": "running for {value}",
+  "mac_read": "MAC addresses: read {date}",
+  "in": "In",
+  "out": "Out",
+  "use": "Use",
+  "devices": "Devices",
+  "signal_title": "Signal",
+  "port_sheet": "Port sheet",
+  "filter_help": {
+   "up": "Ports up",
+   "neighbours": "Ports with an LLDP/CDP neighbour",
+   "cp": "Link down, or access port down many times in 24 h",
+   "er": "Ports with errors (cable, socket, duplex)",
+   "au": "Load ≥ 70 %, suspected desk switch, PoE fault",
+   "free": "Ports free since the chosen threshold",
+   "poe": "Ports powering a PoE device"
+  }
  },
  "faceplate": {
   "up": "Up",
   "busy": "Load ≥ 70 %",
   "flapping": "Outages (24 h)",
-  "errors": "Errors",
+  "errors": "Transmission errors",
   "down": "Down",
   "disabled": "Disabled",
   "poe": "PoE delivering",
   "desk": "Desk switch suspected",
-  "watched": "Watched port"
+  "watched": "Watched port",
+  "mixed": "mixed",
+  "summary_disabled": "Disabled (shutdown)",
+  "summary_up": "Up",
+  "summary_down": "Down: nothing plugged in or cable unplugged"
  },
  "port": {
   "status": "Status",
@@ -232,7 +465,34 @@
    "other": "{count} addresses"
   },
   "desk_switch_short": "Desk switch suspected",
-  "watched": "Watched"
+  "watched": "Watched",
+  "no_description": "no description",
+  "check_on_site": "To check on site.",
+  "incoming": "in",
+  "outgoing": "out",
+  "utilisation": "utilisation",
+  "speed_duplex": "Speed / duplex",
+  "slow": "{speed} Mb/s: cable or negotiation to check?",
+  "mixed": "Mixed port",
+  "no_errors": "none",
+  "last_change": "Last change",
+  "native_vlan": "Native VLAN",
+  "stp": "Spanning tree",
+  "behind": "Devices behind",
+  "no_poe": "no PoE (or not read)",
+  "no_neighbour": "no LLDP/CDP neighbour",
+  "devices_note": "DNS name, IP and vendor from LibreNMS. The type carries its level of proof; « Edit » corrects it (administrators).",
+  "open_librenms": "Open the port in LibreNMS",
+  "switch_sheet": "Switch page",
+  "seen": "seen {date}",
+  "behind_count": {
+   "one": "{count} MAC address over 7 days",
+   "other": "{count} MAC addresses over 7 days"
+  },
+  "ago": "{value} ago",
+  "poe_delivering": "powers a device",
+  "errors_short": "Errors",
+  "kind": "Port type"
  },
  "advice": {
   "title": "To check on site",
@@ -259,7 +519,8 @@
   "wifi_client": "Wi-Fi",
   "correct": "Correct this device",
   "correct_title": "Correct device {mac}",
-  "saved": "Saved. The change appears after the next run of the engine."
+  "saved": "Saved. The change appears after the next run of the engine.",
+  "edit": "Edit"
  },
  "api": {
   "read_only": "Corrections are read-only on this server.",
@@ -294,18 +555,65 @@
  },
  "map": {
   "title": "Map of the links",
-  "subtitle": "{nodes} devices, {links} links, {down} down",
+  "subtitle": "{switches} switches · {links} links · read on {date}",
   "external": "Other monitored devices",
   "only_down": "Down links only",
   "fit": "Show all",
   "down": "link down",
   "alarm": "load ≥ 70 % or errors",
   "outages": {
-   "one": "{count} outage",
-   "other": "{count} outages"
+   "one": "{count} outage in 24 h",
+   "other": "{count} outages in 24 h"
   },
   "empty": "No link known: LLDP or CDP is not enabled on the switches.",
-  "help": "Click a switch to open it. Mouse wheel: zoom; drag the background: move."
+  "help": "Drag a switch to place it (position kept) · wheel: zoom · drag the background: move · click: open the switch",
+  "search": "Find a switch on the map",
+  "reset": "Rearrange",
+  "reset_help": "Compute the layout again (forgets the positions moved by hand)",
+  "legend_25g": "25 Gb/s and more",
+  "legend_slow": "100 Mb/s or less",
+  "legend_ap": "Wi-Fi access points plugged in (✕: offline)",
+  "stat_switches": {
+   "one": "{count} switch",
+   "other": "{count} switches"
+  },
+  "stat_links": {
+   "one": "{count} link",
+   "other": "{count} links"
+  },
+  "stat_cut": {
+   "one": "{count} down",
+   "other": "{count} down"
+  },
+  "stat_none_cut": "no link down",
+  "stat_loaded": {
+   "one": "{count} loaded or with errors",
+   "other": "{count} loaded or with errors"
+  },
+  "stat_lost": {
+   "one": "{count} switch without neighbours: {names}",
+   "other": "{count} switches without neighbours: {names}"
+  },
+  "stat_lost_help": "LibreNMS failed to read LLDP at the last discovery: their links are missing until the next one",
+  "up": "active",
+  "cut": "down",
+  "load": "load {value} %",
+  "errors": "errors",
+  "node_links": {
+   "one": "{count} link",
+   "other": "{count} links"
+  },
+  "unreachable": "unreachable",
+  "node_ap": {
+   "one": "{count} Wi-Fi access point",
+   "other": "{count} Wi-Fi access points"
+  },
+  "node_ap_offline": {
+   "one": "{count} offline",
+   "other": "{count} offline"
+  },
+  "node_ap_online": "all online",
+  "other_device": "other device monitored by LibreNMS"
  },
  "access_points": {
   "title": "Access points",
@@ -328,70 +636,155 @@
   }
  },
  "vlans": {
-  "title": "VLANs",
+  "title": "View by VLAN",
   "subtitle": {
-   "one": "{count} VLAN",
-   "other": "{count} VLANs"
+   "one": "{count} VLAN on {switches} switches",
+   "other": "{count} VLANs on {switches} switches"
   },
-  "filter": "VLAN number or name",
-  "back": "All VLANs",
-  "summary": "{switches} switches · {access} access ports",
-  "access": {
-   "one": "{count} access port",
-   "other": "{count} access ports"
+  "filter": "VLAN number or name (Enter to open)",
+  "all": "all VLANs",
+  "other_names": "Names on the switches: {names}",
+  "unknown": "VLAN {vlan} seen on no switch",
+  "none": "No VLAN matches.",
+  "card": {
+   "switches": {
+    "one": "{count} switch",
+    "other": "{count} switches"
+   },
+   "access": {
+    "one": "{count} access port ({active} up)",
+    "other": "{count} access ports ({active} up)"
+   },
+   "trunks": {
+    "one": "{count} link",
+    "other": "{count} links"
+   }
   },
-  "voice": {
-   "one": "{count} voice port",
-   "other": "{count} voice ports"
+  "tile": {
+   "switches": "switches carry it",
+   "access": "access ports ({active} up)",
+   "trunks": "links carry it",
+   "devices": "devices plugged in"
   },
-  "trunk": {
-   "one": "{count} trunk",
-   "other": "{count} trunks"
+  "entity_switches": {
+   "one": "{count} switch",
+   "other": "{count} switches"
   },
+  "switch_access": {
+   "one": "{count} access",
+   "other": "{count} access"
+  },
+  "switch_trunks": {
+   "one": "{count} link",
+   "other": "{count} links"
+  },
+  "label": {
+   "access": "access",
+   "voice": "voice",
+   "trunks": "links"
+  },
+  "more": "… +{count}",
+  "towards": "to {name}",
   "devices": {
    "one": "{count} device",
    "other": "{count} devices"
   },
-  "other_names": "Also named: {names}",
-  "unknown": "VLAN {vlan} is not seen on any switch."
+  "state": {
+   "up": "up",
+   "admin": "disabled",
+   "down": "down"
+  },
+  "note": "Faceplate ports that carry this VLAN, according to LibreNMS: access = untagged VLAN of a desk port; voice = voice VLAN of a desk port; links = ports that carry it to another switch (tagged, or native VLAN of a link). Green dot = up. Link aggregates (LACP) are not listed, only their physical ports if they carry the VLAN."
  },
  "networks": {
-  "title": "Networks and reverse DNS",
-  "subtitle": {
-   "one": "{count} IP network",
-   "other": "{count} IP networks"
+  "title": "Networks and DNS",
+  "subtitle": "Which DNS server knows the names of the devices of each network",
+  "dns_servers": "DNS servers",
+  "role_admin": "administrator: can change",
+  "role_read": "read only (LibreNMS administrators only)",
+  "check_servers": "Check the servers",
+  "check_help": "Ask each server and its replicas now: does it answer, how fast (result within a minute)",
+  "servers_intro": "The servers the collection may ask for the name of an address (PTR question, read only). Without assignment, a network uses the DNS of the monitoring server.",
+  "add_ip": "IPv4 address of the DNS",
+  "add_name": "Label (main DC, other AD domain…)",
+  "add_replicas": "Replicas, if the first does not answer (optional)",
+  "replicas_help": "Up to 3 addresses, separated by commas or spaces",
+  "replicas_none": "none (3 at most, separated by commas)",
+  "discovered": "Discovered networks",
+  "filter": "Filter: 10.98., unnamed…",
+  "unnamed": "unnamed",
+  "show_empty": "show the networks without any device seen",
+  "intro": "Networks configured on the monitored devices (LibreNMS) and addresses seen in the ARP tables (7 days). « Names »: devices plugged into a switch port whose name is known; a name made from the address does not count. « Test » asks each DNS about a few addresses of the network (result within a minute) and suggests the best.",
+  "server_name": "Label",
+  "server": "Address",
+  "replicas": "Replicas (if the first does not answer)",
+  "state": "State",
+  "networks": "Networks",
+  "edit": "Edit",
+  "edit_help": "Change the label, the address or the replicas (the assigned networks follow)",
+  "remove_help": "Remove this server (its networks go back to the DNS of the monitoring server)",
+  "no_dns": "No server declared: every network uses the DNS of the monitoring server.",
+  "not_asked": "not asked yet",
+  "silent": "does not answer",
+  "answers": "answers",
+  "replica_silent": "a replica does not answer",
+  "replica_only": "replica only",
+  "checked_at": "Checked on {date}",
+  "replica": "replica",
+  "no_answer": "no answer",
+  "shown": {
+   "one": "{count} network shown out of {total} · list of {date}",
+   "other": "{count} networks shown out of {total} · list of {date}"
   },
-  "dns_servers": "DNS servers asked for names",
-  "no_dns": "No DNS server configured: the server's own resolver is used.",
-  "filter": "Filter: 10.98., a name…",
-  "show_empty": "Show networks without devices",
+  "sort": "Sort",
   "network": "Network",
   "source": "Source",
   "devices": "Devices",
-  "named": "Named",
-  "coverage": "Names found",
+  "named": "Names",
   "example": "Example",
-  "inherited": "inherited: {server}",
-  "help": "Named: devices on a switch port whose name is known (reverse DNS, LLDP or manual). A low share means a reverse DNS zone is missing.",
-  "server": "DNS server",
-  "server_name": "Name",
-  "replicas": "Replicas",
-  "check_servers": "Check the servers",
-  "last_check": "Checked {ago}",
-  "silent": "no answer",
-  "servers_help": "Each network asks the server chosen in the DNS column; without a choice, the most precise network containing it decides, else the resolver of this server. Replicas are asked when the main address does not answer.",
-  "tests": "DNS tests",
-  "advice": "best: {server}",
-  "no_advice": "no resolver knows these addresses",
-  "no_address": "no address seen in this network yet",
-  "no_server_answers": "no declared server answers",
-  "resolver": "Resolver",
-  "system_resolver": "resolver of this server",
+  "dns": "DNS to ask",
+  "system_resolver": "DNS of the monitoring server",
   "choose_server": "DNS server of {network}",
+  "inherited": "inherited: {server}",
+  "test_closed": "test validated ({date})",
+  "see": "see",
+  "hide": "hide",
   "test": "Test",
-  "test_help": "Ask a few addresses of this network to every DNS server (within a minute).",
-  "test_requested": "Requested: the result appears here within a minute or two.",
-  "saved": "Saved. Names are asked again at the next runs of the engine."
+  "testing": "Testing…",
+  "test_help": "Ask each DNS server about a few addresses of this network (result within a minute)",
+  "bad": "No declared DNS answered the test of {date}",
+  "doubt": "At the last test, no DNS knew the names of this network",
+  "first": "First {count} networks shown: filter to see the others.",
+  "test_empty": "Test of {date}: no address seen in this network.",
+  "no_server_answers": "No declared DNS answered (nor their replicas): check the firewall (port 53) or the addresses.",
+  "test_on": "Test of {date} on {addresses}",
+  "advice": "advised:",
+  "no_advice": "no DNS knows these names",
+  "validate": "Validate: {server}",
+  "validate_help": "Assign the advised DNS to this network and close the test",
+  "close": "Close without change",
+  "close_help": "Close the test without changing the DNS of this network",
+  "keep": "Validate and close",
+  "keep_help": "Keep the current DNS and close the test",
+  "use": "Use",
+  "saving": "Saving…",
+  "saved": "Saved at {time}: {servers} server(s), {networks} network(s) assigned. The names follow at the next collection.",
+  "not_saved": "Not saved: {reason}",
+  "refused": "{what} refused: {reason}",
+  "test_requested": "Test of {network} requested: result within a minute.",
+  "test_done": "Test of {network} done.",
+  "test_late": "No result yet for the test of {network} (the scheduled task runs every minute): reload the page later.",
+  "nothing_to_check": "No server to check.",
+  "checking": "Checking…",
+  "check_requested": "Check of the servers requested: result within a minute.",
+  "checked": "Servers checked at {time}.",
+  "check_late": "No result yet for the check (the scheduled task runs every minute): reload the page later.",
+  "first_server": "Add a first DNS server: it is saved at once and can be tested right away.",
+  "error_ip": "IPv4 address expected, for example 10.98.0.53",
+  "error_twice": "This server is already in the list",
+  "error_other": "This address is already the one of another server",
+  "error_many": "20 servers at most",
+  "error_replicas": "Replicas: IPv4 addresses separated by commas (3 at most)"
  },
  "traffic": {
   "title": "Traffic",
@@ -442,8 +835,78 @@
  },
  "tv": {
   "leave": "Leave TV mode",
-  "link_down": "Link down",
-  "all_good": "All is well"
+  "full_screen": "Full screen",
+  "live": "LIVE",
+  "lost": "CONNECTION LOST",
+  "kpi_online": "switches online",
+  "kpi_active": "active ports ({up} / {total})",
+  "kpi_errors": "ports with errors",
+  "kpi_watch": "ports to watch · {count} outages in 24 h",
+  "kpi_unreachable": "unreachable",
+  "weather_unreachable": {
+   "one": "{count} switch unreachable",
+   "other": "{count} switches unreachable"
+  },
+  "weather_outages": {
+   "one": "{count} outage going on",
+   "other": "{count} outages going on"
+  },
+  "weather_act": "Action needed",
+  "weather_watch": "To watch",
+  "weather_watch_detail": "{errors} port(s) with errors · {watch} port(s) going down (link or repeatedly)",
+  "weather_ok": "All is working",
+  "weather_ok_detail": "No anomaly on the network",
+  "fresh": "data of {time}",
+  "stale": "data not updated for {minutes} min",
+  "entity_summary": {
+   "one": "{count} switch · {up}/{total} active ports",
+   "other": "{count} switches · {up}/{total} active ports"
+  },
+  "entity_unreachable": {
+   "one": "{count} unreachable",
+   "other": "{count} unreachable"
+  },
+  "entity_errors": "{count} with errors",
+  "entity_watch": "{count} to watch",
+  "switch_ports": "{up}/{total} ports",
+  "outages_title": "Outages in 24 h",
+  "outage": {
+   "one": "{count} outage",
+   "other": "{count} outages"
+  },
+  "still_down": "STILL DOWN",
+  "back_up": "back up",
+  "yesterday": "yesterday {time}",
+  "no_outage": "No outage to watch over the last 24 h",
+  "alarm": "NETWORK ALERT",
+  "alarm_count": {
+   "one": "{count} alert",
+   "other": "{count} alerts"
+  },
+  "shrink": "Shrink",
+  "alerts": "Alerts",
+  "reopen": "Reopen",
+  "reopen_one": "Reopen",
+  "more": "+ {count} more",
+  "alert_switch": "Switch unreachable",
+  "alert_port": {
+   "one": "Port outage",
+   "other": "{count} port outages"
+  },
+  "alert_test": "Port outage (TEST)",
+  "alert_test_detail": "test alert (key T)",
+  "running": "going on",
+  "restored": "back up",
+  "port": "port",
+  "reason": "flagged port: {reason}",
+  "outages_day": {
+   "one": "{count} outage in 24 h",
+   "other": "{count} outages in 24 h"
+  },
+  "detected": "detected at {time}",
+  "shrinks_in": "shrinks in {left}",
+  "open_switch": "Open the faceplate",
+  "dismiss": "Close for good"
  },
  "settings": {
   "title": "Settings",
@@ -456,7 +919,6 @@
   "lang_fr": "Français",
   "lang_en": "English",
   "refresh": "Check for new data every",
-  "tv_rotate": "TV mode: next page every",
   "reset": "Reset",
   "local_help": "Kept in this browser only.",
   "corrections": "Manual corrections of devices",
@@ -479,7 +941,8 @@
   "data_url": "Data folder",
   "api_url": "Corrections endpoint",
   "none": "none",
-  "about_help": "Set by the installation (attributes of the page)."
+  "about_help": "Set by the installation (attributes of the page).",
+  "tv_refresh": "TV mode: refresh every"
  },
  "codes": {
   "device_type": {
@@ -613,9 +1076,9 @@
    "memory": "last known place"
   },
   "network_source": {
-   "librenms": "LibreNMS",
-   "seen": "seen (ARP)",
-   "configured": "configured"
+   "librenms": "configured",
+   "seen": "seen",
+   "configured": "assigned"
   },
   "severity": {
    "info": "info",
@@ -672,10 +1135,15 @@
    "refused": "refused"
   },
   "dns_answer": {
-   "real": "name",
+   "real": "real name",
    "none": "no name",
-   "fabricated": "made-up name",
+   "fabricated": "name made from the address",
    "silent": "no answer"
+  },
+  "unit": {
+   "C": "°C",
+   "%RH": "% RH",
+   "rpm": "rpm"
   }
  },
  "server": {
@@ -776,5 +1244,13 @@
   "who": "By",
   "result": "Result",
   "requests_help": "Done by the server within a minute; restarts by root, checked again there."
+ },
+ "header": {
+  "updated": "Updated",
+  "mac": "MAC addresses:",
+  "mac_last": "last read {date}",
+  "info": "State of the services: everything LibreNMS and LibrePulse need to work",
+  "collect": "Update: read LibreNMS now instead of waiting for the next run",
+  "tv": "Monitoring screen for a TV (full screen, live state)"
  }
 }
