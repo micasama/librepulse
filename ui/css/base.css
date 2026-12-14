@@ -243,3 +243,4 @@ dialog.modal form { padding: 20px 22px 18px; }
 .dialog-close { border: 0; background: none; color: var(--muted); font-size: 24px; cursor: pointer; line-height: 1; }
 .dialog-note { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
 .dialog-select { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 7px 10px; font-family: inherit; font-size: 13px; min-width: 260px; }
+.print-frame { position: fixed; width: 0; height: 0; border: 0; right: 0; bottom: 0; }

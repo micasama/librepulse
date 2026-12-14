@@ -1,0 +1,54 @@
+/* report.css - intervention sheet of a switch (print/report.html), as the 2.10.1 « Fiche d'intervention ».
+   micasama - GPL-3.0-or-later */
+@page { size: A4 portrait; margin: 10mm 9mm 12mm; }
+@page wide { size: A4 landscape; margin: 10mm 9mm 12mm; }
+body.wide { page: wide; }
+* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font: 9px/1.35 "Segoe UI", Arial, sans-serif; color: #0f172a; margin: 0; }
+.head { display: flex; align-items: center; gap: 14px; border-bottom: 2px solid #1e3a8a; padding-bottom: 7px; margin-bottom: 9px; }
+.head h1 { font-size: 16px; margin: 0; color: #1e3a8a; }
+.head p { margin: 2px 0 0; color: #475569; }
+.head .date { margin-left: auto; text-align: right; color: #475569; }
+.ident { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 14px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 7px 9px; }
+.ident span { display: block; color: #64748b; font-size: 8px; }
+.ident b { font-size: 9.5px; }
+h2 { font-size: 11.5px; color: #1e3a8a; margin: 12px 0 5px; break-after: avoid; }
+h2.new-page { break-before: page; }
+h2.keep { break-before: avoid; }
+.faceplate-box { background: #0b1220; border-radius: 6px; padding: 8px; }
+.faceplate-box p { color: #fff; }
+.faceplate-box svg { display: block; margin: 0 auto 6px; width: 100%; height: auto; max-height: 240px; }
+body.wide .faceplate-box svg { max-height: 200px; }
+.faceplate-box svg * { animation: none !important; }
+.faceplate-box svg .port .frame { filter: none !important; }
+.faceplate-box svg .port.a-cp .frame { stroke: #f59e0b !important; stroke-width: 3 !important; }
+.faceplate-box svg .port.a-au .frame { stroke: #facc15 !important; stroke-width: 3 !important; }
+.faceplate-box svg .port.a-er .frame { stroke: #ef4444 !important; stroke-width: 3 !important; }
+.faceplate-box svg .port.mixed-unused .frame { stroke: #64748b !important; stroke-width: 1 !important; }
+.faceplate-box svg .port.free .frame { stroke: #22d3ee !important; stroke-width: 2.4 !important; stroke-dasharray: 3 2; }
+.legend { color: #475569; font-size: 8px; margin-top: 3px; }
+.legend i { display: inline-block; width: 10px; height: 7px; border-radius: 2px; margin: 0 3px 0 10px; vertical-align: middle; }
+.legend .er { border: 2px solid #ef4444; } .legend .cp { border: 2px solid #f59e0b; } .legend .au { border: 2px solid #facc15; }
+.legend .free { border: 2px dashed #22d3ee; }
+table { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
+thead { display: table-header-group; }
+th { background: #1e3a8a; color: #fff; text-align: left; padding: 3px 4px; font-weight: 600; font-size: 8px; }
+td { padding: 2.5px 4px; border-bottom: 1px solid #e2e8f0; vertical-align: top; word-break: break-word; }
+tr { break-inside: avoid; }
+tr:nth-child(even) td { background: #f8fafc; }
+.ports td { font-size: 7.6px; }
+.ports td:last-child { width: 70px; border-left: 1px solid #e2e8f0; }
+.att td:nth-child(3) { color: #b45309; font-weight: 600; }
+.att.er td:nth-child(3) { color: #b91c1c; } .att.au td:nth-child(3) { color: #a16207; }
+h3 { font-size: 9.5px; margin: 7px 0 3px; break-after: avoid; }
+h3.er { color: #b91c1c; } h3.cp { color: #b45309; } h3.au { color: #a16207; }
+.empty { color: #16a34a; font-weight: 600; margin: 2px 0; }
+.free-list { columns: 4; font-size: 8.3px; margin: 0; padding-left: 14px; }
+.notes { border: 1px solid #cbd5e1; border-radius: 6px; padding: 7px 9px; break-inside: avoid; }
+.notes .l { border-bottom: 1px dotted #94a3b8; height: 19px; }
+.notes .sig { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 6px; }
+.notes .sig div { border-bottom: 1px solid #94a3b8; height: 20px; color: #64748b; font-size: 8px; }
+.foot { color: #64748b; font-size: 7.8px; margin-top: 8px; }
+table.cmds td { font-size: 7.8px; padding: 2px 4px; }
+table.cmds td:first-child { width: 42%; }
+table.cmds code { font-family: Consolas, monospace; font-size: 7.8px; color: #0f172a; white-space: pre-wrap; }

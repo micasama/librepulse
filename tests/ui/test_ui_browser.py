@@ -35,7 +35,7 @@ TRAP = '<img src=x onerror="window.__xss=1">'
 TRAP2 = '"><svg onload="window.__xss=2">'
 CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; "
-    "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"
 )
 
 VIEWS = [
@@ -355,6 +355,21 @@ class Browser(unittest.TestCase):
         self.assertEqual(dialog.locator('.cmd-line').count(), 1)
         page.select_option('#commands-family', 'procurve')
         self.assertIn('Aucune commande', dialog.inner_text())
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_intervention_sheet(self):
+        page = self.page('fr-FR')
+        page.add_init_script('window.print = () => { document.documentElement.dataset.printed = "yes"; };')
+        self.visit(page, '#/switch/2')
+        page.click('header [data-action="report"]')
+        frame = page.frame_locator('#report-frame')
+        frame.locator('html[data-printed="yes"]').wait_for(state='attached')
+        text = frame.locator('body').inner_text()
+        self.assertIn("Fiche d'intervention · sw-hq-1", text)
+        self.assertIn('Tous les ports', text)
+        self.assertIn('display interface brief', text)
+        self.assertEqual(frame.locator('.faceplate-box svg').count() > 0, True)
         self.assertEqual(page.problems, [])
         page.context.close()
 
