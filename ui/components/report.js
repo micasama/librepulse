@@ -10,6 +10,7 @@ import { load } from '../core/data.js';
 import { faceplate, isFree, ALERTS, outageToWatch } from './faceplate.js';
 import { reportCommands } from './commands.js';
 import { slowShown, slowVerdict } from '../core/choices.js';
+import { appTitle } from '../core/appearance.js';
 
 const dateText = (date) => new Intl.DateTimeFormat(language(), { dateStyle: 'short', timeStyle: 'short' }).format(date);
 const speedText = (bps) => (!bps ? '' : bps >= 1e9 ? `${number(bps / 1e9, 1).replace(/[.,]0$/, '')}G` : `${Math.round(bps / 1e6)}M`);
@@ -122,7 +123,7 @@ export async function printReport(doc, freeDays) {
     const page = frame.contentDocument;
     page.documentElement.lang = language();
     page.title = `${t('report.title_short')} - ${doc.device.name} - ${dateText(new Date()).replace(/[/:]/g, '-')}`;
-    render(page.body, sheet(doc, entity, switches.organisation || t('app.name'), freeDays));
+    render(page.body, sheet(doc, entity, appTitle(switches.organisation), freeDays));
     const widest = Math.max(0, ...[...page.querySelectorAll('.faceplate-box svg')].map((svg) => svg.viewBox.baseVal.width || 0));
     page.body.classList.toggle('wide', widest > 1300);   // very wide faceplate (48 SFP + QSFP...): landscape keeps the numbers readable
     frame.contentWindow.focus();

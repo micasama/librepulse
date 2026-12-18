@@ -11,7 +11,7 @@ import { canWrite, request, ApiError } from '../core/api.js';
 import { entityIcon, icon, grip } from '../core/icons.js';
 import { downloadCsv } from '../core/csv.js';
 import { chip, makeSortable, ripple, followPointer, applyWidths } from '../components/ui.js';
-import { setHeader, headerDefaults } from '../components/header.js';
+import { setHeader } from '../components/header.js';
 import { countUp } from '../components/tiles.js';
 import { outageToWatch, outageWatchCount } from '../components/faceplate.js';
 import { openExport } from '../components/export.js';
@@ -19,6 +19,7 @@ import { tiles, detail, catalogueMenu, chosenTiles, isTile, needsEndpoints, expo
 import { freeDays } from './home-details.js';
 import { isIgnored, unreachableAlert, toggleIgnored, setPowerWanted, setSlowVerdict } from '../core/choices.js';
 import { dashboardBlock, mountDashboard } from './home-widgets.js';
+import { entityIconName, appSubtitle, appTitle } from '../core/appearance.js';
 
 let firstDraw = true;   // numbers count up on the first display only, as in 2.10.1
 // « Organiser » (org: blocks, tiles, entities and switches put in order) or « Rafraîchir les MAC » (sel: switches chosen);
@@ -105,9 +106,9 @@ function entityCards(doc, query, filters, opened) {
     const state = down || broken || errors ? 'critical' : watch ? 'warning' : 'ok';
     const open = searching || opened.has(e.id) || mode === 'sel';
     return html`<section class="entity state-${state}${open ? ' open' : ''}${firstDraw ? ' appear' : ''} delay-${Math.min(index, 9)}" data-entity="${e.id}"${mode === 'org' ? html` draggable="true"` : ''}>
-      <i class="entity-watermark" aria-hidden="true">${entityIcon(e.icon, 26)}</i>
+      <i class="entity-watermark" aria-hidden="true">${entityIcon(entityIconName(e), 26)}</i>
       <div class="entity-head" tabindex="0" role="button" aria-expanded="${open}" title="${t('home.entity_toggle')}">
-        <div class="entity-icon ${state}">${entityIcon(e.icon, 26)}</div>
+        <div class="entity-icon ${state}">${entityIcon(entityIconName(e), 26)}</div>
         <div class="entity-text"><h2>${e.name}${e.full_name && e.full_name.toLowerCase() !== e.name.toLowerCase() ? html` <span class="entity-name">${e.full_name}</span>` : ''}</h2>
           <div class="entity-summary">${t('home.entity_summary', { count: list.length, percent: used })}</div>
           <div class="mini"><i data-w="${used}"></i></div>
@@ -176,7 +177,7 @@ export async function show(main, route) {
   let chosen = chosenTiles(pref('home_tiles'));
   const [schema, traffic] = await Promise.all([loadOptional('schema'), loadOptional('traffic')]);
   let endpoints = needsEndpoints([...chosen, open]) ? await loadOptional('endpoints') : null;
-  setHeader({ title: headerDefaults().title, subtitle: t('home.subtitle', { count: doc.switches.length }), back: false });
+  setHeader({ title: appTitle(doc.organisation), subtitle: appSubtitle(doc.switches.length), back: false });
   let query = (route.query.get('q') || '').trim().toLowerCase();
   const filters = new Set((route.query.get('filter') || '').split(',').filter((f) => f === 'alerts' || f === 'unreachable'));
   const opened = new Set(pref('open_entities'));

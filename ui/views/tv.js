@@ -14,6 +14,7 @@ import { unreachableAlert } from '../core/choices.js';
 import { link } from '../core/router.js';
 import { entityIcon, icon } from '../core/icons.js';
 import { outageToWatch } from '../components/faceplate.js';
+import { entityIconName, appTitle, applyAppearance } from '../core/appearance.js';
 
 const STORE = 'librepulse.tv.v1';
 const SHRINK_MS = 5 * 60 * 1000;
@@ -48,7 +49,7 @@ export async function show(main) {
 
   render(main, html`<div id="tv" class="tv">
     <div class="tv-top">
-      <div class="tv-brand"><div><h1 class="tv-title" id="tv-title"></h1><p id="tv-date"></p></div></div>
+      <div class="tv-brand"><img class="custom-logo tv-logo" alt="" hidden><div><h1 class="tv-title" id="tv-title"></h1><p id="tv-date"></p></div></div>
       <div class="tv-weather ok" id="tv-weather"></div>
       <div class="tv-live" id="tv-live"><i></i><span>${t('tv.live')}</span></div>
       <div class="tv-time"><b id="tv-clock"></b><span id="tv-fresh"></span></div>
@@ -65,6 +66,7 @@ export async function show(main) {
       <div class="tv-box-head"><b>${t('tv.alerts')}</b><span class="tv-box-count" id="tv-box-count">0</span><button type="button" data-tv="reopen-all">${t('tv.reopen')}</button></div>
       <div class="tv-box-list" id="tv-box-list"></div>
     </div></div>`);
+  applyAppearance();
   const $ = (id) => main.querySelector(`#${id}`);
 
   const alert = (a) => {
@@ -240,7 +242,7 @@ export async function show(main) {
     const up = S.reduce((n, sw) => n + sw.ports_up, 0);
     const total = S.reduce((n, sw) => n + sw.ports_total, 0);
     const kpi = (value, text, level = '', suffix = '') => html`<div class="tv-kpi ${level}"><b>${value}${suffix ? html`<small>${suffix}</small>` : ''}</b><span>${text}</span></div>`;
-    $('tv-title').textContent = doc.organisation;
+    $('tv-title').textContent = appTitle(doc.organisation);
     render($('tv-kpis'), html`${kpi(S.length - down, t('tv.kpi_online'), down ? 'ko' : 'ok', `/${S.length}`)}
       ${kpi(total ? Math.round((100 * up) / total) : 0, t('tv.kpi_active', { up, total }), '', '%')}
       ${kpi(errors, t('tv.kpi_errors'), errors ? 'ko' : '')}${kpi(watch, t('tv.kpi_watch', { count: outages }), watch ? 'av' : '')}
@@ -262,7 +264,7 @@ export async function show(main) {
       const w = L.reduce((n, sw) => n + outagesOf(sw).length, 0);
       const level = k || er ? 'ko' : w ? 'av' : 'ok';
       return html`<section class="tv-entity ${level} delay-${Math.min(i, 9)}">
-        <div class="tv-entity-head"><div class="tv-entity-icon">${entityIcon(e.icon, 30)}</div><div class="tv-entity-name"><b>${e.name}</b><span>${e.full_name}</span></div>
+        <div class="tv-entity-head"><div class="tv-entity-icon">${entityIcon(entityIconName(e), 30)}</div><div class="tv-entity-name"><b>${e.name}</b><span>${e.full_name}</span></div>
           <svg class="tv-ring" viewBox="0 0 84 84"><circle cx="42" cy="42" r="${R}" class="back"/><circle cx="42" cy="42" r="${R}" class="value" stroke-dasharray="${((C * share) / 100).toFixed(1)} ${C.toFixed(1)}"/><text x="42" y="47">${share}%</text></svg></div>
         <div class="tv-entity-summary">${t('tv.entity_summary', { count: L.length, up: a, total: p })}${k ? html` · <em class="ko">${t('tv.entity_unreachable', { count: k })}</em>` : ''}${er ? html` · <em class="ko">${t('tv.entity_errors', { count: er })}</em>` : ''}${w ? html` · <em class="av">${t('tv.entity_watch', { count: w })}</em>` : ''}</div>
         <div class="tv-switches">${L.map((sw) => {

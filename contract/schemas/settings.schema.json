@@ -1,0 +1,110 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/settings.schema.json",
+ "title": "Common settings of the page (input)",
+ "description": "Written by the interface (administrators, « Paramètres > Enregistrement »), read by every browser below its own changes: appearance, refresh, home page choices, choices on alerts. The engine does not read it. The page checks each value again and ignores what it does not know.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "const": "1.0.0"
+  },
+  "document": {
+   "const": "settings"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "values": {
+   "type": "object",
+   "properties": {
+    "title": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "subtitle": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "logo": {
+     "type": "string"
+    },
+    "background": {
+     "type": "string"
+    },
+    "logo_white": {
+     "type": "boolean"
+    },
+    "logo_size": {
+     "type": "integer",
+     "minimum": 32,
+     "maximum": 80
+    },
+    "background_where": {
+     "enum": [
+      "all",
+      "page",
+      "tv"
+     ]
+    },
+    "background_dark": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 90
+    },
+    "background_blur": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 20
+    },
+    "refresh_seconds": {
+     "enum": [
+      30,
+      60,
+      120,
+      300
+     ]
+    },
+    "tv_refresh_seconds": {
+     "enum": [
+      15,
+      30,
+      60,
+      120
+     ]
+    },
+    "free_days": {
+     "enum": [
+      30,
+      90
+     ]
+    },
+    "outage_threshold": {
+     "enum": [
+      5,
+      10,
+      20
+     ]
+    },
+    "faceplate_styles": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "entity_icons": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "values"
+ ]
+}

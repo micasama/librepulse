@@ -1,0 +1,10 @@
+{
+ "contract_version": "1.0.0",
+ "document": "settings",
+ "generated_at": 1796126400,
+ "values": {
+  "refresh_seconds": 60,
+  "background_where": "all",
+  "free_days": 30
+ }
+}

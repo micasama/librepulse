@@ -1,5 +1,9 @@
-// prefs.js - preferences of this browser (language, theme, refresh, home page choices), kept in localStorage.
+// prefs.js - preferences (« Paramètres »): language, theme, refresh, appearance, home page choices, choices on alerts.
 // micasama - GPL-3.0-or-later
+//
+// Three layers, as in 2.10.1: the defaults below, the common settings saved on the server by an administrator
+// (settings.json, « Enregistrement »), and the changes made in this browser (localStorage), which win. Only the
+// changes of this browser are kept in localStorage.
 
 const KEY = 'librepulse.preferences.v1';
 const DEFAULTS = {
@@ -21,9 +25,68 @@ const DEFAULTS = {
   slow_verdicts: {},         // « deviceId|portId »: 'normal' or 'check'
   free_days: 30,             // a port is « free » after 30 or 90 days down (home page and switch page)
   outage_threshold: 10,      // a desk port is to watch from 5, 10 or 20 outages in 24 h (links and flagged ports from the first)
+  title: '',                 // title of the header, TV mode, browser tab and PDF report ('' : name of the organisation)
+  subtitle: '',              // description under the title, {n} = number of switches ('' : the default sentence)
+  logo: '',                  // logo of the header (PNG data URL, '' : the default badge)
+  logo_white: true,          // white logo: inverted on a light background (light theme, PDF)
+  logo_size: 54,             // height of the logo in the header, 32 to 80 px
+  background: '',            // background picture (JPEG data URL, '' : none)
+  background_where: 'all',   // all | page | tv
+  background_dark: 55,       // darkening of the background, 0 to 90 %
+  background_blur: 0,        // blur of the background, 0 to 20 px
+  faceplate_styles: {},      // faceplate style chosen by model (model: family)
+  entity_icons: {},          // icon chosen by entity (entity id: icon name)
 };
 
+// Kept by each browser, never part of the common settings.
+const OWN = ['language', 'theme', 'open_entities', 'dns_closed'];
+export const SHARED_KEYS = Object.keys(DEFAULTS).filter((k) => !OWN.includes(k));
+
+const IMAGE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+const CHOICES = {
+  language: ['auto', 'fr', 'en'],
+  theme: ['auto', 'dark', 'light'],
+  refresh_seconds: [30, 60, 120, 300],
+  tv_refresh_seconds: [15, 30, 60, 120],
+  background_where: ['all', 'page', 'tv'],
+  free_days: [30, 90],
+  outage_threshold: [5, 10, 20],
+};
+const RANGES = { logo_size: [32, 80], background_dark: [0, 90], background_blur: [0, 20] };
+
+// A value read from the server, a file or the browser is used only when it has the type of its default.
+export function validValue(name, v) {
+  const d = DEFAULTS[name];
+  if (!(name in DEFAULTS)) return false;
+  if (CHOICES[name]) return CHOICES[name].includes(v);
+  if (RANGES[name]) return Number.isInteger(v) && v >= RANGES[name][0] && v <= RANGES[name][1];
+  if (name === 'logo' || name === 'background') return v === '' || (typeof v === 'string' && IMAGE.test(v));
+  if (name === 'title') return typeof v === 'string' && v.length <= 60;
+  if (name === 'subtitle') return typeof v === 'string' && v.length <= 120;
+  if (name === 'widgets') return v === null || Array.isArray(v);
+  if (Array.isArray(d)) return Array.isArray(v);
+  if (isObject(d)) return isObject(v);
+  return typeof v === typeof d;
+}
+
+function clean(obj, keys) {
+  const out = {};
+  if (!isObject(obj)) return out;
+  keys.forEach((k) => {
+    if (k in obj && validValue(k, obj[k])) out[k] = obj[k];
+  });
+  return out;
+}
+
+let shared = {};
+let local = {};
 let values = { ...DEFAULTS };
+
+const compute = () => {
+  values = { ...DEFAULTS, ...shared, ...local };
+};
+
 
 function storage() {
   try {
@@ -34,17 +97,47 @@ function storage() {
   }
 }
 
+// false: this browser refuses to keep the settings (private browsing, storage full).
+function save() {
+  const store = storage();
+  if (!store) return false;
+  try {
+    if (Object.keys(local).length) store.setItem(KEY, JSON.stringify(local));
+    else store.removeItem(KEY);
+    return true;
+  } catch (error) {
+    if (error instanceof DOMException) return false;
+    throw error;
+  }
+}
+
 export function loadPrefs() {
   const store = storage();
   const text = store ? store.getItem(KEY) : null;
-  if (!text) return values;
-  try {
-    const saved = JSON.parse(text);
-    if (saved && typeof saved === 'object') values = { ...DEFAULTS, ...saved };
-  } catch (error) {
-    if (!(error instanceof SyntaxError)) throw error;  // unreadable preferences: defaults
+  local = {};
+  if (text) {
+    try {
+      local = clean(JSON.parse(text), Object.keys(DEFAULTS));
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;  // unreadable preferences: defaults
+    }
   }
+  compute();
   return values;
+}
+
+// Common settings of the server (settings.json « values »), below the changes of this browser.
+export function setShared(doc) {
+  shared = clean(doc, SHARED_KEYS);
+  compute();
+}
+
+export function sharedPrefs() {
+  return { ...shared };
+}
+
+export function localPrefs() {
+  return { ...local };
 }
 
 export function pref(name) {
@@ -52,23 +145,54 @@ export function pref(name) {
 }
 
 export function setPref(name, value) {
-  values = { ...values, [name]: value };
-  const store = storage();
-  if (store) store.setItem(KEY, JSON.stringify(values));
+  local = { ...local, [name]: value };
+  compute();
+  return save();
 }
 
-// Back to the default value of one preference.
+// Back to the common setting (or the default) for one preference.
 export function resetPref(name) {
-  setPref(name, DEFAULTS[name]);
+  const { [name]: gone, ...rest } = local;
+  if (gone === undefined) return;
+  local = rest;
+  compute();
+  save();
 }
 
 // The preference was changed in this browser.
 export function isChanged(name) {
-  return JSON.stringify(values[name]) !== JSON.stringify(DEFAULTS[name]);
+  return name in local;
 }
 
+// Every change of this browser forgotten: back to the common settings (or the defaults).
 export function resetPrefs() {
-  values = { ...DEFAULTS };
+  local = {};
+  compute();
+  save();
+}
+
+// The settings that can be shared (« Télécharger les paramètres », « Enregistrer sur le serveur »).
+export function sharedValues() {
+  return Object.fromEntries(SHARED_KEYS.map((k) => [k, values[k]]));
+}
+
+// Settings read from a file: they become the changes of this browser. Returns the number of settings taken.
+export function importPrefs(obj) {
+  local = clean(obj, SHARED_KEYS);
+  compute();
+  save();
+  return Object.keys(local).length;
+}
+
+export function canStore() {
   const store = storage();
-  if (store) store.removeItem(KEY);
+  if (!store) return false;
+  try {
+    store.setItem('librepulse.test', '1');
+    store.removeItem('librepulse.test');
+    return true;
+  } catch (error) {
+    if (error instanceof DOMException) return false;
+    throw error;
+  }
 }

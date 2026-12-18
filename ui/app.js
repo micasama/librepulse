@@ -6,14 +6,16 @@
 
 import { html, render } from './core/html.js';
 import { loadLanguage, t, language } from './core/i18n.js';
-import { loadPrefs, pref, setPref } from './core/prefs.js';
+import { loadPrefs, pref, setPref, setShared } from './core/prefs.js';
+import { applyAppearance, appTitle } from './core/appearance.js';
 import { parseHash, link } from './core/router.js';
-import { load, loadOptional, watchRuns, DataError } from './core/data.js';
+import { load, loadOptional, forget, watchRuns, DataError } from './core/data.js';
 import { icon } from './core/icons.js';
 import { errorBox, loading } from './components/ui.js';
 import { loadSession, canRequest, request, ApiError } from './core/api.js';
 import { setHeader, setHeaderDefaults, dataState } from './components/header.js';
 import { LIBRENMS_URL } from './core/settings.js';
+import { openSettings } from './components/settings-dialog.js';
 
 const VIEWS = {
   '': () => import('./views/home.js'),
@@ -41,8 +43,10 @@ function applyTheme() {
 
 function frame() {
   render(document.body, html`
+    <div class="background-picture" id="background-picture" hidden></div>
     <a class="skip" href="#view">${t('nav.skip')}</a>
     <header class="app-header">
+      <a class="logo-custom" href="#/" title="${t('nav.home')}"><img class="custom-logo" alt="${t('settings.logo_alt')}" hidden></a>
       <a class="logo" href="#/" title="${t('nav.home')}">${icon('switch', 20)}</a>
       <div class="header-titles">
         <a class="header-back" id="header-back" href="#/" hidden>← ${t('switch.back')}</a>
@@ -52,7 +56,7 @@ function frame() {
         <div class="header-status" id="header-status"></div>
         <a class="round info" id="status-link" href="${link(['status'])}" data-nav="status" title="${t('header.info')}">${icon('status', 17)}</a>
         <button type="button" class="round refresh" data-action="collect" title="${t('header.collect')}">${icon('refresh', 17)}</button>
-        <a class="round settings" href="${link(['settings'])}" data-nav="settings" title="${t('nav.settings')}">${icon('settings', 17)}</a>
+        <button type="button" class="round settings" data-action="settings" title="${t('nav.settings')}">${icon('settings', 17)}</button>
         <a class="tv-button" href="${link(['tv'])}" data-nav="tv" title="${t('header.tv')}"><i></i>${t('nav.tv')}</a>
         <button type="button" class="round theme" data-action="theme" title="${t('header.theme')}">${icon('moon', 16)}</button>
         <button type="button" class="round lang" data-action="language" title="${t('settings.language')}">${language() === 'fr' ? 'EN' : 'FR'}</button>
@@ -67,7 +71,9 @@ function frame() {
   document.querySelector('.header-right').addEventListener('click', async (event) => {
     const button = event.target.closest('button[data-action]');
     if (!button) return;
-    if (button.dataset.action === 'theme') {
+    if (button.dataset.action === 'settings') {
+      openSettings();
+    } else if (button.dataset.action === 'theme') {
       setPref('theme', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
       applyTheme();
     } else if (button.dataset.action === 'language') {
@@ -107,7 +113,7 @@ async function updateFrame() {
     const macRead = Math.max(0, ...readings.map((s) => s.mac_table_read_at));
     const first = Math.min(...readings.map((s) => s.mac_table_read_at));
     const oldest = readings.length ? { at: first, names: readings.filter((s) => s.mac_table_read_at === first).map((s) => s.name) } : null;
-    setHeaderDefaults({ title: switches.organisation || t('app.name'), status: dataState(switches.generated_at, macRead, oldest) });
+    setHeaderDefaults({ title: appTitle(switches.organisation), status: dataState(switches.generated_at, macRead, oldest) });
     const counts = meta ? meta.anomalies : null;
     const level = !meta ? 'muted'
       : meta.librenms.schema_status === 'blocking' || counts.fatal ? 'critical'
@@ -140,6 +146,7 @@ async function draw({ keepScroll = false } = {}) {
   if (leaveView) leaveView();
   leaveView = null;
   document.body.classList.toggle('tv-mode', name === 'tv');
+  applyAppearance();
   markNav(route.parts);
   if (!keepScroll) setHeader({ back: name !== '' });
   if (keepScroll) main.append(...old.childNodes);   // old content stays visible until the new one is ready
@@ -166,13 +173,7 @@ async function draw({ keepScroll = false } = {}) {
 
 let stopWatching = null;
 
-async function start() {
-  loadPrefs();
-  applyTheme();
-  await Promise.all([loadLanguage(pref('language')), loadSession()]);
-  frame();
-  updateFrame();
-  await draw();
+function watch() {
   if (stopWatching) stopWatching();
   stopWatching = watchRuns(Number(pref('refresh_seconds')) || 60, () => {
     updateFrame();
@@ -180,7 +181,39 @@ async function start() {
   });
 }
 
+// Common settings saved on the server by an administrator (« Enregistrement »), below those of this browser.
+async function loadShared() {
+  forget('settings');
+  try {
+    const doc = await loadOptional('settings');
+    setShared(doc ? doc.values : {});
+  } catch (error) {
+    if (!(error instanceof DataError)) throw error;
+    setShared({});
+  }
+}
+
+async function start() {
+  loadPrefs();
+  await loadShared();
+  applyTheme();
+  await Promise.all([loadLanguage(pref('language')), loadSession()]);
+  frame();
+  applyAppearance();
+  updateFrame();
+  await draw();
+  watch();
+}
+
 window.addEventListener('hashchange', () => draw());
 window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyTheme);
 document.addEventListener('librepulse:preferences', () => start());
+// A setting changed in the « Paramètres » dialog: the frame and the view are drawn again, the dialog stays open.
+document.addEventListener('librepulse:settings', (event) => {
+  if (event.detail && event.detail.shared) loadShared().then(() => document.dispatchEvent(new CustomEvent('librepulse:settings')));
+  applyAppearance();
+  updateFrame();
+  watch();
+  draw({ keepScroll: true });
+});
 start();

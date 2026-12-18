@@ -190,15 +190,19 @@ moteur (toutes les 5 minutes).</p>
 <td>services dont LibreNMS et LibrePulse ont besoin, relevés LibreNMS, certificat HTTPS, sauvegardes, demandes faites depuis la page</td>
 </tr>
 <tr>
-<td><strong>Paramètres</strong></td>
-<td>préférences de ce navigateur (langue, thème, rafraîchissement) ; corrections manuelles des appareils et conventions de nommage</td>
+<td><strong>Paramètres</strong> (roue dentée)</td>
+<td>fenêtre à onglets, comme en 2.10.1 : apparence (titre, description, logo, fond d'écran), actualisation, style des façades par modèle, icône des entités, conventions de nommage des appareils, réseaux et DNS, vérification des fichiers publiés, contrôle HTTPS, enregistrement des réglages communs sur le serveur, sauvegardes</td>
 </tr>
 </tbody>
 </table>
 <p><strong>Niveau de preuve</strong> : chaque appareil branché porte un type (poste, téléphone, imprimante, borne…) et la force de
 l'indice qui l'a donné : <em>manuel</em> (corrigé à la main), <em>certain</em>, <em>sûr</em>, <em>probable</em>, <em>à vérifier</em>, <em>inconnu</em>. Une
-correction faite dans <strong>Paramètres</strong> l'emporte toujours sur la reconnaissance automatique ; une convention de nommage
-validée (par exemple <code>pc-####</code> pour les postes) s'applique à tous les appareils qui la suivent.</p>
+correction faite depuis la fiche d'un port l'emporte toujours sur la reconnaissance automatique ; une convention de nommage
+validée dans <strong>Paramètres &gt; Appareils</strong> (par exemple <code>pc-####</code> pour les postes) s'applique à tous les appareils qui la
+suivent.</p>
+<p>Les réglages faits dans <strong>Paramètres</strong> sont gardés dans le navigateur. Un administrateur LibreNMS les enregistre sur le
+serveur (onglet « Enregistrement ») pour qu'ils s'appliquent à tous les postes et à la TV ; chaque navigateur peut
+ensuite les modifier pour lui seul.</p>
 <p>Les demandes faites depuis la page (nouveau relevé, sauvegarde, relance d'un service, test DNS) sont exécutées sur le
 serveur dans la minute par les tâches planifiées ; leur résultat apparaît dans <strong>Serveur</strong>.</p>
 <p><img alt="Fiche d'un port" src="captures/facade.png"></p>

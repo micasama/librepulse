@@ -11,6 +11,7 @@ import { toCsv } from '../core/csv.js';
 import { workbook, STYLE } from '../core/xlsx.js';
 import { pref } from '../core/prefs.js';
 import { isFree } from './faceplate.js';
+import { appTitle } from '../core/appearance.js';
 
 // Columns: [key, width]; headers are « export.col.<key> ».
 const PORT_COLUMNS = [['entity', 12], ['switch', 26], ['switch_ip', 15], ['model', 28], ['member', 8], ['port', 11], ['full_name', 26], ['type', 8],
@@ -312,7 +313,7 @@ export async function openExport() {
       const V = withVlans ? vlanTables(await loadOptional('vlans'), doc, entity) : null;
       const e = doc.entities.find((x) => x.id === entity);
       const scope = entity ? `${entity}${e && e.full_name && e.full_name !== entity ? ` (${e.full_name})` : ''}` : t('export.all_entities');
-      const title = `${doc.organisation || t('app.name')} - ${scope} - ${dateText(now)}`;
+      const title = `${appTitle(doc.organisation)} - ${scope} - ${dateText(now)}`;
       progress(1, t('export.preparing'));
       if (kind === 'csv') {
         download(csv(PORT_COLUMNS, T.ports, days), fileName(entity, 'csv', now));

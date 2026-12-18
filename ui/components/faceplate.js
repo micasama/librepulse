@@ -13,25 +13,31 @@ import { t, code } from '../core/i18n.js';
 import { speed, bitRate } from '../core/format.js';
 import { deviceSymbol } from '../core/icons.js';
 
-// Chassis colours by family (vendor detection table of the engine: device.family).
-const FAMILIES = {
-  hpe: { body: ['#4A5868', '#36424F', '#2A333D'], edge: '#1B232C', frame: '#56667A', text: '#F1F5F9', accent: '#01A982', label: 'HPE' },
-  aruba: { body: ['#3F4650', '#2E333A', '#23272D'], edge: '#16191D', frame: '#5A626C', text: '#FFFFFF', accent: '#FF8300', label: 'aruba' },
-  procurve: { body: ['#5E6B78', '#4A5561', '#3A434C'], edge: '#252B31', frame: '#7A8794', text: '#F8FAFC', accent: '#0096D6', label: 'ProCurve' },
-  cisco: { body: ['#3C4A57', '#2C3743', '#212A33'], edge: '#151B21', frame: '#4F6274', text: '#FFFFFF', accent: '#049FD9', label: 'cisco' },
-  juniper: { body: ['#3A4048', '#2A2F36', '#1F2328'], edge: '#121417', frame: '#555C66', text: '#FFFFFF', accent: '#84B135', label: 'JUNIPER' },
-  mikrotik: { body: ['#4B5058', '#383C42', '#2A2D32'], edge: '#1A1C1F', frame: '#666B73', text: '#FFFFFF', accent: '#E03A3E', label: 'MikroTik' },
-  ubiquiti: { body: ['#EEF1F4', '#DDE2E7', '#C9D0D7'], edge: '#9AA4AE', frame: '#B8C1CA', text: '#1F2937', accent: '#006FFF', label: 'UBIQUITI' },
-  dell: { body: ['#3B4149', '#2B3037', '#20242A'], edge: '#14171A', frame: '#565D66', text: '#FFFFFF', accent: '#0076CE', label: 'DELL' },
-  fortinet: { body: ['#3E4247', '#2D3035', '#222428'], edge: '#151618', frame: '#5A5E64', text: '#FFFFFF', accent: '#EE3124', label: 'FORTINET' },
-  extreme: { body: ['#40354F', '#30283D', '#241E2E'], edge: '#17131E', frame: '#5C5070', text: '#FFFFFF', accent: '#9B59D0', label: 'EXTREME' },
-  zyxel: { body: ['#3D4652', '#2D343D', '#22272E'], edge: '#15191E', frame: '#58636F', text: '#FFFFFF', accent: '#00A3E0', label: 'ZYXEL' },
-  netgear: { body: ['#3A3F46', '#2B2F35', '#202328'], edge: '#141619', frame: '#565C64', text: '#FFFFFF', accent: '#7B2CBF', label: 'NETGEAR' },
-  tplink: { body: ['#3B4047', '#2C3036', '#212429'], edge: '#141619', frame: '#575C64', text: '#FFFFFF', accent: '#4ACBD6', label: 'tp-link' },
-  allied: { body: ['#394452', '#2A333E', '#1F262E'], edge: '#13181D', frame: '#54606E', text: '#FFFFFF', accent: '#1E9BD7', label: 'Allied Telesis' },
-  huawei: { body: ['#454A50', '#33373C', '#26292D'], edge: '#17191B', frame: '#5F646B', text: '#FFFFFF', accent: '#CF0A2C', label: 'HUAWEI' },
-  generic: { body: ['#4A5868', '#36424F', '#2A333D'], edge: '#1B232C', frame: '#56667A', text: '#F1F5F9', accent: '#94A3B8', label: '' },
+// Chassis colours by family (vendor detection table of the engine: device.family); `name` in « Paramètres > Façades ».
+export const FAMILIES = {
+  hpe: { name: 'HPE (Comware)', body: ['#4A5868', '#36424F', '#2A333D'], edge: '#1B232C', frame: '#56667A', text: '#F1F5F9', accent: '#01A982', label: 'HPE' },
+  aruba: { name: 'Aruba', body: ['#3F4650', '#2E333A', '#23272D'], edge: '#16191D', frame: '#5A626C', text: '#FFFFFF', accent: '#FF8300', label: 'aruba' },
+  procurve: { name: 'HPE ProCurve', body: ['#5E6B78', '#4A5561', '#3A434C'], edge: '#252B31', frame: '#7A8794', text: '#F8FAFC', accent: '#0096D6', label: 'ProCurve' },
+  cisco: { name: 'Cisco', body: ['#3C4A57', '#2C3743', '#212A33'], edge: '#151B21', frame: '#4F6274', text: '#FFFFFF', accent: '#049FD9', label: 'cisco' },
+  juniper: { name: 'Juniper', body: ['#3A4048', '#2A2F36', '#1F2328'], edge: '#121417', frame: '#555C66', text: '#FFFFFF', accent: '#84B135', label: 'JUNIPER' },
+  mikrotik: { name: 'MikroTik', body: ['#4B5058', '#383C42', '#2A2D32'], edge: '#1A1C1F', frame: '#666B73', text: '#FFFFFF', accent: '#E03A3E', label: 'MikroTik' },
+  ubiquiti: { name: 'Ubiquiti', body: ['#EEF1F4', '#DDE2E7', '#C9D0D7'], edge: '#9AA4AE', frame: '#B8C1CA', text: '#1F2937', accent: '#006FFF', label: 'UBIQUITI' },
+  dell: { name: 'Dell', body: ['#3B4149', '#2B3037', '#20242A'], edge: '#14171A', frame: '#565D66', text: '#FFFFFF', accent: '#0076CE', label: 'DELL' },
+  fortinet: { name: 'Fortinet', body: ['#3E4247', '#2D3035', '#222428'], edge: '#151618', frame: '#5A5E64', text: '#FFFFFF', accent: '#EE3124', label: 'FORTINET' },
+  extreme: { name: 'Extreme', body: ['#40354F', '#30283D', '#241E2E'], edge: '#17131E', frame: '#5C5070', text: '#FFFFFF', accent: '#9B59D0', label: 'EXTREME' },
+  zyxel: { name: 'Zyxel', body: ['#3D4652', '#2D343D', '#22272E'], edge: '#15191E', frame: '#58636F', text: '#FFFFFF', accent: '#00A3E0', label: 'ZYXEL' },
+  netgear: { name: 'Netgear', body: ['#3A3F46', '#2B2F35', '#202328'], edge: '#141619', frame: '#565C64', text: '#FFFFFF', accent: '#7B2CBF', label: 'NETGEAR' },
+  tplink: { name: 'TP-Link', body: ['#3B4047', '#2C3036', '#212429'], edge: '#141619', frame: '#575C64', text: '#FFFFFF', accent: '#4ACBD6', label: 'tp-link' },
+  allied: { name: 'Allied Telesis', body: ['#394452', '#2A333E', '#1F262E'], edge: '#13181D', frame: '#54606E', text: '#FFFFFF', accent: '#1E9BD7', label: 'Allied Telesis' },
+  huawei: { name: 'Huawei', body: ['#454A50', '#33373C', '#26292D'], edge: '#17191B', frame: '#5F646B', text: '#FFFFFF', accent: '#CF0A2C', label: 'HUAWEI' },
+  generic: { name: '', body: ['#4A5868', '#36424F', '#2A333D'], edge: '#1B232C', frame: '#56667A', text: '#F1F5F9', accent: '#94A3B8', label: '' },
 };
+// Family of a switch: the style chosen for its model in « Paramètres > Façades », else the detected one.
+export function familyName(device) {
+  const chosen = (pref('faceplate_styles') || {})[device.model || ''];
+  return FAMILIES[chosen] ? chosen : FAMILIES[device.family] ? device.family : 'generic';
+}
+
 const BRAND_PREFIX = /^(HPE|HP|Aruba|Cisco|Juniper|Dell|MikroTik|Ubiquiti|Netgear|Zyxel|Huawei|TP-Link)\s*/i;
 
 // Port colour by speed as in 2.10.1; the class gives the matching glow in faceplate.css.
@@ -204,7 +210,7 @@ function memberDrawing(doc, member, ports, options) {
   const below = [];
   const id = `m${options.index}`;
   const margin = options.names ? 110 : 72;
-  const family = FAMILIES[device.family] || FAMILIES.generic;
+  const family = FAMILIES[familyName(device)];
   const label = family.label || String(device.brand || '').toUpperCase();
   const light = Number.parseInt(family.body[0].slice(1, 3), 16) > 180;   // white chassis: dark texts
   const shapes = [];

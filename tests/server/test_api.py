@@ -213,6 +213,46 @@ class Api(unittest.TestCase):
         self.assertEqual(list(doc['devices']), ['aa:bb:cc:00:00:02'])
         self.assertEqual(doc['naming_patterns'], {})
 
+    def test_common_settings(self):
+        logo = 'data:image/png;base64,iVBORw0KGgo='
+        values = {
+            'title': 'Network',
+            'logo': logo,
+            'logo_white': False,
+            'logo_size': 60,
+            'home_tiles': ['switches'],
+            'entity_icons': {'HQ': 'i_ecole'},
+            'unknown_name': 1,
+        }
+        status, answer = self.api({'action': 'set_settings', 'values': values})
+        self.assertEqual(status, 200)
+        self.assertEqual(answer['ignored'], ['unknown_name'])
+        path = os.path.join(self.dirs['data'], 'settings.json')
+        with open(path, encoding='utf-8') as f:
+            doc = json.load(f)
+        self.assertEqual((doc['contract_version'], doc['document']), ('1.0.0', 'settings'))
+        self.assertEqual(doc['values'], {k: v for k, v in values.items() if k != 'unknown_name'})
+        for bad in (
+            {'action': 'set_settings', 'values': ['title']},
+            {'action': 'set_settings', 'values': {'logo': 'javascript:alert(1)'}},
+            {'action': 'set_settings', 'values': {'title': 'a\nb'}},
+            {'action': 'set_settings', 'values': {'logo_size': '60'}},
+            {'action': 'set_settings', 'values': {'home_tiles': {'a': 1}}},
+        ):
+            with self.subTest(body=bad):
+                self.assertEqual(self.api(bad)[0], 400)
+        self.assertEqual(self.api({'action': 'set_settings', 'values': values}, who='user')[0], 403)
+        self.assertEqual(
+            self.api({'action': 'set_settings', 'values': {'background': 'data:image/jpeg;base64,' + 'A' * 3200000}})[
+                0
+            ],
+            413,
+        )
+        self.assertEqual(self.api({'action': 'remove_settings'})[0], 200)
+        self.assertFalse(os.path.exists(path))
+        self.assertTrue(os.path.exists(path + '.previous'))
+        self.assertEqual(self.api({'action': 'remove_settings'})[0], 200)
+
     def test_dns_settings(self):
         good = {
             'action': 'set_dns',

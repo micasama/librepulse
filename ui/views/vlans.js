@@ -10,6 +10,7 @@ import { icon, entityIcon } from '../core/icons.js';
 import { chip } from '../components/ui.js';
 import { setHeader, updatedState } from '../components/header.js';
 import { tile, countUp } from '../components/tiles.js';
+import { entityIconName } from '../core/appearance.js';
 
 const SHOWN_PORTS = 40;   // access ports listed per switch before « … +N »
 let firstDraw = true;
@@ -66,7 +67,7 @@ function detail(vlan, switches, entities) {
     byEntity.get(sw.entity).push({ sw, entry });
   });
   const order = [...entities.map((e) => e.id).filter((id) => byEntity.has(id)), ...[...byEntity.keys()].filter((id) => !entities.some((e) => e.id === id))];
-  const iconOf = (id) => (entities.find((e) => e.id === id) || {}).icon || 'site';
+  const iconOf = (id) => entityIconName(entities.find((e) => e.id === id) || { id });
   return html`${order.map((entity) => {
       const list = byEntity.get(entity).sort((a, b) => b.entry.access_ports.length - a.entry.access_ports.length);
       return html`<section class="card vlan-entity"><div class="vlan-entity-title">${entityIcon(iconOf(entity), 18)}<h2>${entity}</h2>
