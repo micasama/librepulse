@@ -75,11 +75,18 @@ Preferences of a user (language, theme, refresh, folded entities, TV mode) stay 
 
 ## Server endpoint
 
-`server/api.php` is the only server code. It serves the page (`/librepulse/`), the documents
+`server/core.php` is the only server code. It serves the page (`/librepulse/`), the documents
 (`/librepulse/data/*.json`), the backups (`/librepulse/backups/*.tar.gz`, administrators) and the endpoint
-(`/librepulse/api`). Every request needs a LibreNMS session: `api.php` boots LibreNMS with the request cookies and
-asks it who is signed in; administrator means the LibreNMS `admin` role. Without a session the page redirects to
-`/login` and the rest answers `401`.
+(`/librepulse/api`), in one of two ways:
+
+- beside LibreNMS, through `server/api.php` (nginx or Apache): it boots LibreNMS with the request cookies and asks
+  it who is signed in; the interface files are served from the same `/librepulse/` folder;
+- as a LibreNMS plugin (`librenms-plugin/`): LibreNMS routes `/librepulse/...` to the plugin, which reads the
+  signed-in user from LibreNMS; the interface files are served from `/plugins/librepulse/`, and the page gets their
+  address in `ui/index.html` (the modules find the rest from their own address: `UI_URL` of `core/settings.js`).
+
+Every request needs a LibreNMS session; administrator means the LibreNMS `admin` role. Without a session the page
+redirects to the LibreNMS sign-in page and the rest answers `401`.
 
 `core/api.js` is the only module that talks to the endpoint. Each request is a `POST`, same origin, with the session
 cookie, `Content-Type: application/json` and the header `X-LibrePulse-Request: 1` (a cross-site form cannot send

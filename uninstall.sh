@@ -3,7 +3,8 @@
 # uninstall.sh - LibrePulse - removes what install.sh put in place
 # micasama - GPL-3.0-or-later
 #
-#   sudo ./uninstall.sh           removes the software, the scheduled tasks, the command and the web server settings;
+#   sudo ./uninstall.sh           removes the software, the scheduled tasks, the command, the web server settings
+#                                 or the LibreNMS plugin;
 #                                 keeps the settings, the data, the backups and the database account
 #   sudo ./uninstall.sh --purge   removes everything, the database account "librepulse" included
 # The "desk switches" map stays in LibreNMS (delete it there if you wish: Maps > Custom maps).
@@ -14,6 +15,9 @@ CONF_DIR=/etc/librepulse
 VAR=/var/lib/librepulse
 LOG_DIR=/var/log/librepulse
 PURGE=0
+L=$(sed -n 's/^[[:space:]]*LIBRENMS_DIR[[:space:]]*=[[:space:]]*//p' "$CONF_DIR/librepulse.conf" 2>/dev/null | tail -1)
+L=${L:-/opt/librenms}
+PLUGIN=micasama/librepulse-plugin
 case "${1:-}" in
   --purge) PURGE=1 ;;
   "") ;;
@@ -26,6 +30,22 @@ has_systemd() { [ -d /run/systemd/system ] && command -v systemctl >/dev/null; }
 reload_service() { if has_systemd; then systemctl reload "$1"; else service "$1" reload >/dev/null; fi; }
 
 rm -f /etc/cron.d/librepulse /etc/logrotate.d/librepulse /usr/local/bin/librepulse
+
+# the LibreNMS plugin, before the software: LibreNMS gives it back the LibreNMS way (lnms plugin:remove)
+if [ -d "$L/vendor/$PLUGIN" ] || grep -qs "\"$PLUGIN\"" "$L/composer.plugins.json" || [ -L "$L/html/plugins/librepulse" ]; then
+  librenms_composer() {
+    (cd "$L" && runuser -u librenms -- env -i HOME="$(getent passwd librenms | cut -d: -f6)" PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+      ${HTTPS_PROXY:+HTTPS_PROXY=$HTTPS_PROXY} ${HTTP_PROXY:+HTTP_PROXY=$HTTP_PROXY} "$@")
+  }
+  if librenms_composer php lnms plugin:remove "$PLUGIN" >/dev/null 2>&1; then ok "LibreNMS plugin $PLUGIN removed"
+  else echo "   [!]   lnms plugin:remove $PLUGIN failed: run it as the librenms user in $L"; fi
+  librenms_composer php scripts/composer_wrapper.php config --global --unset repositories.librepulse >/dev/null 2>&1 || true
+  # no plugin left: composer.json and composer.lock of LibreNMS put back as its git has them (as its update does)
+  if [ -d "$L/.git" ] && ! grep -qs / "$L/composer.plugins.json"; then
+    runuser -u librenms -- git -C "$L" checkout --quiet -- composer.json composer.lock 2>/dev/null || true
+  fi
+  rm -f "$L/html/plugins/librepulse"
+fi
 ok "scheduled tasks and command removed"
 
 for f in $(grep -lsF "include $CONF_DIR/nginx.conf;" /etc/nginx/sites-available/* /etc/nginx/sites-enabled/* /etc/nginx/conf.d/*.conf /etc/nginx/nginx.conf 2>/dev/null | xargs -r readlink -f | sort -u); do

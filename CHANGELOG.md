@@ -3,7 +3,7 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
-## 3.0 — en préparation (non publiée)
+## 3.0.0 — 18/12/2026
 
 **Nouveau nom : LibrePulse** (anciennement Supervision Réseau). Paquet `librepulse/`, commande `librepulse`,
 emplacements `/opt/librepulse`, `/etc/librepulse/librepulse.conf`, `/var/lib/librepulse/`, `/var/log/librepulse/`,
@@ -24,6 +24,10 @@ français, page en français et en anglais.
   une feuille de style par composant, thèmes clair et sombre.
 - **Installation en une commande** (`install.sh`, nginx ou Apache, `--check`), `api.php` unique qui vérifie lui-même la
   session LibreNMS (plus besoin d'`auth_request`), actions du serveur limitées à une liste fermée.
+- **Plugin LibreNMS** (`install.sh --plugin`) : seconde façon d'installer la page, servie par LibreNMS lui-même,
+  avec une entrée **Plugins › LibrePulse** dans son menu, sans réglage nginx ou Apache ; ajouté par `lnms plugin:add`,
+  donc gardé par les mises à jour de LibreNMS. Le code PHP est commun aux deux façons (`server/core.php`), désormais
+  dans son propre espace de noms (plus de risque de collision avec les fonctions de Laravel, comme `route()`).
 - **Qualité** : ruff (interdiction des `except Exception`), eslint, shellcheck, CI GitHub Actions sous Debian 13
   (Python 3.13, PHP 8.4, MariaDB) avec le banc et les tests de la page dans un navigateur.
 

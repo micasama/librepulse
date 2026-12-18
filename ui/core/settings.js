@@ -13,6 +13,8 @@ function folder(value, fallback) {
   return text.endsWith('/') ? text : `${text}/`;
 }
 
+// folder of the interface files (this file is in core/): the same as the page beside LibreNMS, elsewhere in the plugin
+export const UI_URL = new URL('../', import.meta.url);
 export const DATA_URL = new URL(folder(root.dataUrl, 'data/'), document.baseURI);
 export const API_URL = root.apiUrl ? new URL(root.apiUrl, document.baseURI) : null;
 export const LIBRENMS_URL = root.librenmsUrl ? new URL(folder(root.librenmsUrl, '/'), document.baseURI) : null;

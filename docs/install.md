@@ -1,11 +1,12 @@
 # Installation
 
 LibrePulse runs beside LibreNMS, on the same server. One command installs it, or installs it again over
-itself while keeping its settings and data. The 2.x scripts (`installer.sh`, `outils/`, `web/`, `securite/`,
+itself while keeping its settings and data. The page is served in one of two ways, chosen at installation:
+beside LibreNMS by its web server (nginx or Apache, the default), or as a LibreNMS plugin (`--plugin`, below). The 2.x scripts (`installer.sh`, `outils/`, `web/`, `securite/`,
 `https/`, `systeme/`) are gone: version 3 is a new installation, not an update of 2.10.
 
-Tested with LibreNMS 26.10 (PHP 8.3, Ubuntu 24.04), served by nginx and by Apache. LibreNMS 26.11 and later
-require PHP 8.4.
+Tested with LibreNMS 26.10 (PHP 8.3, Ubuntu 24.04), served by nginx and by Apache, and with LibreNMS 26.12.1
+(PHP 8.4, Ubuntu 25.10, nginx), beside LibreNMS and as a plugin. LibreNMS 26.11 and later require PHP 8.4.
 
 ## Install
 
@@ -16,12 +17,41 @@ sudo ./install.sh                     # detects LibreNMS in /opt/librenms and it
 sudo ./install.sh --check             # checks an installation, changes nothing
 ```
 
-Options: `--librenms DIR`, `--web nginx|apache`, `--lang en|fr` (language of the "desk switches" map in LibreNMS),
+Options: `--librenms DIR`, `--web nginx|apache`, `--plugin` (same as `--web plugin`, below), `--lang en|fr` (language of the "desk switches" map in LibreNMS),
 `--no-db-account` (use the LibreNMS account of `.env` instead of an account of its own), `--yes` (no question),
 `--import FILE` (see below). Only Debian packages are used (`python3`, `python3-pymysql`), never pip.
 
 At the end the installer runs `check-schema`, a first `collect` and `tasks`, then prints the address of the page:
 `https://<LibreNMS>/librepulse/`.
+
+## As a LibreNMS plugin
+
+```sh
+sudo ./install.sh --plugin            # once; afterwards a plain "sudo ./install.sh" keeps the plugin
+```
+
+The page is then served by LibreNMS itself, at the same address `https://<LibreNMS>/librepulse/`, with an entry
+**Plugins > LibrePulse** in the LibreNMS menu. No web server setting is written: it works the same under nginx and
+Apache. Everything else (engine, settings, tasks, database account) is identical to the other way.
+
+How it is put in place, the LibreNMS way:
+
+- the plugin is the Composer package `micasama/librepulse-plugin` (`librenms-plugin/`), added with
+  `lnms plugin:add`: LibreNMS records it in `composer.plugins.json` and adds it again at each of its updates
+  (`daily.sh`). Composer finds it through one setting of the LibreNMS user
+  (`composer config --global repositories.librepulse`), pointing at `/opt/librepulse/librenms-plugin`;
+- Composer copies it into `<LibreNMS>/vendor/micasama/librepulse-plugin` (with `server/core.php`, the PHP shared
+  with `api.php`): LibreNMS never runs code from `/opt/librepulse`, and keeps working if it is removed;
+- the interface files are served as they are from `<LibreNMS>/html/plugins/librepulse`, a link to
+  `/opt/librepulse/ui` (the `html/plugins/` folder of LibreNMS is left out of its git);
+- `Plugin Admin` of LibreNMS can turn it off: the page then answers 404.
+
+The session, the rights and the answers are those of `api.php` (`server/core.php` is shared): signed-in users
+read, LibreNMS administrators change. Limits of the LibreNMS web server apply: with nginx, a logo and a background
+picture over 1 MiB together need `client_max_body_size` raised in the LibreNMS server block.
+
+Going from one way to the other: `sudo ./install.sh --plugin` takes away the nginx or Apache setting of LibrePulse;
+`sudo ./install.sh --web nginx` (or `apache`) removes the plugin (`lnms plugin:remove`).
 
 ## Where things go
 
@@ -35,7 +65,7 @@ At the end the installer runs `check-schema`, a first `collect` and `tasks`, the
 | logs | `/var/log/librepulse/` (logrotate) | librenms |
 | command | `/usr/local/bin/librepulse` (`librepulse --help`) | root |
 | scheduled tasks | `/etc/cron.d/librepulse` | root |
-| web | nginx: `/etc/librepulse/nginx*.conf`; Apache: `conf-available/librepulse.conf` | root |
+| web | nginx: `/etc/librepulse/nginx*.conf`; Apache: `conf-available/librepulse.conf`; plugin: see above | root |
 
 Scheduled tasks: `collect` every 5 minutes, `tasks` every minute (requests of the page, daily backup, hourly
 certificate check, state of the services), `restarts` every minute as root, `desk-map` every Monday at 7:40.
@@ -59,8 +89,13 @@ certificate check, state of the services), `restarts` every minute as root, `des
   GRANT SELECT, INSERT, UPDATE, DELETE ON librenms.custom_map_edges TO 'librepulse'@'<address of the LibreNMS server>';
   ```
 
-Nothing else of LibreNMS is changed. `server/api.php` is the only PHP file: it is never under the LibreNMS
-`html/` folder and cannot be called directly.
+- Plugin (`--plugin` only): the package added by `lnms plugin:add` (`composer.json`, `composer.lock`,
+  `composer.plugins.json`, `vendor/`, as for any LibreNMS plugin), the link `html/plugins/librepulse`, and the
+  Composer setting `repositories.librepulse` of the LibreNMS user. `uninstall.sh` removes all three and puts
+  `composer.json` and `composer.lock` back as git has them.
+
+Nothing else of LibreNMS is changed. The PHP code is `server/core.php`, used by `server/api.php` (beside LibreNMS:
+never under its `html/` folder, cannot be called directly) or by the plugin.
 
 ## Access
 
@@ -92,7 +127,7 @@ or, on an installed server, `librepulse import-settings FILE --config /etc/libre
 ## Uninstall
 
 ```sh
-sudo ./uninstall.sh            # software, tasks, command, web configuration; keeps settings, data, logs, account
+sudo ./uninstall.sh            # software, tasks, command, web configuration or plugin; keeps settings, data, logs, account
 sudo ./uninstall.sh --purge    # and settings, data, backups, logs and the database account
 ```
 

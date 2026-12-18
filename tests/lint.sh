@@ -19,6 +19,6 @@ if [ -x node_modules/.bin/eslint ]; then step "eslint" node node_modules/.bin/es
 else echo "  eslint       skipped (run npm ci first)"; fi
 step "shellcheck" shellcheck shellcheck install.sh uninstall.sh tests/run_tests.sh tests/lint.sh server/librepulse.in
 # shellcheck disable=SC2016  # expanded by the inner bash
-step "php -l" php bash -c 'for f in server/*.php; do php -l "$f" >/dev/null || exit 1; done'
+step "php -l" php bash -c 'for f in server/*.php librenms-plugin/src/*.php librenms-plugin/routes/*.php; do php -l "$f" >/dev/null || exit 1; done'
 [ $failed -eq 0 ] && echo "All linters passed." || echo "SOME LINTERS FAILED."
 exit $failed

@@ -8,3 +8,5 @@ tests/mots_interdits.local
 *.local
 node_modules/
 ui/docs/captures/
+# copy of server/core.php made by install.sh in the installed plugin
+librenms-plugin/src/core.php

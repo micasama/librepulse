@@ -9,9 +9,9 @@
 <link rel="stylesheet" href="docs.css">
 </head>
 <body>
-<header><div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 12h.01M10 12h.01M14 12h.01M18 12h.01"/></svg></div><div><h1>Guide</h1><p>Installation, utilisation, configuration, sécurité · version 3.0.0-dev</p></div></header>
+<header><div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 12h.01M10 12h.01M14 12h.01M18 12h.01"/></svg></div><div><h1>Guide</h1><p>Installation, utilisation, configuration, sécurité · version 3.0.0</p></div></header>
 <div class="layout">
-<nav><a class="n2" href="#g-guide-de-librepulse">Guide de LibrePulse</a><a class="n2" href="#g-avant-de-commencer">Avant de commencer</a><a class="n2" href="#g-installer">Installer</a><a class="n2" href="#g-vérifier">Vérifier</a><a class="n2" href="#g-reprendre-les-réglages-de-la-210">Reprendre les réglages de la 2.10</a><a class="n2" href="#g-utiliser-la-page">Utiliser la page</a><a class="n2" href="#g-configuration">Configuration</a><a class="n2" href="#g-carte-switchs-de-bureau">Carte « Switchs de bureau »</a><a class="n2" href="#g-sauvegardes">Sauvegardes</a><a class="n2" href="#g-réinstaller-désinstaller">Réinstaller, désinstaller</a><a class="n2" href="#g-dépannage">Dépannage</a><a class="n2" href="#g-tests-et-contributions">Tests et contributions</a><a class="n2" href="#installation-installation">Installation</a><a class="n2" href="#installation-install">Install</a><a class="n2" href="#installation-where-things-go">Where things go</a><a class="n2" href="#installation-what-changes-in-librenms">What changes in LibreNMS</a><a class="n2" href="#installation-access">Access</a><a class="n2" href="#installation-settings-of-version-210">Settings of version 2.10</a><a class="n2" href="#installation-uninstall">Uninstall</a><a class="n2" href="#installation-lab">Lab</a><a class="n2" href="#h-historique-des-versions">Historique des versions</a><a class="n2" href="#h-30-en-préparation-non-publiée">3.0 — en préparation (non publiée)</a><a class="n2" href="#h-2101-13122026">2.10.1 — 13/12/2026</a><a class="n2" href="#h-2100-12122026">2.10.0 — 12/12/2026</a><a class="n2" href="#h-292-12122026">2.9.2 — 12/12/2026</a><a class="n2" href="#h-291-12122026">2.9.1 — 12/12/2026</a><a class="n2" href="#h-290-12122026">2.9.0 — 12/12/2026</a><a class="n2" href="#h-283-12122026">2.8.3 — 12/12/2026</a><a class="n2" href="#h-282-11122026">2.8.2 — 11/12/2026</a><a class="n2" href="#h-281-11122026">2.8.1 — 11/12/2026</a><a class="n2" href="#h-280-11122026">2.8.0 — 11/12/2026</a><a class="n2" href="#h-271-11122026">2.7.1 — 11/12/2026</a><a class="n2" href="#h-270-11122026">2.7.0 — 11/12/2026</a><a class="n2" href="#h-266-11122026">2.6.6 — 11/12/2026</a><a class="n2" href="#h-265-11122026">2.6.5 — 11/12/2026</a><a class="n2" href="#h-264-11122026">2.6.4 — 11/12/2026</a><a class="n2" href="#h-263-11122026">2.6.3 — 11/12/2026</a><a class="n2" href="#h-262-11122026">2.6.2 — 11/12/2026</a><a class="n2" href="#h-261-11122026">2.6.1 — 11/12/2026</a><a class="n2" href="#h-260-11122026">2.6.0 — 11/12/2026</a><a class="n2" href="#h-251-11122026">2.5.1 — 11/12/2026</a><a class="n2" href="#h-250-11122026">2.5.0 — 11/12/2026</a><a class="n2" href="#h-248-11122026">2.4.8 — 11/12/2026</a><a class="n2" href="#h-247-11122026">2.4.7 — 11/12/2026</a><a class="n2" href="#h-246-11122026">2.4.6 — 11/12/2026</a><a class="n2" href="#h-245-11122026">2.4.5 — 11/12/2026</a><a class="n2" href="#h-244-11122026">2.4.4 — 11/12/2026</a><a class="n2" href="#h-243-11122026">2.4.3 — 11/12/2026</a><a class="n2" href="#h-242-10122026">2.4.2 — 10/12/2026</a><a class="n2" href="#h-241-10122026">2.4.1 — 10/12/2026</a><a class="n2" href="#h-240-10122026">2.4.0 — 10/12/2026</a><a class="n2" href="#h-232-10122026">2.3.2 — 10/12/2026</a><a class="n2" href="#h-231-10122026">2.3.1 — 10/12/2026</a><a class="n2" href="#h-230-10122026">2.3.0 — 10/12/2026</a><a class="n2" href="#h-221-10122026">2.2.1 — 10/12/2026</a><a class="n2" href="#h-220-10122026">2.2.0 — 10/12/2026</a><a class="n2" href="#h-211-10122026">2.1.1 — 10/12/2026</a><a class="n2" href="#h-210-10122026">2.1.0 — 10/12/2026</a><a class="n2" href="#h-200-10122026">2.0.0 — 10/12/2026</a><a class="n2" href="#h-1x-décembre-2026-version-interne">1.x — décembre 2026 (version interne)</a></nav>
+<nav><a class="n2" href="#g-guide-de-librepulse">Guide de LibrePulse</a><a class="n2" href="#g-avant-de-commencer">Avant de commencer</a><a class="n2" href="#g-installer">Installer</a><a class="n3" href="#g-ou-en-plugin-librenms">Ou en plugin LibreNMS</a><a class="n2" href="#g-vérifier">Vérifier</a><a class="n2" href="#g-reprendre-les-réglages-de-la-210">Reprendre les réglages de la 2.10</a><a class="n2" href="#g-utiliser-la-page">Utiliser la page</a><a class="n2" href="#g-configuration">Configuration</a><a class="n2" href="#g-carte-switchs-de-bureau">Carte « Switchs de bureau »</a><a class="n2" href="#g-sauvegardes">Sauvegardes</a><a class="n2" href="#g-réinstaller-désinstaller">Réinstaller, désinstaller</a><a class="n2" href="#g-dépannage">Dépannage</a><a class="n2" href="#g-tests-et-contributions">Tests et contributions</a><a class="n2" href="#installation-installation">Installation</a><a class="n2" href="#installation-install">Install</a><a class="n2" href="#installation-as-a-librenms-plugin">As a LibreNMS plugin</a><a class="n2" href="#installation-where-things-go">Where things go</a><a class="n2" href="#installation-what-changes-in-librenms">What changes in LibreNMS</a><a class="n2" href="#installation-access">Access</a><a class="n2" href="#installation-settings-of-version-210">Settings of version 2.10</a><a class="n2" href="#installation-uninstall">Uninstall</a><a class="n2" href="#installation-lab">Lab</a><a class="n2" href="#h-historique-des-versions">Historique des versions</a><a class="n2" href="#h-300-18122026">3.0.0 — 18/12/2026</a><a class="n2" href="#h-2101-13122026">2.10.1 — 13/12/2026</a><a class="n2" href="#h-2100-12122026">2.10.0 — 12/12/2026</a><a class="n2" href="#h-292-12122026">2.9.2 — 12/12/2026</a><a class="n2" href="#h-291-12122026">2.9.1 — 12/12/2026</a><a class="n2" href="#h-290-12122026">2.9.0 — 12/12/2026</a><a class="n2" href="#h-283-12122026">2.8.3 — 12/12/2026</a><a class="n2" href="#h-282-11122026">2.8.2 — 11/12/2026</a><a class="n2" href="#h-281-11122026">2.8.1 — 11/12/2026</a><a class="n2" href="#h-280-11122026">2.8.0 — 11/12/2026</a><a class="n2" href="#h-271-11122026">2.7.1 — 11/12/2026</a><a class="n2" href="#h-270-11122026">2.7.0 — 11/12/2026</a><a class="n2" href="#h-266-11122026">2.6.6 — 11/12/2026</a><a class="n2" href="#h-265-11122026">2.6.5 — 11/12/2026</a><a class="n2" href="#h-264-11122026">2.6.4 — 11/12/2026</a><a class="n2" href="#h-263-11122026">2.6.3 — 11/12/2026</a><a class="n2" href="#h-262-11122026">2.6.2 — 11/12/2026</a><a class="n2" href="#h-261-11122026">2.6.1 — 11/12/2026</a><a class="n2" href="#h-260-11122026">2.6.0 — 11/12/2026</a><a class="n2" href="#h-251-11122026">2.5.1 — 11/12/2026</a><a class="n2" href="#h-250-11122026">2.5.0 — 11/12/2026</a><a class="n2" href="#h-248-11122026">2.4.8 — 11/12/2026</a><a class="n2" href="#h-247-11122026">2.4.7 — 11/12/2026</a><a class="n2" href="#h-246-11122026">2.4.6 — 11/12/2026</a><a class="n2" href="#h-245-11122026">2.4.5 — 11/12/2026</a><a class="n2" href="#h-244-11122026">2.4.4 — 11/12/2026</a><a class="n2" href="#h-243-11122026">2.4.3 — 11/12/2026</a><a class="n2" href="#h-242-10122026">2.4.2 — 10/12/2026</a><a class="n2" href="#h-241-10122026">2.4.1 — 10/12/2026</a><a class="n2" href="#h-240-10122026">2.4.0 — 10/12/2026</a><a class="n2" href="#h-232-10122026">2.3.2 — 10/12/2026</a><a class="n2" href="#h-231-10122026">2.3.1 — 10/12/2026</a><a class="n2" href="#h-230-10122026">2.3.0 — 10/12/2026</a><a class="n2" href="#h-221-10122026">2.2.1 — 10/12/2026</a><a class="n2" href="#h-220-10122026">2.2.0 — 10/12/2026</a><a class="n2" href="#h-211-10122026">2.1.1 — 10/12/2026</a><a class="n2" href="#h-210-10122026">2.1.0 — 10/12/2026</a><a class="n2" href="#h-200-10122026">2.0.0 — 10/12/2026</a><a class="n2" href="#h-1x-décembre-2026-version-interne">1.x — décembre 2026 (version interne)</a></nav>
 <main><section id="guide"><h1 id="g-guide-de-librepulse">Guide de LibrePulse</h1>
 <p>Installation, reprise des réglages de la 2.10, utilisation de la page, configuration, sauvegardes et dépannage.
 La référence technique (en anglais) est dans <a href="#installation">install.md</a>, <a href="https://github.com/micasama/librepulse/blob/main/docs/engine.md">engine.md</a>,
@@ -53,6 +53,15 @@ pour l'état PoE, demandé par LibreNMS lui-même (<code>lnms snmp:walk</code>, 
 <li>contrôle la base LibreNMS (<code>check-schema</code>), lance une première collecte et affiche l'adresse de la page.</li>
 </ol>
 <p>Ouvrez ensuite <strong><code>https://&lt;votre serveur LibreNMS&gt;/librepulse/</code></strong> en étant connecté à LibreNMS.</p>
+<h3 id="g-ou-en-plugin-librenms">Ou en plugin LibreNMS</h3>
+<pre><code class="language-sh">sudo ./install.sh --plugin
+</code></pre>
+<p>Même logiciel, même adresse <code>https://&lt;votre serveur LibreNMS&gt;/librepulse/</code>, mais la page est servie par LibreNMS
+lui-même : aucune configuration nginx ou Apache n'est écrite, et une entrée <strong>Plugins › LibrePulse</strong> apparaît dans le
+menu de LibreNMS. Le plugin est ajouté à la manière de LibreNMS (<code>lnms plugin:add</code>) : il reste en place après chaque
+mise à jour de LibreNMS, et <strong>Plugin Admin</strong> permet de le couper. Ensuite, un simple <code>sudo ./install.sh</code> le garde.
+Pour revenir à l'autre façon : <code>sudo ./install.sh --web nginx</code> (ou <code>apache</code>). Détails :
+<a href="#installation-as-a-librenms-plugin">install.md</a>.</p>
 <p>Options utiles :</p>
 <table>
 <thead>
@@ -69,6 +78,10 @@ pour l'état PoE, demandé par LibreNMS lui-même (<code>lnms snmp:walk</code>, 
 <tr>
 <td><code>--web nginx</code> ou <code>--web apache</code></td>
 <td>serveur web à configurer (défaut : détecté)</td>
+</tr>
+<tr>
+<td><code>--plugin</code></td>
+<td>la page en plugin LibreNMS, servie par LibreNMS lui-même (voir ci-dessus)</td>
 </tr>
 <tr>
 <td><code>--lang fr</code> ou <code>--lang en</code></td>
@@ -369,20 +382,44 @@ sur MariaDB sous Debian 13 (Python 3.13, PHP 8.4) et les tests de la page dans C
 <p>Aucune donnée réelle dans le dépôt : adresses et noms fictifs seulement (le test <code>tests/test_privacy.py</code> le vérifie, avec
 en plus la liste privée <code>tests/mots_interdits.local</code> si elle est présente, jamais publiée).</p></section><section id="installation"><h1 id="installation-installation">Installation</h1>
 <p>LibrePulse runs beside LibreNMS, on the same server. One command installs it, or installs it again over
-itself while keeping its settings and data. The 2.x scripts (<code>installer.sh</code>, <code>outils/</code>, <code>web/</code>, <code>securite/</code>,
+itself while keeping its settings and data. The page is served in one of two ways, chosen at installation:
+beside LibreNMS by its web server (nginx or Apache, the default), or as a LibreNMS plugin (<code>--plugin</code>, below). The 2.x scripts (<code>installer.sh</code>, <code>outils/</code>, <code>web/</code>, <code>securite/</code>,
 <code>https/</code>, <code>systeme/</code>) are gone: version 3 is a new installation, not an update of 2.10.</p>
-<p>Tested with LibreNMS 26.10 (PHP 8.3, Ubuntu 24.04), served by nginx and by Apache. LibreNMS 26.11 and later
-require PHP 8.4.</p>
+<p>Tested with LibreNMS 26.10 (PHP 8.3, Ubuntu 24.04), served by nginx and by Apache, and with LibreNMS 26.12.1
+(PHP 8.4, Ubuntu 25.10, nginx), beside LibreNMS and as a plugin. LibreNMS 26.11 and later require PHP 8.4.</p>
 <h2 id="installation-install">Install</h2>
 <p>As root, from the folder of the software (extracted archive or cloned repository):</p>
 <pre><code class="language-sh">sudo ./install.sh                     # detects LibreNMS in /opt/librenms and its web server
 sudo ./install.sh --check             # checks an installation, changes nothing
 </code></pre>
-<p>Options: <code>--librenms DIR</code>, <code>--web nginx|apache</code>, <code>--lang en|fr</code> (language of the "desk switches" map in LibreNMS),
+<p>Options: <code>--librenms DIR</code>, <code>--web nginx|apache</code>, <code>--plugin</code> (same as <code>--web plugin</code>, below), <code>--lang en|fr</code> (language of the "desk switches" map in LibreNMS),
 <code>--no-db-account</code> (use the LibreNMS account of <code>.env</code> instead of an account of its own), <code>--yes</code> (no question),
 <code>--import FILE</code> (see below). Only Debian packages are used (<code>python3</code>, <code>python3-pymysql</code>), never pip.</p>
 <p>At the end the installer runs <code>check-schema</code>, a first <code>collect</code> and <code>tasks</code>, then prints the address of the page:
 <code>https://&lt;LibreNMS&gt;/librepulse/</code>.</p>
+<h2 id="installation-as-a-librenms-plugin">As a LibreNMS plugin</h2>
+<pre><code class="language-sh">sudo ./install.sh --plugin            # once; afterwards a plain &quot;sudo ./install.sh&quot; keeps the plugin
+</code></pre>
+<p>The page is then served by LibreNMS itself, at the same address <code>https://&lt;LibreNMS&gt;/librepulse/</code>, with an entry
+<strong>Plugins &gt; LibrePulse</strong> in the LibreNMS menu. No web server setting is written: it works the same under nginx and
+Apache. Everything else (engine, settings, tasks, database account) is identical to the other way.</p>
+<p>How it is put in place, the LibreNMS way:</p>
+<ul>
+<li>the plugin is the Composer package <code>micasama/librepulse-plugin</code> (<code>librenms-plugin/</code>), added with
+  <code>lnms plugin:add</code>: LibreNMS records it in <code>composer.plugins.json</code> and adds it again at each of its updates
+  (<code>daily.sh</code>). Composer finds it through one setting of the LibreNMS user
+  (<code>composer config --global repositories.librepulse</code>), pointing at <code>/opt/librepulse/librenms-plugin</code>;</li>
+<li>Composer copies it into <code>&lt;LibreNMS&gt;/vendor/micasama/librepulse-plugin</code> (with <code>server/core.php</code>, the PHP shared
+  with <code>api.php</code>): LibreNMS never runs code from <code>/opt/librepulse</code>, and keeps working if it is removed;</li>
+<li>the interface files are served as they are from <code>&lt;LibreNMS&gt;/html/plugins/librepulse</code>, a link to
+  <code>/opt/librepulse/ui</code> (the <code>html/plugins/</code> folder of LibreNMS is left out of its git);</li>
+<li><code>Plugin Admin</code> of LibreNMS can turn it off: the page then answers 404.</li>
+</ul>
+<p>The session, the rights and the answers are those of <code>api.php</code> (<code>server/core.php</code> is shared): signed-in users
+read, LibreNMS administrators change. Limits of the LibreNMS web server apply: with nginx, a logo and a background
+picture over 1 MiB together need <code>client_max_body_size</code> raised in the LibreNMS server block.</p>
+<p>Going from one way to the other: <code>sudo ./install.sh --plugin</code> takes away the nginx or Apache setting of LibrePulse;
+<code>sudo ./install.sh --web nginx</code> (or <code>apache</code>) removes the plugin (<code>lnms plugin:remove</code>).</p>
 <h2 id="installation-where-things-go">Where things go</h2>
 <table>
 <thead>
@@ -435,7 +472,7 @@ sudo ./install.sh --check             # checks an installation, changes nothing
 </tr>
 <tr>
 <td>web</td>
-<td>nginx: <code>/etc/librepulse/nginx*.conf</code>; Apache: <code>conf-available/librepulse.conf</code></td>
+<td>nginx: <code>/etc/librepulse/nginx*.conf</code>; Apache: <code>conf-available/librepulse.conf</code>; plugin: see above</td>
 <td>root</td>
 </tr>
 </tbody>
@@ -459,8 +496,14 @@ certificate check, state of the services), <code>restarts</code> every minute as
   GRANT SELECT, INSERT, UPDATE, DELETE ON librenms.custom_maps TO 'librepulse'@'&lt;address of the LibreNMS server&gt;';
   GRANT SELECT, INSERT, UPDATE, DELETE ON librenms.custom_map_nodes TO 'librepulse'@'&lt;address of the LibreNMS server&gt;';
   GRANT SELECT, INSERT, UPDATE, DELETE ON librenms.custom_map_edges TO 'librepulse'@'&lt;address of the LibreNMS server&gt;';</code></p>
-<p>Nothing else of LibreNMS is changed. <code>server/api.php</code> is the only PHP file: it is never under the LibreNMS
-<code>html/</code> folder and cannot be called directly.</p>
+<ul>
+<li>Plugin (<code>--plugin</code> only): the package added by <code>lnms plugin:add</code> (<code>composer.json</code>, <code>composer.lock</code>,
+  <code>composer.plugins.json</code>, <code>vendor/</code>, as for any LibreNMS plugin), the link <code>html/plugins/librepulse</code>, and the
+  Composer setting <code>repositories.librepulse</code> of the LibreNMS user. <code>uninstall.sh</code> removes all three and puts
+  <code>composer.json</code> and <code>composer.lock</code> back as git has them.</li>
+</ul>
+<p>Nothing else of LibreNMS is changed. The PHP code is <code>server/core.php</code>, used by <code>server/api.php</code> (beside LibreNMS:
+never under its <code>html/</code> folder, cannot be called directly) or by the plugin.</p>
 <h2 id="installation-access">Access</h2>
 <p><code>api.php</code> asks LibreNMS itself whether the browser is signed in (it boots LibreNMS with the request cookies), so
 the page needs a LibreNMS session and nothing else: no <code>auth_request</code>, no password of its own.</p>
@@ -480,7 +523,7 @@ one JSON file (mode 600). Copy it to the new server, then:</p>
 </code></pre>
 <p>or, on an installed server, <code>librepulse import-settings FILE --config /etc/librepulse/librepulse.conf</code>.</p>
 <h2 id="installation-uninstall">Uninstall</h2>
-<pre><code class="language-sh">sudo ./uninstall.sh            # software, tasks, command, web configuration; keeps settings, data, logs, account
+<pre><code class="language-sh">sudo ./uninstall.sh            # software, tasks, command, web configuration or plugin; keeps settings, data, logs, account
 sudo ./uninstall.sh --purge    # and settings, data, backups, logs and the database account
 </code></pre>
 <h2 id="installation-lab">Lab</h2>
@@ -488,7 +531,7 @@ sudo ./uninstall.sh --purge    # and settings, data, backups, logs and the datab
 LibreNMS 26.10, MariaDB and nginx or Apache is enough; <code>install.sh --check</code> then reports each point.</p></section><section id="historique"><h1 id="h-historique-des-versions">Historique des versions</h1>
 <p>Numérotation : <code>majeure.mineure.correctif</code>. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 <code>librepulse/__init__.py</code> (la page le lit dans les données ; le contrat de données a son propre numéro).</p>
-<h2 id="h-30-en-préparation-non-publiée">3.0 — en préparation (non publiée)</h2>
+<h2 id="h-300-18122026">3.0.0 — 18/12/2026</h2>
 <p><strong>Nouveau nom : LibrePulse</strong> (anciennement Supervision Réseau). Paquet <code>librepulse/</code>, commande <code>librepulse</code>,
 emplacements <code>/opt/librepulse</code>, <code>/etc/librepulse/librepulse.conf</code>, <code>/var/lib/librepulse/</code>, <code>/var/log/librepulse/</code>,
 page <code>/librepulse/</code>, compte de base <code>librepulse</code>. La 2.10 garde ses noms : <code>tools/export-2.10.py</code> lit toujours
@@ -507,6 +550,10 @@ français, page en français et en anglais.</p>
   une feuille de style par composant, thèmes clair et sombre.</li>
 <li><strong>Installation en une commande</strong> (<code>install.sh</code>, nginx ou Apache, <code>--check</code>), <code>api.php</code> unique qui vérifie lui-même la
   session LibreNMS (plus besoin d'<code>auth_request</code>), actions du serveur limitées à une liste fermée.</li>
+<li><strong>Plugin LibreNMS</strong> (<code>install.sh --plugin</code>) : seconde façon d'installer la page, servie par LibreNMS lui-même,
+  avec une entrée <strong>Plugins › LibrePulse</strong> dans son menu, sans réglage nginx ou Apache ; ajouté par <code>lnms plugin:add</code>,
+  donc gardé par les mises à jour de LibreNMS. Le code PHP est commun aux deux façons (<code>server/core.php</code>), désormais
+  dans son propre espace de noms (plus de risque de collision avec les fonctions de Laravel, comme <code>route()</code>).</li>
 <li><strong>Qualité</strong> : ruff (interdiction des <code>except Exception</code>), eslint, shellcheck, CI GitHub Actions sous Debian 13
   (Python 3.13, PHP 8.4, MariaDB) avec le banc et les tests de la page dans un navigateur.</li>
 </ul>
@@ -1018,7 +1065,7 @@ français, page en français et en anglais.</p>
 <p>Les versions 1.x comprenaient aussi la détection des boucles et les bulletins (<code>rapport_boucle.py</code>, <code>bulletin_infra.py</code>),
 reprises par Rapports Réseau.</p></section></main>
 </div>
-<footer>© 2026 micasama · LibrePulse 3.0.0-dev · licence GPL-3.0-or-later ·
+<footer>© 2026 micasama · LibrePulse 3.0.0 · licence GPL-3.0-or-later ·
 <a href="index.html">Code source</a> · <a href="guide.html">Guide</a> · <a href="../">Retour à la page</a></footer>
 </body>
 </html>
