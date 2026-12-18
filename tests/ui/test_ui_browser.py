@@ -351,6 +351,43 @@ class Browser(unittest.TestCase):
         self.assertIn('Synthèse par entité', frame.locator('body').text_content())
         page.context.close()
 
+    def test_choices_on_alerts(self):
+        page = self.page('fr-FR')
+        page.add_init_script(
+            "localStorage.setItem('librepulse.preferences.v1', JSON.stringify({home_tiles: ['health', 'slow_10']}))"
+        )
+        self.visit(page, '#/')
+        # single power supply wanted: the reminder goes, it can be watched again
+        page.click('[data-tile="health"]')
+        page.wait_for_selector('#tile-detail.open')
+        if page.locator('[data-power-switch]').count():
+            page.click('[data-power-switch]')
+            page.wait_for_selector('[data-power-switch-off]', state='attached')
+            page.click('#tile-detail details.detail-more summary')
+            page.click('[data-power-switch-off]')
+            page.wait_for_selector('[data-power-switch]')
+        prefs = page.evaluate("JSON.parse(localStorage.getItem('librepulse.preferences.v1') || '{}')")
+        self.assertEqual([], prefs.get('single_power_switches', []))
+        page.context.close()
+
+    def test_slow_port_verdict(self):
+        page = self.page('fr-FR')
+        page.add_init_script(
+            "localStorage.setItem('librepulse.preferences.v1', JSON.stringify({home_tiles: ['slow_10', 'slow_100']}))"
+        )
+        self.visit(page, '#/')
+        tile = page.locator('[data-tile="slow_10"], [data-tile="slow_100"]').first
+        if not tile.count():
+            self.skipTest('no slow port in the test data')
+        tile.click()
+        page.wait_for_selector('#tile-detail [data-slow]')
+        key = page.get_attribute('#tile-detail [data-slow$="|normal"]', 'data-slow').rsplit('|', 1)[0]
+        page.click('#tile-detail [data-slow$="|normal"]')
+        saved = page.evaluate("JSON.parse(localStorage.getItem('librepulse.preferences.v1')).slow_verdicts")
+        self.assertEqual({key: 'normal'}, saved)
+        self.assertIn('jugé normal', page.inner_text('#tile-detail'))
+        page.context.close()
+
     def test_tile_detail_thresholds(self):
         page = self.page('fr-FR')
         self.visit(page, '#/')

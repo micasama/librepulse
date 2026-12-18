@@ -2,6 +2,7 @@
 // micasama - GPL-3.0-or-later
 
 import { html } from '../core/html.js';
+import { slowVerdict } from '../core/choices.js';
 import { t, code } from '../core/i18n.js';
 import { DataError } from '../core/data.js';
 import { deviceSymbol, tileIcon } from '../core/icons.js';
@@ -154,4 +155,11 @@ export function deviceBadge(type, vendor = '', size = 40) {
   const found = VENDOR_MARKS.find(([re]) => re.test(vendor || ''));
   return html`<span class="device-badge type-${TYPE_PICTURES[type] ? type : 'unknown'} size-${size}" title="${code('device_type', type)}${vendor ? ` · ${vendor}` : ''}">
     ${tileIcon(TYPE_PICTURES[type] || 'ports', Math.round(size * 0.56))}${found ? html`<em>${found[1]}</em>` : ''}</span>`;
+}
+
+// « C'est normal » (wanted slow: the marker goes) and « À vérifier » (kept, on the intervention sheet); the same button again takes it back
+export function verdictButtons(deviceId, portId) {
+  const v = slowVerdict(deviceId, portId);
+  const button = (verdict, label, help) => html`<button type="button" class="detail-button${v === verdict ? ' on' : ''}" data-slow="${deviceId}|${portId}|${verdict}" title="${help}">${label}</button>`;
+  return html`<span class="detail-buttons">${button('normal', t('home.slow.normal'), t('home.slow.normal_help'))}${button('check', t('home.slow.check'), t('home.slow.check_help'))}</span>`;
 }

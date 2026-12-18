@@ -83,7 +83,7 @@
    }
   },
   "help": {
-   "unreachable": "LibreNMS can no longer poll them (ping or SNMP).",
+   "unreachable": "LibreNMS can no longer poll them (ping or SNMP). « Ignore » takes the alert away for a test or out-of-service switch (setting of this browser).",
    "health": "Sensors read by LibreNMS: power supplies, fans, temperatures (vendor limits), processor and memory. A failed power supply or fan is a critical alert.",
    "outages": "Changes to « down » read by LibreNMS over 24 h. Each row says why it is flagged and whether the port is still down.",
    "errors": "Ports up whose error counters are growing (damaged frames received or sent). The share of packets gives the severity; the « Lead » column gives the most likely cause. Ports that are down are no longer counted: LibreNMS keeps a frozen value there.",
@@ -188,6 +188,10 @@
    "lost_neighbours": {
     "one": "switch without LLDP neighbours since the last discovery",
     "other": "switches without LLDP neighbours since the last discovery"
+   },
+   "unreachable_ignored": {
+    "one": " (+ {count} ignored)",
+    "other": " (+ {count} ignored)"
    }
   },
   "detail": {
@@ -252,7 +256,8 @@
    "watch": "Links down or ports down {count} times or more in 24 h",
    "watch_total": "Links down or ports down {count} times or more in 24 h ({total} outages in all)",
    "outages": "Outages of desk ports (shutdown, sleep): nothing to do",
-   "free": "Ports idle for {count} days or more"
+   "free": "Ports idle for {count} days or more",
+   "ignored": "Alert ignored (test switch)"
   },
   "catalogue": {
    "switches": {
@@ -430,7 +435,8 @@
    "socket": "Socket description",
    "devices": "Devices",
    "hint": "Hint",
-   "duplex": "Duplex"
+   "duplex": "Duplex",
+   "verdict": "Verdict"
   },
   "lead": {
    "error_half_duplex": "Half duplex: negotiation to check (automatic on both sides)",
@@ -508,7 +514,18 @@
    "to_watch": "{count} to watch",
    "single_power": "{count} on a single power supply (reminder)",
    "followed": "{count} switches followed",
-   "without": ", {count} without sensors read by LibreNMS"
+   "without": ", {count} without sensors read by LibreNMS",
+   "wanted": "It is wanted",
+   "whole_model": "Whole model",
+   "whole_model_help": "Validate for every {model} switch",
+   "single_power_notice": "A single power supply may be wanted (floor switch, no second cord): validating it takes the reminder away, a real failure is still shown.",
+   "validate_all": "Validate all ({count})",
+   "validated": {
+    "one": "{count} switch on a single power supply validated (wanted)",
+    "other": "{count} switches on a single power supply validated (wanted)"
+   },
+   "model": "model {model}",
+   "watch_again": "Watch again"
   },
   "desk": {
    "none": "No suspected desk switch."
@@ -518,8 +535,17 @@
     "one": "{count} port at {speed} Mb/s",
     "other": "{count} ports at {speed} Mb/s"
    },
-   "legend": "a marker, not an alert: a port meant to be slow (UPS, controller…) is nothing abnormal",
-   "none": "No port to look at."
+   "legend": "marker, not an alert: « It is normal » takes away a port that is slow on purpose (UPS, controller…), « To check » keeps it and puts it on the intervention sheet",
+   "none": "No port to look at.",
+   "normal": "It is normal",
+   "normal_help": "Wanted speed (UPS, controller, old device): take the marker away",
+   "check": "To check",
+   "check_help": "Keep the marker and show it on the intervention sheet",
+   "checked": "of which {count} to check",
+   "normal_folded": {
+    "one": "{count} port judged normal",
+    "other": "{count} ports judged normal"
+   }
   },
   "threshold": {
    "free_help": "Idle threshold of free ports",
@@ -611,7 +637,11 @@
     "background": "Frame background",
     "border": "Frame border"
    }
-  }
+  },
+  "ignored": "ignored",
+  "alert_again": "Alert again",
+  "ignore": "Ignore",
+  "unreachable_ignored": "unreachable · ignored"
  },
  "findings": {
   "kind": "Kind",
@@ -735,7 +765,12 @@
     "processor_warning": "High load: to watch",
     "memory": "Memory almost full: planned restart or firmware update",
     "other": "See the details in LibreNMS (Health)"
-   }
+   },
+   "power_wanted": "A single power supply in service: wanted",
+   "power_wanted_model": " (validated for every {model})",
+   "power_real_failure": "A real failure would still be shown.",
+   "power_model": "Wanted for the whole {model} model",
+   "power_model_help": "Validate for every switch of this model"
   },
   "legend": {
    "25g": "25G and more",
@@ -814,7 +849,8 @@
   "idle_less_day": "less than a day",
   "idle_years": "more than {count} years",
   "idle_help": "idle for {age}",
-  "idle_never_help": "never seen up (idle for at least {age})"
+  "idle_never_help": "never seen up (idle for at least {age})",
+  "ignore_help": "Test or out-of-service switch: no longer count or show the « unreachable » alert"
  },
  "faceplate": {
   "up": "Up",
@@ -905,7 +941,11 @@
   "graph_30d": "30 days",
   "graph_open": "Open every graph of the port in LibreNMS",
   "graph_alt": "LibreNMS graph",
-  "graph_error": "Graph unavailable: LibreNMS does not provide it for this port, or the LibreNMS session has expired."
+  "graph_error": "Graph unavailable: LibreNMS does not provide it for this port, or the LibreNMS session has expired.",
+  "verdict": {
+   "normal": "verdict: normal",
+   "check": "verdict: to check"
+  }
  },
  "advice": {
   "title": "To check on site",
@@ -1771,7 +1811,8 @@
   "technician": "Technician",
   "date": "Date",
   "ticket": "Ticket / request",
-  "foot": "Internal document: it holds addresses and names of the network, do not share. Data of the last LibreNMS reading; « suspected desk switch » is a network deduction, to check on site. ⚠ = port to watch."
+  "foot": "Internal document: it holds addresses and names of the network, do not share. Data of the last LibreNMS reading; « suspected desk switch » is a network deduction, to check on site. ⚠ = port to watch.",
+  "to_check": "to check"
  },
  "export": {
   "title": "Export the data of the switches and VLANs",

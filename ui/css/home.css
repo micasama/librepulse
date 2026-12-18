@@ -82,6 +82,7 @@
 .detail-table td:first-child { border-left: 3px solid transparent; border-radius: 10px 0 0 10px; }
 .detail-table td:last-child { border-right: 1px solid var(--border); border-radius: 0 10px 10px 0; }
 .detail-table tr.row-critical td:first-child { border-left-color: #fda4af; } .detail-table tr.row-warning td:first-child { border-left-color: #fdba74; }
+.detail-table tr.row-check td:first-child { border-left-color: #93c5fd; }
 .detail-table tr.row-info td:first-child { border-left-color: #93c5fd; }
 .detail-table tbody tr[data-href] { cursor: pointer; transition: transform .15s; }
 .detail-table tbody tr[data-href]:hover td { background: rgba(79, 140, 255, .10); border-color: rgba(79, 140, 255, .35); }
@@ -165,6 +166,7 @@
 .sw .arrow { color: var(--accent2); }
 .sw .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
 .sw .dot.ok { background: var(--ok); animation: pulse 2.2s infinite; } .sw .dot.down { background: var(--critical); }
+.sw .dot.ignored { background: var(--muted); }
 .sw .info { color: var(--muted); font-size: 12px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sw .info:first-of-type { margin-top: 4px; }
 .sw .bottom { display: flex; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--muted); align-items: center; margin-top: auto; padding-top: 7px; }
@@ -339,3 +341,17 @@ body.mode-sel .entity-all { display: inline-flex; }
 [data-theme="light"] .fw-version { color: #15803d; } [data-theme="light"] .fw-version.old { color: #c2410c; }
 .fw-switch { color: var(--text); font-size: 12.5px; text-decoration: none; border-bottom: 1px dotted var(--muted); margin-right: 8px; white-space: nowrap; }
 .fw-switch:hover { color: var(--accent2); }
+
+/* choices on alerts (2.10.1): ignore an unreachable switch, single power supply wanted, verdict on a slow port */
+.detail-button { border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; font-size: 11.5px; font-weight: 600; padding: 3px 9px;
+  border-radius: 999px; cursor: pointer; margin-left: 6px; transition: all .2s; white-space: nowrap; }
+.detail-button:hover { background: rgba(79, 140, 255, .14); border-color: rgba(79, 140, 255, .5); }
+.detail-button.on { background: rgba(79, 140, 255, .22); border-color: rgba(79, 140, 255, .7); color: var(--text); }
+.detail-buttons { display: inline-flex; gap: 4px; flex-wrap: wrap; margin-left: 4px; }
+.detail-buttons .detail-button { margin-left: 0; }
+.detail-notice { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; font-size: 12.5px;
+  background: rgba(96, 165, 250, .08); border: 1px solid rgba(96, 165, 250, .25); }
+.detail-notice span { flex: 1; min-width: 240px; color: var(--muted); }
+.detail-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.health-buttons { margin: 6px 0 0; }
+.health-message .detail-button { margin-left: auto; flex: none; }

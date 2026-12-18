@@ -122,6 +122,7 @@ DYNAMIC_KEYS = {
     ],
     'export.format': ['xlsx', 'xlsx_help', 'csv', 'csv_help', 'pdf', 'pdf_help'],
     'export.role': ['access', 'link'],
+    'port.verdict': ['normal', 'check'],
     'export.poe': ['delivering', 'searching', 'disabled', 'fault', 'test'],
     'export.attention': [
         'unreachable',

@@ -15,6 +15,10 @@ const DEFAULTS = {
   map_positions: {},         // switches placed by hand on the map
   dns_closed: {},            // DNS tests closed (network: time of the test), as in 2.10.1
   widgets: null,             // dashboard widgets of the home page (null: the « Volume de données » one)
+  ignored_switches: [],      // unreachable test switches whose alert is ignored (device ids)
+  single_power_switches: [], // single power supply wanted, by switch (device ids)
+  single_power_models: [],   // ... or for a whole model
+  slow_verdicts: {},         // « deviceId|portId »: 'normal' or 'check'
   free_days: 30,             // a port is « free » after 30 or 90 days down (home page and switch page)
   outage_threshold: 10,      // a desk port is to watch from 5, 10 or 20 outages in 24 h (links and flagged ports from the first)
 };

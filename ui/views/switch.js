@@ -10,6 +10,7 @@ import { bitRate, speed, number, duration } from '../core/format.js';
 import { link } from '../core/router.js';
 import { icon, tileIcon, deviceSymbol } from '../core/icons.js';
 import { pref, setPref } from '../core/prefs.js';
+import { isIgnored, toggleIgnored, powerWanted, powerWantedForModel, wantedSwitches, setPowerWanted, slowShown, setSlowVerdict } from '../core/choices.js';
 import { librenmsDevice } from '../core/settings.js';
 import { downloadCsv } from '../core/csv.js';
 import { componentLabel, unit, chip, makeSortable, deviceName, ripple, applyWidths } from '../components/ui.js';
@@ -62,6 +63,19 @@ function healthMetric(label, value, max, suffix, thresholds, limit = '') {
     <span class="health-bar"><i data-w="${width}"></i></span><b>${value === null ? '—' : `${number(value)}${suffix}`}</b></div>`;
 }
 
+// Single power supply (2.10.1): « C'est voulu » for this switch or its whole model takes the reminder away;
+// a real failure is always shown.
+function powerMessages(d, info, message) {
+  const sw = { device_id: d.device_id, model: d.model };
+  if (powerWanted(sw)) {
+    return html`<div class="health-message muted">${icon('status', 14)}<span>${t('switch.health.power_wanted')}${powerWantedForModel(d.model) && !wantedSwitches().includes(d.device_id) ? t('switch.health.power_wanted_model', { model: d.model }) : ''}. ${t('switch.health.power_real_failure')}</span>
+      <button type="button" class="detail-button" data-power="off">${t('home.health.watch_again')}</button></div>`;
+  }
+  return html`${info.map((c) => html`<div class="health-message info">${icon('status', 14)}<span>${message(c)}</span></div>`)}
+    <div class="detail-buttons health-buttons"><button type="button" class="detail-button" data-power="switch">${t('home.health.wanted')}</button>
+      ${d.model ? html`<button type="button" class="detail-button" data-power="model" title="${t('switch.health.power_model_help')}">${t('switch.health.power_model', { model: d.model })}</button>` : ''}</div>`;
+}
+
 function healthCard(doc) {
   const h = doc.health;
   const C = h.components;
@@ -91,7 +105,7 @@ function healthCard(doc) {
         ${healthMetric(code('health_category', 'temperature'), h.temperature_c, limit, ' °C', [limit - 10, limit], `${limit} °C`)}</div></div>
     ${Object.keys(groups).length ? html`<div class="health-cats">${Object.entries(groups).map(([category, list]) => html`<span class="health-cat ${worst(list)}"><i></i>${code('health_category', category)}<em>${summary(category, list)}</em></span>`)}</div>` : ''}
     ${[...failing, ...warning].map((c) => html`<div class="health-message ${c.state}">${icon('alert', 14)}<span>${message(c)}</span></div>`)}
-    ${info.map((c) => html`<div class="health-message info">${icon('status', 14)}<span>${message(c)}</span></div>`)}
+    ${info.length ? powerMessages(doc.device, info, message) : ''}
     ${C.length ? html`<details class="health-detail"><summary>${t('switch.health.detail', { count: C.length })}</summary><div class="health-list">${C.map((c) => html`<span class="health-item ${c.state}" title="${code('health_category', c.category)} · ${code('health_state', c.state)}"><i></i>${componentLabel(c)}<em>${value(c)}</em></span>`)}</div></details>`
       : html`<div class="health-message muted"><span>${t('switch.health.none')}</span></div>`}</section>`;
 }
@@ -99,8 +113,8 @@ function healthCard(doc) {
 function legend(doc, mark, names, freeDays) {
   const P = doc.ports;
   const counts = Object.fromEntries(Object.entries(ALERTS).map(([k, test]) => [k, P.filter(test).length]));
-  const slow10 = P.filter((p) => p.slow_speed_mbps === 10).length;
-  const slow100 = P.filter((p) => p.slow_speed_mbps === 100).length;
+  const slow10 = P.filter((p) => slowShown(doc.device.device_id, p) === 10).length;
+  const slow100 = P.filter((p) => slowShown(doc.device.device_id, p) === 100).length;
   const button = (id, text, count) => html`<button type="button" class="filter${mark === id ? ' on' : ''}" data-mark="${id}" title="${t(`switch.mark_help.${id}`, { count: outageWatchCount() })}">${text}${count !== undefined ? html`<span class="count">${count}</span>` : ''}</button>`;
   return html`${[['s100', '10/100M'], ['s1g', '1G'], ['s10g', '10G'], ['s25g', t('switch.legend.25g')], ['off', t('switch.legend.off')], ['disabled', t('switch.legend.disabled')]]
     .map(([c, text]) => html`<span><i class="sw-${c}"></i>${text}</span>`)}
@@ -184,7 +198,9 @@ function headerOf(doc) {
   const polled = d.last_polled_at ? new Intl.DateTimeFormat(language(), { hour: '2-digit', minute: '2-digit' }).format(new Date(d.last_polled_at * 1000)) : '—';
   const old = d.last_polled_at ? (Date.now() / 1000 - d.last_polled_at) / 60 > 15 : true;
   const mac = d.mac_table_read_at ? new Intl.DateTimeFormat(language(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(d.mac_table_read_at * 1000)) : '—';
-  const status = html`${d.reachable ? chip('ok', t('switch.reachable')) : chip('critical', `${t('switch.unreachable')}${d.status_reason ? ` ${d.status_reason}` : ''}`)}
+  const ignored = isIgnored(d);
+  const status = html`${d.reachable ? chip('ok', t('switch.reachable')) : chip(ignored ? 'muted' : 'critical', `${t('switch.unreachable')}${d.status_reason ? ` ${d.status_reason}` : ''}`)}
+    ${!d.reachable || ignored ? html`<button type="button" class="detail-button" data-ignore="${d.device_id}" title="${t('switch.ignore_help')}">${ignored ? t('home.alert_again') : t('home.ignore')}</button>` : ''}
     <div class="header-line">${t('switch.polled_at', { time: polled })}${old ? html` ${chip('warning', t('switch.old'))}` : ''}${d.uptime_seconds !== null ? ` · ${t('switch.in_service', { value: duration(d.uptime_seconds) })}` : ''}</div>
     <div class="header-line">${t('switch.mac_read', { date: mac })}</div>`;
   setHeader({ title: d.name, subtitle, status, back: true });
@@ -209,13 +225,13 @@ export async function show(main, route) {
     cp: ALERTS.cp, er: ALERTS.er, au: ALERTS.au,
     free: (p) => isFree(p, freeDays),
     poe: (p) => p.poe === 'delivering',
-    l10: (p) => p.slow_speed_mbps === 10,
-    l100: (p) => p.slow_speed_mbps === 100,
+    l10: (p) => slowShown(id, p) === 10,
+    l100: (p) => slowShown(id, p) === 100,
   };
 
   headerOf(doc);
   render(main, html`<div class="tiles" id="switch-tiles"></div>
-    ${healthCard(doc)}
+    <div id="health">${healthCard(doc)}</div>
     <section class="card appear"><div class="legend" id="legend"></div>
       <div class="faceplates" id="faceplates"></div>
       <div class="note">${t('switch.faceplate_help')}</div></section>
@@ -320,6 +336,16 @@ export async function show(main, route) {
       drawAll();
       return;
     }
+    const power = event.target.closest('[data-power]');
+    if (power) {
+      const d = doc.device;
+      if (power.dataset.power === 'switch') setPowerWanted('switch', [d.device_id], true);
+      else if (power.dataset.power === 'model') setPowerWanted('model', [d.model], true);
+      else if (wantedSwitches().includes(d.device_id)) setPowerWanted('switch', [d.device_id], false);
+      else setPowerWanted('model', [d.model], false);
+      render(main.querySelector('#health'), healthCard(doc));
+      return;
+    }
     const action = event.target.closest('[data-action]');
     if (action && action.dataset.action === 'names') {
       names = !names;
@@ -354,6 +380,12 @@ export async function show(main, route) {
 
   // header buttons (outside main)
   const headerClick = async (event) => {
+    const ignore = event.target.closest('[data-ignore]');
+    if (ignore && Number(ignore.dataset.ignore) === doc.device.device_id) {
+      toggleIgnored(doc.device.device_id);
+      headerOf(doc);
+      return;
+    }
     const button = event.target.closest('#header-subtitle [data-action]');
     if (!button) return;
     if (button.dataset.action === 'export') exportPorts(doc);
@@ -377,6 +409,14 @@ export async function show(main, route) {
   document.addEventListener('keydown', escape);
   veil.addEventListener('click', close);
   bindSheet(panel, () => doc.ports.find((p) => p.port_id === selected), close);
+  panel.addEventListener('click', (event) => {   // verdict on a slow port (2.10.1): faceplate, legend and sheet follow
+    const verdict = event.target.closest('[data-slow]');
+    if (!verdict) return;
+    const [device, port, value] = verdict.dataset.slow.split('|');
+    setSlowVerdict(Number(device), Number(port), value);
+    drawAll();
+    open(selected);
+  });
   makeSortable(main.querySelector('#ports'));
   if (selected) open(selected);
 
