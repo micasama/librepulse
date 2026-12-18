@@ -95,7 +95,7 @@
    "slow_10": "Ports actifs négociés à 10 Mb/s : câble ou prise abîmé, négociation ratée, ou appareil très ancien. Un repère, pas une alerte.",
    "slow_100": "Ports capables du Gigabit mais négociés à 100 Mb/s : souvent un câble qui ne fait passer que 2 paires sur 4. Les ports 10/100 par construction ne sont pas listés.",
    "lost_neighbours": "À la dernière découverte, LibreNMS n'a relu aucun voisin LLDP/CDP pour ces switchs alors qu'il en connaissait au passage précédent : le plus souvent, la lecture SNMP a expiré (switch chargé, beaucoup de ports). Leurs liaisons manquent sur la carte jusqu'à la découverte suivante (6 h). Si cela se répète, augmenter le délai SNMP du switch dans LibreNMS (Paramètres de l'équipement › SNMP). Relancer tout de suite : sudo -u librenms /opt/librenms/lnms device:discover <switch> -m discovery-protocols",
-   "device": "Appareils vus sur les ports d'accès (tables MAC et ARP relevées par LibreNMS, nom par le DNS), une fois chacun, sur leur port d'accès. Sous chaque nom, le niveau de preuve du type : certain (LibreNMS, LLDP, nom, motif de nommage), sûr (constructeur qui ne fait que ce type), probable (constructeur à plusieurs métiers). La fiche du port permet de corriger le type ou le nom (administrateurs) ; la correction prime toujours.",
+   "device": "Appareils vus sur les ports d'accès (tables MAC et ARP relevées par LibreNMS, nom par le DNS), une fois chacun, sur leur port d'accès. Sous chaque nom, le niveau de preuve du type : certain (LibreNMS, LLDP, nom, motif de nommage), sûr (constructeur qui ne fait que ce type), probable (constructeur à plusieurs métiers). « Modifier » corrige le type ou le nom (administrateurs) ; la correction prime toujours.",
    "click_row": "Cliquer sur une ligne pour ouvrir la façade."
   },
   "nothing": "Rien à signaler.",
@@ -973,7 +973,13 @@
   "correct": "Corriger le type ou le nom",
   "correct_title": "Corriger l'appareil {mac}",
   "saved": "Enregistré. Le changement apparaît après le prochain passage du moteur.",
-  "edit": "Modifier"
+  "edit": "Modifier",
+  "dialog_title": "Corriger un appareil",
+  "dialog_mac": "Adresse MAC",
+  "dialog_help": ": la correction prime sur la détection automatique, pour tous les postes, et suit l'appareil s'il change de port ou d'adresse IP.",
+  "shown_name": "Nom affiché (facultatif)",
+  "name_placeholder": "Copieur accueil RDC",
+  "back_auto": "Revenir à la détection automatique"
  },
  "api": {
   "read_only": "Les corrections sont en lecture seule sur ce serveur.",

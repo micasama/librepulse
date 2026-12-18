@@ -13,6 +13,7 @@ import { chip, deviceBadge, proofLevel, unit, verdictButtons } from '../componen
 import { outageWatchCount, OUTAGE_THRESHOLDS } from '../components/faceplate.js';
 import { collect, deskHint } from './findings.js';
 import { isIgnored, powerWanted, wantedSwitches, wantedModels, slowVerdict } from '../core/choices.js';
+import { canWrite } from '../core/api.js';
 
 export const freeDays = () => (pref('free_days') === 90 ? 90 : 30);
 
@@ -347,7 +348,8 @@ function devicesBody(doc, endpoints, type, name, entityOrder) {
   const byLevel = new Map();
   for (const d of list) byLevel.set(d.proof_level, (byLevel.get(d.proof_level) || 0) + 1);
   const levels = [...byLevel].map(([level, n]) => `${code('proof_level', level)} : ${n}`).join(' · ');
-  const head = [[name], [t('home.devices.ip_mac')], [t('home.devices.vendor_proof')], [t('common.switch')], [t('common.port')]];
+  const editable = canWrite();
+  const head = [[name], [t('home.devices.ip_mac')], [t('home.devices.vendor_proof')], [t('common.switch')], [t('common.port')], ['']];
   const rows = list.slice(0, 800).map((d) => {
     const sw = d.switch ? switches.get(d.switch.device_id) : null;
     const where = d.switch ? link(['switch', d.switch.device_id], { port: d.port_id }) : '';
@@ -355,7 +357,8 @@ function devicesBody(doc, endpoints, type, name, entityOrder) {
         <small class="sub">${proofLevel(d.proof_level)}</small></span></span></td>
       <td class="nowrap">${d.ip || '—'}<small class="sub">${d.mac}</small></td><td>${d.vendor || '—'}<small class="sub">${d.proof ? proofText(d.proof) : ''}</small></td>
       ${sw ? switchCell(doc, sw) : html`<td>${d.switch ? d.switch.name : '—'}</td>`}
-      <td><b class="port-name">${d.port}</b>${d.port_description ? html`<small class="sub">${d.port_description}</small>` : ''}</td>${where ? go : html`<td></td>`}</tr>`;
+      <td><b class="port-name">${d.port}</b>${d.port_description ? html`<small class="sub">${d.port_description}</small>` : ''}</td>
+      <td class="nowrap">${editable && d.mac ? html`<button type="button" class="modify-button" data-modify="${d.mac}" data-type="${d.type}" data-name="${d.name || ''}" data-manual="${d.proof_level === 'manual' ? '1' : ''}" title="${t('device.correct')}">${t('device.edit')}</button>` : ''}</td>${where ? go : html`<td></td>`}</tr>`;
   });
   return {
     count: devices,

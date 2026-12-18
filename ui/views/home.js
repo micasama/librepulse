@@ -20,6 +20,7 @@ import { freeDays } from './home-details.js';
 import { isIgnored, unreachableAlert, toggleIgnored, setPowerWanted, setSlowVerdict } from '../core/choices.js';
 import { dashboardBlock, mountDashboard } from './home-widgets.js';
 import { entityIconName, appSubtitle, appTitle } from '../core/appearance.js';
+import { openDeviceDialog } from '../components/device-dialog.js';
 
 let firstDraw = true;   // numbers count up on the first display only, as in 2.10.1
 // « Organiser » (org: blocks, tiles, entities and switches put in order) or « Rafraîchir les MAC » (sel: switches chosen);
@@ -371,6 +372,12 @@ export async function show(main, route) {
       }
       drawTiles();
       drawEntities();
+      return;
+    }
+    const modify = event.target.closest('[data-modify]');
+    if (modify) {   // « Modifier » of 2.10.1: type and name of a device, kept for every computer
+      event.stopPropagation();
+      openDeviceDialog({ mac: modify.dataset.modify, type: modify.dataset.type, name: modify.dataset.name, manual: Boolean(modify.dataset.manual) });
       return;
     }
     const rowLink = event.target.closest('tr[data-href]');
