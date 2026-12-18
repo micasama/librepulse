@@ -3,6 +3,25 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
+## 3.0.1 — 18/12/2026
+
+- **Changer la vitesse d'un port** : dans le panneau d'un port (et la fenêtre « Commandes », la fiche d'intervention),
+  la commande qui force la vitesse (exemple : 100 Mb/s, duplex intégral) et celle qui revient en automatique, pour
+  chaque famille de switchs.
+- **Plus de grands constructeurs.**
+  - Commandes du port pour six familles de plus : Cisco IOS / IOS-XE (Catalyst, Nexus, Cisco Business), Extreme
+    Networks EXOS / Switch Engine, Netgear manageables, Juniper EX (Junos ELS), Ruckus ICX / Brocade FastIron,
+    Huawei VRP. La famille est choisie d'après l'OS que LibreNMS donne au switch.
+  - Marques reconnues en plus : Ruckus / Brocade, Alcatel-Lucent Enterprise, D-Link, Edgecore, LANCOM, Huawei
+    YunShan ; trois styles de façade nouveaux (Ruckus, Alcatel-Lucent, D-Link) dans Paramètres › Façades.
+  - Façades : ports des piles Extreme (`2:5`) dessinés ; cages Huawei (`XGigabitEthernet`, `10GE` à `100GE`)
+    reconnues, port `MEth` écarté ; `Ap1/0/1` (Cisco), `ve` (Ruckus) et `ae` (Juniper) écartés ; nombre de ports
+    cuivre lu dans plus de noms de modèles (ICX7150-48P, EX2300-24P, X440G2-48p-10G4, 5320-48P-8XE…).
+- **Plugin LibreNMS sous Apache corrigé** : la page n'y affichait aucune donnée, car le `.htaccess` de LibreNMS ne passe
+  jamais à LibreNMS une adresse contenant `.js` (donc `.json`). En plugin, la page demande désormais ses documents par
+  `data?document=<nom>.json`. Rien ne change pour la page servie à côté de LibreNMS.
+- Documentation : essayé avec LibreNMS 26.12.1 sous nginx et sous Apache, à côté de LibreNMS et en plugin.
+
 ## 3.0.0 — 18/12/2026
 
 **Nouveau nom : LibrePulse** (anciennement Supervision Réseau). Paquet `librepulse/`, commande `librepulse`,
