@@ -20,6 +20,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import urllib.parse
 import zipfile
 
 sys.dont_write_bytecode = True
@@ -137,6 +138,8 @@ class Server:
     def __init__(self, data):
         self.posts = []
         self.admin = True
+        self.data_query = False  # documents asked as data?document=<path>, as the LibreNMS plugin does
+        self.data_asked = []
         server = self
 
         class Handler(http.server.SimpleHTTPRequestHandler):
@@ -152,9 +155,16 @@ class Server:
                 super().end_headers()
 
             def do_GET(self):
+                if self.path.startswith('/data?document='):
+                    document = urllib.parse.unquote(self.path[len('/data?document=') :])
+                    server.data_asked.append(document)
+                    self.path = '/data/' + document
                 if self.path.split('?')[0] in ('/', '/index.html'):
                     with open(os.path.join(UI, 'index.html'), encoding='utf-8') as f:
-                        body = f.read().replace('data-api-url=""', 'data-api-url="api"').encode()
+                        body = f.read().replace('data-api-url=""', 'data-api-url="api"')
+                    if server.data_query:
+                        body = body.replace('data-data-url="data/"', 'data-data-url="data?document="')
+                    body = body.encode()
                     self.send_response(200)
                     self.send_header('Content-Type', 'text/html; charset=utf-8')
                     self.end_headers()
@@ -645,6 +655,20 @@ class Browser(unittest.TestCase):
         page.wait_for_timeout(300)
         self.assertEqual(self.server.posts[-1][2], {'action': 'mac_refresh', 'device_ids': [2]})
         page.context.close()
+
+    def test_documents_in_the_query_string(self):
+        """Plugin under Apache: the documents are asked as data?document=<path> (no ".json" in the address)."""
+        self.server.data_query, self.server.data_asked = True, []
+        try:
+            page = self.page('fr-FR')
+            self.visit(page, '#/switch/2')
+            self.assertGreater(page.locator('svg.faceplate').count(), 0)
+            self.assertIn('meta.json', self.server.data_asked)
+            self.assertIn('devices/2.json', self.server.data_asked)
+            self.assertEqual(page.problems, [])
+            page.context.close()
+        finally:
+            self.server.data_query = False
 
     def test_command_reference(self):
         page = self.page('fr-FR')

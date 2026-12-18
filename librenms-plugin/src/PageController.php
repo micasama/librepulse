@@ -39,6 +39,11 @@ class PageController extends Controller
             // written by hand: the URL helpers of Laravel remove the final /
             return new RedirectResponse($base . ($request->getQueryString() ? '?' . $request->getQueryString() : ''), 301);
         }
+        // documents asked as data?document=<path>: the .htaccess of LibreNMS (Apache) never hands an address
+        // containing ".js" to LibreNMS, so data/<name>.json would never come here
+        if ($path === $base . 'data' && is_string($request->query('document'))) {
+            $path = $base . 'data/' . $request->query('document');
+        }
         try {
             $s = \LibrePulse\settings(getenv('LIBREPULSE_CONFIG') ?: \LibrePulse\DEFAULT_CONFIG);
             $s['UI_DIR'] = public_path(trim(self::UI_PATH, '/'));   // the very files served to the browser
@@ -83,9 +88,9 @@ class PageController extends Controller
         $root = $request->getBaseUrl();
         $ui = htmlspecialchars($root . self::UI_PATH, ENT_QUOTES);
         $html = preg_replace(
-            ['/data-api-url="[^"]*"/', '/data-librenms-url="[^"]*"/', '/(<link rel="stylesheet" href=")(?![a-z]+:|\/)/',
+            ['/data-data-url="[^"]*"/', '/data-api-url="[^"]*"/', '/data-librenms-url="[^"]*"/', '/(<link rel="stylesheet" href=")(?![a-z]+:|\/)/',
                 '/(<script type="module" src=")(?![a-z]+:|\/)/'],
-            ['data-api-url="api"', 'data-librenms-url="' . htmlspecialchars($root . '/', ENT_QUOTES) . '"', '$1' . $ui, '$1' . $ui],
+            ['data-data-url="data?document="', 'data-api-url="api"', 'data-librenms-url="' . htmlspecialchars($root . '/', ENT_QUOTES) . '"', '$1' . $ui, '$1' . $ui],
             $html);
         throw new Reply(200, ['Content-Type' => 'text/html; charset=utf-8', 'Cache-Control' => 'no-cache',
             'Content-Security-Policy' => \LibrePulse\CSP], (string)$html);

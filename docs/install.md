@@ -5,8 +5,8 @@ itself while keeping its settings and data. The page is served in one of two way
 beside LibreNMS by its web server (nginx or Apache, the default), or as a LibreNMS plugin (`--plugin`, below). The 2.x scripts (`installer.sh`, `outils/`, `web/`, `securite/`,
 `https/`, `systeme/`) are gone: version 3 is a new installation, not an update of 2.10.
 
-Tested with LibreNMS 26.10 (PHP 8.3, Ubuntu 24.04), served by nginx and by Apache, and with LibreNMS 26.12.1
-(PHP 8.4, Ubuntu 25.10, nginx), beside LibreNMS and as a plugin. LibreNMS 26.11 and later require PHP 8.4.
+Tested with LibreNMS 26.12.1 (PHP 8.4, Ubuntu 25.10), served by nginx and by Apache, beside LibreNMS and as a
+plugin; earlier with LibreNMS 26.10 (PHP 8.3, Ubuntu 24.04). LibreNMS 26.11 and later require PHP 8.4.
 
 ## Install
 
@@ -44,7 +44,9 @@ How it is put in place, the LibreNMS way:
   with `api.php`): LibreNMS never runs code from `/opt/librepulse`, and keeps working if it is removed;
 - the interface files are served as they are from `<LibreNMS>/html/plugins/librepulse`, a link to
   `/opt/librepulse/ui` (the `html/plugins/` folder of LibreNMS is left out of its git);
-- `Plugin Admin` of LibreNMS can turn it off: the page then answers 404.
+- `Plugin Admin` of LibreNMS can turn it off: the page then answers 404;
+- the page asks for its data documents as `/librepulse/data?document=<name>.json`: under Apache, the `.htaccess`
+  of LibreNMS never hands an address containing `.js` (so `.json`) to LibreNMS.
 
 The session, the rights and the answers are those of `api.php` (`server/core.php` is shared): signed-in users
 read, LibreNMS administrators change. Limits of the LibreNMS web server apply: with nginx, a logo and a background
@@ -134,4 +136,4 @@ sudo ./uninstall.sh --purge    # and settings, data, backups, logs and the datab
 ## Lab
 
 The tests of `tests/server/` run without LibreNMS (a stub stands for it). To try the whole chain, a lab with
-LibreNMS 26.10, MariaDB and nginx or Apache is enough; `install.sh --check` then reports each point.
+LibreNMS 26.12.1 (PHP 8.4), MariaDB and nginx or Apache is enough; `install.sh --check` then reports each point.

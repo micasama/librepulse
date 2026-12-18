@@ -158,12 +158,15 @@ class Plugin(unittest.TestCase):
         for path in (
             "'librepulse'",
             "'librepulse/index.html'",
+            "'librepulse/data'",
             "'librepulse/data/{document}'",
             "'librepulse/backups/{file}'",
             "'librepulse/api'",
         ):
             self.assertIn(path, routes)
         self.assertIn('PreventRequestForgery', routes)  # the API keeps its own protection (header, origin)
+        # Apache: the .htaccess of LibreNMS hands no address containing ".js" (so ".json") to LibreNMS
+        self.assertIn('data-data-url="data?document="', read('librenms-plugin', 'src', 'PageController.php'))
 
     def test_interface_finds_its_files_from_its_own_folder(self):
         """In the plugin the page is /librepulse/ but its files are in /plugins/librepulse/: links to the files of

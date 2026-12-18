@@ -11,7 +11,7 @@ import { load, loadOptional, loadFaceplate, forget, DataError, CONTRACT_MAJOR } 
 import { pref, setPref, resetPref, resetPrefs, sharedPrefs, localPrefs, sharedValues, importPrefs, canStore } from '../core/prefs.js';
 import { appTitle, appSubtitle, applyAppearance, entityIconName } from '../core/appearance.js';
 import { icon, entityIcon, ENTITY_ICONS } from '../core/icons.js';
-import { DATA_URL, API_URL, UI_URL } from '../core/settings.js';
+import { dataUrl, API_URL, UI_URL } from '../core/settings.js';
 import { canWrite, request, saveSettings, removeSettings, setNamingPattern, removeNamingPattern, removeDevice, DEVICE_TYPES, ApiError } from '../core/api.js';
 import { dateTime, number } from '../core/format.js';
 import { FAMILIES, familyName } from './faceplate.js';
@@ -500,7 +500,7 @@ async function check(box) {
   const [source, guide] = await Promise.all([get(new URL('docs/index.html', UI_URL)), get(new URL('docs/guide.html', UI_URL))]);
   const published = Boolean(source && source.ok && guide && guide.ok);
   lines.push([published ? 'ok' : 'warning', published ? t('settings.check_docs') : t('settings.check_no_docs'), published ? '' : t('settings.check_no_docs_help')]);
-  const open = await get(new URL('meta.json', DATA_URL), { credentials: 'omit', redirect: 'manual' });
+  const open = await get(dataUrl('meta.json'), { credentials: 'omit', redirect: 'manual' });
   if (!open) lines.push(['warning', t('settings.check_access_unknown')]);
   else if (open.type === 'opaqueredirect' || [401, 403].includes(open.status)) lines.push(['ok', t('settings.check_access_ok')]);
   else lines.push(['critical', t('settings.check_access_open'), t('settings.check_access_help')]);
