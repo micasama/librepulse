@@ -652,6 +652,8 @@ class Browser(unittest.TestCase):
         page.click('g[data-port="63"]')
         sheet = page.locator('.panel')
         self.assertIn('display interface GigabitEthernet1/0/1', sheet.inner_text())
+        self.assertIn('speed 100\nduplex full', sheet.inner_text())  # change of speed, in the side panel
+        self.assertIn('speed auto', sheet.inner_text())
         page.click('.panel button[data-commands]')  # « Toutes les commandes »
         dialog = page.locator('dialog#commands')
         dialog.wait_for(state='visible')

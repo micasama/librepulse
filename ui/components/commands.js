@@ -41,6 +41,9 @@ const FAMILIES = {
         [L('Désactiver le port', 'Disable the port'), 'shutdown', IN_INTERFACE, true],
         [L('Réactiver le port', 'Enable the port'), 'undo shutdown', IN_INTERFACE, true],
         [L('Changer la description', 'Change the description'), 'description Bureau 12', null, true],
+        [L('Changer la vitesse (exemple : 100 Mb/s, duplex intégral)', 'Change the speed (example: 100 Mb/s, full duplex)'), 'speed 100\nduplex full',
+          L("Dans l'interface ; l'appareil en face doit suivre, sinon le lien reste en erreurs", 'Inside the interface; the device on the other side must follow, otherwise the link keeps errors'), true],
+        [L('Revenir à la vitesse automatique', 'Back to automatic speed'), 'speed auto\nduplex auto', IN_INTERFACE, true],
         [L('Port de poste dans un VLAN', 'Desk port in a VLAN'), 'port link-type access\nport access vlan {v}', null, true],
         [L('Ajouter un VLAN à une liaison (tagué)', 'Add a VLAN to a link (tagged)'), 'port link-type trunk\nport trunk permit vlan {v}'],
         [L("Retirer un VLAN d'une liaison", 'Remove a VLAN from a link'), 'undo port trunk permit vlan {v}'],
@@ -88,6 +91,9 @@ const FAMILIES = {
         [L('Désactiver le port', 'Disable the port'), 'interface {p} disable', null, true],
         [L('Réactiver le port', 'Enable the port'), 'interface {p} enable', null, true],
         [L('Changer la description', 'Change the description'), 'interface {p} name "Bureau 12"', null, true],
+        [L('Changer la vitesse (exemple : 100 Mb/s, duplex intégral)', 'Change the speed (example: 100 Mb/s, full duplex)'), 'interface {p} speed-duplex 100-full',
+          L("Aussi auto-100 : négociée, limitée à 100 Mb/s ; l'appareil en face doit suivre", 'Also auto-100: negotiated, capped at 100 Mb/s; the device on the other side must follow'), true],
+        [L('Revenir à la vitesse automatique', 'Back to automatic speed'), 'interface {p} speed-duplex auto', null, true],
         [L('Port de poste dans un VLAN (non tagué)', 'Desk port in a VLAN (untagged)'), 'vlan {v} untagged {p}', L('Le port quitte son VLAN non tagué précédent', 'The port leaves its previous untagged VLAN'), true],
         [L('Ajouter un VLAN à une liaison (tagué)', 'Add a VLAN to a link (tagged)'), 'vlan {v} tagged {p}'],
         [L("Retirer un VLAN d'une liaison", 'Remove a VLAN from a link'), 'no vlan {v} tagged {p}'],
@@ -127,6 +133,9 @@ const FAMILIES = {
         [L('Entrer dans un port', 'Enter a port'), 'configure\ninterface {p}', null, true],
         [L('Désactiver / réactiver', 'Disable / enable'), 'shutdown\nno shutdown', null, true],
         [L('Description', 'Description'), 'description Bureau 12', null, true],
+        [L('Changer la vitesse (exemple : 100 Mb/s)', 'Change the speed (example: 100 Mb/s)'), 'speed auto 100m',
+          L("Dans l'interface ; négociée, limitée à 100 Mb/s", 'Inside the interface; negotiated, capped at 100 Mb/s'), true],
+        [L('Revenir à la vitesse automatique', 'Back to automatic speed'), 'speed auto', IN_INTERFACE, true],
         [L('Port de poste dans un VLAN', 'Desk port in a VLAN'), 'vlan access {v}', null, true],
         [L('Ajouter un VLAN à une liaison', 'Add a VLAN to a link'), 'vlan trunk allowed {v}'],
         [L('Couper puis remettre le PoE', 'Turn PoE off and on'), 'no power-over-ethernet\npower-over-ethernet', null, true],
@@ -137,7 +146,7 @@ const FAMILIES = {
 };
 
 // Lines repeated in the port sheet, as in 2.10.1 (the French label is the reference).
-const SHEET_LINES = /^(Détail|Adresses MAC vues|Entrer dans un port|Passer en configuration|Désactiver|Réactiver|Port de poste|Couper puis|Tester le câble|Enregistrer)/;
+const SHEET_LINES = /^(Détail|Adresses MAC vues|Entrer dans un port|Passer en configuration|Désactiver|Réactiver|Changer la vitesse|Revenir à la vitesse|Port de poste|Couper puis|Tester le câble|Enregistrer)/;
 
 const say = (pair) => (pair ? pair[language() === 'fr' ? 0 : 1] : '');
 
