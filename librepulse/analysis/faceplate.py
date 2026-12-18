@@ -34,12 +34,18 @@ BRANDS = (
     (r'edgeswitch|unifi|edgeos|airos', None, 'Ubiquiti', 'ubiquiti'),
     (r'dnos|dell|powerconnect|ftos|os10', None, 'Dell', 'dell'),
     (r'fortiswitch|fortigate|fortios', None, 'Fortinet', 'fortinet'),
-    (r'extremeware|xos|exos|enterasys|boss|voss', None, 'Extreme', 'extreme'),
+    (r'^(extremeware|xos|exos|slxos|enterasys|boss|voss)$', None, 'Extreme', 'extreme'),
+    (r'^(ironware|fastiron|icx)$', r'ruckus|icx', 'Ruckus', 'ruckus'),
+    (r'^(ironware|fastiron|nos)$', None, 'Brocade', 'ruckus'),
     (r'zynos|zyxel', None, 'Zyxel', 'zyxel'),
     (r'netgear', None, 'Netgear', 'netgear'),
     (r'tplink|jetstream|omada', None, 'TP-Link', 'tplink'),
     (r'allied|awplus|alliedware', None, 'Allied Telesis', 'allied'),
-    (r'huawei|vrp', None, 'Huawei', 'huawei'),
+    (r'huawei|vrp|yunshan', None, 'Huawei', 'huawei'),
+    (r'^aos\d*$|omniswitch', None, 'Alcatel-Lucent', 'alcatel'),
+    (r'^dlink', None, 'D-Link', 'dlink'),
+    (r'^edgecos$', None, 'Edgecore', 'generic'),
+    (r'^lcossx$', None, 'LANCOM', 'generic'),
 )
 
 

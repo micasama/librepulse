@@ -20,6 +20,7 @@ sys.path.insert(0, ROOT)
 from librepulse import config  # noqa: E402
 from librepulse.analysis import desk_switches, endpoints, health, networks, topology, vlans  # noqa: E402
 from librepulse.analysis import ports as P  # noqa: E402
+from librepulse.analysis.faceplate import brand  # noqa: E402
 from librepulse.analysis.recognition import RANDOM_VENDOR, Context, classify, name_shape, vendor_of  # noqa: E402
 from librepulse.anomalies import AnomalyLog  # noqa: E402
 from librepulse.sources import memory, snmp  # noqa: E402
@@ -110,6 +111,46 @@ class Ports(unittest.TestCase):
         self.assertIsNone(P.split_name('Gi1/0/1.100', False))
         self.assertTrue(P.is_virtual('136') and P.is_virtual('propVirtual') and not P.is_virtual('ethernetCsmacd'))
         self.assertEqual(P.short_name('Ten-GigabitEthernet1/0/25'), 'XGE1/0/25')
+
+    def test_more_brands(self):
+        self.assertEqual(P.split_name('2:5', False), (2, 0, 5, 'rj45'))  # Extreme EXOS stack: slot 2, port 5
+        self.assertEqual(P.split_name('17', False), (1, 0, 17, 'rj45'))  # Extreme EXOS alone, ProCurve
+        self.assertEqual(P.split_name('0/12', False), (1, 0, 12, 'rj45'))  # Netgear alone
+        self.assertEqual(P.split_name('2/0/12', False), (2, 0, 12, 'rj45'))  # Netgear stack
+        self.assertEqual(P.split_name('1/2/1', False), (1, 2, 1, 'rj45'))  # Ruckus ICX: unit/module/port
+        self.assertEqual(P.split_name('XGigabitEthernet0/0/2', False)[3], 'sfp+')  # Huawei
+        self.assertEqual(P.split_name('40GE1/0/1', False)[3], 'qsfp')
+        self.assertEqual(P.split_name('MEth0/0/1', False)[3], 'management')
+        self.assertEqual(P.split_name('Tw1/0/3', False)[3], 'rj45')  # Cisco 2.5G copper
+        for name in ('Ap1/0/1', 've10', 'lag 1', 'Port-channel1', 'ae0', 'irb'):
+            self.assertIsNone(P.split_name(name, False), name)
+
+    def test_brand_from_librenms_os(self):
+        for os_, hardware, expected in (
+            ('xos', 'X440G2-48p-10G4', ('Extreme', 'extreme')),
+            ('netgear', 'M4300-52G-PoE+', ('Netgear', 'netgear')),
+            ('iosxe', 'C9300-48P', ('Cisco', 'cisco')),
+            ('ironware', 'ICX7150-48P', ('Ruckus', 'ruckus')),
+            ('ironware', 'FCX648', ('Brocade', 'ruckus')),
+            ('aos7', 'OS6860E-48', ('Alcatel-Lucent', 'alcatel')),
+            ('arubaos', 'Aruba 7010', ('Aruba', 'aruba')),  # not taken for Alcatel-Lucent (aos)
+            ('dlink', 'DGS-1210-28', ('D-Link', 'dlink')),
+            ('vrp', 'S5735-L48P4X-A', ('Huawei', 'huawei')),
+            ('fxos', 'FPR-1010', ('Fxos', 'generic')),  # not taken for Extreme (xos)
+        ):
+            self.assertEqual(brand(dict(os=os_, hardware=hardware, sysDescr=os_.capitalize())), expected, os_)
+
+    def test_copper_ports_from_model(self):
+        for model, copper in (
+            ('ICX7150-48P', 48),
+            ('EX2300-24P', 24),
+            ('X440G2-48p-10G4', 48),
+            ('5320-48P-8XE', 48),
+            ('M4250-10G2F-PoE+', 10),
+            ('C9300-24P', 24),
+        ):
+            ports = [dict(member=1, slot=0, number=n, medium='rj45', if_index=n, mixed_medium=None) for n in (1, 2)]
+            self.assertEqual(P.lay_out_members(ports, model, {}), {1: copper}, model)
 
     def test_management_and_layout(self):
         rows = [

@@ -30,6 +30,9 @@ export const FAMILIES = {
   tplink: { name: 'TP-Link', body: ['#3B4047', '#2C3036', '#212429'], edge: '#141619', frame: '#575C64', text: '#FFFFFF', accent: '#4ACBD6', label: 'tp-link' },
   allied: { name: 'Allied Telesis', body: ['#394452', '#2A333E', '#1F262E'], edge: '#13181D', frame: '#54606E', text: '#FFFFFF', accent: '#1E9BD7', label: 'Allied Telesis' },
   huawei: { name: 'Huawei', body: ['#454A50', '#33373C', '#26292D'], edge: '#17191B', frame: '#5F646B', text: '#FFFFFF', accent: '#CF0A2C', label: 'HUAWEI' },
+  ruckus: { name: 'Ruckus / Brocade', body: ['#3E434A', '#2E3237', '#22252A'], edge: '#151719', frame: '#595F67', text: '#FFFFFF', accent: '#F58025', label: '' },
+  alcatel: { name: 'Alcatel-Lucent Enterprise', body: ['#3D4352', '#2D323E', '#22262F'], edge: '#15181E', frame: '#585F70', text: '#FFFFFF', accent: '#6E2C91', label: 'Alcatel·Lucent' },
+  dlink: { name: 'D-Link', body: ['#3B4148', '#2C3036', '#212429'], edge: '#141619', frame: '#575D65', text: '#FFFFFF', accent: '#00A6B4', label: 'D-Link' },
   generic: { name: '', body: ['#4A5868', '#36424F', '#2A333D'], edge: '#1B232C', frame: '#56667A', text: '#F1F5F9', accent: '#94A3B8', label: '' },
 };
 // Family of a switch: the style chosen for its model in « Paramètres > Façades », else the detected one.

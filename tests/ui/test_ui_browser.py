@@ -662,6 +662,12 @@ class Browser(unittest.TestCase):
         self.assertEqual(dialog.locator('.cmd-line').count(), 1)
         page.select_option('#commands-family', 'procurve')
         self.assertIn('Aucune commande', dialog.inner_text())
+        page.fill('#commands-filter', 'la vitesse')  # every family: change of speed and back to automatic
+        families = dialog.locator('#commands-family option').evaluate_all('options => options.map((o) => o.value)')
+        self.assertTrue({'cisco', 'extreme', 'netgear', 'juniper', 'ruckus', 'huawei'} <= set(families))
+        for name in families:
+            page.select_option('#commands-family', name)
+            self.assertEqual(dialog.locator('.cmd-line').count(), 2, name)
         self.assertEqual(page.problems, [])
         page.context.close()
 

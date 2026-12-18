@@ -1,7 +1,8 @@
 """ports.py - what a LibreNMS port row means on a faceplate: physical or not, member / slot / number, medium,
 speed, errors, idle time, and why an outage there deserves an alert.
 
-Port names of every brand are read: HPE Comware, Aruba, Cisco, Juniper, MikroTik, Dell, ProCurve...
+Port names of every brand are read: HPE Comware, Aruba, Cisco, Juniper, Extreme, Netgear, Ruckus, Huawei, MikroTik,
+Dell, ProCurve...
 
 micasama - GPL-3.0-or-later
 """
@@ -50,7 +51,7 @@ NUMERIC_IF_TYPES = {
     '161': 'ieee8023adlag',
 }
 NOT_FACEPLATE = re.compile(
-    r'^(vlan|null|inloop|loop|register|bridge|route-agg|trk|default_vlan|lo\d|lo$|cpu|stack|lag|'
+    r'^(vlan|null|inloop|loop|register|bridge|route-agg|trk|default_vlan|lo\d|lo$|cpu|stack|lag|ap\d|ve\d|ae\d|'
     r'port-channel|po\d|bond|tunnel|irb|vtep|vxlan|nve|mgmt|appgig|bluetooth|jsrv|pfe|pfh|bme|cbp|dsc|esi|'
     r'gre|ipip|lsi|mtun|pim|pp0|tap|wlan)',
     re.I,
@@ -58,9 +59,15 @@ NOT_FACEPLATE = re.compile(
 # port name patterns, most precise first: (member, slot, number)
 PORT3 = re.compile(r'^(.*?)(\d+)/(\d+)/(\d+)$')  # GigabitEthernet1/0/24, 1/1/24 (Aruba CX), ge-0/0/1 (Juniper)
 PORT2 = re.compile(r'^(.*?)(\d+)/(\d+)$')  # FastEthernet0/1 (Cisco), 1/24 (ProCurve stack), 0/1 (Ubiquiti)
+SLOT_PORT = re.compile(r'^(\d+):(\d+)$')  # Extreme EXOS in a stack: 2:5 (slot 2, port 5)
 PORT1 = re.compile(r'^([A-Za-z][A-Za-z +_-]*?)[ -]?(\d+)$')  # ether1, sfp-sfpplus1, Port 1, Ethernet24
 
 MEDIA_PREFIXES = (
+    ('100ge', 'qsfp28'),  # Huawei: 100GE1/0/1, 40GE..., 25GE..., 10GE..., XGigabitEthernet...
+    ('40ge', 'qsfp'),
+    ('25ge', 'sfp28'),
+    ('10ge', 'sfp+'),
+    ('xgigabitethernet', 'sfp+'),
     ('hundredgig', 'qsfp28'),
     ('hu', 'qsfp28'),
     ('fortygig', 'qsfp'),
@@ -79,6 +86,7 @@ MEDIA_PREFIXES = (
     ('sfp', 'sfp'),
     ('m-gig', 'management'),
     ('mgmt', 'management'),
+    ('meth', 'management'),
     ('oobm', 'management'),
     ('management', 'management'),
     ('me0', 'management'),
@@ -131,6 +139,9 @@ def _member_number(text: str) -> int:
 def split_name(name: str, fast_ethernet_switch: bool) -> tuple[int, int, int, str] | None:
     """(member, slot, number, medium) of a port name, or None when it is not a physical faceplate port."""
     t = name.lower()
+    slot_port = SLOT_PORT.match(name)
+    if slot_port:  # Extreme stack: the slot is the stack member
+        return int(slot_port.group(1)), 0, int(slot_port.group(2)), 'rj45'
     if '.' in name or ':' in name or NOT_FACEPLATE.match(t):
         return None
     m = PORT3.match(name)
@@ -267,8 +278,10 @@ def lay_out_members(ports: list[dict[str, Any]], model: str, combo_media: dict[s
         hinted = (
             re.search(r'\b(8|10|12|16|24|48)G\b', model)  # "5130 48G 4SFP+": 48 copper ports
             or re.search(r'-C?\d{3,4}[A-Z]*-(8|12|16|24|48)[A-Z]', model)  # Cisco WS-C2960X-48FPD-L, C9300-24P
-            or re.search(r'\b(8|12|16|24|48)[- ]?[Pp]ort', model)
-        )  # "24-Port", "48 Port"
+            or re.search(r'\b(8|12|16|24|48)[- ]?[Pp]ort', model)  # "24-Port", "48 Port"
+            # ICX7150-48P, EX2300-48P, X440G2-48p-10G4, 5320-48P-8XE, M4250-10G2F...
+            or re.search(r'\d{3,4}[A-Za-z\d]*-(8|10|12|16|24|48)(?=[A-Za-z]|$)', model)
+        )
         if hinted and copper and int(hinted.group(1)) >= highest:
             n = int(hinted.group(1))
         layout = model_layout(model)
