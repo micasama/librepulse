@@ -288,6 +288,37 @@ class Browser(unittest.TestCase):
         page.wait_for_url('**#/switch/2**')
         page.context.close()
 
+    def test_dashboard_widgets(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        page.wait_for_selector('#widgets [data-widget="w1"]')
+        self.assertIn('Volume de données', page.inner_text('#dashboard'))
+        # « Ajouter un widget »: a second one, kept in this browser
+        page.click('[data-wg-add]')
+        page.click('[data-wg-kind="traffic"]')
+        page.wait_for_selector('[data-widget="w2"]')
+        self.assertIn('2 widgets', page.inner_text('#widget-count'))
+        # period and customisation apply at once
+        page.click('[data-widget="w2"] [data-wg-period="7d"]')
+        page.wait_for_selector('[data-widget="w2"] [data-wg-period="7d"].active')
+        page.click('[data-widget="w2"] [data-wg-action="custom"]')
+        page.wait_for_selector('#widget-dialog[open]')
+        page.fill('#wg-title', 'Trafic du site')
+        page.select_option('#wg-width', 'half')
+        page.wait_for_selector('[data-widget="w2"].widget-half')
+        self.assertIn('Trafic du site', page.inner_text('[data-widget="w2"] h3'))
+        page.click('#widget-dialog button[value="close"].button')
+        saved = page.evaluate("JSON.parse(localStorage.getItem('librepulse.preferences.v1')).widgets")
+        self.assertEqual(['w1', 'w2'], [w['id'] for w in saved])
+        self.assertEqual(('7d', 'half'), (saved[1]['options']['period'], saved[1]['width']))
+        # removal takes two clicks
+        page.click('[data-widget="w1"] [data-wg-action="remove"]')
+        self.assertTrue(page.is_visible('[data-widget="w1"]'))
+        page.click('[data-widget="w1"] [data-wg-action="remove"]')
+        page.wait_for_selector('[data-widget="w1"]', state='detached')
+        self.assertIn('1 widget', page.inner_text('#widget-count'))
+        page.context.close()
+
     def test_tile_detail_thresholds(self):
         page = self.page('fr-FR')
         self.visit(page, '#/')

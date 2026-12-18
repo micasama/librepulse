@@ -5,7 +5,7 @@
 
 import { language, t } from './i18n.js';
 
-const UNITS = ['bit/s', 'kb/s', 'Mb/s', 'Gb/s', 'Tb/s'];
+const UNITS = ['bit/s', 'kbit/s', 'Mbit/s', 'Gbit/s', 'Tbit/s'];   // as 2.10.1
 
 export function number(value, digits = 0) {
   if (value === null || value === undefined || Number.isNaN(Number(value))) return t('common.unknown');
@@ -19,13 +19,14 @@ export function percent(value, digits = 1) {
 
 export function bitRate(bps) {
   if (bps === null || bps === undefined) return t('common.unknown');
+  if (!Number(bps)) return '0';   // 2.10.1: a bare 0
   let value = Number(bps);
   let unit = 0;
   while (Math.abs(value) >= 1000 && unit < UNITS.length - 1) {
     value /= 1000;
     unit += 1;
   }
-  return `${number(value, value < 10 && unit ? 1 : 0)} ${UNITS[unit]}`;
+  return `${number(value, value >= 100 ? 0 : 1)} ${UNITS[unit]}`;
 }
 
 // Port speed: 1 Gb/s, 100 Mb/s (no decimals for round values).
