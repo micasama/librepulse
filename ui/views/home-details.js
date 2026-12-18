@@ -1,0 +1,381 @@
+// home-details.js - detail that opens under a tile of the home page, laid out as in 2.10.1: a title with its count,
+// a help line, a summary of chips, then aligned rows (switch, port, what is plugged, a lead to the cause) that open
+// the switch on the port; quiet rows (« rien à faire ») stay folded under the table.
+// micasama - GPL-3.0-or-later
+
+import { html } from '../core/html.js';
+import { t, code, hasKey } from '../core/i18n.js';
+import { link } from '../core/router.js';
+import { number, compare } from '../core/format.js';
+import { pref } from '../core/prefs.js';
+import { icon, tileIcon } from '../core/icons.js';
+import { chip, deviceBadge, proofLevel, unit } from '../components/ui.js';
+import { outageWatchCount, OUTAGE_THRESHOLDS } from '../components/faceplate.js';
+import { collect, deskHint } from './findings.js';
+
+export const freeDays = () => (pref('free_days') === 90 ? 90 : 30);
+
+// ---- helpers shared by the details
+
+const now = () => Date.now() / 1000;
+// « 5 min », « 3 h », « 2 j » (2.10.1)
+function age(seconds) {
+  if (seconds === null || seconds === undefined || seconds < 0) return '';
+  if (seconds < 90) return t('home.age.now');
+  if (seconds < 3600) return t('home.age.minutes', { n: Math.round(seconds / 60) });
+  if (seconds < 86400) return t('home.age.hours', { n: Math.round(seconds / 3600) });
+  return t('home.age.days', { n: Math.round(seconds / 86400) });
+}
+const ago = (at) => (at ? (now() - at < 90 ? t('home.age.now') : t('home.age.ago', { age: age(now() - at) })) : '—');
+const speedShort = (bps) => (!bps ? '—' : bps >= 1e9 ? `${number(bps / 1e9, 1)}G` : `${number(bps / 1e6, 0)}M`);
+
+function entityName(doc, sw) {
+  const e = doc.entities.find((x) => x.id === sw.entity);
+  return e ? e.name : '';
+}
+
+function switchCell(doc, sw) {
+  return html`<td><a href="${link(['switch', sw.device_id])}"><b>${sw.name}</b></a><small class="sub">${entityName(doc, sw)}</small></td>`;
+}
+
+const portLink = (sw, f, mark = '') => link(['switch', sw.device_id], { port: f.port_id, mark });
+const portCell = (f) => html`<td><b class="port-name">${f.port}</b></td>`;
+// « Branché sur »: the neighbour, else the description; the description under the neighbour
+const pluggedCell = (f) => html`<td>${f.connected_to || f.description || '—'}${f.connected_to && f.description ? html`<small class="sub">${f.description}</small>` : ''}</td>`;
+const go = html`<td class="go">→</td>`;
+
+function row(href, level, cells) {
+  return html`<tr data-href="${href}" tabindex="0" class="${level ? `row-${level}` : ''}">${cells}${go}</tr>`;
+}
+
+function table(head, rows) {
+  return html`<div class="detail-scroll"><table class="detail-table"><thead><tr>${head.map(([text, cls]) => html`<th class="${cls || ''}">${text}</th>`)}<th></th></tr></thead>
+    <tbody>${rows}</tbody></table></div>`;
+}
+
+function folded(summary, note, head, rows) {
+  return html`<details class="detail-more"><summary>${summary}</summary>${note ? html`<p class="detail-note">${note}</p>` : ''}${table(head, rows)}</details>`;
+}
+
+const summaryLine = (chips, legend) => html`<div class="detail-summary">${chips}${legend ? html`<span class="detail-legend">${legend}</span>` : ''}</div>`;
+const nothing = (text) => html`<div class="muted-text">${text}</div>`;
+
+// One line per switch (unreachable, lost neighbours, free ports): name, second word, small text, value and arrow.
+function lines(items) {
+  return items.length ? html`${items.slice(0, 200).map((l, i) => html`<a class="detail-line delay-${Math.min(i, 15)}" href="${l.href}"><b>${l.name}</b><span>${l.second}</span>
+    <small>${l.small}</small><span class="detail-value">${l.value} →</span></a>`)}` : nothing(t('home.nothing'));
+}
+
+// ---- errors
+
+function errorLevel(f) {
+  const r = f.error_ratio_percent;
+  if (r !== null && r !== undefined) return r >= 1 ? 'critical' : r >= 0.05 ? 'warning' : 'muted';
+  return f.errors_per_second >= 100 ? 'critical' : f.errors_per_second >= 5 ? 'warning' : 'muted';
+}
+
+function errorLead(f) {
+  if (f.duplex === 'half') return t('home.lead.error_half_duplex');
+  if (f.medium && f.medium !== 'rj45') {
+    return t('home.lead.error_optical') + (f.optical_dbm !== null && f.optical_dbm !== undefined ? ` (${number(f.optical_dbm, 1)} dBm)` : '');
+  }
+  const input = f.in_per_second ?? f.errors_per_second;
+  const output = f.out_per_second ?? 0;
+  if (input > 3 * output) return t('home.lead.error_in');
+  if (output > 3 * input) return t('home.lead.error_out');
+  return t('home.lead.error_other');
+}
+
+function errorsBody(doc) {
+  const rank = { critical: 0, warning: 1, muted: 2 };
+  const active = collect(doc, 'errors').map((r) => ({ ...r, level: errorLevel(r.f) }))
+    .sort((a, b) => rank[a.level] - rank[b.level] || (b.f.error_ratio_percent ?? -1) - (a.f.error_ratio_percent ?? -1) || b.f.errors_per_second - a.f.errors_per_second);
+  const stale = collect(doc, 'stale_errors').sort((a, b) => b.f.errors_per_second - a.f.errors_per_second);
+  const count = (level) => active.filter((r) => r.level === level).length;
+  const strength = { critical: 'strong', warning: 'medium', muted: 'weak' };
+  const chips = ['critical', 'warning', 'muted'].map((level) => (count(level) ? chip(level, t(`home.errors.${strength[level]}`, { count: count(level) })) : ''));
+  const head = [[t('common.switch')], [t('common.port')], [t('home.col.plugged')], [t('home.col.errors'), 'num'], [t('home.col.ratio'), 'num'], [t('home.col.link')], [t('home.col.lead')]];
+  const rows = active.slice(0, 200).map(({ sw, f, level }) => row(portLink(sw, f, 'er'), level, html`${switchCell(doc, sw)}${portCell(f)}${pluggedCell(f)}
+    <td class="num"><b>${number(f.errors_per_second, f.errors_per_second < 10 ? 2 : 0)} err/s</b><small class="sub">${t('home.errors.in_out', { in: number(f.in_per_second ?? f.errors_per_second, 2), out: number(f.out_per_second ?? 0, 2) })}</small></td>
+    <td class="num">${f.error_ratio_percent !== null && f.error_ratio_percent !== undefined ? chip(level, `${number(f.error_ratio_percent, f.error_ratio_percent < 0.1 ? 3 : 2)} %`) : chip(level, t(`home.errors.${strength[level]}_word`))}</td>
+    <td class="nowrap">${speedShort(f.speed_bps)}${f.duplex ? html`<small class="sub">${code('duplex', f.duplex)}</small>` : ''}</td>
+    <td class="lead">${errorLead(f)}</td>`));
+  const staleHead = [[t('common.switch')], [t('common.port')], [t('home.col.plugged')], [t('home.col.last_value'), 'num'], [t('home.col.down_since')]];
+  const staleRows = stale.slice(0, 200).map(({ sw, f }) => row(portLink(sw, f), '', html`${switchCell(doc, sw)}${portCell(f)}<td>${f.connected_to || f.description || '—'}</td>
+    <td class="num">${number(f.errors_per_second, 0)} err/s</td><td>${f.status_changed_at ? age(now() - f.status_changed_at) : '—'}</td>`));
+  return {
+    count: active.length,
+    body: html`${summaryLine(html`${chips}${active.length ? '' : chip('ok', t('home.errors.none'))}`, t('home.errors.legend'))}
+      ${active.length ? table(head, rows) : ''}
+      ${stale.length ? folded(t('home.errors.stale', { count: stale.length }), t('home.errors.stale_note'), staleHead, staleRows) : ''}`,
+  };
+}
+
+// ---- outages
+
+function outageReasons(f, threshold) {
+  const reasons = [];
+  const w = f.watch;
+  if (w && w.reason === 'uplink') reasons.push(t('home.lead.outage_uplink', { name: w.detail || '' }));
+  else if (w && w.reason === 'optical') reasons.push(t('home.lead.outage_optical'));
+  else if (w && w.reason === 'high_speed') reasons.push(t('home.lead.outage_high_speed'));
+  else if (w && w.reason === 'flagged') reasons.push(t('home.lead.outage_flagged', { word: w.detail || '' }));
+  if (f.outages_24h >= threshold) reasons.push(t('home.lead.outage_often', { count: f.outages_24h, threshold }));
+  return reasons.length ? reasons : [t('home.lead.outage_desk')];
+}
+
+function outagesBody(doc) {
+  const threshold = outageWatchCount();
+  const all = collect(doc, 'outages').map((r) => ({ ...r, watched: Boolean(r.f.watch) || r.f.outages_24h >= threshold, down: r.f.oper_status !== 'up' }));
+  const watched = all.filter((r) => r.watched)
+    .sort((a, b) => (b.down && Boolean(b.f.watch)) - (a.down && Boolean(a.f.watch)) || Boolean(b.f.watch) - Boolean(a.f.watch) || b.f.outages_24h - a.f.outages_24h);
+  const quiet = all.filter((r) => !r.watched).sort((a, b) => b.f.outages_24h - a.f.outages_24h);
+  const stillDown = watched.filter((r) => r.down).length;
+  const head = [[t('common.switch')], [t('common.port')], [t('home.col.plugged')], [t('home.col.why')], [t('home.col.outages'), 'num'], [t('home.col.last')], [t('home.col.now')]];
+  const line = ({ sw, f, watched: w, down }) => {
+    const since = f.status_changed_at ? age(now() - f.status_changed_at) : '';
+    return row(portLink(sw, f, w ? 'cp' : ''), w && down ? 'critical' : w ? 'warning' : '', html`${switchCell(doc, sw)}${portCell(f)}${pluggedCell(f)}
+      <td class="lead">${outageReasons(f, threshold).map((r, i) => html`${i ? html`<br>` : ''}${r}`)}</td>
+      <td class="num">${chip(w ? 'warning' : 'muted', String(f.outages_24h))}</td><td class="nowrap">${ago(f.last_outage_at)}</td>
+      <td class="nowrap">${down ? chip('critical', since ? t('home.outage.down_since', { age: since }) : t('home.outage.down'))
+    : chip('ok', since ? t('home.outage.up_since', { age: since }) : t('home.outage.up'))}</td>`);
+  };
+  return {
+    count: all.length,
+    body: html`${summaryLine(html`${watched.length ? chip('warning', t('home.outage.to_watch', { count: watched.length })) : chip('ok', t('home.outage.none'))}
+        ${stillDown ? chip('critical', t('home.outage.still_down', { count: stillDown })) : ''}${quiet.length ? chip('muted', t('home.outage.quiet', { count: quiet.length })) : ''}`,
+      t('home.outage.legend', { threshold }))}
+      ${watched.length ? table(head, watched.slice(0, 200).map(line)) : ''}
+      ${quiet.length ? folded(t('home.outage.quiet_more', { count: quiet.length, threshold }), '', head, quiet.slice(0, 300).map(line)) : ''}`,
+  };
+}
+
+// ---- free ports, one line per switch
+
+export function freeFindings(doc, days = freeDays()) {
+  return collect(doc, 'unused').filter(({ f }) => f.idle_days >= days);
+}
+
+function freeBody(doc, entityOrder) {
+  const days = freeDays();
+  const bySwitch = new Map();
+  for (const { sw, f } of freeFindings(doc, days)) {
+    if (!bySwitch.has(sw)) bySwitch.set(sw, []);
+    bySwitch.get(sw).push(f);
+  }
+  const perEntity = new Map();
+  for (const [sw, list] of bySwitch) perEntity.set(sw.entity, (perEntity.get(sw.entity) || 0) + list.length);
+  const order = entityOrder([...doc.entities.map((e) => e.id), ...perEntity.keys()].filter((v, i, a) => a.indexOf(v) === i));
+  const rank = (sw) => order.indexOf(sw.entity);
+  const items = [...bySwitch].sort(([a, la], [b, lb]) => rank(a) - rank(b) || lb.length - la.length).map(([sw, list]) => ({
+    href: link(['switch', sw.device_id], { mark: 'free' }), name: sw.name, second: entityName(doc, sw),
+    small: list.slice(0, 14).map((f) => `${f.port}${f.never_up ? '*' : ''}`).join(', ') + (list.length > 14 ? ` … (+${list.length - 14})` : ''),
+    value: chip('free', t('home.free', { count: list.length })),
+  }));
+  const names = new Map(doc.entities.map((e) => [e.id, e.name]));
+  const total = [...bySwitch.values()].reduce((n, list) => n + list.length, 0);
+  return {
+    count: t('home.free_detail_count', { ports: total, switches: items.length }),
+    body: html`<div class="detail-summary">${order.filter((e) => perEntity.get(e)).map((e) => chip('free', `${names.get(e) || t('home.other_entity')} : ${perEntity.get(e)}`))}</div>${lines(items)}`,
+  };
+}
+
+// ---- unreachable switches, lost neighbours
+
+function unreachableBody(doc) {
+  const items = doc.switches.filter((s) => !s.reachable).map((s) => ({ href: link(['switch', s.device_id]), name: s.name, second: s.hostname,
+    small: [s.model, s.location].filter(Boolean).join(' · '), value: chip('critical', t('switch.unreachable')) }));
+  return { count: items.length, body: lines(items) };
+}
+
+function lostNeighboursBody(doc) {
+  const items = doc.switches.filter((s) => s.lost_neighbours > 0).map((s) => ({ href: link(['switch', s.device_id]), name: s.name, second: s.hostname,
+    small: s.model || '', value: chip('warning', t('home.lost_neighbours_chip', { count: s.lost_neighbours })) }));
+  return { count: items.length, body: lines(items) };
+}
+
+// ---- component health
+
+function healthWord(c) {
+  if (c.state === 'info') return code('health_state', 'info');
+  if (c.state === 'warning') return code('health_state', 'warning');
+  const word = `home.health.down_${c.category}`;
+  return hasKey(word) ? t(word) : code('health_state', 'critical');
+}
+
+function healthAdvice(c) {
+  if (c.state === 'info') return t('home.health.single_power_advice');
+  const key = `switch.health.advice.${c.category}${c.category === 'processor' && c.state !== 'critical' ? '_warning' : ''}`;
+  return hasKey(key) ? t(key) : t('switch.health.advice.other');
+}
+
+const healthValue = (c) => (c.value !== null && c.value !== undefined ? `${number(c.value, 1)}${c.unit ? ` ${unit(c.unit)}` : ''}` : c.text || '—');
+
+function healthBody(doc) {
+  const followed = doc.switches.filter((s) => s.health.state && s.health.state !== 'unknown');
+  const listed = followed.filter((s) => s.health.state !== 'ok' || s.health.info > 0)
+    .sort((a, b) => b.health.critical - a.health.critical || b.health.warning - a.health.warning || b.health.info - a.health.info);
+  const down = listed.filter((s) => s.health.state === 'critical').length;
+  const warn = listed.filter((s) => s.health.state === 'warning').length;
+  const info = listed.filter((s) => s.health.info > 0).length;
+  const without = doc.switches.length - followed.length;
+  const level = { critical: 'critical', warning: 'warning', info: 'info' };
+  const rows = listed.flatMap((sw) => sw.health_issues.filter((c) => level[c.state]).map((c) => row(link(['switch', sw.device_id]), level[c.state],
+    html`${switchCell(doc, sw)}<td><b>${code('health_category', c.category)}</b><small class="sub">${c.name}</small></td>
+      <td>${chip(level[c.state], healthWord(c))}</td><td class="num">${healthValue(c)}</td><td class="lead">${healthAdvice(c)}</td>`)));
+  const head = [[t('common.switch')], [t('home.col.component')], [t('home.col.state')], [t('home.col.value'), 'num'], [t('home.col.todo')]];
+  return {
+    count: listed.length,
+    body: html`${summaryLine(html`${down ? chip('critical', t('home.health.down', { count: down })) : chip('ok', t('home.health.none_down'))}
+        ${warn ? chip('warning', t('home.health.to_watch', { count: warn })) : ''}${info ? chip('info', t('home.health.single_power', { count: info })) : ''}`,
+      `${t('home.health.followed', { count: followed.length })}${without ? t('home.health.without', { count: without }) : ''}`)}
+      ${rows.length ? table(head, rows) : ''}`,
+  };
+}
+
+// ---- desk switches
+
+const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
+function deskBody(doc) {
+  const list = collect(doc, 'desk_switch');
+  const head = [[t('common.switch')], [t('home.col.location')], [t('common.port')], [t('home.col.socket')], [t('home.col.devices'), 'num'], [t('home.col.hint')]];
+  const rows = list.map(({ sw, f }) => row(portLink(sw, f), 'warning', html`${switchCell(doc, sw)}<td>${sw.location || '—'}</td>${portCell(f)}<td>${f.description || '—'}</td>
+    <td class="num">${f.mac_count || '—'}</td><td class="lead">${[capital(code('desk_switch_level', f.level)), deskHint(f.hint)].filter(Boolean).join(' · ') || '—'}</td>`));
+  return { count: list.length, body: list.length ? table(head, rows) : nothing(t('home.desk.none')) };
+}
+
+// ---- slow ports (10 Mb/s, Gigabit at 100 Mb/s): a marker, never an alert
+
+const UPS_VENDORS = /apc|eaton|schneider|riello|socomec/i;   // vendor detection table: network cards of UPS
+
+function slowLead(f, mbps) {
+  if (f.duplex === 'half') return t('home.lead.slow_half_duplex');
+  if (f.device_type === 'ups' || UPS_VENDORS.test(f.vendor || '')) return t('home.lead.slow_ups');
+  if (f.device_type === 'printer' && mbps === 10) return t('home.lead.slow_printer');
+  if (f.medium && f.medium !== 'rj45') return t('home.lead.slow_optical');
+  return mbps === 100 ? t('home.lead.slow_100') : t('home.lead.slow_other');
+}
+
+function slowBody(doc, mbps) {
+  const list = collect(doc, 'slow').filter(({ f }) => f.speed_mbps === mbps).sort((a, b) => compare(a.sw.name, b.sw.name));
+  const head = [[t('common.switch')], [t('common.port')], [t('home.col.plugged')], [t('home.col.duplex')], [t('home.col.lead')]];
+  const rows = list.slice(0, 400).map(({ sw, f }) => row(portLink(sw, f, mbps === 10 ? 'l10' : 'l100'), '', html`${switchCell(doc, sw)}${portCell(f)}
+    <td><span class="device-cell">${f.device_type ? deviceBadge(f.device_type, f.vendor, 28) : ''}<span>${f.connected_to || f.description || '—'}${f.connected_to && f.description ? html`<small class="sub">${f.description}</small>` : ''}</span></span></td>
+    <td class="nowrap">${f.duplex ? code('duplex', f.duplex) : '—'}</td><td class="lead">${slowLead(f, mbps)}</td>`));
+  return {
+    count: list.length,
+    body: html`${summaryLine(chip(mbps === 10 ? 'info' : 'muted', t('home.slow.count', { count: list.length, speed: mbps })), t('home.slow.legend'))}
+      ${list.length ? table(head, rows) : nothing(t('home.slow.none'))}`,
+  };
+}
+
+// ---- firmwares
+
+export function firmwares(doc) {
+  const models = new Map();
+  for (const sw of doc.switches) {
+    if (!sw.version) continue;
+    const model = sw.model || '?';
+    if (!models.has(model)) models.set(model, []);
+    models.get(model).push(sw);
+  }
+  return [...models].map(([model, list]) => {
+    const versions = [...new Set(list.map((s) => s.version))].sort(compare).reverse();
+    const newest = versions[0];
+    return { model, list, newest, versions, late: list.filter((s) => compare(s.version, newest) < 0) };
+  });
+}
+
+function firmwareBody(doc) {
+  const models = firmwares(doc).sort((a, b) => b.late.length - a.late.length || compare(a.model, b.model));
+  const late = models.reduce((k, m) => k + m.late.length, 0);
+  const switches = models.reduce((k, m) => k + m.list.length, 0);
+  return {
+    count: t('home.firmware.models_count', { count: models.length }),
+    body: html`${summaryLine(html`${late ? chip('warning', t('home.firmware.to_update', { count: late })) : chip('ok', t('home.firmware.all_latest'))}
+        ${chip('muted', t('home.firmware.models', { count: models.length, switches }))}`, t('home.firmware.legend'))}
+      <div class="detail-scroll"><table class="detail-table static"><thead><tr><th>${t('home.firmware.model')}</th><th class="num">${t('home.firmware.switches')}</th>
+        <th>${t('home.firmware.versions')}</th><th>${t('home.firmware.late')}</th></tr></thead>
+      <tbody>${models.map((m) => html`<tr class="${m.late.length ? 'row-warning' : ''}"><td><b>${m.model}</b></td><td class="num">${m.list.length}</td>
+        <td>${m.versions.map((v, i) => html`<span class="fw-version${i ? ' old' : ''}" title="${t(i ? 'home.firmware.older' : 'home.firmware.newest')}">${v}<small>× ${m.list.filter((s) => s.version === v).length}</small></span>`)}</td>
+        <td>${m.late.length ? m.late.map((s) => html`<a class="fw-switch" href="${link(['switch', s.device_id])}" title="${s.version} → ${m.newest}">${s.name}</a>`)
+    : html`<span class="muted-text">—</span>`}</td></tr>`)}</tbody></table></div>`,
+  };
+}
+
+// ---- connected devices of one type
+
+const deviceKey = (d) => (d.name ? `n:${d.name.toLowerCase()}` : `m:${d.mac}`);
+export const countDevices = (list) => new Set(list.map(deviceKey)).size;
+const proofText = (p) => `${code('proof_source', p.source)}${p.detail && p.source !== 'default_hostname' ? ` ${p.detail}` : ''}`;
+
+function devicesBody(doc, endpoints, type, name, entityOrder) {
+  const list = (endpoints ? endpoints.items.filter((d) => d.type === type) : [])
+    .sort((a, b) => compare(a.switch ? a.switch.name : '', b.switch ? b.switch.name : '') || compare(a.port, b.port));
+  const devices = countDevices(list);
+  if (!list.length) return { count: 0, body: nothing(t('home.devices.none')) };
+  const switches = new Map(doc.switches.map((s) => [s.device_id, s]));
+  const names = new Map(doc.entities.map((e) => [e.id, e.name]));
+  const byEntity = new Map();
+  for (const d of list) {
+    const sw = d.switch ? switches.get(d.switch.device_id) : null;
+    const entity = sw ? sw.entity : '';
+    byEntity.set(entity, (byEntity.get(entity) || 0) + 1);
+  }
+  const byLevel = new Map();
+  for (const d of list) byLevel.set(d.proof_level, (byLevel.get(d.proof_level) || 0) + 1);
+  const levels = [...byLevel].map(([level, n]) => `${code('proof_level', level)} : ${n}`).join(' · ');
+  const head = [[name], [t('home.devices.ip_mac')], [t('home.devices.vendor_proof')], [t('common.switch')], [t('common.port')]];
+  const rows = list.slice(0, 800).map((d) => {
+    const sw = d.switch ? switches.get(d.switch.device_id) : null;
+    const where = d.switch ? link(['switch', d.switch.device_id], { port: d.port_id }) : '';
+    return html`<tr${where ? html` data-href="${where}" tabindex="0"` : ''}><td><span class="device-cell">${deviceBadge(d.type, d.vendor, 28)}<span><b>${d.name || d.ip || d.mac}</b>${d.wifi_client ? html` ${chip('muted', t('device.wifi_client'))}` : ''}
+        <small class="sub">${proofLevel(d.proof_level)}</small></span></span></td>
+      <td class="nowrap">${d.ip || '—'}<small class="sub">${d.mac}</small></td><td>${d.vendor || '—'}<small class="sub">${d.proof ? proofText(d.proof) : ''}</small></td>
+      ${sw ? switchCell(doc, sw) : html`<td>${d.switch ? d.switch.name : '—'}</td>`}
+      <td><b class="port-name">${d.port}</b>${d.port_description ? html`<small class="sub">${d.port_description}</small>` : ''}</td>${where ? go : html`<td></td>`}</tr>`;
+  });
+  return {
+    count: devices,
+    body: html`${summaryLine(entityOrder([...byEntity.keys()]).map((e) => chip('muted', `${names.get(e) || t('home.other_entity')} : ${byEntity.get(e)}`)),
+      `${t('home.devices.levels', { levels })}${list.length !== devices ? ` — ${t('home.devices.cards', { cards: list.length, devices })}` : ''}`)}
+      ${table(head, rows)}`,
+  };
+}
+
+// ---- the card
+
+function thresholds(open) {
+  if (open === 'free') {
+    return html`<span class="threshold" title="${t('home.threshold.free_help')}">${[30, 90].map((d) => html`<button type="button" class="${freeDays() === d ? 'on' : ''}" aria-pressed="${String(freeDays() === d)}" data-free-days="${d}">${t('home.threshold.days', { count: d })}</button>`)}</span>`;
+  }
+  if (open === 'outages') {
+    return html`<span class="threshold" title="${t('home.threshold.outages_help')}">${OUTAGE_THRESHOLDS.map((n) => html`<button type="button" class="${outageWatchCount() === n ? 'on' : ''}" aria-pressed="${String(outageWatchCount() === n)}" data-outage-threshold="${n}">${t('home.threshold.outages', { count: n })}</button>`)}</span>`;
+  }
+  return '';
+}
+
+// { title, picture, help, body, count } of a detail; deviceTile: { type, name } for a tile of connected devices.
+export function detail(doc, endpoints, open, { picture, deviceTile, exportable, entityOrder }) {
+  if (!open) return '';
+  let part;
+  if (deviceTile) part = devicesBody(doc, endpoints, deviceTile.type, deviceTile.name, entityOrder);
+  else if (open === 'errors') part = errorsBody(doc);
+  else if (open === 'outages') part = outagesBody(doc);
+  else if (open === 'free') part = freeBody(doc, entityOrder);
+  else if (open === 'unreachable') part = unreachableBody(doc);
+  else if (open === 'lost_neighbours') part = lostNeighboursBody(doc);
+  else if (open === 'health') part = healthBody(doc);
+  else if (open === 'desk_switch') part = deskBody(doc);
+  else if (open === 'slow_10' || open === 'slow_100') part = slowBody(doc, open === 'slow_10' ? 10 : 100);
+  else if (open === 'firmware') part = firmwareBody(doc);
+  else return '';
+  const title = deviceTile ? deviceTile.name : t(`home.detail.${open}`);
+  const help = deviceTile ? t('home.help.device') : open === 'free' ? t('home.help.free', { days: freeDays() }) : t(`home.help.${open}`);
+  return html`<div class="detail-card">
+    <div class="detail-title">${tileIcon(picture, 18)}<h2>${title}</h2><small>${part.count}</small>${thresholds(open)}
+      ${exportable ? html`<button type="button" class="button small push" data-action="export">${icon('download', 14)}${t('common.export_csv')}</button>` : ''}</div>
+    <div class="detail-help">${help} ${t('home.help.click_row')}</div>
+    ${part.body}</div>`;
+}

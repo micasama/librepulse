@@ -15,7 +15,7 @@ import { downloadCsv } from '../core/csv.js';
 import { componentLabel, unit, chip, makeSortable, deviceName, ripple, applyWidths } from '../components/ui.js';
 import { setHeader } from '../components/header.js';
 import { tile as pastelTile, countUp } from '../components/tiles.js';
-import { faceplate, portSummary, isFree, ALERTS, OUTAGE_WATCH_COUNT } from '../components/faceplate.js';
+import { faceplate, portSummary, isFree, ALERTS, outageWatchCount } from '../components/faceplate.js';
 import { portSheet, bindSheet } from './port-sheet.js';
 import { family } from '../components/commands.js';
 import { printReport } from '../components/report.js';
@@ -101,7 +101,7 @@ function legend(doc, mark, names, freeDays) {
   const counts = Object.fromEntries(Object.entries(ALERTS).map(([k, test]) => [k, P.filter(test).length]));
   const slow10 = P.filter((p) => p.slow_speed_mbps === 10).length;
   const slow100 = P.filter((p) => p.slow_speed_mbps === 100).length;
-  const button = (id, text, count) => html`<button type="button" class="filter${mark === id ? ' on' : ''}" data-mark="${id}" title="${t(`switch.mark_help.${id}`, { count: OUTAGE_WATCH_COUNT })}">${text}${count !== undefined ? html`<span class="count">${count}</span>` : ''}</button>`;
+  const button = (id, text, count) => html`<button type="button" class="filter${mark === id ? ' on' : ''}" data-mark="${id}" title="${t(`switch.mark_help.${id}`, { count: outageWatchCount() })}">${text}${count !== undefined ? html`<span class="count">${count}</span>` : ''}</button>`;
   return html`${[['s100', '10/100M'], ['s1g', '1G'], ['s10g', '10G'], ['s25g', t('switch.legend.25g')], ['off', t('switch.legend.off')], ['disabled', t('switch.legend.disabled')]]
     .map(([c, text]) => html`<span><i class="sw-${c}"></i>${text}</span>`)}
     <button type="button" class="filter push${names ? ' on' : ''}" data-action="names">${t('switch.legend.names')}</button>

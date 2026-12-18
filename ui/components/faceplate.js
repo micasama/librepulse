@@ -6,6 +6,7 @@
 // Colours are SVG presentation attributes (fill, stroke, stop-color), allowed by the Content-Security-Policy; glows and
 // animations come from classes of faceplate.css. No inline style.
 
+import { pref } from '../core/prefs.js';
 import { html } from '../core/html.js';
 import { t, code } from '../core/i18n.js';
 import { speed, bitRate } from '../core/format.js';
@@ -47,9 +48,11 @@ function speedClass(p) {
 const hasErrors = (p) => (p.errors_in_per_second || 0) + (p.errors_out_per_second || 0) > 0;
 const networkNeighbour = (p) => p.neighbours.find((n) => n.network);
 // Port to watch for its outages, as in 2.10.1: a link, optical, 10G or flagged port (`watch`) from the first outage,
-// any other port (a desk PC switched off or put to sleep) from OUTAGE_WATCH_COUNT outages in 24 h. Works on ports and findings.
-export const OUTAGE_WATCH_COUNT = 10;
-export const outageToWatch = (p) => p.outages_24h > 0 && (Boolean(p.watch) || p.outages_24h >= OUTAGE_WATCH_COUNT);
+// any other port (a desk PC switched off or put to sleep) from 5, 10 (default) or 20 outages in 24 h, chosen in the detail
+// of the tile « Ports qui coupent ». Works on ports and findings.
+export const OUTAGE_THRESHOLDS = [5, 10, 20];
+export const outageWatchCount = () => (OUTAGE_THRESHOLDS.includes(pref('outage_threshold')) ? pref('outage_threshold') : 10);
+export const outageToWatch = (p) => p.outages_24h > 0 && (Boolean(p.watch) || p.outages_24h >= outageWatchCount());
 export const isFree = (p, days) => p.oper_status !== 'up' && p.medium !== 'management' && !p.neighbours.length && (p.idle_seconds || 0) >= days * 86400;
 // Highlights of 2.10.1: ports that drop (« cp »), with errors (« er »), other alerts (« au »), slow ports (« l10 », « l100 »).
 export const ALERTS = {
