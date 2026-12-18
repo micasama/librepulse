@@ -23,6 +23,7 @@ export const DOCUMENTS = {
   corrections: 'corrections.json',
   dns_settings: 'dns-settings.json',
   server: 'server.json',
+  settings: 'settings.json',
 };
 
 export class DataError extends Error {

@@ -366,7 +366,18 @@ class Import(Folders):
                 f,
             )
         with open(os.path.join(donnees, 'parametres.json'), 'w', encoding='utf-8') as f:
-            json.dump({'icones': {'HQ': 'i_datacenter'}}, f)
+            json.dump(
+                {
+                    'icones': {'HQ': 'i_datacenter'},
+                    'titre': 'Réseau',
+                    'logo': 'logo.png',
+                    'fondOu': 'tv',
+                    'actuPage': 120,
+                    'facades': {'5130 24G': 'generique'},
+                    'ignores': ['sw-1'],
+                },
+                f,
+            )
         with open(os.path.join(old, 'software', 'etat', 'dns_reseaux.json'), 'w', encoding='utf-8') as f:
             json.dump(
                 {
@@ -412,6 +423,17 @@ class Import(Folders):
         with open(os.path.join(self.conf.paths['DATA_DIR'], 'dns-settings.json'), encoding='utf-8') as f:
             dns = json.load(f)
         self.assertEqual(dns['networks'], {'10.98.1.0/24': '10.98.0.53'})
+        with open(os.path.join(self.conf.paths['DATA_DIR'], 'settings.json'), encoding='utf-8') as f:
+            page = json.load(f)
+        self.assertEqual(
+            page['values'],
+            {
+                'title': 'Réseau',
+                'background_where': 'tv',
+                'refresh_seconds': 120,
+                'faceplate_styles': {'5130 24G': 'generic'},
+            },
+        )
         settings_import.run(export, self.conf_file, self.conf.paths)  # again: no duplicate line
         with open(self.conf_file, encoding='utf-8') as f:
             self.assertEqual(f.read().count('ENTITY = HQ'), 1)

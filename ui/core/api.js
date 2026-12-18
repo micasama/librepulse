@@ -20,7 +20,7 @@ const NAME_MAX = 64;
 export class ApiError extends Error {
   constructor(code) {
     super(code);
-    this.code = code;   // read_only | invalid | refused | busy | network | server
+    this.code = code;   // read_only | invalid | refused | busy | too_large | network | server
   }
 }
 
@@ -77,6 +77,7 @@ async function send(body) {
   }
   if (response.status === 401 || response.status === 403) throw new ApiError('refused');
   if (response.status === 429) throw new ApiError('busy');
+  if (response.status === 413) throw new ApiError('too_large');
   if (!response.ok) throw new ApiError(response.status === 400 ? 'invalid' : 'server');
   return response.json().catch(() => ({}));
 }
@@ -98,6 +99,16 @@ export function setNamingPattern(pattern, type) {
 
 export function removeNamingPattern(pattern) {
   return send({ action: 'remove_naming_pattern', pattern: String(pattern) });
+}
+
+// Common settings of every browser (« Paramètres > Enregistrement »): settings.json, replaced as a whole.
+export function saveSettings(values) {
+  if (!values || typeof values !== 'object' || Array.isArray(values)) return Promise.reject(new ApiError('invalid'));
+  return send({ action: 'set_settings', values });
+}
+
+export function removeSettings() {
+  return send({ action: 'remove_settings' });
 }
 
 const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;

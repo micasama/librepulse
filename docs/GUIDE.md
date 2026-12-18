@@ -136,12 +136,17 @@ moteur (toutes les 5 minutes).
 | **Mode TV** | plein écran pour un écran mural : compteurs et problèmes en cours, pages qui défilent seules |
 | **État de LibrePulse** | dernier passage du moteur, contrôle de la base LibreNMS, anomalies rencontrées |
 | **Serveur** | services dont LibreNMS et LibrePulse ont besoin, relevés LibreNMS, certificat HTTPS, sauvegardes, demandes faites depuis la page |
-| **Paramètres** | préférences de ce navigateur (langue, thème, rafraîchissement) ; corrections manuelles des appareils et conventions de nommage |
+| **Paramètres** (roue dentée) | fenêtre à onglets, comme en 2.10.1 : apparence (titre, description, logo, fond d'écran), actualisation, style des façades par modèle, icône des entités, conventions de nommage des appareils, réseaux et DNS, vérification des fichiers publiés, contrôle HTTPS, enregistrement des réglages communs sur le serveur, sauvegardes |
 
 **Niveau de preuve** : chaque appareil branché porte un type (poste, téléphone, imprimante, borne…) et la force de
 l'indice qui l'a donné : *manuel* (corrigé à la main), *certain*, *sûr*, *probable*, *à vérifier*, *inconnu*. Une
-correction faite dans **Paramètres** l'emporte toujours sur la reconnaissance automatique ; une convention de nommage
-validée (par exemple `pc-####` pour les postes) s'applique à tous les appareils qui la suivent.
+correction faite depuis la fiche d'un port l'emporte toujours sur la reconnaissance automatique ; une convention de nommage
+validée dans **Paramètres > Appareils** (par exemple `pc-####` pour les postes) s'applique à tous les appareils qui la
+suivent.
+
+Les réglages faits dans **Paramètres** sont gardés dans le navigateur. Un administrateur LibreNMS les enregistre sur le
+serveur (onglet « Enregistrement ») pour qu'ils s'appliquent à tous les postes et à la TV ; chaque navigateur peut
+ensuite les modifier pour lui seul.
 
 Les demandes faites depuis la page (nouveau relevé, sauvegarde, relance d'un service, test DNS) sont exécutées sur le
 serveur dans la minute par les tâches planifiées ; leur résultat apparaît dans **Serveur**.

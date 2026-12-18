@@ -29,14 +29,16 @@ ui/
   index.html       page frame, settings attributes, Content-Security-Policy
   app.js           preferences, language, header and footer, views by address, new runs of the engine
   core/            html (escaping), i18n, format, data (documents, version check, new runs), router, prefs,
-                   settings (attributes of the page), api (corrections), csv, icons
+                   settings (attributes of the page), api (corrections), csv, icons, appearance (title, logo,
+                   background and entity icons chosen in « Paramètres »)
   components/      ui (chips, bars, sortable tables...), faceplate (SVG drawing of a switch), chart (SVG lines),
                    commands (useful commands per switch family: dialog and port sheet lines, never run),
-                   report (intervention sheet of a switch, printed from print/report.html)
+                   report (intervention sheet of a switch, printed from print/report.html),
+                   settings-dialog (the « Paramètres » dialog and its ten tabs)
   views/           one module per page: home, switch (+ port-sheet), search, map, access-points, vlans, networks,
                    traffic, status, tv, settings; findings (notable ports, shared)
   i18n/            fr.json, en.json
-  css/             base, home, faceplate, port-sheet, map, chart, lists, tv
+  css/             base, home, faceplate, port-sheet, map, chart, lists, tv, settings
 ```
 
 ## Pages
@@ -53,7 +55,7 @@ ui/
 | `#/traffic` | traffic over 7 days, whole network or by entity | traffic |
 | `#/status` | last run, LibreNMS schema check, anomalies | meta, schema, anomalies |
 | `#/tv` | full-screen board for a wall screen | switches, access_points, links |
-| `#/settings` | preferences of the browser, manual corrections | corrections |
+| `#/settings[/tab]` | the home page with the « Paramètres » dialog of 2.10.1 open (appearance, refresh, faceplates, entities, devices, DNS, files check, HTTPS, common settings, backups); the header button opens it on any page | switches, endpoints, corrections, server, settings |
 
 Every address can be bookmarked. The interface reads `meta.json` every minute (setting) and draws the current page
 again when the engine has finished a new run.
@@ -90,6 +92,7 @@ it); a foreign `Origin` is refused. Body at most 256 KiB, `{"action": ..., ...}`
 | `set_device` `{mac, name, type}` / `remove_device` `{mac}` | admin | writes `corrections.json` |
 | `set_naming_pattern` `{pattern, type}` / `remove_naming_pattern` `{pattern}` | admin | writes `corrections.json` |
 | `set_dns` `{servers: [{ip, name, replicas}], networks: {cidr: server ip}}` | admin | writes `dns-settings.json` |
+| `set_settings` `{values: {...}}` / `remove_settings` | admin | writes the common settings `settings.json` (the previous one is kept as `settings.json.previous`); unknown names are left out and listed in `ignored`; body up to 3 MiB (logo and background pictures) |
 | `dns_test` `{network}` / `dns_check` | admin | queues a reverse DNS test of a network / of the servers |
 | `mac_refresh` `{device_ids}` | admin | queues a forced re-read of the MAC tables by LibreNMS |
 | `backup` / `delete_backup` `{file}` / `ssl_check` | admin | queues a backup, its deletion, a certificate check |

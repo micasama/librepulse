@@ -3,7 +3,9 @@
   - settings file: ORGANISATION, ENTITY lines (replacing those present), VENDOR_TYPE, WATCH_KEYWORDS,
     END_DEVICE_NEIGHBOURS;
   - corrections.json (data folder): device corrections and naming patterns, merged with those present;
-  - dns-settings.json (data folder): DNS servers and the server of each network, replacing those present.
+  - dns-settings.json (data folder): DNS servers and the server of each network, replacing those present;
+  - settings.json (data folder): common settings of the page (title, logo, background, refresh, faceplate styles...),
+    only when no common settings are present yet.
 
 Every value is checked again; what is invalid is left out and reported. Run by install.sh --import FILE (root).
 
@@ -178,4 +180,13 @@ def run(path: str, config_file: str, paths: dict[str, str]) -> tuple[list[str], 
         files.write_json(target, dns)
         os.chown(target, owner.st_uid, owner.st_gid)
         done.append(f"dns-settings.json: {len(dns['servers'])} servers, {len(dns['networks'])} networks")
+    page = data.get('page_settings')
+    target = os.path.join(data_dir, 'settings.json')
+    if isinstance(page, dict) and page and not os.path.exists(target):
+        files.write_json(
+            target,
+            dict(contract_version=CONTRACT_VERSION, document='settings', generated_at=int(time.time()), values=page),
+        )
+        os.chown(target, owner.st_uid, owner.st_gid)
+        done.append(f'settings.json: {len(page)} common settings of the page')
     return done, warnings

@@ -4,6 +4,17 @@
 import { trustedMarkup } from './html.js';
 
 const PATHS = {
+  // tabs of the « Paramètres » dialog (2.10.1)
+  tab_appearance: '<circle cx="13.5" cy="6.5" r="1.3"/><circle cx="17.5" cy="10.5" r="1.3"/><circle cx="8.5" cy="7.5" r="1.3"/><circle cx="6.5" cy="12.5" r="1.3"/><path d="M12 2a10 10 0 0 0 0 20c1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7H16a6 6 0 0 0 6-6C22 6 17.5 2 12 2z"/>',
+  tab_refresh: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/>',
+  tab_faceplates: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h2v3H6zM10 10h2v3h-2zM14 10h2v3h-2z"/><path d="M18 10h.01"/>',
+  tab_entities: '<path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-5h6v5"/><path d="M9 10h.01M15 10h.01"/>',
+  tab_devices: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 9h4M7 12h7"/>',
+  tab_dns: '<circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5a14 14 0 0 1 0 19 14 14 0 0 1 0-19z"/>',
+  tab_check: '<path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z"/><path d="M14 2.5V8h5.5"/><path d="m9 14.5 2 2 4-4"/>',
+  tab_https: '<rect x="4.5" y="10.5" width="15" height="10.5" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/><path d="M12 15v2"/>',
+  tab_shared: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/>',
+  tab_backup: '<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/>',
   home: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',
   map: '<circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M7.5 6h9M6.3 8.2l4.4 7.6M17.7 8.2l-4.4 7.6"/>',
   wifi: '<path d="M2 9a15 15 0 0 1 20 0"/><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M12 19.5h.01"/>',
@@ -140,6 +151,11 @@ const ENTITY_PATHS = {
 function picture(paths, size, className, strokeWidth) {
   return trustedMarkup(`<svg class="${className}" width="${Number(size)}" height="${Number(size)}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`);
 }
+
+// Catalogue offered in « Paramètres > Entités », in the order of 2.10.1.
+export const ENTITY_ICONS = ['i_mairie', 'i_ecole', 'i_creche', 'i_biblio', 'i_theatre', 'i_piscine', 'i_sport', 'i_sante', 'i_secours',
+  'i_police', 'i_eau', 'i_dechets', 'i_transport', 'i_atelier', 'i_usine', 'i_parc', 'i_patrimoine', 'i_tourisme', 'i_universite', 'i_bureaux',
+  'i_datacenter', 'i_antenne', 'i_maison', 'i_montagne', 'i_etoile', 'site'];
 
 // Line icon of an entity (gradient badge and watermark of the home page); unknown names fall back to « site ».
 export function entityIcon(name, size = 26) {

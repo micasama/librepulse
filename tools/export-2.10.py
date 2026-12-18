@@ -85,6 +85,50 @@ def type_of(name, warnings, what):
     return t
 
 
+IMAGE = re.compile(r'^data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$')
+WHERE = {'tous': 'all', 'page': 'page', 'tv': 'tv'}
+
+
+def page_settings(settings):
+    """Common settings of the page (donnees/parametres.json) under their LibrePulse names; the choices tied to the
+    file names of 2.10 (ignored switches, single power supplies, slow ports, map places) are not carried."""
+    out = {}
+    for old, new in (('titre', 'title'), ('sousTitre', 'subtitle')):
+        if isinstance(settings.get(old), str) and settings[old].strip():
+            out[new] = re.sub(r'[\x00-\x1f\x7f]', ' ', settings[old]).strip()[:120]
+    for old, new in (('logo', 'logo'), ('fond', 'background')):
+        if isinstance(settings.get(old), str) and IMAGE.match(settings[old]):
+            out[new] = settings[old]
+    if isinstance(settings.get('logoBlanc'), bool):
+        out['logo_white'] = settings['logoBlanc']
+    for old, new, low, high in (
+        ('logoTaille', 'logo_size', 32, 80),
+        ('fondSombre', 'background_dark', 0, 90),
+        ('fondFlou', 'background_blur', 0, 20),
+    ):
+        if isinstance(settings.get(old), int) and low <= settings[old] <= high:
+            out[new] = settings[old]
+    for old, new, allowed in (
+        ('actuPage', 'refresh_seconds', (30, 60, 120, 300)),
+        ('actuTv', 'tv_refresh_seconds', (15, 30, 60, 120)),
+        ('libresJours', 'free_days', (30, 90)),
+        ('coupuresSeuil', 'outage_threshold', (5, 10, 20)),
+    ):
+        if settings.get(old) in allowed:
+            out[new] = settings[old]
+    if settings.get('fondOu') in WHERE:
+        out['background_where'] = WHERE[settings['fondOu']]
+    if isinstance(settings.get('facades'), dict):
+        styles = {
+            str(m): ('generic' if f == 'generique' else f)
+            for m, f in settings['facades'].items()
+            if isinstance(f, str) and f
+        }
+        if styles:
+            out['faceplate_styles'] = styles
+    return out
+
+
 def export(conf_path, public, state, warnings):
     c = read_conf(conf_path)
     last = lambda k: (c.get(k) or [''])[-1]  # noqa: E731
@@ -147,6 +191,7 @@ def export(conf_path, public, state, warnings):
         end_device_neighbours=last('VOISINS_NON_RESEAU'),
         devices=devices,
         dns=dict(servers=servers, networks=dict(dns.get('reseaux') or {})),
+        page_settings=page_settings(settings),
     )
 
 

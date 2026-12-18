@@ -14,8 +14,8 @@
  * user, two-factor...) and asked an internal route that needs a session. Administrators are the users with the
  * LibreNMS "admin" role. Nothing here depends on the web server, so nginx and Apache behave the same.
  *
- * Changes go to two places only: the input documents of the data folder (corrections.json, dns-settings.json),
- * rewritten atomically under a lock, and the requests folder, one JSON file per request, done every minute by
+ * Changes go to two places only: the input documents of the data folder (corrections.json, dns-settings.json,
+ * settings.json), rewritten atomically under a lock, and the requests folder, one JSON file per request, done every minute by
  * `python3 -m librepulse tasks` (LibreNMS user) or `restarts` (root, service restarts only), which check them again.
  *
  * Settings: the KEY = VALUE file named by the LIBREPULSE_CONFIG server variable (fastcgi_param or SetEnv),
@@ -33,11 +33,20 @@ const DEVICE_TYPES = [
     'wifi_controller', 'network_device', 'wifi_client', 'unknown',
 ];
 const USER_ACTIONS = ['whoami', 'collect'];
-const ADMIN_ACTIONS = ['set_device', 'remove_device', 'set_naming_pattern', 'remove_naming_pattern', 'set_dns',
+const ADMIN_ACTIONS = ['set_device', 'remove_device', 'set_naming_pattern', 'remove_naming_pattern', 'set_dns', 'set_settings', 'remove_settings',
     'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'restart'];
 const QUEUED = ['collect', 'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'restart'];
 const RESTARTABLE = '/^(nginx|apache2|httpd|php[0-9.]*-fpm|mariadb|mysql|mysqld|rrdcached|redis-server|redis|snmpd|librenms)\.service$|^librenms-scheduler\.timer$/';
-const MAX_BODY = 262144;
+const MAX_BODY = 3145728;          // 3 MiB: the common settings may carry a logo and a background picture
+// Common settings of every browser (« Paramètres > Enregistrement »): name => type. The page checks them again.
+const SETTINGS = [
+    'refresh_seconds' => 'int', 'tv_refresh_seconds' => 'int', 'free_days' => 'int', 'outage_threshold' => 'int',
+    'logo_size' => 'int', 'background_dark' => 'int', 'background_blur' => 'int', 'logo_white' => 'bool',
+    'title' => 'text', 'subtitle' => 'text', 'background_where' => 'text', 'logo' => 'image', 'background' => 'image',
+    'home_tiles' => 'list', 'home_blocks' => 'list', 'entity_order' => 'list', 'switch_order' => 'list',
+    'ignored_switches' => 'list', 'single_power_switches' => 'list', 'single_power_models' => 'list', 'widgets' => 'list',
+    'map_positions' => 'object', 'slow_verdicts' => 'object', 'faceplate_styles' => 'object', 'entity_icons' => 'object',
+];
 const MAX_PENDING = 50;
 const MAX_DEVICES = 20000;
 const MAX_PATTERNS = 500;
@@ -267,6 +276,47 @@ function corrections(string $data, array $body): void
         });
 }
 
+function shared_settings(string $data, array $body): array
+{
+    $path = "$data/settings.json";
+    if ($body['action'] === 'remove_settings') {
+        if (is_file($path) && !rename($path, "$path.previous")) {
+            reply(500, ['error' => 'write']);
+        }
+        return [];
+    }
+    $values = $body['values'] ?? null;
+    if (!is_array($values) || ($values !== [] && array_is_list($values))) {
+        reply(400, ['error' => 'invalid']);
+    }
+    $clean = [];
+    $ignored = [];
+    foreach ($values as $name => $v) {
+        $type = SETTINGS[$name] ?? '';
+        $ok = match ($type) {
+            'int' => is_int($v) && $v >= 0 && $v <= 3600,
+            'bool' => is_bool($v),
+            'text' => is_string($v) && mb_strlen($v) <= 120 && !preg_match('/[\x00-\x1f\x7f]/', $v),
+            'image' => $v === '' || (is_string($v) && preg_match('#^data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$#', $v) === 1),
+            'list' => $v === null || (is_array($v) && array_is_list($v) && count($v) <= 5000),
+            'object' => is_array($v) && count($v) <= 5000,
+            default => null,
+        };
+        if ($ok === null) {
+            $ignored[] = substr((string)$name, 0, 40);
+        } elseif (!$ok) {
+            reply(400, ['error' => 'invalid']);
+        } else {
+            $clean[$name] = $type === 'object' ? (object)$v : $v;
+        }
+    }
+    if (is_file($path)) {
+        @copy($path, "$path.previous");
+    }
+    update_document($data, 'settings.json', 'settings', ['values' => 'object'], fn (array $doc) => ['values' => $clean]);
+    return $ignored;
+}
+
 function dns_settings(string $data, array $body): void
 {
     $servers = $body['servers'] ?? null;
@@ -412,7 +462,10 @@ if (!str_starts_with(strtolower($_SERVER['CONTENT_TYPE'] ?? ''), 'application/js
     reply(400, ['error' => 'content_type']);
 }
 $raw = file_get_contents('php://input', false, null, 0, MAX_BODY + 1);
-$body = is_string($raw) && strlen($raw) <= MAX_BODY ? json_decode($raw, true) : null;
+if (is_string($raw) && strlen($raw) > MAX_BODY) {
+    reply(413, ['error' => 'too_large']);
+}
+$body = is_string($raw) ? json_decode($raw, true) : null;
 if (!is_array($body) || !is_string($body['action'] ?? null)) {
     reply(400, ['error' => 'invalid']);
 }
@@ -430,6 +483,9 @@ if ($action === 'whoami') {
 if (in_array($action, ['set_device', 'remove_device', 'set_naming_pattern', 'remove_naming_pattern'], true)) {
     corrections($s['DATA_DIR'], $body);
     reply(200);
+}
+if ($action === 'set_settings' || $action === 'remove_settings') {
+    reply(200, ['ignored' => shared_settings($s['DATA_DIR'], $body)]);
 }
 if ($action === 'set_dns') {
     dns_settings($s['DATA_DIR'], $body);

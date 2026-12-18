@@ -1,6 +1,6 @@
-"""backup.py - daily backup of what cannot be rebuilt from LibreNMS: settings, manual corrections, DNS settings,
-memory of the engine (ARP history, port activity, access point places). The database account file is never put in a
-backup (a secret); restore it with install.sh. Archives: <BACKUP_DIR>/librepulse-backup-YYYY-MM-DD.tar.gz.
+"""backup.py - daily backup of what cannot be rebuilt from LibreNMS: settings, manual corrections, DNS settings, common
+settings of the page, memory of the engine (ARP history, port activity, access point places). The database account file
+is never put in a backup (a secret); restore it with install.sh. Archives: <BACKUP_DIR>/librepulse-backup-YYYY-MM-DD.tar.gz.
 
 micasama - GPL-3.0-or-later
 """
@@ -16,7 +16,7 @@ import time
 from typing import Any
 
 FILE = re.compile(r'^librepulse-backup-(\d{4}-\d\d-\d\d)\.tar\.gz$')
-DATA_INPUTS = ('corrections.json', 'dns-settings.json')
+DATA_INPUTS = ('corrections.json', 'dns-settings.json', 'settings.json')
 MAX_STATE_FILE = 64 * 1024 * 1024
 
 

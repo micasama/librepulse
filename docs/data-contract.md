@@ -55,6 +55,7 @@ Paths are relative to the data folder the engine writes and the interface reads.
 | `traffic` | `traffic.json` | total traffic, one point per run, 7 days |
 | `corrections` | `corrections.json` | **input**: names and types fixed by hand, naming patterns, written by the interface |
 | `dns_settings` | `dns-settings.json` | **input**: DNS servers (with their replicas) and the server of each network, written by the interface |
+| `settings` | `settings.json` | **input**: common settings of the page (appearance, refresh, home page and alert choices), saved by an administrator from « Paramètres > Enregistrement »; each browser can change them for itself. Not read by the engine |
 | `server` | `server.json` | written by `librepulse tasks`: state of the services, of LibreNMS and of LibrePulse, certificate, backups, last requests of the page and their results, DNS tests |
 
 Each document is written to a temporary file then renamed: a reader never sees half a document.
@@ -155,6 +156,7 @@ Also:
 | `reseaux.json` reseaux {reseau, source (`configuré`/`vu`/`attribué`), appareils, noms, exemple, dns, herite}, serveurs | `networks.json` networks {network, source (`librenms`/`seen`/`configured`), devices, named, example_name, dns_server, inherited_dns_server}, dns_servers |
 | `trafic.json` pas, points [[t, all in, all out, access in, access out, {entity: [access in, access out, all in, all out]}]] | `traffic.json` step_seconds, points [{t, all_in_bps, all_out_bps, access_in_bps, access_out_bps, by_entity}] |
 | `appareils_manuels.json` {appareils: {mac: {n, t}}, motifs: {pattern: type}} | `corrections.json` {devices: {mac: {name, type}}, naming_patterns: {pattern: type}} |
+| `parametres.json` {titre, sousTitre, logo, logoBlanc, logoTaille, fond, fondOu, fondSombre, fondFlou, actuPage, actuTv, facades, icones, libresJours, coupuresSeuil, ignores, alimUnique, alimModeles, lents, cartePos…} | `settings.json` values {title, subtitle, logo, logo_white, logo_size, background, background_where (`all`/`page`/`tv`), background_dark, background_blur, refresh_seconds, tv_refresh_seconds, faceplate_styles, entity_icons, free_days, outage_threshold, ignored_switches, single_power_switches, single_power_models, slow_verdicts, map_positions…} |
 
 Device types: `poste` workstation, `ordinateur portable` laptop, `téléphone` phone, `imprimante` printer, `caméra`
 camera, `borne Wi-Fi` access_point, `serveur` server, `stockage` storage, `machine virtuelle` virtual_machine,

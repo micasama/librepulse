@@ -252,7 +252,9 @@ class Browser(unittest.TestCase):
                     self.visit(page, view)
                     self.assertEqual(page.evaluate('document.documentElement.lang'), lang)
                     self.assertIsNone(page.evaluate('window.__xss'), 'a trap ran')
-                    self.assertEqual(page.locator('main img, main svg[onload], main [onerror]').count(), 0)
+                    self.assertEqual(
+                        page.locator('main img:not(.custom-logo), main svg[onload], main [onerror]').count(), 0
+                    )
                     text = page.inner_text('body')
                     self.assertNotRegex(
                         text, r'\b(home|switch|port|status|settings|codes|errors|nav)\.[a-z_]+\b', 'untranslated key'
@@ -350,6 +352,91 @@ class Browser(unittest.TestCase):
         frame.locator('h1').wait_for(state='attached')
         self.assertIn('Synthèse par entité', frame.locator('body').text_content())
         page.context.close()
+
+    def test_settings_dialog(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        page.click('header [data-action="settings"]')
+        dialog = page.locator('dialog.settings-dialog')
+        dialog.wait_for()
+        self.assertEqual(dialog.locator('.settings-tabs button').count(), 10)
+        # title and description, shown at once
+        page.fill('#set-title', 'Mon réseau')
+        page.fill('#set-subtitle', '{n} équipements')
+        page.locator('#header-title', has_text='Mon réseau').wait_for()
+        page.locator('#header-subtitle', has_text='équipements').wait_for()
+        self.assertIn('équipements', page.text_content('#set-subtitle-preview'))
+        # logo and background: resized in the browser, kept as data URLs
+        picture = {'name': 'logo.png', 'mimeType': 'image/png', 'buffer': PNG}
+        page.set_input_files('#set-logo-file', files=[picture])
+        page.locator('header img.custom-logo:not([hidden])').wait_for()
+        self.assertTrue(page.get_attribute('header img.custom-logo', 'src').startswith('data:image/png;base64,'))
+        page.set_input_files('#set-background-file', files=[dict(picture, name='fond.png')])
+        page.locator('#background-picture:not([hidden])').wait_for(state='attached')
+        page.select_option('#set-background-where', 'tv')
+        self.assertTrue(page.locator('#background-picture').is_hidden())
+        # faceplate style by model, icon by entity
+        dialog.locator('[data-tab="faceplates"]').click()
+        dialog.locator('.style-select').first.select_option('cisco')
+        dialog.locator('[data-tab="entities"]').click()
+        dialog.locator('.entity-choice-head').first.click()
+        dialog.locator('[data-icon="i_ecole"]').click()
+        prefs = page.evaluate("JSON.parse(localStorage.getItem('librepulse.preferences.v1'))")
+        self.assertEqual(prefs['title'], 'Mon réseau')
+        self.assertIn('cisco', prefs['faceplate_styles'].values())
+        self.assertEqual(list(prefs['entity_icons'].values()), ['i_ecole'])
+        self.assertEqual(prefs['background_where'], 'tv')
+        # browser checks of the published files
+        dialog.locator('[data-tab="check"]').click()
+        dialog.locator('.check-summary').wait_for()
+        # common settings: saved on the server after a confirmation, then this browser follows them
+        dialog.locator('[data-tab="shared"]').click()
+        before = len(self.server.posts)
+        page.click('#set-server-save')
+        self.assertEqual(len(self.server.posts), before)
+        page.click('#set-server-save')
+        page.locator('#settings-message.ok', has_text='Réglages enregistrés sur le serveur').wait_for()
+        body = self.server.posts[-1][2]
+        self.assertEqual(body['action'], 'set_settings')
+        self.assertEqual(body['values']['title'], 'Mon réseau')
+        self.assertNotIn('language', body['values'])
+        self.assertIsNone(page.evaluate("localStorage.getItem('librepulse.preferences.v1')"))
+        page.keyboard.press('Escape')
+        dialog.wait_for(state='detached')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_common_settings_from_the_server(self):
+        path = os.path.join(self.data, 'settings.json')
+        with open(path, encoding='utf-8') as f:
+            original = f.read()
+        doc = json.loads(original)
+        doc['values'] = {
+            'title': 'Titre commun',
+            'entity_icons': {'Nowhere': 'i_ecole'},
+            'logo': 'javascript:alert(1)',
+            'free_days': 7,
+        }
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(doc, f)
+        try:
+            page = self.page('fr-FR')
+            self.visit(page, '#/')
+            page.locator('#header-title', has_text='Titre commun').wait_for()
+            self.assertTrue(page.locator('header img.custom-logo').is_hidden())  # not a picture: ignored
+            page.evaluate("localStorage.setItem('librepulse.preferences.v1', JSON.stringify({title: 'Titre local'}))")
+            page.reload()
+            page.locator('#header-title', has_text='Titre local').wait_for()
+            self.visit(page, '#/settings/shared')
+            page.locator('dialog.settings-dialog .shared-box').wait_for()
+            self.assertEqual(page.locator('#set-server-remove').count(), 1)
+            page.click('#set-reset')
+            page.locator('#header-title', has_text='Titre commun').wait_for()
+            self.assertEqual(page.problems, [])
+            page.context.close()
+        finally:
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(original)
 
     def test_choices_on_alerts(self):
         page = self.page('fr-FR')
@@ -609,7 +696,9 @@ class Browser(unittest.TestCase):
                 ('#/server', '[data-action="backup"]'),
                 ('#/networks', '[data-action="test"]'),
                 ('#/networks', '[data-action="add"]:not([disabled])'),
-                ('#/settings', '#pattern-form'),
+                ('#/settings/devices', '.settings-dialog [data-form]'),
+                ('#/settings/shared', '#set-server-save'),
+                ('#/settings/backup', '#set-backup-now'),
             ):
                 self.visit(page, view)
                 self.assertEqual(page.locator(selector).count(), 0, f'{view} {selector}')
