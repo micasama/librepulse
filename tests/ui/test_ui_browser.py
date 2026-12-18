@@ -14,6 +14,7 @@ micasama - GPL-3.0-or-later
 import http.server
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -28,7 +29,7 @@ EXAMPLES = os.path.join(ROOT, 'contract', 'examples')
 
 try:
     from playwright.sync_api import Error as PlaywrightError
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import expect, sync_playwright
 except ImportError:
     sync_playwright = None
 
@@ -281,7 +282,7 @@ class Browser(unittest.TestCase):
         tile = page.locator('[data-tile="desk_switch"]')
         self.assertIn('switchs de bureau', tile.inner_text())
         # the number counts up on the first display
-        page.wait_for_function("document.querySelector('[data-tile=\"desk_switch\"]')?.innerText.startsWith('1')")
+        expect(tile).to_have_text(re.compile(r'^1'), use_inner_text=True)
         tile.click()
         page.wait_for_selector('#tile-detail.open')
         self.assertIn('GE1/0/13', page.inner_text('#tile-detail'))
@@ -612,7 +613,7 @@ class Browser(unittest.TestCase):
         page.wait_for_selector('#server-message.ok')
         self.assertEqual(self.server.posts[-1][2], {'action': 'restart', 'unit': 'rrdcached.service'})
         page.click('main button[data-action="collect"]')
-        page.wait_for_function('document.querySelector("#server-message").textContent !== ""')
+        expect(page.locator('#server-message')).not_to_have_text('')
         self.assertEqual(self.server.posts[-1][2], {'action': 'collect'})
         self.assertEqual(page.problems, [])
         page.context.close()
