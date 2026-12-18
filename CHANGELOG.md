@@ -3,7 +3,7 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
-## 3.0 — en préparation (non publiée)
+## 3.0.0 — 18/12/2026
 
 **Nouveau nom : LibrePulse** (anciennement Supervision Réseau). Paquet `librepulse/`, commande `librepulse`,
 emplacements `/opt/librepulse`, `/etc/librepulse/librepulse.conf`, `/var/lib/librepulse/`, `/var/log/librepulse/`,

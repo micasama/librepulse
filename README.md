@@ -10,7 +10,7 @@ que le logiciel redessine chaque semaine.
 
 > LibrePulse est le nouveau nom de **Supervision Réseau** (versions 1 et 2).
 >
-> Version 3 en préparation (refonte complète). Elle s'installe à neuf : ce n'est pas une mise à jour de la 2.10.
+> Version 3.0.0 (refonte complète, 18/12/2026). Elle s'installe à neuf : ce n'est pas une mise à jour de la 2.10.
 > Les réglages utiles de la 2.10 se reprennent avec `tools/export-2.10.py` (voir le [guide](docs/GUIDE.md#reprendre-les-réglages-de-la-210)).
 
 ![Accueil : compteurs et switchs regroupés par entité](docs/captures/accueil.png)
