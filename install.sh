@@ -9,7 +9,9 @@
 #   sudo ./install.sh --check               checks an installation, changes nothing
 # Options:
 #   --librenms DIR       LibreNMS folder (default: /opt/librenms)
-#   --web nginx|apache   web server serving LibreNMS (default: detected)
+#   --web nginx|apache   web server serving LibreNMS (default: detected): the page beside LibreNMS
+#   --web plugin         (or --plugin) the page as a LibreNMS plugin instead: served by LibreNMS itself, entry
+#                        "LibrePulse" in its Plugins menu, no web server setting (docs/install.md)
 #   --lang en|fr         language of the "desk switches" map in LibreNMS (default: from $LANG)
 #   --no-db-account      no database account of its own: the tools use the account of LibreNMS (.env)
 #   --yes                no question (installs python3-pymysql with apt when it is missing)
@@ -17,8 +19,9 @@
 # Where things go: software /opt/librepulse (root, read-only) · settings /etc/librepulse/ · data, state, requests,
 # backups /var/lib/librepulse/ · logs /var/log/librepulse/ · command /usr/local/bin/librepulse ·
 # tasks /etc/cron.d/librepulse · page https://<LibreNMS>/librepulse/ (LibreNMS session required).
-# Nothing of LibreNMS is changed, except: one include line in its nginx server block (nginx only) and, in its
-# database, a read-only account "librepulse" allowed to change the one map it draws (custom_map* tables).
+# Nothing of LibreNMS is changed, except: one include line in its nginx server block (nginx only) or, as a plugin,
+# the LibreNMS way of adding one (lnms plugin:add) and a link html/plugins/librepulse; and, in its database, a
+# read-only account "librepulse" allowed to change the one map it draws (custom_map* tables).
 # =====================================================================================================
 set -euo pipefail
 umask 022
@@ -34,19 +37,21 @@ CRON=/etc/cron.d/librepulse
 LOGROTATE=/etc/logrotate.d/librepulse
 RUN_USER=librenms
 DB_USER=librepulse
-PARTS="librepulse ui server contract config tools docs README.md LICENCE CHANGELOG.md install.sh uninstall.sh"
+PARTS="librepulse ui server librenms-plugin contract config tools docs README.md LICENCE CHANGELOG.md install.sh uninstall.sh"
+PLUGIN=micasama/librepulse-plugin               # the LibreNMS plugin (librenms-plugin/composer.json)
 
 L=/opt/librenms; WEB=""; MAP_LANG=""; IMPORT=""; DB_ACCOUNT=1; YES=0; CHECK=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --librenms) L=${2:?}; shift ;;
     --web) WEB=${2:?}; shift ;;
+    --plugin) WEB=plugin ;;
     --lang) MAP_LANG=${2:?}; shift ;;
     --import) IMPORT=$(readlink -f "${2:?}"); shift ;;
     --no-db-account) DB_ACCOUNT=0 ;;
     --yes|-y) YES=1 ;;
     --check) CHECK=1 ;;
-    -h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $1 (./install.sh --help)"; exit 2 ;;
   esac
   shift
@@ -70,6 +75,13 @@ reload_service() {
 }
 env_value() { sed -n "s/^[[:space:]]*$1=//p" "$L/.env" | tail -1 | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/"; }
 as_user() { if command -v runuser >/dev/null; then runuser -u "$RUN_USER" -- "$@"; else sudo -u "$RUN_USER" "$@"; fi; }
+# Composer of LibreNMS as its daily update runs it (cron: LibreNMS user, its home, nothing else), so that the place
+# of the plugin recorded in the global settings of Composer is found again by every update.
+librenms_composer() {
+  (cd "$L" && as_user env -i HOME="$(getent passwd "$RUN_USER" | cut -d: -f6)" PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    ${HTTPS_PROXY:+HTTPS_PROXY=$HTTPS_PROXY} ${HTTP_PROXY:+HTTP_PROXY=$HTTP_PROXY} "$@")
+}
+plugin_installed() { [ -d "$L/vendor/$PLUGIN" ] && grep -qs "\"$PLUGIN\"" "$L/composer.plugins.json"; }
 
 [ "$(id -u)" -eq 0 ] || { echo "Run as root: sudo $0"; exit 1; }
 if [ ! -d "$HERE/librepulse" ] || [ ! -f "$HERE/server/api.php" ]; then echo "Run install.sh from the folder of the software."; exit 1; fi
@@ -89,7 +101,8 @@ apache_site() {
 }
 NGINX_SITE=$(nginx_site || true); APACHE_SITE=$(apache_site || true)
 if [ -z "$WEB" ]; then
-  if [ -n "$NGINX_SITE" ] && [ -n "$APACHE_SITE" ]; then
+  if plugin_installed; then WEB=plugin                # installed as a plugin before: stays so
+  elif [ -n "$NGINX_SITE" ] && [ -n "$APACHE_SITE" ]; then
     if has_systemd && systemctl is-active -q nginx; then WEB=nginx
     elif has_systemd && { systemctl is-active -q apache2 || systemctl is-active -q httpd; }; then WEB=apache
     else fail "LibreNMS is set up in nginx and in Apache: choose with --web nginx or --web apache"; fi
@@ -110,8 +123,12 @@ case "$WEB" in
     if [ -n "$PHP_HANDLER" ]; then ok "Apache: $APACHE_SITE (PHP-FPM: ${PHP_HANDLER#SetHandler })"
     else ok "Apache: $APACHE_SITE"; warn "PHP-FPM handler not found: PHP must then run as $RUN_USER (as LibreNMS needs)"; fi
     if [ -d /etc/apache2/conf-available ]; then APACHE_CONF=/etc/apache2/conf-available/librepulse.conf; else APACHE_CONF=/etc/httpd/conf.d/librepulse.conf; fi ;;
+  plugin)
+    [ -f "$L/scripts/composer_wrapper.php" ] && [ -d "$L/html/plugins" ] || fail "this LibreNMS has no plugin support (scripts/composer_wrapper.php, html/plugins)"
+    [ -f "$L/app/Console/Commands/PluginAddCommand.php" ] || fail "this LibreNMS has no \"lnms plugin:add\": update LibreNMS first"
+    ok "LibreNMS plugin: the page will be served by LibreNMS itself (menu Plugins > LibrePulse)" ;;
   none) warn "no web server set up (--web none): the page will not be served" ;;
-  *) fail "--web: nginx, apache or none" ;;
+  *) fail "--web: nginx, apache, plugin or none" ;;
 esac
 
 title "2. Prerequisites"
@@ -144,6 +161,8 @@ if [ $CHECK -eq 1 ]; then
   case "$WEB" in
     nginx) check "include line in $NGINX_SITE" "grep -q 'include $CONF_DIR/nginx.conf;' '$NGINX_SITE'" ;;
     apache) check "Apache configuration $APACHE_CONF" "[ -f '$APACHE_CONF' ]" ;;
+    plugin) check "LibreNMS plugin $PLUGIN (lnms plugin:add)" plugin_installed
+      check "link $L/html/plugins/librepulse" "[ \"\$(readlink '$L/html/plugins/librepulse')\" = '$PREFIX/ui' ]" ;;
   esac
   if as_user "$BIN" check-schema --config "$CONF" >/tmp/librepulse-check.$$ 2>&1; then ok "LibreNMS database: usable"; else warn "LibreNMS database:"; bad=1; fi
   sed 's/^/         /' /tmp/librepulse-check.$$ | tail -15; rm -f /tmp/librepulse-check.$$
@@ -163,6 +182,7 @@ rm -rf "$PREFIX.new"
 mkdir -p "$PREFIX.new"
 for p in $PARTS; do [ -e "$HERE/$p" ] && cp -R "$HERE/$p" "$PREFIX.new/"; done
 cp -R "$PREFIX.new/docs/captures" "$PREFIX.new/ui/docs/"   # screenshots of the « Code source » and « Guide » pages
+cp "$PREFIX.new/server/core.php" "$PREFIX.new/librenms-plugin/src/core.php"   # the plugin is copied into LibreNMS
 find "$PREFIX.new" \( -name __pycache__ -o -name '*.pyc' -o -name '*.local' \) -prune -exec rm -rf {} +
 chown -R root:root "$PREFIX.new"
 chmod -R u=rwX,go=rX "$PREFIX.new"
@@ -218,6 +238,39 @@ else
 fi
 
 title "6. Web server"
+# one way of serving the page at a time: the other one is taken away first
+remove_plugin() {
+  [ -d "$L/vendor/$PLUGIN" ] || grep -qs "\"$PLUGIN\"" "$L/composer.plugins.json" || [ -L "$L/html/plugins/librepulse" ] || return 0
+  if librenms_composer php lnms plugin:remove "$PLUGIN" >> "$LOG_DIR/plugin.log" 2>&1; then ok "LibreNMS plugin removed (the page is now served $1)"
+  else warn "lnms plugin:remove $PLUGIN failed: see $LOG_DIR/plugin.log"; fi
+  librenms_composer php scripts/composer_wrapper.php config --global --unset repositories.librepulse >/dev/null 2>&1 || true
+  # no plugin left: composer.json and composer.lock of LibreNMS put back as its git has them (as its update does)
+  if [ -d "$L/.git" ] && ! grep -qs / "$L/composer.plugins.json"; then
+    as_user git -C "$L" checkout --quiet -- composer.json composer.lock 2>/dev/null || true
+  fi
+  rm -f "$L/html/plugins/librepulse"
+}
+remove_beside() {
+  local f
+  for f in $(grep -lsF "include $CONF_DIR/nginx.conf;" /etc/nginx/sites-available/* /etc/nginx/sites-enabled/* /etc/nginx/conf.d/*.conf /etc/nginx/nginx.conf 2>/dev/null | xargs -r readlink -f | sort -u); do
+    sed -i "\#include $CONF_DIR/nginx.conf;#d" "$f"
+    rm -f "$CONF_DIR/nginx.conf" "$CONF_DIR/nginx-api.conf"
+    if nginx -t >/dev/null 2>&1; then reload_service nginx; else warn "nginx -t failed: check the LibreNMS site"; fi
+    ok "nginx: include line removed from $f (the page is now served by the plugin)"
+  done
+  for f in /etc/apache2/conf-available/librepulse.conf /etc/httpd/conf.d/librepulse.conf; do
+    [ -f "$f" ] || continue
+    if command -v a2disconf >/dev/null; then a2disconf -q librepulse >/dev/null || true; fi
+    rm -f "$f"
+    if [ -d /etc/apache2 ]; then reload_service apache2; else reload_service httpd; fi
+    ok "Apache: $f removed (the page is now served by the plugin)"
+  done
+}
+case "$WEB" in
+  nginx|apache) remove_plugin "by $WEB" ;;
+  none) remove_plugin "nowhere"; remove_beside ;;
+  plugin) remove_beside ;;
+esac
 case "$WEB" in
   nginx)
     render "$PREFIX/server/nginx.conf.in" > "$CONF_DIR/nginx.conf"
@@ -259,6 +312,24 @@ PY
     fi
     if [ -d /etc/apache2 ]; then reload_service apache2; else reload_service httpd; fi
     ok "Apache: /librepulse/ served ($APACHE_CONF)" ;;
+  plugin)
+    # the interface files, served as they are by the web server of LibreNMS (its html/plugins/ is left out of git)
+    ln -sfn "$PREFIX/ui" "$L/html/plugins/librepulse"; chown -h "$RUN_USER:$RUN_USER" "$L/html/plugins/librepulse"
+    # where Composer finds the plugin: a copy of $PREFIX/librenms-plugin, so LibreNMS never depends on $PREFIX
+    librenms_composer php scripts/composer_wrapper.php config --global repositories.librepulse \
+      "{\"type\": \"path\", \"url\": \"$PREFIX/librenms-plugin\", \"options\": {\"symlink\": false}}" >> "$LOG_DIR/plugin.log" 2>&1 \
+      || fail "Composer of LibreNMS refused the place of the plugin: see $LOG_DIR/plugin.log"
+    if plugin_installed; then
+      librenms_composer php scripts/composer_wrapper.php reinstall --no-interaction --no-scripts "$PLUGIN" >> "$LOG_DIR/plugin.log" 2>&1 \
+        || { tail -5 "$LOG_DIR/plugin.log" | sed 's/^/         /'; fail "update of the LibreNMS plugin failed: see $LOG_DIR/plugin.log"; }
+      ok "LibreNMS plugin $PLUGIN updated"
+    else
+      librenms_composer php lnms plugin:add "$PLUGIN" '*@dev' >> "$LOG_DIR/plugin.log" 2>&1 \
+        || { tail -5 "$LOG_DIR/plugin.log" | sed 's/^/         /'; fail "lnms plugin:add $PLUGIN failed: see $LOG_DIR/plugin.log"; }
+      ok "LibreNMS plugin $PLUGIN added (lnms plugin:add; kept by the updates of LibreNMS)"
+    fi
+    librenms_composer php artisan route:clear >/dev/null 2>&1 || true
+    ok "page /librepulse/ served by LibreNMS, entry Plugins > LibrePulse (Plugin Admin can turn it off)" ;;
 esac
 
 title "7. Scheduled tasks"

@@ -58,12 +58,16 @@ sudo ./install.sh --check    # vérifie une installation, ne modifie rien
 
 Puis ouvrir **`https://<votre serveur LibreNMS>/librepulse/`** en étant connecté à LibreNMS.
 
+Ou **en plugin LibreNMS** : `sudo ./install.sh --plugin`. La page est alors servie par LibreNMS lui-même (aucun réglage
+nginx ou Apache), avec une entrée **Plugins › LibrePulse** dans son menu, et reste en place après ses mises à jour.
+
 Pas à pas, options, reprise des réglages de la 2.10, utilisation et dépannage : **[docs/GUIDE.md](docs/GUIDE.md)**.
 
 ## Prérequis
 
 - LibreNMS (dossier `/opt/librenms` par défaut) servi par nginx ou Apache avec PHP-FPM, sur Debian ou Ubuntu
-  (système de référence : Debian 13 ; essayé au labo sur Ubuntu 24.04 avec LibreNMS 26.10).
+  (système de référence : Debian 13 ; essayé au labo sur Ubuntu 24.04 avec LibreNMS 26.10, et sur Ubuntu 25.10
+  avec LibreNMS 26.12.1 en PHP 8.4, à côté de LibreNMS et en plugin).
   **LibreNMS 26.11 et suivants exigent PHP 8.4** (Debian 13 l'a d'origine).
 - `python3` 3.9 ou plus et le paquet Debian `python3-pymysql` (l'installateur propose de l'installer ; jamais de pip).
 - MariaDB ou MySQL : sur le même serveur pour que l'installateur crée le compte du logiciel, sinon à créer à la main
@@ -76,7 +80,8 @@ Pas à pas, options, reprise des réglages de la 2.10, utilisation et dépannage
 | `install.sh`, `uninstall.sh` | installation en une commande, vérification, retrait |
 | `librepulse/` | moteur de collecte (paquet Python) : lecture de LibreNMS, analyse, documents JSON, tâches du serveur |
 | `ui/` | la page : modules JavaScript natifs, sans compilation ni ressource extérieure |
-| `server/` | `api.php` (seul code PHP), modèles de configuration nginx, Apache, cron, logrotate |
+| `server/` | `core.php` (le code PHP, commun) et `api.php` (page à côté de LibreNMS), modèles nginx, Apache, cron, logrotate |
+| `librenms-plugin/` | le plugin LibreNMS (`install.sh --plugin`) : entrée de menu, page servie par LibreNMS |
 | `contract/` | contrat de données entre moteur et page : schémas JSON versionnés et exemples |
 | `config/` | exemple commenté du fichier de configuration |
 | `tools/` | `export-2.10.py` : export des réglages d'une installation 2.10 |

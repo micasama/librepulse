@@ -1,6 +1,6 @@
 """test_install.py - the installer and what it writes, without installing: shell checked by shellcheck, templates
-with known placeholders only, nginx configuration accepted by nginx, the same closed lists in api.php, the interface
-and the Python tasks (device types, actions, restartable services).
+with known placeholders only, nginx configuration accepted by nginx, the same closed lists in core.php (shared by
+api.php and the LibreNMS plugin), the interface and the Python tasks (device types, actions, restartable services).
 
 The full installation (nginx, then Apache, on a real LibreNMS) is tried in the lab: docs/install.md, "Tested with".
 micasama - GPL-3.0-or-later
@@ -109,12 +109,12 @@ class SameLists(unittest.TestCase):
     """The closed lists are written in three languages: they must stay the same."""
 
     def test_device_types(self):
-        self.assertEqual(php_list(read('server', 'api.php'), 'DEVICE_TYPES'), list(DEVICE_TYPES))
+        self.assertEqual(php_list(read('server', 'core.php'), 'DEVICE_TYPES'), list(DEVICE_TYPES))
         js = re.search(r'export const DEVICE_TYPES = \[(.*?)\];', read('ui', 'core', 'api.js'), re.S).group(1)
         self.assertEqual(re.findall(r"'([a-z_]+)'", js), list(DEVICE_TYPES))
 
     def test_actions(self):
-        api = read('server', 'api.php')
+        api = read('server', 'core.php')
         self.assertEqual(sorted(php_list(api, 'QUEUED')), sorted(tasks.ACTIONS + tasks.ROOT_ACTIONS))
         js = re.search(r'export const REQUESTS = \[(.*?)\];', read('ui', 'core', 'api.js'), re.S).group(1)
         self.assertEqual(sorted(re.findall(r"'([a-z_]+)'", js)), sorted(tasks.ACTIONS + tasks.ROOT_ACTIONS))
@@ -123,9 +123,55 @@ class SameLists(unittest.TestCase):
         self.assertEqual(sorted(enum), sorted(tasks.ACTIONS + tasks.ROOT_ACTIONS + ('invalid',)))
 
     def test_restartable_services(self):
-        php = re.search(r"const RESTARTABLE = '/(.*)/';", read('server', 'api.php')).group(1)
+        php = re.search(r"const RESTARTABLE = '/(.*)/';", read('server', 'core.php')).group(1)
         py = status.RESTARTABLE.pattern.replace(r'\Z', '$')
         self.assertEqual(php.replace('\\\\', '\\'), py.replace('\n', ''))
+
+
+class Plugin(unittest.TestCase):
+    """The LibreNMS plugin (librenms-plugin/): what LibreNMS and Composer need of it, and what install.sh and
+    uninstall.sh expect. Its real behaviour inside LibreNMS is tried in the lab (docs/install.md, "Tested with")."""
+
+    def test_package(self):
+        package = json.loads(read('librenms-plugin', 'composer.json'))
+        for script in ('install.sh', 'uninstall.sh'):
+            self.assertIn(f'PLUGIN={package["name"]}', read(script), script)
+        self.assertIn('librenms/plugin-interfaces', package['require'])
+        for provider in package['extra']['laravel']['providers']:
+            ns, cls = provider.rsplit('\\', 1)
+            prefix = next(k for k in package['autoload']['psr-4'] if provider.startswith(k))
+            self.assertTrue(os.path.isfile(os.path.join(ROOT, 'librenms-plugin', 'src', cls + '.php')), provider)
+            self.assertEqual(prefix, ns + '\\')
+
+    def test_shared_core_is_namespaced(self):
+        """core.php is loaded inside LibreNMS: no global function may clash with Laravel helpers (route, url...)."""
+        core = read('server', 'core.php')
+        self.assertRegex(core, r'(?m)^namespace LibrePulse;$')
+        self.assertIn('require __DIR__ . \'/core.php\'', read('server', 'api.php'))
+        self.assertIn(
+            "cp \"$PREFIX.new/server/core.php\" \"$PREFIX.new/librenms-plugin/src/core.php\"", read('install.sh')
+        )
+
+    def test_routes_match_the_interface(self):
+        """The plugin answers the same addresses as api.php, below /librepulse/."""
+        routes = read('librenms-plugin', 'routes', 'web.php')
+        for path in (
+            "'librepulse'",
+            "'librepulse/index.html'",
+            "'librepulse/data/{document}'",
+            "'librepulse/backups/{file}'",
+            "'librepulse/api'",
+        ):
+            self.assertIn(path, routes)
+        self.assertIn('PreventRequestForgery', routes)  # the API keeps its own protection (header, origin)
+
+    def test_interface_finds_its_files_from_its_own_folder(self):
+        """In the plugin the page is /librepulse/ but its files are in /plugins/librepulse/: links to the files of
+        the interface go through UI_URL (folder of the scripts), never through the address of the page."""
+        for path in glob.glob(os.path.join(ROOT, 'ui', '**', '*.js'), recursive=True):
+            with open(path, encoding='utf-8') as f:
+                text = f.read()
+            self.assertIsNone(re.search(r"""(?<!URL\()['"]docs/[a-z]+\.html""", text), path)
 
 
 if __name__ == '__main__':

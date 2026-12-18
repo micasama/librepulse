@@ -50,12 +50,26 @@ L'installateur détecte LibreNMS et son serveur web, puis :
 
 Ouvrez ensuite **`https://<votre serveur LibreNMS>/librepulse/`** en étant connecté à LibreNMS.
 
+### Ou en plugin LibreNMS
+
+```sh
+sudo ./install.sh --plugin
+```
+
+Même logiciel, même adresse `https://<votre serveur LibreNMS>/librepulse/`, mais la page est servie par LibreNMS
+lui-même : aucune configuration nginx ou Apache n'est écrite, et une entrée **Plugins › LibrePulse** apparaît dans le
+menu de LibreNMS. Le plugin est ajouté à la manière de LibreNMS (`lnms plugin:add`) : il reste en place après chaque
+mise à jour de LibreNMS, et **Plugin Admin** permet de le couper. Ensuite, un simple `sudo ./install.sh` le garde.
+Pour revenir à l'autre façon : `sudo ./install.sh --web nginx` (ou `apache`). Détails :
+[install.md](install.md#as-a-librenms-plugin).
+
 Options utiles :
 
 | Option | Effet |
 |---|---|
 | `--librenms DIR` | dossier de LibreNMS (défaut : `/opt/librenms`) |
 | `--web nginx` ou `--web apache` | serveur web à configurer (défaut : détecté) |
+| `--plugin` | la page en plugin LibreNMS, servie par LibreNMS lui-même (voir ci-dessus) |
 | `--lang fr` ou `--lang en` | langue de la carte « Switchs de bureau » dans LibreNMS (défaut : celle du système) |
 | `--import FICHIER` | charge les réglages exportés d'une 2.10 (voir plus bas) |
 | `--no-db-account` | pas de compte propre : le logiciel utilise le compte de LibreNMS (`.env`) |

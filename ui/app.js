@@ -14,7 +14,7 @@ import { icon } from './core/icons.js';
 import { errorBox, loading } from './components/ui.js';
 import { loadSession, canRequest, request, ApiError } from './core/api.js';
 import { setHeader, setHeaderDefaults, dataState } from './components/header.js';
-import { LIBRENMS_URL } from './core/settings.js';
+import { LIBRENMS_URL, UI_URL } from './core/settings.js';
 import { openSettings } from './components/settings-dialog.js';
 
 const VIEWS = {
@@ -99,8 +99,8 @@ function frame() {
 function footer(version) {
   const librenms = LIBRENMS_URL ? html`<a class="text-link" href="${LIBRENMS_URL.href}">LibreNMS</a>` : html`<b>LibreNMS</b>`;
   return html`<div>© micasama · <b>${t('app.name')}</b> ${version ? html`<span class="version">${version}</span>` : ''} · ${t('footer.from')} ${librenms}</div>
-    <nav><a href="docs/index.html">${icon('code', 14)}${t('footer.source')}</a>
-      <a href="docs/guide.html">${icon('book', 14)}${t('footer.guide')}</a>
+    <nav><a href="${new URL('docs/index.html', UI_URL).href}">${icon('code', 14)}${t('footer.source')}</a>
+      <a href="${new URL('docs/guide.html', UI_URL).href}">${icon('book', 14)}${t('footer.guide')}</a>
       <a href="${link(['server'])}" data-nav="server">${icon('server', 14)}${t('nav.server')}</a>
       <a href="${link(['status'])}">${icon('status', 14)}${t('nav.status')}</a></nav>`;
 }
