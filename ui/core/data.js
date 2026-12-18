@@ -5,7 +5,7 @@
 // refused with a clear message instead of being drawn wrong. Documents are cached until the engine finishes a new
 // run (meta.json changes), then every view is drawn again from fresh documents.
 
-import { DATA_URL } from './settings.js';
+import { dataUrl } from './settings.js';
 
 export const CONTRACT_MAJOR = 1;
 
@@ -48,7 +48,7 @@ export function checkDocument(doc, expected, path) {
 }
 
 async function fetchDocument(path, expected) {
-  const url = new URL(path, DATA_URL);
+  const url = dataUrl(path);
   let response;
   try {
     response = await fetch(url, { cache: 'no-cache', credentials: 'same-origin' });

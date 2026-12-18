@@ -8,6 +8,7 @@ use LibrePulse\Plugin\PageController;
 Route::middleware('web')->group(function (): void {
     Route::get('librepulse', PageController::class)->name('librepulse.page');
     Route::get('librepulse/index.html', PageController::class);
+    Route::get('librepulse/data', PageController::class);   // data?document=<path> (Apache: see PageController)
     Route::get('librepulse/data/{document}', PageController::class)->where('document', '.*');
     Route::get('librepulse/backups/{file}', PageController::class);
     Route::any('librepulse/api', PageController::class)->withoutMiddleware([
