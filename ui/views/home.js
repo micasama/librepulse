@@ -14,6 +14,7 @@ import { chip, makeSortable, ripple, followPointer, applyWidths } from '../compo
 import { setHeader, headerDefaults } from '../components/header.js';
 import { countUp } from '../components/tiles.js';
 import { outageToWatch, outageWatchCount } from '../components/faceplate.js';
+import { openExport } from '../components/export.js';
 import { tiles, detail, catalogueMenu, chosenTiles, isTile, needsEndpoints, exportFindings } from './home-tiles.js';
 import { freeDays } from './home-details.js';
 import { dashboardBlock, mountDashboard } from './home-widgets.js';
@@ -419,9 +420,7 @@ export async function show(main, route) {
       const csv = exportFindings(doc, open);
       downloadCsv(`${open}.csv`, csv.header, csv.rows);
     } else if (button.dataset.action === 'export-all') {
-      const header = ['entity', 'name', 'hostname', 'model', 'location', 'reachable', 'health', 'ports_up', 'ports_total', 'outages_24h'];
-      downloadCsv('switches.csv', header, doc.switches.map((s) => [s.entity, s.name, s.hostname, s.model, s.location, s.reachable ? 'yes' : 'no',
-        code('health_state', s.health.state), s.ports_up, s.ports_total, s.outages_24h || 0]));
+      openExport();
     }
   });
   main.addEventListener('keydown', (event) => {

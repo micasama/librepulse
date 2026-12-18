@@ -1,0 +1,22 @@
+/* export.css - printable report of the « Exporter » dialog (print/export.html), A4 landscape, as in 2.10.1.
+   micasama - GPL-3.0-or-later */
+@page { size: A4 landscape; margin: 10mm 9mm 12mm; }
+* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font: 9px/1.35 "Segoe UI", Arial, sans-serif; color: #0f172a; margin: 0; }
+.head { display: flex; align-items: center; gap: 14px; border-bottom: 2px solid #1e3a8a; padding-bottom: 7px; margin-bottom: 10px; }
+.head h1 { font-size: 16px; margin: 0; color: #1e3a8a; }
+.head p { margin: 2px 0 0; color: #475569; }
+h2 { font-size: 12px; color: #1e3a8a; margin: 14px 0 5px; break-after: avoid; }
+h2.new-page { break-before: page; }
+table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+thead { display: table-header-group; }
+th { background: #1e3a8a; color: #fff; text-align: left; padding: 3px 4px; font-weight: 600; font-size: 8.3px; }
+td { padding: 2.5px 4px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+td.n { text-align: right; white-space: nowrap; }
+tr { break-inside: avoid; }
+tr:nth-child(even) td { background: #f8fafc; }
+tr.total td { font-weight: 700; background: #e2e8f0; }
+.ports td { font-size: 7.8px; }
+.ports td:nth-child(10), .ports td:nth-child(11) { max-width: 170px; word-break: break-word; }
+.note { color: #475569; font-size: 8.5px; margin-top: 8px; }
+.none { color: #16a34a; font-weight: 600; }
