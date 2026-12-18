@@ -1,5 +1,7 @@
 # LibrePulse
 
+*[English version](README.en.md)*
+
 **Les switchs vus par LibreNMS, comme dans la baie.** La façade de chaque switch, l'état de chaque port et
 l'appareil branché dessus, sur une seule page.
 
