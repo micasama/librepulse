@@ -56,15 +56,49 @@
 .tile-detail > div { overflow: hidden; }
 .detail-card { background: var(--card); backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass); border: 1px solid var(--border); border-radius: var(--radius);
   padding: 16px 18px; box-shadow: var(--shadow); }
-.detail-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-bottom: 10px; }
-.detail-head h2 { margin: 0; font-size: 17px; }
-.detail-head .help { flex: 1 1 300px; margin: 0; }
-.detail-line { display: grid; grid-template-columns: minmax(150px, 1.1fr) minmax(0, 1fr) minmax(0, 2fr) auto; gap: 14px; align-items: center; padding: 9px 12px;
+.detail-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; margin: 0 0 4px; }
+.detail-title > .icon { align-self: center; color: var(--accent2); }
+.detail-title h2 { margin: 0; font-size: 19px; letter-spacing: -.2px; }
+.detail-title small { color: var(--muted); }
+.detail-title .push { margin-left: auto; align-self: center; }
+.detail-help { color: var(--muted); font-size: 12.5px; margin: 0 0 10px; }
+/* one line per switch (2.10.1 « dk-ligne ») */
+.detail-line { display: grid; grid-template-columns: minmax(150px, 1.1fr) 110px minmax(0, 2fr) auto; gap: 14px; align-items: center; padding: 9px 12px;
   border-radius: 10px; color: var(--text); text-decoration: none; transition: background .2s, transform .2s; animation: rise .35s both; }
 .detail-line:hover { background: rgba(79, 140, 255, .10); transform: translateX(4px); }
 .detail-line small { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.detail-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.detail-arrow { color: var(--accent2); }
+.detail-value { font-variant-numeric: tabular-nums; font-weight: 650; text-align: right; white-space: nowrap; }
+.detail-line.delay-1 { animation-delay: 30ms; } .detail-line.delay-2 { animation-delay: 60ms; } .detail-line.delay-3 { animation-delay: 90ms; }
+.detail-line.delay-4 { animation-delay: 120ms; } .detail-line.delay-5 { animation-delay: 150ms; } .detail-line.delay-6 { animation-delay: 180ms; }
+.detail-line.delay-7 { animation-delay: 210ms; } .detail-line.delay-8 { animation-delay: 240ms; } .detail-line.delay-9 { animation-delay: 270ms; }
+.detail-line.delay-10 { animation-delay: 300ms; } .detail-line.delay-11 { animation-delay: 330ms; } .detail-line.delay-12 { animation-delay: 360ms; }
+.detail-line.delay-13 { animation-delay: 390ms; } .detail-line.delay-14 { animation-delay: 420ms; } .detail-line.delay-15 { animation-delay: 450ms; }
+/* aligned rows (2.10.1 « dk-table »): a card per row, coloured edge, the whole row opens the switch on the port */
+.detail-scroll { max-height: 520px; overflow: auto; border-radius: 12px; }
+.detail-table { width: 100%; border-collapse: separate; border-spacing: 0 4px; font-size: 13px; }
+.detail-table th { position: sticky; top: 0; z-index: 1; background: var(--card-solid); text-align: left; font-size: 11px; font-weight: 650; text-transform: uppercase;
+  letter-spacing: .4px; color: var(--muted); padding: 7px 10px; white-space: nowrap; }
+.detail-table td { padding: 8px 10px; background: var(--card); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); vertical-align: middle; }
+.detail-table td:first-child { border-left: 3px solid transparent; border-radius: 10px 0 0 10px; }
+.detail-table td:last-child { border-right: 1px solid var(--border); border-radius: 0 10px 10px 0; }
+.detail-table tr.row-critical td:first-child { border-left-color: #fda4af; } .detail-table tr.row-warning td:first-child { border-left-color: #fdba74; }
+.detail-table tr.row-info td:first-child { border-left-color: #93c5fd; }
+.detail-table tbody tr[data-href] { cursor: pointer; transition: transform .15s; }
+.detail-table tbody tr[data-href]:hover td { background: rgba(79, 140, 255, .10); border-color: rgba(79, 140, 255, .35); }
+.detail-table tbody tr:focus-visible td { outline: none; background: rgba(79, 140, 255, .14); }
+.detail-table a { color: var(--text); text-decoration: none; }
+.detail-table th.num, .detail-table td.num { text-align: right; white-space: nowrap; }
+.detail-table td.nowrap, .detail-table td.nowrap .chip { white-space: nowrap; }
+.detail-table small.sub { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; font-weight: 400; }
+.detail-table .port-name { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; white-space: nowrap; }
+.detail-table td.lead { color: color-mix(in srgb, var(--text) 80%, var(--muted)); font-size: 12.5px; max-width: 330px; }
+.detail-table td.go { color: var(--accent2); width: 20px; }
+.detail-more { margin-top: 12px; }
+.detail-more summary { cursor: pointer; color: var(--muted); font-size: 13px; padding: 6px 2px; }
+.detail-more summary:hover { color: var(--text); }
+.detail-note { color: var(--muted); font-size: 12px; margin: 4px 0 8px; }
+.detail-card .threshold { align-self: center; }
+@media (max-width: 900px) { .detail-table th:nth-child(3), .detail-table td:nth-child(3), .detail-table th:nth-child(6), .detail-table td:nth-child(6) { display: none; } }
 
 /* entity cards: colour of their state (green, peach, pink), gradient badge, big tilted picture as a watermark */
 .mini { height: 4px; border-radius: 2px; background: rgba(148, 163, 184, .18); margin-top: 9px; overflow: hidden; }
@@ -160,7 +194,7 @@
 @media (max-width: 760px) {
   .toolbar-buttons { margin-left: 0; }
   .detail-line { grid-template-columns: 1fr auto; }
-  .detail-line small, .detail-chips { display: none; }
+  .detail-line small { display: none; }
 }
 
 /* « Organiser » and « Rafraîchir les MAC » (2.10.1): three groups put in order with arrows, tiles added, taken away
@@ -250,10 +284,7 @@ body.mode-sel .entity-all { display: inline-flex; }
 .tile-server { --p: #818cf8; } .tile-disk { --p: #a3e635; } .tile-payment { --p: #fb923c; } .tile-lock { --p: #f472b6; } .tile-screen { --p: #38bdf8; }
 .tile-shield { --p: #fb7185; } .tile-box { --p: #fbbf24; } .tile-tuning { --p: #f59e0b; }
 .detail-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; }
-.detail-legend { color: var(--muted); font-size: 12px; }
-.detail-card td.num, .detail-card th.num { text-align: right; font-variant-numeric: tabular-nums; }
-.detail-card td.nowrap { white-space: nowrap; }
-.detail-card small.sub { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+.detail-legend { color: var(--muted); font-size: 11.5px; margin-left: 6px; }
 .device-cell { display: flex; align-items: center; gap: 10px; }
 .fw-version { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-family: ui-monospace, Consolas, monospace;
   margin: 2px 4px 2px 0; background: rgba(134, 239, 172, .12); color: #86efac; }

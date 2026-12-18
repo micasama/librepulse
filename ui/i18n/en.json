@@ -83,19 +83,20 @@
    }
   },
   "help": {
-   "unreachable": "Switches LibreNMS cannot reach at the moment.",
-   "health": "Power supplies, fans, temperatures and other components in warning or critical state.",
-   "outages": "Ports that went down in the last 24 hours: uplinks and watched ports first.",
-   "errors": "Ports with transmission errors (cable, socket, duplex), and errors frozen on ports now down.",
-   "desk_switch": "Small unmanaged switches suspected behind an access port: several devices or a switch announced on one port.",
+   "unreachable": "LibreNMS can no longer poll them (ping or SNMP).",
+   "health": "Sensors read by LibreNMS: power supplies, fans, temperatures (vendor limits), processor and memory. A failed power supply or fan is a critical alert.",
+   "outages": "Changes to « down » read by LibreNMS over 24 h. Each row says why it is flagged and whether the port is still down.",
+   "errors": "Ports up whose error counters are growing (damaged frames received or sent). The share of packets gives the severity; the « Lead » column gives the most likely cause. Ports that are down are no longer counted: LibreNMS keeps a frozen value there.",
+   "desk_switch": "Wall sockets behind which several devices, or a switch, are seen: often a mini switch on a desk. Location: location of the switch in LibreNMS; description: label of the socket.",
    "unused": "Ports down for a long time: free for a new device.",
-   "free": "Ports down for a long time, without a neighbour: free for a new device.",
+   "free": "Faceplate ports idle for {days} days or more (or never seen up), without a network neighbour: usable for patching or a new device. Check the description before giving them out again. Tracking starts at installation (and at the last start of each switch): it gets better with time. * never seen up.",
    "access_points": "Wi-Fi access points followed by ping: online, offline, and where they are plugged in.",
    "firmware": "Software version of each switch, grouped by model. A switch is « to update » when another switch of the same model has a newer version.",
    "slow_10": "Ports up negotiated at 10 Mb/s: damaged cable or socket, failed negotiation, or very old device. A marker, not an alert.",
    "slow_100": "Gigabit-capable ports negotiated at 100 Mb/s: often a cable that only carries 2 pairs out of 4. Ports that are 10/100 by design are not listed.",
    "lost_neighbours": "At the last discovery, LibreNMS read no LLDP/CDP neighbour for these switches although it knew some at the previous pass: most often the SNMP read timed out (busy switch, many ports). Their links are missing from the map until the next discovery (6 h). If it happens again, raise the SNMP timeout of the switch in LibreNMS (Device settings › SNMP). Run it now: sudo -u librenms /opt/librenms/lnms device:discover <switch> -m discovery-protocols",
-   "device": "Devices seen on access ports (MAC and ARP tables read by LibreNMS, name from DNS), once each, on their access port. Under each name, the proof level of the type: certain (LibreNMS, LLDP, name, naming pattern), high (vendor that only makes this type), probable (vendor with several trades). The port sheet lets administrators correct the type or the name; the correction always wins."
+   "device": "Devices seen on access ports (MAC and ARP tables read by LibreNMS, name from DNS), once each, on their access port. Under each name, the proof level of the type: certain (LibreNMS, LLDP, name, naming pattern), high (vendor that only makes this type), probable (vendor with several trades). The port sheet lets administrators correct the type or the name; the correction always wins.",
+   "click_row": "Click a row to open the faceplate."
   },
   "nothing": "Nothing to report.",
   "filter": {
@@ -192,9 +193,9 @@
   "detail": {
    "unreachable": "Unreachable switches",
    "errors": "Ports with errors",
-   "outages": "Outages (24 h)",
+   "outages": "Port outages over 24 h",
    "free": "Free ports",
-   "health": "Hardware health",
+   "health": "Component health",
    "desk_switch": "Suspected desk switches",
    "access_points": "Wi-Fi access points",
    "firmware": "Switch firmwares",
@@ -358,7 +359,8 @@
    "versions": "Installed versions",
    "late": "To update",
    "newest": "newest in the network",
-   "older": "older"
+   "older": "older",
+   "models_count": "{count} models"
   },
   "devices": {
    "none": "No device of this type seen on the ports.",
@@ -404,7 +406,131 @@
    "one": "Request filed: {count} switch, handled within the minute (about {minutes} min in all, ARP tables included).",
    "other": "Request filed: {count} switches, handled within the minute (about {minutes} min in all, ARP tables included)."
   },
-  "mac_refused": "Refresh refused: {reason}"
+  "mac_refused": "Refresh refused: {reason}",
+  "age": {
+   "now": "just now",
+   "minutes": "{n} min",
+   "hours": "{n} h",
+   "days": "{n} d",
+   "ago": "{age} ago"
+  },
+  "col": {
+   "plugged": "Plugged into",
+   "errors": "Errors",
+   "ratio": "Share of packets",
+   "link": "Link",
+   "lead": "Lead",
+   "last_value": "Last value",
+   "down_since": "Down since",
+   "why": "Why it is flagged",
+   "outages": "Outages",
+   "last": "Last",
+   "now": "Now",
+   "component": "Component",
+   "state": "State",
+   "value": "Value",
+   "todo": "What to do",
+   "location": "Location",
+   "socket": "Socket description",
+   "devices": "Devices",
+   "hint": "Hint",
+   "duplex": "Duplex"
+  },
+  "lead": {
+   "error_half_duplex": "Half duplex: negotiation to check (automatic on both sides)",
+   "error_optical": "Optical: clean or change the patch cord, check the SFP",
+   "error_in": "Mostly received: cable, wall socket or network card of the device",
+   "error_out": "Mostly sent: switch port or device in front saturated",
+   "error_other": "Cable or socket to test (tester, another port)",
+   "outage_uplink": "Network link to {name}: everything behind it was cut off",
+   "outage_optical": "Optical port: usually a link or a server",
+   "outage_high_speed": "10 Gbit/s link: link or server",
+   "outage_flagged": "Important description (« {word} »): server, access point, camera…",
+   "outage_often": "Down {count} times in 24 h (threshold {threshold}): unstable cable, socket or network card",
+   "outage_desk": "Desk or access device: shut down or asleep, nothing to do",
+   "slow_half_duplex": "Half duplex: failed negotiation, set both sides to automatic",
+   "slow_ups": "UPS network card: often normal",
+   "slow_printer": "Possibly an old printer: check its network settings",
+   "slow_optical": "Optical port: 100 Mb/s SFP module or forced setting?",
+   "slow_100": "Cable or socket: 2 pairs out of 4 (old cable, patching, damaged socket); test with another cord",
+   "slow_other": "Cable, socket or network card: test with another cord and another port"
+  },
+  "errors": {
+   "strong": {
+    "one": "{count} strong",
+    "other": "{count} strong"
+   },
+   "medium": {
+    "one": "{count} medium",
+    "other": "{count} medium"
+   },
+   "weak": {
+    "one": "{count} weak",
+    "other": "{count} weak"
+   },
+   "strong_word": "strong",
+   "medium_word": "medium",
+   "weak_word": "weak",
+   "in_out": "in {in} · out {out}",
+   "none": "no active port with errors",
+   "legend": "strong: more than 1 % of the packets damaged · medium: more than 0.05 % (or 5 err/s without packet counter)",
+   "stale": {
+    "one": "{count} port down with errors before going down (frozen value, no alert)",
+    "other": "{count} ports down with errors before going down (frozen value, no alert)"
+   },
+   "stale_note": "On a port that is down, LibreNMS keeps the error rate of its last active reading: this figure no longer moves and does not mean the port is getting worse. Look at it only if this port should be active (plug it back, then watch)."
+  },
+  "outage": {
+   "down_since": "down for {age}",
+   "down": "down",
+   "up_since": "back for {age}",
+   "up": "back up",
+   "to_watch": "{count} to watch",
+   "none": "no outage to watch",
+   "still_down": {
+    "one": "{count} still down",
+    "other": "{count} still down"
+   },
+   "quiet": {
+    "one": "{count} desk port: nothing to do",
+    "other": "{count} desk ports: nothing to do"
+   },
+   "legend": "flagged: link, optical or 10G port, important description (server, access point…), or {threshold} outages and more",
+   "quiet_more": {
+    "one": "{count} desk or access device down fewer than {threshold} times (shut down, asleep: nothing to do)",
+    "other": "{count} desk and access devices down fewer than {threshold} times (shut down, asleep: nothing to do)"
+   }
+  },
+  "free_detail_count": "{ports} on {switches} switches",
+  "health": {
+   "down_temperature": "too hot",
+   "down_processor": "saturated",
+   "down_memory": "saturated",
+   "single_power_advice": "Only one power supply in service: check that the cord is plugged in (not a failure)",
+   "down": "{count} switch(es) with a failed component",
+   "none_down": "no failed component",
+   "to_watch": "{count} to watch",
+   "single_power": "{count} on a single power supply (reminder)",
+   "followed": "{count} switches followed",
+   "without": ", {count} without sensors read by LibreNMS"
+  },
+  "desk": {
+   "none": "No suspected desk switch."
+  },
+  "slow": {
+   "count": {
+    "one": "{count} port at {speed} Mb/s",
+    "other": "{count} ports at {speed} Mb/s"
+   },
+   "legend": "a marker, not an alert: a port meant to be slow (UPS, controller…) is nothing abnormal",
+   "none": "No port to look at."
+  },
+  "threshold": {
+   "free_help": "Idle threshold of free ports",
+   "days": "{count} days",
+   "outages_help": "Number of outages in 24 h from which a desk port is to watch (a PC shut down or put to sleep several times a day is not a failure)",
+   "outages": "{count} outages"
+  }
  },
  "findings": {
   "kind": "Kind",
@@ -427,6 +553,18 @@
     "other": "{count} addresses"
    },
    "slow": "{speed} Mb/s"
+  },
+  "desk_hint": {
+   "vendors": {
+    "one": "{count} vendor",
+    "other": "{count} vendors"
+   },
+   "phones": {
+    "one": "{count} phone",
+    "other": "{count} phones"
+   },
+   "lldp": "LLDP: {name}",
+   "seen": "{name} seen on the port"
   }
  },
  "switch": {
@@ -1238,8 +1376,8 @@
    "flagged": "description keyword"
   },
   "desk_switch_level": {
-   "very_likely": "very likely",
-   "likely": "likely",
+   "very_likely": "certain",
+   "likely": "very likely",
    "possible": "possible"
   },
   "finding": {
@@ -1266,7 +1404,7 @@
    "voltage": "Voltage",
    "current": "Current",
    "humidity": "Humidity",
-   "state": "State"
+   "state": "Other state"
   },
   "location_source": {
    "lldp": "LLDP",

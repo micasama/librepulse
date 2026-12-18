@@ -283,6 +283,25 @@ class Browser(unittest.TestCase):
         page.wait_for_selector('#tile-detail.open')
         self.assertIn('GE1/0/13', page.inner_text('#tile-detail'))
         self.assertIn('probable', page.inner_text('#tile-detail'))
+        # the table of 2.10.1: one row per port, a click on the row opens the faceplate
+        page.click('#tile-detail tr[data-href]')
+        page.wait_for_url('**#/switch/2**')
+        page.context.close()
+
+    def test_tile_detail_thresholds(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        page.click('[data-tile="outages"]')
+        page.wait_for_selector('#tile-detail.open [data-outage-threshold]')
+        page.click('[data-outage-threshold="5"]')
+        page.wait_for_selector('[data-outage-threshold="5"][aria-pressed="true"]')
+        self.assertEqual(
+            5, page.evaluate("JSON.parse(localStorage.getItem('librepulse.preferences.v1')).outage_threshold")
+        )
+        page.click('[data-tile="free"]')
+        page.click('[data-free-days="90"]')
+        page.wait_for_selector('[data-free-days="90"][aria-pressed="true"]')
+        self.assertIn('90 jours', page.inner_text('#tile-detail'))
         page.context.close()
 
     def test_organise_home_page(self):

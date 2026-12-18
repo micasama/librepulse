@@ -53,6 +53,7 @@ DEVICE_TYPES = [
     'unknown',
 ]
 DYNAMIC_KEYS = {
+    'findings.desk_hint': ['vendors', 'phones'],
     'home.detail': [
         'unreachable',
         'errors',
@@ -84,6 +85,7 @@ DYNAMIC_KEYS = {
     'home.device_tiles': DEVICE_TYPES,
     'home.tile': ['slow_10', 'slow_100'],
     'home.blocks': ['tiles', 'entities', 'dashboard'],
+    'home.errors': ['strong', 'medium', 'weak', 'strong_word', 'medium_word', 'weak_word'],
     'home.period': ['6h', '24h', '7d'],
     'vlans.state': ['up', 'admin', 'down'],
     'switch.mark_help': ['cp', 'er', 'au', 'free', 'l10', 'l100'],
@@ -301,7 +303,7 @@ class Markup(unittest.TestCase):
     def test_every_view_module_is_routed(self):
         with open(os.path.join(UI, 'app.js'), encoding='utf-8') as f:
             app = f.read()
-        helpers = {'findings.js', 'port-sheet.js', 'home-tiles.js'}
+        helpers = {'findings.js', 'port-sheet.js', 'home-tiles.js', 'home-details.js'}
         for path in glob.glob(os.path.join(UI, 'views', '*.js')):
             name = os.path.basename(path)
             if name not in helpers:

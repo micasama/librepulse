@@ -13,9 +13,10 @@ import { downloadCsv } from '../core/csv.js';
 import { chip, makeSortable, ripple, followPointer, applyWidths } from '../components/ui.js';
 import { setHeader, headerDefaults } from '../components/header.js';
 import { countUp } from '../components/tiles.js';
-import { outageToWatch, OUTAGE_WATCH_COUNT } from '../components/faceplate.js';
+import { outageToWatch, outageWatchCount } from '../components/faceplate.js';
 import { lineChart } from '../components/chart.js';
-import { tiles, detail, catalogueMenu, chosenTiles, isTile, needsEndpoints, exportFindings, freeDays } from './home-tiles.js';
+import { tiles, detail, catalogueMenu, chosenTiles, isTile, needsEndpoints, exportFindings } from './home-tiles.js';
+import { freeDays } from './home-details.js';
 
 let firstDraw = true;   // numbers count up on the first display only, as in 2.10.1
 // « Organiser » (org: blocks, tiles, entities and switches put in order) or « Rafraîchir les MAC » (sel: switches chosen);
@@ -27,6 +28,7 @@ const BLOCKS = ['tiles', 'entities', 'dashboard'];
 const kindCount = (sw, kind) => sw.findings.filter((f) => f.kind === kind).length;
 const watched = (sw) => sw.findings.filter((f) => f.kind === 'outages' && outageToWatch(f)).length;
 const healthDown = (sw) => sw.health.state === 'critical';
+const freeCount = (sw, days) => sw.findings.filter((f) => f.kind === 'unused' && f.idle_days >= days).length;
 // minutes for the MAC tables of n switches, then the ARP tables (2.10.1)
 const macMinutes = (n) => Math.round(Math.max(1, Math.ceil(n / 4) * 0.5 + 1));
 
@@ -58,7 +60,7 @@ function switchCard(sw, days) {
   const used = sw.ports_total ? Math.round((100 * sw.ports_up) / sw.ports_total) : 0;
   const errors = kindCount(sw, 'errors');
   const watch = watched(sw);
-  const free = kindCount(sw, 'unused');
+  const free = freeCount(sw, days);
   const outages = sw.outages_24h || 0;
   const problems = sw.health_issues.filter((h) => h.state === 'critical').map((h) => `${code('health_category', h.category)} : ${h.name}`).join(' · ');
   return html`<a class="sw${picked.has(sw.device_id) ? ' chosen' : ''}" href="${link(['switch', sw.device_id])}" data-id="${sw.device_id}"${mode === 'org' ? html` draggable="true"` : ''} data-search="${[sw.name, sw.hostname, sw.location, sw.model].join(' ').toLowerCase()}">
@@ -69,7 +71,7 @@ function switchCard(sw, days) {
       ${sw.reachable ? '' : chip('critical', t('home.unreachable_short'))}
       ${healthDown(sw) ? chip('critical', t('home.component_down'), problems) : ''}
       ${errors ? chip('critical', t('home.in_error', { count: errors })) : ''}
-      ${watch ? chip('warning', t('home.ports_to_watch', { count: watch }), t('home.chip_help.watch_total', { count: OUTAGE_WATCH_COUNT, total: outages }))
+      ${watch ? chip('warning', t('home.ports_to_watch', { count: watch }), t('home.chip_help.watch_total', { count: outageWatchCount(), total: outages }))
     : outages ? chip('muted', t('home.outages', { count: outages }), t('home.chip_help.outages')) : ''}
       ${free ? chip('free', t('home.free', { count: free }), t('home.chip_help.free', { count: days })) : ''}
       ${sw.lost_neighbours ? chip('warning', t('home.lost_neighbours', { count: sw.lost_neighbours })) : ''}</div></a>`;
@@ -83,7 +85,7 @@ function entityCards(doc, query, filters, opened) {
   const orphans = switches.filter((s) => !known.has(s.entity));
   if (orphans.length) groups.push({ e: { id: '', name: t('home.other_entity'), full_name: '', icon: 'site' }, list: orphans });
   const searching = query !== '' || filters.size > 0;
-  const days = freeDays(doc);
+  const days = freeDays();
   const cards = groups.filter((g) => g.list.length).map(({ e, list }, index) => {
     const shown = list.filter((s) => (!query || [s.name, s.hostname, s.location, s.model].join(' ').toLowerCase().includes(query))
       && (!filters.has('alerts') || hasAlert(s)) && (!filters.has('unreachable') || !s.reachable));
@@ -94,7 +96,7 @@ function entityCards(doc, query, filters, opened) {
     const errors = sum((s) => kindCount(s, 'errors'));
     const watch = sum(watched);
     const outages = sum((s) => s.outages_24h || 0);
-    const free = sum((s) => kindCount(s, 'unused'));
+    const free = sum((s) => freeCount(s, days));
     const up = sum((s) => s.ports_up);
     const total = sum((s) => s.ports_total);
     const used = total ? Math.round((100 * up) / total) : 0;
@@ -110,7 +112,7 @@ function entityCards(doc, query, filters, opened) {
           <div class="entity-state">${down ? chip('critical', t('home.unreachable_count', { count: down })) : ''}
             ${broken ? chip('critical', t('home.components_down', { count: broken })) : ''}
             ${errors ? chip('critical', t('home.in_error', { count: errors })) : ''}
-            ${watch ? chip('warning', t('home.ports_to_watch', { count: watch }), t('home.chip_help.watch', { count: OUTAGE_WATCH_COUNT }))
+            ${watch ? chip('warning', t('home.ports_to_watch', { count: watch }), t('home.chip_help.watch', { count: outageWatchCount() }))
     : outages ? chip('muted', t('home.outages', { count: outages }), t('home.chip_help.outages')) : ''}
             ${!down && !errors && !watch && !broken ? chip('ok', t('home.all_good')) : ''}
             ${free ? chip('free', t('home.free_ports', { count: free }), t('home.chip_help.free', { count: days })) : ''}</div></div>
@@ -361,6 +363,20 @@ export async function show(main, route) {
       return;
     }
     if (menu && !menu.hidden && !event.target.closest('.tile-add')) menu.hidden = true;
+    const days = event.target.closest('[data-free-days]');
+    const threshold = event.target.closest('[data-outage-threshold]');
+    if (days || threshold) {   // thresholds of 2.10.1, kept in this browser: tiles, entities and detail drawn again
+      if (days) setPref('free_days', Number(days.dataset.freeDays));
+      else setPref('outage_threshold', Number(threshold.dataset.outageThreshold));
+      drawTiles();
+      drawEntities();
+      return;
+    }
+    const rowLink = event.target.closest('tr[data-href]');
+    if (rowLink && !event.target.closest('a, button')) {
+      window.location.hash = rowLink.dataset.href;
+      return;
+    }
     const tileElement = event.target.closest('[data-tile]');
     if (tileElement) {
       ripple(event, tileElement);
@@ -437,6 +453,10 @@ export async function show(main, route) {
   });
   main.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter' && event.key !== ' ') return;
+    if (event.key === 'Enter' && event.target.matches('tr[data-href]')) {
+      window.location.hash = event.target.dataset.href;
+      return;
+    }
     const target = event.target.closest('[data-tile], .entity-head, .tile-add');
     if (!target) {
       if (event.key === 'Enter' && event.target.id === 'home-search' && query) window.location.hash = link(['search'], { q: query });

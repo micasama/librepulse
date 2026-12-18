@@ -83,19 +83,20 @@
    }
   },
   "help": {
-   "unreachable": "Les switchs que LibreNMS n'arrive pas à joindre en ce moment.",
-   "health": "Alimentations, ventilateurs, températures et autres composants en avertissement ou en état critique.",
-   "outages": "Ports tombés dans les dernières 24 heures : liaisons et ports surveillés d'abord.",
-   "errors": "Ports avec des erreurs de transmission (câble, prise, duplex), et erreurs figées sur des ports maintenant éteints.",
-   "desk_switch": "Petits switchs non administrables soupçonnés derrière une prise : plusieurs appareils ou un switch annoncé sur un seul port.",
+   "unreachable": "LibreNMS n'arrive plus à les interroger (ping ou SNMP).",
+   "health": "Capteurs relevés par LibreNMS : alimentations, ventilateurs, températures (limites du constructeur), processeur et mémoire. Une alimentation ou un ventilateur en panne est une alerte critique.",
+   "outages": "Passages à l'état « down » relevés par LibreNMS depuis 24 h. Chaque ligne dit pourquoi elle est signalée et si le port est toujours coupé.",
+   "errors": "Ports actifs dont les compteurs d'erreurs augmentent (trames abîmées reçues ou émises). La part des paquets indique la gravité ; la colonne « Piste » donne la cause la plus probable. Les ports coupés ne sont plus comptés : LibreNMS y garde une valeur figée.",
+   "desk_switch": "Prises murales derrière lesquelles on voit plusieurs appareils, ou un switch : souvent un mini-switch posé sur un bureau. Localité : lieu du switch dans LibreNMS ; description : repère de la prise.",
    "unused": "Ports éteints depuis longtemps : libres pour un nouvel appareil.",
-   "free": "Ports éteints depuis longtemps, sans voisin : libres pour un nouvel appareil.",
+   "free": "Ports de façade inactifs depuis {days} jours ou plus (ou jamais vus actifs), sans voisin réseau : utilisables pour un brassage ou un nouveau poste. Vérifier la description avant de les réattribuer. Le suivi commence à l'installation (et au dernier démarrage de chaque switch) : il s'affine avec le temps. * jamais vu actif.",
    "access_points": "Bornes Wi-Fi suivies en ping : en ligne, hors ligne, et où elles sont branchées.",
    "firmware": "Version logicielle de chaque switch, regroupée par modèle. Un switch est « à mettre à jour » quand un autre switch du même modèle a une version plus récente.",
    "slow_10": "Ports actifs négociés à 10 Mb/s : câble ou prise abîmé, négociation ratée, ou appareil très ancien. Un repère, pas une alerte.",
    "slow_100": "Ports capables du Gigabit mais négociés à 100 Mb/s : souvent un câble qui ne fait passer que 2 paires sur 4. Les ports 10/100 par construction ne sont pas listés.",
    "lost_neighbours": "À la dernière découverte, LibreNMS n'a relu aucun voisin LLDP/CDP pour ces switchs alors qu'il en connaissait au passage précédent : le plus souvent, la lecture SNMP a expiré (switch chargé, beaucoup de ports). Leurs liaisons manquent sur la carte jusqu'à la découverte suivante (6 h). Si cela se répète, augmenter le délai SNMP du switch dans LibreNMS (Paramètres de l'équipement › SNMP). Relancer tout de suite : sudo -u librenms /opt/librenms/lnms device:discover <switch> -m discovery-protocols",
-   "device": "Appareils vus sur les ports d'accès (tables MAC et ARP relevées par LibreNMS, nom par le DNS), une fois chacun, sur leur port d'accès. Sous chaque nom, le niveau de preuve du type : certain (LibreNMS, LLDP, nom, motif de nommage), sûr (constructeur qui ne fait que ce type), probable (constructeur à plusieurs métiers). La fiche du port permet de corriger le type ou le nom (administrateurs) ; la correction prime toujours."
+   "device": "Appareils vus sur les ports d'accès (tables MAC et ARP relevées par LibreNMS, nom par le DNS), une fois chacun, sur leur port d'accès. Sous chaque nom, le niveau de preuve du type : certain (LibreNMS, LLDP, nom, motif de nommage), sûr (constructeur qui ne fait que ce type), probable (constructeur à plusieurs métiers). La fiche du port permet de corriger le type ou le nom (administrateurs) ; la correction prime toujours.",
+   "click_row": "Cliquer sur une ligne pour ouvrir la façade."
   },
   "nothing": "Rien à signaler.",
   "filter": {
@@ -192,9 +193,9 @@
   "detail": {
    "unreachable": "Switchs injoignables",
    "errors": "Ports en erreur",
-   "outages": "Coupures (24 h)",
+   "outages": "Coupures de ports sur 24 h",
    "free": "Ports libres",
-   "health": "Santé du matériel",
+   "health": "Santé des composants",
    "desk_switch": "Switchs de bureau suspectés",
    "access_points": "Bornes Wi-Fi",
    "firmware": "Firmwares des switchs",
@@ -358,7 +359,8 @@
    "versions": "Versions installées",
    "late": "À mettre à jour",
    "newest": "la plus récente du parc",
-   "older": "plus ancienne"
+   "older": "plus ancienne",
+   "models_count": "{count} modèles"
   },
   "devices": {
    "none": "Aucun appareil de ce type vu sur les ports.",
@@ -404,7 +406,131 @@
    "one": "Demande déposée : {count} switch, traitée dans la minute (environ {minutes} min en tout, tables ARP comprises).",
    "other": "Demande déposée : {count} switchs, traitée dans la minute (environ {minutes} min en tout, tables ARP comprises)."
   },
-  "mac_refused": "Rafraîchissement refusé : {reason}"
+  "mac_refused": "Rafraîchissement refusé : {reason}",
+  "age": {
+   "now": "à l'instant",
+   "minutes": "{n} min",
+   "hours": "{n} h",
+   "days": "{n} j",
+   "ago": "il y a {age}"
+  },
+  "col": {
+   "plugged": "Branché sur",
+   "errors": "Erreurs",
+   "ratio": "Part des paquets",
+   "link": "Lien",
+   "lead": "Piste",
+   "last_value": "Dernière valeur",
+   "down_since": "Coupé depuis",
+   "why": "Pourquoi c'est signalé",
+   "outages": "Coupures",
+   "last": "Dernière",
+   "now": "Maintenant",
+   "component": "Composant",
+   "state": "État",
+   "value": "Valeur",
+   "todo": "Que faire",
+   "location": "Localité",
+   "socket": "Description de la prise",
+   "devices": "Appareils",
+   "hint": "Indice",
+   "duplex": "Duplex"
+  },
+  "lead": {
+   "error_half_duplex": "Half duplex : négociation à vérifier (automatique des deux côtés)",
+   "error_optical": "Optique : nettoyer ou changer la jarretière, vérifier le SFP",
+   "error_in": "Surtout en réception : câble, prise murale ou carte réseau de l'appareil",
+   "error_out": "Surtout en émission : port du switch ou appareil en face saturé",
+   "error_other": "Câble ou prise à tester (testeur, autre port)",
+   "outage_uplink": "Liaison réseau vers {name} : tout ce qui est derrière a été coupé",
+   "outage_optical": "Port optique : en général une liaison ou un serveur",
+   "outage_high_speed": "Lien 10 Gbit/s : liaison ou serveur",
+   "outage_flagged": "Description importante (« {word} ») : serveur, borne, caméra…",
+   "outage_often": "Coupé {count} fois en 24 h (seuil {threshold}) : câble, prise ou carte réseau instable",
+   "outage_desk": "Poste ou appareil d'accès : arrêt ou mise en veille, rien à faire",
+   "slow_half_duplex": "Half duplex : négociation ratée, mettre les deux côtés en automatique",
+   "slow_ups": "Carte réseau d'onduleur : souvent normal",
+   "slow_printer": "Imprimante ancienne possible : vérifier ses réglages réseau",
+   "slow_optical": "Port optique : module SFP 100 Mb/s ou réglage forcé ?",
+   "slow_100": "Câble ou prise : 2 paires sur 4 (câble ancien, brassage, prise abîmée) ; tester avec un autre cordon",
+   "slow_other": "Câble, prise ou carte réseau : tester avec un autre cordon et un autre port"
+  },
+  "errors": {
+   "strong": {
+    "one": "{count} forte",
+    "other": "{count} fortes"
+   },
+   "medium": {
+    "one": "{count} moyenne",
+    "other": "{count} moyennes"
+   },
+   "weak": {
+    "one": "{count} faible",
+    "other": "{count} faibles"
+   },
+   "strong_word": "forte",
+   "medium_word": "moyenne",
+   "weak_word": "faible",
+   "in_out": "entrée {in} · sortie {out}",
+   "none": "aucun port actif en erreur",
+   "legend": "forte : plus de 1 % des paquets abîmés · moyenne : plus de 0,05 % (ou 5 err/s sans compteur de paquets)",
+   "stale": {
+    "one": "{count} port coupé avec des erreurs avant la coupure (valeur figée, sans alerte)",
+    "other": "{count} ports coupés avec des erreurs avant la coupure (valeur figée, sans alerte)"
+   },
+   "stale_note": "LibreNMS garde sur un port coupé le débit d'erreurs de son dernier relevé actif : ce chiffre ne bouge plus et ne veut pas dire que le port se dégrade. À regarder seulement si ce port devrait être actif (rebrancher, puis surveiller)."
+  },
+  "outage": {
+   "down_since": "coupé depuis {age}",
+   "down": "coupé",
+   "up_since": "rétabli depuis {age}",
+   "up": "rétabli",
+   "to_watch": "{count} à surveiller",
+   "none": "aucune coupure à surveiller",
+   "still_down": {
+    "one": "dont {count} toujours coupé",
+    "other": "dont {count} toujours coupés"
+   },
+   "quiet": {
+    "one": "{count} poste : rien à faire",
+    "other": "{count} postes : rien à faire"
+   },
+   "legend": "signalé : liaison, port optique ou 10G, description importante (serveur, borne…), ou {threshold} coupures et plus",
+   "quiet_more": {
+    "one": "{count} poste et appareil d'accès coupé moins de {threshold} fois (arrêt, veille : rien à faire)",
+    "other": "{count} postes et appareils d'accès coupés moins de {threshold} fois (arrêt, veille : rien à faire)"
+   }
+  },
+  "free_detail_count": "{ports} sur {switches} switchs",
+  "health": {
+   "down_temperature": "trop chaud",
+   "down_processor": "saturé",
+   "down_memory": "saturée",
+   "single_power_advice": "Une seule alimentation en service : vérifier que le cordon est branché (pas une panne)",
+   "down": "{count} switch(s) avec un composant en panne",
+   "none_down": "aucun composant en panne",
+   "to_watch": "{count} à surveiller",
+   "single_power": "{count} sur une seule alimentation (rappel)",
+   "followed": "{count} switchs suivis",
+   "without": ", {count} sans capteur relevé par LibreNMS"
+  },
+  "desk": {
+   "none": "Aucun switch de bureau suspecté."
+  },
+  "slow": {
+   "count": {
+    "one": "{count} port à {speed} Mb/s",
+    "other": "{count} ports à {speed} Mb/s"
+   },
+   "legend": "repère, pas une alerte : un port voulu lent (onduleur, automate…) n'a rien d'anormal",
+   "none": "Aucun port à examiner."
+  },
+  "threshold": {
+   "free_help": "Seuil d'inactivité des ports libres",
+   "days": "{count} jours",
+   "outages_help": "Nombre de coupures en 24 h à partir duquel un port de poste est à surveiller (un PC éteint ou mis en veille plusieurs fois par jour n'est pas une panne)",
+   "outages": "{count} coupures"
+  }
  },
  "findings": {
   "kind": "Type",
@@ -427,6 +553,18 @@
     "other": "{count} adresses"
    },
    "slow": "{speed} Mb/s"
+  },
+  "desk_hint": {
+   "vendors": {
+    "one": "{count} constructeur",
+    "other": "{count} constructeurs"
+   },
+   "phones": {
+    "one": "{count} téléphone",
+    "other": "{count} téléphones"
+   },
+   "lldp": "LLDP : {name}",
+   "seen": "{name} vu sur le port"
   }
  },
  "switch": {
@@ -1238,8 +1376,8 @@
    "flagged": "mot-clé de description"
   },
   "desk_switch_level": {
-   "very_likely": "très probable",
-   "likely": "probable",
+   "very_likely": "certain",
+   "likely": "très probable",
    "possible": "possible"
   },
   "finding": {
@@ -1266,7 +1404,7 @@
    "voltage": "Tension",
    "current": "Courant",
    "humidity": "Humidité",
-   "state": "État"
+   "state": "Autre état"
   },
   "location_source": {
    "lldp": "LLDP",

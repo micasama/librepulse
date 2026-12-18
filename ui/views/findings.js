@@ -10,6 +10,19 @@ import { chip } from '../components/ui.js';
 
 export const FINDING_KINDS = ['outages', 'errors', 'stale_errors', 'desk_switch', 'slow', 'unused'];
 
+// Hint of a suspected desk switch: the engine writes it in English ("5 vendors", "2 phones", "LLDP: x",
+// "X seen on the port"); shown in the reader's language.
+export function deskHint(hint) {
+  const text = String(hint || '');
+  let m = text.match(/^(\d+) (vendors|phones)$/);
+  if (m) return t(`findings.desk_hint.${m[2]}`, { count: Number(m[1]) });
+  m = text.match(/^LLDP: (.*)$/);
+  if (m) return t('findings.desk_hint.lldp', { name: m[1] });
+  m = text.match(/^(.*) seen on the port$/);
+  if (m) return t('findings.desk_hint.seen', { name: m[1] });
+  return text;
+}
+
 // One line of text saying what is notable, in the reader's language.
 export function findingDetail(f) {
   switch (f.kind) {
@@ -24,7 +37,7 @@ export function findingDetail(f) {
     case 'unused':
       return f.never_up ? t('findings.detail.never_up') : t('findings.detail.unused', { count: f.idle_days });
     case 'desk_switch':
-      return `${code('desk_switch_level', f.level)} · ${f.hint}${f.mac_count ? ` · ${t('findings.detail.macs', { count: f.mac_count })}` : ''}`;
+      return `${code('desk_switch_level', f.level)} · ${deskHint(f.hint)}${f.mac_count ? ` · ${t('findings.detail.macs', { count: f.mac_count })}` : ''}`;
     case 'slow':
       return `${t('findings.detail.slow', { speed: f.speed_mbps })}${f.duplex ? ` ${code('duplex', f.duplex)}` : ''}`
         + (f.device_type ? ` · ${code('device_type', f.device_type)}` : '') + (f.vendor ? ` · ${f.vendor}` : '');
