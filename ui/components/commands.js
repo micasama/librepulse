@@ -3,7 +3,8 @@
 // run: the page sends nothing to the switch.
 // micasama - GPL-3.0-or-later
 //
-// Lines: [label, command, note, port]. Label and note are [French, English]; {p} = port name, {v} = VLAN.
+// Lines: [label, command, note, port]. Label and note are [French, English]; {p} = port name, {v} = VLAN (command
+// and note).
 // `port: true` = also listed in the port sheet.
 
 import { html, render } from '../core/html.js';
@@ -12,6 +13,8 @@ import { t, language } from '../core/i18n.js';
 const L = (fr, en) => [fr, en];
 const IN_INTERFACE = L("Dans l'interface", 'Inside the interface');
 const CHECK_UNUSED = L("Vérifier avant qu'aucun port ne l'utilise", 'Check first that no port uses it');
+const SPEED_NOTE = L("Dans l'interface ; l'appareil en face doit suivre, sinon le lien reste en erreurs", 'Inside the interface; the device on the other side must follow, otherwise the link keeps errors');
+const BETWEEN = L("Dans l'interface, quelques secondes entre les deux", 'Inside the interface, a few seconds between both');
 
 const FAMILIES = {
   comware: {
@@ -143,6 +146,290 @@ const FAMILIES = {
       [L('Enregistrer', 'Save'), [[L('Enregistrer la configuration', 'Save the configuration'), 'write memory', null, true]]],
     ],
   },
+  cisco: {
+    name: L('Cisco IOS / IOS-XE (Catalyst 2960, 3650, 3850, 9200, 9300…, Nexus, Cisco Business)', 'Cisco IOS / IOS-XE (Catalyst 2960, 3650, 3850, 9200, 9300…, Nexus, Cisco Business)'),
+    format: L('MAC au format 0011.2233.4455', 'MAC format 0011.2233.4455'),
+    sections: [
+      [L('Consulter', 'Look'), [
+        [L('Version, modèle, temps de fonctionnement', 'Version, model, uptime'), 'show version'],
+        [L('État de tous les ports', 'State of all ports'), 'show interfaces status'],
+        [L("Détail d'un port (état, vitesse, erreurs)", 'Port detail (state, speed, errors)'), 'show interfaces {p}', null, true],
+        [L("Configuration d'un port", 'Port configuration'), 'show running-config interface {p}', null, true],
+        [L('Adresses MAC vues sur un port', 'MAC addresses seen on a port'), 'show mac address-table interface {p}', L('Anciens modèles : show mac-address-table interface', 'Older models: show mac-address-table interface'), true],
+        [L('Retrouver une adresse MAC', 'Find a MAC address'), 'show mac address-table address 0011.2233.4455'],
+        [L('Retrouver une adresse IP (table ARP, si le switch route)', 'Find an IP address (ARP table, if the switch routes)'), 'show ip arp | include <adresse IP>'],
+        [L('Voisins CDP et LLDP (switchs, téléphones, bornes)', 'CDP and LLDP neighbours (switches, phones, access points)'), 'show cdp neighbors\nshow lldp neighbors'],
+        [L('VLAN existants', 'Existing VLANs'), 'show vlan brief'],
+        [L("Ports d'un VLAN", 'Ports of a VLAN'), 'show vlan id {v}'],
+        [L("PoE d'un port", 'PoE of a port'), 'show power inline {p}', L('Modèles PoE seulement', 'PoE models only'), true],
+        [L('Module optique (SFP) : type et puissance', 'Optical module (SFP): type and power'), 'show interfaces {p} transceiver detail', L('Sur un port SFP / SFP+', 'On an SFP / SFP+ port')],
+        [L('Journal', 'Log'), 'show logging'],
+        [L('Pile (membres, maître)', 'Stack (members, master)'), 'show switch'],
+        [L('Spanning-tree (ports bloqués)', 'Spanning-tree (blocked ports)'), 'show spanning-tree blockedports'],
+        [L('Charge processeur et mémoire', 'Processor and memory load'), 'show processes cpu sorted\nshow processes memory sorted'],
+      ]],
+      [L('Gérer un port (configure terminal, puis interface)', 'Manage a port (configure terminal, then interface)'), [
+        [L('Entrer dans un port', 'Enter a port'), 'configure terminal\ninterface {p}', null, true],
+        [L('Désactiver le port', 'Disable the port'), 'shutdown', IN_INTERFACE, true],
+        [L('Réactiver le port', 'Enable the port'), 'no shutdown', IN_INTERFACE, true],
+        [L('Changer la description', 'Change the description'), 'description Bureau 12', null, true],
+        [L('Changer la vitesse (exemple : 100 Mb/s, duplex intégral)', 'Change the speed (example: 100 Mb/s, full duplex)'), 'speed 100\nduplex full', SPEED_NOTE, true],
+        [L('Revenir à la vitesse automatique', 'Back to automatic speed'), 'speed auto\nduplex auto', IN_INTERFACE, true],
+        [L('Port de poste dans un VLAN', 'Desk port in a VLAN'), 'switchport mode access\nswitchport access vlan {v}', null, true],
+        [L('Ajouter un VLAN à une liaison (tagué)', 'Add a VLAN to a link (tagged)'), 'switchport trunk allowed vlan add {v}'],
+        [L("Retirer un VLAN d'une liaison", 'Remove a VLAN from a link'), 'switchport trunk allowed vlan remove {v}'],
+        [L('Couper puis remettre le PoE (redémarrer un téléphone, une borne)', 'Turn PoE off and on (restart a phone, an access point)'), 'power inline never\npower inline auto', BETWEEN, true],
+        [L('Tester le câble cuivre', 'Test the copper cable'), 'test cable-diagnostics tdr interface {p}',
+          L('Hors configuration (taper end avant) ; résultat : show cable-diagnostics tdr interface {p}', 'Outside configuration (type end first); result: show cable-diagnostics tdr interface {p}'), true],
+        [L('Remettre les compteurs à zéro', 'Reset the counters'), 'clear counters {p}', L('Hors configuration (taper end avant)', 'Outside configuration (type end first)'), true],
+      ]],
+      [L('VLAN', 'VLAN'), [
+        [L('Créer et nommer un VLAN', 'Create and name a VLAN'), 'configure terminal\nvlan {v}\nname SERVEURS'],
+        [L('Supprimer un VLAN', 'Delete a VLAN'), 'configure terminal\nno vlan {v}', CHECK_UNUSED],
+      ]],
+      [L('Enregistrer et dépanner', 'Save and troubleshoot'), [
+        [L('Enregistrer la configuration', 'Save the configuration'), 'copy running-config startup-config', L('Ou write memory (sauf Nexus)', 'Or write memory (except Nexus)'), true],
+        [L('Quitter la configuration', 'Leave configuration'), 'end'],
+        [L('Tester une adresse', 'Test an address'), 'ping <adresse IP>'],
+        [L('Suivre les logs en direct', 'Follow the logs live'), 'terminal monitor'],
+      ]],
+    ],
+  },
+  extreme: {
+    name: L('Extreme Networks EXOS / Switch Engine (X440, X450, X460, X465, 5320, 5420, 5520…)', 'Extreme Networks EXOS / Switch Engine (X440, X450, X460, X465, 5320, 5420, 5520…)'),
+    format: L('MAC au format 00:11:22:33:44:55 ; ports « 5 », ou « 2:5 » dans une pile', 'MAC format 00:11:22:33:44:55; ports “5”, or “2:5” in a stack'),
+    sections: [
+      [L('Consulter', 'Look'), [
+        [L('Version, modèle, temps de fonctionnement', 'Version, model, uptime'), 'show version\nshow switch'],
+        [L('État de tous les ports', 'State of all ports'), 'show ports no-refresh'],
+        [L("Détail d'un port (état, vitesse, erreurs)", 'Port detail (state, speed, errors)'), 'show ports {p} information detail', null, true],
+        [L("Configuration d'un port", 'Port configuration'), 'show ports {p} configuration no-refresh', null, true],
+        [L('Adresses MAC vues sur un port', 'MAC addresses seen on a port'), 'show fdb ports {p}', null, true],
+        [L('Retrouver une adresse MAC', 'Find a MAC address'), 'show fdb 00:11:22:33:44:55'],
+        [L('Retrouver une adresse IP (table ARP, si le switch route)', 'Find an IP address (ARP table, if the switch routes)'), 'show iparp | include <adresse IP>'],
+        [L('Voisins LLDP (switchs, téléphones, bornes)', 'LLDP neighbours (switches, phones, access points)'), 'show lldp neighbors'],
+        [L('VLAN existants', 'Existing VLANs'), 'show vlan'],
+        [L("PoE d'un port", 'PoE of a port'), 'show inline-power info ports {p}', L('Modèles PoE seulement', 'PoE models only'), true],
+        [L('Module optique (SFP) : type et puissance', 'Optical module (SFP): type and power'), 'show ports {p} transceiver information detail', L('Sur un port SFP / SFP+', 'On an SFP / SFP+ port')],
+        [L('Journal', 'Log'), 'show log'],
+        [L('Pile (membres, maître)', 'Stack (members, master)'), 'show stacking'],
+        [L('Charge processeur et mémoire', 'Processor and memory load'), 'show cpu-monitoring\nshow memory'],
+      ]],
+      [L('Gérer un port (commandes directes, sans mode interface)', 'Manage a port (direct commands, no interface mode)'), [
+        [L('Désactiver le port', 'Disable the port'), 'disable ports {p}', null, true],
+        [L('Réactiver le port', 'Enable the port'), 'enable ports {p}', null, true],
+        [L('Changer la description', 'Change the description'), 'configure ports {p} display-string Bureau12', L('15 caractères au plus, sans espace', '15 characters at most, no space'), true],
+        [L('Changer la vitesse (exemple : 100 Mb/s, duplex intégral)', 'Change the speed (example: 100 Mb/s, full duplex)'), 'configure ports {p} auto off speed 100 duplex full',
+          L("L'appareil en face doit suivre, sinon le lien reste en erreurs", 'The device on the other side must follow, otherwise the link keeps errors'), true],
+        [L('Revenir à la vitesse automatique', 'Back to automatic speed'), 'configure ports {p} auto on', null, true],
+        [L('Port de poste dans un VLAN', 'Desk port in a VLAN'), 'configure vlan Default delete ports {p}\nconfigure vlan {v} add ports {p} untagged',
+          L('Le VLAN par son numéro (versions récentes) ou par son nom', 'The VLAN by its number (recent versions) or by its name'), true],
+        [L('Ajouter un VLAN à une liaison (tagué)', 'Add a VLAN to a link (tagged)'), 'configure vlan {v} add ports {p} tagged'],
+        [L("Retirer un VLAN d'une liaison", 'Remove a VLAN from a link'), 'configure vlan {v} delete ports {p}'],
+        [L('Couper puis remettre le PoE (redémarrer un téléphone, une borne)', 'Turn PoE off and on (restart a phone, an access point)'), 'disable inline-power ports {p}\nenable inline-power ports {p}',
+          L('Quelques secondes entre les deux', 'A few seconds between both'), true],
+        [L('Remettre les compteurs à zéro', 'Reset the counters'), 'clear counters ports {p}', null, true],
+      ]],
+      [L('VLAN', 'VLAN'), [
+        [L('Créer et nommer un VLAN', 'Create and name a VLAN'), 'create vlan SERVEURS tag {v}'],
+        [L('Supprimer un VLAN', 'Delete a VLAN'), 'delete vlan SERVEURS', CHECK_UNUSED],
+      ]],
+      [L('Enregistrer et dépanner', 'Save and troubleshoot'), [
+        [L('Enregistrer la configuration', 'Save the configuration'), 'save configuration', L('Puis y', 'Then y'), true],
+        [L('Tester une adresse', 'Test an address'), 'ping <adresse IP>'],
+      ]],
+    ],
+  },
+  netgear: {
+    name: L('Netgear manageables (M4250, M4300, M4350, M4100, GSM…)', 'Netgear managed (M4250, M4300, M4350, M4100, GSM…)'),
+    format: L('MAC au format 00:11:22:33:44:55 ; les modèles « Smart » (GS108T, GS724T…) se gèrent par leur page web', 'MAC format 00:11:22:33:44:55; “Smart” models (GS108T, GS724T…) are managed through their web page'),
+    sections: [
+      [L('Consulter', 'Look'), [
+        [L('Version et modèle', 'Version and model'), 'show version'],
+        [L('État de tous les ports', 'State of all ports'), 'show interfaces status all'],
+        [L("Détail d'un port (état, vitesse, erreurs)", 'Port detail (state, speed, errors)'), 'show interface ethernet {p}', null, true],
+        [L("Configuration d'un port", 'Port configuration'), 'show running-config interface {p}', null, true],
+        [L('Adresses MAC vues sur un port', 'MAC addresses seen on a port'), 'show mac-addr-table interface {p}', null, true],
+        [L('Retrouver une adresse MAC', 'Find a MAC address'), 'show mac-addr-table 00:11:22:33:44:55'],
+        [L('Voisins LLDP', 'LLDP neighbours'), 'show lldp remote-device all'],
+        [L('VLAN existants', 'Existing VLANs'), 'show vlan brief'],
+        [L("Ports d'un VLAN", 'Ports of a VLAN'), 'show vlan {v}'],
+        [L("PoE d'un port", 'PoE of a port'), 'show poe port info {p}', L('Modèles PoE seulement', 'PoE models only'), true],
+        [L('Journal', 'Log'), 'show logging buffered'],
+        [L('Pile (membres, maître)', 'Stack (members, master)'), 'show switch'],
+        [L('Spanning-tree', 'Spanning-tree'), 'show spanning-tree summary'],
+      ]],
+      [L('Gérer un port (configure, puis interface)', 'Manage a port (configure, then interface)'), [
+        [L('Entrer dans un port', 'Enter a port'), 'configure\ninterface {p}', null, true],
+        [L('Désactiver le port', 'Disable the port'), 'shutdown', IN_INTERFACE, true],
+        [L('Réactiver le port', 'Enable the port'), 'no shutdown', IN_INTERFACE, true],
+        [L('Changer la description', 'Change the description'), 'description "Bureau 12"', null, true],
+        [L('Changer la vitesse (exemple : 100 Mb/s, duplex intégral)', 'Change the speed (example: 100 Mb/s, full duplex)'), 'speed 100 full-duplex',
+          L("Dans l'interface ; anciennes versions : no auto-negotiate avant", 'Inside the interface; older versions: no auto-negotiate first'), true],
+        [L('Revenir à la vitesse automatique', 'Back to automatic speed'), 'speed auto', L("Dans l'interface ; anciennes versions : auto-negotiate", 'Inside the interface; older versions: auto-negotiate'), true],
+        [L('Port de poste dans un VLAN', 'Desk port in a VLAN'), 'vlan participation include {v}\nvlan pvid {v}',
+          L("Dans l'interface ; puis vlan participation exclude 1 pour quitter le VLAN 1", 'Inside the interface; then vlan participation exclude 1 to leave VLAN 1'), true],
+        [L('Ajouter un VLAN à une liaison (tagué)', 'Add a VLAN to a link (tagged)'), 'vlan participation include {v}\nvlan tagging {v}', IN_INTERFACE],
+        [L("Retirer un VLAN d'une liaison", 'Remove a VLAN from a link'), 'vlan participation exclude {v}', IN_INTERFACE],
+        [L('Couper puis remettre le PoE (redémarrer un téléphone, une borne)', 'Turn PoE off and on (restart a phone, an access point)'), 'no poe\npoe', BETWEEN, true],
+        [L('Tester le câble cuivre', 'Test the copper cable'), 'cablestatus {p}', L('Hors configuration ; selon modèle', 'Outside configuration; depending on model'), true],
+        [L('Remettre les compteurs à zéro', 'Reset the counters'), 'clear counters {p}', L('Hors configuration', 'Outside configuration'), true],
+      ]],
+      [L('VLAN', 'VLAN'), [
+        [L('Créer et nommer un VLAN', 'Create and name a VLAN'), 'vlan database\nvlan {v}\nvlan name {v} SERVEURS'],
+        [L('Supprimer un VLAN', 'Delete a VLAN'), 'vlan database\nno vlan {v}', CHECK_UNUSED],
+      ]],
+      [L('Enregistrer et dépanner', 'Save and troubleshoot'), [
+        [L('Enregistrer la configuration', 'Save the configuration'), 'write memory', L('Puis y', 'Then y'), true],
+        [L('Quitter la configuration', 'Leave configuration'), 'end'],
+        [L('Tester une adresse', 'Test an address'), 'ping <adresse IP>'],
+      ]],
+    ],
+  },
+  juniper: {
+    name: L('Juniper EX (Junos ELS : EX2300, EX3400, EX4100, EX4300, EX4400…)', 'Juniper EX (Junos ELS: EX2300, EX3400, EX4100, EX4300, EX4400…)'),
+    format: L('MAC au format 00:11:22:33:44:55 ; les changements ne valent qu’après commit', 'MAC format 00:11:22:33:44:55; changes apply only after commit'),
+    sections: [
+      [L('Consulter', 'Look'), [
+        [L('Version et modèle', 'Version and model'), 'show version\nshow chassis hardware'],
+        [L('État de tous les ports', 'State of all ports'), 'show interfaces terse'],
+        [L("Détail d'un port (état, vitesse, erreurs)", 'Port detail (state, speed, errors)'), 'show interfaces {p} extensive', null, true],
+        [L("Configuration d'un port", 'Port configuration'), 'show configuration interfaces {p}', null, true],
+        [L('Adresses MAC vues sur un port', 'MAC addresses seen on a port'), 'show ethernet-switching table interface {p}', null, true],
+        [L('Retrouver une adresse MAC', 'Find a MAC address'), 'show ethernet-switching table | match 00:11:22:33:44:55'],
+        [L('Retrouver une adresse IP (table ARP, si le switch route)', 'Find an IP address (ARP table, if the switch routes)'), 'show arp no-resolve | match <adresse IP>'],
+        [L('Voisins LLDP', 'LLDP neighbours'), 'show lldp neighbors'],
+        [L('VLAN existants', 'Existing VLANs'), 'show vlans'],
+        [L("PoE d'un port", 'PoE of a port'), 'show poe interface {p}', L('Modèles PoE seulement', 'PoE models only'), true],
+        [L('Module optique (SFP) : puissance', 'Optical module (SFP): power'), 'show interfaces diagnostics optics {p}', L('Sur un port SFP / SFP+', 'On an SFP / SFP+ port')],
+        [L('Journal', 'Log'), 'show log messages | last 50'],
+        [L('Virtual Chassis (membres, maître)', 'Virtual Chassis (members, master)'), 'show virtual-chassis'],
+        [L('Spanning-tree', 'Spanning-tree'), 'show spanning-tree interface'],
+        [L('Charge processeur et mémoire', 'Processor and memory load'), 'show chassis routing-engine'],
+      ]],
+      [L('Gérer un port (configure, puis commit)', 'Manage a port (configure, then commit)'), [
+        [L('Passer en configuration', 'Enter configuration'), 'configure', null, true],
+        [L('Désactiver le port', 'Disable the port'), 'set interfaces {p} disable', null, true],
+        [L('Réactiver le port', 'Enable the port'), 'delete interfaces {p} disable', null, true],
+        [L('Changer la description', 'Change the description'), 'set interfaces {p} description "Bureau 12"', null, true],
+        [L('Changer la vitesse (exemple : 100 Mb/s)', 'Change the speed (example: 100 Mb/s)'), 'set interfaces {p} speed 100m',
+          L('Anciens EX (sans ELS) : set interfaces {p} ether-options speed 100m', 'Older EX (no ELS): set interfaces {p} ether-options speed 100m'), true],
+        [L('Revenir à la vitesse automatique', 'Back to automatic speed'), 'delete interfaces {p} speed', null, true],
+        [L('Port de poste dans un VLAN', 'Desk port in a VLAN'), 'set interfaces {p} unit 0 family ethernet-switching interface-mode access vlan members {v}', null, true],
+        [L('Ajouter un VLAN à une liaison (tagué)', 'Add a VLAN to a link (tagged)'), 'set interfaces {p} unit 0 family ethernet-switching interface-mode trunk vlan members {v}'],
+        [L("Retirer un VLAN d'une liaison", 'Remove a VLAN from a link'), 'delete interfaces {p} unit 0 family ethernet-switching vlan members {v}'],
+        [L('Couper puis remettre le PoE (redémarrer un téléphone, une borne)', 'Turn PoE off and on (restart a phone, an access point)'), 'set poe interface {p} disable\ncommit\ndelete poe interface {p} disable\ncommit', null, true],
+        [L('Tester le câble cuivre', 'Test the copper cable'), 'request diagnostics tdr start interface {p}',
+          L('Hors configuration ; résultat : show diagnostics tdr interface {p} ; selon modèle', 'Outside configuration; result: show diagnostics tdr interface {p}; depending on model'), true],
+        [L('Remettre les compteurs à zéro', 'Reset the counters'), 'clear interfaces statistics {p}', L('Hors configuration', 'Outside configuration'), true],
+      ]],
+      [L('VLAN', 'VLAN'), [
+        [L('Créer et nommer un VLAN', 'Create and name a VLAN'), 'set vlans SERVEURS vlan-id {v}'],
+        [L('Supprimer un VLAN', 'Delete a VLAN'), 'delete vlans SERVEURS', CHECK_UNUSED],
+      ]],
+      [L('Enregistrer et dépanner', 'Save and troubleshoot'), [
+        [L('Enregistrer (appliquer) la configuration', 'Save (apply) the configuration'), 'commit',
+          L('commit check pour vérifier avant ; rollback 1 puis commit pour annuler', 'commit check to verify first; rollback 1 then commit to undo'), true],
+        [L('Quitter la configuration', 'Leave configuration'), 'exit'],
+        [L('Tester une adresse', 'Test an address'), 'ping <adresse IP> count 4'],
+      ]],
+    ],
+  },
+  ruckus: {
+    name: L('Ruckus ICX / Brocade FastIron (ICX 7150, 7250, 7450, 7550, 7650, 7850, 8200…)', 'Ruckus ICX / Brocade FastIron (ICX 7150, 7250, 7450, 7550, 7650, 7850, 8200…)'),
+    format: L('MAC au format 0011.2233.4455 ; ports « 1/1/5 » (unité/module/port)', 'MAC format 0011.2233.4455; ports “1/1/5” (unit/module/port)'),
+    sections: [
+      [L('Consulter', 'Look'), [
+        [L('Version, modèle, temps de fonctionnement', 'Version, model, uptime'), 'show version'],
+        [L('État de tous les ports', 'State of all ports'), 'show interfaces brief'],
+        [L("Détail d'un port (état, vitesse, erreurs)", 'Port detail (state, speed, errors)'), 'show interfaces ethernet {p}', null, true],
+        [L("Configuration d'un port", 'Port configuration'), 'show running-config interface ethernet {p}', null, true],
+        [L('Adresses MAC vues sur un port', 'MAC addresses seen on a port'), 'show mac-address ethernet {p}', null, true],
+        [L('Retrouver une adresse MAC', 'Find a MAC address'), 'show mac-address 0011.2233.4455'],
+        [L('Retrouver une adresse IP (table ARP, si le switch route)', 'Find an IP address (ARP table, if the switch routes)'), 'show arp | include <adresse IP>'],
+        [L('Voisins LLDP', 'LLDP neighbours'), 'show lldp neighbors'],
+        [L('VLAN existants', 'Existing VLANs'), 'show vlan brief'],
+        [L("Ports d'un VLAN", 'Ports of a VLAN'), 'show vlan {v}'],
+        [L("PoE d'un port", 'PoE of a port'), 'show inline power {p}', L('Modèles PoE seulement', 'PoE models only'), true],
+        [L('Module optique (SFP) : type et puissance', 'Optical module (SFP): type and power'), 'show optic {p}', L('Sur un port SFP / SFP+', 'On an SFP / SFP+ port')],
+        [L('Journal', 'Log'), 'show logging'],
+        [L('Pile (membres, maître)', 'Stack (members, master)'), 'show stack'],
+        [L('Charge processeur et mémoire', 'Processor and memory load'), 'show cpu-utilization\nshow memory'],
+      ]],
+      [L('Gérer un port (configure terminal, puis interface ethernet)', 'Manage a port (configure terminal, then interface ethernet)'), [
+        [L('Entrer dans un port', 'Enter a port'), 'configure terminal\ninterface ethernet {p}', null, true],
+        [L('Désactiver le port', 'Disable the port'), 'disable', IN_INTERFACE, true],
+        [L('Réactiver le port', 'Enable the port'), 'enable', IN_INTERFACE, true],
+        [L('Changer la description', 'Change the description'), 'port-name "Bureau 12"', IN_INTERFACE, true],
+        [L('Changer la vitesse (exemple : 100 Mb/s, duplex intégral)', 'Change the speed (example: 100 Mb/s, full duplex)'), 'speed-duplex 100-full', SPEED_NOTE, true],
+        [L('Revenir à la vitesse automatique', 'Back to automatic speed'), 'speed-duplex auto', IN_INTERFACE, true],
+        [L('Port de poste dans un VLAN', 'Desk port in a VLAN'), 'vlan {v}\nuntagged ethernet {p}',
+          L('Hors interface (configure terminal) ; le port quitte le VLAN par défaut', 'Outside the interface (configure terminal); the port leaves the default VLAN'), true],
+        [L('Ajouter un VLAN à une liaison (tagué)', 'Add a VLAN to a link (tagged)'), 'vlan {v}\ntagged ethernet {p}'],
+        [L("Retirer un VLAN d'une liaison", 'Remove a VLAN from a link'), 'vlan {v}\nno tagged ethernet {p}'],
+        [L('Couper puis remettre le PoE (redémarrer un téléphone, une borne)', 'Turn PoE off and on (restart a phone, an access point)'), 'no inline power\ninline power', BETWEEN, true],
+        [L('Tester le câble cuivre', 'Test the copper cable'), 'phy cable-diag tdr {p}',
+          L('Hors configuration ; résultat : show cable-diagnostics tdr {p}', 'Outside configuration; result: show cable-diagnostics tdr {p}'), true],
+        [L('Remettre les compteurs à zéro', 'Reset the counters'), 'clear statistics ethernet {p}', L('Hors configuration', 'Outside configuration'), true],
+      ]],
+      [L('VLAN', 'VLAN'), [
+        [L('Créer et nommer un VLAN', 'Create and name a VLAN'), 'configure terminal\nvlan {v} name SERVEURS by port'],
+        [L('Supprimer un VLAN', 'Delete a VLAN'), 'configure terminal\nno vlan {v}', CHECK_UNUSED],
+      ]],
+      [L('Enregistrer et dépanner', 'Save and troubleshoot'), [
+        [L('Enregistrer la configuration', 'Save the configuration'), 'write memory', null, true],
+        [L('Quitter la configuration', 'Leave configuration'), 'end'],
+        [L('Tester une adresse', 'Test an address'), 'ping <adresse IP>'],
+      ]],
+    ],
+  },
+  huawei: {
+    name: L('Huawei VRP (S5700, S5720, S5735, S6720…)', 'Huawei VRP (S5700, S5720, S5735, S6720…)'),
+    format: L('MAC au format 0011-2233-4455', 'MAC format 0011-2233-4455'),
+    sections: [
+      [L('Consulter', 'Look'), [
+        [L('Version, modèle, temps de fonctionnement', 'Version, model, uptime'), 'display version'],
+        [L('État de tous les ports', 'State of all ports'), 'display interface brief'],
+        [L("Détail d'un port (état, vitesse, erreurs)", 'Port detail (state, speed, errors)'), 'display interface {p}', null, true],
+        [L("Configuration d'un port", 'Port configuration'), 'display current-configuration interface {p}', null, true],
+        [L('Adresses MAC vues sur un port', 'MAC addresses seen on a port'), 'display mac-address interface {p}', null, true],
+        [L('Retrouver une adresse MAC', 'Find a MAC address'), 'display mac-address 0011-2233-4455'],
+        [L('Retrouver une adresse IP (table ARP, si le switch route)', 'Find an IP address (ARP table, if the switch routes)'), 'display arp | include <adresse IP>'],
+        [L('Voisins LLDP', 'LLDP neighbours'), 'display lldp neighbor brief'],
+        [L('VLAN existants', 'Existing VLANs'), 'display vlan'],
+        [L("Ports d'un VLAN", 'Ports of a VLAN'), 'display vlan {v}'],
+        [L("PoE d'un port", 'PoE of a port'), 'display poe power interface {p}', L('Modèles PoE seulement', 'PoE models only'), true],
+        [L('Module optique (SFP) : type et puissance', 'Optical module (SFP): type and power'), 'display transceiver interface {p} verbose', L('Sur un port SFP / SFP+', 'On an SFP / SFP+ port')],
+        [L('Journal', 'Log'), 'display logbuffer'],
+        [L('Pile (membres, maître)', 'Stack (members, master)'), 'display stack'],
+        [L('Spanning-tree (ports bloqués)', 'Spanning-tree (blocked ports)'), 'display stp brief'],
+        [L('Charge processeur et mémoire', 'Processor and memory load'), 'display cpu-usage\ndisplay memory-usage'],
+      ]],
+      [L('Gérer un port (system-view, puis interface)', 'Manage a port (system-view, then interface)'), [
+        [L('Entrer dans un port', 'Enter a port'), 'system-view\ninterface {p}', null, true],
+        [L('Désactiver le port', 'Disable the port'), 'shutdown', IN_INTERFACE, true],
+        [L('Réactiver le port', 'Enable the port'), 'undo shutdown', IN_INTERFACE, true],
+        [L('Changer la description', 'Change the description'), 'description Bureau 12', null, true],
+        [L('Changer la vitesse (exemple : 100 Mb/s, duplex intégral)', 'Change the speed (example: 100 Mb/s, full duplex)'), 'undo negotiation auto\nspeed 100\nduplex full', SPEED_NOTE, true],
+        [L('Revenir à la vitesse automatique', 'Back to automatic speed'), 'negotiation auto', IN_INTERFACE, true],
+        [L('Port de poste dans un VLAN', 'Desk port in a VLAN'), 'port link-type access\nport default vlan {v}', null, true],
+        [L('Ajouter un VLAN à une liaison (tagué)', 'Add a VLAN to a link (tagged)'), 'port link-type trunk\nport trunk allow-pass vlan {v}'],
+        [L("Retirer un VLAN d'une liaison", 'Remove a VLAN from a link'), 'undo port trunk allow-pass vlan {v}'],
+        [L('Couper puis remettre le PoE (redémarrer un téléphone, une borne)', 'Turn PoE off and on (restart a phone, an access point)'), 'undo poe enable\npoe enable', BETWEEN, true],
+        [L('Tester le câble cuivre', 'Test the copper cable'), 'virtual-cable-test', L("Dans l'interface ; coupe brièvement le lien", 'Inside the interface; drops the link briefly'), true],
+        [L('Remettre les compteurs à zéro', 'Reset the counters'), 'reset counters interface {p}', L('Hors system-view (taper return avant)', 'Outside system-view (type return first)'), true],
+      ]],
+      [L('VLAN', 'VLAN'), [
+        [L('Créer et nommer un VLAN', 'Create and name a VLAN'), 'system-view\nvlan {v}\ndescription SERVEURS'],
+        [L('Supprimer un VLAN', 'Delete a VLAN'), 'system-view\nundo vlan {v}', CHECK_UNUSED],
+      ]],
+      [L('Enregistrer et dépanner', 'Save and troubleshoot'), [
+        [L('Enregistrer la configuration', 'Save the configuration'), 'save', L('Puis Y', 'Then Y'), true],
+        [L('Revenir au mode utilisateur', 'Back to user mode'), 'return'],
+        [L('Tester une adresse', 'Test an address'), 'ping <adresse IP>'],
+      ]],
+    ],
+  },
 };
 
 // Lines repeated in the port sheet, as in 2.10.1 (the French label is the reference).
@@ -150,19 +437,33 @@ const SHEET_LINES = /^(Détail|Adresses MAC vues|Entrer dans un port|Passer en c
 
 const say = (pair) => (pair ? pair[language() === 'fr' ? 0 : 1] : '');
 
+// LibreNMS OS -> command family, first match wins (resources/definitions/os_detection of LibreNMS).
+const OS_FAMILIES = [
+  [/comware/, 'comware'],
+  [/aoscx|arubaos-cx/, 'aoscx'],
+  [/procurve|arubaos/, 'procurve'],
+  [/^(ios|iosxe|nxos|ciscosb)$/, 'cisco'],
+  [/^xos$/, 'extreme'],
+  [/^netgear$/, 'netgear'],
+  [/^junos$/, 'juniper'],
+  [/^(ironware|fastiron|icx)$/, 'ruckus'],
+  [/^(vrp|yunshan)$/, 'huawei'],
+];
+
 // Family of a switch from its LibreNMS OS; '' when the page has no command reference for it (1920: web interface only).
 export function family(device) {
   const os = (device.os || '').toLowerCase();
   const model = (device.model || '').toLowerCase();
   if (/\b1920\b/.test(model) && !/1920s/.test(model)) return '';
-  return /comware/.test(os) ? 'comware' : /aoscx|arubaos-cx/.test(os) ? 'aoscx' : /procurve|arubaos/.test(os) || device.family === 'procurve' ? 'procurve' : '';
+  for (const [rx, name] of OS_FAMILIES) if (rx.test(os)) return name;
+  return device.family === 'procurve' ? 'procurve' : '';
 }
 
 const fill = (command, port, vlan) => command.replaceAll('{p}', port || '<port>').replaceAll('{v}', String(vlan || 30));
 
 function line([label, command, note], port, vlan) {
   const text = fill(command, port, vlan);
-  return html`<div class="cmd-line"><span>${say(label)}${note ? html`<small>${say(note)}</small>` : ''}</span>
+  return html`<div class="cmd-line"><span>${say(label)}${note ? html`<small>${fill(say(note), port, vlan)}</small>` : ''}</span>
     <div class="cmd-code"><code>${text}</code><button type="button" class="cmd-copy" data-copy="${text}">${t('commands.copy')}</button></div></div>`;
 }
 
@@ -178,7 +479,7 @@ export function reportCommands(device) {
   const name = family(device);
   if (!name) return null;
   const lines = FAMILIES[name].sections.flatMap(([, l]) => l)
-    .filter((l) => l[3] || /version|brief|lldp|logbuffer|logging|mac-address 0|mac-address 00/.test(l[1]));
+    .filter((l) => l[3] || /version|brief|status|terse|no-refresh|lldp|logbuffer|logging|show log|mac-address 0|address 0|fdb 0|table \| match|mac-addr-table 0/.test(l[1]));
   return { family: say(FAMILIES[name].name).split(' (')[0], lines: lines.map((l) => [say(l[0]), fill(l[1], '<port>', 30)]) };
 }
 
