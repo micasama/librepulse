@@ -19,6 +19,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import zipfile
 
 sys.dont_write_bytecode = True
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -317,6 +318,37 @@ class Browser(unittest.TestCase):
         page.click('[data-widget="w1"] [data-wg-action="remove"]')
         page.wait_for_selector('[data-widget="w1"]', state='detached')
         self.assertIn('1 widget', page.inner_text('#widget-count'))
+        page.context.close()
+
+    def test_export_dialog(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        page.click('[data-action="export-all"]')
+        page.wait_for_selector('#export-dialog[open]')
+        self.assertIn('Toutes (1)', page.inner_text('#export-dialog'))
+        # Excel: a real workbook, sheets of 2.10.1
+        with page.expect_download() as info:
+            page.click('#export-go')
+        path = info.value.path()
+        with zipfile.ZipFile(path) as book:
+            workbook = book.read('xl/workbook.xml').decode()
+            ports = book.read('xl/worksheets/sheet3.xml').decode()
+        for name in ('Synthèse par entité', 'Switchs', 'Ports'):
+            self.assertIn(f'name="{name}"', workbook)
+        self.assertIn('GE1/0/1', ports)
+        page.locator('#export-progress', has_text='Terminé').wait_for()
+        # CSV of the ports, semicolon separated
+        page.check('input[name="format"][value="csv"]', force=True)
+        with page.expect_download() as info:
+            page.click('#export-go')
+        with open(info.value.path(), encoding='utf-8-sig') as f:
+            self.assertTrue(f.readline().startswith('Entité;Switch;IP du switch'))
+        # PDF: the report is written in the print frame
+        page.check('input[name="format"][value="pdf"]', force=True)
+        page.click('#export-go')
+        frame = page.frame_locator('#export-frame')
+        frame.locator('h1').wait_for(state='attached')
+        self.assertIn('Synthèse par entité', frame.locator('body').text_content())
         page.context.close()
 
     def test_tile_detail_thresholds(self):
