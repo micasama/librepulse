@@ -88,3 +88,6 @@ rect.glow:not(.frame).s10g { filter: drop-shadow(0 0 4px #3b82f6); } rect.glow:n
   box-shadow: 0 12px 30px rgba(0, 0, 0, .4); }
 .bubble b { color: #fde68a; }
 @media (prefers-reduced-motion: reduce) { .faceplate .port .frame { animation: none !important; } }
+.faceplate .port.slow-check .frame { stroke-width: 3; }   /* « À vérifier » (2.10.1) */
+.verdict-line { margin-top: 6px; }
+.verdict-line .detail-buttons { margin-left: 0; }

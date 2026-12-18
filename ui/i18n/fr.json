@@ -83,7 +83,7 @@
    }
   },
   "help": {
-   "unreachable": "LibreNMS n'arrive plus à les interroger (ping ou SNMP).",
+   "unreachable": "LibreNMS n'arrive plus à les interroger (ping ou SNMP). « Ignorer » retire l'alerte d'un switch de test ou hors service (réglage de ce navigateur).",
    "health": "Capteurs relevés par LibreNMS : alimentations, ventilateurs, températures (limites du constructeur), processeur et mémoire. Une alimentation ou un ventilateur en panne est une alerte critique.",
    "outages": "Passages à l'état « down » relevés par LibreNMS depuis 24 h. Chaque ligne dit pourquoi elle est signalée et si le port est toujours coupé.",
    "errors": "Ports actifs dont les compteurs d'erreurs augmentent (trames abîmées reçues ou émises). La part des paquets indique la gravité ; la colonne « Piste » donne la cause la plus probable. Les ports coupés ne sont plus comptés : LibreNMS y garde une valeur figée.",
@@ -188,6 +188,10 @@
    "lost_neighbours": {
     "one": "switch sans voisins LLDP depuis la dernière découverte",
     "other": "switchs sans voisins LLDP depuis la dernière découverte"
+   },
+   "unreachable_ignored": {
+    "one": " (+ {count} ignoré)",
+    "other": " (+ {count} ignorés)"
    }
   },
   "detail": {
@@ -252,7 +256,8 @@
    "watch": "Liaisons coupées ou ports coupés {count} fois et plus en 24 h",
    "watch_total": "Liaisons coupées ou ports coupés {count} fois et plus en 24 h ({total} coupures au total)",
    "outages": "Coupures de ports de postes (arrêt, veille) : rien à faire",
-   "free": "Ports inactifs depuis {count} jours ou plus"
+   "free": "Ports inactifs depuis {count} jours ou plus",
+   "ignored": "Alerte ignorée (switch de test)"
   },
   "catalogue": {
    "switches": {
@@ -430,7 +435,8 @@
    "socket": "Description de la prise",
    "devices": "Appareils",
    "hint": "Indice",
-   "duplex": "Duplex"
+   "duplex": "Duplex",
+   "verdict": "Verdict"
   },
   "lead": {
    "error_half_duplex": "Half duplex : négociation à vérifier (automatique des deux côtés)",
@@ -508,7 +514,18 @@
    "to_watch": "{count} à surveiller",
    "single_power": "{count} sur une seule alimentation (rappel)",
    "followed": "{count} switchs suivis",
-   "without": ", {count} sans capteur relevé par LibreNMS"
+   "without": ", {count} sans capteur relevé par LibreNMS",
+   "wanted": "C'est voulu",
+   "whole_model": "Tout le modèle",
+   "whole_model_help": "Valider pour tous les switchs {model}",
+   "single_power_notice": "Une seule alimentation peut être voulue (switch d'étage, pas de second cordon) : la valider retire le rappel, une vraie panne reste signalée.",
+   "validate_all": "Tout valider ({count})",
+   "validated": {
+    "one": "{count} switch sur une seule alimentation validé (voulu)",
+    "other": "{count} switchs sur une seule alimentation validés (voulu)"
+   },
+   "model": "modèle {model}",
+   "watch_again": "Surveiller à nouveau"
   },
   "desk": {
    "none": "Aucun switch de bureau suspecté."
@@ -518,8 +535,17 @@
     "one": "{count} port à {speed} Mb/s",
     "other": "{count} ports à {speed} Mb/s"
    },
-   "legend": "repère, pas une alerte : un port voulu lent (onduleur, automate…) n'a rien d'anormal",
-   "none": "Aucun port à examiner."
+   "legend": "repère, pas une alerte : « C'est normal » retire un port voulu lent (onduleur, automate…), « À vérifier » le garde et l'inscrit sur la fiche d'intervention",
+   "none": "Aucun port à examiner.",
+   "normal": "C'est normal",
+   "normal_help": "Vitesse voulue (onduleur, automate, appareil ancien) : retirer le repère",
+   "check": "À vérifier",
+   "check_help": "Garder le repère et le signaler sur la fiche d'intervention",
+   "checked": "dont {count} à vérifier",
+   "normal_folded": {
+    "one": "{count} port jugé normal",
+    "other": "{count} ports jugés normaux"
+   }
   },
   "threshold": {
    "free_help": "Seuil d'inactivité des ports libres",
@@ -611,7 +637,11 @@
     "background": "Fond du cadre",
     "border": "Bordure du cadre"
    }
-  }
+  },
+  "ignored": "ignoré",
+  "alert_again": "Alerter à nouveau",
+  "ignore": "Ignorer",
+  "unreachable_ignored": "injoignable · ignoré"
  },
  "findings": {
   "kind": "Type",
@@ -735,7 +765,12 @@
     "processor_warning": "Charge élevée : à surveiller",
     "memory": "Mémoire presque pleine : redémarrage planifié ou mise à jour du firmware",
     "other": "Voir le détail dans LibreNMS (Santé)"
-   }
+   },
+   "power_wanted": "Une seule alimentation en service : voulu",
+   "power_wanted_model": " (validé pour tous les {model})",
+   "power_real_failure": "Une vraie panne resterait signalée.",
+   "power_model": "Voulu pour tout le modèle {model}",
+   "power_model_help": "Valider pour tous les switchs de ce modèle"
   },
   "legend": {
    "25g": "25G et plus",
@@ -814,7 +849,8 @@
   "idle_less_day": "moins d'un jour",
   "idle_years": "plus de {count} ans",
   "idle_help": "inactif depuis {age}",
-  "idle_never_help": "jamais vu actif (inactif depuis au moins {age})"
+  "idle_never_help": "jamais vu actif (inactif depuis au moins {age})",
+  "ignore_help": "Switch de test ou hors service : ne plus compter ni afficher l'alerte « injoignable »"
  },
  "faceplate": {
   "up": "Actif",
@@ -905,7 +941,11 @@
   "graph_30d": "30 jours",
   "graph_open": "Ouvrir tous les graphes du port dans LibreNMS",
   "graph_alt": "Graphe LibreNMS",
-  "graph_error": "Graphe indisponible : LibreNMS ne le fournit pas pour ce port, ou la session LibreNMS a expiré."
+  "graph_error": "Graphe indisponible : LibreNMS ne le fournit pas pour ce port, ou la session LibreNMS a expiré.",
+  "verdict": {
+   "normal": "verdict : normal",
+   "check": "verdict : à vérifier"
+  }
  },
  "advice": {
   "title": "À vérifier sur place",
@@ -1771,7 +1811,8 @@
   "technician": "Intervenant",
   "date": "Date",
   "ticket": "Ticket / demande",
-  "foot": "Document interne : il contient des adresses et des noms du réseau, à ne pas diffuser. Données du dernier relevé LibreNMS ; « switch de bureau suspecté » est une déduction réseau, à vérifier sur place. ⚠ = port à surveiller."
+  "foot": "Document interne : il contient des adresses et des noms du réseau, à ne pas diffuser. Données du dernier relevé LibreNMS ; « switch de bureau suspecté » est une déduction réseau, à vérifier sur place. ⚠ = port à surveiller.",
+  "to_check": "à vérifier"
  },
  "export": {
   "title": "Exporter les données des switchs et des VLAN",

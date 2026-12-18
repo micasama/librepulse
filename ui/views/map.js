@@ -10,6 +10,7 @@ import { load, loadOptional } from '../core/data.js';
 import { dateTime } from '../core/format.js';
 import { link } from '../core/router.js';
 import { pref, setPref } from '../core/prefs.js';
+import { isIgnored } from '../core/choices.js';
 import { icon } from '../core/icons.js';
 import { chip, empty } from '../components/ui.js';
 import { setHeader } from '../components/header.js';
@@ -152,7 +153,7 @@ export async function show(main) {
     const boxes = N.map((n) => {
       const p = positions[n.id];
       const w = Math.max(60, n.name.length * 7.2 + 26);
-      const alert = !n.reachable || n.health_critical;
+      const alert = (!n.reachable && !isIgnored(n)) || n.health_critical;   // an ignored test switch raises no alert (2.10.1)
       const ap = n.access_points;
       return html`<g class="map-node ${n.external ? 'other' : palette(n.entity)}${alert ? ' alert' : ''}" data-node="${n.id}" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})">
         <rect x="${-w / 2}" y="-14" width="${w}" height="28" rx="9"/><circle cx="${-w / 2 + 11}" cy="0" r="4" class="${n.reachable ? 'ok' : 'down'}"/>

@@ -17,6 +17,7 @@ import { outageToWatch, outageWatchCount } from '../components/faceplate.js';
 import { openExport } from '../components/export.js';
 import { tiles, detail, catalogueMenu, chosenTiles, isTile, needsEndpoints, exportFindings } from './home-tiles.js';
 import { freeDays } from './home-details.js';
+import { isIgnored, unreachableAlert, toggleIgnored, setPowerWanted, setSlowVerdict } from '../core/choices.js';
 import { dashboardBlock, mountDashboard } from './home-widgets.js';
 
 let firstDraw = true;   // numbers count up on the first display only, as in 2.10.1
@@ -34,7 +35,7 @@ const freeCount = (sw, days) => sw.findings.filter((f) => f.kind === 'unused' &&
 const macMinutes = (n) => Math.round(Math.max(1, Math.ceil(n / 4) * 0.5 + 1));
 
 function hasAlert(sw) {
-  return !sw.reachable || healthDown(sw) || kindCount(sw, 'errors') > 0 || watched(sw) > 0;
+  return unreachableAlert(sw) || healthDown(sw) || kindCount(sw, 'errors') > 0 || watched(sw) > 0;
 }
 
 function blockOrder() {
@@ -65,11 +66,11 @@ function switchCard(sw, days) {
   const outages = sw.outages_24h || 0;
   const problems = sw.health_issues.filter((h) => h.state === 'critical').map((h) => `${code('health_category', h.category)} : ${h.name}`).join(' · ');
   return html`<a class="sw${picked.has(sw.device_id) ? ' chosen' : ''}" href="${link(['switch', sw.device_id])}" data-id="${sw.device_id}"${mode === 'org' ? html` draggable="true"` : ''} data-search="${[sw.name, sw.hostname, sw.location, sw.model].join(' ').toLowerCase()}">
-    <div class="sw-head">${grip()}<span class="dot ${sw.reachable ? 'ok' : 'down'}"></span><span class="name">${sw.name}</span><span class="arrow">→</span><i class="check"></i></div>
+    <div class="sw-head">${grip()}<span class="dot ${sw.reachable ? 'ok' : isIgnored(sw) ? 'ignored' : 'down'}"></span><span class="name">${sw.name}</span><span class="arrow">→</span><i class="check"></i></div>
     <div class="info">${sw.model || ' '}</div><div class="info">${sw.hostname}${sw.location ? ` · ${sw.location}` : ''}</div>
     <div class="mini"><i data-w="${used}"></i></div>
     <div class="bottom"><span>${t('home.ports_up', { up: sw.ports_up, total: sw.ports_total })}</span>
-      ${sw.reachable ? '' : chip('critical', t('home.unreachable_short'))}
+      ${sw.reachable ? '' : isIgnored(sw) ? chip('muted', t('home.unreachable_ignored'), t('home.chip_help.ignored')) : chip('critical', t('home.unreachable_short'))}
       ${healthDown(sw) ? chip('critical', t('home.component_down'), problems) : ''}
       ${errors ? chip('critical', t('home.in_error', { count: errors })) : ''}
       ${watch ? chip('warning', t('home.ports_to_watch', { count: watch }), t('home.chip_help.watch_total', { count: outageWatchCount(), total: outages }))
@@ -89,10 +90,10 @@ function entityCards(doc, query, filters, opened) {
   const days = freeDays();
   const cards = groups.filter((g) => g.list.length).map(({ e, list }, index) => {
     const shown = list.filter((s) => (!query || [s.name, s.hostname, s.location, s.model].join(' ').toLowerCase().includes(query))
-      && (!filters.has('alerts') || hasAlert(s)) && (!filters.has('unreachable') || !s.reachable));
+      && (!filters.has('alerts') || hasAlert(s)) && (!filters.has('unreachable') || unreachableAlert(s)));
     if (!shown.length) return '';
     const sum = (fn) => list.reduce((n, sw) => n + fn(sw), 0);
-    const down = list.filter((s) => !s.reachable).length;
+    const down = list.filter(unreachableAlert).length;
     const broken = list.filter(healthDown).length;
     const errors = sum((s) => kindCount(s, 'errors'));
     const watch = sum(watched);
@@ -348,6 +349,25 @@ export async function show(main, route) {
     if (days || threshold) {   // thresholds of 2.10.1, kept in this browser: tiles, entities and detail drawn again
       if (days) setPref('free_days', Number(days.dataset.freeDays));
       else setPref('outage_threshold', Number(threshold.dataset.outageThreshold));
+      drawTiles();
+      drawEntities();
+      return;
+    }
+    const choice = event.target.closest('[data-ignore], [data-power-switch], [data-power-model], [data-power-all], [data-power-switch-off], [data-power-model-off], [data-slow]');
+    if (choice) {   // choices on alerts (2.10.1): tiles, entities and detail drawn again
+      event.preventDefault();
+      event.stopPropagation();
+      const d = choice.dataset;
+      if (d.ignore) toggleIgnored(Number(d.ignore));
+      else if (d.powerSwitch) setPowerWanted('switch', [Number(d.powerSwitch)], true);
+      else if (d.powerModel) setPowerWanted('model', [d.powerModel], true);
+      else if (d.powerAll) setPowerWanted('switch', d.powerAll.split(',').map(Number), true);
+      else if (d.powerSwitchOff) setPowerWanted('switch', [Number(d.powerSwitchOff)], false);
+      else if (d.powerModelOff) setPowerWanted('model', [d.powerModelOff], false);
+      else {
+        const [device, port, verdict] = d.slow.split('|');
+        setSlowVerdict(Number(device), Number(port), verdict);
+      }
       drawTiles();
       drawEntities();
       return;

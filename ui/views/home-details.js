@@ -9,9 +9,10 @@ import { link } from '../core/router.js';
 import { number, compare } from '../core/format.js';
 import { pref } from '../core/prefs.js';
 import { icon, tileIcon } from '../core/icons.js';
-import { chip, deviceBadge, proofLevel, unit } from '../components/ui.js';
+import { chip, deviceBadge, proofLevel, unit, verdictButtons } from '../components/ui.js';
 import { outageWatchCount, OUTAGE_THRESHOLDS } from '../components/faceplate.js';
 import { collect, deskHint } from './findings.js';
+import { isIgnored, powerWanted, wantedSwitches, wantedModels, slowVerdict } from '../core/choices.js';
 
 export const freeDays = () => (pref('free_days') === 90 ? 90 : 30);
 
@@ -183,8 +184,12 @@ function freeBody(doc, entityOrder) {
 // ---- unreachable switches, lost neighbours
 
 function unreachableBody(doc) {
-  const items = doc.switches.filter((s) => !s.reachable).map((s) => ({ href: link(['switch', s.device_id]), name: s.name, second: s.hostname,
-    small: [s.model, s.location].filter(Boolean).join(' · '), value: chip('critical', t('switch.unreachable')) }));
+  // an ignored switch (test, out of service) stays listed, last, with the button to alert again (2.10.1)
+  const items = doc.switches.filter((s) => !s.reachable).sort((a, b) => isIgnored(a) - isIgnored(b)).map((s) => ({
+    href: link(['switch', s.device_id]), name: s.name, second: s.hostname, small: [s.model, s.location].filter(Boolean).join(' · '),
+    value: html`${isIgnored(s) ? chip('muted', t('home.ignored')) : chip('critical', t('switch.unreachable'))}
+      <button type="button" class="detail-button" data-ignore="${s.device_id}">${isIgnored(s) ? t('home.alert_again') : t('home.ignore')}</button>`,
+  }));
   return { count: items.length, body: lines(items) };
 }
 
@@ -213,23 +218,35 @@ const healthValue = (c) => (c.value !== null && c.value !== undefined ? `${numbe
 
 function healthBody(doc) {
   const followed = doc.switches.filter((s) => s.health.state && s.health.state !== 'unknown');
-  const listed = followed.filter((s) => s.health.state !== 'ok' || s.health.info > 0)
+  const reminder = (s) => s.health.info > 0 && !powerWanted(s);
+  const listed = followed.filter((s) => s.health.state !== 'ok' || reminder(s))
     .sort((a, b) => b.health.critical - a.health.critical || b.health.warning - a.health.warning || b.health.info - a.health.info);
   const down = listed.filter((s) => s.health.state === 'critical').length;
   const warn = listed.filter((s) => s.health.state === 'warning').length;
-  const info = listed.filter((s) => s.health.info > 0).length;
+  const info = listed.filter(reminder).length;
   const without = doc.switches.length - followed.length;
   const level = { critical: 'critical', warning: 'warning', info: 'info' };
-  const rows = listed.flatMap((sw) => sw.health_issues.filter((c) => level[c.state]).map((c) => row(link(['switch', sw.device_id]), level[c.state],
+  // « C'est voulu » / « Tout le modèle » on a reminder: only the reminder goes, a real failure stays (2.10.1)
+  const wantButtons = (sw) => html`<span class="detail-buttons"><button type="button" class="detail-button" data-power-switch="${sw.device_id}">${t('home.health.wanted')}</button>
+    ${sw.model ? html`<button type="button" class="detail-button" data-power-model="${sw.model}" title="${t('home.health.whole_model_help', { model: sw.model })}">${t('home.health.whole_model')}</button>` : ''}</span>`;
+  const rows = listed.flatMap((sw) => sw.health_issues.filter((c) => level[c.state] && (c.state !== 'info' || !powerWanted(sw))).map((c) => row(link(['switch', sw.device_id]), level[c.state],
     html`${switchCell(doc, sw)}<td><b>${code('health_category', c.category)}</b><small class="sub">${c.name}</small></td>
-      <td>${chip(level[c.state], healthWord(c))}</td><td class="num">${healthValue(c)}</td><td class="lead">${healthAdvice(c)}</td>`)));
+      <td>${chip(level[c.state], healthWord(c))}</td><td class="num">${healthValue(c)}</td><td class="lead">${healthAdvice(c)}${c.state === 'info' ? wantButtons(sw) : ''}</td>`)));
+  const reminders = listed.filter(reminder);
+  const validated = doc.switches.filter((s) => s.health.info > 0 && powerWanted(s));
+  const own = validated.filter((s) => wantedSwitches().includes(s.device_id));
+  const banner = reminders.length ? html`<div class="detail-notice">${icon('status', 14)}<span>${t('home.health.single_power_notice')}</span>
+    <button type="button" class="detail-button" data-power-all="${reminders.map((s) => s.device_id).join(',')}">${t('home.health.validate_all', { count: reminders.length })}</button></div>` : '';
+  const kept = validated.length || wantedModels().length ? html`<details class="detail-more"><summary>${t('home.health.validated', { count: validated.length })}</summary>
+    <div class="detail-chips">${wantedModels().map((m) => html`<span class="chip muted">${t('home.health.model', { model: m })} <button type="button" class="detail-button" data-power-model-off="${m}">${t('home.health.watch_again')}</button></span>`)}
+      ${own.map((s) => html`<span class="chip muted">${s.name} <button type="button" class="detail-button" data-power-switch-off="${s.device_id}">${t('home.health.watch_again')}</button></span>`)}</div></details>` : '';
   const head = [[t('common.switch')], [t('home.col.component')], [t('home.col.state')], [t('home.col.value'), 'num'], [t('home.col.todo')]];
   return {
     count: listed.length,
     body: html`${summaryLine(html`${down ? chip('critical', t('home.health.down', { count: down })) : chip('ok', t('home.health.none_down'))}
         ${warn ? chip('warning', t('home.health.to_watch', { count: warn })) : ''}${info ? chip('info', t('home.health.single_power', { count: info })) : ''}`,
       `${t('home.health.followed', { count: followed.length })}${without ? t('home.health.without', { count: without }) : ''}`)}
-      ${rows.length ? table(head, rows) : ''}`,
+      ${banner}${rows.length ? table(head, rows) : ''}${kept}`,
   };
 }
 
@@ -258,15 +275,19 @@ function slowLead(f, mbps) {
 }
 
 function slowBody(doc, mbps) {
-  const list = collect(doc, 'slow').filter(({ f }) => f.speed_mbps === mbps).sort((a, b) => compare(a.sw.name, b.sw.name));
-  const head = [[t('common.switch')], [t('common.port')], [t('home.col.plugged')], [t('home.col.duplex')], [t('home.col.lead')]];
-  const rows = list.slice(0, 400).map(({ sw, f }) => row(portLink(sw, f, mbps === 10 ? 'l10' : 'l100'), '', html`${switchCell(doc, sw)}${portCell(f)}
+  const all = collect(doc, 'slow').filter(({ f }) => f.speed_mbps === mbps).map((e) => ({ ...e, v: slowVerdict(e.sw.device_id, e.f.port_id) }));
+  const list = all.filter((e) => e.v !== 'normal').sort((a, b) => (b.v === 'check') - (a.v === 'check') || compare(a.sw.name, b.sw.name));
+  const normal = all.filter((e) => e.v === 'normal');
+  const checked = list.filter((e) => e.v === 'check').length;
+  const head = [[t('common.switch')], [t('common.port')], [t('home.col.plugged')], [t('home.col.duplex')], [t('home.col.lead')], [t('home.col.verdict')]];
+  const line = ({ sw, f, v }) => row(portLink(sw, f, mbps === 10 ? 'l10' : 'l100'), v === 'check' ? 'check' : '', html`${switchCell(doc, sw)}${portCell(f)}
     <td><span class="device-cell">${f.device_type ? deviceBadge(f.device_type, f.vendor, 28) : ''}<span>${f.connected_to || f.description || '—'}${f.connected_to && f.description ? html`<small class="sub">${f.description}</small>` : ''}</span></span></td>
-    <td class="nowrap">${f.duplex ? code('duplex', f.duplex) : '—'}</td><td class="lead">${slowLead(f, mbps)}</td>`));
+    <td class="nowrap">${f.duplex ? code('duplex', f.duplex) : '—'}</td><td class="lead">${slowLead(f, mbps)}</td><td class="nowrap">${verdictButtons(sw.device_id, f.port_id)}</td>`);
   return {
     count: list.length,
-    body: html`${summaryLine(chip(mbps === 10 ? 'info' : 'muted', t('home.slow.count', { count: list.length, speed: mbps })), t('home.slow.legend'))}
-      ${list.length ? table(head, rows) : nothing(t('home.slow.none'))}`,
+    body: html`${summaryLine(html`${chip(mbps === 10 ? 'info' : 'muted', t('home.slow.count', { count: list.length, speed: mbps }))}${checked ? chip('muted', t('home.slow.checked', { count: checked })) : ''}`, t('home.slow.legend'))}
+      ${list.length ? table(head, list.slice(0, 400).map(line)) : nothing(t('home.slow.none'))}
+      ${normal.length ? folded(t('home.slow.normal_folded', { count: normal.length }), '', head, normal.map(line)) : ''}`,
   };
 }
 

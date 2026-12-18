@@ -9,6 +9,7 @@ import { DEVICE_TYPES } from '../core/api.js';
 import { icon, tileIcon } from '../core/icons.js';
 import { tile as pastelTile } from '../components/tiles.js';
 import { outageToWatch } from '../components/faceplate.js';
+import { isIgnored, unreachableAlert, powerReminder, slowVerdict } from '../core/choices.js';
 import { collect, findingsCsv } from './findings.js';
 import { detail as detailCard, freeDays, freeFindings, firmwares, countDevices } from './home-details.js';
 
@@ -51,7 +52,8 @@ export function tileDescription(id) {
 
 const kindCount = (sw, kind) => sw.findings.filter((f) => f.kind === kind).length;
 const watched = (sw) => sw.findings.filter((f) => f.kind === 'outages' && outageToWatch(f)).length;
-const slowRows = (doc, mbps) => collect(doc, 'slow').filter(({ f }) => f.speed_mbps === mbps);
+// slow ports still to look at: « C'est normal » takes the marker away (2.10.1)
+const slowRows = (doc, mbps) => collect(doc, 'slow').filter(({ sw, f }) => f.speed_mbps === mbps && slowVerdict(sw.device_id, f.port_id) !== 'normal');
 
 const devicesOf = (endpoints, type) => (endpoints ? endpoints.items.filter((d) => d.type === type) : []);
 
@@ -77,8 +79,10 @@ function make(id, doc, endpoints, open, organising) {
     case 'switches':
       return tile(id, all.length, t('home.tile.switches', { count: all.length }), options());
     case 'unreachable': {
-      const n = all.filter((s) => !s.reachable).length;
-      return tile(id, n, t('home.tile.unreachable', { count: n }), options({ level: n ? 'alert' : '', clickable: n > 0 }));
+      const n = all.filter(unreachableAlert).length;
+      const ignored = all.filter((s) => !s.reachable && isIgnored(s)).length;
+      const text = t('home.tile.unreachable', { count: n }) + (ignored ? t('home.tile.unreachable_ignored', { count: ignored }) : '');
+      return tile(id, n, text, options({ level: n ? 'alert' : '', clickable: n + ignored > 0 }));
     }
     case 'ports': {
       const up = sum((s) => s.ports_up);
@@ -101,7 +105,7 @@ function make(id, doc, endpoints, open, organising) {
     case 'health': {
       const down = all.filter((s) => s.health.state === 'critical').length;
       const warn = all.filter((s) => s.health.state === 'warning').length;
-      const info = all.filter((s) => s.health.info > 0).length;   // reminders count even on a failing switch, as in 2.10.1
+      const info = all.filter(powerReminder).length;   // reminders count even on a failing switch, as in 2.10.1; not when wanted
       const text = [down ? t('home.tile.health_down', { count: down }) : t('home.tile.health_none', { count: all.filter((s) => s.health.state !== 'unknown').length }),
         warn ? t('home.tile.health_warning', { count: warn }) : '', info ? t('home.tile.health_info', { count: info }) : ''].filter(Boolean).join(' · ');
       return tile(id, down, text, options({ level: down ? 'alert' : warn ? 'warning' : '', clickable: down + warn + info > 0 }));
@@ -115,7 +119,8 @@ function make(id, doc, endpoints, open, organising) {
     case 'slow_10':
     case 'slow_100': {
       const n = slowRows(doc, id === 'slow_10' ? 10 : 100).length;
-      return tile(id, n, t(`home.tile.${id}`), options({ clickable: n > 0 }));
+      const any = collect(doc, 'slow').some(({ f }) => f.speed_mbps === (id === 'slow_10' ? 10 : 100));
+      return tile(id, n, t(`home.tile.${id}`), options({ clickable: any }));
     }
     case 'desk_switch': {
       const n = sum((s) => kindCount(s, 'desk_switch'));

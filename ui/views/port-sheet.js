@@ -10,7 +10,8 @@ import { link } from '../core/router.js';
 import { icon } from '../core/icons.js';
 import { librenmsPort, librenmsDevice, librenmsGraph } from '../core/settings.js';
 import { canWrite, setDevice, DEVICE_TYPES, ApiError } from '../core/api.js';
-import { chip, deviceName, proofLevel, deviceBadge } from '../components/ui.js';
+import { chip, deviceName, proofLevel, deviceBadge, verdictButtons } from '../components/ui.js';
+import { slowVerdict } from '../core/choices.js';
 import { family, portCommands } from '../components/commands.js';
 
 // LibreNMS graphs of the port, as in 2.10.1: kind and period kept while the page is open.
@@ -95,7 +96,7 @@ export function portSheet(doc, p) {
       <div class="kpi"><b>${up ? `${Math.round(p.utilisation_percent || 0)} %` : '—'}</b><span>${t('port.utilisation')}</span></div></div>
     <table class="panel-facts"><tbody>
       ${row(t('port.status'), state)}
-      ${row(t('port.speed_duplex'), up ? html`${speed(p.speed_bps)} ${p.duplex ? code('duplex', p.duplex) : ''}${p.slow_speed_mbps ? html` ${chip('info', t('port.slow', { speed: p.slow_speed_mbps }))}` : ''}` : '—')}
+      ${row(t('port.speed_duplex'), up ? html`${speed(p.speed_bps)} ${p.duplex ? code('duplex', p.duplex) : ''}${p.slow_speed_mbps ? html` ${chip('info', t('port.slow', { speed: p.slow_speed_mbps }))}${slowVerdict(doc.device.device_id, p.port_id) ? html` ${chip('muted', t(`port.verdict.${slowVerdict(doc.device.device_id, p.port_id)}`))}` : ''}<div class="verdict-line">${verdictButtons(doc.device.device_id, p.port_id)}</div>` : ''}` : '—')}
       ${p.mixed_medium ? row(t('port.mixed'), code('mixed_medium', p.mixed_medium)) : ''}
       ${row(t('port.errors_short'), (p.errors_in_per_second || 0) + (p.errors_out_per_second || 0) > 0
         ? html`<b class="critical-text">${number(p.errors_in_per_second, 2)} / ${number(p.errors_out_per_second, 2)} ${t('port.per_second')}</b>${p.error_ratio_percent !== null ? ` · ${percent(p.error_ratio_percent, 2)}` : ''}` : t('port.no_errors'))}

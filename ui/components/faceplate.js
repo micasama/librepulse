@@ -7,6 +7,7 @@
 // animations come from classes of faceplate.css. No inline style.
 
 import { pref } from '../core/prefs.js';
+import { slowShown, slowVerdict } from '../core/choices.js';
 import { html } from '../core/html.js';
 import { t, code } from '../core/i18n.js';
 import { speed, bitRate } from '../core/format.js';
@@ -70,10 +71,11 @@ export function portState(p) {
   return 'up';
 }
 
-function portClasses(p, selectedId, freeDays) {
+function portClasses(p, selectedId, freeDays, deviceId) {
+  const slow = slowShown(deviceId, p);
   return ['port', p.port_id === selectedId ? 'selected' : '', isFree(p, freeDays) ? 'free' : '',
     ...Object.entries(ALERTS).filter(([, test]) => test(p)).map(([k]) => `a-${k}`),
-    p.slow_speed_mbps === 10 ? 'slow10' : p.slow_speed_mbps === 100 ? 'slow100' : ''].filter(Boolean).join(' ');
+    slow === 10 ? 'slow10' : slow === 100 ? 'slow100' : '', slow && slowVerdict(deviceId, p.port_id) === 'check' ? 'slow-check' : ''].filter(Boolean).join(' ');
 }
 
 // Marks on a port: activity light, load bar, neighbour dot, desk switch triangle, PoE bolt, disabled cross.
@@ -108,7 +110,7 @@ function rj45(p, x, y, w, h, below, options) {
   const [fill, speedName] = speedClass(p);
   const errors = hasErrors(p);
   const latchY = below ? y + h - 6 : y + 1;
-  return html`<g class="${portClasses(p, options.selectedId, options.freeDays)}" data-port="${p.port_id}" tabindex="0" role="button" aria-label="${p.short_name || p.name}">
+  return html`<g class="${portClasses(p, options.selectedId, options.freeDays, options.deviceId)}" data-port="${p.port_id}" tabindex="0" role="button" aria-label="${p.short_name || p.name}">
     <rect class="frame${p.oper_status === 'up' ? ` glow ${speedName}` : ''}" x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${fill}"
       stroke="${errors ? '#F87171' : '#0B1118'}" stroke-width="${errors ? 2.4 : 1}"/>
     <rect x="${x + w / 2 - 4}" y="${latchY}" width="8" height="5" fill="#0B1118"/>${marks(p, x, y, w, h)}${number(p, x, y, w, h, below)}</g>`;
@@ -117,7 +119,7 @@ function rj45(p, x, y, w, h, below, options) {
 function cage(p, x, y, w, h, below, id, options) {
   const [fill, speedName] = speedClass(p);
   const errors = hasErrors(p);
-  return html`<g class="${portClasses(p, options.selectedId, options.freeDays)}" data-port="${p.port_id}" tabindex="0" role="button" aria-label="${p.short_name || p.name}">
+  return html`<g class="${portClasses(p, options.selectedId, options.freeDays, options.deviceId)}" data-port="${p.port_id}" tabindex="0" role="button" aria-label="${p.short_name || p.name}">
     <rect class="frame" x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="url(#c${id})" stroke="${errors ? '#F87171' : '#CBD5E1'}" stroke-width="${errors ? 2.4 : 1.5}"/>
     <rect class="${p.oper_status === 'up' ? `glow ${speedName}` : ''}" x="${x + 3}" y="${y + 6}" width="${w - 6}" height="${h - 12}" rx="1.5" fill="${fill}"/>
     ${marks(p, x, y, w, h)}${number(p, x, y, w, h, below)}</g>`;
@@ -278,7 +280,7 @@ export function faceplate(doc, options = {}) {
   const ports = doc.ports.filter((p) => p.medium !== 'management');
   const members = doc.members.length ? doc.members : [{ member: 1, copper_ports: 0 }];
   const stacked = members.length > 1;
-  const settings = { selectedId: null, names: false, freeDays: 30, switchLink: () => null, ...options, stacked };
+  const settings = { selectedId: null, names: false, freeDays: 30, switchLink: () => null, ...options, deviceId: doc.device.device_id, stacked };
   return html`${members.map((m, index) => {
     const own = ports.filter((p) => (stacked ? p.member === m.member : true));
     return own.length || !stacked ? memberDrawing(doc, m, own, { ...settings, index }) : '';

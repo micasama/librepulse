@@ -10,6 +10,7 @@ import { html, render } from '../core/html.js';
 import { t, code, language } from '../core/i18n.js';
 import { load, forget, DataError } from '../core/data.js';
 import { pref } from '../core/prefs.js';
+import { unreachableAlert } from '../core/choices.js';
 import { link } from '../core/router.js';
 import { entityIcon, icon } from '../core/icons.js';
 import { outageToWatch } from '../components/faceplate.js';
@@ -22,7 +23,7 @@ const SMALLEST = 0.6;                // smallest text scale of the switch dots b
 const allOutages = (sw) => sw.findings.filter((f) => f.kind === 'outages');
 const outagesOf = (sw) => allOutages(sw).filter(outageToWatch);   // ports to watch, as in 2.10.1
 const errorsOf = (sw) => sw.findings.filter((f) => f.kind === 'errors').length;
-const unreachable = (sw) => !sw.reachable;
+const unreachable = unreachableAlert;   // an ignored test switch raises no alert (2.10.1)
 const clock = (ms, seconds = false) => new Intl.DateTimeFormat(language(), { hour: '2-digit', minute: '2-digit', ...(seconds ? { second: '2-digit' } : {}) }).format(new Date(ms));
 
 function readStore() {

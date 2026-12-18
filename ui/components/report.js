@@ -9,6 +9,7 @@ import { duration, number } from '../core/format.js';
 import { load } from '../core/data.js';
 import { faceplate, isFree, ALERTS, outageToWatch } from './faceplate.js';
 import { reportCommands } from './commands.js';
+import { slowShown, slowVerdict } from '../core/choices.js';
 
 const dateText = (date) => new Intl.DateTimeFormat(language(), { dateStyle: 'short', timeStyle: 'short' }).format(date);
 const speedText = (bps) => (!bps ? '' : bps >= 1e9 ? `${number(bps / 1e9, 1).replace(/[.,]0$/, '')}G` : `${Math.round(bps / 1e6)}M`);
@@ -71,7 +72,9 @@ function sheet(doc, entity, organisation, freeDays) {
   ].filter(([, v]) => v);
   const groups = [['er', t('report.group.errors'), P.filter(ALERTS.er)], ['cp', t('report.group.outages'), P.filter(ALERTS.cp)], ['au', t('report.group.others'), P.filter(ALERTS.au)]]
     .filter(([, , list]) => list.length);
-  const slow = P.filter((p) => p.slow_speed_mbps && p.oper_status === 'up');
+  // slow ports, not judged normal; « À vérifier » first (2.10.1)
+  const checked = (p) => slowVerdict(d.device_id, p.port_id) === 'check';
+  const slow = P.filter((p) => slowShown(d.device_id, p) && p.oper_status === 'up').sort((a, b) => checked(b) - checked(a) || a.slow_speed_mbps - b.slow_speed_mbps);
   const commands = reportCommands(d);
   const subtitle = [organisation, entity ? entity.name + (entity.full_name && entity.full_name.toLowerCase() !== entity.name.toLowerCase() ? ` (${entity.full_name})` : '') : '']
     .filter(Boolean).join(' · ');
@@ -86,7 +89,7 @@ function sheet(doc, entity, organisation, freeDays) {
       list.map((p) => [p.short_name || p.name, p.description || '', findings(p).filter(([kind]) => kind === k).map(([, text]) => text).join(' · '), connected(p)]), `att ${k}`)}`)
       : html`<p class="empty">${t('report.no_attention')}</p>`}
     ${slow.length ? html`<h3>${t('report.slow', { count: slow.length })}</h3>${table([t('report.col.port'), t('report.col.speed'), t('report.col.duplex'), t('report.col.description'), t('report.col.connected'), t('report.col.verdict')],
-      slow.map((p) => [p.short_name || p.name, `${p.slow_speed_mbps} Mb/s`, p.duplex ? code('duplex', p.duplex) : '', p.description || '', connected(p), '—']), 'att')}` : ''}
+      slow.map((p) => [p.short_name || p.name, `${p.slow_speed_mbps} Mb/s`, p.duplex ? code('duplex', p.duplex) : '', p.description || '', connected(p), checked(p) ? t('report.to_check') : '—']), 'att')}` : ''}
     <h2>${t('report.links', { count: links.length })}</h2>${links.length ? table(
       [t('report.col.port'), t('report.col.to'), t('report.col.state'), t('report.col.speed'), t('report.col.vlans'), t('report.col.description')],
       links.map((p) => [p.short_name || p.name, p.neighbours.filter((n) => n.network).map((n) => `${n.name}${n.port ? ` (${n.port})` : ''}`).join(', '), state(p),
