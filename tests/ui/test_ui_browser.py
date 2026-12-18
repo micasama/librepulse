@@ -438,6 +438,28 @@ class Browser(unittest.TestCase):
             with open(path, 'w', encoding='utf-8') as f:
                 f.write(original)
 
+    def test_modify_device_from_a_tile(self):
+        page = self.page('fr-FR')
+        page.goto(self.server.url)
+        page.evaluate(
+            "localStorage.setItem('librepulse.preferences.v1', JSON.stringify({home_tiles: ['switches', 'device_workstation']}))"
+        )
+        self.visit(page, '#/')
+        page.reload()
+        page.click('[data-tile="device_workstation"]')
+        page.locator('[data-modify]').first.click()
+        dialog = page.locator('dialog.device-dialog')
+        dialog.wait_for()
+        self.assertNotIn('switch', page.url)  # the row did not open the switch
+        page.select_option('#device-type', 'camera')
+        page.fill('#device-name', 'Camera hall')
+        page.click('#device-save')
+        page.locator('#device-message.ok').wait_for()
+        body = self.server.posts[-1][2]
+        self.assertEqual((body['action'], body['type'], body['name']), ('set_device', 'camera', 'Camera hall'))
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
     def test_choices_on_alerts(self):
         page = self.page('fr-FR')
         page.add_init_script(
@@ -699,6 +721,7 @@ class Browser(unittest.TestCase):
                 ('#/settings/devices', '.settings-dialog [data-form]'),
                 ('#/settings/shared', '#set-server-save'),
                 ('#/settings/backup', '#set-backup-now'),
+                ('#/?show=device_workstation', '[data-modify]'),
             ):
                 self.visit(page, view)
                 self.assertEqual(page.locator(selector).count(), 0, f'{view} {selector}')

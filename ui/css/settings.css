@@ -130,3 +130,11 @@ dialog.settings-dialog { width: min(1080px, 96vw); }
 .backup-day { flex: 1; } .backup-day b { font-size: 13.5px; } .backup-day small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
 .backup-line.leaving { transition: opacity .4s, transform .4s; opacity: 0; transform: translateX(30px); }
 .settings-code { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font: 12.5px/1.5 ui-monospace, Consolas, monospace; margin: 0; overflow: auto; }
+
+/* « Corriger un appareil » (2.10.1) and its « Modifier » button in the device lists */
+.modify-button { font: inherit; font-size: 11.5px; padding: 3px 9px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--accent2); cursor: pointer; }
+.modify-button:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+dialog.device-dialog { width: min(440px, 94vw); }
+.device-fields { display: grid; gap: 10px; margin: 10px 0; }
+.device-fields label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); }
+.device-fields select, .device-fields input { font: inherit; padding: 7px 9px; background: var(--bg2, var(--card)); color: var(--text); border: 1px solid var(--border); border-radius: 8px; }

@@ -95,7 +95,7 @@
    "slow_10": "Ports up negotiated at 10 Mb/s: damaged cable or socket, failed negotiation, or very old device. A marker, not an alert.",
    "slow_100": "Gigabit-capable ports negotiated at 100 Mb/s: often a cable that only carries 2 pairs out of 4. Ports that are 10/100 by design are not listed.",
    "lost_neighbours": "At the last discovery, LibreNMS read no LLDP/CDP neighbour for these switches although it knew some at the previous pass: most often the SNMP read timed out (busy switch, many ports). Their links are missing from the map until the next discovery (6 h). If it happens again, raise the SNMP timeout of the switch in LibreNMS (Device settings › SNMP). Run it now: sudo -u librenms /opt/librenms/lnms device:discover <switch> -m discovery-protocols",
-   "device": "Devices seen on access ports (MAC and ARP tables read by LibreNMS, name from DNS), once each, on their access port. Under each name, the proof level of the type: certain (LibreNMS, LLDP, name, naming pattern), high (vendor that only makes this type), probable (vendor with several trades). The port sheet lets administrators correct the type or the name; the correction always wins.",
+   "device": "Devices seen on access ports (MAC and ARP tables read by LibreNMS, name from DNS), once each, on their access port. Under each name, the proof level of the type: certain (LibreNMS, LLDP, name, naming pattern), high (vendor that only makes this type), probable (vendor with several trades). « Modify » corrects the type or the name (administrators); the correction always wins.",
    "click_row": "Click a row to open the faceplate."
   },
   "nothing": "Nothing to report.",
@@ -973,7 +973,13 @@
   "correct": "Correct the type or the name",
   "correct_title": "Correct device {mac}",
   "saved": "Saved. The change appears after the next run of the engine.",
-  "edit": "Edit"
+  "edit": "Edit",
+  "dialog_title": "Correct a device",
+  "dialog_mac": "MAC address",
+  "dialog_help": ": the correction wins over the automatic recognition, for every computer, and follows the device if it changes port or IP address.",
+  "shown_name": "Shown name (optional)",
+  "name_placeholder": "Reception copier",
+  "back_auto": "Back to automatic recognition"
  },
  "api": {
   "read_only": "Corrections are read-only on this server.",

@@ -139,6 +139,7 @@ async function draw({ keepScroll = false } = {}) {
   const route = parseHash();
   const name = route.parts[0] || '';
   const old = document.getElementById('view');
+  if (!old) return;   // the frame is not drawn yet: start() draws the view once it is
   const main = old.cloneNode(false);   // a fresh element: listeners of the previous view go with the old one
   old.replaceWith(main);
   const ticket = ++drawing;
