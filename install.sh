@@ -124,7 +124,9 @@ case "$WEB" in
     else ok "Apache: $APACHE_SITE"; warn "PHP-FPM handler not found: PHP must then run as $RUN_USER (as LibreNMS needs)"; fi
     if [ -d /etc/apache2/conf-available ]; then APACHE_CONF=/etc/apache2/conf-available/librepulse.conf; else APACHE_CONF=/etc/httpd/conf.d/librepulse.conf; fi ;;
   plugin)
-    [ -f "$L/scripts/composer_wrapper.php" ] && [ -d "$L/html/plugins" ] || fail "this LibreNMS has no plugin support (scripts/composer_wrapper.php, html/plugins)"
+    if [ ! -f "$L/scripts/composer_wrapper.php" ] || [ ! -d "$L/html/plugins" ]; then
+      fail "this LibreNMS has no plugin support (scripts/composer_wrapper.php, html/plugins)"
+    fi
     [ -f "$L/app/Console/Commands/PluginAddCommand.php" ] || fail "this LibreNMS has no \"lnms plugin:add\": update LibreNMS first"
     ok "LibreNMS plugin: the page will be served by LibreNMS itself (menu Plugins > LibrePulse)" ;;
   none) warn "no web server set up (--web none): the page will not be served" ;;
