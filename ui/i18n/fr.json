@@ -243,15 +243,11 @@
    "one": "{count} widget",
    "other": "{count} widgets"
   },
-  "dashboard_more": "Voir tout le trafic",
-  "widget_traffic": "Volume de données",
   "period": {
    "6h": "6 h",
    "24h": "24 h",
    "7d": "7 jours"
   },
-  "widget_building": "Historique en cours de constitution : un point à chaque collecte (toutes les {minutes} minutes).\nChoisir une période plus longue pour voir les points déjà relevés.",
-  "widget_scope": "ports d'accès (sans les liaisons entre équipements) · toutes les entités",
   "chip_help": {
    "watch": "Liaisons coupées ou ports coupés {count} fois et plus en 24 h",
    "watch_total": "Liaisons coupées ou ports coupés {count} fois et plus en 24 h ({total} coupures au total)",
@@ -530,6 +526,91 @@
    "days": "{count} jours",
    "outages_help": "Nombre de coupures en 24 h à partir duquel un port de poste est à surveiller (un PC éteint ou mis en veille plusieurs fois par jour n'est pas une panne)",
    "outages": "{count} coupures"
+  },
+  "widget": {
+   "add": "Ajouter un widget",
+   "add_word": "Ajouter",
+   "more_later": "D'autres widgets viendront s'ajouter à cette liste.",
+   "kinds": {
+    "traffic": {
+     "name": "Volume de données",
+     "help": "Débit total qui transite sur les switchs : en direct, sur 6 h, 24 h ou 7 jours, avec le pic et le volume transféré."
+    }
+   },
+   "grip": "Glisser pour déplacer",
+   "custom": "Personnaliser : données, taille, couleurs",
+   "remove": "Retirer ce widget du tableau de bord",
+   "remove_confirm": "Retirer ?",
+   "none": "Aucun widget. « Ajouter un widget » en propose : le premier montre le volume de données qui transite sur le réseau.",
+   "now": "maintenant",
+   "last": "Dernier relevé ({when})",
+   "peak": "pic {when}",
+   "peak_help": "Débit le plus haut de la période",
+   "volume": "volume {period}",
+   "volume_help": "Données transférées sur la période (débit × durée)",
+   "yesterday": "hier",
+   "bytes": "o,Ko,Mo,Go,To,Po",
+   "scope": {
+    "access": "ports d'accès (sans les liaisons entre équipements)",
+    "all": "tous les ports (ce qui traverse plusieurs switchs compte plusieurs fois)"
+   },
+   "all_entities": "toutes les entités",
+   "building": "Historique en cours de constitution : un point à chaque collecte (toutes les {minutes} minutes).",
+   "first_point": "Premier point au prochain passage.",
+   "first_line": "Premier tracé au prochain passage.",
+   "longer": "Choisir une période plus longue pour voir les points déjà relevés.",
+   "dialog": {
+    "title": "Personnaliser le widget",
+    "note": "Les changements s'appliquent tout de suite et sont gardés dans ce navigateur.",
+    "name": "Titre",
+    "width": "Largeur",
+    "height": "Hauteur",
+    "period": "Période par défaut",
+    "scope": "Ports comptés",
+    "entity": "Entité",
+    "mode": "Affichage",
+    "all_entities": "Toutes les entités",
+    "colors": "Couleurs",
+    "theme": "(thème)",
+    "opacity": "Opacité du fond",
+    "reset": "Couleurs par défaut",
+    "done": "Terminé"
+   },
+   "widths": {
+    "third": "Un tiers",
+    "half": "La moitié",
+    "two_thirds": "Deux tiers",
+    "full": "Toute la largeur"
+   },
+   "heights": {
+    "s": "Petite",
+    "m": "Moyenne",
+    "l": "Grande"
+   },
+   "periods": {
+    "6h": "6 heures",
+    "24h": "24 heures",
+    "7d": "7 jours"
+   },
+   "scopes": {
+    "access": "Ports d'accès (sans les liaisons) : volume réel",
+    "all": "Tous les ports (liaisons comprises)"
+   },
+   "modes": {
+    "direction": "Reçu et émis",
+    "total": "Total",
+    "entities": "Une courbe par entité"
+   },
+   "colors": {
+    "in": "Reçu",
+    "out": "Émis",
+    "total": "Total",
+    "title": "Titre",
+    "text": "Texte et axes",
+    "grid": "Quadrillage",
+    "background": "Fond du cadre",
+    "border": "Bordure du cadre"
+   }
   }
  },
  "findings": {

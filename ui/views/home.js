@@ -14,9 +14,9 @@ import { chip, makeSortable, ripple, followPointer, applyWidths } from '../compo
 import { setHeader, headerDefaults } from '../components/header.js';
 import { countUp } from '../components/tiles.js';
 import { outageToWatch, outageWatchCount } from '../components/faceplate.js';
-import { lineChart } from '../components/chart.js';
 import { tiles, detail, catalogueMenu, chosenTiles, isTile, needsEndpoints, exportFindings } from './home-tiles.js';
 import { freeDays } from './home-details.js';
+import { dashboardBlock, mountDashboard } from './home-widgets.js';
 
 let firstDraw = true;   // numbers count up on the first display only, as in 2.10.1
 // « Organiser » (org: blocks, tiles, entities and switches put in order) or « Rafraîchir les MAC » (sel: switches chosen);
@@ -131,27 +131,6 @@ function searchMore(query) {
     <span>${t('home.search_more', { q: query })}</span><span class="arrow">→</span></a>`;
 }
 
-// Traffic of the whole network, as the « Data volume » widget of the 2.10.1 dashboard.
-function dashboard(traffic, period) {
-  const hours = { '6h': 6, '24h': 24, '7d': 168 }[period] || 24;
-  const points = traffic ? traffic.points.filter((p) => p.t >= traffic.generated_at - hours * 3600) : [];
-  const series = [
-    { name: t('traffic.in'), points: points.map((p) => ({ t: p.t, value: p.access_in_bps })) },
-    { name: t('traffic.out'), points: points.map((p) => ({ t: p.t, value: p.access_out_bps })) },
-  ];
-  const periods = ['6h', '24h', '7d'].map((p) => html`<button type="button" class="${p === period ? 'active' : ''}" data-period="${p}">${t(`home.period.${p}`)}</button>`);
-  return html`<section class="dashboard">
-    <div class="dashboard-head"><h2>${t('home.dashboard')}</h2><small>${t('home.widgets', { count: 1 })}</small>
-      <a class="button push" href="${link(['traffic'])}">${icon('plus', 15)}${t('home.dashboard_more')}</a></div>
-    <div class="widgets"><div class="widget">
-      <div class="widget-head"><span class="widget-icon">${icon('chart', 16)}</span><h3>${t('home.widget_traffic')}</h3>
-        <div class="widget-periods">${periods}</div></div>
-      <div class="widget-body">${points.length > 1 ? lineChart(series, { label: t('home.widget_traffic') })
-        : html`<div class="widget-empty">${icon('chart', 22)}<span>${t('home.widget_building', { minutes: traffic ? Math.round(traffic.step_seconds / 60) : 5 })}</span></div>`}</div>
-      <div class="widget-foot">${t('home.widget_scope')}</div></div></div></section>`;
-}
-
-
 // Message at the bottom of the page for a while (2.10.1 « toast »): ok, warning or waiting.
 function toast(text, level, ms) {
   let box = document.getElementById('home-toast');
@@ -198,7 +177,6 @@ export async function show(main, route) {
   setHeader({ title: headerDefaults().title, subtitle: t('home.subtitle', { count: doc.switches.length }), back: false });
   let query = (route.query.get('q') || '').trim().toLowerCase();
   const filters = new Set((route.query.get('filter') || '').split(',').filter((f) => f === 'alerts' || f === 'unreachable'));
-  let period = '24h';
   const opened = new Set(pref('open_entities'));
   if (mode === 'sel' && !canWrite()) mode = '';
   if (mode === 'org') {
@@ -214,7 +192,7 @@ export async function show(main, route) {
     tiles: html`<div class="tiles" id="tiles">${tiles(doc, endpoints, chosen, open, mode === 'org')}</div>
       <div class="tile-detail${open ? ' open' : ''}" id="tile-detail"><div id="tile-detail-in">${detail(doc, endpoints, open, entityOrder)}</div></div>`,
     entities: html`<div id="search-more">${searchMore(query)}</div><div id="entities">${entityCards(doc, query, filters, opened)}</div>`,
-    dashboard: html`<div id="dashboard">${dashboard(traffic, period)}</div>`,
+    dashboard: html`<div id="dashboard">${dashboardBlock()}</div>`,
   };
 
   render(main, html`${warning}
@@ -234,6 +212,7 @@ export async function show(main, route) {
       </span>
     </div>
     <div class="blocks" id="blocks">${blockOrder().map((id, index) => html`<section class="block" data-block="${id}">${blockBar(id, index)}${blocks[id]}</section>`)}</div>`);
+  mountDashboard(main.querySelector('#dashboard'), traffic, entityOrder);
   if (firstDraw) countUp(main);
   applyWidths(main);
   firstDraw = false;
@@ -427,12 +406,6 @@ export async function show(main, route) {
       filter.classList.toggle('on', filters.has(id));
       remember();
       drawEntities();
-      return;
-    }
-    const periodButton = event.target.closest('[data-period]');
-    if (periodButton) {
-      period = periodButton.dataset.period;
-      render(main.querySelector('#dashboard'), dashboard(traffic, period));
       return;
     }
     const button = event.target.closest('[data-action]');

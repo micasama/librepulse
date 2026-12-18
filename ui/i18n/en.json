@@ -243,15 +243,11 @@
    "one": "{count} widget",
    "other": "{count} widgets"
   },
-  "dashboard_more": "See all the traffic",
-  "widget_traffic": "Data volume",
   "period": {
    "6h": "6 h",
    "24h": "24 h",
    "7d": "7 days"
   },
-  "widget_building": "History being built: one point per run (every {minutes} minutes).\nPick a longer period to see the points already read.",
-  "widget_scope": "access ports (without the links between devices) · all entities",
   "chip_help": {
    "watch": "Links down or ports down {count} times or more in 24 h",
    "watch_total": "Links down or ports down {count} times or more in 24 h ({total} outages in all)",
@@ -530,6 +526,91 @@
    "days": "{count} days",
    "outages_help": "Number of outages in 24 h from which a desk port is to watch (a PC shut down or put to sleep several times a day is not a failure)",
    "outages": "{count} outages"
+  },
+  "widget": {
+   "add": "Add a widget",
+   "add_word": "Add",
+   "more_later": "More widgets will be added to this list.",
+   "kinds": {
+    "traffic": {
+     "name": "Data volume",
+     "help": "Total rate going through the switches: live, over 6 h, 24 h or 7 days, with the peak and the volume moved."
+    }
+   },
+   "grip": "Drag to move",
+   "custom": "Customise: data, size, colours",
+   "remove": "Remove this widget from the dashboard",
+   "remove_confirm": "Remove?",
+   "none": "No widget. « Add a widget » offers some: the first one shows the volume of data going through the network.",
+   "now": "now",
+   "last": "Last reading ({when})",
+   "peak": "peak {when}",
+   "peak_help": "Highest rate of the period",
+   "volume": "volume {period}",
+   "volume_help": "Data moved over the period (rate × time)",
+   "yesterday": "yesterday",
+   "bytes": "B,kB,MB,GB,TB,PB",
+   "scope": {
+    "access": "access ports (without the links between devices)",
+    "all": "all ports (what crosses several switches counts several times)"
+   },
+   "all_entities": "all entities",
+   "building": "History being built: one point at each collection (every {minutes} minutes).",
+   "first_point": "First point at the next run.",
+   "first_line": "First line at the next run.",
+   "longer": "Choose a longer period to see the points already read.",
+   "dialog": {
+    "title": "Customise the widget",
+    "note": "Changes apply at once and are kept in this browser.",
+    "name": "Title",
+    "width": "Width",
+    "height": "Height",
+    "period": "Default period",
+    "scope": "Ports counted",
+    "entity": "Entity",
+    "mode": "Display",
+    "all_entities": "All entities",
+    "colors": "Colours",
+    "theme": "(theme)",
+    "opacity": "Background opacity",
+    "reset": "Default colours",
+    "done": "Done"
+   },
+   "widths": {
+    "third": "One third",
+    "half": "Half",
+    "two_thirds": "Two thirds",
+    "full": "Full width"
+   },
+   "heights": {
+    "s": "Small",
+    "m": "Medium",
+    "l": "Large"
+   },
+   "periods": {
+    "6h": "6 hours",
+    "24h": "24 hours",
+    "7d": "7 days"
+   },
+   "scopes": {
+    "access": "Access ports (without links): real volume",
+    "all": "All ports (links included)"
+   },
+   "modes": {
+    "direction": "In and out",
+    "total": "Total",
+    "entities": "One line per entity"
+   },
+   "colors": {
+    "in": "In",
+    "out": "Out",
+    "total": "Total",
+    "title": "Title",
+    "text": "Text and axes",
+    "grid": "Grid",
+    "background": "Frame background",
+    "border": "Frame border"
+   }
   }
  },
  "findings": {
