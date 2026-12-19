@@ -5,7 +5,7 @@
 
 import { html, render } from '../core/html.js';
 import { t, code, language, hasKey } from '../core/i18n.js';
-import { load, loadFaceplate, DataError } from '../core/data.js';
+import { load, loadFaceplate } from '../core/data.js';
 import { bitRate, speed, number, duration } from '../core/format.js';
 import { link } from '../core/router.js';
 import { icon, tileIcon, deviceSymbol } from '../core/icons.js';
@@ -211,7 +211,11 @@ export async function show(main, route) {
   const id = Number.parseInt(route.parts[1], 10);
   const list = await load('switches');
   const summary = list.switches.find((s) => s.device_id === id);
-  if (!summary) throw new DataError('missing', `devices/${route.parts[1]}.json`);
+  if (!summary) {   // an address of a device that LibrePulse does not follow (or no longer): no faceplate to show
+    render(main, html`<div class="error-box" role="alert"><strong>${t('errors.not_followed', { id: route.parts[1] || '' })}</strong>
+      <p>${t('errors.not_followed_help')}</p><a href="#/">${t('nav.home')}</a></div>`);
+    return undefined;
+  }
   const doc = await loadFaceplate(summary.path);
   // links to a neighbour only when LibrePulse follows it (an access point known to LibreNMS has no faceplate)
   const followed = new Set(list.switches.map((s) => s.device_id));

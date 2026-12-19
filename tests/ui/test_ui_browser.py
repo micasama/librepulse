@@ -681,6 +681,18 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.problems, [])
         page.context.close()
 
+    def test_device_not_followed(self):
+        """An address of a device not followed: a plain message, no error; an anomaly about it has no link."""
+        page = self.page('fr-FR')
+        self.visit(page, '#/switch/99999')
+        self.assertIn('99999', page.inner_text('main .error-box'))
+        self.assertNotIn('devices/99999.json', page.inner_text('main'))
+        self.visit(page, '#/status')  # anomaly about LibreNMS device 5, absent from switches.json
+        self.assertIn('#5', page.inner_text('main'))
+        self.assertEqual(page.locator('main a[href*="switch/5"]').count(), 0)
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
     def test_command_reference(self):
         page = self.page('fr-FR')
         self.visit(page, '#/switch/2')
