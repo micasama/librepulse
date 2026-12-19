@@ -1413,12 +1413,12 @@
   "logo_label": "Logo (en haut à gauche, mode TV, rapport PDF)",
   "logo_alt": "logo actuel",
   "choose_image": "Choisir une image…",
-  "logo_reset": "Logo par défaut",
+  "logo_reset": "Revenir au logo LibrePulse",
   "logo_size": "Taille dans l'en-tête",
   "logo_help": "PNG, JPEG, WebP ou SVG. Enregistré jusqu'à 160 px de haut et 760 px de large pour rester net à toutes les tailles.",
   "logo_white": "Logo blanc : l'inverser sur fond clair (thème clair, PDF)",
   "logo_applied": "Logo appliqué ({w} × {h} px).",
-  "logo_restored": "Logo par défaut rétabli.",
+  "logo_restored": "Logo LibrePulse rétabli.",
   "background_label": "Fond d'écran",
   "no_background": "aucun fond",
   "background_reset": "Sans fond",
@@ -1510,7 +1510,7 @@
   "check_missing": "Manquants : {names}",
   "check_old": "Pas mis à jour depuis 15 min : {names}",
   "check_logo": "Logo choisi dans Paramètres > Apparence",
-  "check_no_logo": "Pas de logo choisi (badge par défaut)",
+  "check_no_logo": "Pas de logo choisi (logo LibrePulse)",
   "check_no_logo_help": "Facultatif : Paramètres > Apparence.",
   "check_docs": "Code source et guide publiés",
   "check_no_docs": "Code source ou guide non publiés",
@@ -2201,5 +2201,9 @@
   "i_tour": "Tour",
   "i_pont": "Pont",
   "i_edifice": "Édifice"
+ },
+ "entete": {
+  "librenms": "Retour vers LibreNMS",
+  "librenms_title": "Revenir à LibreNMS"
  }
 }

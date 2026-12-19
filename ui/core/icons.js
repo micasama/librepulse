@@ -166,3 +166,17 @@ export function entityIcon(name, size = 26) {
 export function tileIcon(name, size = 22) {
   return picture(TILE_PATHS[name] || TILE_PATHS.switch, size, 'icon', 2);
 }
+
+// Small TV of the « TV mode » button (3.0.2, css/brand.css): antenna, screen with a running pulse, and the large pulse
+// drawn behind the whole button. Same path length (pathLength = 1) and same animation for both pulses: they keep in step.
+const TV_SET = `<svg class="tv-wave" viewBox="0 0 44 38" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+  <path class="tv-pulse" pathLength="1" d="M0 23 H14 L17 23 L19.5 15 L23 30 L26 18 L28 23 H44"/></svg>
+<svg class="tv-set" viewBox="0 0 44 38" aria-hidden="true" focusable="false">
+  <defs><linearGradient id="tv-button-gradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+  <path class="tv-antenna" d="M15 2 L22 9 L29 2"/>
+  <rect class="tv-body" x="2" y="9" width="40" height="27" rx="6"/>
+  <path class="tv-pulse" pathLength="1" d="M6 23 H14 L17 23 L19.5 15 L23 30 L26 18 L28 23 H38"/></svg>`;
+
+export function tvSet() {
+  return trustedMarkup(TV_SET);
+}
