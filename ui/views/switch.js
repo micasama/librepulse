@@ -213,6 +213,9 @@ export async function show(main, route) {
   const summary = list.switches.find((s) => s.device_id === id);
   if (!summary) throw new DataError('missing', `devices/${route.parts[1]}.json`);
   const doc = await loadFaceplate(summary.path);
+  // links to a neighbour only when LibrePulse follows it (an access point known to LibreNMS has no faceplate)
+  const followed = new Set(list.switches.map((s) => s.device_id));
+  const switchLink = (deviceId) => (followed.has(deviceId) ? link(['switch', deviceId]) : null);
   let selected = Number.parseInt(route.query.get('port'), 10);
   if (!doc.ports.some((p) => p.port_id === selected)) selected = null;
   let mark = MARKS.includes(route.query.get('mark')) ? route.query.get('mark') : '';
@@ -263,7 +266,7 @@ export async function show(main, route) {
   const drawFaceplate = () => {
     const box = main.querySelector('#faceplates');
     MARKS.forEach((m) => box.classList.toggle(`highlight-${m}`, mark === m));
-    render(box, faceplate(doc, { selectedId: selected, names, freeDays, switchLink: (deviceId) => link(['switch', deviceId]) }));
+    render(box, faceplate(doc, { selectedId: selected, names, freeDays, switchLink }));
   };
   const drawLegend = () => render(main.querySelector('#legend'), legend(doc, mark, names, freeDays));
   const drawRows = () => {
@@ -296,7 +299,7 @@ export async function show(main, route) {
   const open = (portId) => {
     selected = portId;
     const port = doc.ports.find((p) => p.port_id === portId);
-    if (port) render(panel, portSheet(doc, port));
+    if (port) render(panel, portSheet(doc, port, switchLink));
     panel.classList.toggle('open', Boolean(port));
     veil.classList.toggle('open', Boolean(port));
     drawFaceplate();

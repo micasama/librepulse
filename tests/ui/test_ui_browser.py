@@ -670,6 +670,17 @@ class Browser(unittest.TestCase):
         finally:
             self.server.data_query = False
 
+    def test_links_only_to_followed_switches(self):
+        """A neighbour known to LibreNMS but not followed (an access point, a router) has no faceplate: no link to it."""
+        page = self.page('fr-FR')
+        self.visit(page, '#/switch/2?port=86')  # neighbour core-1: LibreNMS device 1, absent from switches.json
+        sheet = page.locator('.panel')
+        self.assertIn('core-1', sheet.inner_text())
+        self.assertEqual(sheet.locator('a', has_text='core-1').count(), 0)
+        self.assertEqual(page.locator('#faceplates a[href*="switch/1"]').count(), 0)
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
     def test_command_reference(self):
         page = self.page('fr-FR')
         self.visit(page, '#/switch/2')

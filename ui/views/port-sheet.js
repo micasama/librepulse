@@ -73,12 +73,13 @@ function editForm(d) {
     <p class="form-message" role="status"></p></form>`;
 }
 
-export function portSheet(doc, p) {
+// switchLink(deviceId): address of a followed switch, null for any other device (no faceplate to open).
+export function portSheet(doc, p, switchLink = () => null) {
   const vlans = p.vlans.map((v, i) => html`${i ? ', ' : ''}<a href="${link(['vlans', v.vlan])}">${v.vlan}</a>${v.tagged ? html` <small>${t('port.tagged')}</small>` : ''}`);
   const native = p.vlans.find((v) => !v.tagged);
   const commands = family(doc.device);
   const neighbours = p.neighbours.map((n) => html`<div class="neighbour">${icon(n.network ? 'switch' : 'plug', 22)}
-    <div>${n.device_id && n.network ? html`<a href="${link(['switch', n.device_id])}"><b>${n.name}</b></a>` : html`<b>${n.name}</b>`}
+    <div>${n.device_id && n.network && switchLink(n.device_id) ? html`<a href="${switchLink(n.device_id)}"><b>${n.name}</b></a>` : html`<b>${n.name}</b>`}
       <div class="muted-small">${n.port} · ${n.protocol}</div>${n.platform ? html`<div class="muted-tiny">${n.platform}</div>` : ''}</div></div>`);
   const tips = advice(p);
   const external = librenmsPort(doc.device.device_id, p.port_id);
