@@ -1603,6 +1603,20 @@
   "restore_label": "Apply a backup again (on this server or another, as root, after install.sh)",
   "restore_help": "The data are computed again at the next run of the engine (5 min)."
  },
+ "settings_panel": {
+  "groups": "Settings sections",
+  "group": { "display": "Display", "data": "Data", "server": "Server" },
+  "card": {
+   "faceplates": "Style by switch model",
+   "entities": "Icon by entity",
+   "devices": "Naming conventions",
+   "dns": "Device names",
+   "check": "Published files",
+   "https": "Server certificate",
+   "shared": "Common settings",
+   "backup": "Server backups"
+  }
+ },
  "codes": {
   "device_type": {
    "workstation": "Workstation",

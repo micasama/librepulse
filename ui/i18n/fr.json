@@ -1603,6 +1603,20 @@
   "restore_label": "Réappliquer une sauvegarde (sur ce serveur ou un autre, en root, après install.sh)",
   "restore_help": "Les données sont recalculées au passage suivant du moteur (5 min)."
  },
+ "settings_panel": {
+  "groups": "Rubriques des paramètres",
+  "group": { "display": "Affichage", "data": "Données", "server": "Serveur" },
+  "card": {
+   "faceplates": "Style par modèle de switch",
+   "entities": "Icône par entité",
+   "devices": "Conventions de nommage",
+   "dns": "Noms des appareils",
+   "check": "Fichiers publiés",
+   "https": "Certificat du serveur",
+   "shared": "Réglages communs",
+   "backup": "Sauvegardes du serveur"
+  }
+ },
  "codes": {
   "device_type": {
    "workstation": "poste",
