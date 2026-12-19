@@ -3,6 +3,36 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
+## 3.0.3 — 19/12/2026
+
+**Corrections**
+- Pages « Code source » et « Guide » : bouton **« ← Retour à LibrePulse »** en haut (et en bas) qui mène à la page,
+  y compris en plugin LibreNMS ; l'adresse du dossier des fichiers de l'interface (`/plugins/librepulse/`) renvoie vers
+  la page au lieu d'un « 403 Forbidden ».
+- **Ports libres après un redémarrage** : un switch redémarré remet à zéro le « dernier changement » de ses ports ;
+  un port tombé depuis le redémarrage est maintenant reconnu « libre depuis au moins le redémarrage ».
+- **Switch injoignable** : bandeau rouge « Hors ligne depuis … » sur sa page, façade et vignettes estompées, santé
+  « inconnue » ; sur l'accueil, carte grisée avec un badge HORS LIGNE.
+
+**Interface**
+- En-tête rangé : pastille d'état compacte (détail au survol), Mode TV, menu ⚙ (mettre à jour, Paramètres, thème,
+  langue) et Retour vers LibreNMS ; le bouton ⓘ disparaît, « État de LibrePulse » en bas de page porte la couleur
+  de l'état.
+- Tableau des ports : colonnes de largeur fixe, plus de texte coupé sur deux lignes. Pastilles : *inactif* en rouge,
+  *libre* en cyan avec sa durée, *désactivé* en gris.
+- Façades larges (piles de 48 ports + QSFP) : moins de vide avant les ports rapides, ajustées à la largeur de l'écran.
+- « Ajouter une vignette » : fenêtre par catégories (Ports, Switchs, Wi-Fi, Appareils) avec recherche.
+- **Mode TV** : seulement en ligne / hors ligne ; tuiles de tous les sites, zone « Hors ligne » toujours visible,
+  détail d'un site qui défile ; bandeau rouge et roulement en pause sur le site d'un switch qui vient de tomber ;
+  « Données figées » quand la collecte ne passe plus.
+- Tableau de bord : nouveaux widgets **« Top 5 des liens chargés »** et **« Ports surveillés »** (bouton « Surveiller »
+  dans la fiche d'un port) ; « Volume de données » se règle sur tout le réseau, une entité, un switch, un lien ou un
+  port surveillé.
+- Réseaux et DNS : **« Tester tous les réseaux »** avec un récapitulatif ; filtre, tri et choix d'affichage gardés.
+
+**Données** : contrat 1.1.0 (ajouts seulement) : le collecteur garde 24 h de trafic par switch et par port de
+liaison ou surveillé ; les schémas acceptent toute version 1.x.
+
 ## 3.0.2 — 19/12/2026
 
 **Corrections**

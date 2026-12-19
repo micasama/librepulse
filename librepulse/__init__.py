@@ -6,5 +6,5 @@ micasama - GPL-3.0-or-later
 """
 
 CONTRACT_VERSION = '1.1.0'  # version of the data contract (docs/data-contract.md, contract/)
-VERSION = '3.0.2'  # version of the engine (meta.generator); the only place it is written
+VERSION = '3.0.3'  # version of the engine (meta.generator); the only place it is written
 GENERATOR = 'librepulse'
