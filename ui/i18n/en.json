@@ -59,7 +59,9 @@
   "document": "Unexpected document in {path} ({detail})",
   "document_help": "The data folder holds a file that is not the expected document.",
   "unexpected": "Something went wrong while drawing this page.",
-  "no_view": "This page does not exist."
+  "no_view": "This page does not exist.",
+  "not_followed": "Device #{id} is not followed by LibrePulse",
+  "not_followed_help": "It has no faceplate: it is not (or no longer) in the list of followed switches. The followed switches are chosen in the settings."
  },
  "home": {
   "title": "Switches",

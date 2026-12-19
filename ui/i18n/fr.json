@@ -59,7 +59,9 @@
   "document": "Document inattendu dans {path} ({detail})",
   "document_help": "Le dossier des données contient un fichier qui n'est pas le document attendu.",
   "unexpected": "Un problème est survenu en dessinant cette page.",
-  "no_view": "Cette page n'existe pas."
+  "no_view": "Cette page n'existe pas.",
+  "not_followed": "L'équipement n° {id} n'est pas suivi par LibrePulse",
+  "not_followed_help": "Il n'a pas de fiche : il n'est pas dans la liste des switchs suivis (ou n'y est plus). Les switchs suivis se choisissent dans les paramètres."
  },
  "home": {
   "title": "Switchs",

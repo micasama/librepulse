@@ -97,6 +97,8 @@ export async function show(main) {
   let positions = layout(doc.nodes, doc.links, entities, pref('map_positions') || {});
   const palette = (entity) => `pal-${Math.max(0, entities.indexOf(entity)) % PALETTE_SIZE}`;
   const nodeOf = (id) => doc.nodes.find((n) => n.id === id) || {};
+  // a faceplate opens only for a followed switch (links.json and switches.json may be from two different runs)
+  const followed = (deviceId) => Boolean(deviceId) && (!switches || switches.switches.some((s) => s.device_id === deviceId));
 
   setHeader({ title: t('map.title'), subtitle: t('map.subtitle', { switches: doc.nodes.filter((n) => !n.external).length, links: doc.links.length, date: dateTime(doc.generated_at) }), status: '', back: true });
   if (!doc.nodes.length) {
@@ -250,7 +252,7 @@ export async function show(main) {
     if (grip.kind === 'node') {
       const n = nodeOf(grip.id);
       if (!grip.moved) {
-        if (!n.external && n.device_id) window.location.hash = link(['switch', n.device_id]);
+        if (!n.external && followed(n.device_id)) window.location.hash = link(['switch', n.device_id]);
       } else {
         const saved = { ...(pref('map_positions') || {}) };
         saved[grip.id] = [Math.round(positions[grip.id].x), Math.round(positions[grip.id].y)];
