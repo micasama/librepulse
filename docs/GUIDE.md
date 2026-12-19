@@ -140,20 +140,22 @@ moteur (toutes les 5 minutes).
 
 | Menu | Ce qu'on y trouve |
 |---|---|
-| **Switchs** (accueil) | compteurs ; un clic sur un compteur liste les ports concernés (coupures, erreurs, switchs de bureau, ports lents, inutilisés…) ; switchs par entité, filtre par nom |
-| Façade d'un switch | clic sur un switch : santé (CPU, mémoire, températures, alimentations), façade de chaque membre de la pile, tableau des ports filtrable, export CSV |
-| Fiche d'un port | clic sur un port : état, trafic, erreurs, PoE, VLAN, appareils branchés avec leur type et leur **niveau de preuve**, voisins, ce qu'il faut vérifier sur place |
+| **Switchs** (accueil) | compteurs ; un clic sur un compteur liste les ports concernés (coupures, erreurs, switchs de bureau, ports lents, inutilisés…) ; « Ajouter une vignette » ouvre une fenêtre par catégories avec recherche ; switchs par entité, filtre par nom ; un switch injoignable a sa carte grisée avec un badge HORS LIGNE |
+| Façade d'un switch | clic sur un switch : santé (CPU, mémoire, températures, alimentations), façade de chaque membre de la pile (ajustée à la largeur de l'écran), tableau des ports filtrable à colonnes fixes, export CSV ; état d'un port : *actif* (vert), *inactif* (rouge, tombé depuis moins de 30 jours), *libre* (cyan, sans lien depuis 30 jours ou plus, ou au moins depuis le redémarrage du switch), *désactivé* (gris) ; un switch injoignable affiche un bandeau rouge « Hors ligne depuis … » et ses données du dernier relevé estompées |
+| Fiche d'un port | clic sur un port : état, trafic, erreurs, PoE, VLAN, appareils branchés avec leur type et leur **niveau de preuve**, voisins, ce qu'il faut vérifier sur place ; bouton **Surveiller** pour mettre le port dans le widget « Ports surveillés » |
 | **Carte** | liaisons entre équipements réseau (LLDP/CDP), couleur selon la vitesse, pointillés si coupé ; molette pour zoomer |
 | **Bornes Wi-Fi** | bornes suivies par LibreNMS, état, switch et port où chacune est branchée |
 | **VLAN** | liste des VLAN ; pour un VLAN, ses ports d'accès, de voix et ses liaisons sur tous les switchs |
-| **Réseaux** | réseaux IP vus et part des appareils nommés dans le DNS inverse ; un administrateur choisit le serveur DNS de chaque réseau et peut le tester |
+| **Réseaux** | réseaux IP vus et part des appareils nommés dans le DNS inverse ; un administrateur choisit le serveur DNS de chaque réseau, le teste, ou lance **Tester tous les réseaux** (récapitulatif à la fin) ; filtre, tri et choix d'affichage sont gardés d'une visite à l'autre |
 | **Trafic** | trafic total sur 7 jours, de tout le réseau ou d'une entité |
 | Recherche (en haut) | switch, appareil (nom, IP, adresse MAC dans n'importe quel format, constructeur), description de port |
-| **Mode TV** | bouton en forme de petite TV en haut de la page ; plein écran sobre pour un écran mural : logo, compteurs, entités avec un liseré à la couleur de leur état, problèmes en cours, pages qui défilent seules |
+| **Mode TV** | bouton en forme de petite TV en haut de la page ; plein écran sobre pour un écran mural, seulement en ligne / hors ligne : tuiles de tous les sites, liste des switchs hors ligne (depuis quand), détail d'un site qui défile ; un switch qui vient de tomber met un bandeau rouge et arrête le roulement sur son site ; « Données figées » si la collecte ne passe plus |
 | **État de LibrePulse** | dernier passage du moteur, contrôle de la base LibreNMS, anomalies rencontrées |
 | **Serveur** | services dont LibreNMS et LibrePulse ont besoin, relevés LibreNMS, certificat HTTPS, sauvegardes, demandes faites depuis la page |
 | **Retour vers LibreNMS** (en haut à droite) | revient à LibreNMS ; adresse et logo trouvés seuls (adresse `APP_URL` de LibreNMS, logo personnalisé de LibreNMS s'il y en a un, sinon son logo officiel) ; une autre adresse et un autre logo (officiel, image choisie, aucun) se règlent dans Paramètres › Apparence |
-| **Paramètres** (roue dentée) | menu à gauche en trois groupes (Affichage, Données, Serveur), réglages en cartes titrées : apparence (titre, description, logo — celui de LibrePulse par défaut, « Revenir au logo LibrePulse » après un logo personnalisé —, fond d'écran), actualisation, style des façades par modèle, icône des entités, conventions de nommage des appareils, réseaux et DNS, vérification des fichiers publiés, contrôle HTTPS, enregistrement des réglages communs sur le serveur, sauvegardes |
+| Tableau de bord (accueil) | widgets « Volume de données » (tout le réseau, une entité, un switch, un lien ou un port surveillé ; 24 h d'historique pour un switch, un lien ou un port), « Top 5 des liens chargés », « Ports surveillés » |
+| **Menu ⚙** (roue dentée, en haut) | mettre à jour maintenant, Paramètres, thème (auto, clair, sombre), langue ; à côté, la pastille d'état des données (détail au survol) |
+| **Paramètres** (menu ⚙) | menu à gauche en trois groupes (Affichage, Données, Serveur), réglages en cartes titrées : apparence (titre, description, logo — celui de LibrePulse par défaut, « Revenir au logo LibrePulse » après un logo personnalisé —, fond d'écran), actualisation, style des façades par modèle, icône des entités, conventions de nommage des appareils, réseaux et DNS, vérification des fichiers publiés, contrôle HTTPS, enregistrement des réglages communs sur le serveur, sauvegardes |
 
 **Niveau de preuve** : chaque appareil branché porte un type (poste, téléphone, imprimante, borne…) et la force de
 l'indice qui l'a donné : *manuel* (corrigé à la main), *certain*, *sûr*, *probable*, *à vérifier*, *inconnu*. Une
