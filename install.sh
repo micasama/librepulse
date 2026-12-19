@@ -168,8 +168,26 @@ if [ $CHECK -eq 1 ]; then
   esac
   if as_user "$BIN" check-schema --config "$CONF" >/tmp/librepulse-check.$$ 2>&1; then ok "LibreNMS database: usable"; else warn "LibreNMS database:"; bad=1; fi
   sed 's/^/         /' /tmp/librepulse-check.$$ | tail -15; rm -f /tmp/librepulse-check.$$
-  code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1/librepulse/api 2>/dev/null || true)
-  check "page answers without a session: 401 expected (http://127.0.0.1/librepulse/api: $code)" "[ '$code' = 401 ]"
+  # The API without a session (same address for the page beside LibreNMS and the plugin): prints "<code> <address>".
+  # A server sending all of http to https answers 301: the request is made again to the https address it gives, on
+  # this machine (--resolve: the name of the server, as in its certificate, reached on 127.0.0.1); -k: the
+  # certificate is not verified (often self-signed), enough for this local check. Never through a proxy that the
+  # environment may name (--noproxy).
+  api_answer() {
+    local url=http://127.0.0.1/librepulse/api out code to host port
+    out=$(curl -s --noproxy '*' -o /dev/null -w '%{http_code} %{redirect_url}' -X POST "$url" 2>/dev/null || true)
+    code=${out%% *}; to=${out#* }
+    case "$code:$to" in
+      30[1278]:https://*)
+        host=${to#https://}; host=${host%%/*}; port=443
+        case "$host" in \[*\]:*|[!\[]*:*) port=${host##*:}; host=${host%:*} ;; esac
+        url="$url -> $to"
+        code=$(curl -sk --noproxy '*' -o /dev/null -w '%{http_code}' --resolve "$host:$port:127.0.0.1" -X POST "$to" 2>/dev/null || true) ;;
+    esac
+    echo "${code:-000} $url"
+  }
+  answer=$(api_answer)
+  check "page answers without a session: 401 expected (${answer#* }: ${answer%% *})" "[ '${answer%% *}' = 401 ]"
   if [ $bad -eq 0 ]; then echo; echo "Installation in order."
   else echo; echo "Something is missing: sudo ./install.sh puts it back."; fi
   exit $bad
