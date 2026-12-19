@@ -435,6 +435,8 @@ class Browser(unittest.TestCase):
             self.visit(page, '#/')
             page.locator('#header-title', has_text='Titre commun').wait_for()
             self.assertTrue(page.locator('header img.custom-logo').is_hidden())  # not a picture: ignored
+            self.assertTrue(page.locator('header .logo img.default-logo').is_visible())  # the LibrePulse logo instead
+            self.assertTrue(page.get_attribute('link[rel="icon"]', 'href').endswith('img/logo.svg'))
             page.evaluate("localStorage.setItem('librepulse.preferences.v1', JSON.stringify({title: 'Titre local'}))")
             page.reload()
             page.locator('#header-title', has_text='Titre local').wait_for()

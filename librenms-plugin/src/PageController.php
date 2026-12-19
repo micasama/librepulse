@@ -88,7 +88,7 @@ class PageController extends Controller
         $root = $request->getBaseUrl();
         $ui = htmlspecialchars($root . self::UI_PATH, ENT_QUOTES);
         $html = preg_replace(
-            ['/data-data-url="[^"]*"/', '/data-api-url="[^"]*"/', '/data-librenms-url="[^"]*"/', '/(<link rel="stylesheet" href=")(?![a-z]+:|\/)/',
+            ['/data-data-url="[^"]*"/', '/data-api-url="[^"]*"/', '/data-librenms-url="[^"]*"/', '/(<link rel="(?:stylesheet|icon)" href=")(?![a-z]+:|\/)/',
                 '/(<script type="module" src=")(?![a-z]+:|\/)/'],
             ['data-data-url="data?document="', 'data-api-url="api"', 'data-librenms-url="' . htmlspecialchars($root . '/', ENT_QUOTES) . '"', '$1' . $ui, '$1' . $ui],
             $html);

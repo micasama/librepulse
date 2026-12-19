@@ -1411,12 +1411,12 @@
   "logo_label": "Logo (top left, TV mode, PDF report)",
   "logo_alt": "current logo",
   "choose_image": "Choose a picture…",
-  "logo_reset": "Default logo",
+  "logo_reset": "Back to the LibrePulse logo",
   "logo_size": "Size in the header",
   "logo_help": "PNG, JPEG, WebP or SVG. Kept up to 160 px high and 760 px wide to stay sharp at every size.",
   "logo_white": "White logo: invert it on a light background (light theme, PDF)",
   "logo_applied": "Logo applied ({w} × {h} px).",
-  "logo_restored": "Default logo back.",
+  "logo_restored": "LibrePulse logo back.",
   "background_label": "Background",
   "no_background": "no background",
   "background_reset": "No background",
@@ -1508,7 +1508,7 @@
   "check_missing": "Missing: {names}",
   "check_old": "Not updated for 15 min: {names}",
   "check_logo": "Logo chosen in Settings > Appearance",
-  "check_no_logo": "No logo chosen (default badge)",
+  "check_no_logo": "No logo chosen (LibrePulse logo)",
   "check_no_logo_help": "Optional: Settings > Appearance.",
   "check_docs": "Source code and guide published",
   "check_no_docs": "Source code or guide not published",
@@ -2185,5 +2185,9 @@
   "i_tour": "Tower",
   "i_pont": "Bridge",
   "i_edifice": "Building"
+ },
+ "entete": {
+  "librenms": "Back to LibreNMS",
+  "librenms_title": "Go back to LibreNMS"
  }
 }

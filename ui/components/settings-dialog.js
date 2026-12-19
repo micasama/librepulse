@@ -9,7 +9,7 @@ import { html, render } from '../core/html.js';
 import { t, code } from '../core/i18n.js';
 import { load, loadOptional, loadFaceplate, forget, DataError, CONTRACT_MAJOR } from '../core/data.js';
 import { pref, setPref, resetPref, resetPrefs, sharedPrefs, localPrefs, sharedValues, importPrefs, canStore } from '../core/prefs.js';
-import { appTitle, appSubtitle, applyAppearance, entityIconName } from '../core/appearance.js';
+import { appTitle, appSubtitle, applyAppearance, entityIconName, DEFAULT_LOGO } from '../core/appearance.js';
 import { icon, entityIcon, ENTITY_ICONS } from '../core/icons.js';
 import { dataUrl, API_URL, UI_URL } from '../core/settings.js';
 import { canWrite, request, saveSettings, removeSettings, setNamingPattern, removeNamingPattern, removeDevice, DEVICE_TYPES, ApiError } from '../core/api.js';
@@ -141,7 +141,7 @@ async function appearance(box) {
       </div>
       <label class="settings-label">${t('settings.logo_label')}</label>
       <div class="settings-row">
-        <div class="settings-logo-frame">${pref('logo') ? html`<img id="set-logo-preview" src="${pref('logo')}" alt="${t('settings.logo_alt')}"${pref('logo_white') ? html` class="invert"` : ''}>` : html`<span class="logo">${icon('switch', 20)}</span>`}</div>
+        <div class="settings-logo-frame">${pref('logo') ? html`<img id="set-logo-preview" src="${pref('logo')}" alt="${t('settings.logo_alt')}"${pref('logo_white') ? html` class="invert"` : ''}>` : html`<span class="logo"><img class="default-logo" src="${DEFAULT_LOGO}" alt="${t('app.name')}"></span>`}</div>
         <div class="settings-actions">
           <label class="dialog-button">${t('settings.choose_image')}<input type="file" id="set-logo-file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label>
           <button type="button" class="dialog-button secondary" id="set-logo-reset">${t('settings.logo_reset')}</button>

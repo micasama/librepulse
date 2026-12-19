@@ -1,0 +1,69 @@
+/* brand.css - LibrePulse logo of the header, « Back to LibreNMS » and « TV mode » buttons (3.0.2), darker icons in the
+   light theme. micasama - GPL-3.0-or-later */
+
+/* LibrePulse logo, shown when no logo is chosen in Paramètres > Apparence (ui/img/logo.svg) */
+.logo { background: none; box-shadow: none; width: 42px; height: 42px; }
+.logo .default-logo { width: 42px; height: 42px; display: block; filter: drop-shadow(0 5px 14px rgba(79, 140, 255, .45)); }
+
+/* « Back to LibreNMS »: pill like the TV button, logo read from the LibreNMS server, text alone if it does not load */
+.librenms-button { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px 0 11px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--card); color: var(--text); font-size: 12.5px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: transform .2s, border-color .2s; }
+.librenms-button:hover { transform: translateY(-2px); border-color: var(--accent); }
+.librenms-button.no-logo { padding-left: 14px; }
+.librenms-logo { width: 18px; height: 18px; display: block; flex: none; }
+[data-theme="dark"] .librenms-logo.light, [data-theme="light"] .librenms-logo.dark { display: none; }
+
+/* « TV mode »: small TV with its antenna and a pulse running across the screen. Every animation runs all the time on
+   the same 1.6 s beat (so the pulse of the TV and the large one behind stay in step); at rest their colours are
+   transparent and the swing is zero, the hover gives them their colour. */
+.tv-button { --lp-blue: #3b82f6; --lp-cyan: #22d3ee; --lp-ink: #0b2a5b; --lp-beat: 1.6s;
+  --tv-glow: rgba(34, 211, 238, 0); --tv-inner: rgba(255, 255, 255, 0); --tv-swing: 0deg;
+  position: relative; overflow: hidden; isolation: isolate; gap: 8px; padding: 0 15px 0 10px; white-space: nowrap;
+  transition: transform .2s, border-color .2s, background-color .3s, color .2s; animation: tv-glow var(--lp-beat) ease-in-out infinite; }
+.tv-button > span { position: relative; transition: color .2s, text-shadow .2s; }
+.tv-set { width: 26px; height: 22px; flex: none; overflow: visible; animation: tv-halo var(--lp-beat) ease-in-out infinite; }
+.tv-antenna { fill: none; stroke: var(--lp-cyan); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
+  transform-box: view-box; transform-origin: 22px 9px; animation: tv-antenna var(--lp-beat) ease-in-out infinite; }
+.tv-body { fill: var(--lp-ink); stroke: url(#tv-button-gradient); stroke-width: 2.6; }
+.tv-pulse { fill: none; stroke: var(--lp-cyan); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: .5 .5; animation: tv-ecg var(--lp-beat) linear infinite; }
+/* large pulse behind the whole button: hidden at rest, fades in on hover */
+.tv-wave { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; opacity: 0; transition: opacity .35s; pointer-events: none; }
+.tv-wave .tv-pulse { stroke: rgba(255, 255, 255, .8); stroke-width: 2; vector-effect: non-scaling-stroke; }
+
+.tv-button:hover, .tv-button:focus-visible { color: #fff; border-color: rgba(34, 211, 238, .9); transform: translateY(-2px);
+  background: linear-gradient(135deg, var(--lp-blue), var(--lp-cyan));
+  --tv-glow: rgba(34, 211, 238, .8); --tv-inner: rgba(255, 255, 255, .6); --tv-swing: 9deg; }
+.tv-button:hover .tv-wave, .tv-button:focus-visible .tv-wave { opacity: 1; }
+.tv-button:hover .tv-body, .tv-button:focus-visible .tv-body { stroke: #e0f7ff; }
+.tv-button:hover > span, .tv-button:focus-visible > span { color: #fff;
+  text-shadow: 1px 1px 0 var(--lp-ink), -1px -1px 0 var(--lp-ink), 1px -1px 0 var(--lp-ink), -1px 1px 0 var(--lp-ink),
+    0 1px 0 var(--lp-ink), 0 -1px 0 var(--lp-ink), 1px 0 0 var(--lp-ink), -1px 0 0 var(--lp-ink), 0 0 9px rgba(34, 211, 238, .9); }
+
+@keyframes tv-ecg { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+/* beat of the logo (lp-beat of the mock-up): strong at 9 %, second beat at 27 %, rest from 50 % */
+@keyframes tv-glow {
+  0%, 50%, 100% { box-shadow: inset 0 0 6px color-mix(in srgb, var(--tv-inner) 40%, transparent), 0 0 8px color-mix(in srgb, var(--tv-glow) 45%, transparent); }
+  9% { box-shadow: inset 0 0 16px var(--tv-inner), 0 0 22px var(--tv-glow); }
+  18% { box-shadow: inset 0 0 9px color-mix(in srgb, var(--tv-inner) 60%, transparent), 0 0 12px color-mix(in srgb, var(--tv-glow) 60%, transparent); }
+  27% { box-shadow: inset 0 0 13px color-mix(in srgb, var(--tv-inner) 85%, transparent), 0 0 18px color-mix(in srgb, var(--tv-glow) 85%, transparent); }
+}
+@keyframes tv-halo {
+  0%, 50%, 100% { filter: drop-shadow(0 0 2px color-mix(in srgb, var(--tv-glow) 50%, transparent)); }
+  9% { filter: drop-shadow(0 0 7px var(--tv-glow)) drop-shadow(0 0 2px #fff); }
+  27% { filter: drop-shadow(0 0 5px var(--tv-glow)); }
+}
+@keyframes tv-antenna { 0%, 100% { transform: rotate(calc(var(--tv-swing) * -1)); } 50% { transform: rotate(var(--tv-swing)); } }
+@media (prefers-reduced-motion: reduce) {
+  .tv-pulse { stroke-dasharray: none; }
+}
+
+/* light theme: icons too pale on a white background made darker (the pastilles and the cyan texts are not changed) */
+[data-theme="light"] .field > .icon { color: #334155; opacity: .9; }
+[data-theme="light"] .field.filled > .icon, [data-theme="light"] .detail-title > .icon, [data-theme="light"] .entity.open .chevron { color: #0e7490; }
+[data-theme="light"] .entity .chevron { color: #334155; }
+[data-theme="light"] .tile-picture { color: color-mix(in srgb, var(--c) 55%, #0f172a); opacity: .3; }
+[data-theme="light"] .tile:hover .tile-picture { opacity: .42; }
+[data-theme="light"] .entity-watermark { color: color-mix(in srgb, var(--e) 65%, #0f172a); opacity: .2; }
+[data-theme="light"] table.dns th.sort .arrow { opacity: .65; }
+[data-theme="light"] .block-move { color: #334155; }
