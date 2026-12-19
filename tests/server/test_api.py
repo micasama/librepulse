@@ -299,9 +299,9 @@ class Api(unittest.TestCase):
         for body, args in ok:
             with self.subTest(body=body):
                 self.assertEqual(self.api(body)[0], 200)
-                self.assertEqual([r['args'] for r in self.queued() if r['action'] == body['action']][-1:], [args])
+                self.assertEqual([r['args'] for r in self.queued() if r['action'] == body['action']], [args])
         self.assertEqual(self.api({'action': 'dns_test', 'network': 'all'})[0], 200)  # « Tester tous les réseaux »
-        self.assertEqual([r['args'] for r in self.queued() if r['action'] == 'dns_test'][-1], {'network': 'all'})
+        self.assertIn({'network': 'all'}, [r['args'] for r in self.queued() if r['action'] == 'dns_test'])
         for body in (
             {'action': 'mac_refresh', 'device_ids': []},
             {'action': 'mac_refresh', 'device_ids': ['3']},
