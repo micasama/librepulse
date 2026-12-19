@@ -84,6 +84,21 @@ class Installer(unittest.TestCase):
             [('librenms', 'collect'), ('librenms', 'tasks'), ('root', 'restarts'), ('librenms', 'desk-map')],
         )
 
+    def test_logs_of_the_cron_jobs_belong_to_their_user(self):
+        # The jobs of the LibreNMS user append to these logs: made by root (first run of install.sh), they stopped
+        # every job, the requests of the interface waited forever (3.0.1).
+        logs = re.findall(r'^\S+ \S+ \S+ \S+ \S+\s+@USER@ .*>> @LOG_DIR@/(\S+)', read('server', 'cron.in'), re.M)
+        self.assertEqual(sorted(logs), ['collect.log', 'desk-map.log', 'tasks.log'])
+        install = read('install.sh')
+        made = re.search(
+            r'^for f in ([^;]+); do\n\s+touch "\$LOG_DIR/\$f"; chown "\$RUN_USER:\$RUN_USER"', install, re.M
+        )
+        self.assertIsNotNone(made, 'install.sh does not give the logs to $RUN_USER')
+        self.assertEqual(sorted(made.group(1).split()), sorted(logs))
+        checked = re.search(r'^\s+for f in ([^;]+); do\n\s+check "log .*as_user test -w', install, re.M)
+        self.assertIsNotNone(checked, 'install.sh --check does not try the logs')
+        self.assertEqual(sorted(checked.group(1).split()), sorted(logs))
+
     @unittest.skipUnless(shutil.which('nginx'), 'nginx missing')
     def test_nginx_accepts_the_configuration(self):
         tmp = tempfile.mkdtemp()

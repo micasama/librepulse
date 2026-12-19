@@ -160,6 +160,9 @@ if [ $CHECK -eq 1 ]; then
   check "scheduled tasks $CRON" "[ -f '$CRON' ]"
   check "command $BIN" "[ -x '$BIN' ]"
   check "folders of $VAR owned by $RUN_USER" "[ \"\$(stat -c %U '$VAR/data' 2>/dev/null)\" = '$RUN_USER' ]"
+  for f in collect.log tasks.log desk-map.log; do
+    check "log $LOG_DIR/$f writable by $RUN_USER" "as_user test -w '$LOG_DIR/$f'"
+  done
   case "$WEB" in
     nginx) check "include line in $NGINX_SITE" "grep -q 'include $CONF_DIR/nginx.conf;' '$NGINX_SITE'" ;;
     apache) check "Apache configuration $APACHE_CONF" "[ -f '$APACHE_CONF' ]" ;;
@@ -208,6 +211,10 @@ install -d -m 755 -o root -g root "$VAR"
 for d in data state requests backups; do install -d -m 750 -o "$RUN_USER" -g "$RUN_USER" "$VAR/$d"; done
 install -d -m 755 -o root -g root "$VAR/root"
 install -d -m 750 -o "$RUN_USER" -g "$RUN_USER" "$LOG_DIR"
+# logs the scheduled tasks of $RUN_USER append to: created (or given back, 3.0.1 made them as root) in its name
+for f in collect.log tasks.log desk-map.log; do
+  touch "$LOG_DIR/$f"; chown "$RUN_USER:$RUN_USER" "$LOG_DIR/$f"; chmod 640 "$LOG_DIR/$f"
+done
 ok "folders $VAR/{data,state,requests,backups,root}, logs $LOG_DIR"
 
 title "5. Database account"
