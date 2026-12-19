@@ -14,9 +14,9 @@ import { icon } from './core/icons.js';
 import { errorBox, loading } from './components/ui.js';
 import { loadSession, canRequest, request, ApiError } from './core/api.js';
 import { setHeader, setHeaderDefaults, dataState } from './components/header.js';
-import { LIBRENMS_URL, UI_URL } from './core/settings.js';
+import { librenmsBase, UI_URL } from './core/settings.js';
 import { openSettings } from './components/settings-dialog.js';
-import { librenmsButton, watchLibrenmsLogos, tvButton } from './components/header-buttons.js';
+import { drawLibrenmsButton, tvButton } from './components/header-buttons.js';
 
 const VIEWS = {
   '': () => import('./views/home.js'),
@@ -61,7 +61,7 @@ function frame() {
         ${tvButton()}
         <button type="button" class="round theme" data-action="theme" title="${t('header.theme')}">${icon('moon', 16)}</button>
         <button type="button" class="round lang" data-action="language" title="${t('settings.language')}">${language() === 'fr' ? 'EN' : 'FR'}</button>
-        ${librenmsButton()}
+        <span class="librenms-slot" id="librenms-slot"></span>
       </div>
     </header>
     <main id="view" tabindex="-1"></main>
@@ -69,7 +69,7 @@ function frame() {
       <linearGradient id="bar-gradient" x1="0" x2="1" y1="0" y2="0"><stop class="stop-accent" offset="0"/><stop class="stop-accent2" offset="1"/></linearGradient>
     </defs></svg>
     <footer class="app-footer" id="footer"></footer>`);
-  watchLibrenmsLogos(document.querySelector('.app-header'));
+  drawLibrenmsButton(document.querySelector('.app-header'));
 
   document.querySelector('.header-right').addEventListener('click', async (event) => {
     const button = event.target.closest('button[data-action]');
@@ -100,7 +100,8 @@ function frame() {
 }
 
 function footer(version) {
-  const librenms = LIBRENMS_URL ? html`<a class="text-link" href="${LIBRENMS_URL.href}">LibreNMS</a>` : html`<b>LibreNMS</b>`;
+  const base = librenmsBase();
+  const librenms = base ? html`<a class="text-link" href="${base.href}">LibreNMS</a>` : html`<b>LibreNMS</b>`;
   return html`<div>© micasama · <b>${t('app.name')}</b> ${version ? html`<span class="version">${version}</span>` : ''} · ${t('footer.from')} ${librenms}</div>
     <nav><a href="${new URL('docs/index.html', UI_URL).href}">${icon('code', 14)}${t('footer.source')}</a>
       <a href="${new URL('docs/guide.html', UI_URL).href}">${icon('book', 14)}${t('footer.guide')}</a>
@@ -216,6 +217,7 @@ document.addEventListener('librepulse:preferences', () => start());
 document.addEventListener('librepulse:settings', (event) => {
   if (event.detail && event.detail.shared) loadShared().then(() => document.dispatchEvent(new CustomEvent('librepulse:settings')));
   applyAppearance();
+  drawLibrenmsButton(document.querySelector('.app-header'));
   updateFrame();
   watch();
   draw({ keepScroll: true });

@@ -12,6 +12,9 @@
 .librenms-button.no-logo { padding-left: 14px; }
 .librenms-logo { width: 18px; height: 18px; display: block; flex: none; }
 [data-theme="dark"] .librenms-logo.light, [data-theme="light"] .librenms-logo.dark { display: none; }
+.librenms-logo.custom { width: auto; max-width: 96px; object-fit: contain; }   /* custom logo: its own proportions */
+.librenms-slot { display: contents; }
+.settings-librenms-frame { display: grid; place-items: center; min-height: 64px; }
 
 /* « TV mode »: small TV with its antenna and a pulse running across the screen. Every animation runs all the time on
    the same 1.6 s beat (so the pulse of the TV and the large one behind stay in step); at rest their colours are

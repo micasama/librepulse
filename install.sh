@@ -73,6 +73,12 @@ has_systemd() { [ -d /run/systemd/system ] && command -v systemctl >/dev/null; }
 reload_service() {
   if has_systemd; then systemctl reload "$1"; else service "$1" reload >/dev/null; fi
 }
+# path of an address ("https://host/librenms" -> "/librenms/"), "/" when there is none or it is unusual
+librenms_path() {
+  local p
+  p=$(printf '%s' "$1" | sed -E -e 's#^[A-Za-z][A-Za-z0-9+.-]*://[^/]*##' -e 's#[?\#].*##' -e 's#/*$#/#' -e 's#^([^/])#/\1#')
+  grep -Eq '^/([A-Za-z0-9._~-]+/)*$' <<<"$p" && printf '%s' "$p" || printf '/'
+}
 env_value() { sed -n "s/^[[:space:]]*$1=//p" "$L/.env" | tail -1 | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/"; }
 as_user() { if command -v runuser >/dev/null; then runuser -u "$RUN_USER" -- "$@"; else sudo -u "$RUN_USER" "$@"; fi; }
 # Composer of LibreNMS as its daily update runs it (cron: LibreNMS user, its home, nothing else), so that the place
@@ -209,7 +215,10 @@ cp "$PREFIX.new/server/core.php" "$PREFIX.new/librenms-plugin/src/core.php"   # 
 find "$PREFIX.new" \( -name __pycache__ -o -name '*.pyc' -o -name '*.local' \) -prune -exec rm -rf {} +
 chown -R root:root "$PREFIX.new"
 chmod -R u=rwX,go=rX "$PREFIX.new"
-sed -i -e 's/data-api-url="[^"]*"/data-api-url="api"/' -e 's#data-librenms-url="[^"]*"#data-librenms-url="/"#' "$PREFIX.new/ui/index.html"
+# address of LibreNMS for the links and « Back to LibreNMS »: the path of its APP_URL (LibreNMS in a sub-folder),
+# else the root of the server; another address can be set in « Paramètres > Apparence »
+LIBRENMS_PATH=$(librenms_path "$(env_value APP_URL)")
+sed -i -e 's/data-api-url="[^"]*"/data-api-url="api"/' -e "s#data-librenms-url=\"[^\"]*\"#data-librenms-url=\"$LIBRENMS_PATH\"#" "$PREFIX.new/ui/index.html"
 [ -d "$PREFIX" ] && mv "$PREFIX" "$PREFIX.old"
 mv "$PREFIX.new" "$PREFIX"
 rm -rf "$PREFIX.old"

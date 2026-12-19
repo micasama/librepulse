@@ -2,33 +2,81 @@
 // from the LibreNMS server itself, never copied here) and the « TV mode » button drawn as a small animated TV.
 // micasama - GPL-3.0-or-later
 
-import { html } from '../core/html.js';
+import { currentSession } from '../core/api.js';
+import { html, render } from '../core/html.js';
 import { tvSet } from '../core/icons.js';
 import { t } from '../core/i18n.js';
+import { pref } from '../core/prefs.js';
 import { link } from '../core/router.js';
-import { LIBRENMS_URL } from '../core/settings.js';
+import { librenmsBase } from '../core/settings.js';
 
 // Logos of LibreNMS (html/images/ of LibreNMS 26.12): "light" is drawn for a light background, "dark" for a dark one.
 const LIBRENMS_LOGOS = { light: 'images/librenms_logo_only_light.svg', dark: 'images/librenms_logo_only_dark.svg' };
 
-// « Back to LibreNMS »: only when the page knows where LibreNMS is (data-librenms-url).
-export function librenmsButton() {
-  if (!LIBRENMS_URL) return '';
-  const logo = (variant) => html`<img class="librenms-logo ${variant}" src="${new URL(LIBRENMS_LOGOS[variant], LIBRENMS_URL).href}" alt="" width="18" height="18">`;
-  return html`<a class="librenms-button" href="${LIBRENMS_URL.href}" title="${t('entete.librenms_title')}">${logo('light')}${logo('dark')}<span>${t('entete.librenms')}</span></a>`;
+// Picture of the button, from « Paramètres > Apparence » (librenms_logo):
+//   auto      the custom logo of LibreNMS (its « title_image » setting, given by the server) when there is one,
+//             else the official logo of LibreNMS
+//   official  the official logo of LibreNMS, read from the LibreNMS server itself (never copied here)
+//   custom    a picture chosen in the settings (librenms_logo_image), kept with the other settings
+//   none      text only
+function pictures(base) {
+  const choice = pref('librenms_logo');
+  // the page loads pictures of its own server only (CSP img-src 'self'): LibreNMS on another server, text only
+  const here = (url) => url.origin === window.location.origin;
+  const official = () => !here(base) ? '' : ['light', 'dark'].map((variant) => html`<img class="librenms-logo ${variant}" src="${new URL(LIBRENMS_LOGOS[variant], base).href}" alt="" width="18" height="18">`);
+  if (choice === 'none') return '';
+  if (choice === 'custom' && pref('librenms_logo_image')) return html`<img class="librenms-logo custom" src="${pref('librenms_logo_image')}" alt="">`;
+  const own = String(currentSession().librenms_logo || '').trim();
+  if (choice === 'auto' && own && !/^(javascript|data):/i.test(own) && here(new URL(own, base))) {
+    return html`<img class="librenms-logo custom" data-fallback="official" src="${new URL(own, base).href}" alt="">`;
+  }
+  return official();
 }
 
-// A logo that does not load (no LibreNMS on this server, other origin refused by the CSP) leaves the text alone.
-export function watchLibrenmsLogos(root) {
-  root.querySelectorAll('img.librenms-logo').forEach((img) => {
-    const fail = () => {
-      img.remove();
-      const button = root.querySelector('.librenms-button');
-      if (button && !button.querySelector('img.librenms-logo')) button.classList.add('no-logo');
-    };
-    if (img.complete && img.naturalWidth === 0) fail();
-    else img.addEventListener('error', fail, { once: true });
-  });
+// « Back to LibreNMS »: only when the page knows where LibreNMS is (data-librenms-url, or the address set in
+// « Paramètres > Apparence »). Drawn into its place (.librenms-slot): header, preview in the settings.
+export function drawLibrenmsButton(header) {
+  const slot = header && header.querySelector('.librenms-slot');
+  if (!slot) return;
+  const base = librenmsBase();
+  if (!base) {
+    render(slot, html``);
+    return;
+  }
+  render(slot, html`<a class="librenms-button" href="${base.href}" title="${t('entete.librenms_title')}">${pictures(base)}<span>${t('entete.librenms')}</span></a>`);
+  watchLibrenmsLogos(slot, base);
+}
+
+// A logo that does not load (no LibreNMS on this server, other origin refused by the CSP) leaves the text alone;
+// the custom logo of LibreNMS that does not load gives way to its official logo first.
+function watchLibrenmsLogos(slot, base) {
+  const button = slot.querySelector('.librenms-button');
+  if (!button) return;
+  const done = () => {
+    if (!button.querySelector('img.librenms-logo')) button.classList.add('no-logo');
+  };
+  const fail = (img) => {
+    if (img.dataset.fallback === 'official') {
+      const official = ['light', 'dark'].map((variant) => {
+        const other = document.createElement('img');
+        other.className = `librenms-logo ${variant}`;
+        other.alt = '';
+        other.width = 18;
+        other.height = 18;
+        other.src = new URL(LIBRENMS_LOGOS[variant], base).href;
+        return other;
+      });
+      img.replaceWith(...official);
+      official.forEach(watch);
+    } else img.remove();
+    done();
+  };
+  function watch(img) {
+    if (img.complete && img.naturalWidth === 0) fail(img);
+    else img.addEventListener('error', () => fail(img), { once: true });
+  }
+  button.querySelectorAll('img.librenms-logo').forEach(watch);
+  done();
 }
 
 export function tvButton() {

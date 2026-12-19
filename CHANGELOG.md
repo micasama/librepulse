@@ -20,7 +20,11 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 **Interface**
 - **Logo LibrePulse par défaut** dans l'en-tête et comme icône d'onglet ; un autre logo se choisit toujours dans
   Paramètres › Apparence (« Revenir au logo LibrePulse » pour l'enlever).
-- **Bouton « Retour vers LibreNMS »** en haut à droite, avec le logo du serveur LibreNMS lui-même.
+- **Bouton « Retour vers LibreNMS »** en haut à droite, avec le logo du serveur LibreNMS lui-même. Il s'adapte à
+  chaque installation : adresse lue dans `APP_URL` de LibreNMS (LibreNMS dans un sous-dossier compris) ou donnée par
+  LibreNMS en plugin, logo personnalisé de LibreNMS (`title_image`) repris s'il y en a un. Paramètres › Apparence
+  permet de donner une autre adresse (elle sert aussi aux liens vers LibreNMS et à ses graphes) et de choisir le logo
+  du bouton : automatique, officiel, une image choisie, ou aucun.
 - **Bouton Mode TV** en petite TV animée : sobre au repos, halo, lueur et pouls aux couleurs du logo au survol
   (animation coupée si le système demande moins de mouvements).
 - **Écran Mode TV** plus sobre : logo à côté du titre, cartes nettes avec un liseré à la couleur de l'état, filet sous

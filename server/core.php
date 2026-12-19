@@ -51,6 +51,7 @@ const SETTINGS = [
     'home_tiles' => 'list', 'home_blocks' => 'list', 'entity_order' => 'list', 'switch_order' => 'list',
     'ignored_switches' => 'list', 'single_power_switches' => 'list', 'single_power_models' => 'list', 'widgets' => 'list',
     'map_positions' => 'object', 'slow_verdicts' => 'object', 'faceplate_styles' => 'object', 'entity_icons' => 'object',
+    'librenms_url' => 'text', 'librenms_logo' => 'text', 'librenms_logo_image' => 'image',
 ];
 const MAX_PENDING = 50;
 const MAX_DEVICES = 20000;
@@ -226,7 +227,8 @@ function api(array $s, array $user, array $server, callable $read): never
     }
     if ($action === 'whoami') {
         reply(200, ['user' => $user['name'], 'admin' => $user['admin'],
-            'restart_enabled' => in_array($s['RESTART_SERVICES'], ['yes', 'true', '1', 'on'], true)]);
+            'restart_enabled' => in_array($s['RESTART_SERVICES'], ['yes', 'true', '1', 'on'], true),
+            'librenms_logo' => librenms_logo()]);
     }
     if (in_array($action, ['set_device', 'remove_device', 'set_naming_pattern', 'remove_naming_pattern'], true)) {
         corrections($s['DATA_DIR'], $body);
@@ -240,6 +242,25 @@ function api(array $s, array $user, array $server, callable $read): never
         reply(200);
     }
     reply(200, ['request' => queue($s, $action, queued_args($s, $body), $user['name'])]);
+}
+
+/**
+ * Custom logo of LibreNMS (its « title_image » setting: a picture of LibreNMS or an address), '' when none, for
+ * « Back to LibreNMS ». LibreNMS is booted at this point (session check, or the plugin); elsewhere: ''.
+ */
+function librenms_logo(): string
+{
+    try {
+        $v = null;
+        if (class_exists('App\\Facades\\LibrenmsConfig')) {
+            $v = \App\Facades\LibrenmsConfig::get('title_image');
+        } elseif (class_exists('LibreNMS\\Config')) {   // LibreNMS before the LibrenmsConfig facade
+            $v = \LibreNMS\Config::get('title_image');
+        }
+        return is_string($v) && strlen($v) <= 500 ? trim($v) : '';
+    } catch (\Throwable $e) {
+        return '';
+    }
 }
 
 /** ['name' => ..., 'admin' => bool] of a LibreNMS user (App\Models\User). */

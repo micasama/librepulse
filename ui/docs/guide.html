@@ -206,7 +206,7 @@ moteur (toutes les 5 minutes).</p>
 </tr>
 <tr>
 <td><strong>Retour vers LibreNMS</strong> (en haut à droite)</td>
-<td>revient à LibreNMS ; son logo est celui du serveur LibreNMS</td>
+<td>revient à LibreNMS ; adresse et logo trouvés seuls (adresse <code>APP_URL</code> de LibreNMS, logo personnalisé de LibreNMS s'il y en a un, sinon son logo officiel) ; une autre adresse et un autre logo (officiel, image choisie, aucun) se règlent dans Paramètres › Apparence</td>
 </tr>
 <tr>
 <td><strong>Paramètres</strong> (roue dentée)</td>
@@ -554,7 +554,11 @@ LibreNMS 26.12.1 (PHP 8.4), MariaDB and nginx or Apache is enough; <code>install
 <p><strong>Interface</strong>
 - <strong>Logo LibrePulse par défaut</strong> dans l'en-tête et comme icône d'onglet ; un autre logo se choisit toujours dans
   Paramètres › Apparence (« Revenir au logo LibrePulse » pour l'enlever).
-- <strong>Bouton « Retour vers LibreNMS »</strong> en haut à droite, avec le logo du serveur LibreNMS lui-même.
+- <strong>Bouton « Retour vers LibreNMS »</strong> en haut à droite, avec le logo du serveur LibreNMS lui-même. Il s'adapte à
+  chaque installation : adresse lue dans <code>APP_URL</code> de LibreNMS (LibreNMS dans un sous-dossier compris) ou donnée par
+  LibreNMS en plugin, logo personnalisé de LibreNMS (<code>title_image</code>) repris s'il y en a un. Paramètres › Apparence
+  permet de donner une autre adresse (elle sert aussi aux liens vers LibreNMS et à ses graphes) et de choisir le logo
+  du bouton : automatique, officiel, une image choisie, ou aucun.
 - <strong>Bouton Mode TV</strong> en petite TV animée : sobre au repos, halo, lueur et pouls aux couleurs du logo au survol
   (animation coupée si le système demande moins de mouvements).
 - <strong>Écran Mode TV</strong> plus sobre : logo à côté du titre, cartes nettes avec un liseré à la couleur de l'état, filet sous

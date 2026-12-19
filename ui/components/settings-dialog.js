@@ -8,10 +8,11 @@
 import { html, render } from '../core/html.js';
 import { t, code } from '../core/i18n.js';
 import { load, loadOptional, loadFaceplate, forget, DataError, CONTRACT_MAJOR } from '../core/data.js';
-import { pref, setPref, resetPref, resetPrefs, sharedPrefs, localPrefs, sharedValues, importPrefs, canStore } from '../core/prefs.js';
+import { pref, setPref, resetPref, resetPrefs, validValue, sharedPrefs, localPrefs, sharedValues, importPrefs, canStore } from '../core/prefs.js';
 import { appTitle, appSubtitle, applyAppearance, entityIconName, DEFAULT_LOGO } from '../core/appearance.js';
 import { icon, entityIcon, ENTITY_ICONS } from '../core/icons.js';
-import { dataUrl, API_URL, UI_URL } from '../core/settings.js';
+import { dataUrl, API_URL, UI_URL, LIBRENMS_URL } from '../core/settings.js';
+import { drawLibrenmsButton } from './header-buttons.js';
 import { canWrite, request, saveSettings, removeSettings, setNamingPattern, removeNamingPattern, removeDevice, DEVICE_TYPES, ApiError } from '../core/api.js';
 import { dateTime, number } from '../core/format.js';
 import { FAMILIES, familyName } from './faceplate.js';
@@ -154,6 +155,22 @@ async function appearance(box) {
           <label class="settings-check"><input type="checkbox" id="set-logo-white"${pref('logo_white') ? html` checked` : ''}> ${t('settings.logo_white')}</label>
         </div>
       </div>
+      <label class="settings-label">${t('settings.librenms_label')}</label>
+      <div class="settings-row">
+        <div class="settings-logo-frame settings-librenms-frame" id="set-librenms-preview"><span class="librenms-slot"></span></div>
+        <div class="settings-actions">
+          <label class="settings-text"><span>${t('settings.librenms_url')}</span><input id="set-librenms-url" maxlength="120" autocomplete="off" spellcheck="false" placeholder="${LIBRENMS_URL ? LIBRENMS_URL.pathname : '/'}" value="${pref('librenms_url')}"></label>
+          <small>${t('settings.librenms_url_help', { found: LIBRENMS_URL ? LIBRENMS_URL.pathname : t('settings.librenms_none') })}</small>
+          <label class="settings-field">${t('settings.librenms_logo')} <select id="set-librenms-logo">
+            <option value="auto"${pref('librenms_logo') === 'auto' ? html` selected` : ''}>${t('settings.librenms_logo_auto')}</option>
+            <option value="official"${pref('librenms_logo') === 'official' ? html` selected` : ''}>${t('settings.librenms_logo_official')}</option>
+            <option value="custom"${pref('librenms_logo') === 'custom' ? html` selected` : ''}>${t('settings.librenms_logo_custom')}</option>
+            <option value="none"${pref('librenms_logo') === 'none' ? html` selected` : ''}>${t('settings.librenms_logo_none')}</option>
+          </select></label>
+          <label class="dialog-button">${t('settings.choose_image')}<input type="file" id="set-librenms-file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label>
+          <small>${t('settings.librenms_logo_help')}</small>
+        </div>
+      </div>
       <label class="settings-label">${t('settings.background_label')}</label>
       <div class="settings-row">
         <div class="settings-background-frame${pref('background') ? '' : ' empty'}" id="set-background-preview">${pref('background') ? '' : t('settings.no_background')}</div>
@@ -165,6 +182,7 @@ async function appearance(box) {
           <label class="settings-field">${t('settings.background_blur')} <input type="range" id="set-background-blur" min="0" max="20" step="1" value="${pref('background_blur')}"><span id="set-background-blur-value">${pref('background_blur')} px</span></label>
         </div>
       </div>`);
+    drawLibrenmsButton(box.querySelector('#set-librenms-preview'));
     const preview = box.querySelector('#set-background-preview');
     if (pref('background')) preview.style.backgroundImage = `url("${pref('background')}")`;
     const $ = (id) => box.querySelector(`#${id}`);
@@ -209,6 +227,38 @@ async function appearance(box) {
       change('logo_white', true);
       draw();
       message(t('settings.logo_restored'));
+    });
+    $('set-librenms-url').addEventListener('change', (event) => {
+      const text = event.target.value.trim();
+      if (!text) {
+        resetPref('librenms_url');
+        document.dispatchEvent(new CustomEvent('librepulse:settings'));
+      } else if (validValue('librenms_url', text)) change('librenms_url', text);
+      else {
+        message(t('settings.librenms_url_invalid'), 'critical');
+        return;
+      }
+      draw();
+      message(t('settings.librenms_saved'));
+    });
+    $('set-librenms-logo').addEventListener('change', (event) => {
+      change('librenms_logo', event.target.value);
+      draw();
+      if (event.target.value === 'custom' && !pref('librenms_logo_image')) message(t('settings.librenms_choose'), 'warning');
+    });
+    $('set-librenms-file').addEventListener('change', async (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const r = await resized(file, 192, 48, 'image/png');
+        change('librenms_logo_image', r.url, { redraw: false });
+        change('librenms_logo', 'custom');
+        draw();
+        message(t('settings.librenms_saved'));
+      } catch (error) {
+        if (!(error instanceof Error)) throw error;
+        message(error.message, 'critical');
+      }
     });
     $('set-logo-white').addEventListener('change', (event) => {
       change('logo_white', event.target.checked, { redraw: false });
