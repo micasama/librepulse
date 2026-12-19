@@ -3,6 +3,38 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
+## 3.0.2 — 19/12/2026
+
+**Corrections**
+- Un voisin connu de LibreNMS mais non suivi par LibrePulse (une borne Wi-Fi, par exemple) n'est plus un lien qui
+  menait à l'erreur « Document introuvable ». Une adresse vers un équipement non suivi (`#/switch/<n°>`) affiche un
+  message clair ; la carte des liaisons et la page « État de LibrePulse » ne lient plus que les switchs suivis.
+- **La collecte démarre bien après l'installation** : les journaux `collect.log` et `tasks.log` étaient créés au nom
+  de root par la première collecte d'`install.sh`, si bien que les tâches planifiées (utilisateur de LibreNMS) ne
+  tournaient jamais. Ils sont créés au nom de l'utilisateur de LibreNMS, et `--check` vérifie qu'il peut y écrire.
+- `install.sh --check` suit la redirection vers HTTPS (plus de faux « 401 attendu » quand le serveur répond 301),
+  sans passer par un éventuel proxy, et affiche l'adresse réellement testée.
+- Passe sur les liens morts et les erreurs : aucune erreur dans la console du navigateur sur tous les écrans
+  (français, anglais, thème clair et sombre), aucun avertissement PHP.
+
+**Interface**
+- **Logo LibrePulse par défaut** dans l'en-tête et comme icône d'onglet ; un autre logo se choisit toujours dans
+  Paramètres › Apparence (« Revenir au logo LibrePulse » pour l'enlever).
+- **Bouton « Retour vers LibreNMS »** en haut à droite, avec le logo du serveur LibreNMS lui-même.
+- **Bouton Mode TV** en petite TV animée : sobre au repos, halo, lueur et pouls aux couleurs du logo au survol
+  (animation coupée si le système demande moins de mouvements).
+- **Écran Mode TV** plus sobre : logo à côté du titre, cartes nettes avec un liseré à la couleur de l'état, filet sous
+  l'en-tête, durée lisible (« depuis 18 j 1 h »), date en minuscules ; les alertes battent toutes au même rythme.
+- **Paramètres** : menu à gauche en trois groupes (Affichage, Données, Serveur), réglages en cartes titrées, menu
+  au-dessus sur petit écran, navigation au clavier.
+- Thème clair plus lisible : pastilles, noms en cyan, boutons sarcelle et icônes plus foncés.
+- Vignettes : le texte ne passe plus sous la flèche, nombres avec séparateur de milliers (31 920).
+- Champs de Réseaux et DNS arrondis, assortis au thème.
+- Petit écran : en-tête compact, barre de boutons sur une ligne qui défile, façade ajustée à la largeur, ports d'un
+  VLAN sur une ligne qui défile.
+
+**Documentation** : capture du thème clair dans le README, captures et guide à jour.
+
 ## 3.0.1 — 18/12/2026
 
 - **Changer la vitesse d'un port** : dans le panneau d'un port (et la fenêtre « Commandes », la fiche d'intervention),
