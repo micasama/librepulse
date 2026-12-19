@@ -18,6 +18,22 @@
   {"correction": 5, "file": "vlans.json", "path": "^\\$\\.vlans\\.\\d+\\.switches\\.\\d+\\.(trunk|access|voice)_ports\\.\\d+$",
    "check": "phone_port", "why": "phone port: access port of its data VLAN, voice port of the tagged voice VLAN"},
   {"correction": 6, "file": "vlans.json", "path": "^\\$\\.(vlans\\.\\d+(\\.switches\\.\\d+(\\.\\w+_ports\\.\\d+)?)?|switches\\.\\d+\\.ports\\.\\d+)$",
-   "check": "port_without_vlan_rows", "why": "no ifVlan fallback: a port without VLAN rows has no known VLAN"}
+   "check": "port_without_vlan_rows", "why": "no ifVlan fallback: a port without VLAN rows has no known VLAN"},
+  {"correction": "1.1.0", "file": "switches.json", "path": "^\\$\\.switches\\[\\d+\\]\\.last_polled_at$",
+   "why": "key added in contract 1.1.0 (3.0.3): last poll of each switch, for « offline since » on the home page"},
+  {"correction": "1.1.0", "file": "devices/1.json", "path": "^\\$\\.ports\\[\\d+\\]\\.idle_since_restart$",
+   "why": "key added in contract 1.1.0 (3.0.3): port down at least since the restart of the switch"},
+  {"correction": "1.1.0", "file": "devices/2.json", "path": "^\\$\\.ports\\[\\d+\\]\\.idle_since_restart$",
+   "why": "key added in contract 1.1.0 (3.0.3): port down at least since the restart of the switch"},
+  {"correction": "1.1.0", "file": "devices/3.json", "path": "^\\$\\.ports\\[\\d+\\]\\.idle_since_restart$",
+   "why": "key added in contract 1.1.0 (3.0.3): port down at least since the restart of the switch"},
+  {"correction": "1.1.0", "file": "devices/4.json", "path": "^\\$\\.ports\\[\\d+\\]\\.idle_since_restart$",
+   "why": "key added in contract 1.1.0 (3.0.3): port down at least since the restart of the switch"},
+  {"correction": "1.1.0", "file": "devices/5.json", "path": "^\\$\\.ports\\[\\d+\\]\\.idle_since_restart$",
+   "why": "key added in contract 1.1.0 (3.0.3): port down at least since the restart of the switch"},
+  {"correction": "1.1.0", "file": "devices/6.json", "path": "^\\$\\.ports\\[\\d+\\]\\.idle_since_restart$",
+   "why": "key added in contract 1.1.0 (3.0.3): port down at least since the restart of the switch"},
+  {"correction": "1.1.0", "file": "devices/7.json", "path": "^\\$\\.ports\\[\\d+\\]\\.idle_since_restart$",
+   "why": "key added in contract 1.1.0 (3.0.3): port down at least since the restart of the switch"}
  ]
 }

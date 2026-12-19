@@ -643,7 +643,9 @@
   "ignored": "ignored",
   "alert_again": "Alert again",
   "ignore": "Ignore",
-  "unreachable_ignored": "unreachable · ignored"
+  "unreachable_ignored": "unreachable · ignored",
+  "offline_badge": "OFFLINE",
+  "offline_since": "for {ago}"
  },
  "findings": {
   "kind": "Kind",
@@ -772,7 +774,9 @@
    "power_wanted_model": " (validated for every {model})",
    "power_real_failure": "A real failure would still be shown.",
    "power_model": "Wanted for the whole {model} model",
-   "power_model_help": "Validate for every switch of this model"
+   "power_model_help": "Validate for every switch of this model",
+   "offline": "unknown (offline)",
+   "offline_text": "No news from the switch since {time}: processor, memory and sensors are no longer read."
   },
   "legend": {
    "25g": "25G and more",
@@ -852,7 +856,22 @@
   "idle_years": "more than {count} years",
   "idle_help": "idle for {age}",
   "idle_never_help": "never seen up (idle for at least {age})",
-  "ignore_help": "Test or out-of-service switch: no longer count or show the « unreachable » alert"
+  "ignore_help": "Test or out-of-service switch: no longer count or show the « unreachable » alert",
+  "idle_restart": "≥ {age}",
+  "idle_restart_help": "Free at least since the switch restarted, {age} ago: a restart erases the last change of the ports, and LibrePulse did not know this port before. Ports free since the restart are listed once the restart is 7 days old (a quarter of the 30-day threshold).",
+  "state_help": {
+   "disabled": "Port disabled by the administrator (shutdown)",
+   "down": "Inactive for {age} (less than the free ports threshold)"
+  },
+  "offline": {
+   "title": "Offline since {time} ({ago} ago)",
+   "title_unknown": "Offline",
+   "text": "LibreNMS no longer reaches this switch",
+   "data": "The figures, the faceplate and the ports below are from the last successful reading, {time}.",
+   "open": "Open in LibreNMS",
+   "tiles": "Values of the last reading ({time}), no longer updated",
+   "last_state": "Last known state · {time}"
+  }
  },
  "faceplate": {
   "up": "Up",
@@ -1620,7 +1639,11 @@
  },
  "settings_panel": {
   "groups": "Settings sections",
-  "group": { "display": "Display", "data": "Data", "server": "Server" },
+  "group": {
+   "display": "Display",
+   "data": "Data",
+   "server": "Server"
+  },
   "card": {
    "faceplates": "Style by switch model",
    "entities": "Icon by entity",
@@ -1941,7 +1964,20 @@
   "collect": "Update: read LibreNMS now instead of waiting for the 5-minute run",
   "tv": "Monitoring screen for a TV (full screen, live state)",
   "theme": "Light / dark theme",
-  "mac_oldest": "Oldest reading: {date} ({names}). LibreNMS reads the MAC addresses at each discovery (every 6 hours); “Refresh the MACs” does it right away."
+  "mac_oldest": "Oldest reading: {date} ({names}). LibreNMS reads the MAC addresses at each discovery (every 6 hours); “Refresh the MACs” does it right away.",
+  "menu": "Menu: update, settings, theme, language",
+  "collect_short": "Update now",
+  "settings": "Settings…",
+  "theme_label": "Theme",
+  "theme_auto": "Auto",
+  "theme_light": "Light",
+  "theme_dark": "Dark",
+  "read_at": "read {time}",
+  "data_fresh": "Data up to date",
+  "data_old": "Old data",
+  "no_data_short": "No data",
+  "polled": "read {time}",
+  "polled_old": "Old LibreNMS reading: more than 15 minutes"
  },
  "commands": {
   "button": "Commands",

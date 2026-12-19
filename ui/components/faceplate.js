@@ -202,17 +202,26 @@ function memberDrawing(doc, member, ports, options) {
   const columns = Math.ceil(Math.max(numbered.length ? Math.max(...numbered.map((p) => p.number)) : 0, member.copper_ports || 0) / 2);
   const blocks = Math.ceil(columns / 6);
   const copperWidth = columns * W + Math.max(0, blocks - 1) * G;
-  const quad = cages.some((p) => String(p.medium).startsWith('qsfp'));
+  // cages in columns of two (one row up to two cages); each column as wide as its own cages (SFP 32, QSFP 44), a small
+  // gap where the kind changes: no more wide empty columns of QSFP width under SFP cages (3.0.3)
+  const cageWidthOf = (p) => (String(p.medium).startsWith('qsfp') ? 44 : 32);
   const cageCols = cages.length > 2 ? Math.ceil(cages.length / 2) : cages.length;
-  const cageWidth = cageCols * (quad ? 48 : 36);
+  const columnWidths = Array.from({ length: cageCols }, (_, c) => Math.max(...cages.filter((p, i) => (cages.length > 2 ? Math.floor(i / 2) : i) === c).map(cageWidthOf)));
+  const columnX = [];
+  columnWidths.reduce((x, w, c) => {
+    const x1 = c && w !== columnWidths[c - 1] ? x + 10 : x;
+    columnX.push(x1);
+    return x1 + w + 4;
+  }, 0);
+  const cageWidth = cageCols ? columnX[cageCols - 1] + columnWidths[cageCols - 1] + 4 : 0;
   const x0 = 160;
   const tall = 156;
-  const width = x0 + copperWidth + (cages.length ? 34 + cageWidth : 0) + 44 + (mixed.length ? 40 : 0);
+  const width = x0 + copperWidth + (cages.length ? (copperWidth ? 34 : 0) + cageWidth : 0) + 44 + (mixed.length ? 40 : 0);
   const rows = [50, 50 + H + 18];
   const above = [];
   const below = [];
   const id = `m${options.index}`;
-  const margin = options.names ? 110 : 72;
+  const labelled = (p) => Boolean(networkNeighbour(p)) || (options.names && p.devices.length > 0);
   const family = FAMILIES[familyName(device)];
   const label = family.label || String(device.brand || '').toUpperCase();
   const light = Number.parseInt(family.body[0].slice(1, 3), 16) > 180;   // white chassis: dark texts
@@ -230,12 +239,12 @@ function memberDrawing(doc, member, ports, options) {
     else shapes.push(rj45(p, x, y, W - 4, H, r, options));
     if (p && p.mixed_medium !== 'fiber') (r ? below : above).push([p, x + (W - 4) / 2, r ? y + H + 4 : y - 4]);
   }
-  const xc = x0 + copperWidth + 34;
+  const xc = x0 + copperWidth + (copperWidth ? 34 : 0);
   cages.forEach((p, i) => {
-    const w = String(p.medium).startsWith('qsfp') ? 44 : 32;
+    const w = cageWidthOf(p);
     const c = cages.length > 2 ? Math.floor(i / 2) : i;
     const r = cages.length > 2 ? i % 2 : 0;
-    const x = xc + c * (w + 4);
+    const x = xc + columnX[c] + (columnWidths[c] - w) / 2;
     const y = cages.length > 2 ? rows[r] : rows[0] + 22;
     if (p.cageSide && p.mixed_medium !== 'fiber') {
       shapes.push(mixedUnused(p, x, y, w, H, r, true, options));
@@ -245,6 +254,8 @@ function memberDrawing(doc, member, ports, options) {
     (r ? below : above).push([p, x + w / 2, r ? y + H + 4 : y - 4]);
   });
 
+  // room for the labels over and under the chassis only when there are labels (3.0.3: less empty space)
+  const margin = [...above, ...below].some(([p]) => labelled(p)) ? (options.names ? 110 : 72) : 16;
   const words = String(device.model || '').replace(BRAND_PREFIX, '').split(/\s+/).filter(Boolean);
   const modelLines = [''];
   words.forEach((word) => {

@@ -1,6 +1,6 @@
 # Data contract
 
-Version 1.0.0 — micasama — GPL-3.0-or-later
+Version 1.1.0 — micasama — GPL-3.0-or-later
 
 The collection engine writes JSON documents; the web interface only reads them. This contract is the only thing the
 two sides share: the interface never reads LibreNMS, the engine never builds HTML. A future LibreNMS plugin reuses
@@ -19,6 +19,10 @@ document is in [`contract/examples/`](../contract/examples) and is checked by `t
 | new optional key, new document, new value in an enumeration | minor (1.1.0) |
 | wording of a description, example fixed | patch (1.0.1) |
 | key removed or renamed, type or unit changed, meaning changed, key made required | major (2.0.0), schemas move to `/v2/` |
+
+Since 1.1.0 (LibrePulse 3.0.3) the schemas accept any 1.x `contract_version`, so a document written by an older 1.x
+engine or saved by an older page (`settings`, `corrections`) stays valid. Added in 1.1.0: `switches[].last_polled_at`,
+`ports[].idle_since_restart` (faceplate) and `since_restart` of the `unused` findings.
 
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.
@@ -84,6 +88,10 @@ missing; `fatal` no usable result.
 - `watch`: why an outage on this port deserves an alert (`uplink` to a network neighbour, `optical` port,
   `high_speed` 10 Gb/s and more, `flagged` by a keyword of the description); `null` for an ordinary access port.
 - `idle_seconds` / `never_up`: how long the port has been down, from the engine's memory and the event log.
+- `idle_since_restart` (1.1.0): the port has been down at least since the switch restarted, and nothing older is
+  known (a restart resets the last change of the ports, and the memory of the engine did not know the port before):
+  `idle_seconds` then counts from the restart. Such a port is listed as unused (`since_restart` in the finding) once
+  the restart is at least a quarter of the threshold old (7 days for 30), rather than not at all.
 - `mac_count`: distinct MAC addresses seen in the last 7 days; above the configured threshold the port is treated as
   a link and its `devices` are not detailed.
 - `status_changed_at`: when the port took its current state (`ifLastChange` corrected by uptime).

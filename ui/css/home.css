@@ -359,3 +359,9 @@ body.mode-sel .entity-all { display: inline-flex; }
 .detail-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .health-buttons { margin: 6px 0 0; }
 .health-message .detail-button { margin-left: auto; flex: none; }
+
+/* unreachable switch card (3.0.3, choice B): greyed, red line on the left, « OFFLINE » badge */
+.sw.offline { border-color: rgba(239, 68, 68, .45); box-shadow: inset 4px 0 #ef4444; }
+.sw.offline .name, .sw.offline .info, .sw.offline .bottom > span:first-child { color: var(--muted); opacity: .75; }
+.sw.offline .mini { filter: grayscale(1); opacity: .5; }
+.offline-badge { flex: none; padding: 2px 8px; border-radius: 999px; background: #dc2626; color: #fff; font-size: 10.5px; font-weight: 800; letter-spacing: .4px; }

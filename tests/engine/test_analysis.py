@@ -186,6 +186,23 @@ class Ports(unittest.TestCase):
         idle, never, _ = P.inactivity([0, NOW - 90 * 86400, NOW - 300], False, None, 0, None, NOW)
         self.assertEqual((idle, never), (90 * 86400, True))
 
+    def test_free_since_restart(self):
+        # switch restarted 28 days ago, port never seen up since (first run of the engine: nothing older known)
+        uptime = 28 * 86400
+        idle, never, _ = P.inactivity(None, False, None, uptime, None, NOW)
+        self.assertEqual((idle, never), (uptime, True))
+        self.assertTrue(P.idle_since_restart(False, idle, uptime, NOW))
+        port = dict(oper_status='down', neighbours=[], idle_seconds=idle, idle_since_restart=True)
+        self.assertTrue(P.unused(port, 30))  # listed « since the restart at least » instead of not at all
+        self.assertFalse(P.unused(dict(port, idle_seconds=3 * 86400), 30))  # restart too recent: 7 days for 30
+        self.assertFalse(P.unused(dict(port, idle_since_restart=False), 30))
+        # the memory knows the port from before the restart: real idle time, not « since the restart »
+        idle, _, _ = P.inactivity([NOW - 60 * 86400, NOW - 400 * 86400, NOW - 300], False, None, uptime, None, NOW)
+        self.assertEqual(idle, 60 * 86400)
+        self.assertFalse(P.idle_since_restart(False, idle, uptime, NOW))
+        self.assertFalse(P.idle_since_restart(False, 2 * 86400, uptime, NOW))
+        self.assertFalse(P.idle_since_restart(True, 0, uptime, NOW))
+
     def test_watch_and_slow(self):
         base = dict(
             neighbours=[], medium='rj45', speed_bps=1e8, description='', oper_status='up', name='GigabitEthernet1/0/3'

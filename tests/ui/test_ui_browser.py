@@ -383,6 +383,7 @@ class Browser(unittest.TestCase):
     def test_settings_dialog(self):
         page = self.page('fr-FR')
         self.visit(page, '#/')
+        page.click('header [data-action="menu"]')   # 3.0.3: in the menu ⚙ of the header
         page.click('header [data-action="settings"]')
         dialog = page.locator('dialog.settings-dialog')
         dialog.wait_for()
@@ -831,16 +832,67 @@ class Browser(unittest.TestCase):
             with open(path, 'w', encoding='utf-8') as f:
                 f.write(original)
 
+    def test_offline_switch_and_port_states(self):
+        # 3.0.3: an unreachable switch shows a red banner and its last reading dimmed; the home card is greyed (B)
+        names = [os.path.join(self.data, n) for n in ('switches.json', 'devices/2.json')]
+        originals = []
+        for path in names:
+            with open(path, encoding='utf-8') as f:
+                originals.append(f.read())
+        try:
+            sw, fp = (json.loads(text) for text in originals)
+            sw['switches'][0]['reachable'] = False
+            fp['device']['reachable'] = False
+            for path, doc in zip(names, (sw, fp)):
+                with open(path, 'w', encoding='utf-8') as f:
+                    json.dump(doc, f)
+            page = self.page('fr-FR')
+            self.visit(page, '#/switch/2')
+            expect(page.locator('.offline-banner')).to_contain_text('Hors ligne')
+            expect(page.locator('main.switch-offline')).to_have_count(1)
+            expect(page.locator('.health-card')).to_contain_text('inconnue (hors ligne)')
+            expect(page.locator('#header-compact')).to_contain_text('Injoignable')
+            # states of the ports: active green, disabled grey (never red any more)
+            expect(page.locator('#port-rows .chip-ok').first).to_have_text(re.compile('actif'))
+            self.assertEqual(page.locator('#port-rows .chip-critical', has_text='désactivé').count(), 0)
+            self.visit(page, '#/')
+            page.click('.entity-head')
+            expect(page.locator('a.sw.offline .offline-badge')).to_have_text('HORS LIGNE')
+            self.assertEqual(page.problems, [])
+            page.context.close()
+        finally:
+            for path, text in zip(names, originals):
+                with open(path, 'w', encoding='utf-8') as f:
+                    f.write(text)
+
+    def test_docs_back_to_the_page(self):
+        # 3.0.3: « ← Retour à LibrePulse » at the top of the « Code source » page leads to the page itself
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        page.goto(self.server.url + 'docs/index.html')
+        top = page.locator('.topbar a.back-to-page')
+        expect(top).to_have_text('← Retour à LibrePulse')
+        expect(top).to_have_attribute('href', self.server.url)
+        page.context.close()
+
     def test_language_and_theme_switch(self):
         page = self.page('en-GB')
         self.visit(page, '#/')
-        page.click('button[data-action="language"]')
+        # 3.0.3: theme and language in the menu ⚙; the state of LibrePulse only at the bottom, with its colour
+        self.assertEqual(page.locator('header a[href="#/status"]').count(), 0)
+        expect(page.locator('footer .status-link')).to_have_attribute('data-state', re.compile('ok|warning|critical'))
+        page.click('header [data-action="menu"]')
+        page.click('[data-lang-choice="fr"]')
         page.wait_for_selector('html[lang="fr"]', state='attached')
         page.wait_for_selector('main#view > :not(.loading)')
         self.assertIn('Tableau de bord', page.inner_text('main'))
         before = page.evaluate('document.documentElement.dataset.theme')
-        page.click('button[data-action="theme"]')
+        page.click('header [data-action="menu"]')
+        page.click('[data-theme-choice="%s"]' % ('light' if before == 'dark' else 'dark'))
         self.assertNotEqual(page.evaluate('document.documentElement.dataset.theme'), before)
+        # compact state: one pill, the full state on hover
+        page.hover('#header-state')
+        expect(page.locator('#header-status')).to_be_visible()
         page.context.close()
 
 

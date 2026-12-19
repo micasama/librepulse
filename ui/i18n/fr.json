@@ -643,7 +643,9 @@
   "ignored": "ignoré",
   "alert_again": "Alerter à nouveau",
   "ignore": "Ignorer",
-  "unreachable_ignored": "injoignable · ignoré"
+  "unreachable_ignored": "injoignable · ignoré",
+  "offline_badge": "HORS LIGNE",
+  "offline_since": "depuis {ago}"
  },
  "findings": {
   "kind": "Type",
@@ -772,7 +774,9 @@
    "power_wanted_model": " (validé pour tous les {model})",
    "power_real_failure": "Une vraie panne resterait signalée.",
    "power_model": "Voulu pour tout le modèle {model}",
-   "power_model_help": "Valider pour tous les switchs de ce modèle"
+   "power_model_help": "Valider pour tous les switchs de ce modèle",
+   "offline": "inconnue (hors ligne)",
+   "offline_text": "Plus de nouvelles du switch depuis {time} : processeur, mémoire et capteurs ne sont plus relevés."
   },
   "legend": {
    "25g": "25G et plus",
@@ -852,7 +856,22 @@
   "idle_years": "plus de {count} ans",
   "idle_help": "inactif depuis {age}",
   "idle_never_help": "jamais vu actif (inactif depuis au moins {age})",
-  "ignore_help": "Switch de test ou hors service : ne plus compter ni afficher l'alerte « injoignable »"
+  "ignore_help": "Switch de test ou hors service : ne plus compter ni afficher l'alerte « injoignable »",
+  "idle_restart": "≥ {age}",
+  "idle_restart_help": "Libre au moins depuis le redémarrage du switch, il y a {age} : un redémarrage efface le dernier changement des ports, et LibrePulse ne connaissait pas ce port avant. Les ports libres depuis le redémarrage sont repérés dès que celui-ci a 7 jours (un quart du seuil de 30 jours).",
+  "state_help": {
+   "disabled": "Port désactivé par l'administrateur (shutdown)",
+   "down": "Inactif depuis {age} (moins que le seuil des ports libres)"
+  },
+  "offline": {
+   "title": "Hors ligne depuis {time} (il y a {ago})",
+   "title_unknown": "Hors ligne",
+   "text": "LibreNMS ne répond plus pour ce switch",
+   "data": "Les chiffres, la façade et les ports ci-dessous datent du dernier relevé réussi, {time}.",
+   "open": "Ouvrir dans LibreNMS",
+   "tiles": "Valeurs du dernier relevé ({time}), plus mises à jour",
+   "last_state": "Dernier état connu · {time}"
+  }
  },
  "faceplate": {
   "up": "Actif",
@@ -1620,7 +1639,11 @@
  },
  "settings_panel": {
   "groups": "Rubriques des paramètres",
-  "group": { "display": "Affichage", "data": "Données", "server": "Serveur" },
+  "group": {
+   "display": "Affichage",
+   "data": "Données",
+   "server": "Serveur"
+  },
   "card": {
    "faceplates": "Style par modèle de switch",
    "entities": "Icône par entité",
@@ -1941,7 +1964,20 @@
   "collect": "Mettre à jour : relire LibreNMS maintenant au lieu d'attendre le passage des 5 minutes",
   "tv": "Écran de supervision pour une TV (plein écran, état en direct)",
   "theme": "Thème clair / sombre",
-  "mac_oldest": "Relevé le plus ancien : {date} ({names}). LibreNMS relit les adresses MAC à chaque découverte (toutes les 6 heures) ; « Rafraîchir les MAC » le fait tout de suite."
+  "mac_oldest": "Relevé le plus ancien : {date} ({names}). LibreNMS relit les adresses MAC à chaque découverte (toutes les 6 heures) ; « Rafraîchir les MAC » le fait tout de suite.",
+  "menu": "Menu : mettre à jour, paramètres, thème, langue",
+  "collect_short": "Mettre à jour maintenant",
+  "settings": "Paramètres…",
+  "theme_label": "Thème",
+  "theme_auto": "Auto",
+  "theme_light": "Clair",
+  "theme_dark": "Sombre",
+  "read_at": "relevé {time}",
+  "data_fresh": "Données à jour",
+  "data_old": "Données anciennes",
+  "no_data_short": "Pas de données",
+  "polled": "relevé {time}",
+  "polled_old": "Relevé LibreNMS ancien : plus de 15 minutes"
  },
  "commands": {
   "button": "Commandes",

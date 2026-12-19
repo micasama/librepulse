@@ -82,7 +82,7 @@ function healthCard(doc) {
   const failing = C.filter((c) => c.state === 'critical').sort((a, b) => (a.category === 'processor' ? -1 : 0) - (b.category === 'processor' ? -1 : 0));
   const warning = C.filter((c) => c.state === 'warning');
   const info = C.filter((c) => c.state === 'info');
-  const overall = failing.length ? ['critical', failing.every((c) => c.category === 'temperature') ? t('switch.health.too_hot') : t('switch.health.down', { count: failing.length })]
+  const overall = !doc.device.reachable ? ['muted', t('switch.health.offline')] : failing.length ? ['critical', failing.every((c) => c.category === 'temperature') ? t('switch.health.too_hot') : t('switch.health.down', { count: failing.length })]
     : warning.length ? ['warning', t('switch.health.watch')] : C.length ? ['ok', t('switch.health.good')] : ['muted', t('switch.health.no_sensor')];
   const limit = h.temperature_limit_c ? Math.round(h.temperature_limit_c) : 75;
   const groups = {};
@@ -104,6 +104,7 @@ function healthCard(doc) {
         ${healthMetric(code('health_category', 'memory'), h.memory_percent, 100, ' %', [90, 98])}
         ${healthMetric(code('health_category', 'temperature'), h.temperature_c, limit, ' °C', [limit - 10, limit], `${limit} °C`)}</div></div>
     ${Object.keys(groups).length ? html`<div class="health-cats">${Object.entries(groups).map(([category, list]) => html`<span class="health-cat ${worst(list)}"><i></i>${code('health_category', category)}<em>${summary(category, list)}</em></span>`)}</div>` : ''}
+    ${!doc.device.reachable ? html`<div class="health-message muted"><span>${t('switch.health.offline_text', { time: doc.device.last_polled_at ? when(doc.device.last_polled_at) : '—' })}</span></div>` : ''}
     ${[...failing, ...warning].map((c) => html`<div class="health-message ${c.state}">${icon('alert', 14)}<span>${message(c)}</span></div>`)}
     ${info.length ? powerMessages(doc.device, info, message) : ''}
     ${C.length ? html`<details class="health-detail"><summary>${t('switch.health.detail', { count: C.length })}</summary><div class="health-list">${C.map((c) => html`<span class="health-item ${c.state}" title="${code('health_category', c.category)} · ${code('health_state', c.state)}"><i></i>${componentLabel(c)}<em>${value(c)}</em></span>`)}</div></details>`
@@ -143,8 +144,18 @@ function age(seconds) {
     : days < 730 ? t('switch.idle_year') : t('switch.idle_years', { count: Math.floor(days / 365) });
 }
 
-const idleText = (p) => (p.never_up ? t('switch.never_up') : age(p.idle_seconds));
-const idleHelp = (p) => (p.never_up ? t('switch.idle_never_help', { age: age(p.idle_seconds) }) : t('switch.idle_help', { age: age(p.idle_seconds) }));
+const idleText = (p) => (p.idle_since_restart ? t('switch.idle_restart', { age: age(p.idle_seconds) }) : p.never_up ? t('switch.never_up') : age(p.idle_seconds));
+const idleHelp = (p) => (p.idle_since_restart ? t('switch.idle_restart_help', { age: age(p.idle_seconds) })
+  : p.never_up ? t('switch.idle_never_help', { age: age(p.idle_seconds) }) : t('switch.idle_help', { age: age(p.idle_seconds) }));
+
+// State of a port in the table (3.0.3): active in green, inactive (down for less than the threshold) in red, free
+// (down for the threshold or more, as the « ports libres » tile) in cyan with how long, disabled by the admin in grey.
+function stateChip(p, freeDays) {
+  if (p.admin_status === 'down') return chip('muted', t('switch.state.disabled'), t('switch.state_help.disabled'));
+  if (p.oper_status === 'up') return chip('ok', t('switch.state.up'));
+  if (isFree(p, freeDays)) return chip('free', `${t('switch.signal.free')} · ${idleText(p)}`, idleHelp(p));
+  return chip('critical', t('switch.state.down'), p.idle_seconds ? t('switch.state_help.down', { age: age(p.idle_seconds) }) : '');
+}
 
 function portRows(ports, freeDays) {
   return ports.map((p) => {
@@ -153,18 +164,17 @@ function portRows(ports, freeDays) {
     const native = p.vlans.find((v) => !v.tagged);
     const signals = [ALERTS.er(p) ? chip('critical', t('switch.signal.errors')) : '', p.outages_24h ? chip('warning', t('switch.signal.outages', { count: p.outages_24h })) : '',
       load >= 70 ? chip('warning', t('switch.signal.busy')) : '', p.desk_switch ? chip('warning', t('switch.signal.desk')) : '',
-      isFree(p, freeDays) ? chip('free', `${t('switch.signal.free')} · ${idleText(p)}`, idleHelp(p)) : '',
       p.poe === 'delivering' ? chip('warning', '⚡ PoE', t('switch.poe_help')) : p.poe === 'fault' ? chip('critical', t('switch.signal.poe_fault')) : ''];
     return html`<tr data-port="${p.port_id}" data-search="${searchText(p)}">
-      <td data-value="${p.member * 10000 + (p.number || 0)}"><span class="port-swatch sw-${SPEED_SWATCH(p)}"></span><b>${p.short_name || p.name}</b></td>
-      <td>${p.description}</td>
-      <td>${p.admin_status === 'down' ? chip('critical', t('switch.state.disabled')) : up ? chip('ok', t('switch.state.up')) : html`<span class="muted-text">${t('switch.state.down')}</span>`}</td>
-      <td data-value="${up ? p.speed_bps || 0 : 0}">${up ? speed(p.speed_bps) : ''}</td>
-      <td data-value="${up ? p.traffic_in_bps || 0 : 0}">${up ? bitRate(p.traffic_in_bps) : ''}</td>
-      <td data-value="${up ? p.traffic_out_bps || 0 : 0}">${up ? bitRate(p.traffic_out_bps) : ''}</td>
-      <td data-value="${up ? load : -1}">${up ? html`<span class="gauge"><i data-w="${load}" class="g-${load >= 90 ? 'critical' : load >= 70 ? 'warning' : 'ok'}"></i></span>${load} %` : ''}</td>
+      <td class="nowrap" data-value="${p.member * 10000 + (p.number || 0)}" title="${p.name}"><span class="port-swatch sw-${SPEED_SWATCH(p)}"></span><b>${p.short_name || p.name}</b></td>
+      <td class="nowrap" title="${p.description}">${p.description}</td>
+      <td>${stateChip(p, freeDays)}</td>
+      <td class="nowrap" data-value="${up ? p.speed_bps || 0 : 0}">${up ? speed(p.speed_bps) : ''}</td>
+      <td class="nowrap" data-value="${up ? p.traffic_in_bps || 0 : 0}">${up ? bitRate(p.traffic_in_bps) : ''}</td>
+      <td class="nowrap" data-value="${up ? p.traffic_out_bps || 0 : 0}">${up ? bitRate(p.traffic_out_bps) : ''}</td>
+      <td class="nowrap" data-value="${up ? load : -1}">${up ? html`<span class="gauge"><i data-w="${load}" class="g-${load >= 90 ? 'critical' : load >= 70 ? 'warning' : 'ok'}"></i></span>${load} %` : ''}</td>
       <td>${native ? native.vlan : ''}</td>
-      <td>${p.neighbours.map((n, i) => html`${i ? html`<br>` : ''}${n.name}`)}</td>
+      <td class="nowrap" title="${p.neighbours.map((n) => n.name).join(', ')}">${p.neighbours.map((n, i) => html`${i ? html`<br>` : ''}${n.name}`)}</td>
       <td>${p.devices.length ? html`${p.devices.slice(0, 2).map((d, i) => html`${i ? html`<br>` : ''}${deviceSymbol(d.type)} ${deviceName(d)}`)}${p.devices.length > 2 ? html`<br><span class="muted-text">+${p.devices.length - 2}</span>` : ''}` : p.mac_count || ''}</td>
       <td class="signals">${signals}</td></tr>`;
   });
@@ -203,7 +213,31 @@ function headerOf(doc) {
     ${!d.reachable || ignored ? html`<button type="button" class="detail-button" data-ignore="${d.device_id}" title="${t('switch.ignore_help')}">${ignored ? t('home.alert_again') : t('home.ignore')}</button>` : ''}
     <div class="header-line">${t('switch.polled_at', { time: polled })}${old ? html` ${chip('warning', t('switch.old'))}` : ''}${d.uptime_seconds !== null ? ` · ${t('switch.in_service', { value: duration(d.uptime_seconds) })}` : ''}</div>
     <div class="header-line">${t('switch.mac_read', { date: mac })}</div>`;
-  setHeader({ title: d.name, subtitle, status, back: true });
+  const compact = { level: d.reachable ? 'ok' : ignored ? 'muted' : 'critical',
+    text: html`<b>${d.reachable ? t('switch.reachable') : t('switch.unreachable')}</b> · ${t('header.polled', { time: polled })}`,
+    late: d.reachable && old ? t('header.polled_old') : '' };
+  setHeader({ title: d.name, subtitle, status, compact, back: true });
+}
+
+// When the switch is unreachable (3.0.3, choice A): a red banner over the page, everything under it dimmed, as what
+// is shown is the last successful reading of LibreNMS, not the present.
+function when(seconds) {
+  const date = new Date(seconds * 1000);
+  const today = new Date().toDateString() === date.toDateString();
+  return new Intl.DateTimeFormat(language(), today ? { hour: '2-digit', minute: '2-digit' }
+    : { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(date);
+}
+
+function offlineBanner(d) {
+  if (d.reachable) return '';
+  const external = librenmsDevice(d.device_id);
+  const at = d.last_polled_at;
+  const ago = at ? duration(Math.max(60, Math.round(Date.now() / 1000 - at))) : '';
+  return html`<section class="offline-banner appear" role="alert"><span class="offline-mark">!</span>
+    <div><strong>${at ? t('switch.offline.title', { time: when(at), ago }) : t('switch.offline.title_unknown')}</strong>
+      <p>${t('switch.offline.text')}${d.status_reason ? ` (${d.status_reason})` : ''}. ${at ? t('switch.offline.data', { time: when(at) }) : ''}</p></div>
+    <div class="offline-actions">${external ? html`<a class="detail-button" href="${external}" target="_blank" rel="noopener">${t('switch.offline.open')} ↗</a>` : ''}
+      <button type="button" class="detail-button" data-ignore="${d.device_id}" title="${t('switch.ignore_help')}">${isIgnored(d) ? t('home.alert_again') : t('home.ignore')}</button></div></section>`;
 }
 
 
@@ -237,15 +271,20 @@ export async function show(main, route) {
   };
 
   headerOf(doc);
-  render(main, html`<div class="tiles" id="switch-tiles"></div>
+  const offline = !doc.device.reachable;
+  main.classList.toggle('switch-offline', offline);
+  const lastKnown = offline && doc.device.last_polled_at ? when(doc.device.last_polled_at) : '';
+  render(main, html`${offlineBanner(doc.device)}<div class="tiles" id="switch-tiles"></div>
+    ${offline ? html`<div class="offline-note">${t('switch.offline.tiles', { time: lastKnown || '—' })}</div>` : ''}
     <div id="health">${healthCard(doc)}</div>
     <section class="card appear"><div class="legend" id="legend"></div>
-      <div class="faceplates" id="faceplates"></div>
+      ${offline ? html`<div class="offline-tag">${t('switch.offline.last_state', { time: lastKnown || '—' })}</div>` : ''}<div class="faceplates" id="faceplates"></div>
       <div class="note">${t('switch.faceplate_help')}</div></section>
     <section class="card appear delay-table">
       <div class="toolbar"><div class="field">${icon('search', 14)}<input type="search" id="port-search" autocomplete="off" placeholder="${t('switch.port_search')}" aria-label="${t('switch.port_search')}"></div>
         <span id="port-filters">${['up', 'neighbours', 'cp', 'er', 'au', 'free', 'poe'].map((f) => html`<button type="button" class="filter" data-filter="${f}" title="${t(`switch.filter_help.${f}`)}">${t(`switch.filter.${f}`)}</button>`)}</span></div>
-      <div class="table-wrap"><table class="data ports" id="ports"><thead><tr>
+      <div class="table-wrap"><table class="data ports" id="ports">
+        <colgroup><col class="c-port"><col class="c-desc"><col class="c-state"><col class="c-speed"><col class="c-rate"><col class="c-rate"><col class="c-use"><col class="c-vlan"><col class="c-neighbour"><col class="c-devices"><col class="c-signals"></colgroup><thead><tr>
         <th data-sort="number">${t('common.port')}</th><th data-sort="text">${t('common.description')}</th><th data-sort="text">${t('port.status')}</th>
         <th data-sort="number">${t('port.speed')}</th><th data-sort="number">↓ ${t('switch.in')}</th><th data-sort="number">↑ ${t('switch.out')}</th>
         <th data-sort="number">${t('switch.use')}</th><th data-sort="number">VLAN</th><th data-sort="text">${t('port.neighbour')}</th>
@@ -271,6 +310,8 @@ export async function show(main, route) {
     const box = main.querySelector('#faceplates');
     MARKS.forEach((m) => box.classList.toggle(`highlight-${m}`, mark === m));
     render(box, faceplate(doc, { selectedId: selected, names, freeDays, switchLink }));
+    // fits the width of the screen (3.0.3), never below 60 % of its drawn size: a scroll bar beyond
+    box.querySelectorAll('svg.faceplate').forEach((svg) => { svg.style.minWidth = `${Math.round(Number(svg.getAttribute('width')) * 0.6)}px`; });
   };
   const drawLegend = () => render(main.querySelector('#legend'), legend(doc, mark, names, freeDays));
   const drawRows = () => {
@@ -391,6 +432,12 @@ export async function show(main, route) {
     if (ignore && Number(ignore.dataset.ignore) === doc.device.device_id) {
       toggleIgnored(doc.device.device_id);
       headerOf(doc);
+      const banner = main.querySelector('.offline-banner');
+      if (banner) {
+        const fresh = document.createElement('div');
+        render(fresh, offlineBanner(doc.device));
+        banner.replaceWith(...fresh.childNodes);
+      }
       return;
     }
     const button = event.target.closest('#header-subtitle [data-action]');

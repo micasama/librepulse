@@ -221,7 +221,9 @@ class Contract(unittest.TestCase):
                 s = json.load(f)
             self.assertIn(f'/v{major}/', s['$id'], n)
             self.assertTrue(os.path.exists(os.path.join(CONTRACT, 'examples', n.replace('.schema', ''))), n)
-            self.assertEqual(s['properties']['contract_version']['const'], CONTRACT_VERSION, n)
+            # any 1.x document stays valid (since 1.1.0): an older engine or page wrote it
+            self.assertRegex(CONTRACT_VERSION, s['properties']['contract_version']['pattern'], n)
+            self.assertRegex(f'{major}.0.0', s['properties']['contract_version']['pattern'], n)
 
     def test_examples_validate(self):
         try:

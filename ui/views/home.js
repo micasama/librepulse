@@ -5,6 +5,7 @@
 import { html, render } from '../core/html.js';
 import { t, code } from '../core/i18n.js';
 import { load, loadOptional } from '../core/data.js';
+import { duration } from '../core/format.js';
 import { link, replaceQuery, parseHash } from '../core/router.js';
 import { pref, setPref, resetPref, isChanged } from '../core/prefs.js';
 import { canWrite, request, ApiError } from '../core/api.js';
@@ -67,6 +68,18 @@ function switchCard(sw, days) {
   const free = freeCount(sw, days);
   const outages = sw.outages_24h || 0;
   const problems = sw.health_issues.filter((h) => h.state === 'critical').map((h) => `${code('health_category', h.category)} : ${h.name}`).join(' · ');
+  // unreachable switch (3.0.3, choice B): card greyed with an « OFFLINE » badge, its chips grey (last reading)
+  const offline = !sw.reachable && !isIgnored(sw);
+  if (offline) {
+    const ago = sw.last_polled_at ? duration(Math.max(60, Math.round(Date.now() / 1000 - sw.last_polled_at))) : '';
+    return html`<a class="sw offline${picked.has(sw.device_id) ? ' chosen' : ''}" href="${link(['switch', sw.device_id])}" data-id="${sw.device_id}"${mode === 'org' ? html` draggable="true"` : ''} data-search="${[sw.name, sw.hostname, sw.location, sw.model].join(' ').toLowerCase()}">
+    <div class="sw-head">${grip()}<span class="dot ignored"></span><span class="name">${sw.name}</span><span class="offline-badge">${t('home.offline_badge')}</span><i class="check"></i></div>
+    <div class="info">${sw.model || ' '}</div><div class="info">${sw.hostname}${sw.location ? ` · ${sw.location}` : ''}</div>
+    <div class="mini"><i data-w="${used}"></i></div>
+    <div class="bottom"><span>${t('home.ports_up', { up: sw.ports_up, total: sw.ports_total })}</span>
+      ${ago ? chip('muted', t('home.offline_since', { ago }), t('home.unreachable_short')) : ''}
+      ${free ? chip('muted', t('home.free', { count: free }), t('home.chip_help.free', { count: days })) : ''}</div></a>`;
+  }
   return html`<a class="sw${picked.has(sw.device_id) ? ' chosen' : ''}" href="${link(['switch', sw.device_id])}" data-id="${sw.device_id}"${mode === 'org' ? html` draggable="true"` : ''} data-search="${[sw.name, sw.hostname, sw.location, sw.model].join(' ').toLowerCase()}">
     <div class="sw-head">${grip()}<span class="dot ${sw.reachable ? 'ok' : isIgnored(sw) ? 'ignored' : 'down'}"></span><span class="name">${sw.name}</span><span class="arrow">→</span><i class="check"></i></div>
     <div class="info">${sw.model || ' '}</div><div class="info">${sw.hostname}${sw.location ? ` · ${sw.location}` : ''}</div>

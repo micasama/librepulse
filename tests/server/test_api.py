@@ -199,7 +199,7 @@ class Api(unittest.TestCase):
         )
         with open(os.path.join(self.dirs['data'], 'corrections.json'), encoding='utf-8') as f:
             doc = json.load(f)
-        self.assertEqual((doc['contract_version'], doc['document']), ('1.0.0', 'corrections'))
+        self.assertEqual((doc['contract_version'], doc['document']), ('1.1.0', 'corrections'))
         self.assertEqual(
             doc['devices'],
             {'aa:bb:cc:00:00:01': {'name': 'Copier', 'type': 'printer'}, 'aa:bb:cc:00:00:02': {'name': 'only a name'}},
@@ -239,7 +239,7 @@ class Api(unittest.TestCase):
         path = os.path.join(self.dirs['data'], 'settings.json')
         with open(path, encoding='utf-8') as f:
             doc = json.load(f)
-        self.assertEqual((doc['contract_version'], doc['document']), ('1.0.0', 'settings'))
+        self.assertEqual((doc['contract_version'], doc['document']), ('1.1.0', 'settings'))
         self.assertEqual(doc['values'], {k: v for k, v in values.items() if k != 'unknown_name'})
         for bad in (
             {'action': 'set_settings', 'values': ['title']},

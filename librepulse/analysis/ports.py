@@ -383,6 +383,17 @@ def inactivity(
     return round(now - (seen or since)), not seen, new_entry
 
 
+# a down port whose last known activity is the restart of the switch (within this margin of the boot)
+RESTART_MARGIN = 900
+
+
+def idle_since_restart(up: bool, idle: int, uptime: int, now: int) -> bool:
+    """Down port of which nothing older than the restart of the switch is known: a restart resets ifLastChange, and the
+    memory did not know the port before it. idle_seconds then counts from the restart: the port may be idle for longer.
+    """
+    return not up and bool(uptime) and abs(idle - uptime) <= RESTART_MARGIN
+
+
 def is_network_neighbour(neighbour: dict[str, Any], end_devices: re.Pattern) -> bool:
     """LLDP/CDP neighbour that is a network device (switch, router, server followed by LibreNMS). An end device (phone,
     access point, camera) usually announces its MAC address as port, or has a name of END_DEVICE_NEIGHBOURS."""
@@ -422,5 +433,10 @@ def connected_to(port: dict[str, Any]) -> str:
 
 
 def unused(port: dict[str, Any], days: int) -> bool:
-    """Faceplate port down (or disabled) for at least `days` days, without LLDP/CDP neighbour."""
-    return port['oper_status'] != 'up' and not port['neighbours'] and port['idle_seconds'] >= days * 86400
+    """Faceplate port down (or disabled) for at least `days` days, without LLDP/CDP neighbour; or down since the restart
+    of the switch at least (nothing older known), when the restart is at least a quarter of `days` old (7 days for 30):
+    rather than not listed at all until the switch has run `days` days."""
+    if port['oper_status'] == 'up' or port['neighbours']:
+        return False
+    idle = port['idle_seconds']
+    return idle >= days * 86400 or (bool(port.get('idle_since_restart')) and idle >= days * 86400 // 4)
