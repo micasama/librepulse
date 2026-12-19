@@ -165,3 +165,18 @@ dialog.device-dialog { width: min(440px, 94vw); }
 .device-fields { display: grid; gap: 10px; margin: 10px 0; }
 .device-fields label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); }
 .device-fields select, .device-fields input { font: inherit; padding: 7px 9px; background: var(--bg2, var(--card)); color: var(--text); border: 1px solid var(--border); border-radius: 8px; }
+
+/* « Ajouter une vignette » (3.0.3): the layout of « Paramètres », categories on the left, cards with « Ajouter » */
+dialog.tile-dialog { width: min(980px, 96vw); }
+.tile-dialog .settings-tabs button em.tile-count { margin-left: auto; font-style: normal; font-size: 11.5px; color: var(--muted); }
+.tile-dialog .tile-search .field { width: 100%; }
+.tile-dialog .tile-search input { width: 100%; }
+.tile-dialog .settings-page { max-height: min(62vh, 560px); overflow: auto; padding-right: 4px; }
+.tile-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+.tile-cards .tile-card { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.tile-card h4 { margin: 0 0 2px; font-size: 13.5px; }
+.tile-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.tile-card .add-icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: var(--accent2); background: rgba(34, 211, 238, .1); }
+.tile-card.added { opacity: .7; }
+.tile-card .dialog-button { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+@media (max-width: 760px) { .tile-dialog form { grid-template-columns: 1fr; } .tile-dialog .settings-tabs { grid-row: auto; flex-direction: row; overflow-x: auto; border-right: 0; } }

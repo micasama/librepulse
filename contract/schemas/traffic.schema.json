@@ -75,6 +75,38 @@
         "all_out_bps"
        ]
       }
+     },
+     "by_device": {
+      "description": "Traffic of each switch (ports that are up) [in, out] in bit/s, by device id; last 24 hours only (since 1.1.0).",
+      "type": "object",
+      "propertyNames": {
+       "pattern": "^[0-9]+$"
+      },
+      "additionalProperties": {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 2,
+       "maxItems": 2
+      }
+     },
+     "by_port": {
+      "description": "Traffic [in, out] in bit/s of the ports of the links between devices and of the ports chosen by the users, by « deviceId|portId »; last 24 hours only (since 1.1.0).",
+      "type": "object",
+      "propertyNames": {
+       "pattern": "^[0-9]+\\|[0-9]+$"
+      },
+      "additionalProperties": {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       },
+       "minItems": 2,
+       "maxItems": 2
+      }
      }
     },
     "required": [

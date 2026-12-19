@@ -220,6 +220,42 @@ class Ports(unittest.TestCase):
         self.assertFalse(P.is_network_neighbour(dict(name='ap', port='00:11:22:33:44:55', device_id=None), END))
 
 
+class Traffic(unittest.TestCase):
+    def test_details_by_switch_and_port(self):
+        def port(pid, up=True, rate=(10.0, 20.0), neighbours=(), watch=None):
+            return dict(
+                port_id=pid,
+                oper_status='up' if up else 'down',
+                traffic_in_bps=rate[0],
+                traffic_out_bps=rate[1],
+                neighbours=list(neighbours),
+                watch=watch,
+            )
+
+        sw = dict(
+            summary=dict(device_id=3),
+            ports=[
+                port(1, neighbours=[dict(device_id=4)]),
+                port(2, watch=dict(reason='uplink')),
+                port(3),
+                port(4),
+                port(5, up=False),
+            ],
+        )
+        devices, ports = topology.traffic_details([sw], {(3, 4)})
+        self.assertEqual(devices, {'3': [40, 80]})
+        self.assertEqual(sorted(ports), ['3|1', '3|2', '3|4'])  # links, uplink, chosen by a user
+
+    def test_details_kept_24_hours(self):
+        now = 1_000_000
+        old = dict(t=now - 25 * 3600, all_in_bps=1, by_device={'1': [1, 1]}, by_port={})
+        recent = dict(t=now - 3600, all_in_bps=1, by_device={'1': [1, 1]}, by_port={})
+        points = topology.traffic_history([old, recent], {}, now, ({'1': [2, 2]}, {}))
+        self.assertNotIn('by_device', points[0])
+        self.assertIn('by_device', points[1])
+        self.assertEqual(points[2]['by_device'], {'1': [2, 2]})
+
+
 class DeskSwitches(unittest.TestCase):
     def test_levels(self):
         retail = [

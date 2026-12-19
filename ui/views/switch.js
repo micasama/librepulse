@@ -150,7 +150,7 @@ const idleHelp = (p) => (p.idle_since_restart ? t('switch.idle_restart_help', { 
 
 // State of a port in the table (3.0.3): active in green, inactive (down for less than the threshold) in red, free
 // (down for the threshold or more, as the « ports libres » tile) in cyan with how long, disabled by the admin in grey.
-function stateChip(p, freeDays) {
+export function stateChip(p, freeDays) {
   if (p.admin_status === 'down') return chip('muted', t('switch.state.disabled'), t('switch.state_help.disabled'));
   if (p.oper_status === 'up') return chip('ok', t('switch.state.up'));
   if (isFree(p, freeDays)) return chip('free', `${t('switch.signal.free')} · ${idleText(p)}`, idleHelp(p));

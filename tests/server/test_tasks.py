@@ -265,6 +265,32 @@ class Tasks(Folders):
             True,
         )
 
+    def test_dns_test_of_every_network(self):
+        with open(os.path.join(self.conf.paths['STATE_DIR'], 'arp.json'), 'w') as f:
+            json.dump({'001122334455': ['10.98.1.20', NOW], '001122334466': ['10.98.2.20', NOW]}, f)
+        files.write_json(
+            os.path.join(self.conf.paths['DATA_DIR'], 'dns-settings.json'),
+            dict(servers=[dict(ip='10.98.0.53', name='main', replicas=[])], networks={}),
+        )
+        files.write_json(
+            os.path.join(self.conf.paths['DATA_DIR'], 'networks.json'),
+            dict(
+                networks=[
+                    dict(network='10.98.1.0/24', devices=3),
+                    dict(network='10.98.2.0/24', devices=5),
+                    dict(network='10.98.3.0/24', devices=0),
+                    dict(network='10.98.4.0/24', devices=2),
+                ]
+            ),
+        )
+        self.request('20261213-100001-00000002', 'dns_test', {'network': 'all'})
+        ctx = self.context(ptr=lambda ip, server: None, system_lookup=lambda ip: '')
+        self.assertEqual(tasks.run(ctx), 0)
+        doc = self.server_document()
+        self.assertEqual(doc['requests'][0]['state'], 'done')
+        self.assertIn('2 networks tested, 2 where no declared server answers', doc['requests'][0]['message'])
+        self.assertEqual(sorted(x['network'] for x in doc['dns_tests']), ['10.98.1.0/24', '10.98.2.0/24'])
+
     def test_document_validates(self):
         try:
             import jsonschema

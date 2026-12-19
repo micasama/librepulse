@@ -11,7 +11,7 @@ import { icon } from '../core/icons.js';
 import { librenmsPort, librenmsDevice, librenmsGraph } from '../core/settings.js';
 import { canWrite, setDevice, DEVICE_TYPES, ApiError } from '../core/api.js';
 import { chip, deviceName, proofLevel, deviceBadge, verdictButtons } from '../components/ui.js';
-import { slowVerdict } from '../core/choices.js';
+import { slowVerdict, isWatched, toggleWatched, saveWatched } from '../core/choices.js';
 import { family, portCommands } from '../components/commands.js';
 
 // LibreNMS graphs of the port, as in 2.10.1: kind and period kept while the page is open.
@@ -87,7 +87,8 @@ export function portSheet(doc, p, switchLink = () => null) {
   const up = p.oper_status === 'up';
   const state = p.admin_status === 'down' ? chip('critical', t('switch.state.disabled')) : up ? chip('ok', t('switch.state.up')) : chip('warning', t('switch.state.down'));
   return html`<div class="panel-head"><button type="button" data-action="close-sheet" title="${t('common.close')}" aria-label="${t('common.close')}">×</button>
-      <h2>${p.short_name || p.name}</h2><div class="panel-sub">${p.description || t('port.no_description')} · ${doc.device.name}</div></div>
+      <h2>${p.short_name || p.name}</h2><div class="panel-sub">${p.description || t('port.no_description')} · ${doc.device.name}</div>
+      ${watchButton(doc, p)}</div>
     <div class="panel-body">
     ${p.desk_switch ? html`<div class="alert-box"><b>${t('port.desk_switch_short')}</b> : ${code('desk_switch_level', p.desk_switch.level)}. ${t('port.check_on_site')}</div>` : ''}
     ${p.watch ? html`<div class="alert-box">${t('port.watched')} : ${code('watch', p.watch.reason)}${p.watch.detail ? ` (${p.watch.detail})` : ''}</div>` : ''}
@@ -127,6 +128,13 @@ export function portSheet(doc, p, switchLink = () => null) {
     </div>`;
 }
 
+// « Surveiller »: the port goes in the « Ports surveillés » widget of the home page (3.0.3).
+function watchButton(doc, p) {
+  const on = isWatched(doc.device.device_id, p.port_id);
+  return html`<button type="button" class="small-button watch-button${on ? ' on' : ''}" data-action="watch" data-device="${doc.device.device_id}" data-port-id="${p.port_id}"
+    data-label="${doc.device.name} · ${p.short_name || p.name}" aria-pressed="${on ? 'true' : 'false'}" title="${t(on ? 'port.watch_help_on' : 'port.watch_help')}">${on ? '★' : '☆'} ${t(on ? 'port.watching' : 'port.watch')}</button>`;
+}
+
 // Click and submit handling of the sheet (edit a device); `container` is the element holding the sheet.
 export function bindSheet(container, getPort, onClose) {
   // a graph LibreNMS cannot draw (no such graph, LibreNMS session expired): message instead of a broken image
@@ -149,6 +157,15 @@ export function bindSheet(container, getPort, onClose) {
     if (!button) return;
     const action = button.dataset.action;
     if (action === 'close-sheet') onClose();
+    if (action === 'watch') {
+      const values = toggleWatched(Number(button.dataset.device), Number(button.dataset.portId), button.dataset.label);
+      const on = isWatched(Number(button.dataset.device), Number(button.dataset.portId));
+      button.classList.toggle('on', on);
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+      button.title = t(on ? 'port.watch_help_on' : 'port.watch_help');
+      button.textContent = `${on ? '★' : '☆'} ${t(on ? 'port.watching' : 'port.watch')}`;
+      saveWatched(values);
+    }
     if (action === 'edit-device') {
       const device = getPort().devices.find((d) => d.mac === button.dataset.mac);
       const holder = document.createElement('div');

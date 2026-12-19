@@ -22,7 +22,11 @@ document is in [`contract/examples/`](../contract/examples) and is checked by `t
 
 Since 1.1.0 (LibrePulse 3.0.3) the schemas accept any 1.x `contract_version`, so a document written by an older 1.x
 engine or saved by an older page (`settings`, `corrections`) stays valid. Added in 1.1.0: `switches[].last_polled_at`,
-`ports[].idle_since_restart` (faceplate) and `since_restart` of the `unused` findings.
+`ports[].idle_since_restart` (faceplate) and `since_restart` of the `unused` findings; `port_id` of both ends of a
+link (`links.json`); `by_device` {device id: [in, out]} and `by_port` {"deviceId|portId": [in, out]} in the points of
+`traffic.json` (bit/s, every switch, the ports of the links between devices and the ports chosen in the « Ports
+surveillés » widget, kept 24 hours only so that the history stays small); `watched_ports` and `watched_names` in the
+values of `settings.json` (ports chosen with « Surveiller », read by the collector).
 
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.
@@ -56,7 +60,7 @@ Paths are relative to the data folder the engine writes and the interface reads.
 | `endpoints` | `endpoints.json` | every device seen on an access port, for the search box |
 | `vlans` | `vlans.json` | per VLAN and switch: access, voice and trunk ports |
 | `networks` | `networks.json` | IP networks seen, reverse DNS coverage |
-| `traffic` | `traffic.json` | total traffic, one point per run, 7 days |
+| `traffic` | `traffic.json` | total traffic, one point per run, 7 days (by switch and by port: 24 hours) |
 | `corrections` | `corrections.json` | **input**: names and types fixed by hand, naming patterns, written by the interface |
 | `dns_settings` | `dns-settings.json` | **input**: DNS servers (with their replicas) and the server of each network, written by the interface |
 | `settings` | `settings.json` | **input**: common settings of the page (appearance, refresh, home page and alert choices), saved by an administrator from « Paramètres > Enregistrement »; each browser can change them for itself. Not read by the engine |

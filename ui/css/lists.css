@@ -52,6 +52,10 @@ details > table { margin: 6px 0 12px; }
 .dns-note { margin-top: 0; }
 .dns-filter { flex: 1 1 260px; max-width: 420px; }
 .dns-filter input { width: 100%; }
+.dns-test-all { margin-left: auto; }
+.dns-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 6px 0 10px; padding: 10px 14px; border-radius: 12px;
+  border: 1px solid var(--border); background: color-mix(in srgb, var(--accent) 7%, transparent); font-size: 13px; }
+.dns-summary-items { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .dns-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
 .dns-add input, table.dns input.dns-edit, table.dns select { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 999px;
   padding: 7px 14px; font: inherit; transition: border-color .2s, box-shadow .2s; }

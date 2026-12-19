@@ -49,8 +49,8 @@ const SETTINGS = [
     'logo_size' => 'int', 'background_dark' => 'int', 'background_blur' => 'int', 'logo_white' => 'bool',
     'title' => 'text', 'subtitle' => 'text', 'background_where' => 'text', 'logo' => 'image', 'background' => 'image',
     'home_tiles' => 'list', 'home_blocks' => 'list', 'entity_order' => 'list', 'switch_order' => 'list',
-    'ignored_switches' => 'list', 'single_power_switches' => 'list', 'single_power_models' => 'list', 'widgets' => 'list',
-    'map_positions' => 'object', 'slow_verdicts' => 'object', 'faceplate_styles' => 'object', 'entity_icons' => 'object',
+    'ignored_switches' => 'list', 'watched_ports' => 'list', 'single_power_switches' => 'list', 'single_power_models' => 'list', 'widgets' => 'list',
+    'map_positions' => 'object', 'slow_verdicts' => 'object', 'watched_names' => 'object', 'faceplate_styles' => 'object', 'entity_icons' => 'object',
     'librenms_url' => 'text', 'librenms_logo' => 'text', 'librenms_logo_image' => 'image',
 ];
 const MAX_PENDING = 50;
@@ -505,6 +505,9 @@ function queued_args(array $s, array $body): array
             }
             return ['device_ids' => array_values(array_unique($ids))];
         case 'dns_test':
+            if (($body['network'] ?? null) === 'all') {   // « Tester tous les réseaux »
+                return ['network' => 'all'];
+            }
             $n = network($body['network'] ?? null);
             return $n === '' ? reply(400, ['error' => 'invalid']) : ['network' => $n];
         case 'delete_backup':

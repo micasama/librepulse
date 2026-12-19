@@ -2,6 +2,8 @@
 // replicas and their state), then the networks discovered with the share of named devices and the DNS server of each.
 // Administrators add, edit or remove servers, choose the server of a network, test a network against every server
 // and check that the servers answer (done by the server within a minute: server.json). Each change is saved at once.
+// 3.0.3: « Tester tous les réseaux » (one request, a summary when it is done) and the last choices of the page kept
+// in this browser (filter, empty networks, sort, tests opened again, last « test all »): pref dns_last.
 // micasama - GPL-3.0-or-later
 
 import { html, render } from '../core/html.js';
@@ -17,6 +19,21 @@ import { setHeader } from '../components/header.js';
 const SHOWN = 400;          // networks listed before « filter to see the others »
 const POLL_SECONDS = 4;     // the queued requests run within a minute: server.json read again meanwhile
 const POLL_TIMES = 30;
+const POLL_TIMES_ALL = 120;  // every network: up to 8 minutes
+const SORTS = ['network', 'source', 'devices', 'named', 'example', 'dns'];
+
+// Last choices of the page (this browser only), checked before use.
+function lastChoices() {
+  const v = pref('dns_last') || {};
+  const sort = v.sort && SORTS.includes(v.sort.column) && [1, -1].includes(v.sort.direction) ? v.sort : { column: 'devices', direction: -1 };
+  return {
+    filter: typeof v.filter === 'string' ? v.filter.slice(0, 60) : '',
+    empty: v.empty === true,
+    sort,
+    shown: Array.isArray(v.shown) ? v.shown.filter((x) => typeof x === 'string').slice(0, 50) : [],
+    all_at: Number.isInteger(v.all_at) ? v.all_at : 0,
+  };
+}
 
 const ipNumber = (cidr) => cidr.split('/')[0].split('.').reduce((a, o) => a * 256 + Number(o), 0);
 
@@ -31,16 +48,26 @@ export async function show(main) {
   const doc = await load('networks');
   const settings = admin ? await loadOptional('dns_settings') : null;
   let server = admin ? await loadOptional('server') : null;
+  const last = lastChoices();
   const state = {
     servers: settings ? settings.servers.map((s) => ({ ...s, replicas: [...s.replicas] }))
       : doc.dns_servers.map((ip) => ({ ip, name: '', replicas: [] })),
     networks: settings ? { ...settings.networks } : Object.fromEntries(doc.networks.filter((n) => n.dns_server).map((n) => [n.network, n.dns_server])),
     editing: null,
-    sort: { column: 'devices', direction: -1 },
+    sort: last.sort,
     waiting: new Set(),
-    shown: new Set(),       // closed tests opened again
+    shown: new Set(last.shown),       // closed tests opened again
     checking: false,
+    allAt: last.all_at,     // time of the last « Tester tous les réseaux »
+    allWaiting: false,
   };
+  const remember = () => setPref('dns_last', {
+    filter: main.querySelector('#dns-filter').value.slice(0, 60),
+    empty: main.querySelector('#dns-empty').checked,
+    sort: state.sort,
+    shown: [...state.shown].slice(0, 50),
+    all_at: state.allAt,
+  });
   const closed = () => pref('dns_closed') || {};
   const tests = () => Object.fromEntries(((server && server.dns_tests) || []).map((x) => [x.network, x]));
   const label = (ip) => {
@@ -61,9 +88,11 @@ export async function show(main) {
     </div>
     <div class="card appear dns-card">
       <div class="dns-head"><h2>${t('networks.discovered')}</h2>
-        <div class="field dns-filter">${icon('search', 14)}<input id="dns-filter" type="search" placeholder="${t('networks.filter')}" autocomplete="off" aria-label="${t('networks.filter')}"></div>
-        <label class="ex-check"><input type="checkbox" id="dns-empty"> ${t('networks.show_empty')}</label></div>
+        <div class="field dns-filter">${icon('search', 14)}<input id="dns-filter" type="search" value="${last.filter}" placeholder="${t('networks.filter')}" autocomplete="off" aria-label="${t('networks.filter')}"></div>
+        <label class="ex-check"><input type="checkbox" id="dns-empty"${last.empty ? ' checked' : ''}> ${t('networks.show_empty')}</label>
+        ${admin ? html`<button type="button" class="ex-button secondary dns-test-all" data-action="test-all" title="${t('networks.test_all_help')}">${t('networks.test_all')}</button>` : ''}</div>
       <p class="note dns-note">${t('networks.intro')}</p>
+      <div id="dns-summary" role="status"></div>
       <div id="dns-networks"></div>
       <div class="dns-foot"><span class="dns-state" id="dns-state" role="status"></span></div>
     </div>`);
@@ -123,6 +152,30 @@ export async function show(main) {
         ${r.answers.map((a) => html`<td class="answer-${a.state}" title="${a.ip} : ${code('dns_answer', a.state)}">${a.name || code('dns_answer', a.state)}</td>`)}
         <td class="dns-actions">${admin && !isClosed && r.score && (r.server === '' || state.servers.some((s) => s.ip === r.server)) && (state.networks[network] || '') !== r.server
           ? html`<button type="button" class="ex-button secondary" data-action="use" data-network="${network}" data-server="${r.server}">${t('networks.use')}</button>` : ''}</td></tr>`)}</tbody></table>`;
+  };
+
+  // Summary of the last « Tester tous les réseaux »: tests done since it was asked.
+  const drawSummary = () => {
+    const zone = main.querySelector('#dns-summary');
+    const done = state.allAt ? Object.values(tests()).filter((x) => x.tested_at >= state.allAt) : [];
+    if (state.allWaiting) {
+      render(zone, html`<div class="dns-summary"><b>${t('networks.all_running')}</b> <span class="note">${t('networks.all_progress', { count: done.length })}</span></div>`);
+      return;
+    }
+    if (!done.length) {
+      render(zone, html``);
+      return;
+    }
+    const chosen = (n) => state.networks[n] || '';
+    const silent = done.filter((x) => x.no_server_answers);
+    const empty = done.filter((x) => !x.addresses.length);
+    const change = done.filter((x) => !x.no_server_answers && x.addresses.length && x.advice !== null && (x.advice || '') !== chosen(x.network));
+    const doubt = done.filter((x) => !x.no_server_answers && x.addresses.length && x.advice === null);
+    const good = done.length - silent.length - empty.length - change.length - doubt.length;
+    const item = (level, count, key) => (count ? html`<span>${chip(level, t(`networks.all_${key}`, { count }))}</span>` : '');
+    render(zone, html`<div class="dns-summary"><b>${t('networks.all_title', { count: done.length, date: dateTime(state.allAt) })}</b>
+      <span class="dns-summary-items">${item('ok', good, 'good')}${item('warning', change.length, 'change')}${item('critical', silent.length, 'silent')}${item('info', doubt.length, 'doubt')}${item('muted', empty.length, 'empty')}</span>
+      ${change.length || silent.length ? html`<span class="note">${t('networks.all_next')}</span>` : ''}</div>`);
   };
 
   const drawNetworks = () => {
@@ -230,6 +283,7 @@ export async function show(main) {
     if (target.dataset.sortKey) {
       const key = target.dataset.sortKey;
       state.sort = { column: key, direction: state.sort.column === key ? -state.sort.direction : (key === 'devices' || key === 'named' ? -1 : 1) };
+      remember();
       drawNetworks();
       return;
     }
@@ -247,6 +301,7 @@ export async function show(main) {
     } else if (action === 'toggle') {
       event.preventDefault();
       if (state.shown.has(network)) state.shown.delete(network); else state.shown.add(network);
+      remember();
       drawNetworks();
     } else if (action === 'use' || action === 'validate' || action === 'close') {
       const x = tests()[network];
@@ -272,6 +327,35 @@ export async function show(main) {
       if (!main.isConnected) return;
       drawNetworks();
       say(done ? t('networks.test_done', { network }) : t('networks.test_late', { network }));
+    } else if (action === 'test-all') {
+      let id;
+      try {
+        id = await request('dns_test', { network: 'all' });
+      } catch (err) {
+        refused(err, t('networks.test_all'));
+        return;
+      }
+      state.allAt = Math.floor(Date.now() / 1000) - 5;
+      state.allWaiting = true;
+      remember();
+      target.disabled = true;
+      target.textContent = t('networks.testing');
+      say(t('networks.all_requested'));
+      drawSummary();
+      let finished = false;
+      for (let i = 0; i < POLL_TIMES_ALL && !finished; i += 1) {
+        await wait(() => true);
+        if (!main.isConnected) return;
+        const req = ((server && server.requests) || []).find((r) => r.id === id);
+        finished = Boolean(req && ['done', 'failed', 'refused'].includes(req.state));
+        drawSummary();
+      }
+      state.allWaiting = false;
+      target.disabled = false;
+      target.textContent = t('networks.test_all');
+      drawNetworks();
+      drawSummary();
+      say(finished ? t('networks.all_done') : t('networks.all_late'));
     } else if (action === 'check') {
       if (!state.servers.length) { say(t('networks.nothing_to_check')); return; }
       const before = server && server.dns_check ? server.dns_check.checked_at : 0;
@@ -304,12 +388,19 @@ export async function show(main) {
       drawServers();
       save();
     }
-    if (event.target.id === 'dns-empty') drawNetworks();
+    if (event.target.id === 'dns-empty') {
+      remember();
+      drawNetworks();
+    }
   });
-  main.querySelector('#dns-filter').addEventListener('input', drawNetworks);
+  main.querySelector('#dns-filter').addEventListener('input', () => {
+    remember();
+    drawNetworks();
+  });
   main.querySelector('#dns-ip').addEventListener('input', () => error(''));
 
   drawServers();
   drawNetworks();
+  drawSummary();
   if (admin && !state.servers.length) say(t('networks.first_server'));
 }

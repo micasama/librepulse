@@ -16,7 +16,8 @@ import { setHeader } from '../components/header.js';
 import { countUp } from '../components/tiles.js';
 import { outageToWatch, outageWatchCount } from '../components/faceplate.js';
 import { openExport } from '../components/export.js';
-import { tiles, detail, catalogueMenu, chosenTiles, isTile, needsEndpoints, exportFindings } from './home-tiles.js';
+import { tiles, detail, describeTile, CATALOGUE, chosenTiles, isTile, needsEndpoints, exportFindings } from './home-tiles.js';
+import { openTileDialog } from '../components/tile-dialog.js';
 import { freeDays } from './home-details.js';
 import { isIgnored, unreachableAlert, toggleIgnored, setPowerWanted, setSlowVerdict } from '../core/choices.js';
 import { dashboardBlock, mountDashboard } from './home-widgets.js';
@@ -189,7 +190,7 @@ export async function show(main, route) {
   const asked = route.query.get('show') || '';
   let open = asked === 'unused' ? 'free' : isTile(asked) ? asked : '';   // « unused »: name of the finding
   let chosen = chosenTiles(pref('home_tiles'));
-  const [schema, traffic] = await Promise.all([loadOptional('schema'), loadOptional('traffic')]);
+  const [schema, traffic, links] = await Promise.all([loadOptional('schema'), loadOptional('traffic'), loadOptional('links')]);
   let endpoints = needsEndpoints([...chosen, open]) ? await loadOptional('endpoints') : null;
   setHeader({ title: appTitle(doc.organisation), subtitle: appSubtitle(doc.switches.length), back: false });
   let query = (route.query.get('q') || '').trim().toLowerCase();
@@ -229,7 +230,7 @@ export async function show(main, route) {
       </span>
     </div>
     <div class="blocks" id="blocks">${blockOrder().map((id, index) => html`<section class="block" data-block="${id}">${blockBar(id, index)}${blocks[id]}</section>`)}</div>`);
-  mountDashboard(main.querySelector('#dashboard'), traffic, entityOrder);
+  mountDashboard(main.querySelector('#dashboard'), { traffic, links, switches: doc.switches }, entityOrder);
   if (firstDraw) countUp(main);
   applyWidths(main);
   firstDraw = false;
@@ -347,18 +348,10 @@ export async function show(main, route) {
       modeBar(bar);
       return;
     }
-    const add = event.target.closest('[data-add]');
-    if (add) {
-      addTile(add.dataset.add);
+    if (event.target.closest('.tile-add')) {   // 3.0.3: a dialog by categories with a search field
+      openTileDialog({ catalogue: CATALOGUE, describe: describeTile, chosen: () => chosen, onAdd: addTile });
       return;
     }
-    const menu = main.querySelector('#tile-menu');
-    if (event.target.closest('.tile-add') && !event.target.closest('#tile-menu')) {
-      if (menu.hidden) render(menu, catalogueMenu(chosen));
-      menu.hidden = !menu.hidden;
-      return;
-    }
-    if (menu && !menu.hidden && !event.target.closest('.tile-add')) menu.hidden = true;
     const days = event.target.closest('[data-free-days]');
     const threshold = event.target.closest('[data-outage-threshold]');
     if (days || threshold) {   // thresholds of 2.10.1, kept in this browser: tiles, entities and detail drawn again

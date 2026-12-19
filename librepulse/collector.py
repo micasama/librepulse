@@ -262,7 +262,10 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
     writer.write('links', 'links.json', dict(nodes=nodes, links=links))
 
     traffic = T.traffic_history(
-        mem.load(M.TRAFFIC).get('points', []), T.traffic_totals(switches, lambda n: conf.entity_of(n).id), now
+        mem.load(M.TRAFFIC).get('points', []),
+        T.traffic_totals(switches, lambda n: conf.entity_of(n).id),
+        now,
+        T.traffic_details(switches, inputs.watched_ports(os.path.join(opt.data_dir, 'settings.json'), log)),
     )
     writer.write('traffic', 'traffic.json', dict(step_seconds=T.TRAFFIC_STEP, points=traffic))
 

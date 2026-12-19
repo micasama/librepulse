@@ -114,6 +114,13 @@
        },
        "port": {
         "type": "string"
+       },
+       "port_id": {
+        "description": "LibreNMS port id (since 1.1.0; null when the port is not known)",
+        "type": [
+         "integer",
+         "null"
+        ]
        }
       },
       "required": [
@@ -130,6 +137,13 @@
        },
        "port": {
         "type": "string"
+       },
+       "port_id": {
+        "description": "LibreNMS port id (since 1.1.0; null when the port is not known)",
+        "type": [
+         "integer",
+         "null"
+        ]
        }
       },
       "required": [
