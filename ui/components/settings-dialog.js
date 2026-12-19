@@ -1,4 +1,4 @@
-// settings-dialog.js - the « Paramètres » dialog of 2.10.1 and its ten tabs: appearance (title, description, logo,
+// settings-dialog.js - the « Paramètres » dialog of 2.10.1 and its ten tabs (in three groups since 3.0.2): appearance (title, description, logo,
 // background), refresh, faceplate style by model, icon by entity, naming conventions of the devices, networks and DNS,
 // check of the published files, HTTPS check, common settings saved on the server, backups.
 // Settings are kept in this browser (prefs.js); an administrator saves them on the server for every browser and the TV
@@ -8,19 +8,24 @@
 import { html, render } from '../core/html.js';
 import { t, code } from '../core/i18n.js';
 import { load, loadOptional, loadFaceplate, forget, DataError, CONTRACT_MAJOR } from '../core/data.js';
-import { pref, setPref, resetPref, resetPrefs, sharedPrefs, localPrefs, sharedValues, importPrefs, canStore } from '../core/prefs.js';
-import { appTitle, appSubtitle, applyAppearance, entityIconName } from '../core/appearance.js';
+import { pref, setPref, resetPref, resetPrefs, validValue, sharedPrefs, localPrefs, sharedValues, importPrefs, canStore } from '../core/prefs.js';
+import { appTitle, appSubtitle, applyAppearance, entityIconName, DEFAULT_LOGO } from '../core/appearance.js';
 import { icon, entityIcon, ENTITY_ICONS } from '../core/icons.js';
-import { dataUrl, API_URL, UI_URL } from '../core/settings.js';
+import { dataUrl, API_URL, UI_URL, LIBRENMS_URL } from '../core/settings.js';
+import { drawLibrenmsButton } from './header-buttons.js';
 import { canWrite, request, saveSettings, removeSettings, setNamingPattern, removeNamingPattern, removeDevice, DEVICE_TYPES, ApiError } from '../core/api.js';
 import { dateTime, number } from '../core/format.js';
 import { FAMILIES, familyName } from './faceplate.js';
 import { deviceType } from './ui.js';
 
-const TABS = [
-  ['appearance', 'tab_appearance'], ['refresh', 'tab_refresh'], ['faceplates', 'tab_faceplates'], ['entities', 'tab_entities'],
-  ['devices', 'tab_devices'], ['dns', 'tab_dns'], ['check', 'tab_check'], ['https', 'tab_https'], ['shared', 'tab_shared'], ['backup', 'tab_backup'],
+// the menu of 3.0.2: the ten tabs in three groups (name of the tab, then its icon)
+const GROUPS = [
+  ['display', [['appearance', 'tab_appearance'], ['refresh', 'tab_refresh'], ['faceplates', 'tab_faceplates']]],
+  ['data', [['entities', 'tab_entities'], ['devices', 'tab_devices'], ['dns', 'tab_dns']]],
+  ['server', [['check', 'tab_check'], ['https', 'tab_https'], ['shared', 'tab_shared'], ['backup', 'tab_backup']]],
 ];
+const GROUP_OF = Object.fromEntries(GROUPS.flatMap(([group, tabs]) => tabs.map(([name]) => [name, group])));
+const LEAD_TITLES = ['faceplates', 'entities', 'devices', 'dns', 'check', 'https', 'shared', 'backup'];   // settings_panel.card.<tab>
 const MARK = { ok: '✓', critical: '✕', warning: '!', muted: 'i' };
 const FRESH_MINUTES = 15;   // the engine runs every 5 minutes
 
@@ -141,13 +146,29 @@ async function appearance(box) {
       </div>
       <label class="settings-label">${t('settings.logo_label')}</label>
       <div class="settings-row">
-        <div class="settings-logo-frame">${pref('logo') ? html`<img id="set-logo-preview" src="${pref('logo')}" alt="${t('settings.logo_alt')}"${pref('logo_white') ? html` class="invert"` : ''}>` : html`<span class="logo">${icon('switch', 20)}</span>`}</div>
+        <div class="settings-logo-frame">${pref('logo') ? html`<img id="set-logo-preview" src="${pref('logo')}" alt="${t('settings.logo_alt')}"${pref('logo_white') ? html` class="invert"` : ''}>` : html`<span class="logo"><img class="default-logo" src="${DEFAULT_LOGO}" alt="${t('app.name')}"></span>`}</div>
         <div class="settings-actions">
           <label class="dialog-button">${t('settings.choose_image')}<input type="file" id="set-logo-file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label>
           <button type="button" class="dialog-button secondary" id="set-logo-reset">${t('settings.logo_reset')}</button>
           <label class="settings-slider">${t('settings.logo_size')} <input type="range" id="set-logo-size" min="32" max="80" step="2" value="${pref('logo_size')}"> <b id="set-logo-size-value">${pref('logo_size')} px</b></label>
           <small>${t('settings.logo_help')}</small>
           <label class="settings-check"><input type="checkbox" id="set-logo-white"${pref('logo_white') ? html` checked` : ''}> ${t('settings.logo_white')}</label>
+        </div>
+      </div>
+      <label class="settings-label">${t('settings.librenms_label')}</label>
+      <div class="settings-row">
+        <div class="settings-logo-frame settings-librenms-frame" id="set-librenms-preview"><span class="librenms-slot"></span></div>
+        <div class="settings-actions">
+          <label class="settings-text"><span>${t('settings.librenms_url')}</span><input id="set-librenms-url" maxlength="120" autocomplete="off" spellcheck="false" placeholder="${LIBRENMS_URL ? LIBRENMS_URL.pathname : '/'}" value="${pref('librenms_url')}"></label>
+          <small>${t('settings.librenms_url_help', { found: LIBRENMS_URL ? LIBRENMS_URL.pathname : t('settings.librenms_none') })}</small>
+          <label class="settings-field">${t('settings.librenms_logo')} <select id="set-librenms-logo">
+            <option value="auto"${pref('librenms_logo') === 'auto' ? html` selected` : ''}>${t('settings.librenms_logo_auto')}</option>
+            <option value="official"${pref('librenms_logo') === 'official' ? html` selected` : ''}>${t('settings.librenms_logo_official')}</option>
+            <option value="custom"${pref('librenms_logo') === 'custom' ? html` selected` : ''}>${t('settings.librenms_logo_custom')}</option>
+            <option value="none"${pref('librenms_logo') === 'none' ? html` selected` : ''}>${t('settings.librenms_logo_none')}</option>
+          </select></label>
+          <label class="dialog-button">${t('settings.choose_image')}<input type="file" id="set-librenms-file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label>
+          <small>${t('settings.librenms_logo_help')}</small>
         </div>
       </div>
       <label class="settings-label">${t('settings.background_label')}</label>
@@ -161,6 +182,7 @@ async function appearance(box) {
           <label class="settings-field">${t('settings.background_blur')} <input type="range" id="set-background-blur" min="0" max="20" step="1" value="${pref('background_blur')}"><span id="set-background-blur-value">${pref('background_blur')} px</span></label>
         </div>
       </div>`);
+    drawLibrenmsButton(box.querySelector('#set-librenms-preview'));
     const preview = box.querySelector('#set-background-preview');
     if (pref('background')) preview.style.backgroundImage = `url("${pref('background')}")`;
     const $ = (id) => box.querySelector(`#${id}`);
@@ -205,6 +227,38 @@ async function appearance(box) {
       change('logo_white', true);
       draw();
       message(t('settings.logo_restored'));
+    });
+    $('set-librenms-url').addEventListener('change', (event) => {
+      const text = event.target.value.trim();
+      if (!text) {
+        resetPref('librenms_url');
+        document.dispatchEvent(new CustomEvent('librepulse:settings'));
+      } else if (validValue('librenms_url', text)) change('librenms_url', text);
+      else {
+        message(t('settings.librenms_url_invalid'), 'critical');
+        return;
+      }
+      draw();
+      message(t('settings.librenms_saved'));
+    });
+    $('set-librenms-logo').addEventListener('change', (event) => {
+      change('librenms_logo', event.target.value);
+      draw();
+      if (event.target.value === 'custom' && !pref('librenms_logo_image')) message(t('settings.librenms_choose'), 'warning');
+    });
+    $('set-librenms-file').addEventListener('change', async (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const r = await resized(file, 192, 48, 'image/png');
+        change('librenms_logo_image', r.url, { redraw: false });
+        change('librenms_logo', 'custom');
+        draw();
+        message(t('settings.librenms_saved'));
+      } catch (error) {
+        if (!(error instanceof Error)) throw error;
+        message(error.message, 'critical');
+      }
     });
     $('set-logo-white').addEventListener('change', (event) => {
       change('logo_white', event.target.checked, { redraw: false });
@@ -715,16 +769,58 @@ sudo install -o librenms -g librenms /tmp/restore/state/*.json /var/lib/librepul
 
 const PAGES = { appearance, refresh, faceplates, entities, devices, dns, check, https, shared, backup };
 
+// Groups a page into titled cards (3.0.2): every top-level « settings-label » opens a card named after it (« Title (where) »
+// gives the title and a smaller note), what comes before the first one goes into a card named after the tab. The pages keep
+// their plain markup and render it as before; this runs after each of their renders, moving the nodes (listeners stay).
+function cards(box) {
+  const nodes = [...box.childNodes];
+  if (nodes.every((node) => node.nodeType !== Node.ELEMENT_NODE || node.classList.contains('settings-card'))) return;
+  const out = [];
+  let card = null;
+  const open = (title) => {
+    card = document.createElement('section');
+    card.className = 'settings-card';
+    const heading = document.createElement('h4');
+    const [, main, note] = title.trim().match(/^(.+?)\s*\((.+)\)$/) || [null, title.trim(), ''];
+    heading.textContent = main;
+    if (note) {
+      const small = document.createElement('small');
+      small.textContent = note;
+      heading.append(' ', small);
+    }
+    card.append(heading);
+    out.push(card);
+  };
+  for (const node of nodes) {
+    if (node.nodeType === Node.ELEMENT_NODE && node.matches('label.settings-label')) {
+      node.remove();
+      open(node.textContent);
+    } else if (node.nodeType === Node.TEXT_NODE && !node.textContent.trim()) {
+      node.remove();
+    } else {
+      if (!card) open(t(LEAD_TITLES.includes(box.dataset.tab) ? `settings_panel.card.${box.dataset.tab}` : `settings.tab.${box.dataset.tab}`));
+      card.append(node);
+    }
+  }
+  box.append(...out);
+}
+
 function show(name) {
   const page = dialog.querySelector('#settings-page');
-  dialog.querySelectorAll('.settings-tabs button').forEach((b) => {
-    b.classList.toggle('active', b.dataset.tab === name);
-    b.setAttribute('aria-selected', String(b.dataset.tab === name));
+  dialog.querySelectorAll('.settings-tabs [role="tab"]').forEach((b) => {
+    const active = b.dataset.tab === name;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', String(active));
+    b.tabIndex = active ? 0 : -1;
   });
+  dialog.querySelector('#settings-group').textContent = t(`settings_panel.group.${GROUP_OF[name]}`);
+  dialog.querySelector('#settings-heading').textContent = t(`settings.tab.${name}`);
   const box = page.cloneNode(false);   // a fresh page: listeners and late answers of the previous tab go with the old one
   page.replaceWith(box);
   box.dataset.tab = name;
   box.className = 'settings-page';
+  box.setAttribute('aria-labelledby', `settings-tab-${name}`);
+  new MutationObserver(() => cards(box)).observe(box, { childList: true });
   Promise.resolve(PAGES[name](box)).catch((error) => {
     if (!(error instanceof Error)) throw error;
     render(box, html`<div class="settings-list">${line('critical', error.message)}</div>`);
@@ -740,12 +836,29 @@ export function openSettings(tab = 'appearance') {
   document.body.append(dialog);
   render(dialog, html`<form method="dialog">
     <div class="dialog-head"><h2 id="settings-title">${t('settings.title')}</h2><button class="dialog-close" value="close" title="${t('common.close')}">×</button></div>
-    <div class="settings-tabs" role="tablist">${TABS.map(([name, picture]) => html`<button type="button" role="tab" data-tab="${name}">${icon(picture, 21)}${t(`settings.tab.${name}`)}</button>`)}</div>
-    <div class="settings-page" id="settings-page"></div>
+    <div class="settings-tabs" role="tablist" aria-orientation="vertical" aria-label="${t('settings_panel.groups')}">${GROUPS.map(([group, tabs]) => html`<div class="settings-group" role="presentation">
+      <span class="settings-group-title" role="presentation">${t(`settings_panel.group.${group}`)}</span>
+      ${tabs.map(([name, picture]) => html`<button type="button" role="tab" id="settings-tab-${name}" aria-controls="settings-page" data-tab="${name}">${icon(picture, 17)}<span>${t(`settings.tab.${name}`)}</span></button>`)}</div>`)}</div>
+    <div class="settings-crumb"><span id="settings-group"></span><h3 id="settings-heading"></h3></div>
+    <div class="settings-page" id="settings-page" role="tabpanel"></div>
     <div class="settings-message" id="settings-message" role="status"></div></form>`);
-  dialog.querySelector('.settings-tabs').addEventListener('click', (event) => {
+  const menu = dialog.querySelector('.settings-tabs');
+  menu.addEventListener('click', (event) => {
     const button = event.target.closest('button[data-tab]');
     if (button) show(button.dataset.tab);
+  });
+  // keyboard of a tab list: arrows go to the previous or next tab, Home and End to the first or last one
+  menu.addEventListener('keydown', (event) => {
+    const tabs = [...menu.querySelectorAll('[role="tab"]')];
+    const at = tabs.indexOf(document.activeElement);
+    if (at < 0) return;
+    const to = { ArrowDown: at + 1, ArrowRight: at + 1, ArrowUp: at - 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    const tab = tabs[(to + tabs.length) % tabs.length];
+    show(tab.dataset.tab);
+    tab.focus();
+    tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   });
   dialog.addEventListener('close', () => {
     dialog.remove();

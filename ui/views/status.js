@@ -11,7 +11,9 @@ import { chip, pageHeader, makeSortable, empty } from '../components/ui.js';
 const LEVEL = { ok: 'ok', degraded: 'warning', blocking: 'critical', off: 'muted', info: 'info', warning: 'warning', error: 'critical', fatal: 'critical' };
 
 export async function show(main) {
-  const [meta, schema, anomalies] = await Promise.all([loadOptional('meta'), loadOptional('schema'), loadOptional('anomalies')]);
+  const [meta, schema, anomalies, switches] = await Promise.all([loadOptional('meta'), loadOptional('schema'), loadOptional('anomalies'), loadOptional('switches')]);
+  // an anomaly may be about any device of LibreNMS: a link only to a followed switch (the others have no faceplate)
+  const followed = new Set(switches ? switches.switches.map((s) => s.device_id) : []);
   const run = meta ? html`<section class="card"><h2>${t('status.run')}</h2><table class="facts"><tbody>
       <tr><th scope="row">${t('status.finished')}</th><td>${dateTime(meta.run.finished_at)} (${relative(meta.run.finished_at)})</td></tr>
       <tr><th scope="row">${t('status.duration')}</th><td>${number(meta.run.duration_seconds, 1)} s · ${t('status.queries', { count: meta.run.database_queries })}</td></tr>
@@ -35,7 +37,7 @@ export async function show(main) {
       <th data-sort="text">${t('status.message')}</th><th data-sort="text">${t('status.subject')}</th><th data-sort="number">${t('status.count')}</th><th data-sort="number">${t('status.last_seen')}</th></tr></thead>
       <tbody>${items.map((a) => html`<tr><td data-value="${['fatal', 'error', 'warning', 'info'].indexOf(a.severity)}">${chip(LEVEL[a.severity], code('severity', a.severity))}</td>
         <td><code>${a.code}</code><br><small>${a.source}</small></td><td>${a.message}</td>
-        <td>${a.device_id !== null ? html`<a href="${link(['switch', a.device_id])}">#${a.device_id}</a> ` : ''}${a.subject}</td>
+        <td>${a.device_id === null ? '' : followed.has(a.device_id) ? html`<a href="${link(['switch', a.device_id])}">#${a.device_id}</a> ` : `#${a.device_id} `}${a.subject}</td>
         <td data-value="${a.count}">${a.count}</td><td data-value="${a.last_seen}">${relative(a.last_seen)}</td></tr>`)}</tbody></table></div>` : empty(t('status.no_anomaly'))}
     <p class="help">${t('status.anomaly_help')}</p></section>`;
 

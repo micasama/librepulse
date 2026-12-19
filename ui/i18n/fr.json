@@ -59,7 +59,9 @@
   "document": "Document inattendu dans {path} ({detail})",
   "document_help": "Le dossier des données contient un fichier qui n'est pas le document attendu.",
   "unexpected": "Un problème est survenu en dessinant cette page.",
-  "no_view": "Cette page n'existe pas."
+  "no_view": "Cette page n'existe pas.",
+  "not_followed": "L'équipement n° {id} n'est pas suivi par LibrePulse",
+  "not_followed_help": "Il n'a pas de fiche : il n'est pas dans la liste des switchs suivis (ou n'y est plus). Les switchs suivis se choisissent dans les paramètres."
  },
  "home": {
   "title": "Switchs",
@@ -1316,7 +1318,7 @@
   "weather_ok": "Tout fonctionne",
   "weather_ok_detail": "Aucune anomalie sur le réseau",
   "fresh": "données de {time}",
-  "stale": "données non mises à jour depuis {minutes} min",
+  "stale_for": "données non mises à jour depuis {duration}",
   "entity_summary": {
    "one": "{count} switch · {up}/{total} ports actifs",
    "other": "{count} switchs · {up}/{total} ports actifs"
@@ -1411,12 +1413,25 @@
   "logo_label": "Logo (en haut à gauche, mode TV, rapport PDF)",
   "logo_alt": "logo actuel",
   "choose_image": "Choisir une image…",
-  "logo_reset": "Logo par défaut",
+  "logo_reset": "Revenir au logo LibrePulse",
   "logo_size": "Taille dans l'en-tête",
   "logo_help": "PNG, JPEG, WebP ou SVG. Enregistré jusqu'à 160 px de haut et 760 px de large pour rester net à toutes les tailles.",
+  "librenms_label": "Bouton « Retour vers LibreNMS » (en-tête, liens vers LibreNMS)",
+  "librenms_url": "Adresse de LibreNMS",
+  "librenms_url_help": "Vide : l'adresse trouvée à l'installation ({found}). Exemples : /librenms/ ou https://nms.exemple.org/. Sert aussi aux liens vers les fiches et aux graphes de LibreNMS.",
+  "librenms_none": "aucune",
+  "librenms_url_invalid": "Adresse non valable : commencez par / ou par https://.",
+  "librenms_logo": "Logo du bouton",
+  "librenms_logo_auto": "Automatique (logo personnalisé de LibreNMS s'il y en a un)",
+  "librenms_logo_official": "Logo officiel de LibreNMS",
+  "librenms_logo_custom": "Image choisie ici",
+  "librenms_logo_none": "Aucun (texte seul)",
+  "librenms_logo_help": "Les logos de LibreNMS sont lus sur le serveur LibreNMS. Une image d'un autre serveur est bloquée par la sécurité de la page : choisissez-la plutôt ici (PNG, JPEG, WebP ou SVG).",
+  "librenms_saved": "Bouton « Retour vers LibreNMS » mis à jour.",
+  "librenms_choose": "Choisissez une image pour le bouton.",
   "logo_white": "Logo blanc : l'inverser sur fond clair (thème clair, PDF)",
   "logo_applied": "Logo appliqué ({w} × {h} px).",
-  "logo_restored": "Logo par défaut rétabli.",
+  "logo_restored": "Logo LibrePulse rétabli.",
   "background_label": "Fond d'écran",
   "no_background": "aucun fond",
   "background_reset": "Sans fond",
@@ -1508,7 +1523,7 @@
   "check_missing": "Manquants : {names}",
   "check_old": "Pas mis à jour depuis 15 min : {names}",
   "check_logo": "Logo choisi dans Paramètres > Apparence",
-  "check_no_logo": "Pas de logo choisi (badge par défaut)",
+  "check_no_logo": "Pas de logo choisi (logo LibrePulse)",
   "check_no_logo_help": "Facultatif : Paramètres > Apparence.",
   "check_docs": "Code source et guide publiés",
   "check_no_docs": "Code source ou guide non publiés",
@@ -1602,6 +1617,20 @@
   "backup_secret": "Non sauvegardé : le compte de la base de données (un secret), refait par install.sh",
   "restore_label": "Réappliquer une sauvegarde (sur ce serveur ou un autre, en root, après install.sh)",
   "restore_help": "Les données sont recalculées au passage suivant du moteur (5 min)."
+ },
+ "settings_panel": {
+  "groups": "Rubriques des paramètres",
+  "group": { "display": "Affichage", "data": "Données", "server": "Serveur" },
+  "card": {
+   "faceplates": "Style par modèle de switch",
+   "entities": "Icône par entité",
+   "devices": "Conventions de nommage",
+   "dns": "Noms des appareils",
+   "check": "Fichiers publiés",
+   "https": "Certificat du serveur",
+   "shared": "Réglages communs",
+   "backup": "Sauvegardes du serveur"
+  }
  },
  "codes": {
   "device_type": {
@@ -2185,5 +2214,9 @@
   "i_tour": "Tour",
   "i_pont": "Pont",
   "i_edifice": "Édifice"
+ },
+ "entete": {
+  "librenms": "Retour vers LibreNMS",
+  "librenms_title": "Revenir à LibreNMS"
  }
 }

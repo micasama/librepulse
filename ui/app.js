@@ -7,15 +7,16 @@
 import { html, render } from './core/html.js';
 import { loadLanguage, t, language } from './core/i18n.js';
 import { loadPrefs, pref, setPref, setShared } from './core/prefs.js';
-import { applyAppearance, appTitle } from './core/appearance.js';
+import { applyAppearance, appTitle, DEFAULT_LOGO } from './core/appearance.js';
 import { parseHash, link } from './core/router.js';
 import { load, loadOptional, forget, watchRuns, DataError } from './core/data.js';
 import { icon } from './core/icons.js';
 import { errorBox, loading } from './components/ui.js';
 import { loadSession, canRequest, request, ApiError } from './core/api.js';
 import { setHeader, setHeaderDefaults, dataState } from './components/header.js';
-import { LIBRENMS_URL, UI_URL } from './core/settings.js';
+import { librenmsBase, UI_URL } from './core/settings.js';
 import { openSettings } from './components/settings-dialog.js';
+import { drawLibrenmsButton, tvButton } from './components/header-buttons.js';
 
 const VIEWS = {
   '': () => import('./views/home.js'),
@@ -47,7 +48,7 @@ function frame() {
     <a class="skip" href="#view">${t('nav.skip')}</a>
     <header class="app-header">
       <a class="logo-custom" href="#/" title="${t('nav.home')}"><img class="custom-logo" alt="${t('settings.logo_alt')}" hidden></a>
-      <a class="logo" href="#/" title="${t('nav.home')}">${icon('switch', 20)}</a>
+      <a class="logo" href="#/" title="${t('nav.home')}"><img class="default-logo" src="${DEFAULT_LOGO}" alt="${t('app.name')}"></a>
       <div class="header-titles">
         <a class="header-back" id="header-back" href="#/" hidden>← ${t('switch.back')}</a>
         <h1 id="header-title">${t('app.name')}</h1><div class="subtitle" id="header-subtitle"></div>
@@ -57,9 +58,10 @@ function frame() {
         <a class="round info" id="status-link" href="${link(['status'])}" data-nav="status" title="${t('header.info')}">${icon('status', 17)}</a>
         <button type="button" class="round refresh" data-action="collect" title="${t('header.collect')}">${icon('refresh', 17)}</button>
         <button type="button" class="round settings" data-action="settings" title="${t('nav.settings')}">${icon('settings', 17)}</button>
-        <a class="tv-button" href="${link(['tv'])}" data-nav="tv" title="${t('header.tv')}"><i></i>${t('nav.tv')}</a>
+        ${tvButton()}
         <button type="button" class="round theme" data-action="theme" title="${t('header.theme')}">${icon('moon', 16)}</button>
         <button type="button" class="round lang" data-action="language" title="${t('settings.language')}">${language() === 'fr' ? 'EN' : 'FR'}</button>
+        <span class="librenms-slot" id="librenms-slot"></span>
       </div>
     </header>
     <main id="view" tabindex="-1"></main>
@@ -67,6 +69,7 @@ function frame() {
       <linearGradient id="bar-gradient" x1="0" x2="1" y1="0" y2="0"><stop class="stop-accent" offset="0"/><stop class="stop-accent2" offset="1"/></linearGradient>
     </defs></svg>
     <footer class="app-footer" id="footer"></footer>`);
+  drawLibrenmsButton(document.querySelector('.app-header'));
 
   document.querySelector('.header-right').addEventListener('click', async (event) => {
     const button = event.target.closest('button[data-action]');
@@ -97,7 +100,8 @@ function frame() {
 }
 
 function footer(version) {
-  const librenms = LIBRENMS_URL ? html`<a class="text-link" href="${LIBRENMS_URL.href}">LibreNMS</a>` : html`<b>LibreNMS</b>`;
+  const base = librenmsBase();
+  const librenms = base ? html`<a class="text-link" href="${base.href}">LibreNMS</a>` : html`<b>LibreNMS</b>`;
   return html`<div>© micasama · <b>${t('app.name')}</b> ${version ? html`<span class="version">${version}</span>` : ''} · ${t('footer.from')} ${librenms}</div>
     <nav><a href="${new URL('docs/index.html', UI_URL).href}">${icon('code', 14)}${t('footer.source')}</a>
       <a href="${new URL('docs/guide.html', UI_URL).href}">${icon('book', 14)}${t('footer.guide')}</a>
@@ -213,6 +217,7 @@ document.addEventListener('librepulse:preferences', () => start());
 document.addEventListener('librepulse:settings', (event) => {
   if (event.detail && event.detail.shared) loadShared().then(() => document.dispatchEvent(new CustomEvent('librepulse:settings')));
   applyAppearance();
+  drawLibrenmsButton(document.querySelector('.app-header'));
   updateFrame();
   watch();
   draw({ keepScroll: true });

@@ -59,7 +59,9 @@
   "document": "Unexpected document in {path} ({detail})",
   "document_help": "The data folder holds a file that is not the expected document.",
   "unexpected": "Something went wrong while drawing this page.",
-  "no_view": "This page does not exist."
+  "no_view": "This page does not exist.",
+  "not_followed": "Device #{id} is not followed by LibrePulse",
+  "not_followed_help": "It has no faceplate: it is not (or no longer) in the list of followed switches. The followed switches are chosen in the settings."
  },
  "home": {
   "title": "Switches",
@@ -1316,7 +1318,7 @@
   "weather_ok": "All is working",
   "weather_ok_detail": "No anomaly on the network",
   "fresh": "data of {time}",
-  "stale": "data not updated for {minutes} min",
+  "stale_for": "data not updated for {duration}",
   "entity_summary": {
    "one": "{count} switch · {up}/{total} active ports",
    "other": "{count} switches · {up}/{total} active ports"
@@ -1411,12 +1413,25 @@
   "logo_label": "Logo (top left, TV mode, PDF report)",
   "logo_alt": "current logo",
   "choose_image": "Choose a picture…",
-  "logo_reset": "Default logo",
+  "logo_reset": "Back to the LibrePulse logo",
   "logo_size": "Size in the header",
   "logo_help": "PNG, JPEG, WebP or SVG. Kept up to 160 px high and 760 px wide to stay sharp at every size.",
+  "librenms_label": "« Back to LibreNMS » button (header, links to LibreNMS)",
+  "librenms_url": "Address of LibreNMS",
+  "librenms_url_help": "Empty: the address found at installation ({found}). Examples: /librenms/ or https://nms.example.org/. Also used by the links to the LibreNMS pages and its graphs.",
+  "librenms_none": "none",
+  "librenms_url_invalid": "Invalid address: start with / or https://.",
+  "librenms_logo": "Logo of the button",
+  "librenms_logo_auto": "Automatic (custom logo of LibreNMS when there is one)",
+  "librenms_logo_official": "Official LibreNMS logo",
+  "librenms_logo_custom": "Picture chosen here",
+  "librenms_logo_none": "None (text only)",
+  "librenms_logo_help": "The LibreNMS logos are read on the LibreNMS server. A picture from another server is blocked by the security of the page: choose it here instead (PNG, JPEG, WebP or SVG).",
+  "librenms_saved": "« Back to LibreNMS » button updated.",
+  "librenms_choose": "Choose a picture for the button.",
   "logo_white": "White logo: invert it on a light background (light theme, PDF)",
   "logo_applied": "Logo applied ({w} × {h} px).",
-  "logo_restored": "Default logo back.",
+  "logo_restored": "LibrePulse logo back.",
   "background_label": "Background",
   "no_background": "no background",
   "background_reset": "No background",
@@ -1508,7 +1523,7 @@
   "check_missing": "Missing: {names}",
   "check_old": "Not updated for 15 min: {names}",
   "check_logo": "Logo chosen in Settings > Appearance",
-  "check_no_logo": "No logo chosen (default badge)",
+  "check_no_logo": "No logo chosen (LibrePulse logo)",
   "check_no_logo_help": "Optional: Settings > Appearance.",
   "check_docs": "Source code and guide published",
   "check_no_docs": "Source code or guide not published",
@@ -1602,6 +1617,20 @@
   "backup_secret": "Not backed up: the database account (a secret), made again by install.sh",
   "restore_label": "Apply a backup again (on this server or another, as root, after install.sh)",
   "restore_help": "The data are computed again at the next run of the engine (5 min)."
+ },
+ "settings_panel": {
+  "groups": "Settings sections",
+  "group": { "display": "Display", "data": "Data", "server": "Server" },
+  "card": {
+   "faceplates": "Style by switch model",
+   "entities": "Icon by entity",
+   "devices": "Naming conventions",
+   "dns": "Device names",
+   "check": "Published files",
+   "https": "Server certificate",
+   "shared": "Common settings",
+   "backup": "Server backups"
+  }
  },
  "codes": {
   "device_type": {
@@ -2185,5 +2214,9 @@
   "i_tour": "Tower",
   "i_pont": "Bridge",
   "i_edifice": "Building"
+ },
+ "entete": {
+  "librenms": "Back to LibreNMS",
+  "librenms_title": "Go back to LibreNMS"
  }
 }

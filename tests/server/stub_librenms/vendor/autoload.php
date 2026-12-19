@@ -19,6 +19,14 @@ namespace Illuminate\Http {
         public function user(): ?object { return $this->who; }
     }
 }
+namespace App\Facades {
+    // the settings of LibreNMS: a custom logo (« title_image »), for « Back to LibreNMS »
+    class LibrenmsConfig {
+        public static function get(string $name, mixed $default = null): mixed {
+            return $name === 'title_image' ? 'images/custom-logo.svg' : $default;
+        }
+    }
+}
 namespace StubLibreNMS {
     class User {
         public function __construct(public string $username, private bool $admin) {}

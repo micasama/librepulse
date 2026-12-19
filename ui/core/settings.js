@@ -6,7 +6,10 @@
 //                      the document path goes after it, in the query string ("data?document=" in the plugin: the
 //                      .htaccess of LibreNMS under Apache hands no address containing ".js", so no ".json", to LibreNMS)
 //   data-api-url       endpoint that writes corrections.json; empty: corrections are read-only
-//   data-librenms-url  base address of LibreNMS, for links to its device and port pages; empty: no link
+//   data-librenms-url  base address of LibreNMS, for links to its device and port pages; empty: no link (an address
+//                      set in « Paramètres > Apparence » wins: librenmsBase())
+
+import { pref } from './prefs.js';
 
 const root = document.documentElement.dataset;
 
@@ -27,20 +30,34 @@ export function dataUrl(path) {
 export const API_URL = root.apiUrl ? new URL(root.apiUrl, document.baseURI) : null;
 export const LIBRENMS_URL = root.librenmsUrl ? new URL(folder(root.librenmsUrl, '/'), document.baseURI) : null;
 
+// Address of LibreNMS for the links, its graphs and « Back to LibreNMS »: the one set in « Paramètres > Apparence »
+// (librenms_url, for an installation the installer could not guess), else the one given by whoever serves the page.
+export function librenmsBase() {
+  const own = String(pref('librenms_url') || '').trim();
+  if (own) {
+    try {
+      return new URL(folder(own, '/'), document.baseURI);
+    } catch (error) {
+      if (!(error instanceof TypeError)) throw error;
+    }
+  }
+  return LIBRENMS_URL;
+}
+
 export function librenmsDevice(deviceId) {
-  if (!LIBRENMS_URL || !Number.isInteger(deviceId)) return null;
-  return new URL(`device/device=${deviceId}/`, LIBRENMS_URL).href;
+  if (!librenmsBase() || !Number.isInteger(deviceId)) return null;
+  return new URL(`device/device=${deviceId}/`, librenmsBase()).href;
 }
 
 export function librenmsPort(deviceId, portId) {
-  if (!LIBRENMS_URL || !Number.isInteger(deviceId) || !Number.isInteger(portId)) return null;
-  return new URL(`device/device=${deviceId}/tab=port/port=${portId}/`, LIBRENMS_URL).href;
+  if (!librenmsBase() || !Number.isInteger(deviceId) || !Number.isInteger(portId)) return null;
+  return new URL(`device/device=${deviceId}/tab=port/port=${portId}/`, librenmsBase()).href;
 }
 
 // Graph image of a port drawn by LibreNMS (its session cookie goes with it: same server as the page).
 export function librenmsGraph(type, portId, seconds, width) {
-  if (!LIBRENMS_URL || !Number.isInteger(portId)) return null;
-  const url = new URL('graph.php', LIBRENMS_URL);
+  if (!librenmsBase() || !Number.isInteger(portId)) return null;
+  const url = new URL('graph.php', librenmsBase());
   Object.entries({ type, id: portId, from: `-${seconds}`, to: 'now', width, height: 150, legend: 'yes', t: Date.now() })
     .forEach(([k, v]) => url.searchParams.set(k, String(v)));
   return url.href;

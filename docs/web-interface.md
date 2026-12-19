@@ -63,13 +63,14 @@ again when the engine has finished a new run.
 ## Settings of the page
 
 Set by whoever serves the page, as attributes of `<html>` (the installer sets `data-api-url="api"` and
-`data-librenms-url="/"` in its copy of `ui/index.html`):
+`data-librenms-url` to the path of `APP_URL` in the `.env` of LibreNMS, `/` without it, in its copy of
+`ui/index.html`; the plugin gives the address LibreNMS knows itself):
 
 | Attribute | Meaning | Default |
 |---|---|---|
 | `data-data-url` | folder of the contract documents, relative to the page | `data/` |
 | `data-api-url` | endpoint of the server (`server/api.php`); empty: read-only page, no session | empty |
-| `data-librenms-url` | base address of LibreNMS, for links to its device and port pages; empty: no link | empty |
+| `data-librenms-url` | base address of LibreNMS, for links to its device and port pages, its graphs and « Back to LibreNMS »; empty: none (an address set in « Paramètres > Apparence », `librenms_url`, wins) | empty |
 
 Preferences of a user (language, theme, refresh, folded entities, TV mode) stay in their browser (`localStorage`).
 
@@ -94,7 +95,7 @@ it); a foreign `Origin` is refused. Body at most 256 KiB, `{"action": ..., ...}`
 
 | Action | Who | Effect |
 |---|---|---|
-| `whoami` | signed in | `{"user", "admin", "restart_enabled"}`, read at start: buttons of administrators are hidden otherwise |
+| `whoami` | signed in | `{"user", "admin", "restart_enabled", "librenms_logo"}` (`librenms_logo`: custom logo of LibreNMS, its `title_image` setting, `""` when none), read at start: buttons of administrators are hidden otherwise |
 | `collect` | signed in | queues a collection now |
 | `set_device` `{mac, name, type}` / `remove_device` `{mac}` | admin | writes `corrections.json` |
 | `set_naming_pattern` `{pattern, type}` / `remove_naming_pattern` `{pattern}` | admin | writes `corrections.json` |

@@ -20,6 +20,7 @@ details > table { margin: 6px 0 12px; }
 .vlan-card:hover { transform: translateY(-2px); border-color: var(--accent); }
 .vlan-card b { font-size: 17px; }
 .vlan-name { color: var(--accent2); font-weight: 650; margin-left: 6px; }
+[data-theme="light"] .vlan-name { color: #0e7490; }
 .vlan-card small { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; }
 .rising { animation: vlan-rise .3s both; }
 @keyframes vlan-rise { from { opacity: 0; transform: translateY(6px); } }
@@ -52,6 +53,11 @@ details > table { margin: 6px 0 12px; }
 .dns-filter { flex: 1 1 260px; max-width: 420px; }
 .dns-filter input { width: 100%; }
 .dns-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.dns-add input, table.dns input.dns-edit, table.dns select { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 999px;
+  padding: 7px 14px; font: inherit; transition: border-color .2s, box-shadow .2s; }
+table.dns select { border-radius: 10px; padding: 5px 10px; }
+.dns-add input:focus, table.dns input.dns-edit:focus, table.dns select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79, 140, 255, .18); }
+.dns-add input:disabled, table.dns select:disabled { opacity: .55; cursor: not-allowed; }
 .dns-add input:first-child { width: 170px; }
 .dns-add input:nth-child(2) { flex: 1 1 220px; }
 .dns-add input.dns-replicas { flex: 1 1 240px; }
@@ -87,3 +93,9 @@ table.dns code { font-size: 12.5px; }
 .answer-real { color: var(--ok); }
 .answer-fabricated { color: var(--warning); }
 .answer-none, .answer-silent { color: var(--muted); }
+@media (max-width: 760px) {   /* small screen: one column per switch, its VLAN ports on one line that scrolls */
+  .vlan-switch { grid-template-columns: minmax(0, 1fr); }
+  .vlan-ports { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 3px; scrollbar-width: none; }
+  .vlan-ports::-webkit-scrollbar { display: none; }
+  .vlan-ports > * { flex: none; }
+}

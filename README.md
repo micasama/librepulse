@@ -9,6 +9,10 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
 
 ![Accueil : compteurs et switchs regroupés par entité](docs/captures/accueil.png)
 
+*Le même accueil en thème clair :*
+
+![Accueil en thème clair](docs/captures/accueil-clair.png)
+
 | Façade d'un switch et fiche d'un port | Mode TV |
 |---|---|
 | ![Façade](docs/captures/facade.png) | ![Mode TV](docs/captures/mode-tv.png) |

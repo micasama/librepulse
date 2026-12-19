@@ -140,7 +140,16 @@ class Api(unittest.TestCase):
     def test_whoami(self):
         self.assertEqual(
             self.api({'action': 'whoami'}, 'user'),
-            (200, {'user': 'stub-user', 'admin': False, 'restart_enabled': True, 'ok': True}),
+            (
+                200,
+                {
+                    'user': 'stub-user',
+                    'admin': False,
+                    'restart_enabled': True,
+                    'librenms_logo': 'images/custom-logo.svg',
+                    'ok': True,
+                },
+            ),
         )
         self.assertEqual(self.api({'action': 'whoami'}, 'admin')[1]['admin'], True)
         self.assertEqual(self.api({'action': 'whoami'}, None)[0], 401)

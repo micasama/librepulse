@@ -9,6 +9,10 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
 
 ![Home: counters and switches grouped by entity](docs/captures/accueil.png)
 
+*The same home page in the light theme:*
+
+![Home in the light theme](docs/captures/accueil-clair.png)
+
 | Switch faceplate and port sheet | TV mode |
 |---|---|
 | ![Faceplate](docs/captures/facade.png) | ![TV mode](docs/captures/mode-tv.png) |

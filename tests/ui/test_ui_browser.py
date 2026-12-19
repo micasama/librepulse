@@ -264,7 +264,8 @@ class Browser(unittest.TestCase):
                     self.assertEqual(page.evaluate('document.documentElement.lang'), lang)
                     self.assertIsNone(page.evaluate('window.__xss'), 'a trap ran')
                     self.assertEqual(
-                        page.locator('main img:not(.custom-logo), main svg[onload], main [onerror]').count(), 0
+                        page.locator('main img:not(.custom-logo, .tv-logo), main svg[onload], main [onerror]').count(),
+                        0,
                     )
                     text = page.inner_text('body')
                     self.assertNotRegex(
@@ -272,6 +273,21 @@ class Browser(unittest.TestCase):
                     )
                     self.assertEqual(page.problems, [])
             page.context.close()
+
+    def test_tv_logo_and_readable_age(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/tv')
+        # the LibrePulse logo when no logo is chosen; an old reading in days and hours, not in minutes
+        self.assertTrue(page.get_attribute('#tv-logo', 'src').endswith('img/logo.svg'))
+        page.locator('#tv-fresh.stale').wait_for()
+        self.assertRegex(page.text_content('#tv-fresh'), r'depuis \d+ j \d+ h$')
+        self.assertTrue(
+            page.evaluate(
+                "document.querySelector('#tv-logo').complete && document.querySelector('#tv-logo').naturalWidth > 0"
+            )
+        )
+        self.assertEqual(page.problems, [])
+        page.context.close()
 
     def test_traps_are_shown_as_text(self):
         page = self.page('en-GB')
@@ -371,6 +387,14 @@ class Browser(unittest.TestCase):
         dialog = page.locator('dialog.settings-dialog')
         dialog.wait_for()
         self.assertEqual(dialog.locator('.settings-tabs button').count(), 10)
+        # 3.0.2: three groups, the page grouped in titled cards, arrows move between the tabs
+        self.assertEqual(dialog.locator('.settings-group').count(), 3)
+        expect(dialog.locator('#settings-page > .settings-card > h4')).to_have_count(4)
+        dialog.locator('button[data-tab="appearance"]').press('ArrowDown')
+        expect(dialog.locator('button[data-tab="refresh"]')).to_be_focused()
+        expect(dialog.locator('#settings-heading')).to_have_text('Actualisation')
+        dialog.locator('button[data-tab="refresh"]').press('ArrowUp')
+        expect(dialog.locator('button[data-tab="appearance"]')).to_have_attribute('aria-selected', 'true')
         # title and description, shown at once
         page.fill('#set-title', 'Mon réseau')
         page.fill('#set-subtitle', '{n} équipements')
@@ -435,6 +459,8 @@ class Browser(unittest.TestCase):
             self.visit(page, '#/')
             page.locator('#header-title', has_text='Titre commun').wait_for()
             self.assertTrue(page.locator('header img.custom-logo').is_hidden())  # not a picture: ignored
+            self.assertTrue(page.locator('header .logo img.default-logo').is_visible())  # the LibrePulse logo instead
+            self.assertTrue(page.get_attribute('link[rel="icon"]', 'href').endswith('img/logo.svg'))
             page.evaluate("localStorage.setItem('librepulse.preferences.v1', JSON.stringify({title: 'Titre local'}))")
             page.reload()
             page.locator('#header-title', has_text='Titre local').wait_for()
@@ -669,6 +695,29 @@ class Browser(unittest.TestCase):
             page.context.close()
         finally:
             self.server.data_query = False
+
+    def test_links_only_to_followed_switches(self):
+        """A neighbour known to LibreNMS but not followed (an access point, a router) has no faceplate: no link to it."""
+        page = self.page('fr-FR')
+        self.visit(page, '#/switch/2?port=86')  # neighbour core-1: LibreNMS device 1, absent from switches.json
+        sheet = page.locator('.panel')
+        self.assertIn('core-1', sheet.inner_text())
+        self.assertEqual(sheet.locator('a', has_text='core-1').count(), 0)
+        self.assertEqual(page.locator('#faceplates a[href*="switch/1"]').count(), 0)
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_device_not_followed(self):
+        """An address of a device not followed: a plain message, no error; an anomaly about it has no link."""
+        page = self.page('fr-FR')
+        self.visit(page, '#/switch/99999')
+        self.assertIn('99999', page.inner_text('main .error-box'))
+        self.assertNotIn('devices/99999.json', page.inner_text('main'))
+        self.visit(page, '#/status')  # anomaly about LibreNMS device 5, absent from switches.json
+        self.assertIn('#5', page.inner_text('main'))
+        self.assertEqual(page.locator('main a[href*="switch/5"]').count(), 0)
+        self.assertEqual(page.problems, [])
+        page.context.close()
 
     def test_command_reference(self):
         page = self.page('fr-FR')

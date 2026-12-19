@@ -88,7 +88,9 @@ sudo ./install.sh --check
 ```
 
 Chaque point est contrôlé et affiché : fichiers, droits, tâches planifiées, configuration du serveur web, base
-LibreNMS, réponse de la page (une requête sans session doit recevoir `401`). Rien n'est modifié.
+LibreNMS, réponse de la page (une requête sans session doit recevoir `401` ; si le serveur redirige vers HTTPS, le contrôle
+suit la redirection et affiche l'adresse réellement testée), journaux des tâches planifiées accessibles en écriture
+par l'utilisateur de LibreNMS. Rien n'est modifié.
 
 Le contrôle de la base seul, à tout moment :
 
@@ -147,10 +149,11 @@ moteur (toutes les 5 minutes).
 | **Réseaux** | réseaux IP vus et part des appareils nommés dans le DNS inverse ; un administrateur choisit le serveur DNS de chaque réseau et peut le tester |
 | **Trafic** | trafic total sur 7 jours, de tout le réseau ou d'une entité |
 | Recherche (en haut) | switch, appareil (nom, IP, adresse MAC dans n'importe quel format, constructeur), description de port |
-| **Mode TV** | plein écran pour un écran mural : compteurs et problèmes en cours, pages qui défilent seules |
+| **Mode TV** | bouton en forme de petite TV en haut de la page ; plein écran sobre pour un écran mural : logo, compteurs, entités avec un liseré à la couleur de leur état, problèmes en cours, pages qui défilent seules |
 | **État de LibrePulse** | dernier passage du moteur, contrôle de la base LibreNMS, anomalies rencontrées |
 | **Serveur** | services dont LibreNMS et LibrePulse ont besoin, relevés LibreNMS, certificat HTTPS, sauvegardes, demandes faites depuis la page |
-| **Paramètres** (roue dentée) | fenêtre à onglets, comme en 2.10.1 : apparence (titre, description, logo, fond d'écran), actualisation, style des façades par modèle, icône des entités, conventions de nommage des appareils, réseaux et DNS, vérification des fichiers publiés, contrôle HTTPS, enregistrement des réglages communs sur le serveur, sauvegardes |
+| **Retour vers LibreNMS** (en haut à droite) | revient à LibreNMS ; adresse et logo trouvés seuls (adresse `APP_URL` de LibreNMS, logo personnalisé de LibreNMS s'il y en a un, sinon son logo officiel) ; une autre adresse et un autre logo (officiel, image choisie, aucun) se règlent dans Paramètres › Apparence |
+| **Paramètres** (roue dentée) | menu à gauche en trois groupes (Affichage, Données, Serveur), réglages en cartes titrées : apparence (titre, description, logo — celui de LibrePulse par défaut, « Revenir au logo LibrePulse » après un logo personnalisé —, fond d'écran), actualisation, style des façades par modèle, icône des entités, conventions de nommage des appareils, réseaux et DNS, vérification des fichiers publiés, contrôle HTTPS, enregistrement des réglages communs sur le serveur, sauvegardes |
 
 **Niveau de preuve** : chaque appareil branché porte un type (poste, téléphone, imprimante, borne…) et la force de
 l'indice qui l'a donné : *manuel* (corrigé à la main), *certain*, *sûr*, *probable*, *à vérifier*, *inconnu*. Une
@@ -159,7 +162,7 @@ validée dans **Paramètres > Appareils** (par exemple `pc-####` pour les postes
 suivent.
 
 Les réglages faits dans **Paramètres** sont gardés dans le navigateur. Un administrateur LibreNMS les enregistre sur le
-serveur (onglet « Enregistrement ») pour qu'ils s'appliquent à tous les postes et à la TV ; chaque navigateur peut
+serveur (page « Enregistrement ») pour qu'ils s'appliquent à tous les postes et à la TV ; chaque navigateur peut
 ensuite les modifier pour lui seul.
 
 Les demandes faites depuis la page (nouveau relevé, sauvegarde, relance d'un service, test DNS) sont exécutées sur le

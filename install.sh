@@ -73,6 +73,12 @@ has_systemd() { [ -d /run/systemd/system ] && command -v systemctl >/dev/null; }
 reload_service() {
   if has_systemd; then systemctl reload "$1"; else service "$1" reload >/dev/null; fi
 }
+# path of an address ("https://host/librenms" -> "/librenms/"), "/" when there is none or it is unusual
+librenms_path() {
+  local p
+  p=$(printf '%s' "$1" | sed -E -e 's#^[A-Za-z][A-Za-z0-9+.-]*://[^/]*##' -e 's#[?\#].*##' -e 's#/*$#/#' -e 's#^([^/])#/\1#')
+  grep -Eq '^/([A-Za-z0-9._~-]+/)*$' <<<"$p" && printf '%s' "$p" || printf '/'
+}
 env_value() { sed -n "s/^[[:space:]]*$1=//p" "$L/.env" | tail -1 | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/"; }
 as_user() { if command -v runuser >/dev/null; then runuser -u "$RUN_USER" -- "$@"; else sudo -u "$RUN_USER" "$@"; fi; }
 # Composer of LibreNMS as its daily update runs it (cron: LibreNMS user, its home, nothing else), so that the place
@@ -160,6 +166,9 @@ if [ $CHECK -eq 1 ]; then
   check "scheduled tasks $CRON" "[ -f '$CRON' ]"
   check "command $BIN" "[ -x '$BIN' ]"
   check "folders of $VAR owned by $RUN_USER" "[ \"\$(stat -c %U '$VAR/data' 2>/dev/null)\" = '$RUN_USER' ]"
+  for f in collect.log tasks.log desk-map.log; do
+    check "log $LOG_DIR/$f writable by $RUN_USER" "as_user test -w '$LOG_DIR/$f'"
+  done
   case "$WEB" in
     nginx) check "include line in $NGINX_SITE" "grep -q 'include $CONF_DIR/nginx.conf;' '$NGINX_SITE'" ;;
     apache) check "Apache configuration $APACHE_CONF" "[ -f '$APACHE_CONF' ]" ;;
@@ -168,8 +177,26 @@ if [ $CHECK -eq 1 ]; then
   esac
   if as_user "$BIN" check-schema --config "$CONF" >/tmp/librepulse-check.$$ 2>&1; then ok "LibreNMS database: usable"; else warn "LibreNMS database:"; bad=1; fi
   sed 's/^/         /' /tmp/librepulse-check.$$ | tail -15; rm -f /tmp/librepulse-check.$$
-  code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1/librepulse/api 2>/dev/null || true)
-  check "page answers without a session: 401 expected (http://127.0.0.1/librepulse/api: $code)" "[ '$code' = 401 ]"
+  # The API without a session (same address for the page beside LibreNMS and the plugin): prints "<code> <address>".
+  # A server sending all of http to https answers 301: the request is made again to the https address it gives, on
+  # this machine (--resolve: the name of the server, as in its certificate, reached on 127.0.0.1); -k: the
+  # certificate is not verified (often self-signed), enough for this local check. Never through a proxy that the
+  # environment may name (--noproxy).
+  api_answer() {
+    local url=http://127.0.0.1/librepulse/api out code to host port
+    out=$(curl -s --noproxy '*' -o /dev/null -w '%{http_code} %{redirect_url}' -X POST "$url" 2>/dev/null || true)
+    code=${out%% *}; to=${out#* }
+    case "$code:$to" in
+      30[1278]:https://*)
+        host=${to#https://}; host=${host%%/*}; port=443
+        case "$host" in \[*\]:*|[!\[]*:*) port=${host##*:}; host=${host%:*} ;; esac
+        url="$url -> $to"
+        code=$(curl -sk --noproxy '*' -o /dev/null -w '%{http_code}' --resolve "$host:$port:127.0.0.1" -X POST "$to" 2>/dev/null || true) ;;
+    esac
+    echo "${code:-000} $url"
+  }
+  answer=$(api_answer)
+  check "page answers without a session: 401 expected (${answer#* }: ${answer%% *})" "[ '${answer%% *}' = 401 ]"
   if [ $bad -eq 0 ]; then echo; echo "Installation in order."
   else echo; echo "Something is missing: sudo ./install.sh puts it back."; fi
   exit $bad
@@ -188,7 +215,10 @@ cp "$PREFIX.new/server/core.php" "$PREFIX.new/librenms-plugin/src/core.php"   # 
 find "$PREFIX.new" \( -name __pycache__ -o -name '*.pyc' -o -name '*.local' \) -prune -exec rm -rf {} +
 chown -R root:root "$PREFIX.new"
 chmod -R u=rwX,go=rX "$PREFIX.new"
-sed -i -e 's/data-api-url="[^"]*"/data-api-url="api"/' -e 's#data-librenms-url="[^"]*"#data-librenms-url="/"#' "$PREFIX.new/ui/index.html"
+# address of LibreNMS for the links and « Back to LibreNMS »: the path of its APP_URL (LibreNMS in a sub-folder),
+# else the root of the server; another address can be set in « Paramètres > Apparence »
+LIBRENMS_PATH=$(librenms_path "$(env_value APP_URL)")
+sed -i -e 's/data-api-url="[^"]*"/data-api-url="api"/' -e "s#data-librenms-url=\"[^\"]*\"#data-librenms-url=\"$LIBRENMS_PATH\"#" "$PREFIX.new/ui/index.html"
 [ -d "$PREFIX" ] && mv "$PREFIX" "$PREFIX.old"
 mv "$PREFIX.new" "$PREFIX"
 rm -rf "$PREFIX.old"
@@ -208,6 +238,10 @@ install -d -m 755 -o root -g root "$VAR"
 for d in data state requests backups; do install -d -m 750 -o "$RUN_USER" -g "$RUN_USER" "$VAR/$d"; done
 install -d -m 755 -o root -g root "$VAR/root"
 install -d -m 750 -o "$RUN_USER" -g "$RUN_USER" "$LOG_DIR"
+# logs the scheduled tasks of $RUN_USER append to: created (or given back, 3.0.1 made them as root) in its name
+for f in collect.log tasks.log desk-map.log; do
+  touch "$LOG_DIR/$f"; chown "$RUN_USER:$RUN_USER" "$LOG_DIR/$f"; chmod 640 "$LOG_DIR/$f"
+done
 ok "folders $VAR/{data,state,requests,backups,root}, logs $LOG_DIR"
 
 title "5. Database account"

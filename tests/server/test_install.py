@@ -60,6 +60,30 @@ class Installer(unittest.TestCase):
         for p in PLACEHOLDERS:
             self.assertIn(f's#@{p}@#', install, f'install.sh does not render @{p}@')
 
+    def test_check_follows_https(self):
+        """--check: an http address sent to https (301) is asked again in https on this machine, 401 expected."""
+        function = re.search(r'^  api_answer\(\) \{.*?^  \}$', read('install.sh'), re.S | re.M).group(0)
+        with tempfile.TemporaryDirectory() as tmp:
+            # fake curl: http answers $HTTP (and its redirection), https answers 401 only reached as in a real server
+            with open(os.path.join(tmp, 'curl'), 'w') as f:
+                f.write(
+                    '#!/bin/sh\ncase "$*" in\n'
+                    '  *"--resolve lnms.example.org:8443:127.0.0.1"*https://lnms.example.org:8443/*) printf 401 ;;\n'
+                    '  *http://127.0.0.1/*) printf "$HTTP" ;;\n  *) printf 000 ;;\nesac\n'
+                )
+            os.chmod(os.path.join(tmp, 'curl'), 0o755)
+            for http, expected in [
+                ('401 ', '401 http://127.0.0.1/librepulse/api'),
+                (
+                    '301 https://lnms.example.org:8443/librepulse/api',
+                    '401 http://127.0.0.1/librepulse/api -> https://lnms.example.org:8443/librepulse/api',
+                ),
+                ('302 http://elsewhere/', '302 http://127.0.0.1/librepulse/api'),
+            ]:
+                env = dict(os.environ, PATH=f'{tmp}:/usr/bin:/bin', HTTP=http)
+                r = subprocess.run(['bash', '-c', f'{function}\napi_answer'], capture_output=True, text=True, env=env)
+                self.assertEqual(r.stdout.strip(), expected)
+
     def test_parts_exist(self):
         parts = re.search(r'^PARTS="([^"]+)"', read('install.sh'), re.M).group(1).split()
         for p in parts:
@@ -83,6 +107,21 @@ class Installer(unittest.TestCase):
             [(j[5], j[7]) for j in jobs],
             [('librenms', 'collect'), ('librenms', 'tasks'), ('root', 'restarts'), ('librenms', 'desk-map')],
         )
+
+    def test_logs_of_the_cron_jobs_belong_to_their_user(self):
+        # The jobs of the LibreNMS user append to these logs: made by root (first run of install.sh), they stopped
+        # every job, the requests of the interface waited forever (3.0.1).
+        logs = re.findall(r'^\S+ \S+ \S+ \S+ \S+\s+@USER@ .*>> @LOG_DIR@/(\S+)', read('server', 'cron.in'), re.M)
+        self.assertEqual(sorted(logs), ['collect.log', 'desk-map.log', 'tasks.log'])
+        install = read('install.sh')
+        made = re.search(
+            r'^for f in ([^;]+); do\n\s+touch "\$LOG_DIR/\$f"; chown "\$RUN_USER:\$RUN_USER"', install, re.M
+        )
+        self.assertIsNotNone(made, 'install.sh does not give the logs to $RUN_USER')
+        self.assertEqual(sorted(made.group(1).split()), sorted(logs))
+        checked = re.search(r'^\s+for f in ([^;]+); do\n\s+check "log .*as_user test -w', install, re.M)
+        self.assertIsNotNone(checked, 'install.sh --check does not try the logs')
+        self.assertEqual(sorted(checked.group(1).split()), sorted(logs))
 
     @unittest.skipUnless(shutil.which('nginx'), 'nginx missing')
     def test_nginx_accepts_the_configuration(self):

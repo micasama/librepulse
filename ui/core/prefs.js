@@ -36,6 +36,9 @@ const DEFAULTS = {
   background_blur: 0,        // blur of the background, 0 to 20 px
   faceplate_styles: {},      // faceplate style chosen by model (model: family)
   entity_icons: {},          // icon chosen by entity (entity id: icon name)
+  librenms_url: '',          // address of LibreNMS (« Back to LibreNMS », links, graphs); '' : the one the installer found
+  librenms_logo: 'auto',     // picture of « Back to LibreNMS »: auto | official | custom | none (header-buttons.js)
+  librenms_logo_image: '',   // picture chosen for it (PNG data URL), used with librenms_logo = custom
 };
 
 // Kept by each browser, never part of the common settings.
@@ -52,6 +55,7 @@ const CHOICES = {
   background_where: ['all', 'page', 'tv'],
   free_days: [30, 90],
   outage_threshold: [5, 10, 20],
+  librenms_logo: ['auto', 'official', 'custom', 'none'],
 };
 const RANGES = { logo_size: [32, 80], background_dark: [0, 90], background_blur: [0, 20] };
 
@@ -61,7 +65,8 @@ export function validValue(name, v) {
   if (!(name in DEFAULTS)) return false;
   if (CHOICES[name]) return CHOICES[name].includes(v);
   if (RANGES[name]) return Number.isInteger(v) && v >= RANGES[name][0] && v <= RANGES[name][1];
-  if (name === 'logo' || name === 'background') return v === '' || (typeof v === 'string' && IMAGE.test(v));
+  if (name === 'librenms_url') return v === '' || (typeof v === 'string' && v.length <= 120 && /^(https?:\/\/[^\s/]+)?\/[^\s"'<>]*$/.test(v));
+  if (name === 'logo' || name === 'background' || name === 'librenms_logo_image') return v === '' || (typeof v === 'string' && IMAGE.test(v));
   if (name === 'title') return typeof v === 'string' && v.length <= 60;
   if (name === 'subtitle') return typeof v === 'string' && v.length <= 120;
   if (name === 'widgets') return v === null || Array.isArray(v);

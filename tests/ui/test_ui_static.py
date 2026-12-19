@@ -214,6 +214,8 @@ DYNAMIC_KEYS = {
     'home.tiles': ['unreachable', 'health', 'outages', 'errors', 'desk_switch', 'slow', 'unused'],
     'home.marks': ['outages', 'errors', 'desk_switch', 'slow'],
     'settings': ['lang_fr', 'lang_en'],
+    'settings_panel.group': ['display', 'data', 'server'],
+    'settings_panel.card': ['faceplates', 'entities', 'devices', 'dns', 'check', 'https', 'shared', 'backup'],
     'settings.tab': [
         'appearance',
         'refresh',

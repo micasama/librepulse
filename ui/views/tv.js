@@ -10,6 +10,7 @@ import { html, render } from '../core/html.js';
 import { t, code, language } from '../core/i18n.js';
 import { load, forget, DataError } from '../core/data.js';
 import { pref } from '../core/prefs.js';
+import { duration } from '../core/format.js';
 import { unreachableAlert } from '../core/choices.js';
 import { link } from '../core/router.js';
 import { entityIcon, icon } from '../core/icons.js';
@@ -49,7 +50,7 @@ export async function show(main) {
 
   render(main, html`<div id="tv" class="tv">
     <div class="tv-top">
-      <div class="tv-brand"><img class="custom-logo tv-logo" alt="" hidden><div><h1 class="tv-title" id="tv-title"></h1><p id="tv-date"></p></div></div>
+      <div class="tv-brand"><img class="tv-logo" id="tv-logo" alt=""><div><h1 class="tv-title" id="tv-title"></h1><p id="tv-date"></p></div></div>
       <div class="tv-weather ok" id="tv-weather"></div>
       <div class="tv-live" id="tv-live"><i></i><span>${t('tv.live')}</span></div>
       <div class="tv-time"><b id="tv-clock"></b><span id="tv-fresh"></span></div>
@@ -65,9 +66,13 @@ export async function show(main) {
     <div class="tv-box" id="tv-box" hidden>
       <div class="tv-box-head"><b>${t('tv.alerts')}</b><span class="tv-box-count" id="tv-box-count">0</span><button type="button" data-tv="reopen-all">${t('tv.reopen')}</button></div>
       <div class="tv-box-list" id="tv-box-list"></div>
-    </div></div>`);
+    </div>
+    <svg class="shared-defs" aria-hidden="true" focusable="false"><defs>
+      <linearGradient id="tv-ring-gradient" x1="0" y1="0" x2="1" y2="1"><stop class="tv-stop-blue" offset="0"/><stop class="tv-stop-cyan" offset="1"/></linearGradient>
+    </defs></svg></div>`);
   applyAppearance();
   const $ = (id) => main.querySelector(`#${id}`);
+  $('tv-logo').src = pref('logo') || 'img/logo.svg';   // the logo chosen in « Apparence », else the LibrePulse one
 
   const alert = (a) => {
     if (tv.dismissed.has(a.id) || tv.alerts.some((b) => b.id === a.id)) return;
@@ -154,7 +159,7 @@ export async function show(main) {
     const age = (Date.now() / 1000 - doc.generated_at) / 60;
     const fresh = $('tv-fresh');
     fresh.className = age > 15 ? 'stale' : '';
-    fresh.textContent = age > 15 ? t('tv.stale', { minutes: Math.round(age) }) : t('tv.fresh', { time: clock(doc.generated_at * 1000) });
+    fresh.textContent = age > 15 ? t('tv.stale_for', { duration: duration(age * 60) }) : t('tv.fresh', { time: clock(doc.generated_at * 1000) });
   };
 
   function drawAlerts() {

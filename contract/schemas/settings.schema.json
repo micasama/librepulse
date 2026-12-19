@@ -97,6 +97,21 @@
      "additionalProperties": {
       "type": "string"
      }
+    },
+    "librenms_url": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "librenms_logo": {
+     "enum": [
+      "auto",
+      "official",
+      "custom",
+      "none"
+     ]
+    },
+    "librenms_logo_image": {
+     "type": "string"
     }
    }
   }

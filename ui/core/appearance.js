@@ -4,6 +4,28 @@
 
 import { pref } from './prefs.js';
 import { t } from './i18n.js';
+import { UI_URL } from './settings.js';
+
+// The LibrePulse logo shipped with the interface (ui/img/logo.svg): header and favicon when no logo is chosen.
+export const DEFAULT_LOGO = new URL('img/logo.svg', UI_URL).href;
+
+// Logo to show: the one chosen in Paramètres > Apparence, else the LibrePulse logo.
+export function logoUrl() {
+  return pref('logo') || DEFAULT_LOGO;
+}
+
+// Favicon of the page: always the LibrePulse logo, written here so that it also works inside the LibreNMS plugin
+// (the interface files are then served from another folder than the page).
+function applyFavicon() {
+  let link = document.head.querySelector('link[rel="icon"]');
+  if (!link) {
+    link = document.createElement('link');
+    link.rel = 'icon';
+    document.head.append(link);
+  }
+  link.type = 'image/svg+xml';
+  if (link.href !== DEFAULT_LOGO) link.href = DEFAULT_LOGO;
+}
 
 // Title of the header, TV mode, browser tab and PDF report: chosen in the settings, else the organisation.
 export function appTitle(organisation) {
@@ -26,6 +48,7 @@ export function entityIconName(entity) {
 export function applyAppearance() {
   const logo = pref('logo');
   const root = document.documentElement;
+  applyFavicon();
   root.style.setProperty('--logo-h', `${pref('logo_size')}px`);
   document.body.classList.toggle('logo-white', Boolean(pref('logo_white')));
   document.body.classList.toggle('with-logo', Boolean(logo));
