@@ -1,5 +1,7 @@
 // home-widgets.js - dashboard of the home page (2.10.1): widgets added from a menu, moved by their handle,
-// customised (data, size, colours down to the frame), kept in this browser.
+// customised (data, size, colours down to the frame), kept in this browser. 3.0.3: « Top 5 des liens chargés »,
+// « Ports surveillés » (home-widget-lists.js) and the perimeter of « Volume de données » (network, entity, switch,
+// link or port: the traffic by switch and by port is kept 24 h by the collector, traffic.json by_device / by_port).
 // micasama - GPL-3.0-or-later
 
 import { html, render } from '../core/html.js';
@@ -7,14 +9,27 @@ import { t, language } from '../core/i18n.js';
 import { pref, setPref } from '../core/prefs.js';
 import { bitRate, number } from '../core/format.js';
 import { icon, tileIcon, grip } from '../core/icons.js';
+import { linkRows, linkName, fillTopLinks, fillWatchedPorts, watchedList } from './home-widget-lists.js';
+import { toggleWatched, saveWatched } from '../core/choices.js';
 
-// Kinds of widget (2.10.1 has one; the menu says others will come).
+// Kinds of widget.
+const OPTIONS = { period: '24h', scope: 'access', entity: '', mode: 'direction', target: '' };
 const KINDS = {
   traffic: {
     picture: 'load',
-    defaults: () => ({ width: 'full', height: 'm', title: '', options: { period: '24h', scope: 'access', entity: '', mode: 'direction' }, colors: {}, opacity: 100 }),
+    defaults: () => ({ width: 'full', height: 'm', title: '', options: { ...OPTIONS }, colors: {}, opacity: 100 }),
+  },
+  top_links: {
+    picture: 'link',
+    defaults: () => ({ width: 'half', height: 'm', title: '', options: { ...OPTIONS }, colors: {}, opacity: 100 }),
+  },
+  watched_ports: {
+    picture: 'ports',
+    defaults: () => ({ width: 'half', height: 'm', title: '', options: { ...OPTIONS }, colors: {}, opacity: 100 }),
   },
 };
+// perimeter of « Volume de données »: '' (network), entity:<name>, device:<id>, link:<device|port>, port:<device|port>
+const TARGET = /^(entity:.{1,60}|device:[0-9]{1,9}|(link|port):[0-9]{1,9}\|[0-9]{1,12})$/u;
 const WIDTHS = ['third', 'half', 'two_thirds', 'full'];
 const HEIGHTS = { s: 170, m: 260, l: 400 };
 const PERIODS = { '6h': 6 * 3600, '24h': 86400, '7d': 7 * 86400 };
@@ -53,6 +68,7 @@ function safeWidget(w, i) {
       scope: o.scope === 'all' ? 'all' : 'access',
       entity: safeText(o.entity, 60),
       mode: MODES.includes(o.mode) ? o.mode : d.options.mode,
+      target: typeof o.target === 'string' && TARGET.test(o.target) ? o.target : '',
     },
   };
 }
@@ -77,12 +93,27 @@ export function dashboardBlock() {
     <div class="widgets" id="widgets"></div></section>`;
 }
 
-function frame(w) {
-  const periods = Object.keys(PERIODS).map((p) => html`<button type="button" class="${w.options.period === p ? 'active' : ''}" data-wg-period="${p}">${t(`home.period.${p}`)}</button>`);
+// Choices of the perimeter of « Volume de données »: network, entities, switches, links, ports followed.
+function targetOptions(w, ctx, order) {
+  const current = w.options.target || (w.options.entity ? `entity:${w.options.entity}` : '');
+  const opt = (v, label) => html`<option value="${v}" ${v === current ? html`selected` : ''}>${label}</option>`;
+  const group = (key, items) => (items.length ? html`<optgroup label="${t(`home.widget.target.${key}`)}">${items}</optgroup>` : '');
+  const switches = [...ctx.switches].sort((a, b) => a.name.localeCompare(b.name, language(), { numeric: true }));
+  const links = linkRows(ctx).filter((r) => r.key).sort((a, b) => linkName(a).localeCompare(linkName(b), language(), { numeric: true }));
+  return html`${opt('', t('home.widget.target.network'))}
+    ${group('entities', order(entityNames(ctx.traffic)).map((e) => opt(`entity:${e}`, e)))}
+    ${group('devices', switches.map((x) => opt(`device:${x.device_id}`, x.name)))}
+    ${group('links', links.map((r) => opt(`link:${r.key}`, linkName(r))))}
+    ${group('ports', watchedList().map((x) => opt(`port:${x.key}`, x.label || x.key)))}`;
+}
+
+function frame(w, ctx, order) {
+  const periods = w.type !== 'traffic' ? [] : Object.keys(PERIODS).map((p) => html`<button type="button" class="${w.options.period === p ? 'active' : ''}" data-wg-period="${p}">${t(`home.period.${p}`)}</button>`);
+  const target = w.type === 'traffic' ? html`<label class="widget-target" title="${t('home.widget.target.help')}">${tileIcon('link', 14)}<select data-wg-target aria-label="${t('home.widget.target.label')}">${targetOptions(w, ctx, order)}</select></label>` : '';
   return html`<article class="widget widget-${w.width}" data-widget="${w.id}" draggable="true">
     <div class="widget-head"><span class="widget-grip" title="${t('home.widget.grip')}">${grip()}</span>
-      <span class="widget-icon">${tileIcon(KINDS[w.type].picture, 16)}</span><h3>${w.title || kindName(w.type)}</h3><div class="widget-figures"></div>
-      <div class="widget-periods">${periods}</div>
+      <span class="widget-icon">${tileIcon(KINDS[w.type].picture, 16)}</span><h3>${w.title || kindName(w.type)}</h3><div class="widget-figures"></div>${target}
+      ${periods.length ? html`<div class="widget-periods">${periods}</div>` : html`<span class="push"></span>`}
       <button type="button" class="widget-button" data-wg-action="custom" title="${t('home.widget.custom')}" aria-label="${t('home.widget.custom')}">${tileIcon('tuning', 15)}</button>
       <button type="button" class="widget-button" data-wg-action="remove" title="${t('home.widget.remove')}" aria-label="${t('home.widget.remove')}">×</button></div>
     <div class="widget-body"></div><div class="widget-foot"></div></article>`;
@@ -107,18 +138,57 @@ function entityNames(traffic) {
   return [...new Set((traffic ? traffic.points : []).flatMap((p) => Object.keys(p.by_entity || {})))];
 }
 
+// The perimeter chosen: {kind: network|entity|device|link|port, key}; an entity chosen before 3.0.3 is kept.
+function perimeter(o) {
+  if (o.target) {
+    const i = o.target.indexOf(':');
+    return { kind: o.target.slice(0, i), key: o.target.slice(i + 1) };
+  }
+  return o.entity ? { kind: 'entity', key: o.entity } : { kind: 'network', key: '' };
+}
+
+// Name of the perimeter, for the button of the widget and its foot.
+function perimeterName(o, ctx) {
+  const { kind, key } = perimeter(o);
+  if (kind === 'network') return t('home.widget.target.network');
+  if (kind === 'entity') return `${t('home.widget.target.entity')} : ${key}`;
+  if (kind === 'device') {
+    const sw = ctx.switches.find((x) => String(x.device_id) === key);
+    return `${t('home.widget.target.device')} : ${sw ? sw.name : key}`;
+  }
+  if (kind === 'link') {
+    const row = linkRows(ctx).find((r) => r.key === key);
+    return `${t('home.widget.target.link')} : ${row ? linkName(row) : key}`;
+  }
+  const watched = watchedList().find((x) => x.key === key);
+  return `${t('home.widget.target.port')} : ${watched && watched.label ? watched.label : key}`;
+}
+
 // Series of the widget: [{name, color, area, v: [[t, bit/s]]}]
 function series(w, traffic, end, order) {
   const o = w.options;
   const start = end - PERIODS[o.period];
+  const where = perimeter(o);
+  if (where.kind === 'device' || where.kind === 'link' || where.kind === 'port') {
+    const field = where.kind === 'device' ? 'by_device' : 'by_port';
+    const points = (traffic ? traffic.points : []).filter((p) => p.t >= start && p.t <= end && p[field] && p[field][where.key]);
+    const v = (i) => points.map((p) => [p.t, Number(p[field][where.key][i]) || 0]);
+    const c = w.colors;
+    if (o.mode === 'total') return [{ name: t('home.widget.colors.total'), color: c.total || COLORS.total, area: true, v: points.map((p) => [p.t, (Number(p[field][where.key][0]) || 0) + (Number(p[field][where.key][1]) || 0)]) }];
+    return [
+      { name: t('home.widget.colors.in'), color: c.in || COLORS.in, area: true, v: v(0) },
+      { name: t('home.widget.colors.out'), color: c.out || COLORS.out, area: true, v: v(1) },
+    ];
+  }
+  const entity = where.kind === 'entity' ? where.key : '';
   const points = (traffic ? traffic.points : []).filter((p) => p.t >= start && p.t <= end);
   const scope = o.scope === 'all' ? 'all' : 'access';
   const value = (p, dir) => {
-    const source = o.entity ? (p.by_entity || {})[o.entity] : p;
+    const source = entity ? (p.by_entity || {})[entity] : p;
     return source ? Number(source[`${scope}_${dir}_bps`]) || 0 : 0;
   };
   const c = w.colors;
-  if (o.mode === 'entities') {
+  if (o.mode === 'entities' && !entity) {
     const names = order(entityNames(traffic)).filter((e) => points.some((p) => (p.by_entity || {})[e]));
     return names.map((e, i) => ({
       name: e, color: PALETTE[i % PALETTE.length],
@@ -171,14 +241,28 @@ function segments(v) {
   return out.filter((s) => s.length);
 }
 
-function fill(article, w, traffic, order) {
+function fill(article, w, ctx, order) {
+  if (w.type === 'top_links') {
+    fillTopLinks(article, w, ctx);
+    return;
+  }
+  if (w.type === 'watched_ports') {
+    fillWatchedPorts(article, w, ctx);
+    return;
+  }
+  const { traffic } = ctx;
   const body = article.querySelector('.widget-body');
   const figures = article.querySelector('.widget-figures');
   const foot = article.querySelector('.widget-foot');
   const end = traffic ? traffic.generated_at : Date.now() / 1000;
   const list = series(w, traffic, end, order);
   const n = list.length ? list[0].v.length : 0;
-  foot.textContent = `${t(`home.widget.scope.${w.options.scope}`)} · ${w.options.entity || t('home.widget.all_entities')}`;
+  const where = perimeter(w.options).kind;
+  const select = article.querySelector('[data-wg-target]');
+  if (select) select.value = w.options.target || (w.options.entity ? `entity:${w.options.entity}` : '');
+  foot.textContent = where === 'network' || where === 'entity'
+    ? `${t(`home.widget.scope.${w.options.scope}`)} · ${perimeterName(w.options, ctx)}`
+    : `${perimeterName(w.options, ctx)} · ${t('home.widget.detail_24h')}`;
   if (n < 2) {
     render(figures, html``);
     const more = traffic && traffic.points.length > n ? ` ${t('home.widget.longer')}` : '';
@@ -259,7 +343,8 @@ ${n ? t('home.widget.first_line') : t('home.widget.first_point')}${more}</span><
 
 // ---- customisation dialog
 
-function customDialog(w, entities) {
+function customDialog(w, ctx, order) {
+  const traffic = w.type === 'traffic';
   const select = (id, values, current, label) => html`<select id="${id}" class="dialog-select">${values.map((v) => html`<option value="${v}" ${v === current ? html`selected` : ''}>${label(v)}</option>`)}</select>`;
   return html`<form method="dialog">
     <div class="dialog-head"><h2>${t('home.widget.dialog.title')}</h2><button class="dialog-close" value="close" title="${t('common.close')}">×</button></div>
@@ -268,13 +353,13 @@ function customDialog(w, entities) {
       <label>${t('home.widget.dialog.name')}<input id="wg-title" maxlength="60" autocomplete="off" value="${w.title}" placeholder="${kindName(w.type)}"></label>
       <label>${t('home.widget.dialog.width')}${select('wg-width', WIDTHS, w.width, (v) => t(`home.widget.widths.${v}`))}</label>
       <label>${t('home.widget.dialog.height')}${select('wg-height', Object.keys(HEIGHTS), w.height, (v) => t(`home.widget.heights.${v}`))}</label>
-      <label>${t('home.widget.dialog.period')}${select('wg-period', Object.keys(PERIODS), w.options.period, (v) => t(`home.widget.periods.${v}`))}</label>
+      ${traffic ? html`<label>${t('home.widget.dialog.period')}${select('wg-period', Object.keys(PERIODS), w.options.period, (v) => t(`home.widget.periods.${v}`))}</label>
+      <label>${t('home.widget.target.label')}<select id="wg-target" class="dialog-select">${targetOptions(w, ctx, order)}</select></label>
       <label>${t('home.widget.dialog.scope')}${select('wg-scope', ['access', 'all'], w.options.scope, (v) => t(`home.widget.scopes.${v}`))}</label>
-      <label>${t('home.widget.dialog.entity')}${select('wg-entity', ['', ...entities], w.options.entity, (v) => v || t('home.widget.dialog.all_entities'))}</label>
-      <label>${t('home.widget.dialog.mode')}${select('wg-mode', MODES, w.options.mode, (v) => t(`home.widget.modes.${v}`))}</label>
+      <label>${t('home.widget.dialog.mode')}${select('wg-mode', MODES, w.options.mode, (v) => t(`home.widget.modes.${v}`))}</label>` : ''}
     </div>
     <div class="dialog-label">${t('home.widget.dialog.colors')}</div>
-    <div class="widget-colors">${Object.keys(COLORS).map((k) => html`<label class="widget-color"><input type="color" data-color-key="${k}" value="${w.colors[k] || COLORS[k] || PICKER_DEFAULTS[k]}">
+    <div class="widget-colors">${Object.keys(COLORS).filter((k) => traffic || !['in', 'out', 'total'].includes(k)).map((k) => html`<label class="widget-color"><input type="color" data-color-key="${k}" value="${w.colors[k] || COLORS[k] || PICKER_DEFAULTS[k]}">
       <span>${t(`home.widget.colors.${k}`)}${w.colors[k] ? '' : html` <small>${t('home.widget.dialog.theme')}</small>`}</span></label>`)}</div>
     <div class="widget-form widget-opacity"><label>${t('home.widget.dialog.opacity')} <span id="wg-opacity-value">${w.opacity} %</span><input type="range" id="wg-opacity" min="0" max="100" step="5" value="${w.opacity}"></label></div>
     <div class="dialog-foot"><button type="button" class="button ghost" id="wg-reset">${t('home.widget.dialog.reset')}</button><button class="button" value="close">${t('home.widget.dialog.done')}</button></div>
@@ -283,8 +368,9 @@ function customDialog(w, entities) {
 
 // ---- drawing and events
 
-// Draws the widgets in the dashboard group and handles them; order(names) puts entity names in the order of the page.
-export function mountDashboard(root, traffic, order) {
+// Draws the widgets in the dashboard group and handles them; ctx = {traffic, links, switches} (documents of the run);
+// order(names) puts entity names in the order of the page.
+export function mountDashboard(root, ctx, order) {
   const zone = root.querySelector('#widgets');
   const menu = root.querySelector('#widget-menu');
   let dragged = null;
@@ -293,11 +379,11 @@ export function mountDashboard(root, traffic, order) {
   const draw = () => {
     const list = widgetList();
     root.querySelector('#widget-count').textContent = list.length ? t('home.widgets', { count: list.length }) : '';
-    render(zone, list.length ? html`${list.map(frame)}` : html`<div class="widget-none">${t('home.widget.none')}</div>`);
+    render(zone, list.length ? html`${list.map((w) => frame(w, ctx, order))}` : html`<div class="widget-none">${t('home.widget.none')}</div>`);
     list.forEach((w) => {
       const article = zone.querySelector(`[data-widget="${w.id}"]`);
       paint(article, w);
-      fill(article, w, traffic, order);
+      fill(article, w, ctx, order);
     });
   };
   const change = (id, apply) => {
@@ -310,11 +396,11 @@ export function mountDashboard(root, traffic, order) {
     if (!article) return;
     const fresh = safeWidget(w, 0);
     const holder = document.createElement('div');
-    render(holder, frame(fresh));
+    render(holder, frame(fresh, ctx, order));
     const next = holder.firstElementChild;
     article.replaceWith(next);
     paint(next, fresh);
-    fill(next, fresh, traffic, order);
+    fill(next, fresh, ctx, order);
   };
   const customise = (id) => {
     const w = widgetList().find((x) => x.id === id);
@@ -326,14 +412,17 @@ export function mountDashboard(root, traffic, order) {
       dialog.className = 'modal widget-dialog';
       document.body.append(dialog);
     }
-    render(dialog, customDialog(w, order(entityNames(traffic))));
-    const on = (selector, type, apply) => dialog.querySelector(selector).addEventListener(type, (event) => change(id, (x) => apply(x, event.target.value)));
+    render(dialog, customDialog(w, ctx, order));
+    const on = (selector, type, apply) => dialog.querySelector(selector)?.addEventListener(type, (event) => change(id, (x) => apply(x, event.target.value)));
     on('#wg-title', 'input', (x, v) => (x.title = safeText(v, 60)));
     on('#wg-width', 'change', (x, v) => (x.width = v));
     on('#wg-height', 'change', (x, v) => (x.height = v));
     on('#wg-period', 'change', (x, v) => (x.options.period = v));
     on('#wg-scope', 'change', (x, v) => (x.options.scope = v));
-    on('#wg-entity', 'change', (x, v) => (x.options.entity = v));
+    on('#wg-target', 'change', (x, v) => {
+      x.options.target = v;
+      x.options.entity = '';
+    });
     on('#wg-mode', 'change', (x, v) => (x.options.mode = v));
     on('#wg-opacity', 'input', (x, v) => {
       dialog.querySelector('#wg-opacity-value').textContent = `${v} %`;
@@ -359,14 +448,30 @@ export function mountDashboard(root, traffic, order) {
     }
     render(menu, html`${Object.keys(KINDS).map((k) => html`<button type="button" class="add-choice" data-wg-kind="${k}"><span class="widget-icon">${tileIcon(KINDS[k].picture, 18)}</span>
       <span><b>${kindName(k)}</b><small>${t(`home.widget.kinds.${k}.help`)}</small></span><span class="add-word">${t('home.widget.add_word')}</span></button>`)}
-      <div class="add-note">${t('home.widget.more_later')}</div>`);
+`);
     menu.hidden = false;
   };
 
   root.addEventListener('pointerdown', (event) => {
     byHandle = Boolean(event.target.closest('.widget-grip'));
   }, true);
+  root.addEventListener('change', (event) => {
+    const select = event.target.closest('[data-wg-target]');
+    if (!select) return;
+    change(select.closest('[data-widget]').dataset.widget, (x) => {
+      x.options.target = select.value;
+      x.options.entity = '';
+    });
+  });
   root.addEventListener('click', (event) => {
+    const unwatch = event.target.closest('[data-unwatch]');
+    if (unwatch) {
+      event.preventDefault();
+      const [device, port] = unwatch.dataset.unwatch.split('|').map(Number);
+      saveWatched(toggleWatched(device, port, ''));
+      draw();
+      return;
+    }
     if (event.target.closest('[data-wg-add]')) {
       event.stopPropagation();
       openMenu();
@@ -473,7 +578,7 @@ export function mountDashboard(root, traffic, order) {
       clearTimeout(timer);
       timer = setTimeout(() => widgetList().forEach((w) => {
         const article = zone.querySelector(`[data-widget="${w.id}"]`);
-        if (article) fill(article, w, traffic, order);
+        if (article) fill(article, w, ctx, order);
       }), 150);
     }).observe(zone);
   }

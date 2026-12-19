@@ -558,11 +558,18 @@
   "widget": {
    "add": "Ajouter un widget",
    "add_word": "Ajouter",
-   "more_later": "D'autres widgets viendront s'ajouter à cette liste.",
    "kinds": {
     "traffic": {
      "name": "Volume de données",
      "help": "Débit total qui transite sur les switchs : en direct, sur 6 h, 24 h ou 7 jours, avec le pic et le volume transféré."
+    },
+    "top_links": {
+     "name": "Top 5 des liens chargés",
+     "help": "Les 5 liaisons entre switchs les plus chargées au dernier relevé, avec la courbe des 24 dernières heures."
+    },
+    "watched_ports": {
+     "name": "Ports surveillés",
+     "help": "Les ports que vous avez choisis (bouton « Surveiller » de la fiche du port) : état, vitesse, charge, coupures."
     }
    },
    "grip": "Glisser pour déplacer",
@@ -638,12 +645,70 @@
     "grid": "Quadrillage",
     "background": "Fond du cadre",
     "border": "Bordure du cadre"
+   },
+   "detail_24h": "historique gardé 24 h pour un switch, un lien ou un port",
+   "target": {
+    "label": "Périmètre",
+    "help": "Choisir ce que mesure le widget : tout le réseau, une entité, un switch, un lien ou un port surveillé",
+    "network": "Tout le réseau",
+    "entity": "Entité",
+    "device": "Switch",
+    "link": "Lien",
+    "port": "Port",
+    "entities": "Entités",
+    "devices": "Switchs",
+    "links": "Liens entre switchs",
+    "ports": "Ports surveillés"
+   },
+   "lists": {
+    "above": "au-dessus de {pct} %",
+    "links": {
+     "one": "{count} lien",
+     "other": "{count} liens"
+    },
+    "link": "Liaison",
+    "load": "Charge",
+    "day": "24 h",
+    "speed": "Vitesse",
+    "port": "Port",
+    "state": "État",
+    "outages": "Coupures",
+    "ports": "ports",
+    "to_check": "à voir",
+    "top_foot": "charge au dernier relevé · liaisons entre switchs (LLDP/CDP) · clic : façade du switch",
+    "watched_foot": "ports choisis depuis la fiche de port (bouton « Surveiller ») · clic : fiche du port",
+    "no_links": "Aucune liaison active entre switchs dans ce relevé (voisins LLDP/CDP connus de LibreNMS).",
+    "none_watched": "Aucun port surveillé pour l'instant.\nOuvrez la fiche d'un port (clic sur un port d'une façade) et cliquez sur « Surveiller » : il apparaîtra ici.",
+    "no_history": "Courbe disponible après deux relevés",
+    "peak": "pic 24 h : {rate} à {time}",
+    "gone": "port introuvable dans ce relevé",
+    "unknown": "inconnu",
+    "unwatch": "Ne plus surveiller ce port",
+    "slow": "lent",
+    "down_since": "coupé depuis {time}"
    }
   },
   "ignored": "ignoré",
   "alert_again": "Alerter à nouveau",
   "ignore": "Ignorer",
-  "unreachable_ignored": "injoignable · ignoré"
+  "unreachable_ignored": "injoignable · ignoré",
+  "offline_badge": "HORS LIGNE",
+  "offline_since": "depuis {ago}",
+  "tile_dialog": {
+   "title": "Ajouter une vignette",
+   "categories": "Catégories de vignettes",
+   "search": "Rechercher une vignette…",
+   "category": {
+    "all": "Toutes",
+    "ports": "Ports",
+    "switches": "Switchs et parc",
+    "wifi": "Wi-Fi",
+    "devices": "Appareils connectés"
+   },
+   "added": "Déjà affichée",
+   "none": "Aucune vignette ne correspond à la recherche.",
+   "full": "{count} vignettes au plus : retirer une vignette pour en ajouter une autre."
+  }
  },
  "findings": {
   "kind": "Type",
@@ -772,7 +837,9 @@
    "power_wanted_model": " (validé pour tous les {model})",
    "power_real_failure": "Une vraie panne resterait signalée.",
    "power_model": "Voulu pour tout le modèle {model}",
-   "power_model_help": "Valider pour tous les switchs de ce modèle"
+   "power_model_help": "Valider pour tous les switchs de ce modèle",
+   "offline": "inconnue (hors ligne)",
+   "offline_text": "Plus de nouvelles du switch depuis {time} : processeur, mémoire et capteurs ne sont plus relevés."
   },
   "legend": {
    "25g": "25G et plus",
@@ -852,7 +919,22 @@
   "idle_years": "plus de {count} ans",
   "idle_help": "inactif depuis {age}",
   "idle_never_help": "jamais vu actif (inactif depuis au moins {age})",
-  "ignore_help": "Switch de test ou hors service : ne plus compter ni afficher l'alerte « injoignable »"
+  "ignore_help": "Switch de test ou hors service : ne plus compter ni afficher l'alerte « injoignable »",
+  "idle_restart": "≥ {age}",
+  "idle_restart_help": "Libre au moins depuis le redémarrage du switch, il y a {age} : un redémarrage efface le dernier changement des ports, et LibrePulse ne connaissait pas ce port avant. Les ports libres depuis le redémarrage sont repérés dès que celui-ci a 7 jours (un quart du seuil de 30 jours).",
+  "state_help": {
+   "disabled": "Port désactivé par l'administrateur (shutdown)",
+   "down": "Inactif depuis {age} (moins que le seuil des ports libres)"
+  },
+  "offline": {
+   "title": "Hors ligne depuis {time} (il y a {ago})",
+   "title_unknown": "Hors ligne",
+   "text": "LibreNMS ne répond plus pour ce switch",
+   "data": "Les chiffres, la façade et les ports ci-dessous datent du dernier relevé réussi, {time}.",
+   "open": "Ouvrir dans LibreNMS",
+   "tiles": "Valeurs du dernier relevé ({time}), plus mises à jour",
+   "last_state": "Dernier état connu · {time}"
+  }
  },
  "faceplate": {
   "up": "Actif",
@@ -947,7 +1029,11 @@
   "verdict": {
    "normal": "verdict : normal",
    "check": "verdict : à vérifier"
-  }
+  },
+  "watch": "Surveiller",
+  "watching": "Surveillé",
+  "watch_help": "Ajouter ce port au widget « Ports surveillés » de l'accueil",
+  "watch_help_on": "Ce port est dans le widget « Ports surveillés » ; cliquer pour l'en retirer"
  },
  "advice": {
   "title": "À vérifier sur place",
@@ -1245,7 +1331,42 @@
   "error_twice": "Ce serveur est déjà dans la liste",
   "error_other": "Cette adresse est déjà celle d'un autre serveur",
   "error_many": "20 serveurs au plus",
-  "error_replicas": "Réplicas : adresses IPv4 séparées par des virgules (3 au plus)"
+  "error_replicas": "Réplicas : adresses IPv4 séparées par des virgules (3 au plus)",
+  "test_all": "Tester tous les réseaux",
+  "test_all_help": "Lance le test DNS sur tous les réseaux où des appareils ont été vus, en une fois, puis affiche un récapitulatif",
+  "all_requested": "Test de tous les réseaux demandé : le serveur le fait dans la minute, puis réseau par réseau.",
+  "all_running": "Test de tous les réseaux en cours…",
+  "all_progress": {
+   "one": "{count} réseau testé pour l'instant",
+   "other": "{count} réseaux testés pour l'instant"
+  },
+  "all_done": "Test de tous les réseaux terminé.",
+  "all_late": "Le test de tous les réseaux n'est pas encore terminé : la page affichera les résultats au retour.",
+  "all_title": {
+   "one": "Dernier test de tous les réseaux ({date}) : {count} réseau testé",
+   "other": "Dernier test de tous les réseaux ({date}) : {count} réseaux testés"
+  },
+  "all_good": {
+   "one": "{count} bien réglé",
+   "other": "{count} bien réglés"
+  },
+  "all_change": {
+   "one": "{count} à changer de serveur",
+   "other": "{count} à changer de serveur"
+  },
+  "all_silent": {
+   "one": "{count} sans réponse des serveurs",
+   "other": "{count} sans réponse des serveurs"
+  },
+  "all_doubt": {
+   "one": "{count} sans avis (aucun nom réel)",
+   "other": "{count} sans avis (aucun nom réel)"
+  },
+  "all_empty": {
+   "one": "{count} sans adresse à tester",
+   "other": "{count} sans adresse à tester"
+  },
+  "all_next": "Le détail de chaque réseau est sous sa ligne : « Valider » applique le conseil."
  },
  "traffic": {
   "title": "Trafic",
@@ -1299,79 +1420,36 @@
   "full_screen": "Plein écran",
   "live": "EN DIRECT",
   "lost": "CONNEXION PERDUE",
-  "kpi_online": "switchs en ligne",
-  "kpi_active": "ports actifs ({up} / {total})",
-  "kpi_errors": "ports en erreur",
-  "kpi_watch": "ports à surveiller · {count} coupures sur 24 h",
-  "kpi_unreachable": "injoignables",
-  "weather_unreachable": {
-   "one": "{count} switch injoignable",
-   "other": "{count} switchs injoignables"
-  },
-  "weather_outages": {
-   "one": "{count} coupure en cours",
-   "other": "{count} coupures en cours"
-  },
-  "weather_act": "Intervention à prévoir",
-  "weather_watch": "À surveiller",
-  "weather_watch_detail": "{errors} port(s) en erreur · {watch} port(s) qui coupe(nt) (liaison ou à répétition)",
-  "weather_ok": "Tout fonctionne",
-  "weather_ok_detail": "Aucune anomalie sur le réseau",
-  "fresh": "données de {time}",
+  "fresh": "relevé à {time}",
   "stale_for": "données non mises à jour depuis {duration}",
-  "entity_summary": {
-   "one": "{count} switch · {up}/{total} ports actifs",
-   "other": "{count} switchs · {up}/{total} ports actifs"
+  "frozen": "FIGÉ",
+  "unknown_state": "État inconnu",
+  "no_reading_for": "plus de relevé depuis {duration}",
+  "online_count": "{up} / {total} switchs en ligne",
+  "offline_count": {
+   "one": "{count} hors ligne",
+   "other": "{count} hors ligne"
   },
-  "entity_unreachable": {
-   "one": "{count} injoignable",
-   "other": "{count} injoignables"
+  "all_online": "tous répondent",
+  "all_online_site": "tout en ligne",
+  "frozen_title": "Données figées depuis {duration}",
+  "frozen_text": "LibreNMS n'a plus fait de relevé : les états affichés ci-dessous ne sont peut-être plus vrais.",
+  "alarm_title": "{name} ne répond plus",
+  "alarm_text": "{site} · hors ligne depuis {time} (il y a {ago}) · le roulement reste sur ce site tant qu'il est hors ligne",
+  "offline_title": "Hors ligne",
+  "offline_help": "toujours affiché, quel que soit le site à l'écran",
+  "since": "depuis {time}",
+  "offline_short": "hors ligne",
+  "nothing_offline": "Tous les switchs répondent",
+  "detail_title": "En détail : {site}",
+  "detail_help": {
+   "one": "{count} switch · {up} en ligne",
+   "other": "{count} switchs · {up} en ligne"
   },
-  "entity_errors": "{count} en erreur",
-  "entity_watch": "{count} à surveiller",
-  "switch_ports": "{up}/{total} ports",
-  "outages_title": "Coupures sur 24 h",
-  "outage": {
-   "one": "{count} coupure",
-   "other": "{count} coupures"
-  },
-  "still_down": "TOUJOURS COUPÉ",
-  "back_up": "rétabli",
-  "yesterday": "hier {time}",
-  "no_outage": "Aucune coupure à surveiller sur les dernières 24 h",
-  "alarm": "ALERTE RÉSEAU",
-  "alarm_count": {
-   "one": "{count} alerte",
-   "other": "{count} alertes"
-  },
-  "shrink": "Réduire",
-  "alerts": "Alertes",
-  "reopen": "Rouvrir",
-  "reopen_one": "Rouvrir",
-  "more": "+ {count} autre(s)",
-  "alert_switch": "Switch injoignable",
-  "alert_port": {
-   "one": "Coupure de port",
-   "other": "{count} coupures de port"
-  },
-  "alert_test": "Coupure de port (ESSAI)",
-  "alert_test_detail": "alerte d'essai (touche T)",
-  "running": "en cours",
-  "restored": "rétabli",
-  "port": "port",
-  "reason": "port signalé : {reason}",
-  "outages_day": {
-   "one": "{count} coupure sur 24 h",
-   "other": "{count} coupures sur 24 h"
-  },
-  "detected": "détectée à {time}",
-  "shrinks_in": "se range dans {left}",
-  "open_switch": "Ouvrir la façade",
-  "dismiss": "Fermer définitivement",
-  "no_outage_desk": {
-   "one": "({count} port de poste éteint ou en veille : rien à faire)",
-   "other": "({count} ports de poste éteints ou en veille : rien à faire)"
-  }
+  "paused": "roulement en pause",
+  "offline_for": "hors ligne · {duration}",
+  "ignored": "ignoré",
+  "next": "suivant : {site} dans {seconds} s"
  },
  "settings": {
   "title": "Paramètres",
@@ -1620,7 +1698,11 @@
  },
  "settings_panel": {
   "groups": "Rubriques des paramètres",
-  "group": { "display": "Affichage", "data": "Données", "server": "Serveur" },
+  "group": {
+   "display": "Affichage",
+   "data": "Données",
+   "server": "Serveur"
+  },
   "card": {
    "faceplates": "Style par modèle de switch",
    "entities": "Icône par entité",
@@ -1941,7 +2023,20 @@
   "collect": "Mettre à jour : relire LibreNMS maintenant au lieu d'attendre le passage des 5 minutes",
   "tv": "Écran de supervision pour une TV (plein écran, état en direct)",
   "theme": "Thème clair / sombre",
-  "mac_oldest": "Relevé le plus ancien : {date} ({names}). LibreNMS relit les adresses MAC à chaque découverte (toutes les 6 heures) ; « Rafraîchir les MAC » le fait tout de suite."
+  "mac_oldest": "Relevé le plus ancien : {date} ({names}). LibreNMS relit les adresses MAC à chaque découverte (toutes les 6 heures) ; « Rafraîchir les MAC » le fait tout de suite.",
+  "menu": "Menu : mettre à jour, paramètres, thème, langue",
+  "collect_short": "Mettre à jour maintenant",
+  "settings": "Paramètres…",
+  "theme_label": "Thème",
+  "theme_auto": "Auto",
+  "theme_light": "Clair",
+  "theme_dark": "Sombre",
+  "read_at": "relevé {time}",
+  "data_fresh": "Données à jour",
+  "data_old": "Données anciennes",
+  "no_data_short": "Pas de données",
+  "polled": "relevé {time}",
+  "polled_old": "Relevé LibreNMS ancien : plus de 15 minutes"
  },
  "commands": {
   "button": "Commandes",

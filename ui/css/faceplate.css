@@ -46,7 +46,7 @@
 
 /* drawn faceplate */
 .faceplates { overflow-x: auto; padding: 6px 2px 4px; }
-.faceplate { display: block; margin: 4px 0; max-width: none; font-family: Arial, sans-serif; }
+.faceplate { display: block; margin: 4px 0; max-width: 100%; height: auto; font-family: Arial, sans-serif; }   /* fits the width (3.0.3) */
 .faceplate .port-number { font-size: 9px; fill: #cbd5e1; }
 .faceplate.light .port-number { fill: #334155; }
 .faceplate .port { cursor: pointer; transition: transform .18s; transform-box: fill-box; transform-origin: center; outline: none; }
@@ -87,8 +87,25 @@ rect.glow:not(.frame).s10g { filter: drop-shadow(0 0 4px #3b82f6); } rect.glow:n
   padding: 10px 12px; border: 1px solid rgba(148, 163, 184, .25); border-radius: 12px; font-size: 12.5px; line-height: 1.5; max-width: 360px; z-index: 30;
   box-shadow: 0 12px 30px rgba(0, 0, 0, .4); }
 .bubble b { color: #fde68a; }
-@media (max-width: 760px) { .faceplate { max-width: 100%; height: auto; } }   /* small screen: the faceplate fits the width */
 @media (prefers-reduced-motion: reduce) { .faceplate .port .frame { animation: none !important; } }
 .faceplate .port.slow-check .frame { stroke-width: 3; }   /* « À vérifier » (2.10.1) */
 .verdict-line { margin-top: 6px; }
 .verdict-line .detail-buttons { margin-left: 0; }
+
+/* unreachable switch (3.0.3, choice A): red banner, the last reading under it dimmed and without colour */
+.offline-banner { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; padding: 14px 16px; border-radius: var(--radius);
+  border: 1px solid rgba(239, 68, 68, .55); background: linear-gradient(90deg, rgba(239, 68, 68, .22), rgba(239, 68, 68, .08)); }
+.offline-banner strong { color: #fca5a5; font-size: 15px; }
+.offline-banner p { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; }
+.offline-mark { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #ef4444; color: #fff; font-weight: 800; }
+.offline-actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.offline-actions a.detail-button { text-decoration: none; }
+[data-theme="light"] .offline-banner strong { color: #b91c1c; }
+.switch-offline #switch-tiles, .switch-offline .health-metrics, .switch-offline .health-cats, .switch-offline .legend,
+.switch-offline .faceplates, .switch-offline #ports tbody { filter: grayscale(.9); opacity: .55; }
+.switch-offline #switch-tiles .tile { animation: none; }
+.offline-note { margin: -6px 0 14px 4px; color: var(--muted); font-size: 12px; }
+.offline-tag { display: inline-block; margin: 2px 0 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(239, 68, 68, .6);
+  color: #fca5a5; background: rgba(239, 68, 68, .12); font-size: 12px; font-weight: 600; }
+[data-theme="light"] .offline-tag { color: #b91c1c; }
+@media (max-width: 760px) { .offline-banner { flex-wrap: wrap; } .offline-actions { margin-left: 0; } }

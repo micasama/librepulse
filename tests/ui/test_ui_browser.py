@@ -383,6 +383,7 @@ class Browser(unittest.TestCase):
     def test_settings_dialog(self):
         page = self.page('fr-FR')
         self.visit(page, '#/')
+        page.click('header [data-action="menu"]')  # 3.0.3: in the menu ⚙ of the header
         page.click('header [data-action="settings"]')
         dialog = page.locator('dialog.settings-dialog')
         dialog.wait_for()
@@ -563,8 +564,16 @@ class Browser(unittest.TestCase):
         order = page.eval_on_selector_all('#blocks > .block', 'b => b.map(x => x.dataset.block)')
         self.assertEqual(order, ['entities', 'tiles', 'dashboard'])
         # catalogue: a tile per type of device, with its detail
+        # 3.0.3: a dialog by categories, with a search field; the tiles already shown are marked
         page.click('.tile-add')
+        dialog = page.locator('dialog.tile-dialog')
+        expect(dialog.locator('[data-card="health"] .tile-added')).to_have_count(1)
+        page.fill('#tile-search', 'ordinateur')
+        expect(dialog.locator('[data-card="device_workstation"]')).to_have_count(1)
+        expect(dialog.locator('[data-card="health"]')).to_have_count(0)
         page.click('[data-add="device_workstation"]')
+        expect(dialog.locator('[data-card="device_workstation"] .tile-added')).to_have_count(1)
+        page.click('dialog.tile-dialog .dialog-close')
         page.wait_for_selector('[data-tile="device_workstation"]')
         self.assertIn('ordinateurs', page.inner_text('[data-tile-id="device_workstation"]'))
         # × takes a tile away
@@ -670,6 +679,47 @@ class Browser(unittest.TestCase):
         self.assertEqual(
             body['servers'][-1], {'ip': '10.98.0.60', 'name': '', 'replicas': ['10.98.0.61', '10.98.0.62']}
         )
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_dns_test_of_every_network_and_last_choices(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/networks')
+        self.server.posts.clear()
+        page.click('button[data-action="test-all"]')
+        expect(page.locator('#dns-summary')).to_contain_text('Test de tous les réseaux en cours')
+        self.assertEqual(self.server.posts[-1][2], {'action': 'dns_test', 'network': 'all'})
+        page.fill('#dns-filter', '10.98')
+        page.check('#dns-empty')
+        page.click('th[data-sort-key="network"]')
+        self.visit(page, '#/')
+        self.visit(page, '#/networks')
+        expect(page.locator('#dns-filter')).to_have_value('10.98')
+        expect(page.locator('#dns-empty')).to_be_checked()
+        expect(page.locator('th[data-sort-key="network"]')).to_have_class(re.compile(r'\bon\b'))
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_watched_port_and_list_widgets(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/switch/2?port=63')
+        page.click('button[data-action="watch"]')
+        expect(page.locator('button[data-action="watch"]')).to_have_attribute('aria-pressed', 'true')
+        self.assertEqual(self.server.posts[-1][2]['action'], 'set_settings')
+        self.assertIn('2|63', self.server.posts[-1][2]['values']['watched_ports'])
+        self.visit(page, '#/')
+        page.click('[data-wg-add]')
+        page.click('[data-wg-kind="watched_ports"]')
+        page.click('[data-wg-add]')
+        page.click('[data-wg-kind="top_links"]')
+        expect(page.locator('.wl-ports a.wl-row')).to_have_count(1)
+        expect(page.locator('.wl-ports a.wl-row')).to_contain_text('sw-hq-1 · GE1/0/1')
+        expect(page.locator('.wl-links a.wl-row').first).to_contain_text('93 %')
+        traffic = page.locator('[data-widget="w1"] select[data-wg-target]')
+        traffic.select_option('device:2')
+        expect(page.locator('[data-widget="w1"] .widget-foot')).to_contain_text('Switch : sw-hq-1')
+        page.locator('.wl-ports [data-unwatch]').click()
+        expect(page.locator('.wl-ports')).to_have_count(0)
         self.assertEqual(page.problems, [])
         page.context.close()
 
@@ -831,16 +881,67 @@ class Browser(unittest.TestCase):
             with open(path, 'w', encoding='utf-8') as f:
                 f.write(original)
 
+    def test_offline_switch_and_port_states(self):
+        # 3.0.3: an unreachable switch shows a red banner and its last reading dimmed; the home card is greyed (B)
+        names = [os.path.join(self.data, n) for n in ('switches.json', 'devices/2.json')]
+        originals = []
+        for path in names:
+            with open(path, encoding='utf-8') as f:
+                originals.append(f.read())
+        try:
+            sw, fp = (json.loads(text) for text in originals)
+            sw['switches'][0]['reachable'] = False
+            fp['device']['reachable'] = False
+            for path, doc in zip(names, (sw, fp)):
+                with open(path, 'w', encoding='utf-8') as f:
+                    json.dump(doc, f)
+            page = self.page('fr-FR')
+            self.visit(page, '#/switch/2')
+            expect(page.locator('.offline-banner')).to_contain_text('Hors ligne')
+            expect(page.locator('main.switch-offline')).to_have_count(1)
+            expect(page.locator('.health-card')).to_contain_text('inconnue (hors ligne)')
+            expect(page.locator('#header-compact')).to_contain_text('Injoignable')
+            # states of the ports: active green, disabled grey (never red any more)
+            expect(page.locator('#port-rows .chip-ok').first).to_have_text(re.compile('actif'))
+            self.assertEqual(page.locator('#port-rows .chip-critical', has_text='désactivé').count(), 0)
+            self.visit(page, '#/')
+            page.click('.entity-head')
+            expect(page.locator('a.sw.offline .offline-badge')).to_have_text('HORS LIGNE')
+            self.assertEqual(page.problems, [])
+            page.context.close()
+        finally:
+            for path, text in zip(names, originals):
+                with open(path, 'w', encoding='utf-8') as f:
+                    f.write(text)
+
+    def test_docs_back_to_the_page(self):
+        # 3.0.3: « ← Retour à LibrePulse » at the top of the « Code source » page leads to the page itself
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        page.goto(self.server.url + 'docs/index.html')
+        top = page.locator('.topbar a.back-to-page')
+        expect(top).to_have_text('← Retour à LibrePulse')
+        expect(top).to_have_attribute('href', self.server.url)
+        page.context.close()
+
     def test_language_and_theme_switch(self):
         page = self.page('en-GB')
         self.visit(page, '#/')
-        page.click('button[data-action="language"]')
+        # 3.0.3: theme and language in the menu ⚙; the state of LibrePulse only at the bottom, with its colour
+        self.assertEqual(page.locator('header a[href="#/status"]').count(), 0)
+        expect(page.locator('footer .status-link')).to_have_attribute('data-state', re.compile('ok|warning|critical'))
+        page.click('header [data-action="menu"]')
+        page.click('[data-lang-choice="fr"]')
         page.wait_for_selector('html[lang="fr"]', state='attached')
         page.wait_for_selector('main#view > :not(.loading)')
         self.assertIn('Tableau de bord', page.inner_text('main'))
         before = page.evaluate('document.documentElement.dataset.theme')
-        page.click('button[data-action="theme"]')
+        page.click('header [data-action="menu"]')
+        page.click('[data-theme-choice="%s"]' % ('light' if before == 'dark' else 'dark'))
         self.assertNotEqual(page.evaluate('document.documentElement.dataset.theme'), before)
+        # compact state: one pill, the full state on hover
+        page.hover('#header-state')
+        expect(page.locator('#header-status')).to_be_visible()
         page.context.close()
 
 

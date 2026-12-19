@@ -6,7 +6,7 @@
 import { html } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { DEVICE_TYPES } from '../core/api.js';
-import { icon, tileIcon } from '../core/icons.js';
+import { icon } from '../core/icons.js';
 import { tile as pastelTile } from '../components/tiles.js';
 import { outageToWatch } from '../components/faceplate.js';
 import { isIgnored, unreachableAlert, powerReminder, slowVerdict } from '../core/choices.js';
@@ -143,16 +143,12 @@ function make(id, doc, endpoints, open, organising) {
 // The tiles, then (« Organiser ») the tile that adds one from the catalogue.
 export function tiles(doc, endpoints, chosen, open, organising) {
   return html`${chosen.map((id) => make(id, doc, endpoints, open, organising))}
-    <div class="tile tile-add" role="button" tabindex="0" title="${t('home.tile_add')}">${icon('plus', 22)}<span>${t('home.tile_add')}</span>
-      <div class="add-menu" id="tile-menu" hidden></div></div>`;
+    <div class="tile tile-add" role="button" tabindex="0" title="${t('home.tile_add')}">${icon('plus', 22)}<span>${t('home.tile_add')}</span></div>`;
 }
 
-export function catalogueMenu(chosen) {
-  const free = CATALOGUE.filter((id) => !chosen.includes(id));
-  if (!free.length) return html`<div class="add-none">${t('home.tile_all_shown')}</div>`;
-  return html`${free.map((id) => html`<button type="button" class="add-choice" data-add="${id}">
-    <span class="add-icon">${tileIcon(picture(id), 18)}</span><span><b>${tileName(id)}</b><small>${tileDescription(id)}</small></span>
-    <span class="add-plus">${t('home.tile_add_one')}</span></button>`)}`;
+// what the « Ajouter une vignette » dialog shows of a tile
+export function describeTile(id) {
+  return { name: tileName(id), description: tileDescription(id), picture: picture(id) };
 }
 
 // ---- detail of the open tile (home-details.js) and its CSV export

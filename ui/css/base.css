@@ -219,8 +219,6 @@ table.facts td { padding: 3px 0; }
 @media (max-width: 760px) {
   .app-header { padding: 10px 14px; gap: 10px 14px; }
   .header-right { width: 100%; gap: 8px; justify-content: flex-start; text-align: left; }
-  .header-status { width: 100%; font-size: 11.5px; }
-  .header-mac { display: none; }
   .header-right .round { width: 34px; height: 34px; }
   main { padding: 14px; }
 }

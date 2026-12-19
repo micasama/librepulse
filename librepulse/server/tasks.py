@@ -8,7 +8,8 @@ checked in LibreNMS, commands with fixed arguments. Service restarts are not don
     collect        run the collection engine now
     mac_refresh    read again the MAC tables (LibreNMS discovery, fdb-table module) of up to 200 switches, then the ARP
                    tables of the devices that hold the most, then run the collection
-    dns_test       ask a few addresses seen in one network to every declared DNS server and to the system resolver
+    dns_test       ask a few addresses seen in one network (or in every network, « all ») to every declared DNS server
+                   and to the system resolver
     dns_check      ask every declared DNS server and replica one question: does it answer, how fast
     backup         make today's backup now
     delete_backup  delete one backup archive
@@ -237,13 +238,10 @@ def answer_state(name: str | None, ip: str) -> str:
     return 'fabricated' if N.fabricated_name(name, ip) else 'real'
 
 
-def _dns_test(ctx: Context, args: dict) -> tuple[str, str, str]:
-    cidr = N.network(args.get('network'))
-    if not cidr:
-        return 'refused', '', 'invalid network'
+def _test_network(ctx: Context, cidr: str, seen: list[str], servers: list[dict]) -> dict[str, Any]:
+    """Asks a few addresses seen in the network to every declared DNS server and to the system resolver."""
     net = ipaddress.IPv4Network(cidr)
-    addresses = [ip for ip in _seen_addresses(ctx) if ipaddress.IPv4Address(ip) in net][:DNS_TEST_ADDRESSES]
-    servers, _ = _dns_settings(ctx)
+    addresses = [ip for ip in seen if ipaddress.IPv4Address(ip) in net][:DNS_TEST_ADDRESSES]
     candidates = [(s, s['name'] or s['ip']) for s in servers] + [(None, '')]
 
     def ask(server: dict | None, ip: str) -> str | None:
@@ -271,8 +269,7 @@ def _dns_test(ctx: Context, args: dict) -> tuple[str, str, str]:
     best = max(results, key=lambda r: (r['score'], r['server'] == ''), default=None)
     declared = [r for r in results if r['server']]
     silent = bool(addresses) and bool(declared) and all(a['state'] == 'silent' for r in declared for a in r['answers'])
-    tests = _dns_tests(ctx)
-    tests['tests'][cidr] = dict(
+    return dict(
         network=cidr,
         tested_at=int(ctx.now()),
         addresses=addresses,
@@ -280,11 +277,44 @@ def _dns_test(ctx: Context, args: dict) -> tuple[str, str, str]:
         advice=best['server'] if best and best['score'] else None,
         no_server_answers=silent,
     )
+
+
+def _known_networks(ctx: Context, seen: list[str]) -> list[str]:
+    """Networks of networks.json where devices were seen (« Tester tous les réseaux »), most devices first."""
+    doc = files.read_json(os.path.join(ctx.paths['DATA_DIR'], 'networks.json'), {})
+    rows = doc.get('networks') if isinstance(doc, dict) else None
+    out = []
+    for row in rows if isinstance(rows, list) else []:
+        cidr = N.network(row.get('network')) if isinstance(row, dict) else ''
+        if cidr and isinstance(row.get('devices'), int) and row['devices'] > 0:
+            net = ipaddress.IPv4Network(cidr)
+            if any(ipaddress.IPv4Address(ip) in net for ip in seen):
+                out.append((-row['devices'], cidr))
+    return [c for _, c in sorted(out)][:DNS_TESTS_KEPT]
+
+
+def _dns_test(ctx: Context, args: dict) -> tuple[str, str, str]:
+    every = args.get('network') == 'all'
+    cidr = '' if every else N.network(args.get('network'))
+    if not every and not cidr:
+        return 'refused', '', 'invalid network'
+    seen = _seen_addresses(ctx)
+    servers, _ = _dns_settings(ctx)
+    targets = _known_networks(ctx, seen) if every else [cidr]
+    if every and not targets:
+        return 'done', 'all', 'no network with devices seen'
+    done = [_test_network(ctx, c, seen, servers) for c in targets]
+    tests = _dns_tests(ctx)
+    for x in done:
+        tests['tests'][x['network']] = x
     tests['tests'] = dict(sorted(tests['tests'].items(), key=lambda kv: -kv[1]['tested_at'])[:DNS_TESTS_KEPT])
     files.write_json(ctx.state(DNS_TESTS), tests)
-    if not addresses:
+    if every:
+        silent = sum(1 for x in done if x['no_server_answers'])
+        return 'done', 'all', f'{len(done)} networks tested, {silent} where no declared server answers'
+    if not done[0]['addresses']:
         return 'done', cidr, 'no address seen in this network'
-    return 'done', cidr, f'{len(addresses)} addresses asked to {len(results)} resolvers'
+    return 'done', cidr, f'{len(done[0]["addresses"])} addresses asked to {len(done[0]["results"])} resolvers'
 
 
 def _dns_tests(ctx: Context) -> dict[str, Any]:

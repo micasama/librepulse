@@ -199,7 +199,7 @@ class Api(unittest.TestCase):
         )
         with open(os.path.join(self.dirs['data'], 'corrections.json'), encoding='utf-8') as f:
             doc = json.load(f)
-        self.assertEqual((doc['contract_version'], doc['document']), ('1.0.0', 'corrections'))
+        self.assertEqual((doc['contract_version'], doc['document']), ('1.1.0', 'corrections'))
         self.assertEqual(
             doc['devices'],
             {'aa:bb:cc:00:00:01': {'name': 'Copier', 'type': 'printer'}, 'aa:bb:cc:00:00:02': {'name': 'only a name'}},
@@ -239,7 +239,7 @@ class Api(unittest.TestCase):
         path = os.path.join(self.dirs['data'], 'settings.json')
         with open(path, encoding='utf-8') as f:
             doc = json.load(f)
-        self.assertEqual((doc['contract_version'], doc['document']), ('1.0.0', 'settings'))
+        self.assertEqual((doc['contract_version'], doc['document']), ('1.1.0', 'settings'))
         self.assertEqual(doc['values'], {k: v for k, v in values.items() if k != 'unknown_name'})
         for bad in (
             {'action': 'set_settings', 'values': ['title']},
@@ -300,6 +300,8 @@ class Api(unittest.TestCase):
             with self.subTest(body=body):
                 self.assertEqual(self.api(body)[0], 200)
                 self.assertEqual([r['args'] for r in self.queued() if r['action'] == body['action']], [args])
+        self.assertEqual(self.api({'action': 'dns_test', 'network': 'all'})[0], 200)  # « Tester tous les réseaux »
+        self.assertIn({'network': 'all'}, [r['args'] for r in self.queued() if r['action'] == 'dns_test'])
         for body in (
             {'action': 'mac_refresh', 'device_ids': []},
             {'action': 'mac_refresh', 'device_ids': ['3']},

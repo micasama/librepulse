@@ -3,7 +3,8 @@
 // vérifier »). Kept in this browser's preferences (shared by every workstation with Paramètres › Enregistrement).
 // micasama - GPL-3.0-or-later
 
-import { pref, setPref } from './prefs.js';
+import { pref, setPref, sharedPrefs, setShared } from './prefs.js';
+import { canWrite, saveSettings, ApiError } from './api.js';
 
 const MAX = 2000;
 const list = (name) => (Array.isArray(pref(name)) ? pref(name) : []);
@@ -48,4 +49,51 @@ export function setSlowVerdict(deviceId, portId, verdict) {
   if (!verdict || all[key] === verdict) delete all[key];
   else if (verdict === 'normal' || verdict === 'check') all[key] = verdict;
   setPref('slow_verdicts', Object.fromEntries(Object.entries(all).slice(0, MAX)));
+}
+
+// ---- ports chosen for the « Ports surveillés » widget (« Surveiller » in the port sheet), « deviceId|portId »,
+// with the name shown in the widget (switch · port). An administrator's choice is also saved on the server: the
+// collector then keeps the traffic of the port for 24 h (traffic.json by_port).
+
+const MAX_WATCHED = 200;
+const WATCH_KEY = /^[0-9]{1,9}\|[0-9]{1,12}$/;
+
+export function watchedPorts() {
+  const names = pref('watched_names') && typeof pref('watched_names') === 'object' ? pref('watched_names') : {};
+  return list('watched_ports').filter((k) => typeof k === 'string' && WATCH_KEY.test(k)).slice(0, MAX_WATCHED).map((key) => {
+    const [device, port] = key.split('|').map(Number);
+    return { key, device_id: device, port_id: port, label: typeof names[key] === 'string' ? names[key].slice(0, 80) : '' };
+  });
+}
+
+export const isWatched = (deviceId, portId) => list('watched_ports').includes(`${deviceId}|${portId}`);
+
+// Returns the new list and names, for the server.
+export function toggleWatched(deviceId, portId, label) {
+  const key = `${deviceId}|${portId}`;
+  const on = !isWatched(deviceId, portId);
+  const keys = list('watched_ports').filter((k) => k !== key);
+  const names = { ...(pref('watched_names') || {}) };
+  if (on) {
+    keys.push(key);
+    names[key] = String(label).slice(0, 80);
+  } else delete names[key];
+  setPref('watched_ports', keys.slice(-MAX_WATCHED));
+  setPref('watched_names', names);
+  return { watched_ports: keys.slice(-MAX_WATCHED), watched_names: names };
+}
+
+// An administrator's choice also goes to the common settings of the server (the other settings are sent back as they
+// are): the collector then keeps the traffic of these ports. Nothing happens for the other users.
+export async function saveWatched(values) {
+  if (!canWrite()) return false;
+  const all = { ...sharedPrefs(), ...values };
+  try {
+    await saveSettings(all);
+  } catch (error) {
+    if (error instanceof ApiError) return false;
+    throw error;
+  }
+  setShared(all);
+  return true;
 }

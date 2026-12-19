@@ -23,6 +23,9 @@ const DEFAULTS = {
   single_power_switches: [], // single power supply wanted, by switch (device ids)
   single_power_models: [],   // ... or for a whole model
   slow_verdicts: {},         // « deviceId|portId »: 'normal' or 'check'
+  watched_ports: [],         // ports chosen for the « Ports surveillés » widget (« deviceId|portId », « Surveiller »)
+  watched_names: {},         // their names (« deviceId|portId »: switch · port)
+  dns_last: {},              // last choices of the DNS tests (servers, networks, options), « Réseaux et DNS »
   free_days: 30,             // a port is « free » after 30 or 90 days down (home page and switch page)
   outage_threshold: 10,      // a desk port is to watch from 5, 10 or 20 outages in 24 h (links and flagged ports from the first)
   title: '',                 // title of the header, TV mode, browser tab and PDF report ('' : name of the organisation)
@@ -42,7 +45,7 @@ const DEFAULTS = {
 };
 
 // Kept by each browser, never part of the common settings.
-const OWN = ['language', 'theme', 'open_entities', 'dns_closed'];
+const OWN = ['language', 'theme', 'open_entities', 'dns_closed', 'dns_last'];
 export const SHARED_KEYS = Object.keys(DEFAULTS).filter((k) => !OWN.includes(k));
 
 const IMAGE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;

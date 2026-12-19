@@ -4,8 +4,9 @@
 
 For maintainers, after a change of README.md, docs/GUIDE.md, docs/install.md or CHANGELOG.md:
     python3 tools/build-docs.py        (Debian package python3-markdown; never needed on the server)
-The pages load nothing from the Internet and hold no script or inline style (same policy as the page, style in
-ui/docs/docs.css). Screenshots: install.sh copies docs/captures/ next to them. Do not edit the pages by hand.
+The pages load nothing from the Internet and hold no inline script or style (same policy as the page, style in
+ui/docs/docs.css, one script ui/docs/back.js for « Retour à LibrePulse »). Screenshots: install.sh copies docs/captures/
+next to them. Do not edit the pages by hand.
 micasama - GPL-3.0-or-later
 """
 
@@ -25,8 +26,11 @@ VERSION = re.search(
     r"^VERSION = '([^']+)'", open(os.path.join(ROOT, 'librepulse', '__init__.py'), encoding='utf-8').read(), re.M
 )[1]
 POLICY = (
-    "default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'"
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'"
 )
+# « Retour à LibrePulse »: ../ beside LibreNMS; back.js gives the real address of the page (plugin: /librepulse/,
+# while these pages are served from /plugins/librepulse/docs/)
+BACK = '<a class="back-to-page" href="../">← Retour à LibrePulse</a>'
 ICON = (
     '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">'
     '<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 12h.01M10 12h.01M14 12h.01M18 12h.01"/></svg>'
@@ -76,15 +80,17 @@ def page(title, subtitle, sections, name):
 <title>{html.escape(title)} - LibrePulse</title>
 <!-- written by tools/build-docs.py from the Markdown files: do not edit by hand -->
 <link rel="stylesheet" href="docs.css">
+<script src="back.js" defer></script>
 </head>
 <body>
+<div class="topbar">{BACK}</div>
 <header><div class="logo">{ICON}</div><div><h1>{html.escape(title)}</h1><p>{subtitle}</p></div></header>
 <div class="layout">
 <nav>{''.join(nav)}</nav>
 <main>{''.join(body)}</main>
 </div>
 <footer>© 2026 micasama · LibrePulse {VERSION} · licence GPL-3.0-or-later ·
-<a href="index.html">Code source</a> · <a href="guide.html">Guide</a> · <a href="../">Retour à la page</a></footer>
+<a href="index.html">Code source</a> · <a href="guide.html">Guide</a> · {BACK}</footer>
 </body>
 </html>
 """

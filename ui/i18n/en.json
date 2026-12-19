@@ -558,11 +558,18 @@
   "widget": {
    "add": "Add a widget",
    "add_word": "Add",
-   "more_later": "More widgets will be added to this list.",
    "kinds": {
     "traffic": {
      "name": "Data volume",
      "help": "Total rate going through the switches: live, over 6 h, 24 h or 7 days, with the peak and the volume moved."
+    },
+    "top_links": {
+     "name": "Top 5 busiest links",
+     "help": "The 5 most loaded links between switches at the last reading, with the line of the last 24 hours."
+    },
+    "watched_ports": {
+     "name": "Watched ports",
+     "help": "The ports you chose (« Watch » button of the port sheet): state, speed, load, outages."
     }
    },
    "grip": "Drag to move",
@@ -638,12 +645,70 @@
     "grid": "Grid",
     "background": "Frame background",
     "border": "Frame border"
+   },
+   "detail_24h": "history kept 24 h for a switch, a link or a port",
+   "target": {
+    "label": "Perimeter",
+    "help": "Choose what the widget measures: the whole network, an entity, a switch, a link or a watched port",
+    "network": "Whole network",
+    "entity": "Entity",
+    "device": "Switch",
+    "link": "Link",
+    "port": "Port",
+    "entities": "Entities",
+    "devices": "Switches",
+    "links": "Links between switches",
+    "ports": "Watched ports"
+   },
+   "lists": {
+    "above": "above {pct} %",
+    "links": {
+     "one": "{count} link",
+     "other": "{count} links"
+    },
+    "link": "Link",
+    "load": "Load",
+    "day": "24 h",
+    "speed": "Speed",
+    "port": "Port",
+    "state": "State",
+    "outages": "Outages",
+    "ports": "ports",
+    "to_check": "to check",
+    "top_foot": "load at the last reading · links between switches (LLDP/CDP) · click: switch faceplate",
+    "watched_foot": "ports chosen from the port sheet (« Watch » button) · click: port sheet",
+    "no_links": "No active link between switches in this reading (LLDP/CDP neighbours known to LibreNMS).",
+    "none_watched": "No watched port yet.\nOpen the sheet of a port (click a port on a faceplate) and click « Watch »: it will show here.",
+    "no_history": "Line available after two readings",
+    "peak": "24 h peak: {rate} at {time}",
+    "gone": "port not found in this reading",
+    "unknown": "unknown",
+    "unwatch": "Stop watching this port",
+    "slow": "slow",
+    "down_since": "down since {time}"
    }
   },
   "ignored": "ignored",
   "alert_again": "Alert again",
   "ignore": "Ignore",
-  "unreachable_ignored": "unreachable · ignored"
+  "unreachable_ignored": "unreachable · ignored",
+  "offline_badge": "OFFLINE",
+  "offline_since": "for {ago}",
+  "tile_dialog": {
+   "title": "Add a tile",
+   "categories": "Tile categories",
+   "search": "Search a tile…",
+   "category": {
+    "all": "All",
+    "ports": "Ports",
+    "switches": "Switches and fleet",
+    "wifi": "Wi-Fi",
+    "devices": "Connected devices"
+   },
+   "added": "Already shown",
+   "none": "No tile matches the search.",
+   "full": "{count} tiles at most: remove a tile to add another one."
+  }
  },
  "findings": {
   "kind": "Kind",
@@ -772,7 +837,9 @@
    "power_wanted_model": " (validated for every {model})",
    "power_real_failure": "A real failure would still be shown.",
    "power_model": "Wanted for the whole {model} model",
-   "power_model_help": "Validate for every switch of this model"
+   "power_model_help": "Validate for every switch of this model",
+   "offline": "unknown (offline)",
+   "offline_text": "No news from the switch since {time}: processor, memory and sensors are no longer read."
   },
   "legend": {
    "25g": "25G and more",
@@ -852,7 +919,22 @@
   "idle_years": "more than {count} years",
   "idle_help": "idle for {age}",
   "idle_never_help": "never seen up (idle for at least {age})",
-  "ignore_help": "Test or out-of-service switch: no longer count or show the « unreachable » alert"
+  "ignore_help": "Test or out-of-service switch: no longer count or show the « unreachable » alert",
+  "idle_restart": "≥ {age}",
+  "idle_restart_help": "Free at least since the switch restarted, {age} ago: a restart erases the last change of the ports, and LibrePulse did not know this port before. Ports free since the restart are listed once the restart is 7 days old (a quarter of the 30-day threshold).",
+  "state_help": {
+   "disabled": "Port disabled by the administrator (shutdown)",
+   "down": "Inactive for {age} (less than the free ports threshold)"
+  },
+  "offline": {
+   "title": "Offline since {time} ({ago} ago)",
+   "title_unknown": "Offline",
+   "text": "LibreNMS no longer reaches this switch",
+   "data": "The figures, the faceplate and the ports below are from the last successful reading, {time}.",
+   "open": "Open in LibreNMS",
+   "tiles": "Values of the last reading ({time}), no longer updated",
+   "last_state": "Last known state · {time}"
+  }
  },
  "faceplate": {
   "up": "Up",
@@ -947,7 +1029,11 @@
   "verdict": {
    "normal": "verdict: normal",
    "check": "verdict: to check"
-  }
+  },
+  "watch": "Watch",
+  "watching": "Watched",
+  "watch_help": "Add this port to the « Watched ports » widget of the home page",
+  "watch_help_on": "This port is in the « Watched ports » widget; click to remove it"
  },
  "advice": {
   "title": "To check on site",
@@ -1245,7 +1331,42 @@
   "error_twice": "This server is already in the list",
   "error_other": "This address is already the one of another server",
   "error_many": "20 servers at most",
-  "error_replicas": "Replicas: IPv4 addresses separated by commas (3 at most)"
+  "error_replicas": "Replicas: IPv4 addresses separated by commas (3 at most)",
+  "test_all": "Test every network",
+  "test_all_help": "Runs the DNS test on every network where devices were seen, at once, then shows a summary",
+  "all_requested": "Test of every network asked: the server starts within a minute, then goes network by network.",
+  "all_running": "Testing every network…",
+  "all_progress": {
+   "one": "{count} network tested so far",
+   "other": "{count} networks tested so far"
+  },
+  "all_done": "Test of every network finished.",
+  "all_late": "The test of every network is not finished yet: the page will show the results when you come back.",
+  "all_title": {
+   "one": "Last test of every network ({date}): {count} network tested",
+   "other": "Last test of every network ({date}): {count} networks tested"
+  },
+  "all_good": {
+   "one": "{count} well set",
+   "other": "{count} well set"
+  },
+  "all_change": {
+   "one": "{count} to move to another server",
+   "other": "{count} to move to another server"
+  },
+  "all_silent": {
+   "one": "{count} with no answer from the servers",
+   "other": "{count} with no answer from the servers"
+  },
+  "all_doubt": {
+   "one": "{count} with no advice (no real name)",
+   "other": "{count} with no advice (no real name)"
+  },
+  "all_empty": {
+   "one": "{count} with no address to test",
+   "other": "{count} with no address to test"
+  },
+  "all_next": "The detail of each network is under its row: « Validate » applies the advice."
  },
  "traffic": {
   "title": "Traffic",
@@ -1299,79 +1420,36 @@
   "full_screen": "Full screen",
   "live": "LIVE",
   "lost": "CONNECTION LOST",
-  "kpi_online": "switches online",
-  "kpi_active": "active ports ({up} / {total})",
-  "kpi_errors": "ports with errors",
-  "kpi_watch": "ports to watch · {count} outages in 24 h",
-  "kpi_unreachable": "unreachable",
-  "weather_unreachable": {
-   "one": "{count} switch unreachable",
-   "other": "{count} switches unreachable"
-  },
-  "weather_outages": {
-   "one": "{count} outage going on",
-   "other": "{count} outages going on"
-  },
-  "weather_act": "Action needed",
-  "weather_watch": "To watch",
-  "weather_watch_detail": "{errors} port(s) with errors · {watch} port(s) going down (link or repeatedly)",
-  "weather_ok": "All is working",
-  "weather_ok_detail": "No anomaly on the network",
-  "fresh": "data of {time}",
+  "fresh": "read at {time}",
   "stale_for": "data not updated for {duration}",
-  "entity_summary": {
-   "one": "{count} switch · {up}/{total} active ports",
-   "other": "{count} switches · {up}/{total} active ports"
+  "frozen": "FROZEN",
+  "unknown_state": "Unknown state",
+  "no_reading_for": "no reading for {duration}",
+  "online_count": "{up} / {total} switches online",
+  "offline_count": {
+   "one": "{count} offline",
+   "other": "{count} offline"
   },
-  "entity_unreachable": {
-   "one": "{count} unreachable",
-   "other": "{count} unreachable"
+  "all_online": "all of them answer",
+  "all_online_site": "all online",
+  "frozen_title": "Data frozen for {duration}",
+  "frozen_text": "LibreNMS has stopped reading: the states shown below may no longer be true.",
+  "alarm_title": "{name} no longer answers",
+  "alarm_text": "{site} · offline since {time} ({ago} ago) · this site stays on screen while it is offline",
+  "offline_title": "Offline",
+  "offline_help": "always shown, whatever the site on screen",
+  "since": "since {time}",
+  "offline_short": "offline",
+  "nothing_offline": "Every switch answers",
+  "detail_title": "In detail: {site}",
+  "detail_help": {
+   "one": "{count} switch · {up} online",
+   "other": "{count} switches · {up} online"
   },
-  "entity_errors": "{count} with errors",
-  "entity_watch": "{count} to watch",
-  "switch_ports": "{up}/{total} ports",
-  "outages_title": "Outages in 24 h",
-  "outage": {
-   "one": "{count} outage",
-   "other": "{count} outages"
-  },
-  "still_down": "STILL DOWN",
-  "back_up": "back up",
-  "yesterday": "yesterday {time}",
-  "no_outage": "No outage to watch over the last 24 h",
-  "alarm": "NETWORK ALERT",
-  "alarm_count": {
-   "one": "{count} alert",
-   "other": "{count} alerts"
-  },
-  "shrink": "Shrink",
-  "alerts": "Alerts",
-  "reopen": "Reopen",
-  "reopen_one": "Reopen",
-  "more": "+ {count} more",
-  "alert_switch": "Switch unreachable",
-  "alert_port": {
-   "one": "Port outage",
-   "other": "{count} port outages"
-  },
-  "alert_test": "Port outage (TEST)",
-  "alert_test_detail": "test alert (key T)",
-  "running": "going on",
-  "restored": "back up",
-  "port": "port",
-  "reason": "flagged port: {reason}",
-  "outages_day": {
-   "one": "{count} outage in 24 h",
-   "other": "{count} outages in 24 h"
-  },
-  "detected": "detected at {time}",
-  "shrinks_in": "shrinks in {left}",
-  "open_switch": "Open the faceplate",
-  "dismiss": "Close for good",
-  "no_outage_desk": {
-   "one": "({count} desk port switched off or asleep: nothing to do)",
-   "other": "({count} desk ports switched off or asleep: nothing to do)"
-  }
+  "paused": "rotation paused",
+  "offline_for": "offline · {duration}",
+  "ignored": "ignored",
+  "next": "next: {site} in {seconds} s"
  },
  "settings": {
   "title": "Settings",
@@ -1620,7 +1698,11 @@
  },
  "settings_panel": {
   "groups": "Settings sections",
-  "group": { "display": "Display", "data": "Data", "server": "Server" },
+  "group": {
+   "display": "Display",
+   "data": "Data",
+   "server": "Server"
+  },
   "card": {
    "faceplates": "Style by switch model",
    "entities": "Icon by entity",
@@ -1941,7 +2023,20 @@
   "collect": "Update: read LibreNMS now instead of waiting for the 5-minute run",
   "tv": "Monitoring screen for a TV (full screen, live state)",
   "theme": "Light / dark theme",
-  "mac_oldest": "Oldest reading: {date} ({names}). LibreNMS reads the MAC addresses at each discovery (every 6 hours); “Refresh the MACs” does it right away."
+  "mac_oldest": "Oldest reading: {date} ({names}). LibreNMS reads the MAC addresses at each discovery (every 6 hours); “Refresh the MACs” does it right away.",
+  "menu": "Menu: update, settings, theme, language",
+  "collect_short": "Update now",
+  "settings": "Settings…",
+  "theme_label": "Theme",
+  "theme_auto": "Auto",
+  "theme_light": "Light",
+  "theme_dark": "Dark",
+  "read_at": "read {time}",
+  "data_fresh": "Data up to date",
+  "data_old": "Old data",
+  "no_data_short": "No data",
+  "polled": "read {time}",
+  "polled_old": "Old LibreNMS reading: more than 15 minutes"
  },
  "commands": {
   "button": "Commands",

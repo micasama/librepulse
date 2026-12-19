@@ -2,22 +2,43 @@
 // micasama - GPL-3.0-or-later
 //
 // The frame (app.js) draws the header once; each view then sets its own title and subtitle with setHeader().
+// Since 3.0.3 the state on the right is compact: one pill (coloured dot and a few words), the full state shown when
+// the pill is hovered or focused (#header-status).
 
 import { html, render } from '../core/html.js';
 import { t, language } from '../core/i18n.js';
 
-let defaults = { title: '', subtitle: '', status: '' };
+let defaults = { title: '', subtitle: '', status: '', compact: null };
 
 function slot(id, content) {
   const element = document.getElementById(id);
   if (element) render(element, html`${content}`);
 }
 
+// compact = { level: 'ok' | 'warning' | 'critical' | 'muted', text, late }: the pill of the header.
+function drawCompact(compact) {
+  const c = compact || defaults.compact;
+  const box = document.getElementById('header-state');
+  if (box) box.hidden = !c;
+  if (!c) return;
+  slot('header-compact', html`<i class="state-dot ${c.level}"></i><span>${c.text}</span>${c.late ? html`<i class="state-dot warning small" title="${c.late}"></i>` : ''}<span class="caret">▾</span>`);
+}
+
 // back: true shows « ← All switches » above the title (every view but the home page).
-export function setHeader({ title = defaults.title, subtitle = defaults.subtitle, status = null, back = false } = {}) {
+// status: null keeps the state, '' puts back the state of the data, else the full state of this view (with `compact`).
+export function setHeader({ title = defaults.title, subtitle = defaults.subtitle, status = null, compact = null, back = false } = {}) {
   slot('header-title', title);
   slot('header-subtitle', subtitle);
-  if (status !== null) slot('header-status', status);
+  const box = document.getElementById('header-state');
+  if (status === '') {
+    if (box) delete box.dataset.own;
+    slot('header-status', defaults.status);
+    drawCompact(null);
+  } else if (status !== null) {
+    if (box) box.dataset.own = '1';
+    slot('header-status', status);
+    drawCompact(compact);
+  }
   const link = document.getElementById('header-back');
   if (link) link.hidden = !back;
   if (title) document.title = `${title} · ${t('app.name')}`;
@@ -26,7 +47,10 @@ export function setHeader({ title = defaults.title, subtitle = defaults.subtitle
 // Called by the frame once the switches document is read: organisation name and the global state line.
 export function setHeaderDefaults(values) {
   defaults = { ...defaults, ...values };
-  if (values.status !== undefined) slot('header-status', values.status);
+  if (values.status !== undefined && !document.querySelector('#header-state[data-own]')) {
+    slot('header-status', values.status);
+    drawCompact(null);
+  }
 }
 
 export function headerDefaults() {
@@ -45,6 +69,14 @@ export function dataState(generatedAt, macReadAt, oldest = null) {
   const mac = macReadAt ? t('header.mac_last', { date: format(macReadAt, short) }) : '—';
   const help = oldest ? t('header.mac_oldest', { date: format(oldest.at, short), names: oldest.names.join(', ') }) : '';
   return html`${t('header.updated')} <b>${updated}</b><div class="header-mac" title="${help}">${t('header.mac')} <b>${mac}</b></div>`;
+}
+
+// Pill of the data state: « Données à jour · 01/12 12:00 », orange once the last run is more than 15 minutes old.
+export function dataCompact(generatedAt) {
+  if (!generatedAt) return { level: 'muted', text: t('header.no_data_short') };
+  const fresh = Date.now() / 1000 - generatedAt < 15 * 60;
+  const when = format(generatedAt, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  return { level: fresh ? 'ok' : 'warning', text: html`<b>${t(fresh ? 'header.data_fresh' : 'header.data_old')}</b> · ${when}` };
 }
 
 // « Updated / 01/12/2026 12:00 » on two lines, for the views without MAC addresses (VLAN, networks), as in 2.10.1.

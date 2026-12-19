@@ -13,7 +13,7 @@ import { load, loadOptional, forget, watchRuns, DataError } from './core/data.js
 import { icon } from './core/icons.js';
 import { errorBox, loading } from './components/ui.js';
 import { loadSession, canRequest, request, ApiError } from './core/api.js';
-import { setHeader, setHeaderDefaults, dataState } from './components/header.js';
+import { setHeader, setHeaderDefaults, dataState, dataCompact } from './components/header.js';
 import { librenmsBase, UI_URL } from './core/settings.js';
 import { openSettings } from './components/settings-dialog.js';
 import { drawLibrenmsButton, tvButton } from './components/header-buttons.js';
@@ -54,13 +54,20 @@ function frame() {
         <h1 id="header-title">${t('app.name')}</h1><div class="subtitle" id="header-subtitle"></div>
       </div>
       <div class="header-right">
-        <div class="header-status" id="header-status"></div>
-        <a class="round info" id="status-link" href="${link(['status'])}" data-nav="status" title="${t('header.info')}">${icon('status', 17)}</a>
-        <button type="button" class="round refresh" data-action="collect" title="${t('header.collect')}">${icon('refresh', 17)}</button>
-        <button type="button" class="round settings" data-action="settings" title="${t('nav.settings')}">${icon('settings', 17)}</button>
+        <div class="header-state" id="header-state" tabindex="0">
+          <span class="header-compact" id="header-compact"></span>
+          <div class="header-status" id="header-status" role="tooltip"></div>
+        </div>
         ${tvButton()}
-        <button type="button" class="round theme" data-action="theme" title="${t('header.theme')}">${icon('moon', 16)}</button>
-        <button type="button" class="round lang" data-action="language" title="${t('settings.language')}">${language() === 'fr' ? 'EN' : 'FR'}</button>
+        <div class="header-menu-wrap">
+          <button type="button" class="round settings" data-action="menu" aria-haspopup="true" aria-expanded="false" title="${t('header.menu')}">${icon('settings', 17)}</button>
+          <div class="header-menu" id="header-menu" role="menu" hidden>
+            <button type="button" role="menuitem" data-action="collect" title="${t('header.collect')}">${icon('refresh', 15)}<span>${t('header.collect_short')}</span><em id="menu-polled"></em></button>
+            <button type="button" role="menuitem" data-action="settings">${icon('settings', 15)}<span>${t('header.settings')}</span></button>
+            <div class="menu-row">${icon('moon', 15)}<span>${t('header.theme_label')}</span><span class="segmented">${['auto', 'light', 'dark'].map((v) => html`<button type="button" data-theme-choice="${v}" aria-pressed="${pref('theme') === v}">${t(`header.theme_${v}`)}</button>`)}</span></div>
+            <div class="menu-row"><b class="menu-lang">${language().toUpperCase()}</b><span>${t('settings.language')}</span><span class="segmented">${['fr', 'en'].map((v) => html`<button type="button" data-lang-choice="${v}" aria-pressed="${language() === v}">${v.toUpperCase()}</button>`)}</span></div>
+          </div>
+        </div>
         <span class="librenms-slot" id="librenms-slot"></span>
       </div>
     </header>
@@ -71,17 +78,47 @@ function frame() {
     <footer class="app-footer" id="footer"></footer>`);
   drawLibrenmsButton(document.querySelector('.app-header'));
 
+  const menu = document.getElementById('header-menu');
+  const menuButton = document.querySelector('[data-action="menu"]');
+  const showMenu = (open) => {
+    menu.hidden = !open;
+    menuButton.setAttribute('aria-expanded', String(open));
+  };
+  document.addEventListener('click', (event) => {
+    if (!menu.hidden && !event.target.closest('.header-menu-wrap')) showMenu(false);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !menu.hidden) {
+      showMenu(false);
+      menuButton.focus();
+    }
+  });
+
   document.querySelector('.header-right').addEventListener('click', async (event) => {
+    const theme = event.target.closest('[data-theme-choice]');
+    if (theme) {
+      setPref('theme', theme.dataset.themeChoice);
+      applyTheme();
+      menu.querySelectorAll('[data-theme-choice]').forEach((b) => b.setAttribute('aria-pressed', String(b === theme)));
+      return;
+    }
+    const lang = event.target.closest('[data-lang-choice]');
+    if (lang) {
+      if (lang.dataset.langChoice !== language()) {
+        setPref('language', lang.dataset.langChoice);
+        await start();
+      }
+      return;
+    }
     const button = event.target.closest('button[data-action]');
     if (!button) return;
+    if (button.dataset.action === 'menu') {
+      showMenu(menu.hidden);
+      return;
+    }
+    showMenu(false);
     if (button.dataset.action === 'settings') {
       openSettings();
-    } else if (button.dataset.action === 'theme') {
-      setPref('theme', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-      applyTheme();
-    } else if (button.dataset.action === 'language') {
-      setPref('language', language() === 'fr' ? 'en' : 'fr');
-      await start();
     } else if (button.dataset.action === 'collect') {
       // Read LibreNMS now instead of waiting for the next run; the server page follows the request.
       if (canRequest()) {
@@ -99,14 +136,14 @@ function frame() {
   });
 }
 
-function footer(version) {
+function footer(version, level = 'muted') {
   const base = librenmsBase();
   const librenms = base ? html`<a class="text-link" href="${base.href}">LibreNMS</a>` : html`<b>LibreNMS</b>`;
   return html`<div>© micasama · <b>${t('app.name')}</b> ${version ? html`<span class="version">${version}</span>` : ''} · ${t('footer.from')} ${librenms}</div>
     <nav><a href="${new URL('docs/index.html', UI_URL).href}">${icon('code', 14)}${t('footer.source')}</a>
       <a href="${new URL('docs/guide.html', UI_URL).href}">${icon('book', 14)}${t('footer.guide')}</a>
       <a href="${link(['server'])}" data-nav="server">${icon('server', 14)}${t('nav.server')}</a>
-      <a href="${link(['status'])}">${icon('status', 14)}${t('nav.status')}</a></nav>`;
+      <a href="${link(['status'])}" class="status-link" id="status-link" data-nav="status" data-state="${level}" title="${t('header.info')}"><i class="state-dot"></i>${t('nav.status')}</a></nav>`;
 }
 
 async function updateFrame() {
@@ -117,17 +154,19 @@ async function updateFrame() {
     const macRead = Math.max(0, ...readings.map((s) => s.mac_table_read_at));
     const first = Math.min(...readings.map((s) => s.mac_table_read_at));
     const oldest = readings.length ? { at: first, names: readings.filter((s) => s.mac_table_read_at === first).map((s) => s.name) } : null;
-    setHeaderDefaults({ title: appTitle(switches.organisation), status: dataState(switches.generated_at, macRead, oldest) });
+    setHeaderDefaults({ title: appTitle(switches.organisation), status: dataState(switches.generated_at, macRead, oldest),
+      compact: dataCompact(switches.generated_at) });
+    const polled = document.getElementById('menu-polled');
+    if (polled && switches.generated_at) polled.textContent = t('header.read_at', { time: new Intl.DateTimeFormat(language(), { hour: '2-digit', minute: '2-digit' }).format(new Date(switches.generated_at * 1000)) });
     const counts = meta ? meta.anomalies : null;
     const level = !meta ? 'muted'
       : meta.librenms.schema_status === 'blocking' || counts.fatal ? 'critical'
         : counts.error || meta.librenms.schema_status === 'degraded' ? 'warning' : 'ok';
-    document.getElementById('status-link').dataset.state = level;
-    render(box, footer(meta ? meta.generator.version : ''));
+    render(box, footer(meta ? meta.generator.version : '', level));
   } catch (error) {
     if (!(error instanceof DataError)) throw error;
     render(box, footer(''));
-    setHeaderDefaults({ status: html`${t('footer.no_data')}` });
+    setHeaderDefaults({ status: html`${t('footer.no_data')}`, compact: { level: 'muted', text: t('footer.no_data') } });
   }
 }
 
@@ -153,7 +192,7 @@ async function draw({ keepScroll = false } = {}) {
   document.body.classList.toggle('tv-mode', name === 'tv');
   applyAppearance();
   markNav(route.parts);
-  if (!keepScroll) setHeader({ back: name !== '' });
+  if (!keepScroll) setHeader({ back: name !== '', status: '' });
   if (keepScroll) main.append(...old.childNodes);   // old content stays visible until the new one is ready
   else render(main, loading());
   const loader = VIEWS[name];
@@ -198,7 +237,18 @@ async function loadShared() {
   }
 }
 
+// Address of this page, for « Retour à LibrePulse » of the « Code source » and « Guide » pages (ui/docs/back.js):
+// as a LibreNMS plugin they are served from another folder than the page.
+function notePageAddress() {
+  try {
+    window.localStorage.setItem('librepulse.page_url', window.location.origin + window.location.pathname);
+  } catch (error) {
+    if (!(error instanceof DOMException)) throw error;
+  }
+}
+
 async function start() {
+  notePageAddress();
   loadPrefs();
   await loadShared();
   applyTheme();

@@ -67,7 +67,7 @@ def engine_config(legacy_text):
 
 def corrections(manual):
     return dict(
-        contract_version='1.0.0',
+        contract_version='1.1.0',
         document='corrections',
         generated_at=scenario.NOW_TS,
         devices={

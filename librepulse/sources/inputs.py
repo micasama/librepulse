@@ -7,6 +7,7 @@ micasama - GPL-3.0-or-later
 from __future__ import annotations
 
 import json
+import os
 import re
 from typing import Any
 
@@ -85,3 +86,20 @@ def dns_settings(path: str | None, log: AnomalyLog) -> tuple[list[dict[str, Any]
         if network(c) and ipv4(srv) in seen:
             networks[network(c)] = ipv4(srv)
     return servers, networks
+
+
+MAX_WATCHED = 200
+
+
+def watched_ports(path: str, log: AnomalyLog) -> set[tuple[int, int]]:
+    """{(device_id, port_id)} of the ports chosen for the « Ports surveillés » widget, from the common settings of the
+    page (settings.json values.watched_ports, « deviceId|portId »): their traffic is kept in the history."""
+    data = _read(path, log, 'settings.unreadable') if os.path.exists(path) else None
+    values = data.get('values') if isinstance(data, dict) else None
+    items = values.get('watched_ports') if isinstance(values, dict) else None
+    out: set[tuple[int, int]] = set()
+    for item in items[:MAX_WATCHED] if isinstance(items, list) else []:
+        m = re.fullmatch(r'([0-9]{1,9})\|([0-9]{1,12})', item) if isinstance(item, str) else None
+        if m:
+            out.add((int(m.group(1)), int(m.group(2))))
+    return out

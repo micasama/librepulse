@@ -1,6 +1,6 @@
 # Data contract
 
-Version 1.0.0 — micasama — GPL-3.0-or-later
+Version 1.1.0 — micasama — GPL-3.0-or-later
 
 The collection engine writes JSON documents; the web interface only reads them. This contract is the only thing the
 two sides share: the interface never reads LibreNMS, the engine never builds HTML. A future LibreNMS plugin reuses
@@ -19,6 +19,14 @@ document is in [`contract/examples/`](../contract/examples) and is checked by `t
 | new optional key, new document, new value in an enumeration | minor (1.1.0) |
 | wording of a description, example fixed | patch (1.0.1) |
 | key removed or renamed, type or unit changed, meaning changed, key made required | major (2.0.0), schemas move to `/v2/` |
+
+Since 1.1.0 (LibrePulse 3.0.3) the schemas accept any 1.x `contract_version`, so a document written by an older 1.x
+engine or saved by an older page (`settings`, `corrections`) stays valid. Added in 1.1.0: `switches[].last_polled_at`,
+`ports[].idle_since_restart` (faceplate) and `since_restart` of the `unused` findings; `port_id` of both ends of a
+link (`links.json`); `by_device` {device id: [in, out]} and `by_port` {"deviceId|portId": [in, out]} in the points of
+`traffic.json` (bit/s, every switch, the ports of the links between devices and the ports chosen in the « Ports
+surveillés » widget, kept 24 hours only so that the history stays small); `watched_ports` and `watched_names` in the
+values of `settings.json` (ports chosen with « Surveiller », read by the collector).
 
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.
@@ -52,7 +60,7 @@ Paths are relative to the data folder the engine writes and the interface reads.
 | `endpoints` | `endpoints.json` | every device seen on an access port, for the search box |
 | `vlans` | `vlans.json` | per VLAN and switch: access, voice and trunk ports |
 | `networks` | `networks.json` | IP networks seen, reverse DNS coverage |
-| `traffic` | `traffic.json` | total traffic, one point per run, 7 days |
+| `traffic` | `traffic.json` | total traffic, one point per run, 7 days (by switch and by port: 24 hours) |
 | `corrections` | `corrections.json` | **input**: names and types fixed by hand, naming patterns, written by the interface |
 | `dns_settings` | `dns-settings.json` | **input**: DNS servers (with their replicas) and the server of each network, written by the interface |
 | `settings` | `settings.json` | **input**: common settings of the page (appearance, refresh, home page and alert choices), saved by an administrator from « Paramètres > Enregistrement »; each browser can change them for itself. Not read by the engine |
@@ -84,6 +92,10 @@ missing; `fatal` no usable result.
 - `watch`: why an outage on this port deserves an alert (`uplink` to a network neighbour, `optical` port,
   `high_speed` 10 Gb/s and more, `flagged` by a keyword of the description); `null` for an ordinary access port.
 - `idle_seconds` / `never_up`: how long the port has been down, from the engine's memory and the event log.
+- `idle_since_restart` (1.1.0): the port has been down at least since the switch restarted, and nothing older is
+  known (a restart resets the last change of the ports, and the memory of the engine did not know the port before):
+  `idle_seconds` then counts from the restart. Such a port is listed as unused (`since_restart` in the finding) once
+  the restart is at least a quarter of the threshold old (7 days for 30), rather than not at all.
 - `mac_count`: distinct MAC addresses seen in the last 7 days; above the configured threshold the port is treated as
   a link and its `devices` are not detailed.
 - `status_changed_at`: when the port took its current state (`ifLastChange` corrected by uptime).

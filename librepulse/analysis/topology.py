@@ -15,6 +15,7 @@ from .networks import ipv4
 from .recognition import colon_mac
 
 TRAFFIC_DAYS = 7
+DETAIL_HOURS = 24  # traffic by switch and by port: kept 24 h only (the history stays small)
 TRAFFIC_STEP = 300
 AP_MEMORY_DAYS = 90
 MAC_TEXT = re.compile(r'^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$', re.I)
@@ -28,6 +29,7 @@ def link_map(switches: list[dict[str, Any]], ap_counts: dict[int, list[int]]) ->
     """(nodes, links) of the links document. switches: [{summary (switches document entry), ports (faceplate)}]."""
     followed = {sw['summary']['device_id'] for sw in switches}
     short = {sw['summary']['device_id']: {p['name']: p['short_name'] for p in sw['ports']} for sw in switches}
+    port_ids = {sw['summary']['device_id']: {p['name']: p['port_id'] for p in sw['ports']} for sw in switches}
     nodes: dict[str, dict[str, Any]] = {}
     for sw in switches:
         s = sw['summary']
@@ -77,8 +79,12 @@ def link_map(switches: list[dict[str, Any]], ap_counts: dict[int, list[int]]) ->
                 seen.add(key)
                 links.append(
                     dict(
-                        a=dict(node=a, port=p['short_name']),
-                        b=dict(node=b, port=short.get(b_dev, {}).get(n['port'], n['port'] or '')),
+                        a=dict(node=a, port=p['short_name'], port_id=p['port_id']),
+                        b=dict(
+                            node=b,
+                            port=short.get(b_dev, {}).get(n['port'], n['port'] or ''),
+                            port_id=port_ids.get(b_dev, {}).get(n['port']),
+                        ),
                         speed_bps=p['speed_bps'] or 0,
                         oper_status=p['oper_status'],
                         utilisation_percent=p['utilisation_percent'],
@@ -106,32 +112,69 @@ def traffic_totals(switches: list[dict[str, Any]], entity_of: Callable[[str], st
     return totals
 
 
-def traffic_history(previous: list[dict[str, Any]], totals: dict[str, list[float]], now: int) -> list[dict[str, Any]]:
-    """Adds this run's point to the history (one point per run, TRAFFIC_DAYS days kept). A run just after another
-    (less than 2 minutes) replaces the last point."""
+def traffic_details(
+    switches: list[dict[str, Any]], watched: set[tuple[int, int]]
+) -> tuple[dict[str, list[int]], dict[str, list[int]]]:
+    """({device id: [in, out]}, {"device|port": [in, out]}) in bit/s: every switch (ports that are up), and the ports
+    of the links between devices (LLDP/CDP neighbour that is a device, or uplink) and the ports chosen by the users."""
+    devices: dict[str, list[int]] = {}
+    ports: dict[str, list[int]] = {}
+    for sw in switches:
+        dev = sw['summary']['device_id']
+        total = [0.0, 0.0]
+        for p in sw['ports']:
+            if p['oper_status'] != 'up':
+                continue
+            total[0] += p['traffic_in_bps']
+            total[1] += p['traffic_out_bps']
+            link = (p['watch'] or {}).get('reason') == 'uplink' or any(
+                n.get('device_id') for n in p['neighbours'] or []
+            )
+            if link or (dev, p['port_id']) in watched:
+                ports[f'{dev}|{p["port_id"]}'] = [round(p['traffic_in_bps']), round(p['traffic_out_bps'])]
+        devices[str(dev)] = [round(total[0]), round(total[1])]
+    return devices, ports
+
+
+def traffic_history(
+    previous: list[dict[str, Any]],
+    totals: dict[str, list[float]],
+    now: int,
+    details: tuple[dict[str, list[int]], dict[str, list[int]]] | None = None,
+) -> list[dict[str, Any]]:
+    """Adds this run's point to the history (one point per run, TRAFFIC_DAYS days kept; the traffic by switch and by
+    port, DETAIL_HOURS hours). A run just after another (less than 2 minutes) replaces the last point."""
     points = [p for p in previous if isinstance(p, dict) and isinstance(p.get('t'), int)]
     if points and now - points[-1]['t'] < 120:
         points.pop()
     total = [round(sum(v[i] for v in totals.values())) for i in range(4)]
-    points.append(
-        dict(
-            t=now,
-            all_in_bps=total[2],
-            all_out_bps=total[3],
-            access_in_bps=total[0],
-            access_out_bps=total[1],
-            by_entity={
-                e: dict(
-                    access_in_bps=round(v[0]),
-                    access_out_bps=round(v[1]),
-                    all_in_bps=round(v[2]),
-                    all_out_bps=round(v[3]),
-                )
-                for e, v in totals.items()
-            },
-        )
+    point = dict(
+        t=now,
+        all_in_bps=total[2],
+        all_out_bps=total[3],
+        access_in_bps=total[0],
+        access_out_bps=total[1],
+        by_entity={
+            e: dict(
+                access_in_bps=round(v[0]),
+                access_out_bps=round(v[1]),
+                all_in_bps=round(v[2]),
+                all_out_bps=round(v[3]),
+            )
+            for e, v in totals.items()
+        },
     )
-    return [p for p in points if p['t'] > now - TRAFFIC_DAYS * 86400]
+    if details is not None:
+        point['by_device'], point['by_port'] = details
+    points.append(point)
+    kept = []
+    for p in points:
+        if p['t'] <= now - TRAFFIC_DAYS * 86400:
+            continue
+        if p['t'] <= now - DETAIL_HOURS * 3600 and ('by_device' in p or 'by_port' in p):
+            p = {k: v for k, v in p.items() if k not in ('by_device', 'by_port')}
+        kept.append(p)
+    return kept
 
 
 def access_points(

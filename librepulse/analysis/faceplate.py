@@ -166,6 +166,7 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
         in_state = P.seconds_in_state(r.get('ifLastChange'), uptime)
         last_outage = (sw.last_outages.get(pid) or {}).get('last')
         idle, never, entry = P.inactivity(net.activity.get(str(pid)), up, in_state, uptime, last_outage, now)
+        since_restart = P.idle_since_restart(up, idle, uptime, now)
         net.activity[str(pid)] = entry
         short = P.short_name(name)
         alias = r.get('ifAlias')
@@ -224,6 +225,7 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
             last_outage_at=outages.get('last'),
             idle_seconds=idle,
             never_up=never,
+            idle_since_restart=since_restart,
             poe=sw.poe.get(str(r.get('ifIndex'))),
             mac_count=mac_count,
             devices=devices,
@@ -302,6 +304,7 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
         location=location,
         reachable=body['device']['reachable'],
         mac_table_read_at=sw.mac_table_read_at,
+        last_polled_at=body['device']['last_polled_at'],
         ports_total=len(ports),
         ports_up=sum(1 for p in ports if p['oper_status'] == 'up'),
         ports_with_errors=sum(1 for p in ports if p['errors_in_per_second'] + p['errors_out_per_second'] > 0),
@@ -369,7 +372,13 @@ def findings(ports: list[dict[str, Any]], unused_days: int) -> list[dict[str, An
         if p['outages_24h'] > 0
     ]
     out += [
-        dict(base('unused', p), idle_days=p['idle_seconds'] // 86400, never_up=p['never_up'], medium=p['medium'])
+        dict(
+            base('unused', p),
+            idle_days=p['idle_seconds'] // 86400,
+            never_up=p['never_up'],
+            medium=p['medium'],
+            **({'since_restart': True} if p['idle_since_restart'] and p['idle_seconds'] < unused_days * 86400 else {}),
+        )
         for p in ports
         if P.unused(p, unused_days)
     ]

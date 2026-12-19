@@ -134,7 +134,10 @@ DYNAMIC_KEYS = {
         'outages',
         'desk_switch',
     ],
-    'home.widget.kinds': ['traffic'],
+    'home.widget.kinds': ['traffic', 'top_links', 'watched_ports'],
+    'home.widget.target': ['network', 'entities', 'devices', 'links', 'ports'],
+    'home.tile_dialog.category': ['all', 'ports', 'switches', 'wifi', 'devices'],
+    'networks': ['all_good', 'all_change', 'all_silent', 'all_doubt', 'all_empty'],
     'home.widget.scope': ['access', 'all'],
     'home.widget.scopes': ['access', 'all'],
     'home.widget.widths': ['third', 'half', 'two_thirds', 'full'],
@@ -411,7 +414,14 @@ class Markup(unittest.TestCase):
     def test_every_view_module_is_routed(self):
         with open(os.path.join(UI, 'app.js'), encoding='utf-8') as f:
             app = f.read()
-        helpers = {'findings.js', 'port-sheet.js', 'home-tiles.js', 'home-details.js', 'home-widgets.js'}
+        helpers = {
+            'findings.js',
+            'port-sheet.js',
+            'home-tiles.js',
+            'home-details.js',
+            'home-widgets.js',
+            'home-widget-lists.js',
+        }
         for path in glob.glob(os.path.join(UI, 'views', '*.js')):
             name = os.path.basename(path)
             if name not in helpers:

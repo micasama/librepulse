@@ -241,6 +241,40 @@
 .widget-color input { width: 30px; height: 24px; border: 0; padding: 0; background: none; cursor: pointer; }
 .dialog-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
+/* 3.0.3: perimeter of « Volume de données », list widgets (« Top 5 des liens chargés », « Ports surveillés ») */
+.widget-target { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 3px 4px 3px 10px; border-radius: 999px;
+  border: 1px solid rgba(79, 140, 255, .45); color: var(--widget-title); font-size: 12.5px; max-width: 340px; }
+.widget-target select { background: transparent; border: 0; color: inherit; font: inherit; max-width: 300px; text-overflow: ellipsis; cursor: pointer; padding: 2px 4px; }
+.widget-target select option, .widget-target select optgroup { background: var(--card); color: var(--text); }
+.widget-head .widget-target + .widget-periods { margin-left: 0; }
+.widget-body:has(.wl-table) { overflow-y: auto; }
+.wl-table { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.wl-row { display: grid; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; color: var(--widget-title); text-decoration: none; min-width: 0; }
+a.wl-row { background: color-mix(in srgb, var(--widget-grid) 45%, transparent); }
+a.wl-row:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.wl-headrow { padding-top: 0; padding-bottom: 0; color: var(--widget-text); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+.wl-links .wl-row { grid-template-columns: 22px minmax(0, 1fr) 54px minmax(60px, 140px) 140px; }
+.wl-ports .wl-row { grid-template-columns: minmax(130px, 1fr) 96px 70px minmax(40px, 90px) 64px 110px 22px; }
+.wl-ports .wl-spark { width: 110px; }
+.wl-rank { color: var(--widget-text); font-weight: 600; text-align: center; }
+.wl-name { display: flex; flex-direction: column; min-width: 0; }
+.wl-name b, .wl-name small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wl-name small { color: var(--widget-text); font-size: 11.5px; }
+.wl-num { text-align: right; font-variant-numeric: tabular-nums; }
+.wl-bar { display: block; height: 7px; border-radius: 99px; background: color-mix(in srgb, var(--widget-grid) 90%, transparent); overflow: hidden; }
+.wl-bar i { display: block; height: 100%; width: 0; border-radius: 99px; }
+.wl-bar .wl-ok { background: var(--ok); } .wl-bar .wl-warm { background: var(--warning); } .wl-bar .wl-hot { background: var(--critical); }
+.wl-ok-text { color: var(--ok); } .wl-warm-text { color: var(--warning); } .wl-hot-text { color: var(--critical); }
+.wl-spark { display: block; }
+.wl-spark .wl-line { fill: none; stroke-width: 1.6; stroke-linejoin: round; }
+.wl-spark .wl-area { stroke: none; opacity: .18; }
+.wl-spark.wl-ok .wl-line { stroke: var(--accent2); } .wl-spark.wl-ok .wl-area { fill: var(--accent2); }
+.wl-spark.wl-warm .wl-line { stroke: var(--warning); } .wl-spark.wl-warm .wl-area { fill: var(--warning); }
+.wl-spark.wl-hot .wl-line { stroke: var(--critical); } .wl-spark.wl-hot .wl-area { fill: var(--critical); }
+.wl-nospark { color: var(--widget-text); }
+.wl-unwatch { border: 0; background: none; color: var(--widget-text); font-size: 16px; cursor: pointer; padding: 0 4px; border-radius: 6px; }
+.wl-unwatch:hover { color: var(--critical); background: rgba(248, 113, 113, .12); }
+
 @media (max-width: 760px) {
   .toolbar-buttons { margin-left: 0; max-width: 100%; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
   .toolbar-buttons::-webkit-scrollbar { display: none; }
@@ -359,3 +393,9 @@ body.mode-sel .entity-all { display: inline-flex; }
 .detail-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .health-buttons { margin: 6px 0 0; }
 .health-message .detail-button { margin-left: auto; flex: none; }
+
+/* unreachable switch card (3.0.3, choice B): greyed, red line on the left, « OFFLINE » badge */
+.sw.offline { border-color: rgba(239, 68, 68, .45); box-shadow: inset 4px 0 #ef4444; }
+.sw.offline .name, .sw.offline .info, .sw.offline .bottom > span:first-child { color: var(--muted); opacity: .75; }
+.sw.offline .mini { filter: grayscale(1); opacity: .5; }
+.offline-badge { flex: none; padding: 2px 8px; border-radius: 999px; background: #dc2626; color: #fff; font-size: 10.5px; font-weight: 800; letter-spacing: .4px; }
