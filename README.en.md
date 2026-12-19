@@ -1,4 +1,4 @@
-# LibrePulse
+![Logo](docs/captures/social-preview.png)
 
 *[Version française](README.md)*
 
