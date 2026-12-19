@@ -4,11 +4,15 @@
 
 import { html } from '../core/html.js';
 import { tileIcon } from '../core/icons.js';
+import { language } from '../core/i18n.js';
+
+// 31920 -> « 31 920 » (fr) or « 31,920 » (en); anything that is not a number is shown as it is.
+const grouped = (value) => (value !== '' && value !== null && Number.isFinite(Number(value)) ? new Intl.NumberFormat(language()).format(Number(value)) : value);
 
 // classes: extra classes (click, open...), attributes: html fragment of extra attributes, extra: html added inside (home: ×).
 export function tile(value, text, picture, { level = '', suffix = '', classes = '', attributes = '', extra = '' } = {}) {
   return html`<div class="tile appear tile-${picture}${level ? ` ${level}` : ''}${classes ? ` ${classes}` : ''}"${attributes}>
-    <i class="tile-picture">${tileIcon(picture)}</i><b data-n="${value}" data-suffix="${suffix}">${value}${suffix}</b><span>${text}</span>${extra}</div>`;
+    <i class="tile-picture">${tileIcon(picture)}</i><b data-n="${value}" data-suffix="${suffix}">${grouped(value)}${suffix}</b><span>${text}</span>${extra}</div>`;
 }
 
 // Numbers rolling up to their value (first display of a page only, as in 2.10.1).
@@ -20,7 +24,7 @@ export function countUp(root) {
     const start = performance.now();
     const step = (now) => {
       const k = Math.min(1, (now - start) / 700);
-      b.textContent = `${Math.round(end * (1 - (1 - k) ** 3))}${suffix}`;
+      b.textContent = `${grouped(k < 1 ? Math.round(end * (1 - (1 - k) ** 3)) : end)}${suffix}`;
       if (k < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);

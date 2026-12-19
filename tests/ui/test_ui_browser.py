@@ -264,7 +264,8 @@ class Browser(unittest.TestCase):
                     self.assertEqual(page.evaluate('document.documentElement.lang'), lang)
                     self.assertIsNone(page.evaluate('window.__xss'), 'a trap ran')
                     self.assertEqual(
-                        page.locator('main img:not(.custom-logo), main svg[onload], main [onerror]').count(), 0
+                        page.locator('main img:not(.custom-logo, .tv-logo), main svg[onload], main [onerror]').count(),
+                        0,
                     )
                     text = page.inner_text('body')
                     self.assertNotRegex(
@@ -272,6 +273,21 @@ class Browser(unittest.TestCase):
                     )
                     self.assertEqual(page.problems, [])
             page.context.close()
+
+    def test_tv_logo_and_readable_age(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/tv')
+        # the LibrePulse logo when no logo is chosen; an old reading in days and hours, not in minutes
+        self.assertTrue(page.get_attribute('#tv-logo', 'src').endswith('img/logo.svg'))
+        page.locator('#tv-fresh.stale').wait_for()
+        self.assertRegex(page.text_content('#tv-fresh'), r'depuis \d+ j \d+ h$')
+        self.assertTrue(
+            page.evaluate(
+                "document.querySelector('#tv-logo').complete && document.querySelector('#tv-logo').naturalWidth > 0"
+            )
+        )
+        self.assertEqual(page.problems, [])
+        page.context.close()
 
     def test_traps_are_shown_as_text(self):
         page = self.page('en-GB')

@@ -122,6 +122,11 @@ main:focus { outline: none; }
 [data-theme="light"] .chip-info { color: #1d4ed8; }
 .chip-muted { color: var(--muted); background: rgba(139, 152, 174, .12); }
 .chip-free { color: var(--accent2); background: rgba(34, 211, 238, .12); }
+/* light theme: darker chip texts, readable on the pale cards */
+[data-theme="light"] .chip-ok { color: #047857; }
+[data-theme="light"] .chip-critical { color: #b91c1c; }
+[data-theme="light"] .chip-warning { color: #a16207; background: rgba(251, 191, 36, .16); }
+[data-theme="light"] .chip-free { color: #0e7490; }
 .pill { padding: 2px 8px; border-radius: 8px; background: var(--card-solid); border: 1px solid var(--border); }
 
 /* buttons */
@@ -131,6 +136,7 @@ main:focus { outline: none; }
 .button:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(79, 140, 255, .45); }
 .button.teal { background: linear-gradient(135deg, #3bb7a2, #4e9fc0); box-shadow: 0 6px 18px rgba(59, 183, 162, .28); }
 .button.teal:hover { box-shadow: 0 10px 24px rgba(59, 183, 162, .4); }
+[data-theme="light"] .button.teal { background: linear-gradient(135deg, #23917f, #3a7fa3); }
 .button.ghost { background: var(--card); color: var(--text); border: 1px solid var(--border); box-shadow: none; }
 .button.ghost:hover { border-color: var(--accent); }
 .button.small { padding: 4px 10px; font-size: 12px; }
@@ -211,7 +217,11 @@ table.facts td { padding: 3px 0; }
 @keyframes ripple { to { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
 
 @media (max-width: 760px) {
-  .app-header { padding: 10px 14px; }
+  .app-header { padding: 10px 14px; gap: 10px 14px; }
+  .header-right { width: 100%; gap: 8px; justify-content: flex-start; text-align: left; }
+  .header-status { width: 100%; font-size: 11.5px; }
+  .header-mac { display: none; }
+  .header-right .round { width: 34px; height: 34px; }
   main { padding: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
