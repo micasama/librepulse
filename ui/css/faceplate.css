@@ -87,6 +87,7 @@ rect.glow:not(.frame).s10g { filter: drop-shadow(0 0 4px #3b82f6); } rect.glow:n
   padding: 10px 12px; border: 1px solid rgba(148, 163, 184, .25); border-radius: 12px; font-size: 12.5px; line-height: 1.5; max-width: 360px; z-index: 30;
   box-shadow: 0 12px 30px rgba(0, 0, 0, .4); }
 .bubble b { color: #fde68a; }
+@media (max-width: 760px) { .faceplate { max-width: 100%; height: auto; } }   /* small screen: the faceplate fits the width */
 @media (prefers-reduced-motion: reduce) { .faceplate .port .frame { animation: none !important; } }
 .faceplate .port.slow-check .frame { stroke-width: 3; }   /* « À vérifier » (2.10.1) */
 .verdict-line { margin-top: 6px; }

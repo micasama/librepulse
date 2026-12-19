@@ -1318,7 +1318,7 @@
   "weather_ok": "All is working",
   "weather_ok_detail": "No anomaly on the network",
   "fresh": "data of {time}",
-  "stale": "data not updated for {minutes} min",
+  "stale_for": "data not updated for {duration}",
   "entity_summary": {
    "one": "{count} switch · {up}/{total} active ports",
    "other": "{count} switches · {up}/{total} active ports"
