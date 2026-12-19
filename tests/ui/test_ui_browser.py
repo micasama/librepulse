@@ -371,6 +371,14 @@ class Browser(unittest.TestCase):
         dialog = page.locator('dialog.settings-dialog')
         dialog.wait_for()
         self.assertEqual(dialog.locator('.settings-tabs button').count(), 10)
+        # 3.0.2: three groups, the page grouped in titled cards, arrows move between the tabs
+        self.assertEqual(dialog.locator('.settings-group').count(), 3)
+        expect(dialog.locator('#settings-page > .settings-card > h4')).to_have_count(3)
+        dialog.locator('button[data-tab="appearance"]').press('ArrowDown')
+        expect(dialog.locator('button[data-tab="refresh"]')).to_be_focused()
+        expect(dialog.locator('#settings-heading')).to_have_text('Actualisation')
+        dialog.locator('button[data-tab="refresh"]').press('ArrowUp')
+        expect(dialog.locator('button[data-tab="appearance"]')).to_have_attribute('aria-selected', 'true')
         # title and description, shown at once
         page.fill('#set-title', 'Mon réseau')
         page.fill('#set-subtitle', '{n} équipements')
