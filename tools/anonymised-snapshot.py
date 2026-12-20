@@ -66,6 +66,7 @@ FORMAT_VERSION = 1
 #           with the larger vocabulary of device definitions
 #   mac     MAC address column        ip      IP address (text or binary)        cidr   network (a.b.c.d/n)
 #   bridge  STP bridge id (priority + MAC)        serial  serial number         drop   emptied (NULL or '')
+#   oid     OID or index kept, except an IPv4 address at its end (tables indexed by address: DHCP scopes...)
 # A text column missing from this table is not read at all; numbers and dates are always read.
 # ---------------------------------------------------------------------------------------------------------------------
 TABLES = {
@@ -140,22 +141,22 @@ TABLES = {
     'device_outages': dict(),
     'eventlog': dict(message='text', type='keep', reference='keep', username='drop'),
     'mempools': dict(
-        mempool_index='keep',
+        mempool_index='oid',
         mempool_type='keep',
         mempool_class='keep',
         mempool_descr='tech',
-        mempool_perc_oid='keep',
-        mempool_used_oid='keep',
-        mempool_free_oid='keep',
-        mempool_total_oid='keep',
+        mempool_perc_oid='oid',
+        mempool_used_oid='oid',
+        mempool_free_oid='oid',
+        mempool_total_oid='oid',
         polling_method='keep',
     ),
-    'processors': dict(processor_oid='keep', processor_index='keep', processor_type='keep', processor_descr='tech'),
+    'processors': dict(processor_oid='oid', processor_index='oid', processor_type='keep', processor_descr='tech'),
     'sensors': dict(
         sensor_class='keep',
         poller_type='keep',
-        sensor_oid='keep',
-        sensor_index='keep',
+        sensor_oid='oid',
+        sensor_index='oid',
         sensor_type='keep',
         sensor_source='keep',
         sensor_descr='text',
@@ -171,7 +172,7 @@ TABLES = {
     'state_indexes': dict(state_name='keep'),
     'state_translations': dict(state_descr='keep'),
     'transceivers': dict(
-        index='keep',
+        index='oid',
         type='tech',
         vendor='tech',
         oui='keep',
@@ -257,6 +258,7 @@ TOKEN = re.compile(
 )
 WORD = re.compile(r'[^\W\d_]+')
 IPV4 = re.compile(r'\d{1,3}(?:\.\d{1,3}){3}')
+TRAILING_V4 = re.compile(r'(?<=\.)(\d{1,3}(?:\.\d{1,3}){3})$')  # address at the end of an OID or index
 CONSONANTS, VOWELS = 'bdfgklmnprstvz', 'aeiou'
 FICTITIOUS_V4 = ipaddress.ip_network('10.98.0.0/15')  # 10.98.0.0 - 10.99.255.255: 512 networks /24
 
@@ -471,6 +473,11 @@ class Anonymiser:
             if IPV4.fullmatch(text):
                 self.known_ips.add(text)
             return
+        if kind == 'oid':
+            m = TRAILING_V4.search(text)
+            if m and self._maps_ip(m.group(1), 'tech'):
+                self.known_ips.add(m.group(1))
+            return
         if kind == 'cidr':
             ip = text.split('/')[0]
             if IPV4.fullmatch(ip):
@@ -501,6 +508,10 @@ class Anonymiser:
             return self.fake_mac(text) if len(re.sub(f'[^{HEX}]', '', text)) == 12 else self.anonymise(text, 'text')
         if kind == 'serial':
             return self.fake_serial(text)
+        if kind == 'oid':
+            return TRAILING_V4.sub(
+                lambda m: self.fake_ip4(m.group(1)) if self._maps_ip(m.group(1), 'tech') else m.group(1), text
+            )
         if kind == 'bridge':
             return self.fake_bridge(text)
         if kind == 'cidr':
@@ -805,7 +816,8 @@ def check(snapshot, forbidden=(), real_words=(), addresses=True):
             continue
         seen.add(s)
         low = s.lower()
-        for m in re.finditer(r'(?<![\d.])(\d{1,3}(?:\.\d{1,3}){3})(?![\d.]*\d)', s) if addresses else ():
+        found = list(re.finditer(r'(?<![\d.])(\d{1,3}(?:\.\d{1,3}){3})(?![\d.]*\d)', s)) + list(TRAILING_V4.finditer(s))
+        for m in found if addresses else ():
             try:
                 a = ipaddress.ip_address(m.group(1))
             except ValueError:
@@ -822,7 +834,8 @@ def check(snapshot, forbidden=(), real_words=(), addresses=True):
         if addresses and low.startswith('data:'):
             problems.append('picture data')
         for w in forbidden:
-            if w in low:
+            # short words (acronyms) only as a whole, not inside another word: 'qzv' is not in 'aqzvo'
+            if (w in low) if len(w) > 3 else re.search(rf'(?<![^\W\d_]){re.escape(w)}(?![^\W\d_])', low):
                 problems.append(f'forbidden word #{forbidden.index(w) + 1} in "{s[:80]}"')
         if real:
             for w in token_words(s):

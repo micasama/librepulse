@@ -33,6 +33,7 @@ spec.loader.exec_module(snap)
 
 FICTITIOUS = ipaddress.ip_network('10.98.0.0/15')
 # invented "real" words, standing for the names of a site
+SCOPE = '.'.join(('192', '168', '20', '0'))  # a DHCP scope, in the index of a sensor
 LINK_LOCAL, ZERO_NET = '.'.join(('169', '254', '0', '1')), '.'.join(('0', '60', '8', '1'))
 REAL = ['montvalon', 'lefevrier', 'beausoleil', 'garibaldo', 'quatrevents']
 
@@ -113,6 +114,21 @@ class Anonymiser(unittest.TestCase):
         self.assertEqual(len(snap.check(snap.written_by_people(doc), real_words={'europa'})), 1)
         self.assertEqual(snap.check(dict(a=f'{LINK_LOCAL} {ZERO_NET}')), [])
 
+    def test_address_at_the_end_of_an_oid(self):
+        an = anonymiser()
+        scope = '.'.join(('192', '168', '20', '0'))
+        an.learn(f'.1.3.6.1.4.1.311.1.3.2.1.1.2.{scope}', 'oid')
+        an.plan_networks()
+        oid = an.anonymise(f'.1.3.6.1.4.1.311.1.3.2.1.1.2.{scope}', 'oid')
+        self.assertTrue(oid.startswith('.1.3.6.1.4.1.311.1.3.2.1.1.2.10.98.'), oid)
+        self.assertEqual(an.anonymise(f'noAddFree.{scope}', 'oid'), 'noAddFree.' + oid.split('.2.', 3)[-1][-11:])
+        self.assertEqual(an.anonymise('.1.3.6.1.2.1.105.1.1.1.6', 'oid'), '.1.3.6.1.2.1.105.1.1.1.6')  # no address
+        self.assertEqual(len(snap.check(dict(a=f'noAddFree.{scope}'))), 1)  # the check sees it too
+
+    def test_short_forbidden_word_only_as_a_whole(self):
+        self.assertEqual(snap.check(dict(a='Aqzvo'), ['qzv']), [])
+        self.assertEqual(len(snap.check(dict(a='sw-qzv2'), ['qzv'])), 1)
+
     def test_check_finds_what_is_left(self):
         private, mail = '.'.join(('172', '16', '0', '1')), '@'.join(('x', 'lefevrier.example'))
         doc = dict(a=['10.98.1.1', 'ok', {'x': 'sw-montvalon'}], b=private, c=mail, d='data:image/png')
@@ -149,6 +165,7 @@ class SnapshotOfTheBench(unittest.TestCase):
             "UPDATE devices SET sysName = 'sw-europa-1', os = 'europaos' WHERE device_id = 12;"
             "UPDATE vendor_ouis SET vendor = 'Europa Embedded Kft.' WHERE oui = '00163a';"
             "UPDATE state_indexes SET state_name = 'EUROPA-MIB::europaStatus' LIMIT 1;"
+            f"UPDATE sensors SET sensor_oid = CONCAT(sensor_oid, '.{SCOPE}'), sensor_index = 'noAddFree.{SCOPE}' LIMIT 2;"
             f"UPDATE ports SET ifDescr = CONCAT(ifDescr, ' {LINK_LOCAL} {ZERO_NET}') WHERE port_id = 1;",
             db,
         )
@@ -188,6 +205,7 @@ class SnapshotOfTheBench(unittest.TestCase):
         self.assertEqual(snap.check(s, REAL), [])
         self.assertNotIn('europa-1', text)  # the site word is replaced in names...
         self.assertIn('Europa Embedded', text)  # ...not in the public vendor registry
+        self.assertNotIn(SCOPE, text)  # address at the end of an OID replaced
 
     def test_engine_runs_on_the_copy(self):
         self.assertEqual(self.load.returncode, 0, self.load.stdout + self.load.stderr)
