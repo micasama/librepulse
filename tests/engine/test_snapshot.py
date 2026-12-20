@@ -92,6 +92,14 @@ class Anonymiser(unittest.TestCase):
         self.assertEqual(an.anonymise('uplink jean.lefevrier@example.com'), 'uplink user@example.org')
         self.assertEqual(an.anonymise('data:image/png;base64,AAAA'), '')
 
+    def test_letters_of_a_mac_are_not_words(self):
+        an = anonymiser()
+        an.learn('pc bceafa0201f3 bureau', 'name')  # a MAC in a description: its letters are no real word
+        self.assertNotIn('bceafa', an.real_words)
+        out = an.anonymise('pc bceafa0201f3 bureau')
+        self.assertTrue(out.startswith('pc bceafa'), out)  # vendor prefix kept
+        self.assertEqual(snap.check(dict(a=out), real_words={'bceafa'}), [])
+
     def test_check_finds_what_is_left(self):
         private, mail = '.'.join(('172', '16', '0', '1')), '@'.join(('x', 'lefevrier.example'))
         doc = dict(a=['10.98.1.1', 'ok', {'x': 'sw-montvalon'}], b=private, c=mail, d='data:image/png')

@@ -265,6 +265,11 @@ def words_of(text):
     return {w.lower() for w in WORD.findall(text) if len(w) >= 3}
 
 
+def token_words(text):
+    """Words of a text, as the anonymiser cuts it: letters inside MAC, IP or mail addresses are not words."""
+    return {m.group('word').lower() for m in TOKEN.finditer(text) if m.group('word') and len(m.group('word')) >= 3}
+
+
 def is_special_v4(ip):
     a = ipaddress.ip_address(ip)
     return (
@@ -475,7 +480,7 @@ class Anonymiser:
             if m.group('ip4') and self._maps_ip(m.group('ip4'), kind):
                 self.known_ips.add(m.group('ip4'))
         if kind == 'name':
-            self.real_words |= {w for w in words_of(text) if w not in self.allow}
+            self.real_words |= {w for w in token_words(text) if w not in self.allow}
 
     def _maps_ip(self, ip, kind):
         try:
@@ -803,13 +808,25 @@ def check(snapshot, forbidden=(), real_words=()):
             if w in low:
                 problems.append(f'forbidden word #{forbidden.index(w) + 1} in "{s[:80]}"')
         if real:
-            for w in words_of(s):
+            for w in token_words(s):
                 if w in real:
                     problems.append(f'real word "{w}" left in "{s[:80]}"')
                     break
-        if len(problems) > 200:
+        if len(problems) > 5000:
             break
     return sorted(set(problems))
+
+
+def print_problems(problems, limit=40):
+    """One line per kind of problem (same word, same address...), with how many times and one example."""
+    groups = {}
+    for p in problems:
+        key = re.sub(r' (left )?in ".*', '', p)
+        groups.setdefault(key, []).append(p)
+    for items in sorted(groups.values(), key=len, reverse=True)[:limit]:
+        print(f'  - {items[0]}' + (f'   (x{len(items)})' if len(items) > 1 else ''), file=sys.stderr)
+    if len(groups) > limit:
+        print(f'  ... and {len(groups) - limit} other kinds', file=sys.stderr)
 
 
 def read_words(path):
@@ -932,8 +949,7 @@ def export(a):
     problems = check(snapshot, read_words(a.forbidden), an.real_words - set(an.words.values()))
     if problems:
         print('CHECK FAILED, nothing written:', file=sys.stderr)
-        for p in problems[:40]:
-            print('  - ' + p, file=sys.stderr)
+        print_problems(problems)
         return 1
     out = a.out or f'librepulse-snapshot-{dt.date.today().isoformat()}.json.gz'
     fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
@@ -947,8 +963,7 @@ def export(a):
 def check_cmd(a):
     snap = load_snapshot(a.file)
     problems = check(snap, read_words(a.forbidden))
-    for p in problems[:60]:
-        print('  - ' + p)
+    print_problems(problems, 60)
     print(f'{a.file}: ' + ('CHECK FAILED' if problems else 'check passed') + f' ({len(read_words(a.forbidden))} words)')
     return 1 if problems else 0
 
