@@ -33,6 +33,7 @@ spec.loader.exec_module(snap)
 
 FICTITIOUS = ipaddress.ip_network('10.98.0.0/15')
 # invented "real" words, standing for the names of a site
+LINK_LOCAL, ZERO_NET = '.'.join(('169', '254', '0', '1')), '.'.join(('0', '60', '8', '1'))
 REAL = ['montvalon', 'lefevrier', 'beausoleil', 'garibaldo', 'quatrevents']
 
 
@@ -100,6 +101,18 @@ class Anonymiser(unittest.TestCase):
         self.assertTrue(out.startswith('pc bceafa'), out)  # vendor prefix kept
         self.assertEqual(snap.check(dict(a=out), real_words={'bceafa'}), [])
 
+    def test_public_and_machine_values_are_not_checked_for_real_words(self):
+        doc = dict(
+            tables=dict(
+                vendor_ouis=dict(columns=['oui', 'vendor'], rows=[['accc8e', 'Europa Kft.']]),
+                devices=dict(columns=['os', 'sysName'], rows=[['europaos', 'sw-kolabu']]),
+            )
+        )
+        self.assertEqual(snap.check(snap.written_by_people(doc), real_words={'europa', 'europaos', 'accc'}), [])
+        doc['tables']['devices']['rows'].append(['x', 'sw-europa'])
+        self.assertEqual(len(snap.check(snap.written_by_people(doc), real_words={'europa'})), 1)
+        self.assertEqual(snap.check(dict(a=f'{LINK_LOCAL} {ZERO_NET}')), [])
+
     def test_check_finds_what_is_left(self):
         private, mail = '.'.join(('172', '16', '0', '1')), '@'.join(('x', 'lefevrier.example'))
         doc = dict(a=['10.98.1.1', 'ok', {'x': 'sw-montvalon'}], b=private, c=mail, d='data:image/png')
@@ -130,7 +143,13 @@ class SnapshotOfTheBench(unittest.TestCase):
             "hostname = REPLACE(hostname, 'sw-hq', 'sw-montvalon.lefevrier.lan'), sysContact = 'jean.garibaldo@example.com';"
             "UPDATE ports SET ifAlias = CONCAT('Bureau Beausoleil ', ifAlias, ' 100.64.4.9') WHERE ifAlias <> '';"
             "UPDATE locations SET location = CONCAT('12 rue Quatrevents, ', location);"
-            "UPDATE links SET remote_hostname = REPLACE(remote_hostname, 'sw-hq', 'sw-montvalon');",
+            "UPDATE links SET remote_hostname = REPLACE(remote_hostname, 'sw-hq', 'sw-montvalon');"
+            # cases met on a real server: a site word also in a vendor name (public registry) and in an OS or MIB
+            # name kept as it is; link-local and 0.x addresses in a technical text
+            "UPDATE devices SET sysName = 'sw-europa-1', os = 'europaos' WHERE device_id = 12;"
+            "UPDATE vendor_ouis SET vendor = 'Europa Embedded Kft.' WHERE oui = '00163a';"
+            "UPDATE state_indexes SET state_name = 'EUROPA-MIB::europaStatus' LIMIT 1;"
+            f"UPDATE ports SET ifDescr = CONCAT(ifDescr, ' {LINK_LOCAL} {ZERO_NET}') WHERE port_id = 1;",
             db,
         )
         with open(os.path.join(cls.site, 'engine.conf'), encoding='utf-8') as f:
@@ -167,6 +186,8 @@ class SnapshotOfTheBench(unittest.TestCase):
         self.assertEqual(len(s['tables']['devices']['rows']), 19)
         self.assertIn('ENTITY = HQ ; ^sw-', s['librepulse_conf'])
         self.assertEqual(snap.check(s, REAL), [])
+        self.assertNotIn('europa-1', text)  # the site word is replaced in names...
+        self.assertIn('Europa Embedded', text)  # ...not in the public vendor registry
 
     def test_engine_runs_on_the_copy(self):
         self.assertEqual(self.load.returncode, 0, self.load.stdout + self.load.stderr)

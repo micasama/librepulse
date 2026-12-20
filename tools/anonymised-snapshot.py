@@ -781,7 +781,20 @@ def strings_of(obj):
         yield obj
 
 
-def check(snapshot, forbidden=(), real_words=()):
+def written_by_people(snapshot):
+    """The part of a snapshot that people wrote or that names the site: the public vendor registry and the
+    machine values kept as they are (OS names, MIB names, states) are left out of the real-word check."""
+    view = {k: snapshot.get(k) for k in ('librepulse_conf', 'data', 'state')}
+    for table, d in snapshot.get('tables', {}).items():
+        policy = TABLES.get(table)
+        if not policy:
+            continue
+        idx = [i for i, c in enumerate(d['columns']) if policy.get(c) not in (None, 'keep')]
+        view[table] = [[r[i] for i in idx] for r in d['rows']]
+    return view
+
+
+def check(snapshot, forbidden=(), real_words=(), addresses=True):
     """Problems found (empty list: nothing real seen)."""
     problems = []
     forbidden = [w.lower() for w in forbidden if w]
@@ -792,17 +805,21 @@ def check(snapshot, forbidden=(), real_words=()):
             continue
         seen.add(s)
         low = s.lower()
-        for m in re.finditer(r'(?<![\d.])(\d{1,3}(?:\.\d{1,3}){3})(?![\d.]*\d)', s):
+        for m in re.finditer(r'(?<![\d.])(\d{1,3}(?:\.\d{1,3}){3})(?![\d.]*\d)', s) if addresses else ():
             try:
                 a = ipaddress.ip_address(m.group(1))
             except ValueError:
                 continue
-            if a.is_private and not (a.is_loopback or a.is_unspecified or a.is_reserved) and a not in FICTITIOUS_V4:
+            if (
+                a.is_private
+                and not (a.is_loopback or a.is_reserved or a.is_link_local or a.packed[0] == 0)
+                and (a not in FICTITIOUS_V4)
+            ):
                 problems.append(f'private address {a}')
-        for m in re.finditer(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}', s):
+        for m in re.finditer(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}', s) if addresses else ():
             if not m.group(0).endswith('@example.org'):
                 problems.append(f'mail address {m.group(0)}')
-        if low.startswith('data:'):
+        if addresses and low.startswith('data:'):
             problems.append('picture data')
         for w in forbidden:
             if w in low:
@@ -946,7 +963,9 @@ def export(a):
     )
     print('Replaced: ' + ', '.join(f'{v} {k}' for k, v in an.counts.items()))
 
-    problems = check(snapshot, read_words(a.forbidden), an.real_words - set(an.words.values()))
+    problems = check(snapshot, read_words(a.forbidden)) + check(
+        written_by_people(snapshot), real_words=an.real_words - set(an.words.values()), addresses=False
+    )
     if problems:
         print('CHECK FAILED, nothing written:', file=sys.stderr)
         print_problems(problems)
