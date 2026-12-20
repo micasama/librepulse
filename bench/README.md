@@ -106,6 +106,7 @@ python3 bench/serve_ui.py --data /tmp/real/data                          # the i
 ```
 
 `run_snapshot.py` writes `checks.json` next to the documents: neighbour switches seen on a faceplate but with no line
-on the map, LibreNMS links between two switches not drawn, switches with no line at all, anomalies by code, documents
+on the map, LibreNMS links between two switches not drawn, STP root ports leading to a switch with no line (a link
+LLDP/CDP did not report), switches with no line at all, anomalies by code, documents
 that break the data contract. Tests: `python3 -m unittest tests/engine/test_snapshot.py` (the anonymiser), with
 `BENCH_DB_TESTS=1` also the whole chain on the bench database dressed up as a real site.

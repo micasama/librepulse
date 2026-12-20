@@ -195,6 +195,10 @@ def checks(data_dir, snap):
                 not_drawn.add(' <-> '.join(sorted((names[a], names[b]))))
     out['librenms_links_not_on_map'] = sorted(not_drawn)
 
+    # 2b. STP: the root port of a switch leads to the bridge that is designated on it; a parent switch found that way
+    #     with no line on the map is a link LLDP/CDP did not report (switch without LLDP, for instance)
+    out['stp_links_not_on_map'] = sorted(stp_links_not_drawn(snap, names, node_id, drawn))
+
     # 3. switches with no line at all on the map
     linked = {x for pair in drawn for x in pair}
     out['switches_without_any_line'] = sorted(
@@ -216,11 +220,49 @@ def checks(data_dir, snap):
         map_lines=len(links['links']),
         faceplate_neighbours_not_on_map=len(out['faceplate_neighbours_not_on_map']),
         librenms_links_not_on_map=len(out['librenms_links_not_on_map']),
+        stp_links_not_on_map=len(out['stp_links_not_on_map']),
         switches_without_any_line=len(out['switches_without_any_line']),
         anomalies=sum(by_code.values()),
         contract_errors=len(out['contract_errors']) if isinstance(out['contract_errors'], list) else None,
     )
     return out
+
+
+def table(snap, name):
+    t = snap['tables'].get(name)
+    if not t:
+        return []
+    return [dict(zip(t['columns'], r)) for r in t['rows']]
+
+
+def stp_links_not_drawn(snap, names, node_id, drawn):
+    """'switch port -> parent' for root ports whose designated bridge is another switch of the map, not drawn."""
+    port_name = {p['port_id']: p.get('ifName') or p.get('ifDescr') for p in table(snap, 'ports')}
+    per_device = {}
+    for r in table(snap, 'ports_stp'):
+        if r.get('designatedBridge'):
+            per_device.setdefault(r['device_id'], []).append(r)
+    own = {}  # device -> its own bridge id: the one designated on most of its ports
+    for dev, rows in per_device.items():
+        counts = {}
+        for r in rows:
+            counts[r['designatedBridge']] = counts.get(r['designatedBridge'], 0) + 1
+        own[dev] = max(counts, key=counts.get)
+    bridge_of = {}
+    for dev, b in own.items():
+        bridge_of.setdefault(b, set()).add(dev)
+    found = set()
+    for dev, rows in per_device.items():
+        if dev not in names:
+            continue
+        for r in rows:
+            parents = bridge_of.get(r['designatedBridge'], set()) - {dev}
+            if r.get('state') != 'forwarding' or len(parents) != 1:
+                continue
+            parent = next(iter(parents))
+            if parent in names and frozenset((node_id[dev], node_id[parent])) not in drawn:
+                found.add(f'{names[dev]} {port_name.get(r["port_id"], r["port_id"])} -> {names[parent]}')
+    return found
 
 
 def contract_errors(data_dir):
