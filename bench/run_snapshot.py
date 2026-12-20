@@ -12,7 +12,8 @@ the repository (the bench never copies it there). Steps:
      copy, no SNMP and no DNS (the memory of the copy answers);
   4. the outputs are written to --out (data/, state/) with checks.json: what a real network brings out
      (neighbours seen on a faceplate but not drawn on the map, LibreNMS links not drawn, anomalies by code,
-     documents that do not follow the data contract).
+     documents that do not follow the data contract); with --baseline, the lines of an earlier run that are no longer
+     drawn (none may disappear: exit 3).
 
 See them with: python3 bench/serve_ui.py --data <out>/data
 
@@ -164,6 +165,7 @@ def checks(data_dir, snap):
         a, b = link['a']['node'], link['b']['node']
         drawn.add(frozenset((a, b)))
     node_id = {n['device_id']: n['id'] for n in links['nodes']}
+    nodes_by_id = {n['id']: n['device_id'] for n in links['nodes']}
 
     # 1. neighbour switches shown on a faceplate, with no line between the two on the map
     missing = {}
@@ -201,6 +203,11 @@ def checks(data_dir, snap):
 
     # 3. switches with no line at all on the map
     linked = {x for pair in drawn for x in pair}
+    out['map_links'] = sorted(
+        ' <-> '.join(sorted((f'{names[nodes_by_id[x["a"]["node"]]]} {x["a"].get("port", "")}'.strip(),
+                             f'{names[nodes_by_id[x["b"]["node"]]]} {x["b"].get("port", "")}'.strip())))
+        for x in links['links']
+    )  # fmt: skip
     out['switches_without_any_line'] = sorted(
         n['name'] for n in links['nodes'] if n['id'] not in linked and not n.get('external')
     )
@@ -305,6 +312,10 @@ def main():
     default_words = os.path.join(ROOT, 'tests', 'mots_interdits.local')
     ap.add_argument('--forbidden', default=default_words if os.path.exists(default_words) else None)
     ap.add_argument('--keep', action='store_true', help='keep the temporary folder (printed)')
+    ap.add_argument(
+        '--baseline',
+        help='checks.json of an earlier run on the same copy: every line it drew must still be drawn (exit 3 if not)',
+    )
     a = ap.parse_args()
 
     tool = snapshot_tool()
@@ -343,6 +354,14 @@ def main():
             dump(os.path.join(out, sub, os.path.relpath(p, os.path.join(root, sub))), read(p))
             n += 1
     result = checks(os.path.join(out, 'data'), snap) if code == 0 else dict(engine_exit=code)
+    if a.baseline and code == 0:
+        before = set(read(a.baseline).get('map_links', []))
+        result['lines_lost_since_baseline'] = sorted(before - set(result['map_links']))
+        result['lines_added_since_baseline'] = sorted(set(result['map_links']) - before)
+        result['summary']['lines_lost_since_baseline'] = len(result['lines_lost_since_baseline'])
+        result['summary']['lines_added_since_baseline'] = len(result['lines_added_since_baseline'])
+        if result['lines_lost_since_baseline']:
+            code = 3
     dump(os.path.join(out, 'checks.json'), result)
     print(f'exit {code}, {n} files -> {out}')
     print(json.dumps(result.get('summary', result), indent=1))

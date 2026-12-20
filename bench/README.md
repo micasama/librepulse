@@ -103,6 +103,7 @@ Here, never in the repository:
 python3 tools/anonymised-snapshot.py check <file> --forbidden tests/mots_interdits.local
 python3 bench/run_snapshot.py --snapshot <file> --out /tmp/real          # checks again, loads, runs the engine
 python3 bench/serve_ui.py --data /tmp/real/data                          # the interface on the copy
+python3 bench/run_snapshot.py --snapshot <file> --out /tmp/new --baseline /tmp/real/checks.json   # no line may disappear
 ```
 
 `run_snapshot.py` writes `checks.json` next to the documents: neighbour switches seen on a faceplate but with no line
