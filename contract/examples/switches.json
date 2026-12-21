@@ -1,5 +1,5 @@
 {
- "contract_version": "1.1.0",
+ "contract_version": "1.2.0",
  "document": "switches",
  "generated_at": 1796126400,
  "organisation": "Example Organisation",
@@ -135,7 +135,11 @@
      "mac_count": 5
     }
    ],
-   "lost_neighbours": 0
+   "lost_neighbours": 0,
+   "access_points": {
+    "total": 1,
+    "offline": 0
+   }
   }
  ],
  "access_points": {

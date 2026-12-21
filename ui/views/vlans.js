@@ -5,6 +5,7 @@
 import { html, render } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { load, loadOptional } from '../core/data.js';
+import { compare } from '../core/format.js';
 import { link } from '../core/router.js';
 import { icon, entityIcon } from '../core/icons.js';
 import { chip } from '../components/ui.js';
@@ -13,7 +14,17 @@ import { tile, countUp } from '../components/tiles.js';
 import { entityIconName } from '../core/appearance.js';
 
 const SHOWN_PORTS = 40;   // access ports listed per switch before « … +N »
+const POSTS = ['all', 'active', 'idle'];   // filters: every VLAN, with or without an active post
+const SORTS = {
+  number: (a, b) => a.v.vlan - b.v.vlan,
+  posts: (a, b) => b.s.active - a.s.active || a.v.vlan - b.v.vlan,
+  name: (a, b) => compare(vlanName(a.v.name), vlanName(b.v.name)) || a.v.vlan - b.v.vlan,
+};
+const view = { posts: 'all', sort: 'number' };   // kept when coming back from a VLAN
 let firstDraw = true;
+
+// Name without the decoration some switches put around it (« *** GUESTS *** »), 3.0.4.
+const vlanName = (name) => (name || '').replace(/^[\s*#=_-]+|[\s*#=_-]+$/g, '') || name || '';
 
 function summary(vlan, switches) {
   let access = 0;
@@ -80,12 +91,9 @@ function detail(vlan, switches, entities) {
     <div class="note">${t('vlans.note')}</div>`;
 }
 
-function cards(list, switches) {
-  return list.map((v) => {
-    const s = summary(v, switches);
-    return html`<a class="vlan-card rising" href="${link(['vlans', v.vlan])}"><b>${v.vlan}</b><span class="vlan-name">${v.name}</span>
-      <small>${t('vlans.card.switches', { count: s.switches })} · ${t('vlans.card.access', { count: s.access, active: s.active })} · ${t('vlans.card.trunks', { count: s.trunks })}</small></a>`;
-  });
+function cards(list) {
+  return list.map(({ v, s }) => html`<a class="vlan-card rising${s.active ? '' : ' idle'}" href="${link(['vlans', v.vlan])}"><b>${v.vlan}</b><span class="vlan-name">${vlanName(v.name)}</span>
+      <small>${t('vlans.card.switches', { count: s.switches })} · ${s.access ? t('vlans.card.posts', { count: s.active, ports: t('vlans.card.ports', { count: s.access }) }) : t('vlans.card.no_access')} · ${t('vlans.card.trunks', { count: s.trunks })}</small></a>`);
 }
 
 // Entrance one after the other (2.10.1: 12 ms per card, 20 ms per switch).
@@ -105,7 +113,7 @@ export async function show(main, route) {
 
   render(main, html`<div class="vlan-choice"><div class="field">${icon('search', 14)}
       <input id="vlan-choice" type="search" list="vlan-list" autocomplete="off" placeholder="${t('vlans.filter')}" aria-label="${t('vlans.filter')}"></div>
-      <datalist id="vlan-list">${list.map((v) => html`<option value="${v.vlan}">${v.name}</option>`)}</datalist></div>
+      <datalist id="vlan-list">${list.map((v) => html`<option value="${v.vlan}">${vlanName(v.name)}</option>`)}</datalist></div>
     <div class="tiles" id="vlan-tiles"></div><div id="vlan-body"></div>`);
   const body = main.querySelector('#vlan-body');
   const field = main.querySelector('#vlan-choice');
@@ -113,15 +121,15 @@ export async function show(main, route) {
     const q = text.trim().toLowerCase();
     if (!q) return;
     const found = /^\d+$/.test(q) ? list.find((v) => String(v.vlan) === q)
-      : list.find((v) => (v.name || '').toLowerCase() === q) || list.find((v) => [v.name, ...v.other_names].join(' ').toLowerCase().includes(q));
+      : list.find((v) => vlanName(v.name).toLowerCase() === q) || list.find((v) => [v.name, ...v.other_names].join(' ').toLowerCase().includes(q));
     if (found) window.location.hash = link(['vlans', found.vlan]);
   };
   field.addEventListener('keydown', (event) => { if (event.key === 'Enter') open(field.value); });
   field.addEventListener('change', () => { if (/^\d+$/.test(field.value.trim()) && list.some((v) => String(v.vlan) === field.value.trim())) open(field.value); });
 
   if (vlan) {
-    const names = [vlan.name, ...vlan.other_names].filter(Boolean);
-    setHeader({ title: `VLAN ${vlan.vlan}${vlan.name ? ` · ${vlan.name}` : ''}`, status, back: true,
+    const names = [...new Set([vlan.name, ...vlan.other_names].map(vlanName).filter(Boolean))];
+    setHeader({ title: `VLAN ${vlan.vlan}${vlan.name ? ` · ${vlanName(vlan.name)}` : ''}`, status, back: true,
       subtitle: html`${names.length > 1 ? `${t('vlans.other_names', { names: names.join(', ') })} · ` : ''}<a href="${link(['vlans'])}">${t('vlans.all')}</a>` });
     const tiles = main.querySelector('#vlan-tiles');
     render(tiles, vlanTiles(vlan, switches));
@@ -132,14 +140,26 @@ export async function show(main, route) {
     return undefined;
   }
   setHeader({ title: t('vlans.title'), subtitle: t('vlans.subtitle', { count: list.length, switches: doc.switches.length }), status, back: true });
+  const all = list.map((v) => ({ v, s: summary(v, switches) }));
+  const FILTERS = { all: () => true, active: ({ s }) => s.active > 0, idle: ({ s }) => !s.active };
+  const button = (kind, id, text, count) => html`<button type="button" class="filter${view[kind] === id ? ' on' : ''}" data-${kind}="${id}" aria-pressed="${view[kind] === id}">${text}${count === undefined ? '' : html`<span class="count">${count}</span>`}</button>`;
   const draw = () => {
     const q = field.value.trim().toLowerCase();
-    const shown = list.filter((v) => !q || String(v.vlan).startsWith(q) || [v.name, ...v.other_names].join(' ').toLowerCase().includes(q));
+    const found = all.filter(({ v }) => !q || String(v.vlan).startsWith(q) || [v.name, ...v.other_names].join(' ').toLowerCase().includes(q));
+    const shown = found.filter(FILTERS[view.posts]).sort(SORTS[view.sort]);
     render(body, html`${wanted ? html`<div class="card vlan-unknown">${chip('warning', t('vlans.unknown', { vlan: wanted }))}</div>` : ''}
-      <div class="vlan-grid">${cards(shown, switches)}</div>${shown.length ? '' : html`<div class="card muted-text">${t('vlans.none')}</div>`}`);
+      <div class="vlan-filters">${POSTS.map((id) => button('posts', id, t(`vlans.posts.${id}`), found.filter(FILTERS[id]).length))}
+        <span class="vlan-sort">${t('vlans.sort_by')}</span>${Object.keys(SORTS).map((id) => button('sort', id, t(`vlans.sort.${id}`)))}</div>
+      <div class="vlan-grid">${cards(shown)}</div>${shown.length ? '' : html`<div class="card muted-text">${t('vlans.none')}</div>`}`);
     stagger(body, '.vlan-card', 12, 30);
   };
   field.addEventListener('input', draw);
+  body.addEventListener('click', (event) => {
+    const chosen = event.target.closest('[data-posts], [data-sort]');
+    if (!chosen) return;
+    Object.assign(view, chosen.dataset.posts ? { posts: chosen.dataset.posts } : { sort: chosen.dataset.sort });
+    draw();
+  });
   draw();
   firstDraw = false;
   return undefined;

@@ -407,6 +407,45 @@
         "type": "null"
        }
       ]
+     },
+     "access_points": {
+      "type": "array",
+      "description": "since 1.2.0: Wi-Fi access points plugged into the port",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "ip": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "reachable": {
+         "anyOf": [
+          {
+           "type": "boolean"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "null: known by LLDP/CDP only, not monitored by LibreNMS"
+        }
+       },
+       "required": [
+        "name",
+        "ip",
+        "reachable"
+       ]
+      }
      }
     },
     "required": [
@@ -443,6 +482,7 @@
      "mac_count",
      "devices",
      "neighbours",
+     "access_points",
      "stp_state",
      "optical_dbm",
      "transceiver",
@@ -531,6 +571,7 @@
      "type": "string",
      "enum": [
       "uplink",
+      "access_point",
       "optical",
       "high_speed",
       "flagged"

@@ -36,7 +36,18 @@
       ]
      },
      "name": {
-      "type": "string"
+      "type": "string",
+      "description": "fixed by hand, else reverse DNS, else announced in LLDP, else empty"
+     },
+     "name_source": {
+      "type": "string",
+      "enum": [
+       "manual",
+       "dns",
+       "lldp",
+       "none"
+      ],
+      "description": "since 1.2.0: where the name comes from"
      },
      "vendor": {
       "type": "string"

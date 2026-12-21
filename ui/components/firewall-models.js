@@ -147,7 +147,7 @@ const PALOALTO = [
     front: [['logo'], ['rj45', 12, { rows: 2 }], ['cages', 10, { kind: 'sfp+' }], ['cages', 4, { kind: 'sfp28' }], ['mgmt', ['HSCI'], { kind: 'sfp+' }], ...PA_RIGHT], rear: PLAIN_REAR },
   { id: 'pa3430', name: 'PA-3430 / 3440', match: /^PA-?34[34]0\b/i, form: '1u', ifs: [...palo(26), 'ethernet1/35', 'ethernet1/36'],
     front: [['logo'], ['rj45', 12, { rows: 2 }], ['cages', 10, { kind: 'sfp+' }], ['cages', 4, { kind: 'sfp28' }], ['cages', 2, { kind: 'qsfp' }], ['mgmt', ['HSCI'], { kind: 'sfp+' }], ...PA_RIGHT], rear: PLAIN_REAR },
-  { id: 'pa5410', name: 'PA-5410 to 5445', match: /^PA-?54(10|20|30|40|45)\b/i, form: '2u', ifs: [...palo(24), ...range('ethernet1/', 41, 44)],
+  { id: 'pa5410', name: 'PA-5410…5445', match: /^PA-?54(10|20|30|40|45)\b/i, form: '2u', ifs: [...palo(24), ...range('ethernet1/', 41, 44)],
     front: [['logo'], ['rj45', 8, { rows: 2 }], ['cages', 12, { kind: 'sfp+' }], ['cages', 4, { kind: 'sfp28' }], ['cages', 4, { kind: 'qsfp' }], ['mgmt', ['HSCI'], { kind: 'qsfp' }], ['mgmt', ['HA1-A', 'HA1-B'], { kind: 'sfp+' }], ['mgmt', ['MGT'], { kind: 'sfp+' }], ['console'], ['usb', 1], ['leds', PA_LEDS]],
     rear: [['ground'], ['fans', 4], ['right'], ['psu', 2]] },
 ];

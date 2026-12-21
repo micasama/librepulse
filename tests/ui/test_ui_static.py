@@ -92,6 +92,14 @@ DYNAMIC_KEYS = {
     'firewalls.source': ['drawn', 'listed'],
     'chassis': ['reset', 'default', 'alarm'],
     'firewalls': ['front', 'rear', 'cpu', 'memory', 'cpu_help', 'memory_help'],
+    'settings.tv': ['sober', 'control', 'map', 'wall'],
+    'settings.tv_help': ['sober', 'control', 'map', 'wall'],
+    'tv.event': ['down', 'back', 'link_down', 'link_back', 'ap_down'],
+    'tv.key': ['down', 'back', 'link_back'],
+    'desk.button': ['confirmed', 'rejected'],
+    'desk.help': ['confirmed', 'rejected'],
+    'vlans.posts': ['all', 'active', 'idle'],
+    'vlans.sort': ['number', 'posts', 'name'],
     'map.doubt': ['blocked', 'stp_only', 'mac_elsewhere', 'several_ports', 'other_neighbour', 'shared_port'],
     'map.source': ['lldp', 'cdp', 'fdp', 'edp', 'other', 'stp', 'mac', 'arp'],
     'export.col': [
@@ -263,6 +271,7 @@ DYNAMIC_KEYS = {
     'settings.tab': [
         'appearance',
         'refresh',
+        'tv',
         'faceplates',
         'entities',
         'devices',

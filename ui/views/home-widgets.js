@@ -1,5 +1,5 @@
 // home-widgets.js - dashboard of the home page (2.10.1): widgets added from a menu, moved by their handle,
-// customised (data, size, colours down to the frame), kept in this browser. 3.0.3: « Top 5 des liens chargés »,
+// customised (data, size, colours down to the frame), resized by their corner (3.0.4), kept in this browser. 3.0.3: « Top 5 des liens chargés »,
 // « Ports surveillés » (home-widget-lists.js) and the perimeter of « Volume de données » (network, entity, switch,
 // link or port: the traffic by switch and by port is kept 24 h by the collector, traffic.json by_device / by_port).
 // micasama - GPL-3.0-or-later
@@ -10,7 +10,7 @@ import { pref, setPref } from '../core/prefs.js';
 import { bitRate, number } from '../core/format.js';
 import { icon, tileIcon, grip } from '../core/icons.js';
 import { linkRows, linkName, fillTopLinks, fillWatchedPorts, watchedList } from './home-widget-lists.js';
-import { toggleWatched, saveForAll } from '../core/choices.js';
+import { toggleWatched, saveCommon } from '../core/choices.js';
 
 // Kinds of widget.
 const OPTIONS = { period: '24h', scope: 'access', entity: '', mode: 'direction', target: '' };
@@ -31,7 +31,11 @@ const KINDS = {
 // perimeter of « Volume de données »: '' (network), entity:<name>, device:<id>, link:<device|port>, port:<device|port>
 const TARGET = /^(entity:.{1,60}|device:[0-9]{1,9}|(link|port):[0-9]{1,9}\|[0-9]{1,12})$/u;
 const WIDTHS = ['third', 'half', 'two_thirds', 'full'];
-const HEIGHTS = { s: 170, m: 260, l: 400 };
+const SPANS = { third: 1 / 3, half: 1 / 2, two_thirds: 2 / 3, full: 1 };
+const HEIGHTS = { s: 170, m: 260, l: 400 };   // or a number of pixels, when resized by the corner
+const HEIGHT_MIN = 120;
+const HEIGHT_MAX = 900;
+const HEIGHT_STEP = 10;
 const PERIODS = { '6h': 6 * 3600, '24h': 86400, '7d': 7 * 86400 };
 const MODES = ['direction', 'total', 'entities'];
 // colours of the widget, with the default of the series (the frame and texts follow the theme by default)
@@ -43,6 +47,10 @@ const MAX_WIDGETS = 20;
 
 const safeColor = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : '');
 const safeText = (v, max) => String(v ?? '').replace(/\p{Cc}/gu, '').trim().slice(0, max);
+
+const heightOf = (w) => HEIGHTS[w.height] || w.height;
+const roundHeight = (px) => Math.max(HEIGHT_MIN, Math.min(HEIGHT_MAX, Math.round(px / HEIGHT_STEP) * HEIGHT_STEP));
+const validHeight = (h) => Boolean(HEIGHTS[h]) || (Number.isInteger(h) && h >= HEIGHT_MIN && h <= HEIGHT_MAX);
 
 // A saved configuration: only known values are kept.
 function safeWidget(w, i) {
@@ -59,7 +67,7 @@ function safeWidget(w, i) {
     id: /^w[0-9a-z]{1,12}$/.test(w.id) ? w.id : `w${i + 1}`,
     type: w.type,
     width: WIDTHS.includes(w.width) ? w.width : d.width,
-    height: HEIGHTS[w.height] ? w.height : d.height,
+    height: validHeight(w.height) ? w.height : d.height,
     title: safeText(w.title, 60),
     colors,
     opacity: Number.isFinite(opacity) ? Math.max(0, Math.min(100, Math.round(opacity))) : 100,
@@ -85,12 +93,13 @@ const kindName = (type) => t(`home.widget.kinds.${type}.name`);
 
 // ---- the group of the home page
 
-export function dashboardBlock() {
+// organise: the tile that starts « Organiser », at the end of the group as in the two others.
+export function dashboardBlock(organise) {
   return html`<section class="dashboard">
     <div class="dashboard-head"><h2>${t('home.dashboard')}</h2><small id="widget-count"></small>
       <span class="dashboard-add push"><button type="button" class="button" data-wg-add>${icon('plus', 15)}${t('home.widget.add')}</button>
         <div class="add-menu widget-menu" id="widget-menu" hidden></div></span></div>
-    <div class="widgets" id="widgets"></div></section>`;
+    <div class="group-row"><div class="widgets" id="widgets"></div>${organise}</div></section>`;
 }
 
 // Choices of the perimeter of « Volume de données »: network, entities, switches, links, ports followed.
@@ -116,7 +125,8 @@ function frame(w, ctx, order) {
       ${periods.length ? html`<div class="widget-periods">${periods}</div>` : html`<span class="push"></span>`}
       <button type="button" class="widget-button" data-wg-action="custom" title="${t('home.widget.custom')}" aria-label="${t('home.widget.custom')}">${tileIcon('tuning', 15)}</button>
       <button type="button" class="widget-button" data-wg-action="remove" title="${t('home.widget.remove')}" aria-label="${t('home.widget.remove')}">×</button></div>
-    <div class="widget-body"></div><div class="widget-foot"></div></article>`;
+    <div class="widget-body"></div><div class="widget-foot"></div>
+    <button type="button" class="widget-resize" title="${t('home.widget.resize')}" aria-label="${t('home.widget.resize')}">${icon('resize', 14)}</button></article>`;
 }
 
 // Colours and opacity of the frame, as CSS variables (set through the CSSOM: no inline style in the markup).
@@ -129,7 +139,7 @@ function paint(article, w) {
   set('--widget-title', c.title);
   set('--widget-text', c.text);
   set('--widget-grid', c.grid);
-  article.querySelector('.widget-body').style.height = `${HEIGHTS[w.height]}px`;
+  article.style.setProperty('--widget-height', `${heightOf(w)}px`);
 }
 
 // ---- the « Volume de données » widget
@@ -281,7 +291,7 @@ ${n ? t('home.widget.first_line') : t('home.widget.first_point')}${more}</span><
     <span title="${t('home.widget.volume_help')}"><small>${t('home.widget.volume', { period: t(`home.period.${w.options.period}`) })}</small><b>${bytes(volume)}</b></span>`);
   // chart
   const lw = Math.max(260, body.clientWidth);
-  const lh = HEIGHTS[w.height];
+  const lh = heightOf(w);
   const g = { l: 70, r: 12, t: 10, b: 24 };
   const t1 = end;
   const t0 = end - PERIODS[w.options.period];
@@ -352,7 +362,7 @@ function customDialog(w, ctx, order) {
     <div class="widget-form">
       <label>${t('home.widget.dialog.name')}<input id="wg-title" maxlength="60" autocomplete="off" value="${w.title}" placeholder="${kindName(w.type)}"></label>
       <label>${t('home.widget.dialog.width')}${select('wg-width', WIDTHS, w.width, (v) => t(`home.widget.widths.${v}`))}</label>
-      <label>${t('home.widget.dialog.height')}${select('wg-height', Object.keys(HEIGHTS), w.height, (v) => t(`home.widget.heights.${v}`))}</label>
+      <label>${t('home.widget.dialog.height')}${select('wg-height', HEIGHTS[w.height] ? Object.keys(HEIGHTS) : [w.height, ...Object.keys(HEIGHTS)], w.height, (v) => (HEIGHTS[v] ? t(`home.widget.heights.${v}`) : t('home.widget.height_px', { px: v })))}</label>
       ${traffic ? html`<label>${t('home.widget.dialog.period')}${select('wg-period', Object.keys(PERIODS), w.options.period, (v) => t(`home.widget.periods.${v}`))}</label>
       <label>${t('home.widget.target.label')}<select id="wg-target" class="dialog-select">${targetOptions(w, ctx, order)}</select></label>
       <label>${t('home.widget.dialog.scope')}${select('wg-scope', ['access', 'all'], w.options.scope, (v) => t(`home.widget.scopes.${v}`))}</label>
@@ -416,7 +426,7 @@ export function mountDashboard(root, ctx, order) {
     const on = (selector, type, apply) => dialog.querySelector(selector)?.addEventListener(type, (event) => change(id, (x) => apply(x, event.target.value)));
     on('#wg-title', 'input', (x, v) => (x.title = safeText(v, 60)));
     on('#wg-width', 'change', (x, v) => (x.width = v));
-    on('#wg-height', 'change', (x, v) => (x.height = v));
+    on('#wg-height', 'change', (x, v) => (x.height = HEIGHTS[v] ? v : Number(v)));
     on('#wg-period', 'change', (x, v) => (x.options.period = v));
     on('#wg-scope', 'change', (x, v) => (x.options.scope = v));
     on('#wg-target', 'change', (x, v) => {
@@ -468,7 +478,8 @@ export function mountDashboard(root, ctx, order) {
     if (unwatch) {
       event.preventDefault();
       const [device, port] = unwatch.dataset.unwatch.split('|').map(Number);
-      saveForAll(toggleWatched(device, port, ''));
+      const values = toggleWatched(device, port, '');
+      saveCommon(() => values);
       draw();
       return;
     }
@@ -518,6 +529,52 @@ export function mountDashboard(root, ctx, order) {
   });
   document.addEventListener('click', (event) => {
     if (!menu.hidden && !event.target.closest('#widget-menu')) menu.hidden = true;
+  });
+
+  // resized by the corner: the width follows the four widths of the grid, the height moves by 10 px; arrows on the keyboard
+  const resize = (article, width, height) => {
+    WIDTHS.forEach((name) => article.classList.toggle(`widget-${name}`, name === width));
+    article.style.setProperty('--widget-height', `${height}px`);
+  };
+  zone.addEventListener('pointerdown', (event) => {
+    const handle = event.target.closest('.widget-resize');
+    if (!handle || event.button !== 0) return;
+    event.preventDefault();
+    const article = handle.closest('[data-widget]');
+    const w = widgetList().find((x) => x.id === article.dataset.widget);
+    const start = { x: event.clientX, y: event.clientY, width: article.offsetWidth, height: article.querySelector('.widget-body').offsetHeight };
+    let size = null;
+    const move = (e) => {
+      const share = (start.width + e.clientX - start.x) / zone.clientWidth;
+      const narrow = article.offsetWidth >= zone.clientWidth - 1 && w.width !== 'full';   // small screen: one column, the width stays
+      const width = narrow ? w.width : WIDTHS.reduce((a, b) => (Math.abs(SPANS[b] - share) < Math.abs(SPANS[a] - share) ? b : a));
+      size = { width, height: roundHeight(start.height + e.clientY - start.y) };
+      resize(article, size.width, size.height);
+    };
+    const end = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', end);
+      handle.removeEventListener('pointercancel', end);
+      article.classList.remove('resizing');
+      if (size) change(w.id, (x) => Object.assign(x, size));
+    };
+    handle.setPointerCapture(event.pointerId);
+    article.classList.add('resizing');
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', end);
+    handle.addEventListener('pointercancel', end);
+  });
+  zone.addEventListener('keydown', (event) => {
+    const handle = event.target.closest('.widget-resize');
+    const [wide, high] = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[event.key] || [0, 0];
+    if (!handle || (!wide && !high)) return;
+    event.preventDefault();
+    const id = handle.closest('[data-widget]').dataset.widget;
+    change(id, (x) => {
+      x.width = WIDTHS[Math.max(0, Math.min(WIDTHS.length - 1, WIDTHS.indexOf(x.width) + wide))];
+      if (high) x.height = roundHeight(heightOf(x) + high * 2 * HEIGHT_STEP);
+    });
+    zone.querySelector(`[data-widget="${id}"] .widget-resize`).focus();
   });
 
   // moved by their handle (the rest of the frame keeps text selection)

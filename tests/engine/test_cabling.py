@@ -136,7 +136,14 @@ class Map(unittest.TestCase):
             neighbours=list(neighbours),
         )  # fmt: skip
         summary = dict(
-            device_id=dev, name=name, entity='HQ', model='', reachable=True, health=dict(state='ok'), lost_neighbours=0
+            device_id=dev,
+            name=name,
+            entity='HQ',
+            model='',
+            reachable=True,
+            health=dict(state='ok'),
+            lost_neighbours=0,
+            access_points=None,
         )
         return dict(summary=summary, ports=[port])
 
@@ -158,7 +165,7 @@ class Map(unittest.TestCase):
             self.switch(CORE, 'core', CORE_PORT, found[CORE_PORT]),
             self.switch(LEAF, 'leaf', 250, found[250]),
         ]
-        body = T.link_map(switches, {}, wiring)
+        body = T.link_map(switches, wiring)
         self.assertEqual(len(body['links']), 1)  # once, though both faceplates show it
         link = body['links'][0]
         self.assertEqual((link['deduced'], link['sources']), (True, ['stp', 'mac']))
@@ -166,12 +173,16 @@ class Map(unittest.TestCase):
 
     def test_reported_link_says_what_confirms_it(self):
         lldp = dict(
-            name='core', port='GigabitEthernet1/0/1', protocol='LLDP', device_id=CORE, platform='', network=True
+            name='core',
+            port='GigabitEthernet1/0/1',
+            protocol='LLDP',
+            device_id=CORE,
+            platform='',
+            network=True,
+            access_point=False,
         )
         wiring = T.Wiring(C.cross_check(evidence(neighbours={(LEAF, LEAF_PORT): {CORE}})))
-        body = T.link_map(
-            [self.switch(CORE, 'core', CORE_PORT), self.switch(LEAF, 'leaf', LEAF_PORT, [lldp])], {}, wiring
-        )
+        body = T.link_map([self.switch(CORE, 'core', CORE_PORT), self.switch(LEAF, 'leaf', LEAF_PORT, [lldp])], wiring)
         self.assertEqual([(x['deduced'], x['sources']) for x in body['links']], [(False, ['lldp', 'stp', 'mac'])])
 
 

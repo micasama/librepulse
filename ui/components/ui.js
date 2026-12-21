@@ -2,7 +2,7 @@
 // micasama - GPL-3.0-or-later
 
 import { html } from '../core/html.js';
-import { slowVerdict } from '../core/choices.js';
+import { slowVerdict, deskVerdict, setDeskVerdict } from '../core/choices.js';
 import { t, code } from '../core/i18n.js';
 import { DataError } from '../core/data.js';
 import { deviceSymbol, icon, tileIcon } from '../core/icons.js';
@@ -50,8 +50,9 @@ export function deviceType(type) {
   return html`<span class="device-type" title="${code('device_type', type)}">${deviceSymbol(type)}</span>`;
 }
 
+// Its name (fixed by hand, reverse DNS, or announced in LLDP), else its MAC address and vendor: never an invented name.
 export function deviceName(device) {
-  return device.name || device.dns_name || device.ip || device.mac || t('common.unknown');
+  return device.name || [device.mac, device.vendor && `(${device.vendor})`].filter(Boolean).join(' ') || t('common.unknown');
 }
 
 export function proofLevel(level, why = '') {
@@ -161,6 +162,23 @@ export function deviceBadge(type, vendor = '', size = 40) {
   const found = VENDOR_MARKS.find(([re]) => re.test(vendor || ''));
   return html`<span class="device-badge type-${TYPE_PICTURES[type] ? type : 'unknown'} size-${size}" title="${code('device_type', type)}${vendor ? ` · ${vendor}` : ''}">
     ${tileIcon(TYPE_PICTURES[type] || 'ports', Math.round(size * 0.56))}${found ? html`<em>${found[1]}</em>` : ''}</span>`;
+}
+
+// « Confirmer » and « Faux positif » on a suspected desk switch; the same button again takes the verdict back
+export function deskButtons(deviceId, p, port = p.port) {
+  const v = deskVerdict(deviceId, p.port_id);
+  const button = (verdict) => html`<button type="button" class="detail-button${v === verdict ? ' on' : ''}" data-desk="${deviceId}|${p.port_id}|${verdict}" data-port-name="${port}" data-description="${p.description || ''}"
+    aria-pressed="${v === verdict}" title="${t(`desk.help.${verdict}`)}">${t(`desk.button.${verdict}`)}</button>`;
+  return html`<span class="detail-buttons">${button('confirmed')}${button('rejected')}</span>`;
+}
+
+// Text of the « switchs de bureau » tiles: how many are still to check among them.
+export const deskText = (total, check) => (check === total ? t('desk.tile_suspected') : check ? t('desk.tile_mixed', { check }) : t('desk.tile_confirmed'));
+
+// Click on one of these buttons. The page is drawn again at once; the server is told meanwhile.
+export function deskButtonClicked(button) {
+  const [device, port, verdict] = button.dataset.desk.split('|');
+  setDeskVerdict(Number(device), Number(port), verdict, { port: button.dataset.portName, description: button.dataset.description });
 }
 
 // « C'est normal » (wanted slow: the marker goes) and « À vérifier » (kept, on the intervention sheet); the same button again takes it back

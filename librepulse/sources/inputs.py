@@ -91,15 +91,34 @@ def dns_settings(path: str | None, log: AnomalyLog) -> tuple[list[dict[str, Any]
 MAX_WATCHED = 200
 
 
-def watched_ports(path: str, log: AnomalyLog) -> set[tuple[int, int]]:
-    """{(device_id, port_id)} of the ports chosen for the « Ports surveillés » widget, from the common settings of the
-    page (settings.json values.watched_ports, « deviceId|portId »): their traffic is kept in the history."""
+def _page_setting(path: str, name: str, log: AnomalyLog) -> Any:
+    """One value of the common settings of the page (settings.json); None when it is not there."""
     data = _read(path, log, 'settings.unreadable') if os.path.exists(path) else None
     values = data.get('values') if isinstance(data, dict) else None
-    items = values.get('watched_ports') if isinstance(values, dict) else None
-    out: set[tuple[int, int]] = set()
-    for item in items[:MAX_WATCHED] if isinstance(items, list) else []:
-        m = re.fullmatch(r'([0-9]{1,9})\|([0-9]{1,12})', item) if isinstance(item, str) else None
-        if m:
-            out.add((int(m.group(1)), int(m.group(2))))
+    return values.get(name) if isinstance(values, dict) else None
+
+
+def _port_key(text: Any) -> tuple[int, int] | None:
+    """« deviceId|portId » -> (device_id, port_id)."""
+    m = re.fullmatch(r'([0-9]{1,9})\|([0-9]{1,12})', text) if isinstance(text, str) else None
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def watched_ports(path: str, log: AnomalyLog) -> set[tuple[int, int]]:
+    """{(device_id, port_id)} of the ports chosen for the « Ports surveillés » widget: their traffic is kept in the
+    history."""
+    items = _page_setting(path, 'watched_ports', log)
+    keys = (_port_key(item) for item in (items[:MAX_WATCHED] if isinstance(items, list) else []))
+    return {key for key in keys if key}
+
+
+def desk_verdicts(path: str, log: AnomalyLog) -> dict[tuple[int, int], dict[str, str]]:
+    """{(device_id, port_id): {verdict, port}} of the desk switches confirmed on site or rejected as false positives
+    in the interface."""
+    items = _page_setting(path, 'desk_verdicts', log)
+    out = {}
+    for text, v in items.items() if isinstance(items, dict) else []:
+        key = _port_key(text)
+        if key and isinstance(v, dict) and v.get('verdict') in ('confirmed', 'rejected'):
+            out[key] = {'verdict': v['verdict'], 'port': str(v.get('port') or '')}
     return out

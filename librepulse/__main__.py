@@ -125,16 +125,19 @@ def collect(args) -> int:
 
 
 def desk_map(args) -> int:
+    from .anomalies import AnomalyLog
     from .outputs import librenms_map
+    from .sources import inputs
 
     engine_conf = settings_of(args)
     if not args.data:
         print('desk-map needs --data, or --config', file=sys.stderr)
         return 1
     path = os.path.join(args.data, 'switches.json')
+    verdicts = inputs.desk_verdicts(os.path.join(args.data, 'settings.json'), AnomalyLog())
     try:
         with open(path, encoding='utf-8') as f:
-            plan = librenms_map.layout(json.load(f), args.lang)
+            plan = librenms_map.layout(json.load(f), args.lang, verdicts)
     except (OSError, ValueError, KeyError, TypeError) as err:
         print(f'{path}: unreadable ({err.__class__.__name__}: {err}); run collect first', file=sys.stderr)
         return 1

@@ -140,6 +140,10 @@ dialog.settings-dialog { width: min(1120px, 96vw); }
 .icon-choice:hover { transform: translateY(-2px); border-color: var(--accent); }
 .icon-choice small { font-size: 10.5px; color: var(--muted); text-align: center; line-height: 1.2; }
 .icon-choice.active { border-color: var(--accent); background: rgba(79, 140, 255, .18); box-shadow: 0 0 0 1px var(--accent); } .icon-choice.active small { color: var(--text); }
+.tv-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 6px 0 10px; }
+.tv-choices .icon-choice { padding: 10px; color: var(--text); font: inherit; cursor: pointer; }
+.tv-choices svg { width: 100%; border-radius: 7px; background: #0b1426; }
+.tv-choices b { font-size: 13px; }
 .icon-choice.auto { border-style: dashed; }
 
 /* devices: naming forms */

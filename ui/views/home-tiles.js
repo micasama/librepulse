@@ -7,9 +7,10 @@ import { html } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { DEVICE_TYPES } from '../core/api.js';
 import { icon } from '../core/icons.js';
+import { deskText } from '../components/ui.js';
 import { tile as pastelTile } from '../components/tiles.js';
 import { outageToWatch } from '../components/faceplate.js';
-import { isIgnored, unreachableAlert, powerReminder, slowVerdict } from '../core/choices.js';
+import { isIgnored, unreachableAlert, powerReminder, slowVerdict, deskSwitches } from '../core/choices.js';
 import { collect, findingsCsv } from './findings.js';
 import { detail as detailCard, freeDays, freeFindings, firmwares, countDevices } from './home-details.js';
 
@@ -55,6 +56,8 @@ const watched = (sw) => sw.findings.filter((f) => f.kind === 'outages' && outage
 // slow ports still to look at: « C'est normal » takes the marker away (2.10.1)
 const slowRows = (doc, mbps) => collect(doc, 'slow').filter(({ sw, f }) => f.speed_mbps === mbps && slowVerdict(sw.device_id, f.port_id) !== 'normal');
 
+// Firewalls have their own page, where a box is counted once (firewalls.json): their tile leads to it.
+export const FIREWALL_TILE = 'device_firewall';
 const devicesOf = (endpoints, type) => (endpoints ? endpoints.items.filter((d) => d.type === type) : []);
 
 // One tile: value, text, picture; clickable (data-tile) when it has something to show, as in 2.10.1.
@@ -65,13 +68,13 @@ function tile(id, value, text, { level = '', suffix = '', open = '', clickable =
     extra: html`<button type="button" class="tile-remove" data-remove="${id}" title="${t('home.tile_remove')}" aria-label="${t('home.tile_remove_short')}">×</button>` });
 }
 
-function make(id, doc, endpoints, open, organising) {
+function make(id, doc, { endpoints, firewalls }, open, organising) {
   const all = doc.switches;
   const sum = (fn) => all.reduce((n, sw) => n + fn(sw), 0);
   const options = (more = {}) => ({ open, organising, ...more });
   const type = deviceTypeOf(id);
   if (type) {
-    const n = countDevices(devicesOf(endpoints, type));
+    const n = id === FIREWALL_TILE && firewalls ? firewalls.firewalls.flatMap((f) => f.members).length : countDevices(devicesOf(endpoints, type));
     const name = tileName(id);
     return tile(id, n, name.charAt(0).toLowerCase() + name.slice(1), options({ clickable: n > 0 }));
   }
@@ -123,8 +126,9 @@ function make(id, doc, endpoints, open, organising) {
       return tile(id, n, t(`home.tile.${id}`), options({ clickable: any }));
     }
     case 'desk_switch': {
-      const n = sum((s) => kindCount(s, 'desk_switch'));
-      return tile(id, n, t('home.tile.desk_switch', { count: n }), options({ level: n ? 'warning' : '', clickable: n > 0 }));
+      const { check, confirmed, rejected } = deskSwitches(doc);
+      const n = check.length + confirmed.length;
+      return tile(id, n, deskText(n, check.length), options({ level: check.length ? 'warning' : '', clickable: n + rejected.length > 0 }));
     }
     case 'lost_neighbours': {
       const n = all.filter((s) => s.lost_neighbours > 0).length;
@@ -141,8 +145,8 @@ function make(id, doc, endpoints, open, organising) {
 }
 
 // The tiles, then (« Organiser ») the tile that adds one from the catalogue.
-export function tiles(doc, endpoints, chosen, open, organising) {
-  return html`${chosen.map((id) => make(id, doc, endpoints, open, organising))}
+export function tiles(doc, sources, chosen, open, organising) {
+  return html`${chosen.map((id) => make(id, doc, sources, open, organising))}
     <div class="tile tile-add" role="button" tabindex="0" title="${t('home.tile_add')}">${icon('plus', 22)}<span>${t('home.tile_add')}</span></div>`;
 }
 
@@ -153,14 +157,16 @@ export function describeTile(id) {
 
 // ---- detail of the open tile (home-details.js) and its CSV export
 
-const FINDING_OF = { desk_switch: 'desk_switch', outages: 'outages' };
-
 // Rows of a detail made of findings (exportable as CSV), or null.
 export function findingRows(doc, open) {
   if (open === 'errors') return [...collect(doc, 'errors'), ...collect(doc, 'stale_errors')];
   if (open === 'slow_10' || open === 'slow_100') return slowRows(doc, open === 'slow_10' ? 10 : 100);
   if (open === 'free') return freeFindings(doc);
-  return FINDING_OF[open] ? collect(doc, FINDING_OF[open]) : null;
+  if (open === 'desk_switch') {
+    const { check, confirmed } = deskSwitches(doc);
+    return [...check, ...confirmed];
+  }
+  return open === 'outages' ? collect(doc, 'outages') : null;
 }
 
 export function exportFindings(doc, open) {

@@ -1,9 +1,10 @@
 // choices.js - choices made on alerts, as in 2.10.1: a test switch whose « unreachable » alert is ignored, a single
 // power supply that is wanted (one switch or a whole model), the verdict on a slow port (« C'est normal », « À
-// vérifier »). Kept in this browser's preferences (shared by every workstation with Paramètres › Enregistrement).
+// vérifier ») or on a suspected desk switch (« Confirmer », « Faux positif »). Kept in this browser's preferences (shared by every workstation with Paramètres › Enregistrement).
 // micasama - GPL-3.0-or-later
 
-import { pref, setPref, sharedPrefs, setShared } from './prefs.js';
+import { pref, setPref, resetPref, setShared } from './prefs.js';
+import { loadOptional, forget, DataError } from './data.js';
 import { canWrite, saveSettings, ApiError } from './api.js';
 
 const MAX = 2000;
@@ -83,35 +84,101 @@ export function toggleWatched(deviceId, portId, label) {
   return { watched_ports: keys.slice(-MAX_WATCHED), watched_names: names };
 }
 
-// ---- model of a firewall confirmed in front of its drawing (« Pare-feux »): { box id: { model, modules, at } };
-// model '' when none of the catalogue is the right one
+// ---- verdict on a suspected desk switch (3.0.4): 'confirmed' (seen on site: listed even when nothing betrays it any
+// more) or 'rejected' (false positive: no mark, no alert). « deviceId|portId »: { verdict, port, description }.
+// An administrator's verdict is saved on the server for everybody.
+
+const DESK_VERDICTS = ['confirmed', 'rejected'];
+
+function deskVerdicts() {
+  const all = pref('desk_verdicts');
+  return Object.fromEntries(Object.entries(all && typeof all === 'object' ? all : {})
+    .filter(([key, v]) => WATCH_KEY.test(key) && v && DESK_VERDICTS.includes(v.verdict)));
+}
+
+export const deskVerdict = (deviceId, portId) => deskVerdicts()[`${deviceId}|${portId}`]?.verdict || '';
+export const deskToCheck = (p) => Boolean(p.desk_switch) && p.desk_switch.level !== 'confirmed';
+
+// The same button a second time takes the verdict away.
+export async function setDeskVerdict(deviceId, portId, verdict, { port = '', description = '' } = {}) {
+  const key = `${deviceId}|${portId}`;
+  const again = deskVerdict(deviceId, portId) === verdict;
+  const change = (all) => {
+    const { [key]: old, ...others } = all || {};
+    return again || !DESK_VERDICTS.includes(verdict) ? others
+      : Object.fromEntries([[key, { ...old, verdict, port: String(port).slice(0, 60), description: String(description).slice(0, 120) }], ...Object.entries(others)].slice(0, MAX));
+  };
+  setPref('desk_verdicts', change(deskVerdicts()));
+  // saved: this browser follows the server again, and sees the verdicts of the other administrators
+  if (await saveCommon((values) => ({ desk_verdicts: change(values.desk_verdicts) })) && !waiting) resetPref('desk_verdicts');
+}
+
+// Faceplate with the verdicts applied to its ports: rejected ones lose their mark (desk_rejected keeps it).
+export function withDeskVerdicts(doc) {
+  const verdicts = deskVerdicts();
+  return { ...doc, ports: doc.ports.map((p) => {
+    const verdict = verdicts[`${doc.device.device_id}|${p.port_id}`]?.verdict;
+    if (verdict === 'rejected') return { ...p, desk_switch: null, desk_rejected: p.desk_switch };
+    return verdict === 'confirmed' ? { ...p, desk_switch: { hint: '', ...p.desk_switch, level: 'confirmed' } } : p;
+  }) };
+}
+
+// The desk switches of the network: to check, confirmed (detected or not today) and rejected, as rows { sw, f }.
+export function deskSwitches(switchesDoc) {
+  const verdicts = deskVerdicts();
+  const out = { check: [], confirmed: [], rejected: [] };
+  const place = (sw, f, verdict) => out[verdict || 'check'].push({ sw, f: verdict === 'confirmed' ? { ...f, level: 'confirmed' } : f });
+  switchesDoc.switches.forEach((sw) => {
+    const found = sw.findings.filter((f) => f.kind === 'desk_switch');
+    found.forEach((f) => place(sw, f, verdicts[`${sw.device_id}|${f.port_id}`]?.verdict));
+    const seen = new Set(found.map((f) => `${sw.device_id}|${f.port_id}`));
+    Object.entries(verdicts).filter(([key, v]) => key.startsWith(`${sw.device_id}|`) && v.verdict === 'confirmed' && !seen.has(key)).forEach(([key, v]) => place(sw,
+      { kind: 'desk_switch', port_id: Number(key.split('|')[1]), port: String(v.port || ''), description: String(v.description || ''), connected_to: '', mac_count: 0, hint: '' }, v.verdict));
+  });
+  return out;
+}
+
+// ---- model of a firewall confirmed in front of its drawing (3.0.4): { box id: { model, modules, at } }; model '' when
+// the drawing is not the right one. An administrator's choice is saved on the server for everybody.
 
 export function firewallChoice(boxId) {
   const choice = (pref('firewall_models') || {})[boxId];
-  return choice && typeof choice.model === 'string' ? { modules: null, at: 0, ...choice } : null;
+  return choice && typeof choice.model === 'string' ? choice : null;
 }
 
-// Returns the new choices, for the server.
 export function setFirewallChoice(boxId, choice) {
-  const all = { ...pref('firewall_models') };
-  delete all[boxId];
-  if (choice) all[boxId] = choice;
-  setPref('firewall_models', Object.fromEntries(Object.entries(all).slice(-MAX)));
-  return { firewall_models: pref('firewall_models') };
+  const change = (all) => Object.fromEntries(Object.entries({ ...all, [boxId]: choice }).slice(-MAX));
+  setPref('firewall_models', change(pref('firewall_models')));
+  return saveCommon((values) => ({ firewall_models: change(values.firewall_models) }));
 }
 
-// ---- an administrator's choice also goes to the common settings of the server (the other settings are sent back as
-// they are): every computer sees it, and the collector keeps the traffic of the watched ports. Nothing happens for the
+// ---- common settings of the server
+
+// An administrator's choice also goes to the common settings: change(values) gives the settings that change, the
+// others are sent back as they are on the server at that moment, one save after the other. Nothing happens for the
 // other users.
-export async function saveForAll(values) {
-  if (!canWrite()) return false;
-  const all = { ...sharedPrefs(), ...values };
+let saving = Promise.resolve(false);
+let waiting = 0;
+
+export function saveCommon(change) {
+  if (!canWrite()) return Promise.resolve(false);
+  waiting += 1;
+  const next = () => save(change).finally(() => { waiting -= 1; });
+  saving = saving.then(next, next);
+  return saving;
+}
+
+async function save(change) {
   try {
+    forget('settings');
+    const doc = await loadOptional('settings');
+    const values = doc ? doc.values : {};
+    const all = { ...values, ...change(values) };
     await saveSettings(all);
+    setShared(all);
+    return true;
   } catch (error) {
-    if (error instanceof ApiError) return false;
+    if (error instanceof ApiError || error instanceof DataError) return false;
     throw error;
   }
-  setShared(all);
-  return true;
 }

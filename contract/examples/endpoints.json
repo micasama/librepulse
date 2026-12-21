@@ -1,5 +1,5 @@
 {
- "contract_version": "1.1.0",
+ "contract_version": "1.2.0",
  "document": "endpoints",
  "generated_at": 1796126400,
  "items": [
@@ -21,7 +21,8 @@
    },
    "port_id": 63,
    "port": "GE1/0/1",
-   "port_description": "reception"
+   "port_description": "reception",
+   "name_source": "dns"
   }
  ],
  "port_descriptions": [

@@ -9,7 +9,7 @@ import { duration, number } from '../core/format.js';
 import { load } from '../core/data.js';
 import { faceplate, isFree, ALERTS, outageToWatch } from './faceplate.js';
 import { reportCommands } from './commands.js';
-import { slowShown, slowVerdict } from '../core/choices.js';
+import { slowShown, slowVerdict, deskToCheck } from '../core/choices.js';
 import { appTitle } from '../core/appearance.js';
 
 const dateText = (date) => new Intl.DateTimeFormat(language(), { dateStyle: 'short', timeStyle: 'short' }).format(date);
@@ -29,7 +29,7 @@ function findings(p) {
     ALERTS.er(p) ? ['er', t('report.reason.errors', { rate: number(errorRate(p), 2) })] : null,
     outageToWatch(p) ? ['cp', t('report.reason.outages', { count: p.outages_24h }) + (p.watch ? ` (${code('watch', p.watch.reason)}${p.watch.detail ? ` : ${p.watch.detail}` : ''})` : '')] : null,
     (p.utilisation_percent || 0) >= 70 ? ['au', t('report.reason.busy', { value: Math.round(p.utilisation_percent) })] : null,
-    p.desk_switch ? ['au', t('report.reason.desk_switch')] : null,
+    deskToCheck(p) ? ['au', t('report.reason.desk_switch')] : null,
     p.poe === 'fault' ? ['au', t('report.reason.poe_fault')] : null,
   ].filter(Boolean);
 }

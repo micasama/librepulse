@@ -29,7 +29,9 @@ surveillés » widget, kept 24 hours only so that the history stays small); `wat
 values of `settings.json` (ports chosen with « Surveiller », read by the collector).
 
 Added in 1.2.0 (LibrePulse 3.0.4): `deduced` and `sources` of a link and the `doubts` list (`links.json`), the protocol
-`STP` of a neighbour (faceplate); the document `firewalls`.
+`STP` of a neighbour (faceplate); `name_source` of a connected device; `access_points` of a switch and of a port,
+`access_point` of a neighbour, and `access_point` as reason to watch a port. An access point is no longer a `network`
+neighbour: its cable is not a link between switches. New document `firewalls`.
 
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.
@@ -59,7 +61,6 @@ Paths are relative to the data folder the engine writes and the interface reads.
 | `switches` | `switches.json` | one summary per switch, entities, notable ports (`findings`) for the home page |
 | `faceplate` | `devices/<device_id>.json` | one switch: device, stack members, ports, connected devices, neighbours, health |
 | `links` | `links.json` | network devices and the links between them (map) |
-| `firewalls` | `firewalls.json` | firewalls (since 1.2.0): one entry per box or per high-availability pair, with the switch ports of each box |
 | `access_points` | `access-points.json` | access points monitored by ping, with the switch port they hang from |
 | `endpoints` | `endpoints.json` | every device seen on an access port, for the search box |
 | `vlans` | `vlans.json` | per VLAN and switch: access, voice and trunk ports |
@@ -67,7 +68,7 @@ Paths are relative to the data folder the engine writes and the interface reads.
 | `traffic` | `traffic.json` | total traffic, one point per run, 7 days (by switch and by port: 24 hours) |
 | `corrections` | `corrections.json` | **input**: names and types fixed by hand, naming patterns, written by the interface |
 | `dns_settings` | `dns-settings.json` | **input**: DNS servers (with their replicas) and the server of each network, written by the interface |
-| `settings` | `settings.json` | **input**: common settings of the page (appearance, refresh, home page and alert choices), saved by an administrator from « Paramètres > Enregistrement »; each browser can change them for itself. Not read by the engine |
+| `settings` | `settings.json` | **input**: common settings of the page (appearance, refresh, home page and alert choices), saved by an administrator from « Paramètres > Enregistrement »; each browser can change them for itself. The engine reads `watched_ports` (traffic history) and `desk_verdicts` (LibreNMS map « Desk switches ») |
 | `server` | `server.json` | written by `librepulse tasks`: state of the services, of LibreNMS and of LibrePulse, certificate, backups, last requests of the page and their results, DNS tests |
 
 Each document is written to a temporary file then renamed: a reader never sees half a document.
@@ -93,7 +94,7 @@ missing; `fatal` no usable result.
 - `errors_*_per_second` are those of a port that is up. On a port that is down, LibreNMS keeps the rate of its last
   active poll (frozen, sometimes huge): it goes to `stale_errors_per_second`, shown but never alerted.
 - `error_ratio_percent`: errors / (unicast packets + errors) × 100, `null` when there is no traffic or no error.
-- `watch`: why an outage on this port deserves an alert (`uplink` to a network neighbour, `optical` port,
+- `watch`: why an outage on this port deserves an alert (`uplink` to a network neighbour, `access_point`, `optical` port,
   `high_speed` 10 Gb/s and more, `flagged` by a keyword of the description); `null` for an ordinary access port.
 - `idle_seconds` / `never_up`: how long the port has been down, from the engine's memory and the event log.
 - `idle_since_restart` (1.1.0): the port has been down at least since the switch restarted, and nothing older is
@@ -106,7 +107,9 @@ missing; `fatal` no usable result.
 
 **Connected devices** (`endpoint`) — `type` and `proof_level` come from the recognition rules; `proof.source` says
 which rule decided (`manual`, `lldp`, `default_hostname`, `naming_pattern`, `vendor`...), `proof.detail` the value
-that matched. `wifi_client` is true for a device seen behind an access point.
+that matched. `wifi_client` is true for a device seen behind an access point. `name_source` says where the name comes
+from: `manual`, `dns` (reverse DNS of the address ARP gives for the MAC address), `lldp` (announced by the device), or
+`none`: the interface then shows the MAC address and the vendor, never an invented name.
 
 **Findings** (`switches.switches[].findings[]`) — the notable ports the home page tiles list, one object per port
 and reason, `kind` saying which: `errors`, `stale_errors`, `outages`, `unused`, `desk_switch`, `slow`.
@@ -120,16 +123,6 @@ true for a link LLDP/CDP does not report: the spanning tree **and** the MAC tabl
 `doubts` with a `reason`: `blocked` (port blocked, no address is learnt there), `stp_only` (no MAC table confirms),
 `mac_elsewhere`, `several_ports`, `other_neighbour` (another source says something else), `shared_port` (several switches
 behind the same port: an unknown device stands between). On a faceplate, such a neighbour has the protocol `STP`.
-
-**Firewalls** (`librepulse/analysis/firewalls.py`) — one entry per firewall, never one per address or per cable. A box is
-listed when LibreNMS follows it (`devices.type` = `firewall`, any brand), when its network card is in the MAC tables
-(vendor that makes firewalls, or type fixed by hand in the page), or when it announces itself in LLDP/CDP. `pair` puts
-the two boxes of a high-availability pair together and says why: `ha_sensor` (high-availability sensors of LibreNMS:
-certain), `shared_mac` (two followed boxes with the same address: certain), `ha_link` (an interface where the firewall
-sees one other firewall and nobody else: high), `port_descriptions` (ports up next door whose description says the same
-thing except the role, master / slave...: probable), `addresses` (consecutive addresses at the same place: probable). A
-silent box is never invented without one of these. A link with `direct` false is a place the box is seen **behind**
-(link between switches), not the port it is plugged into.
 
 ## Changes from 2.10.1
 

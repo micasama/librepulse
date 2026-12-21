@@ -218,7 +218,17 @@
     },
     "name": {
      "type": "string",
-     "description": "manual name, else DNS name, else empty"
+     "description": "fixed by hand, else reverse DNS, else announced in LLDP, else empty"
+    },
+    "name_source": {
+     "type": "string",
+     "enum": [
+      "manual",
+      "dns",
+      "lldp",
+      "none"
+     ],
+     "description": "since 1.2.0: where the name comes from"
     },
     "dns_name": {
      "type": "string"
@@ -295,6 +305,10 @@
     "network": {
      "type": "boolean",
      "description": "a network device (switch, router, known server), not an end device"
+    },
+    "access_point": {
+     "type": "boolean",
+     "description": "since 1.2.0: Wi-Fi access point, never counted as a network link"
     }
    },
    "required": [
@@ -303,7 +317,8 @@
     "protocol",
     "device_id",
     "platform",
-    "network"
+    "network",
+    "access_point"
    ]
   },
   "health_component": {
@@ -439,6 +454,32 @@
     "memory_percent",
     "temperature_c"
    ]
+  },
+  "access_point_count": {
+   "anyOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "total": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "offline": {
+       "type": "integer",
+       "minimum": 0
+      }
+     },
+     "required": [
+      "total",
+      "offline"
+     ]
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "description": "Wi-Fi access points plugged into the switch; null without any"
   }
  }
 }

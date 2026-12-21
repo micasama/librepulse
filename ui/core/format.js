@@ -77,3 +77,23 @@ export function relative(unixSeconds, now = Date.now() / 1000) {
 export function compare(a, b) {
   return String(a ?? '').localeCompare(String(b ?? ''), language(), { numeric: true, sensitivity: 'base' });
 }
+
+// Ports as ranges by common prefix (3.0.4): GE1/0/4, GE1/0/5, GE1/0/6, GE1/0/9 -> [{ prefix: 'GE1/0/', text: '4–6, 9' }].
+// A name without a number at its end stays whole.
+export function portRanges(names) {
+  const groups = new Map();
+  names.forEach((name) => {
+    const [, prefix, digits] = String(name).match(/^(.*?)(\d+)$/) || [null, String(name), ''];
+    if (!groups.has(prefix)) groups.set(prefix, []);
+    if (digits) groups.get(prefix).push(Number(digits));
+  });
+  return [...groups].map(([prefix, numbers]) => {
+    const parts = [];
+    [...new Set(numbers)].sort((a, b) => a - b).forEach((n) => {
+      const last = parts[parts.length - 1];
+      if (last && last[1] === n - 1) last[1] = n;
+      else parts.push([n, n]);
+    });
+    return { prefix, text: parts.map(([a, b]) => (a === b ? `${a}` : b === a + 1 ? `${a}, ${b}` : `${a}–${b}`)).join(', ') };
+  });
+}

@@ -92,7 +92,7 @@
    "errors": "Ports up whose error counters are growing (damaged frames received or sent). The share of packets gives the severity; the « Lead » column gives the most likely cause. Ports that are down are no longer counted: LibreNMS keeps a frozen value there.",
    "desk_switch": "Wall sockets behind which several devices, or a switch, are seen: often a mini switch on a desk. Location: location of the switch in LibreNMS; description: label of the socket.",
    "unused": "Ports down for a long time: free for a new device.",
-   "free": "Faceplate ports idle for {days} days or more (or never seen up), without a network neighbour: usable for patching or a new device. Check the description before giving them out again. Tracking starts at installation (and at the last start of each switch): it gets better with time. * never seen up.",
+   "free": "Faceplate ports idle for {days} days or more (or never seen up), without a network neighbour: usable for patching or a new device. Check the description before giving them out again. Tracking starts at installation (and at the last start of each switch): it gets better with time.",
    "access_points": "Wi-Fi access points followed by ping: online, offline, and where they are plugged in.",
    "firmware": "Software version of each switch, grouped by model. A switch is « to update » when another switch of the same model has a newer version.",
    "slow_10": "Ports up negotiated at 10 Mb/s: damaged cable or socket, failed negotiation, or very old device. A marker, not an alert.",
@@ -149,8 +149,7 @@
    "access_points": "Monitored Wi-Fi access points: online, offline, switch and port they are plugged into",
    "networks": "IP networks, DNS servers and device names",
    "export": "Export the list of switches (CSV)",
-   "organise": "Put the entities and switches in the order you want (drag and drop)",
-   "mac_select": "Choose switches then read their MAC addresses and the ARP tables right away (instead of waiting for the LibreNMS discovery, every 6 hours)"
+   "organise": "Put the tiles, entities, switches and groups in order (drag and drop)"
   },
   "tile": {
    "switches": {
@@ -175,7 +174,6 @@
     "one": "{count} reminder",
     "other": "{count} reminders"
    },
-   "desk_switch": "suspected desk switches",
    "access_points_none": "Wi-Fi access point monitored",
    "access_points_offline": {
     "one": "Wi-Fi access point offline out of {total}",
@@ -387,7 +385,6 @@
   "tile_add_one": "Add",
   "tile_all_shown": "All tiles are already shown.",
   "organise": "Organise",
-  "mac_select": "Refresh MACs",
   "entity_all": "All",
   "entity_all_help": "Tick or untick all the switches of this entity",
   "mode": {
@@ -458,7 +455,8 @@
    "slow_printer": "Possibly an old printer: check its network settings",
    "slow_optical": "Optical port: 100 Mb/s SFP module or forced setting?",
    "slow_100": "Cable or socket: 2 pairs out of 4 (old cable, patching, damaged socket); test with another cord",
-   "slow_other": "Cable, socket or network card: test with another cord and another port"
+   "slow_other": "Cable, socket or network card: test with another cord and another port",
+   "outage_access_point": "Wi-Fi access point {name}: no Wi-Fi around it during the outage"
   },
   "errors": {
    "strong": {
@@ -529,9 +527,6 @@
    },
    "model": "model {model}",
    "watch_again": "Watch again"
-  },
-  "desk": {
-   "none": "No suspected desk switch."
   },
   "slow": {
    "count": {
@@ -687,7 +682,9 @@
     "unwatch": "Stop watching this port",
     "slow": "slow",
     "down_since": "down since {time}"
-   }
+   },
+   "resize": "Drag to resize the widget (or use the arrow keys)",
+   "height_px": "Custom ({px} px)"
   },
   "ignored": "ignored",
   "alert_again": "Alert again",
@@ -709,7 +706,8 @@
    "added": "Already shown",
    "none": "No tile matches the search.",
    "full": "{count} tiles at most: remove a tile to add another one."
-  }
+  },
+  "free_never": "never seen up:"
  },
  "findings": {
   "kind": "Kind",
@@ -777,14 +775,18 @@
    "poe": "PoE",
    "cp": "Outages",
    "er": "Errors",
-   "au": "Other alerts"
+   "au": "Other alerts",
+   "ap": "Access points"
   },
   "mac_refresh": "Read MAC table again",
   "mac_refresh_help": "Read the MAC addresses of this switch and the ARP tables (firewalls, cores) right now, instead of waiting for the LibreNMS discovery (every 6 hours)",
   "mac_refresh_requested": "Requested: a few minutes",
   "tile": {
    "up": "ports up out of {total}",
-   "links": "network links",
+   "links": {
+    "one": "network link",
+    "other": "network links"
+   },
    "traffic": "Mbit/s in total",
    "outages_watch": {
     "one": "outages in 24 h · {count} port to watch",
@@ -793,10 +795,21 @@
    "outages": "outages in 24 h (computers switched off or asleep)",
    "errors": "ports with errors",
    "busy": "ports loaded ≥ 70 %",
-   "desk": "suspected desk switches",
    "free": "free ports (≥ {days} days)",
    "poe": "ports powering a PoE device",
-   "poe_fault": "{count} faulty"
+   "poe_fault": "{count} faulty",
+   "ap": {
+    "one": "Wi-Fi access point",
+    "other": "Wi-Fi access points"
+   },
+   "ap_offline": {
+    "one": "{count} offline",
+    "other": "{count} offline"
+   },
+   "ap_online": {
+    "one": "online",
+    "other": "all online"
+   }
   },
   "mark_help": {
    "cp": "Spot on the faceplate: link down or port down {count} times or more in 24 h",
@@ -804,7 +817,8 @@
    "au": "Spot on the faceplate: load ≥ 70 %, suspected desk switch, PoE fault",
    "free": "Brings out the ports down since the chosen threshold",
    "l10": "port up at 10 Mb/s: damaged cable, failed negotiation or old device (a mark, not an alert)",
-   "l100": "Gigabit port up at 100 Mb/s: often a 2-pair or damaged cable (a mark, not an alert)"
+   "l100": "Gigabit port up at 100 Mb/s: often a 2-pair or damaged cable (a mark, not an alert)",
+   "ap": "Highlights the ports with a Wi-Fi access point"
   },
   "health": {
    "title": "Switch health",
@@ -840,7 +854,10 @@
    "power_model": "Wanted for the whole {model} model",
    "power_model_help": "Validate for every switch of this model",
    "offline": "unknown (offline)",
-   "offline_text": "No news from the switch since {time}: processor, memory and sensors are no longer read."
+   "offline_text": "No news from the switch since {time}: processor, memory and sensors are no longer read.",
+   "numbers": "no. {list}",
+   "single_power_many": "{total} power supplies inactive ({names}). Check that the cords are plugged in (not a failure).",
+   "single_power_stack": "{total} power supplies inactive ({names}), one per stack member: each member runs on a single supply. Check that the cords are plugged in (not a failure)."
   },
   "legend": {
    "25g": "25G and more",
@@ -850,17 +867,21 @@
    "cp": "Outages",
    "er": "Errors",
    "au": "Other alerts",
-   "free": "Spot the free ports",
+   "free": "Free ports",
    "threshold": "Idle threshold of the free ports",
    "days": "{count} days",
-   "l10": "Spot the ports at 10 Mb/s",
-   "l100": "Spot the ports at 100 Mb/s",
+   "l10": "10 Mb/s ports",
+   "l100": "100 Mb/s ports",
    "slow100": "100 Mb/s (Gigabit port)",
    "errors": "errors",
    "activity": "green light = activity",
    "neighbour": "LLDP neighbour",
    "desk": "suspected desk switch",
-   "poe": "PoE powered"
+   "poe": "PoE powered",
+   "ap": "Access points",
+   "ap_mark": "Wi-Fi access point",
+   "highlight": "Highlight",
+   "read": "Reading the faceplate"
   },
   "never_up": "never up",
   "idle_days": {
@@ -878,7 +899,9 @@
    "busy": "loaded",
    "desk": "desk switch?",
    "free": "free",
-   "poe_fault": "PoE fault"
+   "poe_fault": "PoE fault",
+   "ap": "access point",
+   "desk_confirmed": "desk switch"
   },
   "state": {
    "disabled": "disabled",
@@ -907,13 +930,15 @@
    "er": "Ports with errors (cable, socket, duplex)",
    "au": "Load ≥ 70 %, suspected desk switch, PoE fault",
    "free": "Ports free since the chosen threshold",
-   "poe": "Ports powering a PoE device"
+   "poe": "Ports powering a PoE device",
+   "ap": "Ports with a Wi-Fi access point"
   },
   "tile_help": {
    "cp": "Click to spot the ports that drop on the faceplate",
    "er": "Click to spot the ports with errors on the faceplate",
    "au": "Click to spot these ports on the faceplate",
-   "free": "Click to spot the free ports on the faceplate"
+   "free": "Click to spot the free ports on the faceplate",
+   "ap": "Click to highlight the Wi-Fi access points on the faceplate"
   },
   "poe_help": "Powers a device over PoE",
   "idle_less_day": "less than a day",
@@ -935,7 +960,8 @@
    "open": "Open in LibreNMS",
    "tiles": "Values of the last reading ({time}), no longer updated",
    "last_state": "Last known state · {time}"
-  }
+  },
+  "quiet": "Nothing to report:"
  },
  "faceplate": {
   "up": "Up",
@@ -950,7 +976,8 @@
   "mixed": "mixed",
   "summary_disabled": "Disabled (shutdown)",
   "summary_up": "Up",
-  "summary_down": "Down: nothing plugged in or cable unplugged"
+  "summary_down": "Down: nothing plugged in or cable unplugged",
+  "access_point": "AP {name}"
  },
  "port": {
   "status": "Status",
@@ -1241,14 +1268,19 @@
     "one": "{count} switch",
     "other": "{count} switches"
    },
-   "access": {
-    "one": "{count} access port ({active} up)",
-    "other": "{count} access ports ({active} up)"
-   },
    "trunks": {
     "one": "{count} link",
     "other": "{count} links"
-   }
+   },
+   "posts": {
+    "one": "{count} active access port of {ports}",
+    "other": "{count} active access ports of {ports}"
+   },
+   "ports": {
+    "one": "{count}",
+    "other": "{count}"
+   },
+   "no_access": "no access port"
   },
   "tile": {
    "switches": "switches carry it",
@@ -1284,7 +1316,18 @@
    "admin": "disabled",
    "down": "down"
   },
-  "note": "Faceplate ports that carry this VLAN, according to LibreNMS: access = untagged VLAN of a desk port; voice = voice VLAN of a desk port; links = ports that carry it to another switch (tagged, or native VLAN of a link). Green dot = up. Link aggregates (LACP) are not listed, only their physical ports if they carry the VLAN."
+  "note": "Faceplate ports that carry this VLAN, according to LibreNMS: access = untagged VLAN of a desk port; voice = voice VLAN of a desk port; links = ports that carry it to another switch (tagged, or native VLAN of a link). Green dot = up. Link aggregates (LACP) are not listed, only their physical ports if they carry the VLAN.",
+  "posts": {
+   "all": "All",
+   "active": "With active posts",
+   "idle": "Without active posts"
+  },
+  "sort_by": "Sort by:",
+  "sort": {
+   "number": "number",
+   "posts": "number of posts",
+   "name": "name"
+  }
  },
  "networks": {
   "title": "Networks and DNS",
@@ -1409,7 +1452,9 @@
    "one": "{count} with no address to test",
    "other": "{count} with no address to test"
   },
-  "all_next": "The detail of each network is under its row: « Validate » applies the advice."
+  "all_next": "The detail of each network is under its row: « Validate » applies the advice.",
+  "no_name": "no name",
+  "default_server": "default"
  },
  "traffic": {
   "title": "Traffic",
@@ -1478,7 +1523,7 @@
   "frozen_title": "Data frozen for {duration}",
   "frozen_text": "LibreNMS has stopped reading: the states shown below may no longer be true.",
   "alarm_title": "{name} no longer answers",
-  "alarm_text": "{site} · offline since {time} ({ago} ago) · this site stays on screen while it is offline",
+  "alarm_text": "{site} · offline since {time} ({ago} ago)",
   "offline_title": "Offline",
   "offline_help": "always shown, whatever the site on screen",
   "since": "since {time}",
@@ -1492,7 +1537,46 @@
   "paused": "rotation paused",
   "offline_for": "offline · {duration}",
   "ignored": "ignored",
-  "next": "next: {site} in {seconds} s"
+  "next": "next: {site} in {seconds} s",
+  "alarm_paused": "the rotation stays on this site while it is offline",
+  "peak": "peak {value}",
+  "traffic": "Traffic",
+  "traffic_help": "last 24 hours · access ports",
+  "day": "What happened over 24 h",
+  "no_event": "Nothing to report for 24 hours",
+  "kpi": {
+   "switches": "Switches online",
+   "access_points": "Wi-Fi access points",
+   "ports": "Active ports",
+   "busiest": "Busiest link"
+  },
+  "of": "of {total}",
+  "site_links": "Links between sites",
+  "switch_links": "Links between switches",
+  "link_load": "load at the last reading",
+  "cut": "down",
+  "no_link": "No known link",
+  "map_help": "The network live · the dots follow the load of the links",
+  "map_hidden": {
+   "one": "{count} other switch not drawn",
+   "other": "{count} other switches not drawn"
+  },
+  "event": {
+   "down": "{name} offline",
+   "back": "{name} back online",
+   "link_down": "{name} down",
+   "link_back": {
+    "one": "{name} dropped {count} time, back",
+    "other": "{name} dropped {count} times, back"
+   },
+   "ap_down": "access point {name} offline"
+  },
+  "key": {
+   "down": "switch, access point or watched port down",
+   "back": "switch back",
+   "link_back": "watched port dropped, then back"
+  },
+  "under_one": "< 1%"
  },
  "settings": {
   "title": "Settings",
@@ -1510,7 +1594,8 @@
    "check": "Check the files",
    "https": "HTTPS security",
    "shared": "Saving",
-   "backup": "Backup"
+   "backup": "Backup",
+   "tv": "TV mode"
   },
   "to_fix": {
    "one": "{count} point to fix",
@@ -1567,7 +1652,7 @@
   "background_applied": "Background applied ({w} × {h} px, {kb} KB).",
   "background_removed": "Background removed.",
   "refresh_page": "Switch pages (home and faceplates)",
-  "refresh_tv": "TV mode",
+  "refresh_tv": "Refresh of the TV mode",
   "every_seconds": {
    "one": "every {count} second",
    "other": "every {count} seconds"
@@ -1737,7 +1822,26 @@
   },
   "backup_secret": "Not backed up: the database account (a secret), made again by install.sh",
   "restore_label": "Apply a backup again (on this server or another, as root, after install.sh)",
-  "restore_help": "The data are computed again at the next run of the engine (5 min)."
+  "restore_help": "The data are computed again at the next run of the engine (5 min).",
+  "mac_label": "Refresh the MAC tables",
+  "mac_help": "Read the MAC addresses of the chosen switches and the ARP tables again now, instead of waiting for the LibreNMS discovery (every 6 hours).",
+  "mac_choose": "Choose the switches",
+  "tv_layout": "Layout of the TV mode",
+  "tv_layout_help": "The choice is for this browser; « Saving » gives it to every screen. The data, the red alert and the dimmed screen when the data is frozen are the same everywhere.",
+  "tv_address": "For a screen that keeps its own layout, whatever this setting:",
+  "tv_applied": "TV mode: {name}.",
+  "tv": {
+   "sober": "Sober",
+   "control": "Control room",
+   "map": "Live map",
+   "wall": "Wall of sites"
+  },
+  "tv_help": {
+   "sober": "One site after the other, nothing moves",
+   "control": "Traffic over 24 h, events, links",
+   "map": "The sites linked, traffic running",
+   "wall": "One card per site, all at once"
+  }
  },
  "settings_panel": {
   "groups": "Settings sections",
@@ -1850,12 +1954,14 @@
    "uplink": "uplink",
    "optical": "optical port",
    "high_speed": "10 Gb/s or more",
-   "flagged": "description keyword"
+   "flagged": "description keyword",
+   "access_point": "Wi-Fi access point"
   },
   "desk_switch_level": {
    "very_likely": "certain",
    "likely": "very likely",
-   "possible": "possible"
+   "possible": "possible",
+   "confirmed": "confirmed"
   },
   "finding": {
    "outages": "outages",
@@ -2373,6 +2479,34 @@
  "entete": {
   "librenms": "Back to LibreNMS",
   "librenms_title": "Go back to LibreNMS"
+ },
+ "desk": {
+  "tile_suspected": "suspected desk switches",
+  "tile_mixed": "desk switches, {check} to check",
+  "tile_confirmed": "confirmed desk switches",
+  "confirmed": "Desk switch confirmed",
+  "rejected": "No desk switch here (false positive)",
+  "legend": "An administrator's choice is kept on the server for everybody, and followed by the « Desk switches » map of LibreNMS",
+  "count": {
+   "check": "{count} to check on site",
+   "none": "none to check",
+   "confirmed": {
+    "one": "{count} confirmed",
+    "other": "{count} confirmed"
+   },
+   "rejected": {
+    "one": "{count} false positive",
+    "other": "{count} false positives"
+   }
+  },
+  "button": {
+   "confirmed": "Confirm",
+   "rejected": "False positive"
+  },
+  "help": {
+   "confirmed": "Seen on site: stays listed as confirmed, without an alert. Click again to undo",
+   "rejected": "No desk switch on this port: do not report it any more. Click again to undo"
+  }
  },
  "firewalls": {
   "subtitle": {

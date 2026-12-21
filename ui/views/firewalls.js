@@ -10,7 +10,7 @@ import { link } from '../core/router.js';
 import { icon, tileIcon } from '../core/icons.js';
 import { canWrite } from '../core/api.js';
 import { compare, dateTime, duration, number, percent, speed } from '../core/format.js';
-import { firewallChoice, setFirewallChoice, saveForAll } from '../core/choices.js';
+import { firewallChoice, setFirewallChoice } from '../core/choices.js';
 import { librenmsBase, librenmsDevice } from '../core/settings.js';
 import { downloadCsv } from '../core/csv.js';
 import { applyWidths, chip, empty, makeSortable, pageHeader, proofLevel } from '../components/ui.js';
@@ -218,7 +218,7 @@ function boxPage(main, firewall, box) {
     render(main.querySelector('[data-part="interfaces"]'), html`${interfaceTable(box, draft.model ? socketsOf(draft.model, draft.modules, box.interfaces).left : [])}`);
   };
   const keep = (choice) => {
-    saveForAll(setFirewallChoice(box.id, choice));
+    setFirewallChoice(box.id, choice);
     reset();
     draw();
   };

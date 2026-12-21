@@ -36,10 +36,19 @@
 .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
 .legend .push { margin-left: auto; }
 .legend .filter { padding: 6px 13px; }
+.legend-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; }
+.legend-keys { gap: 4px 16px; margin: 10px 0 0; padding-top: 10px; border-top: 1px dashed color-mix(in srgb, var(--muted) 35%, transparent); }
+
+/* « Rien à signaler »: the numbers at 0, in one line under the tiles (3.0.4) */
+.quiet-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: -4px 0 18px; font-size: 12.5px; }
+.quiet-line:empty { display: none; }
+.quiet-line .chip { color: var(--muted); background: rgba(139, 152, 174, .12); }
+.quiet-line .chip::before { background: var(--ok); animation: none; }
 .sw-s100 { background: #f59e0b; } .sw-s1g { background: #22c55e; } .sw-s10g { background: #3b82f6; } .sw-s25g { background: #a78bfa; }
 .sw-off { background: #1e2733; } .sw-disabled { background: #5b2333; }
 .sw-errors { border: 2px solid #f87171; } .sw-slow10 { border: 2px solid #60a5fa; } .sw-slow100 { border: 2px dashed #c4b5fd; }
 .legend .bolt { color: #fde047; }
+.legend .ap-swatch { vertical-align: -4px; margin-right: 6px; }
 .threshold { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); }
 .threshold button { border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 999px; cursor: pointer; }
 .threshold button.on { color: #fff; background: linear-gradient(135deg, var(--accent), var(--violet)); }
@@ -71,8 +80,10 @@ rect.glow:not(.frame).s10g { filter: drop-shadow(0 0 4px #3b82f6); } rect.glow:n
 
 /* highlight modes (« repérer »): the other ports fade, the chosen ones blink */
 .faceplates.highlight-free .port:not(.free), .faceplates.highlight-cp .port:not(.a-cp), .faceplates.highlight-er .port:not(.a-er),
-.faceplates.highlight-au .port:not(.a-au), .faceplates.highlight-l10 .port:not(.slow10), .faceplates.highlight-l100 .port:not(.slow100) { opacity: .22; }
+.faceplates.highlight-au .port:not(.a-au), .faceplates.highlight-ap .port:not(.ap), .faceplates.highlight-l10 .port:not(.slow10), .faceplates.highlight-l100 .port:not(.slow100) { opacity: .22; }
 .faceplates.highlight-free .port.free .frame { stroke: var(--accent2); stroke-width: 2.4; stroke-dasharray: 3 2; filter: drop-shadow(0 0 4px rgba(34, 211, 238, .7)); }
+.faceplate .port-ap .icon, .faceplate .label .icon { stroke-width: 2.8; }
+.faceplates.highlight-ap .port.ap .frame { stroke: #22d3ee; stroke-width: 2.6; filter: drop-shadow(0 0 5px #22d3ee); }
 .faceplates.highlight-cp { --mark: #f59e0b; } .faceplates.highlight-er { --mark: #f87171; } .faceplates.highlight-au { --mark: #fde047; }
 .faceplates.highlight-cp .port.a-cp .frame, .faceplates.highlight-er .port.a-er .frame, .faceplates.highlight-au .port.a-au .frame {
   stroke: var(--mark); stroke-width: 2.6; filter: drop-shadow(0 0 5px var(--mark)); animation: watch-blink 1.6s ease-in-out infinite; }

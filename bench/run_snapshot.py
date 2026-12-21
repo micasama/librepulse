@@ -208,8 +208,28 @@ def checks(data_dir, snap):
                              f'{names[nodes_by_id[x["b"]["node"]]]} {x["b"].get("port", "")}'.strip())))
         for x in links['links']
     )  # fmt: skip
+    # the same lines by device number and port: a device that gets a better name does not move its line
+    out['map_line_ids'] = {
+        ' <-> '.join(sorted(f'{x[e]["node"]} {x[e].get("port", "")}'.strip() for e in 'ab')): ' <-> '.join(
+            sorted(f'{names[nodes_by_id[x[e]["node"]]]} {x[e].get("port", "")}'.strip() for e in 'ab')
+        )
+        for x in links['links']
+    }
     out['switches_without_any_line'] = sorted(
         n['name'] for n in links['nodes'] if n['id'] not in linked and not n.get('external')
+    )
+
+    # 3b. each source is read and shows in the result: LLDP/CDP, spanning tree, MAC tables, ARP; names of the devices
+    proofs = [set(x.get('sources', [])) for x in links['links']]
+    devices = read(os.path.join(data_dir, 'endpoints.json'))['items']
+    out['sources'] = dict(
+        lldp=sum(1 for s in proofs if s & {'lldp', 'cdp', 'fdp', 'edp'}),
+        stp=sum(1 for s in proofs if 'stp' in s),
+        mac=sum(1 for s in proofs if 'mac' in s),
+        arp=sum(1 for s in proofs if 'arp' in s),
+        devices_with_address=sum(1 for d in devices if d['ip']),
+        devices_with_vendor=sum(1 for d in devices if d['vendor']),
+        **{f'devices_named_by_{s}': sum(1 for d in devices if d.get('name_source') == s) for s in ('dns', 'lldp')},
     )
 
     # 4. anomalies by code
@@ -229,6 +249,8 @@ def checks(data_dir, snap):
         librenms_links_not_on_map=len(out['librenms_links_not_on_map']),
         stp_links_not_on_map=len(out['stp_links_not_on_map']),
         switches_without_any_line=len(out['switches_without_any_line']),
+        devices=len(devices),
+        **out['sources'],
         anomalies=sum(by_code.values()),
         contract_errors=len(out['contract_errors']) if isinstance(out['contract_errors'], list) else None,
     )
@@ -355,9 +377,9 @@ def main():
             n += 1
     result = checks(os.path.join(out, 'data'), snap) if code == 0 else dict(engine_exit=code)
     if a.baseline and code == 0:
-        before = set(read(a.baseline).get('map_links', []))
-        result['lines_lost_since_baseline'] = sorted(before - set(result['map_links']))
-        result['lines_added_since_baseline'] = sorted(set(result['map_links']) - before)
+        before, after = read(a.baseline)['map_line_ids'], result['map_line_ids']
+        result['lines_lost_since_baseline'] = sorted(before[k] for k in before.keys() - after.keys())
+        result['lines_added_since_baseline'] = sorted(after[k] for k in after.keys() - before.keys())
         result['summary']['lines_lost_since_baseline'] = len(result['lines_lost_since_baseline'])
         result['summary']['lines_added_since_baseline'] = len(result['lines_added_since_baseline'])
         if result['lines_lost_since_baseline']:

@@ -12,6 +12,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from .endpoints import device_label
+
 # -- physical port or not ---------------------------------------------------------------------------------------------
 # Interfaces that are not faceplate ports, from their SNMP type (ifType): VLAN interfaces, aggregates, loopbacks,
 # tunnels... Essential on ProCurve/Aruba, where a VLAN interface carries the VLAN name: a VLAN named "402" or
@@ -413,6 +415,10 @@ def watch_reason(port: dict[str, Any], keywords: re.Pattern) -> dict[str, str] |
     uplink = next((n for n in port['neighbours'] if n['network']), None)
     if uplink:
         return dict(reason='uplink', detail=uplink['name'])
+    access_point = next((n for n in port['neighbours'] if n['access_point']), None)
+    if access_point:
+        name = access_point['name']
+        return dict(reason='access_point', detail=name if name != '?' else port['description'])
     if port['medium'] != 'rj45':
         return dict(reason='optical', detail='')
     if (port['speed_bps'] or 0) >= 1e10:
@@ -430,8 +436,7 @@ def connected_to(port: dict[str, Any]) -> str:
     devices = port['devices']
     if devices:
         d = devices[0]
-        text = d['name'] or d['ip'] or d['mac'] or ''
-        return text + (f' +{len(devices) - 1}' if len(devices) > 1 else '')
+        return device_label(d) + (f' +{len(devices) - 1}' if len(devices) > 1 else '')
     return f"{port['mac_count']} devices" if (port['mac_count'] or 0) > 1 else ''
 
 
