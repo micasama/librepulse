@@ -13,7 +13,7 @@ const ZONE_GAP = 34;
 const ASPECT = 2;          // width / height the whole map tends to
 const MAX_PERMUTED = 6;    // zones: every order is tried up to here (720)
 
-export const boxWidth = (node) => Math.max(60, node.name.length * 7.2 + 26);
+export const boxWidth = (node) => Math.max(60, node.name.length * 7.2 + 26) + (node.firewall ? 22 : 0);   // a firewall has its picture before its name
 
 function adjacency(ids, links) {
   const next = new Map([...ids].map((id) => [id, new Set()]));

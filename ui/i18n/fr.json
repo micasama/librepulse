@@ -14,7 +14,8 @@
   "status": "État de LibrePulse",
   "tv": "Mode TV",
   "settings": "Paramètres",
-  "server": "Serveur"
+  "server": "Serveur",
+  "firewalls": "Pare-feux"
  },
  "common": {
   "unknown": "inconnu",
@@ -1186,7 +1187,14 @@
    "one": "{count} voisin",
    "other": "{count} voisins"
   },
-  "more_neighbours": "et {count} de plus"
+  "more_neighbours": "et {count} de plus",
+  "stat_firewalls": {
+   "one": "{count} pare-feu",
+   "other": "{count} pare-feux"
+  },
+  "firewall_pair": "Paire de pare-feux",
+  "firewall_alone": "Pare-feu",
+  "legend_firewall": "pare-feu (double cadre : paire)"
  },
  "access_points": {
   "title": "Bornes Wi-Fi",
@@ -1951,6 +1959,20 @@
    "C": "°C",
    "%RH": "% HR",
    "rpm": "tr/min"
+  },
+  "firewall_brand": {
+   "stormshield": "Stormshield",
+   "fortinet": "Fortinet",
+   "paloalto": "Palo Alto Networks",
+   "sophos": "Sophos",
+   "pfsense": "Netgate pfSense",
+   "opnsense": "OPNsense",
+   "watchguard": "WatchGuard",
+   "checkpoint": "Check Point",
+   "sonicwall": "SonicWall",
+   "cisco": "Cisco",
+   "juniper": "Juniper",
+   "generic": "marque inconnue"
   }
  },
  "server": {
@@ -2073,7 +2095,8 @@
   "data_old": "Données anciennes",
   "no_data_short": "Pas de données",
   "polled": "relevé {time}",
-  "polled_old": "Relevé LibreNMS ancien : plus de 15 minutes"
+  "polled_old": "Relevé LibreNMS ancien : plus de 15 minutes",
+  "firewalls": "Pare-feux : paires, façades, switchs derrière chacun"
  },
  "commands": {
   "button": "Commandes",
@@ -2350,5 +2373,160 @@
  "entete": {
   "librenms": "Retour vers LibreNMS",
   "librenms_title": "Revenir à LibreNMS"
+ },
+ "firewalls": {
+  "subtitle": {
+   "one": "{count} boîtier · paires : {pairs}",
+   "other": "{count} boîtiers · paires : {pairs}"
+  },
+  "by_pair": "Par paire",
+  "by_box": "Tous les boîtiers",
+  "none": "Aucun pare-feu trouvé, ni dans LibreNMS ni derrière les switchs suivis.",
+  "gone": "Ce pare-feu n'est plus dans les données.",
+  "unnamed": "Pare-feu sans nom",
+  "file": "pare-feux.csv",
+  "front": "Avant",
+  "rear": "Arrière",
+  "model": {
+   "confirmed": "confirmé",
+   "to_confirm": "à confirmer",
+   "refused": "façade refusée",
+   "unknown": "façade à choisir"
+  },
+  "role": {
+   "active": "actif",
+   "passive": "passif",
+   "alone": "seul",
+   "unknown": "rôle inconnu"
+  },
+  "sync": {
+   "ok": "paire synchronisée",
+   "degraded": "paire dégradée",
+   "unknown": "paire"
+  },
+  "pair_proof": {
+   "ha_sensor": "Paire annoncée par le pare-feu lui-même (haute disponibilité lue dans LibreNMS)",
+   "ha_link": "Les deux boîtiers sont reliés par leur lien de haute disponibilité",
+   "shared_mac": "Les deux boîtiers partagent la même adresse MAC",
+   "port_descriptions": "Paire déduite des descriptions des ports de switch (maître, secours…)",
+   "addresses": "Paire probable : même marque, adresses IP qui se suivent, mêmes switchs"
+  },
+  "up_since": "en service depuis {duration}",
+  "reachable": "joignable",
+  "unreachable": "injoignable",
+  "not_followed": "Pas supervisé dans LibreNMS : son état n'est pas connu.",
+  "not_followed_short": "pas supervisé",
+  "found": "repéré sur le réseau, pas supervisé",
+  "no_drawing": "Choisir le modèle pour voir sa façade",
+  "no_drawing_yet": "Choisissez le modèle à droite : sa façade avant et arrière apparaîtra ici.",
+  "cpu": "Processeur",
+  "memory": "Mémoire",
+  "sessions": "Sessions",
+  "cpu_help": "Charge moyenne des processeurs",
+  "memory_help": "Mémoire utilisée, cache compris : une valeur élevée est normale",
+  "behind": "Derrière ce pare-feu",
+  "behind_pair": "Derrière cette paire",
+  "cables": {
+   "one": "{count} liaison",
+   "other": "{count} liaisons"
+  },
+  "through": "vu à travers un autre équipement",
+  "stat": {
+   "boxes": "boîtiers",
+   "pairs": "paires",
+   "alerts": "alertes",
+   "to_confirm": "modèles à confirmer",
+   "unfollowed": "pas supervisés"
+  },
+  "col": {
+   "name": "Boîtier",
+   "pair": "Paire",
+   "role": "Rôle",
+   "brand": "Marque",
+   "model": "Modèle",
+   "version": "Version",
+   "serial": "N° de série",
+   "address": "Adresse",
+   "state": "État",
+   "links": "Relié à",
+   "interface": "Interface",
+   "description": "Description",
+   "speed": "Vitesse",
+   "proof": "Preuve"
+  },
+  "interfaces": "Interfaces",
+  "links": "Liaisons vers les switchs",
+  "not_drawn": {
+   "one": "{count} interface sans place sur la façade choisie : vérifiez le modèle ou les modules.",
+   "other": "{count} interfaces sans place sur la façade choisie : vérifiez le modèle ou les modules."
+  },
+  "link_source": {
+   "lldp": "LLDP/CDP",
+   "mac_table": "table MAC du port",
+   "description": "description du port"
+  },
+  "aggregate": "agrégat",
+  "not_direct": "à travers un autre équipement",
+  "socket": {
+   "up": "actif",
+   "down": "sans lien",
+   "disabled": "désactivé"
+  },
+  "proof": {
+   "model": "Matériel lu",
+   "system": "Système",
+   "serial": "N° de série",
+   "interfaces": "Interfaces relevées",
+   "macs": "Adresse MAC",
+   "level": "Certitude que c'est un pare-feu"
+  },
+  "confirmed_title": "Modèle confirmé",
+  "confirmed_at": "le {date}",
+  "confirmed_help": "Cette façade reste la sienne, même si LibreNMS change de libellé.",
+  "change": "Changer de modèle",
+  "ask": "Est-ce bien ce boîtier ?",
+  "ask_model": "Quel est ce boîtier ?",
+  "ask_help": "Comparez le dessin avec le pare-feu dans la baie : ports, modules, alimentations.",
+  "ask_model_help": "Le modèle lu dans LibreNMS n'est pas dans le catalogue. Choisissez celui qui ressemble au boîtier dans la baie.",
+  "ask_unfollowed_help": "Ce pare-feu n'est pas supervisé, son modèle est donc inconnu. Choisissez celui que vous voyez dans la baie.",
+  "choose": "Choisir…",
+  "modules": "Modules, par emplacement",
+  "yes": "C'est bien lui",
+  "no": "Ce n'est pas lui",
+  "kept_for_all": "Choix gardé pour tous les utilisateurs.",
+  "kept_here": "Choix gardé dans ce navigateur.",
+  "other_box": "L'autre boîtier de la paire :",
+  "librenms": "Fiche LibreNMS",
+  "add": "L'ajouter à LibreNMS",
+  "not_firewall": "Ce n'est pas un pare-feu",
+  "source": {
+   "drawn": "Dessin fait d'après la documentation du constructeur.",
+   "listed": "Nombre et type de ports d'après la documentation du constructeur ; leur position exacte est indicative."
+  },
+  "note": {
+   "wifi": "La version Wi-Fi (W) a la même façade, avec ses antennes.",
+   "license": "Plusieurs modèles partagent ce boîtier : seule la licence change.",
+   "previous": "Génération précédente.",
+   "option_psu": "La seconde alimentation est une option.",
+   "sn3100": "Le SN3100 a le même boîtier que le SN2100.",
+   "rear_unknown": "Arrière dessiné à titre indicatif : le guide du constructeur ne le montre pas.",
+   "rugged": "Boîtier durci : connecteurs ronds, sans prise RJ45.",
+   "pa850": "Le PA-850 a deux alimentations et des ports 9 à 12 en SFP+ ; le PA-820 a une alimentation et des ports 9 à 12 en SFP.",
+   "xgs_bay": "L'emplacement reçoit un module radio (Wi-Fi ou 5G), sans prise réseau.",
+   "xgs4500": "Le XGS 4500 accepte une seconde alimentation remplaçable à chaud.",
+   "ng2100": "Les ports LAN 1 à 4 sont ceux d'un petit switch interne : LibreNMS n'en voit que l'ensemble."
+  }
+ },
+ "chassis": {
+  "reset": "reset",
+  "default": "défaut",
+  "alarm": "alarme",
+  "power": "marche",
+  "free_bay": "emplacement libre",
+  "off": "sans courant",
+  "module": "Module",
+  "free": "libre",
+  "din_clip": "fixation sur rail DIN",
+  "fins": "ailettes de refroidissement"
  }
 }

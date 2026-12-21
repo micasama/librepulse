@@ -47,6 +47,7 @@ const PATHS = {
   print: '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
   book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   chart: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
   chevron: '<path d="m6 9 6 6 6-6"/>',
   chevron_up: '<path d="m6 15 6-6 6 6"/>',
@@ -176,6 +177,19 @@ const TV_SET = `<svg class="tv-wave" viewBox="0 0 44 38" preserveAspectRatio="no
   <path class="tv-antenna" d="M15 2 L22 9 L29 2"/>
   <rect class="tv-body" x="2" y="9" width="40" height="27" rx="6"/>
   <path class="tv-pulse" pathLength="1" d="M6 23 H14 L17 23 L19.5 15 L23 30 L26 18 L28 23 H38"/></svg>`;
+
+// Wall of bricks under a flame, of the « Firewalls » button (animated by brand.css).
+const FIRE_WALL = `<svg class="fire-wall" width="26" height="24" viewBox="0 0 26 24" aria-hidden="true"><defs>
+  <linearGradient id="fire-wall-edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f87171"/><stop offset="1" stop-color="#fb923c"/></linearGradient>
+  <linearGradient id="fire-wall-flame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ef4444"/><stop offset=".6" stop-color="#f97316"/><stop offset="1" stop-color="#fbbf24"/></linearGradient></defs>
+  <path class="flame" d="M13 1.2c1.2 2.4 4.2 3.6 4.2 6.6 0 1.4-.7 2.4-1.6 3H9.4c-.9-.6-1.6-1.6-1.6-3 0-1.7 1-2.6 1.9-3.6.2 1 .7 1.7 1.4 2 .1-2 .8-3.6 1.9-5z"/>
+  <path class="flame-heart" d="M13 5.6c.6 1.1 1.8 1.8 1.8 3.2 0 .8-.4 1.5-1 2h-1.6c-.6-.5-1-1.2-1-2 0-1 .9-1.7 1.8-3.2z"/>
+  <rect class="wall" x="1.5" y="10.5" width="23" height="12" rx="1.8"/>
+  <path class="joints" d="M1.5 14.5h23M1.5 18.5h23M8 10.5v4M18 10.5v4M5 14.5v4M13 14.5v4M21 14.5v4M9 18.5v4M17 18.5v4"/></svg>`;
+
+export function fireWall() {
+  return trustedMarkup(FIRE_WALL);
+}
 
 export function tvSet() {
   return trustedMarkup(TV_SET);

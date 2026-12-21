@@ -252,10 +252,16 @@ def _same_subnet(a: Iterable[str], b: Iterable[str]) -> int | None:
 
 
 def _interfaces(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Sockets of a box, in the order of the box. An aggregate is not one: some systems (Stormshield) type its members
+    « ieee8023adLag » and leave it as a plain Ethernet interface, with the MAC address of its members."""
+    lag = 'ieee8023adlag'
+    member_macs = {r.get('ifPhysAddress') for r in rows if (r.get('ifType') or '').lower() == lag} - {None, ''}
     out = []
     for r in sorted(rows, key=lambda r: number(r.get('ifIndex'))):
         name = r['ifName'] or r.get('ifDescr') or ''
-        if (r.get('ifType') or '').lower() in VIRTUAL_TYPES or VIRTUAL_NAMES.match(name):
+        kind = (r.get('ifType') or '').lower()
+        aggregate = kind != lag and r.get('ifPhysAddress') in member_macs
+        if aggregate or kind in VIRTUAL_TYPES or VIRTUAL_NAMES.match(name):
             continue
         alias = (r.get('ifAlias') or '').strip('* ')
         out.append(

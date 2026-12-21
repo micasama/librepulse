@@ -14,7 +14,8 @@
   "status": "LibrePulse status",
   "tv": "TV mode",
   "settings": "Settings",
-  "server": "Server"
+  "server": "Server",
+  "firewalls": "Firewalls"
  },
  "common": {
   "unknown": "unknown",
@@ -1186,7 +1187,14 @@
    "one": "{count} neighbour",
    "other": "{count} neighbours"
   },
-  "more_neighbours": "and {count} more"
+  "more_neighbours": "and {count} more",
+  "stat_firewalls": {
+   "one": "{count} firewall",
+   "other": "{count} firewalls"
+  },
+  "firewall_pair": "Pair of firewalls",
+  "firewall_alone": "Firewall",
+  "legend_firewall": "firewall (double frame: pair)"
  },
  "access_points": {
   "title": "Access points",
@@ -1951,6 +1959,20 @@
    "C": "°C",
    "%RH": "% RH",
    "rpm": "rpm"
+  },
+  "firewall_brand": {
+   "stormshield": "Stormshield",
+   "fortinet": "Fortinet",
+   "paloalto": "Palo Alto Networks",
+   "sophos": "Sophos",
+   "pfsense": "Netgate pfSense",
+   "opnsense": "OPNsense",
+   "watchguard": "WatchGuard",
+   "checkpoint": "Check Point",
+   "sonicwall": "SonicWall",
+   "cisco": "Cisco",
+   "juniper": "Juniper",
+   "generic": "unknown brand"
   }
  },
  "server": {
@@ -2073,7 +2095,8 @@
   "data_old": "Old data",
   "no_data_short": "No data",
   "polled": "read {time}",
-  "polled_old": "Old LibreNMS reading: more than 15 minutes"
+  "polled_old": "Old LibreNMS reading: more than 15 minutes",
+  "firewalls": "Firewalls: pairs, drawings of the boxes, switches behind each of them"
  },
  "commands": {
   "button": "Commands",
@@ -2350,5 +2373,160 @@
  "entete": {
   "librenms": "Back to LibreNMS",
   "librenms_title": "Go back to LibreNMS"
+ },
+ "firewalls": {
+  "subtitle": {
+   "one": "{count} box · pairs: {pairs}",
+   "other": "{count} boxes · pairs: {pairs}"
+  },
+  "by_pair": "By pair",
+  "by_box": "All the boxes",
+  "none": "No firewall found, neither in LibreNMS nor behind the switches it follows.",
+  "gone": "This firewall is no longer in the data.",
+  "unnamed": "Unnamed firewall",
+  "file": "firewalls.csv",
+  "front": "Front",
+  "rear": "Rear",
+  "model": {
+   "confirmed": "confirmed",
+   "to_confirm": "to confirm",
+   "refused": "drawing refused",
+   "unknown": "drawing to choose"
+  },
+  "role": {
+   "active": "active",
+   "passive": "passive",
+   "alone": "alone",
+   "unknown": "role unknown"
+  },
+  "sync": {
+   "ok": "pair in sync",
+   "degraded": "pair degraded",
+   "unknown": "pair"
+  },
+  "pair_proof": {
+   "ha_sensor": "Pair stated by the firewall itself (high availability read in LibreNMS)",
+   "ha_link": "The two boxes are joined by their high availability link",
+   "shared_mac": "The two boxes share the same MAC address",
+   "port_descriptions": "Pair deduced from the descriptions of the switch ports (master, backup…)",
+   "addresses": "Probable pair: same brand, consecutive IP addresses, same switches"
+  },
+  "up_since": "up for {duration}",
+  "reachable": "reachable",
+  "unreachable": "unreachable",
+  "not_followed": "Not monitored in LibreNMS: its state is not known.",
+  "not_followed_short": "not monitored",
+  "found": "found on the network, not monitored",
+  "no_drawing": "Choose the model to see its drawing",
+  "no_drawing_yet": "Choose the model on the right: its front and rear will show here.",
+  "cpu": "CPU",
+  "memory": "Memory",
+  "sessions": "Sessions",
+  "cpu_help": "Average load of the processors",
+  "memory_help": "Memory in use, cache included: a high value is normal",
+  "behind": "Behind this firewall",
+  "behind_pair": "Behind this pair",
+  "cables": {
+   "one": "{count} link",
+   "other": "{count} links"
+  },
+  "through": "seen through another device",
+  "stat": {
+   "boxes": "boxes",
+   "pairs": "pairs",
+   "alerts": "alerts",
+   "to_confirm": "models to confirm",
+   "unfollowed": "not monitored"
+  },
+  "col": {
+   "name": "Box",
+   "pair": "Pair",
+   "role": "Role",
+   "brand": "Brand",
+   "model": "Model",
+   "version": "Version",
+   "serial": "Serial number",
+   "address": "Address",
+   "state": "State",
+   "links": "Linked to",
+   "interface": "Interface",
+   "description": "Description",
+   "speed": "Speed",
+   "proof": "Proof"
+  },
+  "interfaces": "Interfaces",
+  "links": "Links to the switches",
+  "not_drawn": {
+   "one": "{count} interface has no place on the drawing chosen: check the model or the modules.",
+   "other": "{count} interfaces have no place on the drawing chosen: check the model or the modules."
+  },
+  "link_source": {
+   "lldp": "LLDP/CDP",
+   "mac_table": "MAC table of the port",
+   "description": "description of the port"
+  },
+  "aggregate": "aggregate",
+  "not_direct": "through another device",
+  "socket": {
+   "up": "up",
+   "down": "no link",
+   "disabled": "disabled"
+  },
+  "proof": {
+   "model": "Hardware read",
+   "system": "System",
+   "serial": "Serial number",
+   "interfaces": "Interfaces read",
+   "macs": "MAC address",
+   "level": "How sure it is a firewall"
+  },
+  "confirmed_title": "Model confirmed",
+  "confirmed_at": "on {date}",
+  "confirmed_help": "This drawing stays, even when LibreNMS changes its wording.",
+  "change": "Change the model",
+  "ask": "Is it this box?",
+  "ask_model": "Which box is it?",
+  "ask_help": "Compare the drawing with the firewall in the rack: ports, modules, power supplies.",
+  "ask_model_help": "The model read in LibreNMS is not in the catalogue. Choose the one that looks like the box in the rack.",
+  "ask_unfollowed_help": "This firewall is not monitored, so its model is unknown. Choose the one you see in the rack.",
+  "choose": "Choose…",
+  "modules": "Modules, by bay",
+  "yes": "Yes, it is",
+  "no": "No, it is not",
+  "kept_for_all": "Choice kept for every user.",
+  "kept_here": "Choice kept in this browser.",
+  "other_box": "The other box of the pair:",
+  "librenms": "LibreNMS page",
+  "add": "Add it to LibreNMS",
+  "not_firewall": "It is not a firewall",
+  "source": {
+   "drawn": "Drawn from the documentation of the vendor.",
+   "listed": "Number and kind of ports from the documentation of the vendor; their exact place is indicative."
+  },
+  "note": {
+   "wifi": "The Wi-Fi version (W) has the same drawing, with its antennas.",
+   "license": "Several models share this box: only the licence changes.",
+   "previous": "Previous generation.",
+   "option_psu": "The second power supply is an option.",
+   "sn3100": "The SN3100 has the same box as the SN2100.",
+   "rear_unknown": "Rear drawn as an indication: the guide of the vendor does not show it.",
+   "rugged": "Rugged box: round connectors, no RJ45 socket.",
+   "pa850": "The PA-850 has two power supplies and SFP+ ports 9 to 12; the PA-820 has one power supply and SFP ports 9 to 12.",
+   "xgs_bay": "The bay takes a radio module (Wi-Fi or 5G), without a network socket.",
+   "xgs4500": "The XGS 4500 takes a second, hot-swappable power supply.",
+   "ng2100": "LAN ports 1 to 4 belong to a small internal switch: LibreNMS only sees them as a whole."
+  }
+ },
+ "chassis": {
+  "reset": "reset",
+  "default": "default",
+  "alarm": "alarm",
+  "power": "power",
+  "free_bay": "free bay",
+  "off": "no power",
+  "module": "Module",
+  "free": "free",
+  "din_clip": "DIN rail clip",
+  "fins": "cooling fins"
  }
 }

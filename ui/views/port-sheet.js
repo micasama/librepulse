@@ -11,7 +11,7 @@ import { icon } from '../core/icons.js';
 import { librenmsPort, librenmsDevice, librenmsGraph } from '../core/settings.js';
 import { canWrite, setDevice, DEVICE_TYPES, ApiError } from '../core/api.js';
 import { chip, deviceName, proofLevel, deviceBadge, verdictButtons } from '../components/ui.js';
-import { slowVerdict, isWatched, toggleWatched, saveWatched } from '../core/choices.js';
+import { slowVerdict, isWatched, toggleWatched, saveForAll } from '../core/choices.js';
 import { family, portCommands } from '../components/commands.js';
 
 // LibreNMS graphs of the port, as in 2.10.1: kind and period kept while the page is open.
@@ -164,7 +164,7 @@ export function bindSheet(container, getPort, onClose) {
       button.setAttribute('aria-pressed', on ? 'true' : 'false');
       button.title = t(on ? 'port.watch_help_on' : 'port.watch_help');
       button.textContent = `${on ? '★' : '☆'} ${t(on ? 'port.watching' : 'port.watch')}`;
-      saveWatched(values);
+      saveForAll(values);
     }
     if (action === 'edit-device') {
       const device = getPort().devices.find((d) => d.mac === button.dataset.mac);

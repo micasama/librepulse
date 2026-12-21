@@ -83,9 +83,27 @@ export function toggleWatched(deviceId, portId, label) {
   return { watched_ports: keys.slice(-MAX_WATCHED), watched_names: names };
 }
 
-// An administrator's choice also goes to the common settings of the server (the other settings are sent back as they
-// are): the collector then keeps the traffic of these ports. Nothing happens for the other users.
-export async function saveWatched(values) {
+// ---- model of a firewall confirmed in front of its drawing (« Pare-feux »): { box id: { model, modules, at } };
+// model '' when none of the catalogue is the right one
+
+export function firewallChoice(boxId) {
+  const choice = (pref('firewall_models') || {})[boxId];
+  return choice && typeof choice.model === 'string' ? { modules: null, at: 0, ...choice } : null;
+}
+
+// Returns the new choices, for the server.
+export function setFirewallChoice(boxId, choice) {
+  const all = { ...pref('firewall_models') };
+  delete all[boxId];
+  if (choice) all[boxId] = choice;
+  setPref('firewall_models', Object.fromEntries(Object.entries(all).slice(-MAX)));
+  return { firewall_models: pref('firewall_models') };
+}
+
+// ---- an administrator's choice also goes to the common settings of the server (the other settings are sent back as
+// they are): every computer sees it, and the collector keeps the traffic of the watched ports. Nothing happens for the
+// other users.
+export async function saveForAll(values) {
   if (!canWrite()) return false;
   const all = { ...sharedPrefs(), ...values };
   try {

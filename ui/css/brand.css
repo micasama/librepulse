@@ -61,6 +61,32 @@
   .tv-pulse { stroke-dasharray: none; }
 }
 
+/* « Firewalls »: a wall of bricks under a flame, on the beat and with the glow of the « TV mode » button; on hover the
+   button turns red to orange and bricks slide behind the text. */
+.firewall-button { --fw-red: #ef4444; --fw-orange: #f97316; --fw-ink: #3b0a0a; --lp-beat: 1.6s;
+  --tv-glow: rgba(239, 68, 68, 0); --tv-inner: rgba(255, 255, 255, 0);
+  display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 10px; border-radius: 999px; border: 1px solid rgba(239, 68, 68, .45);
+  background: var(--card); color: var(--text); font-size: 12.5px; font-weight: 600; text-decoration: none; white-space: nowrap;
+  position: relative; overflow: hidden; isolation: isolate; transition: transform .2s, border-color .2s, color .2s; animation: tv-glow var(--lp-beat) ease-in-out infinite; }
+.firewall-button > span { position: relative; transition: color .2s, text-shadow .2s; }
+.firewall-bricks { position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .35s; animation: bricks 6s linear infinite; background-size: 28px 16px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='16'%3E%3Cpath d='M0 .7H28M0 8.7H28M7 .7V8.7M21 .7V8.7M0 8.7V16M14 8.7V16M28 8.7V16' fill='none' stroke='rgba(255,255,255,.28)' stroke-width='1.4'/%3E%3C/svg%3E"); }
+.fire-wall { flex: none; overflow: visible; animation: fire-halo var(--lp-beat) ease-in-out infinite; }
+.fire-wall .wall { fill: var(--fw-ink); stroke: url(#fire-wall-edge); stroke-width: 2.2; stroke-linejoin: round; }
+.fire-wall .joints { fill: none; stroke: url(#fire-wall-edge); stroke-width: 1.6; stroke-linecap: round; }
+.fire-wall .flame, .fire-wall .flame-heart { transform-box: view-box; transform-origin: 13px 9px; }
+.fire-wall .flame { fill: url(#fire-wall-flame); animation: flicker .9s ease-in-out infinite alternate; }
+.fire-wall .flame-heart { fill: #fde68a; animation: flicker .7s ease-in-out infinite alternate-reverse; }
+.firewall-button:hover, .firewall-button:focus-visible { color: #fff; border-color: rgba(251, 146, 60, .95); transform: translateY(-2px);
+  background: linear-gradient(135deg, #b91c1c, var(--fw-red) 45%, var(--fw-orange)); --tv-glow: rgba(239, 68, 68, .85); --tv-inner: rgba(255, 255, 255, .55); }
+.firewall-button:is(:hover, :focus-visible) .firewall-bricks { opacity: 1; }
+.firewall-button:is(:hover, :focus-visible) :is(.wall, .joints) { stroke: #fff1e6; }
+.firewall-button:is(:hover, :focus-visible) > span { color: #fff; text-shadow: 1px 1px 0 var(--fw-ink), -1px -1px 0 var(--fw-ink), 1px -1px 0 var(--fw-ink), -1px 1px 0 var(--fw-ink), 0 0 9px rgba(249, 115, 22, .9); }
+@keyframes flicker { 0% { transform: scale(1, 1) skewX(0deg); } 50% { transform: scale(.92, 1.12) skewX(-6deg); } 100% { transform: scale(1.05, .94) skewX(5deg); } }
+@keyframes bricks { to { background-position: 28px 0; } }
+@keyframes fire-halo { 0%, 50%, 100% { filter: drop-shadow(0 0 2px rgba(239, 68, 68, .45)); } 9% { filter: drop-shadow(0 0 6px rgba(249, 115, 22, .9)); } }
+@media (prefers-reduced-motion: reduce) { .firewall-button, .firewall-button * { animation: none; } }
+
 /* light theme: icons too pale on a white background made darker (the pastilles and the cyan texts are not changed) */
 [data-theme="light"] .field > .icon { color: #334155; opacity: .9; }
 [data-theme="light"] .field.filled > .icon, [data-theme="light"] .detail-title > .icon, [data-theme="light"] .entity.open .chevron { color: #0e7490; }

@@ -137,6 +137,16 @@ class Found(unittest.TestCase):
         self.assertEqual([(c['name'], c['members'][0]['brand']) for c in found], [('edge-1', 'fortinet')])
         self.assertEqual(found[0]['members'][0]['links'][0]['source'], 'lldp')
 
+    def test_an_aggregate_typed_as_ethernet_is_not_a_socket(self):
+        rows = [
+            interface(1, name='port1', mac=BOX_A, ifType='ieee8023adLag'),
+            interface(2, name='port2', mac=BOX_B, ifType='ieee8023adLag'),
+            interface(3, name='port3', mac='00163d000003'),
+            interface(4, name='inside', mac=BOX_A, ifSpeed=2 * 10**9),
+        ]
+        box = find(devices=[device()], ports={11: rows})[0]['members'][0]
+        self.assertEqual([i['name'] for i in box['interfaces']], ['port1', 'port2', 'port3'])
+
     def test_interfaces_are_sockets_only(self):
         rows = [
             interface(1, name='ethernet0', ifAlias='wan'),

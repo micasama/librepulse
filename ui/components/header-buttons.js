@@ -1,10 +1,10 @@
 // header-buttons.js - buttons of the header added in 3.0.2: « Back to LibreNMS » with the logo of LibreNMS (read
-// from the LibreNMS server itself, never copied here) and the « TV mode » button drawn as a small animated TV.
+// from the LibreNMS server itself, never copied here), « Firewalls » and « TV mode », drawn as a small animated wall and TV.
 // micasama - GPL-3.0-or-later
 
 import { currentSession } from '../core/api.js';
 import { html, render } from '../core/html.js';
-import { tvSet } from '../core/icons.js';
+import { fireWall, tvSet } from '../core/icons.js';
 import { t } from '../core/i18n.js';
 import { pref } from '../core/prefs.js';
 import { link } from '../core/router.js';
@@ -77,6 +77,11 @@ function watchLibrenmsLogos(slot, base) {
   }
   button.querySelectorAll('img.librenms-logo').forEach(watch);
   done();
+}
+
+// « Pare-feux »: a small wall of bricks under a flame, same shape and same beat as the « TV mode » button beside it.
+export function firewallButton() {
+  return html`<a class="firewall-button" href="${link(['firewalls'])}" data-nav="firewalls" title="${t('header.firewalls')}"><i class="firewall-bricks"></i>${fireWall()}<span>${t('nav.firewalls')}</span></a>`;
 }
 
 export function tvButton() {

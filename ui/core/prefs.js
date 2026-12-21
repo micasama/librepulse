@@ -25,6 +25,7 @@ const DEFAULTS = {
   slow_verdicts: {},         // « deviceId|portId »: 'normal' or 'check'
   watched_ports: [],         // ports chosen for the « Ports surveillés » widget (« deviceId|portId », « Surveiller »)
   watched_names: {},         // their names (« deviceId|portId »: switch · port)
+  firewall_models: {},       // model of a firewall confirmed on its drawing (box id: { model, modules, at })
   dns_last: {},              // last choices of the DNS tests (servers, networks, options), « Réseaux et DNS »
   free_days: 30,             // a port is « free » after 30 or 90 days down (home page and switch page)
   outage_threshold: 10,      // a desk port is to watch from 5, 10 or 20 outages in 24 h (links and flagged ports from the first)
