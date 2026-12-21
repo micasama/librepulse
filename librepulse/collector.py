@@ -143,7 +143,7 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
     poe, combo = _snmp(lnms, conf, mem, log, librenms_dir, switch_rows, now)
     wiring = _wiring(lnms, [r['device_id'] for r in switch_rows], ip_to_mac)
 
-    types, ap_macs = _known_devices(lnms, ip_to_mac)
+    types, ap_ids, ap_macs = _known_devices(lnms, ip_to_mac)
     activity = mem.load(M.ACTIVITY)
     net = F.Network(
         config=conf,
@@ -157,12 +157,13 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
         arp_ip=lambda m: (arp.get(m) or [''])[0],
         dns_name=dns.name,
         access_point_macs=ap_macs,
+        access_point_ids=ap_ids,
         activity=activity,
         previous_neighbours={int(k): v for k, v in mem.load(M.NEIGHBOURS).items() if k.isdigit()},
         deduced=wiring.neighbours(),
         now=now,
     )
-    switches, neighbour_counts = _switches(lnms, net, writer, log, [r['device_id'] for r in switch_rows], poe, combo)
+    switches, neighbour_counts = _switches(lnms, net, log, [r['device_id'] for r in switch_rows], poe, combo)
 
     dns_stats = dns.resolve_pending(opt.dns_budget)
     if dns_stats['late']:
@@ -174,7 +175,7 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
         )
 
     lldp_places, seen_places, port_poe = T.places(switches)
-    ap_items, ap_memory, ap_per_switch, ap_summary = T.access_points(
+    ap_items, ap_memory, ap_summary = T.access_points(
         lnms.ping_access_points(),
         down_since=lnms.open_device_outages(),
         outages=lnms.device_outage_counts(),
@@ -188,6 +189,10 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
         now=now,
     )
     writer.write('access_points', 'access-points.json', dict(items=ap_items))
+    T.attach_access_points(switches, ap_items)
+    for sw in switches:
+        writer.write('faceplate', sw['summary']['path'], sw['faceplate'])
+    writer.remove_stale_faceplates({f"{sw['summary']['device_id']}.json" for sw in switches})
 
     # home page: switches by entity, in configuration order
     order = [e.id for e in conf.entities]
@@ -202,7 +207,7 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
             access_points=ap_summary,
         ),
     )
-    writer.write('links', 'links.json', T.link_map(switches, ap_per_switch, wiring))
+    writer.write('links', 'links.json', T.link_map(switches, wiring))
 
     traffic = T.traffic_history(
         mem.load(M.TRAFFIC).get('points', []),
@@ -258,20 +263,22 @@ def _arp(lnms: LibreNMS, mem: M.Memory, now: int) -> dict[str, list]:
     return {m: e for m, e in arp.items() if e[1] > now - ARP_MEMORY_DAYS * 86400}
 
 
-def _known_devices(lnms: LibreNMS, ip_to_mac: dict[str, str]) -> tuple[dict[str, str], frozenset]:
-    """({hostname: type} of the devices LibreNMS follows, MAC addresses of the access points it pings)."""
+def _known_devices(lnms: LibreNMS, ip_to_mac: dict[str, str]) -> tuple[dict[str, str], frozenset, frozenset]:
+    """({hostname: type} of the devices LibreNMS follows, device_id of its access points, MAC addresses of those it
+    pings)."""
     controllers = lnms.wireless_controller_ids()
-    types, ap_hosts = {}, set()
+    types, ap_ids, ap_hosts = {}, set(), set()
     for d in lnms.typed_devices():
         wireless = d['type'] == 'wireless'
+        controller = d['device_id'] in controllers
         types[d['hostname']] = (
-            'wifi_controller'
-            if wireless and d['device_id'] in controllers
-            else LIBRENMS_TYPES.get(d['type'], 'network_device')
+            'wifi_controller' if wireless and controller else LIBRENMS_TYPES.get(d['type'], 'network_device')
         )
+        if wireless and not controller:
+            ap_ids.add(d['device_id'])
         if wireless and d.get('os') == 'ping':
             ap_hosts.add(d['hostname'])
-    return types, frozenset(bare_mac(ip_to_mac[h]) for h in ap_hosts if h in ip_to_mac)
+    return types, frozenset(ap_ids), frozenset(bare_mac(ip_to_mac[h]) for h in ap_hosts if h in ip_to_mac)
 
 
 def _wiring(lnms: LibreNMS, switch_ids: list[int], ip_to_mac: dict[str, str]) -> T.Wiring:
@@ -314,14 +321,14 @@ def _wiring(lnms: LibreNMS, switch_ids: list[int], ip_to_mac: dict[str, str]) ->
 
 
 def _switches(
-    lnms: LibreNMS, net: F.Network, writer: Writer, log: AnomalyLog, switch_ids: list[int], poe: dict, combo: dict
+    lnms: LibreNMS, net: F.Network, log: AnomalyLog, switch_ids: list[int], poe: dict, combo: dict
 ) -> tuple[list[dict[str, Any]], dict[int, int]]:
-    """Reads, analyses and writes each switch: ([{summary, ports, membership}], {device_id: number of neighbours})."""
+    """Reads and analyses each switch: ([{summary, faceplate, ports, membership}], {device_id: neighbour count})."""
     read_at: dict[int, int] = {}
     for source in (lnms.discovery_times(), lnms.fdb_last_update()):
         for dev, t in source.items():
             read_at[dev] = max(read_at.get(dev, 0), t)
-    switches, neighbour_counts, kept = [], {}, set()
+    switches, neighbour_counts = [], {}
     for dev in switch_ids:
         try:
             data = _read_switch(lnms, dev, net.activity)
@@ -334,11 +341,8 @@ def _switches(
         data.combo_media = combo.get(str(dev), {})
         data.mac_table_read_at = read_at.get(dev)
         body, summary, extra = F.analyse(data, net)
-        writer.write('faceplate', summary['path'], body)
-        kept.add(f'{dev}.json')
         neighbour_counts[dev] = extra['neighbour_count']
-        switches.append(dict(summary=summary, ports=body['ports'], membership=extra['membership']))
-    writer.remove_stale_faceplates(kept)
+        switches.append(dict(summary=summary, faceplate=body, ports=body['ports'], membership=extra['membership']))
     return switches, neighbour_counts
 
 
@@ -420,6 +424,7 @@ def _endpoints(switches: list[dict[str, Any]]) -> dict[str, Any]:
                         mac=d['mac'],
                         ip=d['ip'],
                         name=d['name'],
+                        name_source=d['name_source'],
                         vendor=d['vendor'],
                         type=d['type'],
                         proof_level=d['proof_level'],

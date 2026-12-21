@@ -12,6 +12,7 @@ import { librenmsPort, librenmsDevice, librenmsGraph } from '../core/settings.js
 import { canWrite, setDevice, DEVICE_TYPES, ApiError } from '../core/api.js';
 import { chip, deviceName, proofLevel, deviceBadge, verdictButtons } from '../components/ui.js';
 import { slowVerdict, isWatched, toggleWatched, saveWatched } from '../core/choices.js';
+import { accessPoints } from '../components/faceplate.js';
 import { family, portCommands } from '../components/commands.js';
 
 // LibreNMS graphs of the port, as in 2.10.1: kind and period kept while the page is open.
@@ -57,7 +58,7 @@ function devicesList(p) {
   return html`${p.devices.map((d) => html`<div class="neighbour" data-mac="${d.mac}">
     ${deviceBadge(d.type, d.vendor)}
     <div class="neighbour-text"><b>${deviceName(d)}</b> <span class="muted-small">${code('device_type', d.type)}</span> ${proofLevel(d.proof_level, proofText(d))}${d.wifi_client ? html` ${chip('muted', 'Wi-Fi')}` : ''}
-      <div class="muted-small">${[d.name && d.ip ? d.ip : '', d.mac, d.vendor].filter(Boolean).join(' · ')}</div>
+      <div class="muted-small">${[d.ip, ...(d.name ? [d.mac, d.vendor] : [])].filter(Boolean).join(' · ')}</div>
       <div class="muted-tiny">${[proofText(d), d.last_seen ? t('port.seen', { date: shortDate(d.last_seen) }) : ''].filter(Boolean).join(' · ')}</div></div>
     ${editable ? html`<button type="button" class="small-button" data-action="edit-device" data-mac="${d.mac}" title="${t('device.correct')}">${icon('edit', 13)}${t('device.edit')}</button>` : ''}
   </div>`)}`;
@@ -78,9 +79,13 @@ export function portSheet(doc, p, switchLink = () => null) {
   const vlans = p.vlans.map((v, i) => html`${i ? ', ' : ''}<a href="${link(['vlans', v.vlan])}">${v.vlan}</a>${v.tagged ? html` <small>${t('port.tagged')}</small>` : ''}`);
   const native = p.vlans.find((v) => !v.tagged);
   const commands = family(doc.device);
-  const neighbours = p.neighbours.map((n) => html`<div class="neighbour">${icon(n.network ? 'switch' : 'plug', 22)}
+  const points = accessPoints(p).map((a) => html`<div class="neighbour">${icon('wifi', 22)}
+    <div><a href="${link(['access-points'])}"><b>${a.name}</b></a> ${a.reachable === null ? '' : a.reachable ? chip('ok', t('access_points.online')) : chip('critical', t('access_points.offline'))}
+      <div class="muted-small">${[code('device_type', 'access_point'), a.ip !== a.name ? a.ip : ''].filter(Boolean).join(' · ')}</div></div></div>`);
+  const network = p.neighbours.filter((n) => !n.access_point).map((n) => html`<div class="neighbour">${icon(n.network ? 'switch' : 'plug', 22)}
     <div>${n.device_id && n.network && switchLink(n.device_id) ? html`<a href="${switchLink(n.device_id)}"><b>${n.name}</b></a>` : html`<b>${n.name}</b>`}
       <div class="muted-small">${n.port} · ${n.protocol}</div>${n.platform ? html`<div class="muted-tiny">${n.platform}</div>` : ''}</div></div>`);
+  const neighbours = [...points, ...network];
   const tips = advice(p);
   const external = librenmsPort(doc.device.device_id, p.port_id);
   const device = librenmsDevice(doc.device.device_id);

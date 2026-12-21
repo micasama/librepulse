@@ -457,7 +457,8 @@
    "slow_printer": "Imprimante ancienne possible : vérifier ses réglages réseau",
    "slow_optical": "Port optique : module SFP 100 Mb/s ou réglage forcé ?",
    "slow_100": "Câble ou prise : 2 paires sur 4 (câble ancien, brassage, prise abîmée) ; tester avec un autre cordon",
-   "slow_other": "Câble, prise ou carte réseau : tester avec un autre cordon et un autre port"
+   "slow_other": "Câble, prise ou carte réseau : tester avec un autre cordon et un autre port",
+   "outage_access_point": "Borne Wi-Fi {name} : plus de Wi-Fi autour pendant la coupure"
   },
   "errors": {
    "strong": {
@@ -776,14 +777,18 @@
    "poe": "PoE",
    "cp": "Coupures",
    "er": "Erreurs",
-   "au": "Autres alertes"
+   "au": "Autres alertes",
+   "ap": "Bornes Wi-Fi"
   },
   "mac_refresh": "Relire les adresses MAC",
   "mac_refresh_help": "Relire tout de suite les adresses MAC de ce switch et les tables ARP (pare-feu, cœurs), au lieu d'attendre la découverte LibreNMS (toutes les 6 heures)",
   "mac_refresh_requested": "Demandé : quelques minutes",
   "tile": {
    "up": "ports actifs sur {total}",
-   "links": "liaisons réseau",
+   "links": {
+    "one": "liaison réseau",
+    "other": "liaisons réseau"
+   },
    "traffic": "Mbit/s au total",
    "outages_watch": {
     "one": "coupures sur 24 h · {count} port à surveiller",
@@ -795,7 +800,19 @@
    "desk": "switchs de bureau suspectés",
    "free": "ports libres (≥ {days} jours)",
    "poe": "ports alimentés en PoE",
-   "poe_fault": "{count} en défaut"
+   "poe_fault": "{count} en défaut",
+   "ap": {
+    "one": "borne Wi-Fi",
+    "other": "bornes Wi-Fi"
+   },
+   "ap_offline": {
+    "one": "{count} hors ligne",
+    "other": "{count} hors ligne"
+   },
+   "ap_online": {
+    "one": "en ligne",
+    "other": "toutes en ligne"
+   }
   },
   "mark_help": {
    "cp": "Repérer sur la façade : Liaison coupée ou port coupé {count} fois et plus en 24 h",
@@ -803,7 +820,8 @@
    "au": "Repérer sur la façade : Charge ≥ 70 %, switch de bureau suspecté, PoE en défaut",
    "free": "Fait ressortir les ports inactifs depuis le seuil choisi",
    "l10": "port actif à 10 Mb/s : câble abîmé, négociation ratée ou appareil ancien (repère, pas une alerte)",
-   "l100": "port Gigabit actif à 100 Mb/s : souvent un câble à 2 paires ou abîmé (repère, pas une alerte)"
+   "l100": "port Gigabit actif à 100 Mb/s : souvent un câble à 2 paires ou abîmé (repère, pas une alerte)",
+   "ap": "Fait ressortir les ports où une borne Wi-Fi est branchée"
   },
   "health": {
    "title": "Santé du switch",
@@ -859,7 +877,9 @@
    "activity": "voyant vert = activité",
    "neighbour": "voisin LLDP",
    "desk": "switch de bureau suspecté",
-   "poe": "alimenté en PoE"
+   "poe": "alimenté en PoE",
+   "ap": "Repérer les bornes Wi-Fi",
+   "ap_mark": "borne Wi-Fi"
   },
   "never_up": "jamais actif",
   "idle_days": {
@@ -877,7 +897,8 @@
    "busy": "chargé",
    "desk": "switch de bureau ?",
    "free": "libre",
-   "poe_fault": "défaut PoE"
+   "poe_fault": "défaut PoE",
+   "ap": "borne Wi-Fi"
   },
   "state": {
    "disabled": "désactivé",
@@ -906,13 +927,15 @@
    "er": "Ports en erreur (câble, prise, duplex)",
    "au": "Charge ≥ 70 %, switch de bureau suspecté, PoE en défaut",
    "free": "Ports libres depuis le seuil choisi",
-   "poe": "Ports qui alimentent un appareil en PoE"
+   "poe": "Ports qui alimentent un appareil en PoE",
+   "ap": "Ports où une borne Wi-Fi est branchée"
   },
   "tile_help": {
    "cp": "Cliquer pour repérer les ports qui coupent sur la façade",
    "er": "Cliquer pour repérer les ports en erreur sur la façade",
    "au": "Cliquer pour repérer ces ports sur la façade",
-   "free": "Cliquer pour repérer les ports libres sur la façade"
+   "free": "Cliquer pour repérer les ports libres sur la façade",
+   "ap": "Cliquer pour repérer les bornes Wi-Fi sur la façade"
   },
   "poe_help": "Alimente un appareil en PoE",
   "idle_less_day": "moins d'un jour",
@@ -949,7 +972,8 @@
   "mixed": "mixtes",
   "summary_disabled": "Désactivé (shutdown)",
   "summary_up": "Actif",
-  "summary_down": "Inactif : rien de branché ou câble débranché"
+  "summary_down": "Inactif : rien de branché ou câble débranché",
+  "access_point": "borne {name}"
  },
  "port": {
   "status": "État",
@@ -1842,7 +1866,8 @@
    "uplink": "liaison",
    "optical": "port optique",
    "high_speed": "10 Gb/s ou plus",
-   "flagged": "mot-clé de description"
+   "flagged": "mot-clé de description",
+   "access_point": "borne Wi-Fi"
   },
   "desk_switch_level": {
    "very_likely": "certain",

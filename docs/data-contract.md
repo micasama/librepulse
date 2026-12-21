@@ -29,7 +29,9 @@ surveillés » widget, kept 24 hours only so that the history stays small); `wat
 values of `settings.json` (ports chosen with « Surveiller », read by the collector).
 
 Added in 1.2.0 (LibrePulse 3.0.4): `deduced` and `sources` of a link and the `doubts` list (`links.json`), the protocol
-`STP` of a neighbour (faceplate).
+`STP` of a neighbour (faceplate); `name_source` of a connected device; `access_points` of a switch and of a port,
+`access_point` of a neighbour, and `access_point` as reason to watch a port. An access point is no longer a `network`
+neighbour: its cable is not a link between switches.
 
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.
@@ -92,7 +94,7 @@ missing; `fatal` no usable result.
 - `errors_*_per_second` are those of a port that is up. On a port that is down, LibreNMS keeps the rate of its last
   active poll (frozen, sometimes huge): it goes to `stale_errors_per_second`, shown but never alerted.
 - `error_ratio_percent`: errors / (unicast packets + errors) × 100, `null` when there is no traffic or no error.
-- `watch`: why an outage on this port deserves an alert (`uplink` to a network neighbour, `optical` port,
+- `watch`: why an outage on this port deserves an alert (`uplink` to a network neighbour, `access_point`, `optical` port,
   `high_speed` 10 Gb/s and more, `flagged` by a keyword of the description); `null` for an ordinary access port.
 - `idle_seconds` / `never_up`: how long the port has been down, from the engine's memory and the event log.
 - `idle_since_restart` (1.1.0): the port has been down at least since the switch restarted, and nothing older is
@@ -105,7 +107,9 @@ missing; `fatal` no usable result.
 
 **Connected devices** (`endpoint`) — `type` and `proof_level` come from the recognition rules; `proof.source` says
 which rule decided (`manual`, `lldp`, `default_hostname`, `naming_pattern`, `vendor`...), `proof.detail` the value
-that matched. `wifi_client` is true for a device seen behind an access point.
+that matched. `wifi_client` is true for a device seen behind an access point. `name_source` says where the name comes
+from: `manual`, `dns` (reverse DNS of the address ARP gives for the MAC address), `lldp` (announced by the device), or
+`none`: the interface then shows the MAC address and the vendor, never an invented name.
 
 **Findings** (`switches.switches[].findings[]`) — the notable ports the home page tiles list, one object per port
 and reason, `kind` saying which: `errors`, `stale_errors`, `outages`, `unused`, `desk_switch`, `slow`.

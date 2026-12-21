@@ -1,5 +1,5 @@
 {
- "contract_version": "1.1.0",
+ "contract_version": "1.2.0",
  "document": "faceplate",
  "generated_at": 1796126400,
  "device": {
@@ -81,7 +81,8 @@
       "detail": "pc-####"
      },
      "wifi_client": false,
-     "last_seen": 1796125800
+     "last_seen": 1796125800,
+     "name_source": "dns"
     }
    ],
    "neighbours": [
@@ -91,9 +92,11 @@
      "protocol": "LLDP",
      "device_id": null,
      "platform": "IP phone",
-     "network": false
+     "network": false,
+     "access_point": false
     }
    ],
+   "access_points": [],
    "stp_state": "forwarding",
    "optical_dbm": null,
    "transceiver": "",
@@ -151,9 +154,11 @@
      "protocol": "LLDP",
      "device_id": 1,
      "platform": "Example OS",
-     "network": true
+     "network": true,
+     "access_point": false
     }
    ],
+   "access_points": [],
    "stp_state": "forwarding",
    "optical_dbm": -5.2,
    "transceiver": "Example 1000BASE-LX",

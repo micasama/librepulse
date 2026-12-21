@@ -50,8 +50,9 @@ export function deviceType(type) {
   return html`<span class="device-type" title="${code('device_type', type)}">${deviceSymbol(type)}</span>`;
 }
 
+// Its name (fixed by hand, reverse DNS, or announced in LLDP), else its MAC address and vendor: never an invented name.
 export function deviceName(device) {
-  return device.name || device.dns_name || device.ip || device.mac || t('common.unknown');
+  return device.name || [device.mac, device.vendor && `(${device.vendor})`].filter(Boolean).join(' ') || t('common.unknown');
 }
 
 export function proofLevel(level, why = '') {

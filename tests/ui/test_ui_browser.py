@@ -11,6 +11,7 @@ Browser: the one of Playwright, else SW_CHROME (path of a Chromium binary).
 micasama - GPL-3.0-or-later
 """
 
+import contextlib
 import http.server
 import json
 import os
@@ -881,20 +882,34 @@ class Browser(unittest.TestCase):
             with open(path, 'w', encoding='utf-8') as f:
                 f.write(original)
 
-    def test_offline_switch_and_port_states(self):
-        # 3.0.3: an unreachable switch shows a red banner and its last reading dimmed; the home card is greyed (B)
-        names = [os.path.join(self.data, n) for n in ('switches.json', 'devices/2.json')]
+    @contextlib.contextmanager
+    def edited(self, *names):
+        """The documents `names`, to change for one test: written by `save()`, put back at the end."""
+        paths = [os.path.join(self.data, n) for n in names]
         originals = []
-        for path in names:
+        for path in paths:
             with open(path, encoding='utf-8') as f:
                 originals.append(f.read())
-        try:
-            sw, fp = (json.loads(text) for text in originals)
-            sw['switches'][0]['reachable'] = False
-            fp['device']['reachable'] = False
-            for path, doc in zip(names, (sw, fp)):
+        docs = [json.loads(text) for text in originals]
+
+        def save():
+            for path, doc in zip(paths, docs):
                 with open(path, 'w', encoding='utf-8') as f:
                     json.dump(doc, f)
+
+        try:
+            yield (*docs, save)
+        finally:
+            for path, text in zip(paths, originals):
+                with open(path, 'w', encoding='utf-8') as f:
+                    f.write(text)
+
+    def test_offline_switch_and_port_states(self):
+        # 3.0.3: an unreachable switch shows a red banner and its last reading dimmed; the home card is greyed (B)
+        with self.edited('switches.json', 'devices/2.json') as (sw, fp, save):
+            sw['switches'][0]['reachable'] = False
+            fp['device']['reachable'] = False
+            save()
             page = self.page('fr-FR')
             self.visit(page, '#/switch/2')
             expect(page.locator('.offline-banner')).to_contain_text('Hors ligne')
@@ -909,10 +924,34 @@ class Browser(unittest.TestCase):
             expect(page.locator('a.sw.offline .offline-badge')).to_have_text('HORS LIGNE')
             self.assertEqual(page.problems, [])
             page.context.close()
-        finally:
-            for path, text in zip(names, originals):
-                with open(path, 'w', encoding='utf-8') as f:
-                    f.write(text)
+
+    def test_access_points_are_not_links(self):
+        """3.0.4: an access point has its own tile, mark, label, filter and chip, and is no longer a network link."""
+        with self.edited('switches.json', 'devices/2.json') as (sw, fp, save):
+            sw['switches'][0]['access_points'] = dict(total=1, offline=1)
+            port = fp['ports'][0]
+            port['neighbours'][0].update(access_point=True, network=False)
+            port['access_points'] = [dict(name='AP Hall', ip='10.98.20.11', reachable=False)]
+            port['watch'] = dict(reason='access_point', detail='AP Hall')
+            save()
+            page = self.page('fr-FR')
+            self.visit(page, '#/')
+            page.click('.entity-head')
+            expect(page.locator('a.sw .chip-ap.down')).to_have_text('1 borne hors ligne sur 1')
+            self.visit(page, '#/switch/2')
+            expect(page.locator('.tile-link b')).to_have_text('1')
+            expect(page.locator('.tile-wifi')).to_contain_text('borne Wi-Fi · 1 hors ligne')
+            expect(page.locator('#faceplates .label', has_text='borne AP Hall')).to_have_count(1)
+            expect(page.locator('#faceplates .port .port-ap')).to_have_count(1)
+            page.click('#legend [data-mark="ap"]')
+            expect(page.locator('#faceplates.highlight-ap')).to_have_count(1)
+            expect(page.locator('#port-rows tr:visible')).to_have_count(1)
+            expect(page.locator('#port-rows tr:visible .chip-ap')).to_have_count(1)
+            page.click('#port-rows tr:visible')
+            expect(page.locator('.panel')).to_contain_text('Surveillé : borne Wi-Fi (AP Hall)')
+            expect(page.locator('.panel .neighbour').first).to_contain_text('Hors ligne')
+            self.assertEqual(page.problems, [])
+            page.context.close()
 
     def test_docs_back_to_the_page(self):
         # 3.0.3: « ← Retour à LibrePulse » at the top of the « Code source » page leads to the page itself

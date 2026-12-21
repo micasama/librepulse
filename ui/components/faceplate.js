@@ -11,7 +11,8 @@ import { slowShown, slowVerdict } from '../core/choices.js';
 import { html } from '../core/html.js';
 import { t, code } from '../core/i18n.js';
 import { speed, bitRate } from '../core/format.js';
-import { deviceSymbol } from '../core/icons.js';
+import { deviceSymbol, icon } from '../core/icons.js';
+import { deviceName } from './ui.js';
 
 // Chassis colours by family (vendor detection table of the engine: device.family); `name` in « Paramètres > Façades ».
 export const FAMILIES = {
@@ -57,6 +58,10 @@ function speedClass(p) {
 
 const hasErrors = (p) => (p.errors_in_per_second || 0) + (p.errors_out_per_second || 0) > 0;
 const networkNeighbour = (p) => p.neighbours.find((n) => n.network);
+// Wi-Fi access points plugged into the port: never a link between switches (3.0.4).
+export const accessPoints = (p) => p.access_points || [];
+const accessPointDown = (p) => accessPoints(p).some((a) => a.reachable === false);
+const apColours = (down) => (down ? { fill: '#FBBF24', stroke: '#92400E', text: '#451A03' } : { fill: '#22D3EE', stroke: '#0E7490', text: '#083344' });
 // Port to watch for its outages, as in 2.10.1: a link, optical, 10G or flagged port (`watch`) from the first outage,
 // any other port (a desk PC switched off or put to sleep) from 5, 10 (default) or 20 outages in 24 h, chosen in the detail
 // of the tile « Ports qui coupent ». Works on ports and findings.
@@ -82,14 +87,20 @@ export function portState(p) {
 
 function portClasses(p, selectedId, freeDays, deviceId) {
   const slow = slowShown(deviceId, p);
-  return ['port', p.port_id === selectedId ? 'selected' : '', isFree(p, freeDays) ? 'free' : '',
+  return ['port', p.port_id === selectedId ? 'selected' : '', isFree(p, freeDays) ? 'free' : '', accessPoints(p).length ? 'ap' : '',
     ...Object.entries(ALERTS).filter(([, test]) => test(p)).map(([k]) => `a-${k}`),
     slow === 10 ? 'slow10' : slow === 100 ? 'slow100' : '', slow && slowVerdict(deviceId, p.port_id) === 'check' ? 'slow-check' : ''].filter(Boolean).join(' ');
 }
 
-// Marks on a port: activity light, load bar, neighbour dot, desk switch triangle, PoE bolt, disabled cross.
+// Round Wi-Fi mark of a port where an access point is plugged, amber when one is offline; also in the legend.
+export function accessPointMark(cx, cy, down = false) {
+  const { fill, text } = apColours(down);
+  return html`<g class="port-ap" color="${text}"><circle cx="${cx}" cy="${cy}" r="7.5" fill="${fill}" stroke="${text}" stroke-width="1.2"/><g transform="translate(${cx - 5.5},${cy - 6})">${icon('wifi', 11)}</g></g>`;
+}
+
+// Marks on a port: Wi-Fi mark of an access point, activity light, load bar, neighbour dot, desk switch triangle, PoE bolt, disabled cross.
 function marks(p, x, y, w, h) {
-  const out = [];
+  const out = accessPoints(p).length ? [accessPointMark(x + w / 2, y + h / 2, accessPointDown(p))] : [];
   const load = p.utilisation_percent || 0;
   if (p.oper_status === 'up') {
     // activity light: blinks faster when the port is busier (2.10.1: 1.4 s down to 0.12 s)
@@ -144,13 +155,17 @@ function mixedUnused(p, x, y, w, h, below, isCage, options) {
 }
 
 let measure = null;
-function textWidth(text) {
-  if (!measure) {
-    measure = document.createElement('canvas').getContext('2d');
-    measure.font = '11px Arial';
-  }
+function textWidth(text, bold = false) {
+  measure = measure || document.createElement('canvas').getContext('2d');
+  measure.font = `${bold ? 'bold ' : ''}11px Arial`;
   return measure.measureText(text).width;
 }
+
+const LABEL_COLOURS = {
+  switch: { fill: '#1D4ED8', stroke: '#60A5FA', text: '#F8FAFC' },
+  device: { fill: '#0F3D3A', stroke: '#2DD4BF', text: '#F8FAFC' },
+  network: { fill: '#334155', stroke: '#64748B', text: '#F8FAFC' },
+};
 
 // Labels over (top row) and under (bottom row) the chassis: measured, never cut at the edge, on several levels without
 // overlapping; lines first so that no label is crossed by the line of another port.
@@ -161,6 +176,7 @@ function labels(list, top, width, options) {
   const bubbles = [];
   list.forEach(([p, x, y]) => {
     const network = networkNeighbour(p);
+    const points = accessPoints(p);
     let text;
     let kind;
     let target = null;
@@ -168,21 +184,27 @@ function labels(list, top, width, options) {
       text = network.name;
       kind = network.device_id ? 'switch' : 'network';
       target = network.device_id ? options.switchLink(network.device_id) : null;
+    } else if (points.length) {
+      text = t('faceplate.access_point', { name: points[0].name }) + (points.length > 1 ? ` +${points.length - 1}` : '');
+      kind = 'ap';
     } else if (options.names && p.devices.length) {
       const d = p.devices[0];
-      text = `${deviceSymbol(d.type)} ${d.name || d.dns_name || d.ip || d.mac}${p.devices.length > 1 ? ` +${p.devices.length - 1}` : ''}`;
+      text = `${deviceSymbol(d.type)} ${deviceName(d)}${p.devices.length > 1 ? ` +${p.devices.length - 1}` : ''}`;
       kind = 'device';
     } else return;
     const shown = text.length > 48 ? `${text.slice(0, 47)}…` : text;
-    const lw = Math.ceil(textWidth(shown)) + 18;
+    const indent = kind === 'ap' ? 23 : 9;   // room for the Wi-Fi icon
+    const lw = Math.ceil(textWidth(shown, kind === 'ap')) + indent + 9;
     const gx = Math.max(2, Math.min(x - 6, width - 4 - lw));
     let level = ends.findIndex((end) => gx >= end + 6);
     if (level < 0) level = ends.indexOf(Math.min(...ends));
     ends[level] = gx + lw;
     const yy = top ? -16 - level * 19 : 176 + level * 19;
     lines.push(html`<line class="${p.oper_status === 'up' ? 'flow' : ''}" x1="${x}" y1="${y}" x2="${x}" y2="${top ? yy + 4 : yy - 13}" stroke="${p.oper_status === 'up' ? '#60A5FA' : '#64748B'}" stroke-width="1.5"/>`);
-    const bubble = html`<rect x="${gx}" y="${yy - 13}" width="${lw}" height="18" rx="9" fill="${{ switch: '#1D4ED8', device: '#0F3D3A', network: '#334155' }[kind]}"
-      stroke="${{ switch: '#60A5FA', device: '#2DD4BF', network: '#64748B' }[kind]}"/><text x="${gx + 9}" y="${yy}" font-size="11" fill="#F8FAFC">${shown}</text>`;
+    const colours = kind === 'ap' ? apColours(accessPointDown(p)) : LABEL_COLOURS[kind];
+    const bubble = html`<rect x="${gx}" y="${yy - 13}" width="${lw}" height="18" rx="9" fill="${colours.fill}" stroke="${colours.stroke}"/>
+      ${kind === 'ap' ? html`<g transform="translate(${gx + 7},${yy - 10.5})" color="${colours.text}">${icon('wifi', 12)}</g>` : ''}
+      <text x="${gx + indent}" y="${yy}" font-size="11"${kind === 'ap' ? html` font-weight="700"` : ''} fill="${colours.text}">${shown}</text>`;
     bubbles.push(html`<g class="label"><title>${text} (${t('common.port')} ${p.short_name || p.name})</title>${target ? html`<a href="${target}">${bubble}</a>` : bubble}</g>`);
   });
   return html`${lines}${bubbles}`;
@@ -221,7 +243,7 @@ function memberDrawing(doc, member, ports, options) {
   const above = [];
   const below = [];
   const id = `m${options.index}`;
-  const labelled = (p) => Boolean(networkNeighbour(p)) || (options.names && p.devices.length > 0);
+  const labelled = (p) => Boolean(networkNeighbour(p)) || accessPoints(p).length > 0 || (options.names && p.devices.length > 0);
   const family = FAMILIES[familyName(device)];
   const label = family.label || String(device.brand || '').toUpperCase();
   const light = Number.parseInt(family.body[0].slice(1, 3), 16) > 180;   // white chassis: dark texts
@@ -314,8 +336,9 @@ export function portSummary(p) {
     : p.oper_status === 'up' ? `${t('faceplate.summary_up')} · ${speed(p.speed_bps)} ${p.duplex || ''}` : t('faceplate.summary_down');
   return html`<b>${p.short_name || p.name}</b>${p.description ? ` · ${p.description}` : ''}<br>${state}
     ${p.oper_status === 'up' ? html`<br>↓ ${bitRate(p.traffic_in_bps)} · ↑ ${bitRate(p.traffic_out_bps)}` : ''}
+    ${accessPoints(p).map((a) => html`<br>${t('faceplate.access_point', { name: a.name })}${a.reachable === false ? ` · ${t('access_points.offline')}` : ''}`)}
     ${network ? html`<br>${t('port.neighbour')} : ${network.name}${network.port ? ` (${network.port})` : ''}`
-      : p.devices.length ? html`<br>${deviceSymbol(p.devices[0].type)} ${p.devices[0].name || p.devices[0].ip || p.devices[0].mac}${p.devices.length > 1 ? ` +${p.devices.length - 1}` : ''}` : ''}
+      : p.devices.length && !accessPoints(p).length ? html`<br>${deviceSymbol(p.devices[0].type)} ${deviceName(p.devices[0])}${p.devices.length > 1 ? ` +${p.devices.length - 1}` : ''}` : ''}
     ${p.poe ? html`<br>${p.poe === 'delivering' ? '⚡ ' : ''}PoE : ${code('poe', p.poe)}` : ''}
     ${p.desk_switch ? html`<br>▲ ${t('port.desk_switch_short')}` : ''}
     ${hasErrors(p) ? html`<br>${t('faceplate.errors')}` : ''}`;

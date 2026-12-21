@@ -13,16 +13,16 @@ import { pref, setPref } from '../core/prefs.js';
 import { isIgnored, toggleIgnored, powerWanted, powerWantedForModel, wantedSwitches, setPowerWanted, slowShown, setSlowVerdict } from '../core/choices.js';
 import { librenmsDevice } from '../core/settings.js';
 import { downloadCsv } from '../core/csv.js';
-import { componentLabel, unit, chip, makeSortable, deviceName, ripple, applyWidths } from '../components/ui.js';
+import { accessPointChip, componentLabel, unit, chip, makeSortable, deviceName, ripple, applyWidths } from '../components/ui.js';
 import { setHeader } from '../components/header.js';
 import { tile as pastelTile, countUp } from '../components/tiles.js';
-import { faceplate, portSummary, isFree, ALERTS, outageWatchCount } from '../components/faceplate.js';
+import { accessPointMark, accessPoints, faceplate, portSummary, isFree, ALERTS, outageWatchCount } from '../components/faceplate.js';
 import { portSheet, bindSheet } from './port-sheet.js';
 import { family } from '../components/commands.js';
 import { printReport } from '../components/report.js';
 import { canWrite, request, ApiError } from '../core/api.js';
 
-const MARKS = ['free', 'cp', 'er', 'au', 'l10', 'l100'];   // highlights of the faceplate, also filters of the table
+const MARKS = ['free', 'ap', 'cp', 'er', 'au', 'l10', 'l100'];   // highlights of the faceplate, also filters of the table
 let firstDraw = true;
 
 function tile(id, value, text, picture, { level = '', clickable = false, mark = '' } = {}) {
@@ -34,6 +34,8 @@ function tiles(doc, mark, freeDays) {
   const P = doc.ports.filter((p) => p.medium !== 'management');
   const up = P.filter((p) => p.oper_status === 'up').length;
   const links = P.filter((p) => p.neighbours.some((n) => n.network)).length;
+  const points = P.flatMap(accessPoints);
+  const pointsOffline = points.filter((a) => a.reachable === false).length;
   const outages = P.reduce((n, p) => n + (p.outages_24h || 0), 0);
   const watch = P.filter(ALERTS.cp).length;
   const errors = P.filter(ALERTS.er).length;
@@ -45,7 +47,8 @@ function tiles(doc, mark, freeDays) {
   const delivering = P.filter((p) => p.poe === 'delivering').length;
   const fault = P.filter((p) => p.poe === 'fault').length;
   return html`${tile('up', up, t('switch.tile.up', { total: P.length }), 'ports')}
-    ${tile('links', links, t('switch.tile.links'), 'link')}
+    ${tile('links', links, t('switch.tile.links', { count: links }), 'link')}
+    ${points.length ? tile('ap', points.length, `${t('switch.tile.ap', { count: points.length })}${pointsOffline ? ` · ${t('switch.tile.ap_offline', { count: pointsOffline })}` : points.every((a) => a.reachable) ? ` · ${t('switch.tile.ap_online', { count: points.length })}` : ''}`, 'wifi', { level: pointsOffline ? 'warning' : '', clickable: true, mark }) : ''}
     ${tile('traffic', Math.round(traffic / 1e6), t('switch.tile.traffic'), 'load')}
     ${tile('cp', outages, watch ? t('switch.tile.outages_watch', { count: watch }) : t('switch.tile.outages'), 'outage', { level: watch ? 'warning' : '', clickable: watch > 0, mark })}
     ${tile('er', errors, t('switch.tile.errors'), 'error', { level: errors ? 'alert' : '', clickable: true, mark })}
@@ -121,11 +124,13 @@ function legend(doc, mark, names, freeDays) {
     .map(([c, text]) => html`<span><i class="sw-${c}"></i>${text}</span>`)}
     <button type="button" class="filter push${names ? ' on' : ''}" data-action="names">${t('switch.legend.names')}</button>
     ${['cp', 'er', 'au'].filter((k) => counts[k]).map((k) => button(k, t(`switch.legend.${k}`), counts[k]))}
+    ${P.some((p) => accessPoints(p).length) ? button('ap', t('switch.legend.ap'), P.flatMap(accessPoints).length) : ''}
     ${button('free', t('switch.legend.free'))}
     <span class="threshold" title="${t('switch.legend.threshold')}">${[30, 90].map((d) => html`<button type="button" class="${freeDays === d ? 'on' : ''}" data-days="${d}">${t('switch.legend.days', { count: d })}</button>`)}</span>
     ${slow10 ? button('l10', t('switch.legend.l10'), slow10) : ''}${slow100 ? button('l100', t('switch.legend.l100'), slow100) : ''}
     ${slow10 || slow100 ? html`<span><i class="sw-slow10"></i>10 Mb/s</span><span><i class="sw-slow100"></i>${t('switch.legend.slow100')}</span>` : ''}
     <span><i class="sw-errors"></i>${t('switch.legend.errors')}</span><span>${t('switch.legend.activity')}</span><span>● ${t('switch.legend.neighbour')}</span>
+    ${P.some((p) => accessPoints(p).length) ? html`<span><svg class="ap-swatch" width="17" height="17">${accessPointMark(8.5, 8.5)}</svg>${t('switch.legend.ap_mark')}</span>` : ''}
     <span>▲ ${t('switch.legend.desk')}</span>${P.some((p) => p.poe) ? html`<span><b class="bolt">⚡</b> ${t('switch.legend.poe')}</span>` : ''}`;
 }
 
@@ -133,7 +138,7 @@ const SPEED_SWATCH = (p) => (p.admin_status === 'down' ? 'disabled' : p.oper_sta
   : ({ 10: 's100', 100: 's100', 1000: 's1g', 10000: 's10g' }[Math.round((p.speed_bps || 0) / 1e6)] || ((p.speed_bps || 0) > 1e10 ? 's25g' : (p.speed_bps || 0) >= 1e9 ? 's1g' : 's100')));
 
 function searchText(p) {
-  return [p.name, p.short_name, p.description, ...p.vlans.map((v) => v.vlan), ...p.neighbours.map((n) => n.name),
+  return [p.name, p.short_name, p.description, ...p.vlans.map((v) => v.vlan), ...p.neighbours.map((n) => n.name), ...accessPoints(p).map((a) => a.name),
     ...p.devices.flatMap((d) => [d.name, d.ip, d.mac, d.dns_name, d.vendor, code('device_type', d.type)])].join(' ').toLowerCase();
 }
 
@@ -157,12 +162,18 @@ export function stateChip(p, freeDays) {
   return chip('critical', t('switch.state.down'), p.idle_seconds ? t('switch.state_help.down', { age: age(p.idle_seconds) }) : '');
 }
 
+// Neighbours of a port, an access point under the name it has in « Bornes Wi-Fi ».
+const neighbourNames = (p) => [...accessPoints(p), ...p.neighbours.filter((n) => !n.access_point)].map((x) => x.name);
+
 function portRows(ports, freeDays) {
   return ports.map((p) => {
     const up = p.oper_status === 'up';
     const load = Math.min(100, Math.round(p.utilisation_percent || 0));
     const native = p.vlans.find((v) => !v.tagged);
-    const signals = [ALERTS.er(p) ? chip('critical', t('switch.signal.errors')) : '', p.outages_24h ? chip('warning', t('switch.signal.outages', { count: p.outages_24h })) : '',
+    const points = accessPoints(p);
+    const offline = points.filter((a) => a.reachable === false).length;
+    const signals = [points.length ? accessPointChip({ total: points.length, offline }, points.length === 1 && !offline ? t('switch.signal.ap') : '') : '',
+      ALERTS.er(p) ? chip('critical', t('switch.signal.errors')) : '', p.outages_24h ? chip('warning', t('switch.signal.outages', { count: p.outages_24h })) : '',
       load >= 70 ? chip('warning', t('switch.signal.busy')) : '', p.desk_switch ? chip('warning', t('switch.signal.desk')) : '',
       p.poe === 'delivering' ? chip('warning', '⚡ PoE', t('switch.poe_help')) : p.poe === 'fault' ? chip('critical', t('switch.signal.poe_fault')) : ''];
     return html`<tr data-port="${p.port_id}" data-search="${searchText(p)}">
@@ -174,7 +185,7 @@ function portRows(ports, freeDays) {
       <td class="nowrap" data-value="${up ? p.traffic_out_bps || 0 : 0}">${up ? bitRate(p.traffic_out_bps) : ''}</td>
       <td class="nowrap" data-value="${up ? load : -1}">${up ? html`<span class="gauge"><i data-w="${load}" class="g-${load >= 90 ? 'critical' : load >= 70 ? 'warning' : 'ok'}"></i></span>${load} %` : ''}</td>
       <td>${native ? native.vlan : ''}</td>
-      <td class="nowrap" title="${p.neighbours.map((n) => n.name).join(', ')}">${p.neighbours.map((n, i) => html`${i ? html`<br>` : ''}${n.name}`)}</td>
+      <td class="nowrap" title="${neighbourNames(p).join(', ')}">${neighbourNames(p).map((name, i) => html`${i ? html`<br>` : ''}${name}`)}</td>
       <td>${p.devices.length ? html`${p.devices.slice(0, 2).map((d, i) => html`${i ? html`<br>` : ''}${deviceSymbol(d.type)} ${deviceName(d)}`)}${p.devices.length > 2 ? html`<br><span class="muted-text">+${p.devices.length - 2}</span>` : ''}` : p.mac_count || ''}</td>
       <td class="signals">${signals}</td></tr>`;
   });
@@ -187,7 +198,7 @@ function exportPorts(doc) {
   for (const p of doc.ports) {
     const base = [p.short_name || p.name, code('oper_status', p.oper_status), p.description, p.vlans.map((v) => v.vlan).join(' '),
       p.oper_status === 'up' ? speed(p.speed_bps) : '', p.poe ? code('poe', p.poe) : '', p.outages_24h];
-    if (!p.devices.length) rows.push([...base, p.neighbours.map((n) => n.name).join(' '), '', '', '']);
+    if (!p.devices.length) rows.push([...base, neighbourNames(p).join(' '), '', '', '']);
     p.devices.forEach((d) => rows.push([...base, deviceName(d), d.ip || '', d.mac, code('device_type', d.type)]));
   }
   downloadCsv(`${doc.device.name}-ports.csv`, header, rows);
@@ -263,6 +274,7 @@ export async function show(main, route) {
   const FILTERS = {
     up: (p) => p.oper_status === 'up',
     neighbours: (p) => p.neighbours.length > 0,
+    ap: (p) => accessPoints(p).length > 0,
     cp: ALERTS.cp, er: ALERTS.er, au: ALERTS.au,
     free: (p) => isFree(p, freeDays),
     poe: (p) => p.poe === 'delivering',
@@ -282,7 +294,7 @@ export async function show(main, route) {
       <div class="note">${t('switch.faceplate_help')}</div></section>
     <section class="card appear delay-table">
       <div class="toolbar"><div class="field">${icon('search', 14)}<input type="search" id="port-search" autocomplete="off" placeholder="${t('switch.port_search')}" aria-label="${t('switch.port_search')}"></div>
-        <span id="port-filters">${['up', 'neighbours', 'cp', 'er', 'au', 'free', 'poe'].map((f) => html`<button type="button" class="filter" data-filter="${f}" title="${t(`switch.filter_help.${f}`)}">${t(`switch.filter.${f}`)}</button>`)}</span></div>
+        <span id="port-filters">${['up', 'neighbours', ...(doc.ports.some((p) => accessPoints(p).length) ? ['ap'] : []), 'cp', 'er', 'au', 'free', 'poe'].map((f) => html`<button type="button" class="filter" data-filter="${f}" title="${t(`switch.filter_help.${f}`)}">${t(`switch.filter.${f}`)}</button>`)}</span></div>
       <div class="table-wrap"><table class="data ports" id="ports">
         <colgroup><col class="c-port"><col class="c-desc"><col class="c-state"><col class="c-speed"><col class="c-rate"><col class="c-rate"><col class="c-use"><col class="c-vlan"><col class="c-neighbour"><col class="c-devices"><col class="c-signals"></colgroup><thead><tr>
         <th data-sort="number">${t('common.port')}</th><th data-sort="text">${t('common.description')}</th><th data-sort="text">${t('port.status')}</th>

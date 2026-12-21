@@ -457,7 +457,8 @@
    "slow_printer": "Possibly an old printer: check its network settings",
    "slow_optical": "Optical port: 100 Mb/s SFP module or forced setting?",
    "slow_100": "Cable or socket: 2 pairs out of 4 (old cable, patching, damaged socket); test with another cord",
-   "slow_other": "Cable, socket or network card: test with another cord and another port"
+   "slow_other": "Cable, socket or network card: test with another cord and another port",
+   "outage_access_point": "Wi-Fi access point {name}: no Wi-Fi around it during the outage"
   },
   "errors": {
    "strong": {
@@ -776,14 +777,18 @@
    "poe": "PoE",
    "cp": "Outages",
    "er": "Errors",
-   "au": "Other alerts"
+   "au": "Other alerts",
+   "ap": "Access points"
   },
   "mac_refresh": "Read MAC table again",
   "mac_refresh_help": "Read the MAC addresses of this switch and the ARP tables (firewalls, cores) right now, instead of waiting for the LibreNMS discovery (every 6 hours)",
   "mac_refresh_requested": "Requested: a few minutes",
   "tile": {
    "up": "ports up out of {total}",
-   "links": "network links",
+   "links": {
+    "one": "network link",
+    "other": "network links"
+   },
    "traffic": "Mbit/s in total",
    "outages_watch": {
     "one": "outages in 24 h · {count} port to watch",
@@ -795,7 +800,19 @@
    "desk": "suspected desk switches",
    "free": "free ports (≥ {days} days)",
    "poe": "ports powering a PoE device",
-   "poe_fault": "{count} faulty"
+   "poe_fault": "{count} faulty",
+   "ap": {
+    "one": "Wi-Fi access point",
+    "other": "Wi-Fi access points"
+   },
+   "ap_offline": {
+    "one": "{count} offline",
+    "other": "{count} offline"
+   },
+   "ap_online": {
+    "one": "online",
+    "other": "all online"
+   }
   },
   "mark_help": {
    "cp": "Spot on the faceplate: link down or port down {count} times or more in 24 h",
@@ -803,7 +820,8 @@
    "au": "Spot on the faceplate: load ≥ 70 %, suspected desk switch, PoE fault",
    "free": "Brings out the ports down since the chosen threshold",
    "l10": "port up at 10 Mb/s: damaged cable, failed negotiation or old device (a mark, not an alert)",
-   "l100": "Gigabit port up at 100 Mb/s: often a 2-pair or damaged cable (a mark, not an alert)"
+   "l100": "Gigabit port up at 100 Mb/s: often a 2-pair or damaged cable (a mark, not an alert)",
+   "ap": "Highlights the ports with a Wi-Fi access point"
   },
   "health": {
    "title": "Switch health",
@@ -859,7 +877,9 @@
    "activity": "green light = activity",
    "neighbour": "LLDP neighbour",
    "desk": "suspected desk switch",
-   "poe": "PoE powered"
+   "poe": "PoE powered",
+   "ap": "Highlight access points",
+   "ap_mark": "Wi-Fi access point"
   },
   "never_up": "never up",
   "idle_days": {
@@ -877,7 +897,8 @@
    "busy": "loaded",
    "desk": "desk switch?",
    "free": "free",
-   "poe_fault": "PoE fault"
+   "poe_fault": "PoE fault",
+   "ap": "access point"
   },
   "state": {
    "disabled": "disabled",
@@ -906,13 +927,15 @@
    "er": "Ports with errors (cable, socket, duplex)",
    "au": "Load ≥ 70 %, suspected desk switch, PoE fault",
    "free": "Ports free since the chosen threshold",
-   "poe": "Ports powering a PoE device"
+   "poe": "Ports powering a PoE device",
+   "ap": "Ports with a Wi-Fi access point"
   },
   "tile_help": {
    "cp": "Click to spot the ports that drop on the faceplate",
    "er": "Click to spot the ports with errors on the faceplate",
    "au": "Click to spot these ports on the faceplate",
-   "free": "Click to spot the free ports on the faceplate"
+   "free": "Click to spot the free ports on the faceplate",
+   "ap": "Click to highlight the Wi-Fi access points on the faceplate"
   },
   "poe_help": "Powers a device over PoE",
   "idle_less_day": "less than a day",
@@ -949,7 +972,8 @@
   "mixed": "mixed",
   "summary_disabled": "Disabled (shutdown)",
   "summary_up": "Up",
-  "summary_down": "Down: nothing plugged in or cable unplugged"
+  "summary_down": "Down: nothing plugged in or cable unplugged",
+  "access_point": "AP {name}"
  },
  "port": {
   "status": "Status",
@@ -1842,7 +1866,8 @@
    "uplink": "uplink",
    "optical": "optical port",
    "high_speed": "10 Gb/s or more",
-   "flagged": "description keyword"
+   "flagged": "description keyword",
+   "access_point": "Wi-Fi access point"
   },
   "desk_switch_level": {
    "very_likely": "certain",

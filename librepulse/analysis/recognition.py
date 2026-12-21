@@ -366,7 +366,15 @@ DEFAULT_HOSTNAMES = [
 LLDP_ANNOUNCES = [
     ('phone', re.compile(r'mitel|aastra|yealink|polycom|snom|avaya|ip ?phone|\bsip\b|grandstream', re.I)),
     ('camera', re.compile(r'^axis|camera|hikvision|dahua', re.I)),
-    ('access_point', re.compile(r'ruckus|access ?point|\bap\b|unifi|aruba ap', re.I)),
+    (
+        'access_point',
+        re.compile(
+            r'ruckus|access ?point|\bap\b|unifi|aruba ap'
+            r'|arubaos \(model: ?(ap-?)?\d{3}\w*\)'  # Aruba: a controller or a switch has a longer model
+            r'|\bair-l?[acs]ap|\bc91\d\dax|\bhiveos\b|\bap\d{3,4}[a-z]*\b',  # Cisco, Extreme
+            re.I,
+        ),
+    ),
     ('printer', re.compile(r'printer|\bmfp\b|e-studio|imagerunner|bizhub', re.I)),
 ]
 # MAC prefixes reserved for virtual machines (Hyper-V, VMware, VirtualBox, KVM, Xen, Parallels)

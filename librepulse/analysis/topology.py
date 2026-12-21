@@ -61,6 +61,7 @@ class Wiring:
                             device_id=other,
                             platform='',
                             network=True,
+                            access_point=False,
                         )
                     )
         return out
@@ -95,14 +96,13 @@ def _external_node(node: str, neighbour: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-def link_map(switches: list[dict[str, Any]], ap_counts: dict[int, list[int]], wiring: Wiring) -> dict[str, Any]:
+def link_map(switches: list[dict[str, Any]], wiring: Wiring) -> dict[str, Any]:
     """Body of the links document. switches: [{summary (switches document entry), ports (faceplate)}]."""
     followed = {sw['summary']['device_id'] for sw in switches}
     by_name = {sw['summary']['device_id']: {p['name']: p for p in sw['ports']} for sw in switches}
     nodes: dict[str, dict[str, Any]] = {}
     for sw in switches:
         s = sw['summary']
-        ap = ap_counts.get(s['device_id'])
         nodes[node_id(s['device_id'])] = dict(
             id=node_id(s['device_id']),
             device_id=s['device_id'],
@@ -112,7 +112,7 @@ def link_map(switches: list[dict[str, Any]], ap_counts: dict[int, list[int]], wi
             reachable=s['reachable'],
             health_critical=s['health']['state'] == 'critical',
             external=False,
-            access_points=dict(total=ap[0], offline=ap[1]) if ap else None,
+            access_points=s['access_points'],
             lost_neighbours=s['lost_neighbours'],
         )
     links, seen = [], set()
@@ -122,7 +122,7 @@ def link_map(switches: list[dict[str, Any]], ap_counts: dict[int, list[int]], wi
         for p in sw['ports']:
             for n in p['neighbours']:
                 other = n['device_id']
-                if not n['network'] or not other or other == dev or n['protocol'] == DEDUCED:
+                if not (n['network'] or n['access_point']) or not other or other == dev or n['protocol'] == DEDUCED:
                     continue  # end device, neighbour unknown to LibreNMS (not on the map), or added below
                 b = node_id(other, external=other not in followed)
                 if other not in followed:
@@ -211,7 +211,7 @@ def traffic_details(
     switches: list[dict[str, Any]], watched: set[tuple[int, int]]
 ) -> tuple[dict[str, list[int]], dict[str, list[int]]]:
     """({device id: [in, out]}, {"device|port": [in, out]}) in bit/s: every switch (ports that are up), and the ports
-    of the links between devices (neighbour that is a device, or uplink) and the ports chosen by the users."""
+    of the links between network devices and the ports chosen by the users."""
     devices: dict[str, list[int]] = {}
     ports: dict[str, list[int]] = {}
     for sw in switches:
@@ -222,10 +222,7 @@ def traffic_details(
                 continue
             total[0] += p['traffic_in_bps']
             total[1] += p['traffic_out_bps']
-            link = (p['watch'] or {}).get('reason') == 'uplink' or any(
-                n.get('device_id') for n in p['neighbours'] or []
-            )
-            if link or (dev, p['port_id']) in watched:
+            if (p['watch'] or {}).get('reason') == 'uplink' or (dev, p['port_id']) in watched:
                 ports[f'{dev}|{p["port_id"]}'] = [round(p['traffic_in_bps']), round(p['traffic_out_bps'])]
         devices[str(dev)] = [round(total[0]), round(total[1])]
     return devices, ports
@@ -285,15 +282,15 @@ def access_points(
     dns_name: Callable[[str], str],
     manual: dict[str, dict],
     now: int,
-) -> tuple[list, dict, dict, dict]:
-    """(items, new memory, {switch device_id: [access points, offline]}, summary) for the access points LibreNMS pings.
+) -> tuple[list, dict, dict]:
+    """(items, new memory, summary) for the access points LibreNMS pings.
 
     rows: LibreNMS.ping_access_points(); ip_to_mac: ARP memory; lldp_places: {bare MAC: place} of end devices announcing
     their MAC in LLDP (place: device_id, switch, port_id, port, name, others); seen_places: {bare MAC or IP: place}
     from the MAC tables of this run; memory: {ip: place + last_seen} of earlier runs (an access point switched off
     quickly vanishes from the MAC tables); port_poe: {(device_id, port_id): PoE state}."""
     memory = dict(memory)
-    items, per_switch = [], {}
+    items = []
     for r in rows:
         host = r['hostname'] or ''
         name = next((x for x in (r.get('display'), r.get('sysName')) if x and '{{' not in x and x != host), '')
@@ -308,9 +305,9 @@ def access_points(
                 port=place['port'],
                 last_seen=now,
             )
+        name = name or (dns_name(host) if ipv4(host) else '')
         if lldp and lldp.get('name') and not MAC_TEXT.match(lldp['name']) and not name:
             name = lldp['name']  # then the name the access point announces in LLDP
-        name = name or (dns_name(host) if ipv4(host) else '')
         name = (manual.get(mac) or {}).get('name') or name
         reachable = r['status'] in (1, '1', True)
         known = memory.get(host)
@@ -324,9 +321,6 @@ def access_points(
                 last_seen=known['last_seen'],
                 other_lldp_devices=lldp['others'] if lldp and lldp['others'] > 1 else 0,
             )
-            counts = per_switch.setdefault(known['device_id'], [0, 0])
-            counts[0] += 1
-            counts[1] += 0 if reachable else 1
         items.append(
             dict(
                 device_id=r['device_id'],
@@ -348,4 +342,27 @@ def access_points(
         offline=sum(1 for a in items if not a['reachable']),
         unlocated=sum(1 for a in items if not a['location']),
     )
-    return items, kept, per_switch, summary
+    return items, kept, summary
+
+
+def attach_access_points(switches: list[dict[str, Any]], items: list[dict[str, Any]]) -> None:
+    """Tells each port which access points are plugged into it, and each switch how many (None without any): those
+    LibreNMS pings, where access_points() located them, and those only known by LLDP/CDP (reachable: None)."""
+    located: dict[tuple[int, int], list] = {}
+    for a in items:
+        if a['location']:
+            place = (a['location']['switch']['device_id'], a['location']['port_id'])
+            located.setdefault(place, []).append(dict(name=a['name'], ip=a['ip'], reachable=a['reachable']))
+    ids, macs = {a['device_id'] for a in items}, {bare_mac(a['mac']) for a in items if a['mac']}
+    for sw in switches:
+        s = sw['summary']
+        for p in sw['ports']:
+            announced = [
+                dict(name=n['name'] if n['name'] != '?' else n['port'], ip=None, reachable=None)
+                for n in p['neighbours']
+                if n['access_point'] and n['device_id'] not in ids and bare_mac(n['port']) not in macs
+            ]
+            p['access_points'] = located.get((s['device_id'], p['port_id']), []) + announced
+        plugged = [a for p in sw['ports'] for a in p['access_points']]
+        offline = sum(1 for a in plugged if a['reachable'] is False)
+        s['access_points'] = dict(total=len(plugged), offline=offline) if plugged else None

@@ -19,7 +19,7 @@ table.ports { table-layout: fixed; min-width: 1300px; }
 table.ports col.c-port { width: 120px; } table.ports col.c-desc { width: auto; } table.ports col.c-state { width: 140px; }
 table.ports col.c-speed { width: 86px; } table.ports col.c-rate { width: 92px; } table.ports col.c-use { width: 130px; }
 table.ports col.c-vlan { width: 56px; } table.ports col.c-neighbour { width: 150px; } table.ports col.c-devices { width: 180px; }
-table.ports col.c-signals { width: 120px; }
+table.ports col.c-signals { width: 142px; }
 table.ports .gauge { width: 56px; }
 table.ports th { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 table.ports td { overflow: hidden; text-overflow: ellipsis; }

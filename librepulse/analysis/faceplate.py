@@ -14,7 +14,8 @@ from . import desk_switches, health
 from . import ports as P
 from . import vlans as V
 from .endpoints import MAX_DETAILED_MACS, port_endpoints
-from .recognition import Context, bare_mac, classify, vendor_of
+from .networks import ipv4
+from .recognition import Context, announced_type, bare_mac, classify, vendor_of
 
 PROTOCOLS = ('LLDP', 'CDP', 'FDP', 'EDP')
 PLACEHOLDER_LOCATION = 'Hangzhou, China'  # what LibreNMS shows for a device without location
@@ -108,25 +109,37 @@ class Network:
     arp_ip: Callable[[str], str]
     dns_name: Callable[[str], str]
     access_point_macs: frozenset  # bare MACs of the access points LibreNMS pings (ARP memory)
+    access_point_ids: frozenset  # device_id of the access points LibreNMS follows
     activity: dict  # port memory {str(port_id): [seen up, since, updated]}, updated in place
     previous_neighbours: dict  # {device_id: LLDP/CDP neighbours at the previous run}
     deduced: dict  # {port_id: neighbours LLDP/CDP does not report}, topology.Wiring.neighbours()
     now: int
 
 
-def _neighbours(links: list[dict[str, Any]], names: dict[int, str], end_devices: re.Pattern) -> dict[int, list]:
+def _neighbours(
+    links: list[dict[str, Any]],
+    names: dict[int, str],
+    end_devices: re.Pattern,
+    is_access_point: Callable[[dict[str, Any]], bool],
+) -> dict[int, list]:
+    """{port_id: LLDP/CDP neighbours}. An access point is never a network neighbour: its cable is not a link between
+    switches."""
     out: dict[int, list] = {}
     for link in links:
         rid = link.get('remote_device_id') or None
         protocol = (link.get('protocol') or '').upper()
+        known, announced = names.get(rid) or '', link.get('remote_hostname') or ''
+        if announced and ipv4(known) and not P.MAC_TEXT.match(announced):
+            known = ''  # device only pinged by LibreNMS, named by its address: what it announces says more
         n = dict(
-            name=names.get(rid) or link.get('remote_hostname') or '?',
+            name=known or announced or '?',
             port=link.get('remote_port') or '',
             protocol=protocol if protocol in PROTOCOLS else 'OTHER',
             device_id=rid,
             platform=(link.get('remote_platform') or '')[:80],
         )
-        n['network'] = P.is_network_neighbour(n, end_devices)
+        n['access_point'] = is_access_point(link)
+        n['network'] = not n['access_point'] and P.is_network_neighbour(n, end_devices)
         out.setdefault(link['local_port_id'], []).append(n)
     return out
 
@@ -137,14 +150,16 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
     dev_id = d['device_id']
     uptime = int(P.number(d.get('uptime')))
     hw = model(d)
-    neighbours = _neighbours(sw.links, sw.neighbour_names, conf.end_device_neighbours)
 
     # end devices announcing their MAC address in LLDP (phones, access points, cameras): what they say about themselves,
     # and the ports where an access point is proven (what else is seen there are its Wi-Fi clients)
-    lldp_text, proven_ap_ports, ap_macs_on_port = {}, set(), {}
+    lldp_text, lldp_names, proven_ap_ports, ap_macs_on_port = {}, {}, set(), {}
     for link in sw.links:
         if P.MAC_TEXT.match(link.get('remote_port') or ''):
             m = bare_mac(link['remote_port'])
+            announced = link.get('remote_hostname') or ''
+            if not P.MAC_TEXT.match(announced):
+                lldp_names[m] = announced
             lldp_text[m] = f"{link.get('remote_hostname') or ''} {link.get('remote_platform') or ''}".strip()
     for link in sw.links:
         if P.MAC_TEXT.match(link.get('remote_port') or ''):
@@ -153,6 +168,15 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
             if m in net.access_point_macs or classify(vendor_of(m, net.ouis), '', '', m, ctx).type == 'access_point':
                 proven_ap_ports.add(link['local_port_id'])
                 ap_macs_on_port.setdefault(link['local_port_id'], set()).add(m)
+
+    def is_access_point(link):
+        if link.get('remote_device_id'):
+            return link['remote_device_id'] in net.access_point_ids
+        if P.MAC_TEXT.match(link.get('remote_port') or ''):
+            return bare_mac(link['remote_port']) in ap_macs_on_port.get(link['local_port_id'], ())
+        return announced_type(link.get('remote_platform') or '') == 'access_point'
+
+    neighbours = _neighbours(sw.links, sw.neighbour_names, conf.end_device_neighbours, is_access_point)
     ctx = dataclasses.replace(net.recognition, lldp=lldp_text)
     fdb_by_port: dict[int, list] = {}
     for r in sw.fdb:
@@ -197,6 +221,7 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
                 ctx=ctx,
                 wifi=wifi,
                 access_point_macs=frozenset(ap_here),
+                lldp_names=lldp_names,
             )
             if mac_count is not None and mac_count <= MAX_DETAILED_MACS
             else []
@@ -231,6 +256,7 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
             mac_count=mac_count,
             devices=devices,
             neighbours=port_neighbours,
+            access_points=[],  # topology.attach_access_points(), once every switch is read
             stp_state=sw.stp.get(pid),
             optical_dbm=next(
                 (o['value'] for o in sw.optical if name in (o['descr'] or '') or short in (o['descr'] or '')), None

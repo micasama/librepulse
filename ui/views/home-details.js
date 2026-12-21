@@ -9,7 +9,7 @@ import { link } from '../core/router.js';
 import { number, compare } from '../core/format.js';
 import { pref } from '../core/prefs.js';
 import { icon, tileIcon } from '../core/icons.js';
-import { chip, deviceBadge, proofLevel, unit, verdictButtons } from '../components/ui.js';
+import { chip, deviceBadge, deviceName, proofLevel, unit, verdictButtons } from '../components/ui.js';
 import { outageWatchCount, OUTAGE_THRESHOLDS } from '../components/faceplate.js';
 import { collect, deskHint } from './findings.js';
 import { isIgnored, powerWanted, wantedSwitches, wantedModels, slowVerdict } from '../core/choices.js';
@@ -119,6 +119,7 @@ function outageReasons(f, threshold) {
   const reasons = [];
   const w = f.watch;
   if (w && w.reason === 'uplink') reasons.push(t('home.lead.outage_uplink', { name: w.detail || '' }));
+  else if (w && w.reason === 'access_point') reasons.push(t('home.lead.outage_access_point', { name: w.detail || '' }));
   else if (w && w.reason === 'optical') reasons.push(t('home.lead.outage_optical'));
   else if (w && w.reason === 'high_speed') reasons.push(t('home.lead.outage_high_speed'));
   else if (w && w.reason === 'flagged') reasons.push(t('home.lead.outage_flagged', { word: w.detail || '' }));
@@ -353,7 +354,7 @@ function devicesBody(doc, endpoints, type, name, entityOrder) {
   const rows = list.slice(0, 800).map((d) => {
     const sw = d.switch ? switches.get(d.switch.device_id) : null;
     const where = d.switch ? link(['switch', d.switch.device_id], { port: d.port_id }) : '';
-    return html`<tr${where ? html` data-href="${where}" tabindex="0"` : ''}><td><span class="device-cell">${deviceBadge(d.type, d.vendor, 28)}<span><b>${d.name || d.ip || d.mac}</b>${d.wifi_client ? html` ${chip('muted', t('device.wifi_client'))}` : ''}
+    return html`<tr${where ? html` data-href="${where}" tabindex="0"` : ''}><td><span class="device-cell">${deviceBadge(d.type, d.vendor, 28)}<span><b>${deviceName(d)}</b>${d.wifi_client ? html` ${chip('muted', t('device.wifi_client'))}` : ''}
         <small class="sub">${proofLevel(d.proof_level)}</small></span></span></td>
       <td class="nowrap">${d.ip || '—'}<small class="sub">${d.mac}</small></td><td>${d.vendor || '—'}<small class="sub">${d.proof ? proofText(d.proof) : ''}</small></td>
       ${sw ? switchCell(doc, sw) : html`<td>${d.switch ? d.switch.name : '—'}</td>`}

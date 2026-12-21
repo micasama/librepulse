@@ -11,7 +11,7 @@ import { pref, setPref, resetPref, isChanged } from '../core/prefs.js';
 import { canWrite, request, ApiError } from '../core/api.js';
 import { entityIcon, icon, grip } from '../core/icons.js';
 import { downloadCsv } from '../core/csv.js';
-import { chip, makeSortable, ripple, followPointer, applyWidths } from '../components/ui.js';
+import { accessPointChip, chip, makeSortable, ripple, followPointer, applyWidths } from '../components/ui.js';
 import { setHeader } from '../components/header.js';
 import { countUp } from '../components/tiles.js';
 import { outageToWatch, outageWatchCount } from '../components/faceplate.js';
@@ -92,7 +92,8 @@ function switchCard(sw, days) {
       ${watch ? chip('warning', t('home.ports_to_watch', { count: watch }), t('home.chip_help.watch_total', { count: outageWatchCount(), total: outages }))
     : outages ? chip('muted', t('home.outages', { count: outages }), t('home.chip_help.outages')) : ''}
       ${free ? chip('free', t('home.free', { count: free }), t('home.chip_help.free', { count: days })) : ''}
-      ${sw.lost_neighbours ? chip('warning', t('home.lost_neighbours', { count: sw.lost_neighbours })) : ''}</div></a>`;
+      ${sw.lost_neighbours ? chip('warning', t('home.lost_neighbours', { count: sw.lost_neighbours })) : ''}
+      ${sw.access_points ? accessPointChip(sw.access_points) : ''}</div></a>`;
 }
 
 function entityCards(doc, query, filters, opened) {
