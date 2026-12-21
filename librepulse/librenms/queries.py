@@ -89,11 +89,6 @@ LINK_COLUMNS = (
 SENSOR_LIMITS = ('sensor_limit', 'sensor_limit_warn', 'sensor_limit_low', 'sensor_limit_low_warn')
 
 
-def _like_prefix(text: str) -> str:
-    """LIKE pattern matching values that start with `text` (its own % and _ escaped)."""
-    return text.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%'
-
-
 def _ids(values: Iterable[Any]) -> list[int]:
     return sorted({int(v) for v in values if v not in (None, '', 0, '0')})
 
@@ -147,17 +142,6 @@ class LibreNMS:
             f'SELECT device_id FROM devices WHERE disabled = 0 AND device_id IN ({placeholders(ids)}) '
             'ORDER BY device_id',
             ids,
-        )
-
-    def find_device(self, name: str) -> int | None:
-        """device_id from a device id, sysName, hostname or display name; None if unknown."""
-        name = str(name).strip()
-        if name.isdigit():
-            return int(name)
-        fields = ['sysName', 'hostname'] + (['display'] if self._has('devices', 'display') else [])
-        where = ' OR '.join(f'{identifier("devices", f)} = %s' for f in fields)
-        return self.db.scalar(
-            f'SELECT device_id FROM devices WHERE {where} ORDER BY device_id LIMIT 1', [name] * len(fields)
         )
 
     def device(self, device_id: int) -> dict[str, Any] | None:
@@ -540,69 +524,6 @@ class LibreNMS:
         if not self.schema.feature_on('networks'):
             return []
         return self.db.column('SELECT DISTINCT ipv4_network FROM ipv4_networks ORDER BY ipv4_network')
-
-    # -- device search (where is this IP / MAC?) --------------------------------------------------------------------
-    def arp_lookup(self, ip: str) -> list[dict[str, Any]]:
-        """ARP entries for an IP: [{mac_address, hostname, sysName}] of the devices that saw it."""
-        if not self.schema.feature_on('arp'):
-            return []
-        join = (
-            'LEFT JOIN devices d ON d.device_id = a.device_id'
-            if self._has('ipv4_mac', 'device_id')
-            else 'LEFT JOIN devices d ON 0 = 1'
-        )
-        return self.db.rows(
-            f'SELECT a.mac_address, d.hostname, d.sysName FROM ipv4_mac a {join} '
-            'WHERE a.ipv4_address = %s ORDER BY a.mac_address',
-            [ip],
-        )
-
-    def arp_count_with_prefix(self, prefix: str) -> int:
-        """Number of ARP entries whose IP starts with `prefix` (e.g. '10.0.3.')."""
-        if not self.schema.feature_on('arp'):
-            return 0
-        return int(
-            self.db.scalar('SELECT COUNT(*) FROM ipv4_mac WHERE ipv4_address LIKE %s', [_like_prefix(prefix)]) or 0
-        )
-
-    def arp_source_names(self, limit: int = 12) -> list[dict[str, Any]]:
-        """Devices providing ARP tables, with their number of entries: [{name, entries}]."""
-        if not self._has('ipv4_mac', 'device_id'):
-            return []
-        return self.db.rows(
-            "SELECT COALESCE(NULLIF(d.sysName, ''), d.hostname) AS name, COUNT(*) AS entries FROM ipv4_mac a "
-            'JOIN devices d ON d.device_id = a.device_id GROUP BY a.device_id ORDER BY entries DESC, name '
-            'LIMIT %s',
-            [int(limit)],
-        )
-
-    def mac_locations(self, mac: str) -> list[dict[str, Any]]:
-        """Ports where a MAC address is seen: [{device, port, port_id, last_seen}], newest first."""
-        if not self.schema.feature_on('mac_tables'):
-            return []
-        seen = 'UNIX_TIMESTAMP(f.updated_at)' if self._has('ports_fdb', 'updated_at') else 'NULL'
-        rows = self.db.rows(
-            f"SELECT COALESCE(NULLIF(d.sysName, ''), d.hostname) AS device, p.ifName AS port, f.port_id, "
-            f'{seen} AS last_seen FROM ports_fdb f JOIN devices d ON d.device_id = f.device_id '
-            'LEFT JOIN ports p ON p.port_id = f.port_id WHERE f.mac_address = %s '
-            'ORDER BY last_seen DESC, f.port_id',
-            [mac],
-        )
-        for r in rows:
-            r['last_seen'] = unix(r['last_seen'])
-        return rows
-
-    def macs_on_port(self, port_id: int, max_age_days: int = MAC_MAX_AGE_DAYS) -> int:
-        """Number of distinct MAC addresses seen on one port in the last `max_age_days` days."""
-        if not self.schema.feature_on('mac_tables'):
-            return 0
-        age, params = self._fdb_age('', max_age_days)
-        return int(
-            self.db.scalar(
-                f'SELECT COUNT(DISTINCT mac_address) FROM ports_fdb WHERE port_id = %s{age}', [int(port_id)] + params
-            )
-            or 0
-        )
 
     # -- events and outages ------------------------------------------------------------------------------------------
     def port_outages(self, device_id: int, window_seconds: int | None = 86400) -> dict[int, dict[str, int]]:

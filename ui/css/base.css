@@ -88,8 +88,6 @@ main:focus { outline: none; }
 .card h3 { margin: 14px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
 .appear { animation: rise .55s var(--ease) both; }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
-.page-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin: 0 0 16px; }
-.page-header h1 { margin: 0; font-size: 21px; font-weight: 650; }
 .subtitle { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; }
 .page-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .back { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); text-decoration: none; font-size: 12.5px; margin-bottom: 6px; }
@@ -178,7 +176,7 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent); cur
   transform: translateY(-50%) scale(.4) rotate(-90deg); transition: opacity .2s, transform .35s cubic-bezier(.22, 1.4, .36, 1), background .2s; }
 .field.filled .clear { opacity: 1; pointer-events: auto; transform: translateY(-50%) scale(1) rotate(0); }
 .field .clear:hover { background: var(--accent); color: #fff; }
-.quick-filter, .settings-form input, .settings-form select, .device-form input, .device-form select {
+.device-form input, .device-form select {
   padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card-solid); color: var(--text); font: inherit; }
 .check { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 12.5px; }
 
@@ -211,9 +209,6 @@ table.facts td { padding: 3px 0; }
 .device-type { display: inline-block; width: 1.4em; text-align: center; }
 
 /* forms */
-.settings-form { display: grid; gap: 10px; max-width: 520px; }
-.settings-form label { display: grid; gap: 4px; color: var(--muted); font-size: 12.5px; }
-.settings-form.inline { display: flex; flex-wrap: wrap; align-items: flex-end; max-width: none; }
 .form-message.ok { color: var(--ok); } .form-message.critical { color: var(--critical); }
 
 /* ripple at the point clicked */

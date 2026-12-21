@@ -27,7 +27,6 @@ from . import files
 
 MAC = re.compile(r'^[0-9a-f]{2}(:[0-9a-f]{2}){5}$')
 SHAPE = re.compile(r'^[a-z0-9#._-]{2,40}$')
-CONF_KEYS = ('ORGANISATION', 'ENTITY', 'VENDOR_TYPE', 'WATCH_KEYWORDS', 'END_DEVICE_NEIGHBOURS')
 
 
 def _clean(text: Any, size: int) -> str:

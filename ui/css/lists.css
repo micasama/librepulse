@@ -4,7 +4,6 @@
 .search-page .field input { width: 100%; }
 .result-list { margin: 0; padding-left: 18px; display: grid; gap: 5px; }
 .result-list small { color: var(--muted); margin-left: 6px; }
-.coverage { display: inline-flex; align-items: center; gap: 6px; }
 
 /* administrators: DNS server of a network, results of the DNS tests (networks view) */
 .data select { padding: 3px 6px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-solid); color: inherit; font: inherit; }

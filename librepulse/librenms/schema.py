@@ -59,7 +59,6 @@ FEATURES = [
     Feature('poller', 'Health of the LibreNMS pollers'),
     Feature('librenms_version', 'Database schema version of LibreNMS', informative=True),
 ]
-FEATURE_BY_ID = {f.id: f for f in FEATURES}
 
 R, OPT = REQUIRED, OPTIONAL
 TABLES = [

@@ -76,15 +76,6 @@ export const ALERTS = {
   au: (p) => (p.utilisation_percent || 0) >= 70 || deskToCheck(p) || p.poe === 'fault',
 };
 
-export function portState(p) {
-  if (p.admin_status === 'down') return 'disabled';
-  if (p.oper_status !== 'up') return 'down';
-  if (hasErrors(p)) return 'errors';
-  if (p.outages_24h > 0) return 'flapping';
-  if ((p.utilisation_percent || 0) >= 70) return 'busy';
-  return 'up';
-}
-
 function portClasses(p, selectedId, freeDays, deviceId) {
   const slow = slowShown(deviceId, p);
   return ['port', p.port_id === selectedId ? 'selected' : '', isFree(p, freeDays) ? 'free' : '', accessPoints(p).length ? 'ap' : '',

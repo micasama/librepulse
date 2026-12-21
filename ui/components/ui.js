@@ -19,10 +19,6 @@ export function accessPointChip({ total, offline }, text = '') {
   return html`<span class="chip chip-ap${offline ? ' down' : ''}" title="${t('access_points.badge_help')}">${icon('wifi', 13)}${label}</span>`;
 }
 
-export function healthLevel(state) {
-  return { ok: 'ok', warning: 'warning', critical: 'critical', info: 'info' }[state] || 'muted';
-}
-
 export function loading() {
   return html`<div class="loading" role="status"><span class="sr-only">${t('common.loading')}</span><div class="skeleton"></div><div class="skeleton short"></div></div>`;
 }

@@ -80,13 +80,6 @@ export function deviceSymbol(type) {
   return DEVICE_SYMBOLS[type] || DEVICE_SYMBOLS.unknown;
 }
 
-// Entity icons of the configuration (free text): a few known names, otherwise a generic building.
-const ENTITY_SYMBOLS = { datacenter: '🗄', offices: '🏢', bureaux: '🏢', antenne: '📡', school: '🏫', site: '📍', home: '🏠' };
-
-export function entitySymbol(name) {
-  return ENTITY_SYMBOLS[String(name || '').toLowerCase().replace(/^i_/, '')] || '🏢';
-}
-
 // Big tile pictures of 2.10.1 (filled shape plus outline), drawn as a tilted watermark in the corner of each tile.
 const TILE_PATHS = {
   disk: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',

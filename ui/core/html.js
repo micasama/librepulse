@@ -41,10 +41,6 @@ export function trustedMarkup(text) {
   return new SafeHtml(text);
 }
 
-export function isSafe(value) {
-  return value instanceof SafeHtml;
-}
-
 export function render(element, markup) {
   if (!(markup instanceof SafeHtml)) throw new TypeError('render() only accepts markup built with html``');
   element.innerHTML = markup.text;
