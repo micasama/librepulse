@@ -21,6 +21,7 @@ from . import GENERATOR, VERSION
 from . import config as configuration
 from .analysis import cabling as C
 from .analysis import faceplate as F
+from .analysis import firewalls as W
 from .analysis import networks as N
 from .analysis import topology as T
 from .analysis import vlans as V
@@ -202,6 +203,7 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
             access_points=ap_summary,
         ),
     )
+    writer.write('firewalls', 'firewalls.json', dict(firewalls=_firewalls(lnms, switches, net)))
     writer.write('links', 'links.json', T.link_map(switches, ap_per_switch, wiring))
 
     traffic = T.traffic_history(
@@ -340,6 +342,30 @@ def _switches(
         switches.append(dict(summary=summary, ports=body['ports'], membership=extra['membership']))
     writer.remove_stale_faceplates(kept)
     return switches, neighbour_counts
+
+
+def _firewalls(lnms: LibreNMS, switches: list, net: F.Network) -> list[dict[str, Any]]:
+    ctx = net.recognition
+    devices = lnms.firewalls()
+    ids = [d['device_id'] for d in devices]
+    ports = {dev: lnms.ports(dev) for dev in ids}
+    macs = {bare_mac(p.get('ifPhysAddress')) for rows in ports.values() for p in rows}
+    macs |= {m for m, v in ctx.manual.items() if v.get('type') == 'firewall'}
+    macs = {m for m in macs if len(m) == 12}
+    prefixes = W.firewall_ouis(net.ouis, ctx.vendor_types)
+    sources = W.Sources(
+        devices=devices,
+        ports=ports,
+        sensors={dev: lnms.sensors(dev, (*F.health.SENSOR_CLASSES, 'count')) for dev in ids},
+        cpu={dev: lnms.processor_usage(dev) for dev in ids},
+        memory={dev: lnms.memory_usage(dev) for dev in ids},
+        own_arp=lnms.arp_of_devices(ids),
+        addresses=lnms.addresses_of_macs(prefixes, macs),
+        sightings=lnms.mac_sightings(prefixes, macs),
+        neighbours=lnms.links_seen(),
+        switches=switches,
+    )
+    return W.firewalls(sources, ctx, net.ouis, net.dns_name)
 
 
 def _read_switch(lnms: LibreNMS, dev: int, activity: dict) -> F.SwitchData | None:

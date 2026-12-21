@@ -227,6 +227,94 @@ class LibreNMS:
             'ORDER BY device_id'
         )
 
+    # -- firewalls ---------------------------------------------------------------------------------------------------
+    def firewalls(self) -> list[dict[str, Any]]:
+        """Devices LibreNMS types as firewalls, any brand, ping-only ones included: rows of `devices` (DEVICE_COLUMNS)."""
+        ignore = ' AND `ignore` = 0' if self._has('devices', 'ignore') else ''
+        cols = self._columns('devices', DEVICE_COLUMNS)
+        return self.db.rows(
+            f"SELECT {cols} FROM devices WHERE type = 'firewall' AND disabled = 0{ignore} ORDER BY device_id"
+        )
+
+    def arp_of_devices(self, device_ids: Iterable[Any]) -> list[dict[str, Any]]:
+        """ARP tables of these devices: [{device_id, port_id, mac_address, ipv4_address}]."""
+        ids = _ids(device_ids)
+        if not ids or not self._has('ipv4_mac', 'device_id'):
+            return []
+        cols = self._columns('ipv4_mac', ('device_id', 'port_id', 'mac_address', 'ipv4_address'))
+        return self.db.rows(
+            f'SELECT {cols} FROM ipv4_mac WHERE device_id IN ({placeholders(ids)}) ORDER BY device_id, ipv4_address',
+            ids,
+        )
+
+    def addresses_of_macs(self, prefixes: Iterable[str], macs: Iterable[str]) -> dict[str, list[str]]:
+        """{MAC (12 hex digits): [IP]} of the ARP tables, for the MACs that start with one of these 6-digit prefixes
+        or are in `macs`."""
+        prefixes, macs = sorted(set(prefixes)) or [''], sorted(set(macs)) or ['']
+        if not self.schema.feature_on('arp'):
+            return {}
+        out: dict[str, list[str]] = {}
+        for r in self.db.rows(
+            'SELECT DISTINCT mac_address, ipv4_address FROM ipv4_mac WHERE '
+            f'(LEFT(mac_address, 6) IN ({placeholders(prefixes)}) OR mac_address IN ({placeholders(macs)})) '
+            "AND ipv4_address <> '0.0.0.0' ORDER BY mac_address, INET_ATON(ipv4_address)",
+            prefixes + macs,
+        ):
+            out.setdefault(r['mac_address'].lower(), []).append(r['ipv4_address'])
+        return out
+
+    def mac_sightings(
+        self, prefixes: Iterable[str], macs: Iterable[str], max_age_days: int = MAC_MAX_AGE_DAYS
+    ) -> list[dict[str, Any]]:
+        """Every port, aggregates included, where these MACs are seen: [{mac_address, device_id, port_id, port,
+        description, oper_status, speed, aggregate, macs (number of MACs on the port)}]."""
+        prefixes, macs = sorted(set(prefixes)) or [''], sorted(set(macs)) or ['']
+        if not self.schema.feature_on('mac_tables'):
+            return []
+        age, params = self._fdb_age('f.', max_age_days)
+        cols = self._columns('ports', ('ifAlias', 'ifSpeed', 'ifType'), 'p')
+        rows = self.db.rows(
+            f'SELECT DISTINCT f.mac_address, f.device_id, f.port_id, p.ifName, p.ifOperStatus, {cols} FROM ports_fdb f '
+            'JOIN ports p ON p.port_id = f.port_id WHERE '
+            f'(LEFT(f.mac_address, 6) IN ({placeholders(prefixes)}) OR f.mac_address IN ({placeholders(macs)})){age} '
+            'ORDER BY f.mac_address, f.device_id, f.port_id',
+            prefixes + macs + params,
+        )
+        ids = _ids(r['port_id'] for r in rows)
+        if not ids:
+            return []
+        age, params = self._fdb_age('', max_age_days)
+        counts = {
+            r['port_id']: int(r['n'])
+            for r in self.db.rows(
+                'SELECT port_id, COUNT(DISTINCT mac_address) AS n FROM ports_fdb '
+                f'WHERE port_id IN ({placeholders(ids)}){age} GROUP BY port_id',
+                ids + params,
+            )
+        }
+        return [
+            dict(
+                mac_address=r['mac_address'],
+                device_id=r['device_id'],
+                port_id=r['port_id'],
+                port=r['ifName'],
+                description=r['ifAlias'] or '',
+                oper_status=r['ifOperStatus'],
+                speed=r['ifSpeed'],
+                aggregate='lag' in (r['ifType'] or '').lower(),
+                macs=counts.get(r['port_id'], 0),
+            )
+            for r in rows
+        ]
+
+    def links_seen(self) -> list[dict[str, Any]]:
+        """LLDP/CDP neighbours of every device: rows of `links` (LINK_COLUMNS)."""
+        if not self.schema.feature_on('neighbours'):
+            return []
+        return self.db.rows(
+            f"SELECT {self._columns('links', LINK_COLUMNS)} FROM links ORDER BY local_port_id, remote_port"
+        )
+
     # -- ports -------------------------------------------------------------------------------------------------------
     def ports(self, device_id: int) -> list[dict[str, Any]]:
         """Rows of `ports` of a device (PORT_COLUMNS), deleted ports left out when LibreNMS marks them."""
@@ -599,7 +687,7 @@ class LibreNMS:
 
     def sensors(self, device_id: int, classes: Iterable[str]) -> list[dict[str, Any]]:
         """Sensors of these classes: [{sensor_class, sensor_descr, sensor_current, sensor_limit, sensor_limit_warn,
-        sensor_limit_low, sensor_limit_low_warn, state_descr, state_generic_value}]. Sensors deleted in LibreNMS or
+        sensor_limit_low, sensor_limit_low_warn, sensor_group, state_descr, state_generic_value}]. Sensors deleted in LibreNMS or
         whose alerts are turned off there are left out. state_* are None when LibreNMS has no translation."""
         classes = sorted(set(classes))
         if not classes or not self._has('sensors', 'device_id', 'sensor_class', 'sensor_descr', 'sensor_current'):
@@ -622,12 +710,17 @@ class LibreNMS:
         if self._has('sensors', 'sensor_alert'):
             where += ' AND s.sensor_alert = 1'
         order = 's.sensor_id' if self._has('sensors', 'sensor_id') else 's.sensor_descr'
-        cols = self._columns('sensors', ('sensor_class', 'sensor_descr', 'sensor_current') + SENSOR_LIMITS, 's')
-        return self.db.rows(
+        cols = self._columns(
+            'sensors', ('sensor_class', 'sensor_descr', 'sensor_current', 'group') + SENSOR_LIMITS, 's'
+        )
+        rows = self.db.rows(
             f'SELECT {cols}, {state_cols} FROM sensors s {join} WHERE s.device_id = %s{where} '
             f'AND s.sensor_class IN ({placeholders(classes)}) ORDER BY {order}',
             [int(device_id)] + classes,
         )
+        for r in rows:
+            r['sensor_group'] = r.pop('group')
+        return rows
 
     # -- health of LibreNMS itself -----------------------------------------------------------------------------------
     def discovery_times(self) -> dict[int, int]:

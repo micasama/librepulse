@@ -3,7 +3,7 @@
     BENCH_DB_TESTS=1 python3 -m unittest tests/engine/test_bench.py
 
 Development only (creates and drops the bench database, as test_librenms.py). Checks that:
-  - the run ends without error and writes the 12 documents of the contract, each valid against its JSON Schema;
+  - the run ends without error and writes the 13 documents of the contract, each valid against its JSON Schema;
   - every difference with 2.10.1 (translated into the contract) is one of bench/expected-differences.json;
   - two runs give the same documents;
   - the "desk switches" map rebuilt in LibreNMS is the one of 2.10.1, except the expected corrections.
@@ -82,6 +82,7 @@ class Bench(unittest.TestCase):
                 'anomalies',
                 'switches',
                 'faceplate',
+                'firewalls',
                 'links',
                 'access_points',
                 'endpoints',

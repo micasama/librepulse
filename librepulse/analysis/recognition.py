@@ -250,7 +250,20 @@ SURE_VENDORS = [
             r'kyocera display',
         ),
     ),
-    ('firewall', words(r'stormshield', r'palo alto networks', r'sophos', r'watchguard', r'check point')),
+    (
+        'firewall',
+        words(
+            r'stormshield',
+            r'netasq',
+            r'palo alto networks',
+            r'sophos',
+            r'watchguard',
+            r'check point',
+            r'sonicwall',
+            r'netgate',
+            r'deciso',
+        ),
+    ),
     (
         'isp_router',
         words(r'askey', r'sagemcom', r'arcadyan', r'technicolor', r'sercomm\w*', r'altice labs', r'sfr', r'netis'),

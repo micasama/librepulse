@@ -29,7 +29,7 @@ surveillés » widget, kept 24 hours only so that the history stays small); `wat
 values of `settings.json` (ports chosen with « Surveiller », read by the collector).
 
 Added in 1.2.0 (LibrePulse 3.0.4): `deduced` and `sources` of a link and the `doubts` list (`links.json`), the protocol
-`STP` of a neighbour (faceplate).
+`STP` of a neighbour (faceplate); the document `firewalls`.
 
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.
@@ -59,6 +59,7 @@ Paths are relative to the data folder the engine writes and the interface reads.
 | `switches` | `switches.json` | one summary per switch, entities, notable ports (`findings`) for the home page |
 | `faceplate` | `devices/<device_id>.json` | one switch: device, stack members, ports, connected devices, neighbours, health |
 | `links` | `links.json` | network devices and the links between them (map) |
+| `firewalls` | `firewalls.json` | firewalls (since 1.2.0): one entry per box or per high-availability pair, with the switch ports of each box |
 | `access_points` | `access-points.json` | access points monitored by ping, with the switch port they hang from |
 | `endpoints` | `endpoints.json` | every device seen on an access port, for the search box |
 | `vlans` | `vlans.json` | per VLAN and switch: access, voice and trunk ports |
@@ -119,6 +120,16 @@ true for a link LLDP/CDP does not report: the spanning tree **and** the MAC tabl
 `doubts` with a `reason`: `blocked` (port blocked, no address is learnt there), `stp_only` (no MAC table confirms),
 `mac_elsewhere`, `several_ports`, `other_neighbour` (another source says something else), `shared_port` (several switches
 behind the same port: an unknown device stands between). On a faceplate, such a neighbour has the protocol `STP`.
+
+**Firewalls** (`librepulse/analysis/firewalls.py`) — one entry per firewall, never one per address or per cable. A box is
+listed when LibreNMS follows it (`devices.type` = `firewall`, any brand), when its network card is in the MAC tables
+(vendor that makes firewalls, or type fixed by hand in the page), or when it announces itself in LLDP/CDP. `pair` puts
+the two boxes of a high-availability pair together and says why: `ha_sensor` (high-availability sensors of LibreNMS:
+certain), `shared_mac` (two followed boxes with the same address: certain), `ha_link` (an interface where the firewall
+sees one other firewall and nobody else: high), `port_descriptions` (ports up next door whose description says the same
+thing except the role, master / slave...: probable), `addresses` (consecutive addresses at the same place: probable). A
+silent box is never invented without one of these. A link with `direct` false is a place the box is seen **behind**
+(link between switches), not the port it is plugged into.
 
 ## Changes from 2.10.1
 
