@@ -1,6 +1,8 @@
 # Guide de LibrePulse
 
-Installation, reprise des réglages de la 2.10, utilisation de la page, configuration, sauvegardes et dépannage.
+Installer sur un LibreNMS déjà en service : la [notice courte](NOTICE.md) suffit. 
+Ce guide couvre le reste : installation, reprise des réglages de la 2.10, utilisation de la page, configuration,
+sauvegardes et dépannage.
 La référence technique (en anglais) est dans [install.md](install.md), [engine.md](engine.md),
 [data-contract.md](data-contract.md) et [web-interface.md](web-interface.md).
 
@@ -16,12 +18,18 @@ micasama — GPL-3.0-or-later
 
 LibrePulse s'installe **sur le serveur LibreNMS**, à côté de lui, sans modifier son code. Il faut :
 
-- LibreNMS en état de marche (dossier `/opt/librenms` par défaut), servi par **nginx ou Apache** avec PHP-FPM ;
-- Debian ou Ubuntu (système de référence : Debian 13) ;
-- **PHP 8.4 pour LibreNMS 26.11 et suivants** : c'est une exigence de LibreNMS lui-même. Debian 13 fournit PHP 8.4 ;
-  sur un système plus ancien en PHP 8.3, restez en LibreNMS 26.10 ou passez d'abord PHP en 8.4 ;
+- LibreNMS **24.2** ou plus (**24.10** ou plus en plugin), servi par **nginx ou Apache** avec PHP-FPM ;
+- **PHP 8.1** ou plus (**8.2** en plugin ; LibreNMS exige lui-même PHP 8.4 depuis la 26.11) ;
 - `python3` 3.9 ou plus et le paquet `python3-pymysql` (l'installateur le propose ; aucun paquet pip) ;
-- MariaDB ou MySQL, de préférence sur le même serveur (voir plus bas si la base est ailleurs).
+- MariaDB 10.6 ou plus, de préférence sur le même serveur (voir plus bas si la base est ailleurs) ;
+- Debian ou Ubuntu.
+
+Les versions essayées sont dans [install.md](install.md#minimum-versions). Pour savoir si un serveur est prêt, sans
+rien y changer :
+
+```sh
+sudo ./install.sh --precheck            # ajouter --plugin pour la version plugin
+```
 
 Le logiciel lit la base de LibreNMS toutes les 5 minutes, au rythme de ses relevés : il ne parle à aucun switch, sauf
 pour l'état PoE, demandé par LibreNMS lui-même (`lnms snmp:walk`, lecture seule, réglage `POE`).
@@ -36,17 +44,21 @@ sudo ./install.sh
 
 L'installateur détecte LibreNMS et son serveur web, puis :
 
-1. vérifie Python, PyMySQL, LibreNMS et son fichier `.env` ;
+1. vérifie tout ce qui peut l'être avant de toucher au serveur : versions, serveur web, droits, place sur le disque,
+   base de LibreNMS ;
 2. copie le logiciel dans `/opt/librepulse` (lecture seule) et la commande `/usr/local/bin/librepulse` ;
 3. crée la configuration `/etc/librepulse/librepulse.conf` (à partir de `config/librepulse.conf.example`), les
    dossiers `/var/lib/librepulse/` et `/var/log/librepulse/` ;
-4. crée un compte de base de données `librepulse` : lecture seule sur la base LibreNMS, plus le droit de redessiner
-   la seule carte qu'il gère. Le mot de passe est tiré au hasard et rangé dans `/etc/librepulse/db-account.env`
-   (root:librenms, 640) ; il n'est jamais affiché ;
-5. branche la page sur le serveur web : une ligne `include` dans le bloc nginx de LibreNMS (fichier sauvegardé avant,
-   `nginx -t`, retour arrière en cas d'échec) ou une configuration Apache `librepulse` (`configtest`, retour arrière) ;
-6. pose les tâches planifiées `/etc/cron.d/librepulse` et la rotation des journaux ;
-7. contrôle la base LibreNMS (`check-schema`), lance une première collecte et affiche l'adresse de la page.
+4. crée un compte de base de données `librepulse`, en lecture seule sur la base LibreNMS. Le mot de passe est tiré au
+   hasard et rangé dans `/etc/librepulse/db-account.env` (root:librenms, 640) ; il n'est jamais affiché ;
+5. lance une première collecte en affichant son avancement (l'état PoE et la plupart des noms DNS arrivent aux
+   passages suivants) ;
+6. branche la page sur le serveur web : une ligne `include` dans le bloc nginx de LibreNMS ou une configuration Apache
+   `librepulse` ;
+7. pose les tâches planifiées `/etc/cron.d/librepulse` et la rotation des journaux, puis affiche l'adresse de la page.
+
+**Si une étape échoue, ou si l'installation est interrompue, le serveur est remis comme il était.** Une version déjà en
+place continue de fonctionner. Le détail de l'essai reste dans `/var/log/librepulse-install-failed.log`.
 
 Ouvrez ensuite **`https://<votre serveur LibreNMS>/librepulse/`** en étant connecté à LibreNMS.
 
@@ -70,6 +82,8 @@ Options utiles :
 | `--librenms DIR` | dossier de LibreNMS (défaut : `/opt/librenms`) |
 | `--web nginx` ou `--web apache` | serveur web à configurer (défaut : détecté) |
 | `--plugin` | la page en plugin LibreNMS, servie par LibreNMS lui-même (voir ci-dessus) |
+| `--precheck` | dit si le serveur est prêt, ne modifie rien |
+| `--desk-map`, `--no-desk-map` | active ou coupe la carte « Switchs de bureau » dans LibreNMS (coupée par défaut) |
 | `--lang fr` ou `--lang en` | langue de la carte « Switchs de bureau » dans LibreNMS (défaut : celle du système) |
 | `--import FICHIER` | charge les réglages exportés d'une 2.10 (voir plus bas) |
 | `--no-db-account` | pas de compte propre : le logiciel utilise le compte de LibreNMS (`.env`) |
@@ -140,16 +154,17 @@ moteur (toutes les 5 minutes).
 
 | Menu | Ce qu'on y trouve |
 |---|---|
-| **Switchs** (accueil) | compteurs ; un clic sur un compteur liste les ports concernés (coupures, erreurs, switchs de bureau, ports lents, inutilisés…) ; « Ajouter une vignette » ouvre une fenêtre par catégories avec recherche ; switchs par entité, filtre par nom ; un switch injoignable a sa carte grisée avec un badge HORS LIGNE |
-| Façade d'un switch | clic sur un switch : santé (CPU, mémoire, températures, alimentations), façade de chaque membre de la pile (ajustée à la largeur de l'écran), tableau des ports filtrable à colonnes fixes, export CSV ; état d'un port : *actif* (vert), *inactif* (rouge, tombé depuis moins de 30 jours), *libre* (cyan, sans lien depuis 30 jours ou plus, ou au moins depuis le redémarrage du switch), *désactivé* (gris) ; un switch injoignable affiche un bandeau rouge « Hors ligne depuis … » et ses données du dernier relevé estompées |
-| Fiche d'un port | clic sur un port : état, trafic, erreurs, PoE, VLAN, appareils branchés avec leur type et leur **niveau de preuve**, voisins, ce qu'il faut vérifier sur place ; bouton **Surveiller** pour mettre le port dans le widget « Ports surveillés » |
-| **Carte** | liaisons entre équipements réseau (LLDP/CDP), couleur selon la vitesse, pointillés si coupé ; molette pour zoomer |
+| **Switchs** (accueil) | recherche qui s'élargit quand on l'utilise ; compteurs ; la tuile « Organiser » au bout de chaque groupe permet de déplacer, retirer ou redimensionner ; un clic sur un compteur liste les ports concernés (coupures, erreurs, switchs de bureau, ports lents, inutilisés…) ; « Ajouter une vignette » ouvre une fenêtre par catégories avec recherche ; switchs par entité, filtre par nom ; un switch injoignable a sa carte grisée avec un badge HORS LIGNE |
+| Façade d'un switch | clic sur un switch : santé (CPU, mémoire, températures, alimentations ; messages identiques regroupés), compteurs à zéro repliés dans « Rien à signaler », boutons « Repérer », bornes Wi-Fi comptées à part des liaisons, façade de chaque membre de la pile (ajustée à la largeur de l'écran), tableau des ports filtrable à colonnes fixes, export CSV ; état d'un port : *actif* (vert), *inactif* (rouge, tombé depuis moins de 30 jours), *libre* (cyan, sans lien depuis 30 jours ou plus, ou au moins depuis le redémarrage du switch), *désactivé* (gris) ; un switch injoignable affiche un bandeau rouge « Hors ligne depuis … » et ses données du dernier relevé estompées |
+| Fiche d'un port | clic sur un port : état, trafic, erreurs, PoE, VLAN, appareils branchés avec leur nom (DNS inverse, puis nom annoncé en LLDP), leur type et leur **niveau de preuve**, voisins, ce qu'il faut vérifier sur place, commandes à copier selon la marque ; bouton **Surveiller** pour mettre le port dans le widget « Ports surveillés » |
+| **Carte** | liaisons entre équipements réseau, couleur selon la vitesse ; survoler un switch garde nets ses voisins et les liste ; molette pour zoomer. LLDP/CDP, spanning tree, tables MAC et ARP sont croisés : une liaison que personne n'annonce est tracée en pointillé (« déduite ») seulement si le spanning tree et les tables MAC sont d'accord ; s'ils ne le sont pas, elle est signalée, pas tracée |
+| **Pare-feux** (bouton rouge en haut) | chaque boîtier une seule fois, regroupé par paire, haute disponibilité (prouvée, déduite, coupée ou inconnue), avant et arrière du boîtier ; un administrateur confirme le modèle |
 | **Bornes Wi-Fi** | bornes suivies par LibreNMS, état, switch et port où chacune est branchée |
-| **VLAN** | liste des VLAN ; pour un VLAN, ses ports d'accès, de voix et ses liaisons sur tous les switchs |
+| **VLAN** | liste des VLAN, filtre avec ou sans poste actif ; pour un VLAN, ses ports d'accès, de voix et ses liaisons sur tous les switchs |
 | **Réseaux** | réseaux IP vus et part des appareils nommés dans le DNS inverse ; un administrateur choisit le serveur DNS de chaque réseau, le teste, ou lance **Tester tous les réseaux** (récapitulatif à la fin) ; filtre, tri et choix d'affichage sont gardés d'une visite à l'autre |
 | **Trafic** | trafic total sur 7 jours, de tout le réseau ou d'une entité |
 | Recherche (en haut) | switch, appareil (nom, IP, adresse MAC dans n'importe quel format, constructeur), description de port |
-| **Mode TV** | bouton en forme de petite TV en haut de la page ; plein écran sobre pour un écran mural, seulement en ligne / hors ligne : tuiles de tous les sites, liste des switchs hors ligne (depuis quand), détail d'un site qui défile ; un switch qui vient de tomber met un bandeau rouge et arrête le roulement sur son site ; « Données figées » si la collecte ne passe plus |
+| **Mode TV** | bouton en forme de petite TV en haut de la page ; plein écran pour un écran mural, seulement en ligne / hors ligne ; quatre affichages dans Paramètres › Mode TV (Sobre, Salle de contrôle, Carte vivante, Mur de sites), et `#/tv?layout=…` pour fixer celui d'un écran ; un switch qui vient de tomber met un bandeau rouge et arrête le roulement sur son site ; « Données figées » si la collecte ne passe plus |
 | **État de LibrePulse** | dernier passage du moteur, contrôle de la base LibreNMS, anomalies rencontrées |
 | **Serveur** | services dont LibreNMS et LibrePulse ont besoin, relevés LibreNMS, certificat HTTPS, sauvegardes, demandes faites depuis la page |
 | **Retour vers LibreNMS** (en haut à droite) | revient à LibreNMS ; adresse et logo trouvés seuls (adresse `APP_URL` de LibreNMS, logo personnalisé de LibreNMS s'il y en a un, sinon son logo officiel) ; une autre adresse et un autre logo (officiel, image choisie, aucun) se règlent dans Paramètres › Apparence |
@@ -163,6 +178,12 @@ correction faite depuis la fiche d'un port l'emporte toujours sur la reconnaissa
 validée dans **Paramètres > Appareils** (par exemple `pc-####` pour les postes) s'applique à tous les appareils qui la
 suivent.
 
+**Switchs de bureau** : un petit switch repéré derrière une prise peut être confirmé ou rejeté (faux positif) par un
+administrateur ; le choix est gardé.
+
+**Façade d'un modèle inconnu** : elle est construite à partir du modèle et des noms de ports. Si elle ne ressemble pas au
+switch, le rapport de **Paramètres › Façades** liste les modèles non reconnus, sans nom ni adresse.
+
 Les réglages faits dans **Paramètres** sont gardés dans le navigateur. Un administrateur LibreNMS les enregistre sur le
 serveur (page « Enregistrement ») pour qu'ils s'appliquent à tous les postes et à la TV ; chaque navigateur peut
 ensuite les modifier pour lui seul.
@@ -170,7 +191,7 @@ ensuite les modifier pour lui seul.
 Les demandes faites depuis la page (nouveau relevé, sauvegarde, relance d'un service, test DNS) sont exécutées sur le
 serveur dans la minute par les tâches planifiées ; leur résultat apparaît dans **Serveur**.
 
-![Fiche d'un port](captures/facade.png)
+![Fiche d'un port](captures/fiche-port.png)
 
 | Bornes Wi-Fi | VLAN | État de LibrePulse |
 |---|---|---|
@@ -194,6 +215,7 @@ redémarrer. Les principales clés :
 | `UNUSED_DAYS` | nombre de jours après lequel un port éteint est compté inutilisé |
 | `RESTART_SERVICES` | autorise les administrateurs à relancer un service arrêté depuis la page |
 | `CERTIFICATE_URL` | adresse HTTPS dont le certificat est contrôlé chaque heure (vide : celle de LibreNMS) |
+| `DESK_MAP` | `yes` : dessine la carte « Switchs de bureau » dans LibreNMS (`no` par défaut) ; à changer avec `install.sh --desk-map` ou `--no-desk-map`, qui règle aussi les droits et la tâche |
 | `BACKUP_DAYS` | nombre de sauvegardes quotidiennes gardées |
 
 La liste complète et les valeurs par défaut sont dans `librepulse/config.py`.
@@ -201,8 +223,14 @@ La liste complète et les valeurs par défaut sont dans `librepulse/config.py`.
 ## Carte « Switchs de bureau »
 
 Le logiciel repère les petits switchs non administrables branchés derrière une prise (plusieurs appareils ou un switch
-annoncé sur un seul port) et les dessine, par site, dans une carte personnalisée de LibreNMS (menu *Maps*). C'est sa
-**seule écriture dans LibreNMS** (tables `custom_map*`). La carte est refaite chaque lundi à 7 h 40 ; pour la refaire
+annoncé sur un seul port). Il peut les dessiner, par site, dans une carte personnalisée de LibreNMS (menu *Maps*). C'est
+sa **seule écriture dans LibreNMS** (tables `custom_map*`), et elle est **coupée par défaut** :
+
+```sh
+sudo ./install.sh --desk-map       # l'activer ; --no-desk-map pour la couper et retirer les droits d'écriture
+```
+
+Une fois activée, la carte est refaite chaque lundi à 7 h 40 ; pour la refaire
 tout de suite, ou voir ce qui serait dessiné sans rien changer :
 
 ```sh
@@ -210,8 +238,8 @@ sudo -u librenms librepulse desk-map --config /etc/librepulse/librepulse.conf --
 sudo -u librenms librepulse desk-map --config /etc/librepulse/librepulse.conf --lang fr --dry-run
 ```
 
-Pour ne plus avoir cette carte : retirez la ligne `desk-map` de `/etc/cron.d/librepulse` et supprimez la carte dans
-LibreNMS.
+Après `--no-desk-map`, la carte déjà dessinée reste dans LibreNMS : supprimez-la depuis *Maps*. Une mise à jour depuis la
+3.0.3, où la carte était toujours active, la garde.
 
 ## Sauvegardes
 
@@ -236,7 +264,8 @@ Si les chemins ont changé entre les deux serveurs, relisez la fin de `librepuls
 ## Réinstaller, désinstaller
 
 **Nouvelle version** : depuis le dossier de la nouvelle version, `sudo ./install.sh` réinstalle par-dessus en gardant
-la configuration, les données, les sauvegardes et le compte de base de données.
+la configuration, les données, les sauvegardes et le compte de base de données. Si elle échoue, l'ancienne version reste en
+place.
 
 **Désinstaller** :
 
@@ -251,6 +280,7 @@ La carte « Switchs de bureau » reste dans LibreNMS : supprimez-la depuis *Maps
 
 | Symptôme | À regarder |
 |---|---|
+| L'installation s'est arrêtée | la ligne `[x]` dit pourquoi ; le serveur est comme avant ; détail dans `/var/log/librepulse-install-failed.log` |
 | La page renvoie vers la connexion | normal sans session LibreNMS : connectez-vous à LibreNMS dans le même navigateur |
 | Page vide ou « données absentes » | `/var/log/librepulse/collect.log` ; lancer un passage à la main : `sudo -u librenms librepulse collect --config /etc/librepulse/librepulse.conf --verbose` |
 | Une fonction manque (voisins, VLAN, PoE…) | **État de LibrePulse** ou `check-schema` : il dit quelle table ou colonne de LibreNMS manque |

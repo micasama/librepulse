@@ -1,0 +1,66 @@
+# Notice : LibrePulse en plugin sur un LibreNMS en service
+
+Pour la personne qui installe LibrePulse sur un serveur LibreNMS déjà utilisé. LibreNMS n'est
+pas arrêté. Le détail est dans le [guide](GUIDE.md) et dans [install.md](install.md) (en anglais).
+
+## Ce que LibrePulse fait, et ne fait pas
+
+- Il **lit** la base de LibreNMS toutes les 5 minutes, avec un compte qui n'a que le droit de lecture.
+- Il ne se connecte à aucun switch et ne change la configuration d'aucun équipement. Les commandes affichées dans la
+  fiche d'un port sont à copier à la main.
+- Seule lecture sur le réseau : l'état PoE, demandé par LibreNMS lui-même en SNMP (`POE = no` dans les réglages la
+  coupe), et le DNS inverse des adresses vues.
+- La page n'est ouverte qu'aux personnes connectées à LibreNMS. Seuls ses administrateurs peuvent changer un réglage.
+- Rien n'est envoyé à l'extérieur.
+
+## Avant
+
+| Il faut au moins | Version |
+|---|---|
+| LibreNMS | 24.10 |
+| PHP | 8.2 (8.4 à partir de LibreNMS 26.11) |
+| Python | 3.9, avec le paquet `python3-pymysql` |
+| MariaDB | 10.6 |
+
+- Un accès root au serveur, et une sauvegarde ou un instantané de la machine, comme avant toute intervention.
+- Un accès à Internet pour Composer (`repo.packagist.org`). Derrière un proxy, ajouter son adresse au début de la
+  commande d'installation : `sudo HTTPS_PROXY=http://proxy:3128 ./install.sh --plugin`.
+
+## 1. Vérifier sans rien installer
+
+Décompresser l'archive, entrer dans son dossier, puis :
+
+```sh
+sudo ./install.sh --precheck --plugin
+```
+
+Chaque point est affiché : `[ok]`, `[!]` à savoir, `[x]` à régler avant d'installer. Rien n'est écrit sur le serveur.
+
+## 2. Installer
+
+```sh
+sudo ./install.sh --plugin
+```
+
+L'avancement de la première collecte s'affiche. Si une étape échoue, ou si l'installation est interrompue (Ctrl + C),
+tout ce qui a été changé est remis comme avant ; le détail est gardé dans `/var/log/librepulse-install-failed.log`.
+
+## 3. Contrôler
+
+```sh
+sudo ./install.sh --check
+```
+
+La dernière ligne doit être `Installation in order.` Ouvrir ensuite LibreNMS, menu **Plugins › LibrePulse**.
+
+## Couper ou retirer
+
+- Couper sans retirer : LibreNMS, **Plugin Admin**, désactiver LibrePulse.
+- Retirer : `sudo /opt/librepulse/uninstall.sh` (garde les réglages et les données), ou
+  `sudo /opt/librepulse/uninstall.sh --purge` (retire tout, compte de base de données compris).
+
+## Si un modèle de switch est mal dessiné
+
+La façade est construite à partir du modèle et des noms de ports. Dans **Paramètres › Façades**, le bouton de rapport
+télécharge un fichier avec les modèles non reconnus : il ne contient ni nom d'équipement, ni adresse, et peut être joint à
+une [demande](https://github.com/micasama/librepulse/issues).

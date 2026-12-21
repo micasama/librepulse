@@ -326,7 +326,7 @@ if [ $PRECHECK -eq 1 ]; then
   echo
   if [ -f "$PREFIX/librepulse/__init__.py" ]; then
     echo "This server is ready: LibrePulse $(sed -n "s/^VERSION = '\([^']*\)'.*/\1/p" "$PREFIX/librepulse/__init__.py") would become $VERSION, settings and data kept."
-  else echo "This server is ready for LibrePulse $VERSION. Nothing was changed. To install: sudo ./install.sh"; fi
+  else echo "This server is ready for LibrePulse $VERSION. Nothing was changed. To install: sudo ./install.sh$([ "$WEB" != plugin ] || echo " --plugin")"; fi
   exit 0
 fi
 if [ $PYMYSQL -eq 0 ]; then

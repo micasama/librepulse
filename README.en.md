@@ -13,54 +13,79 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
 
 ![Home in the light theme](docs/captures/accueil-clair.png)
 
-| Switch faceplate and port sheet | TV mode |
+| Switch faceplate | TV mode |
 |---|---|
 | ![Faceplate](docs/captures/facade.png) | ![TV mode](docs/captures/mode-tv.png) |
 
-| Device search | Link map |
+| Port sheet | Link map |
 |---|---|
-| ![Search](docs/captures/recherche.png) | ![Map](docs/captures/carte.png) |
+| ![Port sheet](docs/captures/fiche-port.png) | ![Map](docs/captures/carte.png) |
+
+| Firewalls | Device search |
+|---|---|
+| ![Firewalls](docs/captures/pare-feux.png) | ![Search](docs/captures/recherche.png) |
 
 *(screenshots taken on fictitious data, French interface)*
 
 ## Features
 
 - **Home**: counters (alerts, outages, errors, free or slow ports…) and switches grouped by entity. Click a counter
-  to list the ports behind it.
-- **Faceplate** of every switch, stacks included, whatever the brand. It shows the state, speed, PoE and VLAN of each
-  port.
-- **Port sheet**: connected devices, their type with a level of proof, LLDP/CDP neighbours, LibreNMS graphs. An
-  intervention sheet can be printed.
+  to list the ports behind it. Everything can be moved and resized.
+- **Faceplate** of every switch, stacks included, whatever the brand: built from the model and the port names. It shows
+  the state, speed, PoE and VLAN of each port.
+- **Port sheet**: connected devices, their name (reverse DNS, then LLDP) and type with a level of proof, neighbours,
+  LibreNMS graphs, commands to copy for the brand of the switch. An intervention sheet can be printed.
+- **Link map**: LLDP/CDP, spanning tree, MAC and ARP tables are crossed. A link that nobody announces is drawn only when
+  the spanning tree and the MAC tables agree.
+- **Firewalls** grouped by pair, with their high availability and their box (front and rear).
 - **Search** for a device by name, IP or MAC address.
-- **Views**: link map, Wi-Fi access points, VLANs, IP networks and reverse DNS, traffic.
-- **TV mode** for the monitoring screen.
+- **Views**: Wi-Fi access points, VLANs, IP networks and reverse DNS, traffic.
+- **TV mode** for the monitoring screen, four layouts to choose from.
 - **Export** to Excel, CSV or PDF.
 - **Interface** in French and English.
 - **Security**: only users signed in to LibreNMS can open the page, and only its administrators can change things.
+  The LibreNMS database is only read.
 
 ## Install
 
-Requirements: LibreNMS on Debian or Ubuntu (nginx or Apache, PHP-FPM, MariaDB or MySQL), Python 3.9 or later.
-LibreNMS 26.11 and later require PHP 8.4.
+### Minimum versions
+
+Oldest versions tried with success (details: [docs/install.md](docs/install.md#minimum-versions)).
+
+| Software | Page beside LibreNMS | LibreNMS plugin |
+|---|---|---|
+| LibreNMS | 24.2 | 24.10 |
+| PHP | 8.1 | 8.2 |
+| Python | 3.9 (tried from 3.10) | 3.9 (tried from 3.10) |
+| PyMySQL (`python3-pymysql`) | 1.0.2 | 1.0.2 |
+| MariaDB | 10.6 | 10.6 |
+| Web server | nginx 1.18 or Apache 2.4, with PHP-FPM | the one of LibreNMS |
+| System | Ubuntu 22.04 | Ubuntu 24.04 |
+
+Debian 12 and 13 ship these versions. LibreNMS has its own requirements: PHP 8.2 since 25.6 at the latest, PHP 8.4 since 26.11.
+
+### In four steps
 
 1. Get the software on the LibreNMS server: the archive of the [latest release](https://github.com/micasama/librepulse/releases/latest),
    or `git clone https://github.com/micasama/librepulse.git`.
-2. From its folder, as root, pick **one** of the two ways:
+2. Check that the server is ready, without changing anything: `sudo ./install.sh --precheck` (or `--precheck --plugin`).
+3. From the same folder, pick **one** of the two ways:
 
    ```sh
    sudo ./install.sh            # page served beside LibreNMS, by nginx or Apache (detected)
    sudo ./install.sh --plugin   # or: LibreNMS plugin, menu Plugins › LibrePulse
    ```
 
-3. Check: `sudo ./install.sh --check`.
 4. Open `https://<LibreNMS server>/librepulse/` while signed in to LibreNMS.
 
-Running `install.sh` again updates the software and keeps settings and data. To remove it: `sudo ./uninstall.sh`.
+If a step fails, the installer puts the server back as it was. `sudo ./install.sh --check` checks an installation at any
+time. Running `install.sh` again updates the software and keeps settings and data. To remove it: `sudo ./uninstall.sh`.
 
 ## Documentation
 
 - Technical documentation: [installation](docs/install.md), [engine](docs/engine.md),
   [data contract](docs/data-contract.md), [web interface](docs/web-interface.md).
+- [Short notice](docs/NOTICE.md), in French: the plugin on a LibreNMS already in service.
 - User guide, in French: [docs/GUIDE.md](docs/GUIDE.md). [Release notes](CHANGELOG.md), in French.
 
 ## Contributing

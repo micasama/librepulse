@@ -11,11 +11,13 @@
 </head>
 <body>
 <div class="topbar"><a class="back-to-page" href="../">← Retour à LibrePulse</a></div>
-<header><div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 12h.01M10 12h.01M14 12h.01M18 12h.01"/></svg></div><div><h1>Guide</h1><p>Installation, utilisation, configuration, sécurité · version 3.0.3</p></div></header>
+<header><div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 12h.01M10 12h.01M14 12h.01M18 12h.01"/></svg></div><div><h1>Guide</h1><p>Installation, utilisation, configuration, sécurité · version 3.0.4</p></div></header>
 <div class="layout">
-<nav><a class="n2" href="#g-guide-de-librepulse">Guide de LibrePulse</a><a class="n2" href="#g-avant-de-commencer">Avant de commencer</a><a class="n2" href="#g-installer">Installer</a><a class="n3" href="#g-ou-en-plugin-librenms">Ou en plugin LibreNMS</a><a class="n2" href="#g-vérifier">Vérifier</a><a class="n2" href="#g-reprendre-les-réglages-de-la-210">Reprendre les réglages de la 2.10</a><a class="n2" href="#g-utiliser-la-page">Utiliser la page</a><a class="n2" href="#g-configuration">Configuration</a><a class="n2" href="#g-carte-switchs-de-bureau">Carte « Switchs de bureau »</a><a class="n2" href="#g-sauvegardes">Sauvegardes</a><a class="n2" href="#g-réinstaller-désinstaller">Réinstaller, désinstaller</a><a class="n2" href="#g-dépannage">Dépannage</a><a class="n2" href="#g-tests-et-contributions">Tests et contributions</a><a class="n2" href="#installation-installation">Installation</a><a class="n2" href="#installation-install">Install</a><a class="n2" href="#installation-as-a-librenms-plugin">As a LibreNMS plugin</a><a class="n2" href="#installation-where-things-go">Where things go</a><a class="n2" href="#installation-what-changes-in-librenms">What changes in LibreNMS</a><a class="n2" href="#installation-access">Access</a><a class="n2" href="#installation-settings-of-version-210">Settings of version 2.10</a><a class="n2" href="#installation-uninstall">Uninstall</a><a class="n2" href="#installation-lab">Lab</a><a class="n2" href="#h-historique-des-versions">Historique des versions</a><a class="n2" href="#h-303-19122026">3.0.3 — 19/12/2026</a><a class="n2" href="#h-302-19122026">3.0.2 — 19/12/2026</a><a class="n2" href="#h-301-18122026">3.0.1 — 18/12/2026</a><a class="n2" href="#h-300-18122026">3.0.0 — 18/12/2026</a><a class="n2" href="#h-2101-13122026">2.10.1 — 13/12/2026</a><a class="n2" href="#h-2100-12122026">2.10.0 — 12/12/2026</a><a class="n2" href="#h-292-12122026">2.9.2 — 12/12/2026</a><a class="n2" href="#h-291-12122026">2.9.1 — 12/12/2026</a><a class="n2" href="#h-290-12122026">2.9.0 — 12/12/2026</a><a class="n2" href="#h-283-12122026">2.8.3 — 12/12/2026</a><a class="n2" href="#h-282-11122026">2.8.2 — 11/12/2026</a><a class="n2" href="#h-281-11122026">2.8.1 — 11/12/2026</a><a class="n2" href="#h-280-11122026">2.8.0 — 11/12/2026</a><a class="n2" href="#h-271-11122026">2.7.1 — 11/12/2026</a><a class="n2" href="#h-270-11122026">2.7.0 — 11/12/2026</a><a class="n2" href="#h-266-11122026">2.6.6 — 11/12/2026</a><a class="n2" href="#h-265-11122026">2.6.5 — 11/12/2026</a><a class="n2" href="#h-264-11122026">2.6.4 — 11/12/2026</a><a class="n2" href="#h-263-11122026">2.6.3 — 11/12/2026</a><a class="n2" href="#h-262-11122026">2.6.2 — 11/12/2026</a><a class="n2" href="#h-261-11122026">2.6.1 — 11/12/2026</a><a class="n2" href="#h-260-11122026">2.6.0 — 11/12/2026</a><a class="n2" href="#h-251-11122026">2.5.1 — 11/12/2026</a><a class="n2" href="#h-250-11122026">2.5.0 — 11/12/2026</a><a class="n2" href="#h-248-11122026">2.4.8 — 11/12/2026</a><a class="n2" href="#h-247-11122026">2.4.7 — 11/12/2026</a><a class="n2" href="#h-246-11122026">2.4.6 — 11/12/2026</a><a class="n2" href="#h-245-11122026">2.4.5 — 11/12/2026</a><a class="n2" href="#h-244-11122026">2.4.4 — 11/12/2026</a><a class="n2" href="#h-243-11122026">2.4.3 — 11/12/2026</a><a class="n2" href="#h-242-10122026">2.4.2 — 10/12/2026</a><a class="n2" href="#h-241-10122026">2.4.1 — 10/12/2026</a><a class="n2" href="#h-240-10122026">2.4.0 — 10/12/2026</a><a class="n2" href="#h-232-10122026">2.3.2 — 10/12/2026</a><a class="n2" href="#h-231-10122026">2.3.1 — 10/12/2026</a><a class="n2" href="#h-230-10122026">2.3.0 — 10/12/2026</a><a class="n2" href="#h-221-10122026">2.2.1 — 10/12/2026</a><a class="n2" href="#h-220-10122026">2.2.0 — 10/12/2026</a><a class="n2" href="#h-211-10122026">2.1.1 — 10/12/2026</a><a class="n2" href="#h-210-10122026">2.1.0 — 10/12/2026</a><a class="n2" href="#h-200-10122026">2.0.0 — 10/12/2026</a><a class="n2" href="#h-1x-décembre-2026-version-interne">1.x — décembre 2026 (version interne)</a></nav>
+<nav><a class="n2" href="#g-guide-de-librepulse">Guide de LibrePulse</a><a class="n2" href="#g-avant-de-commencer">Avant de commencer</a><a class="n2" href="#g-installer">Installer</a><a class="n3" href="#g-ou-en-plugin-librenms">Ou en plugin LibreNMS</a><a class="n2" href="#g-vérifier">Vérifier</a><a class="n2" href="#g-reprendre-les-réglages-de-la-210">Reprendre les réglages de la 2.10</a><a class="n2" href="#g-utiliser-la-page">Utiliser la page</a><a class="n2" href="#g-configuration">Configuration</a><a class="n2" href="#g-carte-switchs-de-bureau">Carte « Switchs de bureau »</a><a class="n2" href="#g-sauvegardes">Sauvegardes</a><a class="n2" href="#g-réinstaller-désinstaller">Réinstaller, désinstaller</a><a class="n2" href="#g-dépannage">Dépannage</a><a class="n2" href="#g-tests-et-contributions">Tests et contributions</a><a class="n2" href="#installation-installation">Installation</a><a class="n2" href="#installation-minimum-versions">Minimum versions</a><a class="n2" href="#installation-install">Install</a><a class="n2" href="#installation-as-a-librenms-plugin">As a LibreNMS plugin</a><a class="n2" href="#installation-where-things-go">Where things go</a><a class="n2" href="#installation-what-changes-in-librenms">What changes in LibreNMS</a><a class="n2" href="#installation-access">Access</a><a class="n2" href="#installation-settings-of-version-210">Settings of version 2.10</a><a class="n2" href="#installation-uninstall">Uninstall</a><a class="n2" href="#installation-lab">Lab</a><a class="n2" href="#h-historique-des-versions">Historique des versions</a><a class="n2" href="#h-304-à-paraître">3.0.4 — à paraître</a><a class="n2" href="#h-303-19122026">3.0.3 — 19/12/2026</a><a class="n2" href="#h-302-19122026">3.0.2 — 19/12/2026</a><a class="n2" href="#h-301-18122026">3.0.1 — 18/12/2026</a><a class="n2" href="#h-300-18122026">3.0.0 — 18/12/2026</a><a class="n2" href="#h-2101-13122026">2.10.1 — 13/12/2026</a><a class="n2" href="#h-2100-12122026">2.10.0 — 12/12/2026</a><a class="n2" href="#h-292-12122026">2.9.2 — 12/12/2026</a><a class="n2" href="#h-291-12122026">2.9.1 — 12/12/2026</a><a class="n2" href="#h-290-12122026">2.9.0 — 12/12/2026</a><a class="n2" href="#h-283-12122026">2.8.3 — 12/12/2026</a><a class="n2" href="#h-282-11122026">2.8.2 — 11/12/2026</a><a class="n2" href="#h-281-11122026">2.8.1 — 11/12/2026</a><a class="n2" href="#h-280-11122026">2.8.0 — 11/12/2026</a><a class="n2" href="#h-271-11122026">2.7.1 — 11/12/2026</a><a class="n2" href="#h-270-11122026">2.7.0 — 11/12/2026</a><a class="n2" href="#h-266-11122026">2.6.6 — 11/12/2026</a><a class="n2" href="#h-265-11122026">2.6.5 — 11/12/2026</a><a class="n2" href="#h-264-11122026">2.6.4 — 11/12/2026</a><a class="n2" href="#h-263-11122026">2.6.3 — 11/12/2026</a><a class="n2" href="#h-262-11122026">2.6.2 — 11/12/2026</a><a class="n2" href="#h-261-11122026">2.6.1 — 11/12/2026</a><a class="n2" href="#h-260-11122026">2.6.0 — 11/12/2026</a><a class="n2" href="#h-251-11122026">2.5.1 — 11/12/2026</a><a class="n2" href="#h-250-11122026">2.5.0 — 11/12/2026</a><a class="n2" href="#h-248-11122026">2.4.8 — 11/12/2026</a><a class="n2" href="#h-247-11122026">2.4.7 — 11/12/2026</a><a class="n2" href="#h-246-11122026">2.4.6 — 11/12/2026</a><a class="n2" href="#h-245-11122026">2.4.5 — 11/12/2026</a><a class="n2" href="#h-244-11122026">2.4.4 — 11/12/2026</a><a class="n2" href="#h-243-11122026">2.4.3 — 11/12/2026</a><a class="n2" href="#h-242-10122026">2.4.2 — 10/12/2026</a><a class="n2" href="#h-241-10122026">2.4.1 — 10/12/2026</a><a class="n2" href="#h-240-10122026">2.4.0 — 10/12/2026</a><a class="n2" href="#h-232-10122026">2.3.2 — 10/12/2026</a><a class="n2" href="#h-231-10122026">2.3.1 — 10/12/2026</a><a class="n2" href="#h-230-10122026">2.3.0 — 10/12/2026</a><a class="n2" href="#h-221-10122026">2.2.1 — 10/12/2026</a><a class="n2" href="#h-220-10122026">2.2.0 — 10/12/2026</a><a class="n2" href="#h-211-10122026">2.1.1 — 10/12/2026</a><a class="n2" href="#h-210-10122026">2.1.0 — 10/12/2026</a><a class="n2" href="#h-200-10122026">2.0.0 — 10/12/2026</a><a class="n2" href="#h-1x-décembre-2026-version-interne">1.x — décembre 2026 (version interne)</a></nav>
 <main><section id="guide"><h1 id="g-guide-de-librepulse">Guide de LibrePulse</h1>
-<p>Installation, reprise des réglages de la 2.10, utilisation de la page, configuration, sauvegardes et dépannage.
+<p>Installer sur un LibreNMS déjà en service : la <a href="NOTICE.md">notice courte</a> suffit. 
+Ce guide couvre le reste : installation, reprise des réglages de la 2.10, utilisation de la page, configuration,
+sauvegardes et dépannage.
 La référence technique (en anglais) est dans <a href="#installation">install.md</a>, <a href="https://github.com/micasama/librepulse/blob/main/docs/engine.md">engine.md</a>,
 <a href="https://github.com/micasama/librepulse/blob/main/docs/data-contract.md">data-contract.md</a> et <a href="https://github.com/micasama/librepulse/blob/main/docs/web-interface.md">web-interface.md</a>.</p>
 <p>micasama — GPL-3.0-or-later</p>
@@ -27,13 +29,16 @@ La référence technique (en anglais) est dans <a href="#installation">install.m
 <h2 id="g-avant-de-commencer">Avant de commencer</h2>
 <p>LibrePulse s'installe <strong>sur le serveur LibreNMS</strong>, à côté de lui, sans modifier son code. Il faut :</p>
 <ul>
-<li>LibreNMS en état de marche (dossier <code>/opt/librenms</code> par défaut), servi par <strong>nginx ou Apache</strong> avec PHP-FPM ;</li>
-<li>Debian ou Ubuntu (système de référence : Debian 13) ;</li>
-<li><strong>PHP 8.4 pour LibreNMS 26.11 et suivants</strong> : c'est une exigence de LibreNMS lui-même. Debian 13 fournit PHP 8.4 ;
-  sur un système plus ancien en PHP 8.3, restez en LibreNMS 26.10 ou passez d'abord PHP en 8.4 ;</li>
+<li>LibreNMS <strong>24.2</strong> ou plus (<strong>24.10</strong> ou plus en plugin), servi par <strong>nginx ou Apache</strong> avec PHP-FPM ;</li>
+<li><strong>PHP 8.1</strong> ou plus (<strong>8.2</strong> en plugin ; LibreNMS exige lui-même PHP 8.4 depuis la 26.11) ;</li>
 <li><code>python3</code> 3.9 ou plus et le paquet <code>python3-pymysql</code> (l'installateur le propose ; aucun paquet pip) ;</li>
-<li>MariaDB ou MySQL, de préférence sur le même serveur (voir plus bas si la base est ailleurs).</li>
+<li>MariaDB 10.6 ou plus, de préférence sur le même serveur (voir plus bas si la base est ailleurs) ;</li>
+<li>Debian ou Ubuntu.</li>
 </ul>
+<p>Les versions essayées sont dans <a href="#installation-minimum-versions">install.md</a>. Pour savoir si un serveur est prêt, sans
+rien y changer :</p>
+<pre><code class="language-sh">sudo ./install.sh --precheck            # ajouter --plugin pour la version plugin
+</code></pre>
 <p>Le logiciel lit la base de LibreNMS toutes les 5 minutes, au rythme de ses relevés : il ne parle à aucun switch, sauf
 pour l'état PoE, demandé par LibreNMS lui-même (<code>lnms snmp:walk</code>, lecture seule, réglage <code>POE</code>).</p>
 <h2 id="g-installer">Installer</h2>
@@ -42,18 +47,21 @@ pour l'état PoE, demandé par LibreNMS lui-même (<code>lnms snmp:walk</code>, 
 </code></pre>
 <p>L'installateur détecte LibreNMS et son serveur web, puis :</p>
 <ol>
-<li>vérifie Python, PyMySQL, LibreNMS et son fichier <code>.env</code> ;</li>
+<li>vérifie tout ce qui peut l'être avant de toucher au serveur : versions, serveur web, droits, place sur le disque,
+   base de LibreNMS ;</li>
 <li>copie le logiciel dans <code>/opt/librepulse</code> (lecture seule) et la commande <code>/usr/local/bin/librepulse</code> ;</li>
 <li>crée la configuration <code>/etc/librepulse/librepulse.conf</code> (à partir de <code>config/librepulse.conf.example</code>), les
    dossiers <code>/var/lib/librepulse/</code> et <code>/var/log/librepulse/</code> ;</li>
-<li>crée un compte de base de données <code>librepulse</code> : lecture seule sur la base LibreNMS, plus le droit de redessiner
-   la seule carte qu'il gère. Le mot de passe est tiré au hasard et rangé dans <code>/etc/librepulse/db-account.env</code>
-   (root:librenms, 640) ; il n'est jamais affiché ;</li>
-<li>branche la page sur le serveur web : une ligne <code>include</code> dans le bloc nginx de LibreNMS (fichier sauvegardé avant,
-   <code>nginx -t</code>, retour arrière en cas d'échec) ou une configuration Apache <code>librepulse</code> (<code>configtest</code>, retour arrière) ;</li>
-<li>pose les tâches planifiées <code>/etc/cron.d/librepulse</code> et la rotation des journaux ;</li>
-<li>contrôle la base LibreNMS (<code>check-schema</code>), lance une première collecte et affiche l'adresse de la page.</li>
+<li>crée un compte de base de données <code>librepulse</code>, en lecture seule sur la base LibreNMS. Le mot de passe est tiré au
+   hasard et rangé dans <code>/etc/librepulse/db-account.env</code> (root:librenms, 640) ; il n'est jamais affiché ;</li>
+<li>lance une première collecte en affichant son avancement (l'état PoE et la plupart des noms DNS arrivent aux
+   passages suivants) ;</li>
+<li>branche la page sur le serveur web : une ligne <code>include</code> dans le bloc nginx de LibreNMS ou une configuration Apache
+   <code>librepulse</code> ;</li>
+<li>pose les tâches planifiées <code>/etc/cron.d/librepulse</code> et la rotation des journaux, puis affiche l'adresse de la page.</li>
 </ol>
+<p><strong>Si une étape échoue, ou si l'installation est interrompue, le serveur est remis comme il était.</strong> Une version déjà en
+place continue de fonctionner. Le détail de l'essai reste dans <code>/var/log/librepulse-install-failed.log</code>.</p>
 <p>Ouvrez ensuite <strong><code>https://&lt;votre serveur LibreNMS&gt;/librepulse/</code></strong> en étant connecté à LibreNMS.</p>
 <h3 id="g-ou-en-plugin-librenms">Ou en plugin LibreNMS</h3>
 <pre><code class="language-sh">sudo ./install.sh --plugin
@@ -84,6 +92,14 @@ Pour revenir à l'autre façon : <code>sudo ./install.sh --web nginx</code> (ou 
 <tr>
 <td><code>--plugin</code></td>
 <td>la page en plugin LibreNMS, servie par LibreNMS lui-même (voir ci-dessus)</td>
+</tr>
+<tr>
+<td><code>--precheck</code></td>
+<td>dit si le serveur est prêt, ne modifie rien</td>
+</tr>
+<tr>
+<td><code>--desk-map</code>, <code>--no-desk-map</code></td>
+<td>active ou coupe la carte « Switchs de bureau » dans LibreNMS (coupée par défaut)</td>
 </tr>
 <tr>
 <td><code>--lang fr</code> ou <code>--lang en</code></td>
@@ -160,19 +176,23 @@ moteur (toutes les 5 minutes).</p>
 <tbody>
 <tr>
 <td><strong>Switchs</strong> (accueil)</td>
-<td>compteurs ; un clic sur un compteur liste les ports concernés (coupures, erreurs, switchs de bureau, ports lents, inutilisés…) ; « Ajouter une vignette » ouvre une fenêtre par catégories avec recherche ; switchs par entité, filtre par nom ; un switch injoignable a sa carte grisée avec un badge HORS LIGNE</td>
+<td>recherche qui s'élargit quand on l'utilise ; compteurs ; la tuile « Organiser » au bout de chaque groupe permet de déplacer, retirer ou redimensionner ; un clic sur un compteur liste les ports concernés (coupures, erreurs, switchs de bureau, ports lents, inutilisés…) ; « Ajouter une vignette » ouvre une fenêtre par catégories avec recherche ; switchs par entité, filtre par nom ; un switch injoignable a sa carte grisée avec un badge HORS LIGNE</td>
 </tr>
 <tr>
 <td>Façade d'un switch</td>
-<td>clic sur un switch : santé (CPU, mémoire, températures, alimentations), façade de chaque membre de la pile (ajustée à la largeur de l'écran), tableau des ports filtrable à colonnes fixes, export CSV ; état d'un port : <em>actif</em> (vert), <em>inactif</em> (rouge, tombé depuis moins de 30 jours), <em>libre</em> (cyan, sans lien depuis 30 jours ou plus, ou au moins depuis le redémarrage du switch), <em>désactivé</em> (gris) ; un switch injoignable affiche un bandeau rouge « Hors ligne depuis … » et ses données du dernier relevé estompées</td>
+<td>clic sur un switch : santé (CPU, mémoire, températures, alimentations ; messages identiques regroupés), compteurs à zéro repliés dans « Rien à signaler », boutons « Repérer », bornes Wi-Fi comptées à part des liaisons, façade de chaque membre de la pile (ajustée à la largeur de l'écran), tableau des ports filtrable à colonnes fixes, export CSV ; état d'un port : <em>actif</em> (vert), <em>inactif</em> (rouge, tombé depuis moins de 30 jours), <em>libre</em> (cyan, sans lien depuis 30 jours ou plus, ou au moins depuis le redémarrage du switch), <em>désactivé</em> (gris) ; un switch injoignable affiche un bandeau rouge « Hors ligne depuis … » et ses données du dernier relevé estompées</td>
 </tr>
 <tr>
 <td>Fiche d'un port</td>
-<td>clic sur un port : état, trafic, erreurs, PoE, VLAN, appareils branchés avec leur type et leur <strong>niveau de preuve</strong>, voisins, ce qu'il faut vérifier sur place ; bouton <strong>Surveiller</strong> pour mettre le port dans le widget « Ports surveillés »</td>
+<td>clic sur un port : état, trafic, erreurs, PoE, VLAN, appareils branchés avec leur nom (DNS inverse, puis nom annoncé en LLDP), leur type et leur <strong>niveau de preuve</strong>, voisins, ce qu'il faut vérifier sur place, commandes à copier selon la marque ; bouton <strong>Surveiller</strong> pour mettre le port dans le widget « Ports surveillés »</td>
 </tr>
 <tr>
 <td><strong>Carte</strong></td>
-<td>liaisons entre équipements réseau (LLDP/CDP), couleur selon la vitesse, pointillés si coupé ; molette pour zoomer</td>
+<td>liaisons entre équipements réseau, couleur selon la vitesse ; survoler un switch garde nets ses voisins et les liste ; molette pour zoomer. LLDP/CDP, spanning tree, tables MAC et ARP sont croisés : une liaison que personne n'annonce est tracée en pointillé (« déduite ») seulement si le spanning tree et les tables MAC sont d'accord ; s'ils ne le sont pas, elle est signalée, pas tracée</td>
+</tr>
+<tr>
+<td><strong>Pare-feux</strong> (bouton rouge en haut)</td>
+<td>chaque boîtier une seule fois, regroupé par paire, haute disponibilité (prouvée, déduite, coupée ou inconnue), avant et arrière du boîtier ; un administrateur confirme le modèle</td>
 </tr>
 <tr>
 <td><strong>Bornes Wi-Fi</strong></td>
@@ -180,7 +200,7 @@ moteur (toutes les 5 minutes).</p>
 </tr>
 <tr>
 <td><strong>VLAN</strong></td>
-<td>liste des VLAN ; pour un VLAN, ses ports d'accès, de voix et ses liaisons sur tous les switchs</td>
+<td>liste des VLAN, filtre avec ou sans poste actif ; pour un VLAN, ses ports d'accès, de voix et ses liaisons sur tous les switchs</td>
 </tr>
 <tr>
 <td><strong>Réseaux</strong></td>
@@ -196,7 +216,7 @@ moteur (toutes les 5 minutes).</p>
 </tr>
 <tr>
 <td><strong>Mode TV</strong></td>
-<td>bouton en forme de petite TV en haut de la page ; plein écran sobre pour un écran mural, seulement en ligne / hors ligne : tuiles de tous les sites, liste des switchs hors ligne (depuis quand), détail d'un site qui défile ; un switch qui vient de tomber met un bandeau rouge et arrête le roulement sur son site ; « Données figées » si la collecte ne passe plus</td>
+<td>bouton en forme de petite TV en haut de la page ; plein écran pour un écran mural, seulement en ligne / hors ligne ; quatre affichages dans Paramètres › Mode TV (Sobre, Salle de contrôle, Carte vivante, Mur de sites), et <code>#/tv?layout=…</code> pour fixer celui d'un écran ; un switch qui vient de tomber met un bandeau rouge et arrête le roulement sur son site ; « Données figées » si la collecte ne passe plus</td>
 </tr>
 <tr>
 <td><strong>État de LibrePulse</strong></td>
@@ -229,12 +249,16 @@ l'indice qui l'a donné : <em>manuel</em> (corrigé à la main), <em>certain</em
 correction faite depuis la fiche d'un port l'emporte toujours sur la reconnaissance automatique ; une convention de nommage
 validée dans <strong>Paramètres &gt; Appareils</strong> (par exemple <code>pc-####</code> pour les postes) s'applique à tous les appareils qui la
 suivent.</p>
+<p><strong>Switchs de bureau</strong> : un petit switch repéré derrière une prise peut être confirmé ou rejeté (faux positif) par un
+administrateur ; le choix est gardé.</p>
+<p><strong>Façade d'un modèle inconnu</strong> : elle est construite à partir du modèle et des noms de ports. Si elle ne ressemble pas au
+switch, le rapport de <strong>Paramètres › Façades</strong> liste les modèles non reconnus, sans nom ni adresse.</p>
 <p>Les réglages faits dans <strong>Paramètres</strong> sont gardés dans le navigateur. Un administrateur LibreNMS les enregistre sur le
 serveur (page « Enregistrement ») pour qu'ils s'appliquent à tous les postes et à la TV ; chaque navigateur peut
 ensuite les modifier pour lui seul.</p>
 <p>Les demandes faites depuis la page (nouveau relevé, sauvegarde, relance d'un service, test DNS) sont exécutées sur le
 serveur dans la minute par les tâches planifiées ; leur résultat apparaît dans <strong>Serveur</strong>.</p>
-<p><img alt="Fiche d'un port" src="captures/facade.png"></p>
+<p><img alt="Fiche d'un port" src="captures/fiche-port.png"></p>
 <table>
 <thead>
 <tr>
@@ -304,6 +328,10 @@ redémarrer. Les principales clés :</p>
 <td>adresse HTTPS dont le certificat est contrôlé chaque heure (vide : celle de LibreNMS)</td>
 </tr>
 <tr>
+<td><code>DESK_MAP</code></td>
+<td><code>yes</code> : dessine la carte « Switchs de bureau » dans LibreNMS (<code>no</code> par défaut) ; à changer avec <code>install.sh --desk-map</code> ou <code>--no-desk-map</code>, qui règle aussi les droits et la tâche</td>
+</tr>
+<tr>
 <td><code>BACKUP_DAYS</code></td>
 <td>nombre de sauvegardes quotidiennes gardées</td>
 </tr>
@@ -312,14 +340,17 @@ redémarrer. Les principales clés :</p>
 <p>La liste complète et les valeurs par défaut sont dans <code>librepulse/config.py</code>.</p>
 <h2 id="g-carte-switchs-de-bureau">Carte « Switchs de bureau »</h2>
 <p>Le logiciel repère les petits switchs non administrables branchés derrière une prise (plusieurs appareils ou un switch
-annoncé sur un seul port) et les dessine, par site, dans une carte personnalisée de LibreNMS (menu <em>Maps</em>). C'est sa
-<strong>seule écriture dans LibreNMS</strong> (tables <code>custom_map*</code>). La carte est refaite chaque lundi à 7 h 40 ; pour la refaire
+annoncé sur un seul port). Il peut les dessiner, par site, dans une carte personnalisée de LibreNMS (menu <em>Maps</em>). C'est
+sa <strong>seule écriture dans LibreNMS</strong> (tables <code>custom_map*</code>), et elle est <strong>coupée par défaut</strong> :</p>
+<pre><code class="language-sh">sudo ./install.sh --desk-map       # l'activer ; --no-desk-map pour la couper et retirer les droits d'écriture
+</code></pre>
+<p>Une fois activée, la carte est refaite chaque lundi à 7 h 40 ; pour la refaire
 tout de suite, ou voir ce qui serait dessiné sans rien changer :</p>
 <pre><code class="language-sh">sudo -u librenms librepulse desk-map --config /etc/librepulse/librepulse.conf --lang fr
 sudo -u librenms librepulse desk-map --config /etc/librepulse/librepulse.conf --lang fr --dry-run
 </code></pre>
-<p>Pour ne plus avoir cette carte : retirez la ligne <code>desk-map</code> de <code>/etc/cron.d/librepulse</code> et supprimez la carte dans
-LibreNMS.</p>
+<p>Après <code>--no-desk-map</code>, la carte déjà dessinée reste dans LibreNMS : supprimez-la depuis <em>Maps</em>. Une mise à jour depuis la
+3.0.3, où la carte était toujours active, la garde.</p>
 <h2 id="g-sauvegardes">Sauvegardes</h2>
 <p>Chaque jour, le logiciel sauvegarde ce qui ne peut pas être reconstruit depuis LibreNMS : la configuration, les
 corrections manuelles, les réglages DNS et la mémoire du moteur (historique ARP, activité des ports, emplacements des
@@ -336,7 +367,8 @@ sudo ./install.sh --check
 <p>Si les chemins ont changé entre les deux serveurs, relisez la fin de <code>librepulse.conf</code> (<em>Where things are</em>).</p>
 <h2 id="g-réinstaller-désinstaller">Réinstaller, désinstaller</h2>
 <p><strong>Nouvelle version</strong> : depuis le dossier de la nouvelle version, <code>sudo ./install.sh</code> réinstalle par-dessus en gardant
-la configuration, les données, les sauvegardes et le compte de base de données.</p>
+la configuration, les données, les sauvegardes et le compte de base de données. Si elle échoue, l'ancienne version reste en
+place.</p>
 <p><strong>Désinstaller</strong> :</p>
 <pre><code class="language-sh">sudo ./uninstall.sh            # logiciel, tâches, commande, configuration web ; garde réglages, données, journaux, compte
 sudo ./uninstall.sh --purge    # et aussi réglages, données, sauvegardes, journaux et compte de base de données
@@ -351,6 +383,10 @@ sudo ./uninstall.sh --purge    # et aussi réglages, données, sauvegardes, jour
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>L'installation s'est arrêtée</td>
+<td>la ligne <code>[x]</code> dit pourquoi ; le serveur est comme avant ; détail dans <code>/var/log/librepulse-install-failed.log</code></td>
+</tr>
 <tr>
 <td>La page renvoie vers la connexion</td>
 <td>normal sans session LibreNMS : connectez-vous à LibreNMS dans le même navigateur</td>
@@ -401,18 +437,107 @@ en plus la liste privée <code>tests/mots_interdits.local</code> si elle est pr�
 itself while keeping its settings and data. The page is served in one of two ways, chosen at installation:
 beside LibreNMS by its web server (nginx or Apache, the default), or as a LibreNMS plugin (<code>--plugin</code>, below). The 2.x scripts (<code>installer.sh</code>, <code>outils/</code>, <code>web/</code>, <code>securite/</code>,
 <code>https/</code>, <code>systeme/</code>) are gone: version 3 is a new installation, not an update of 2.10.</p>
-<p>Tested with LibreNMS 26.12.1 (PHP 8.4, Ubuntu 25.10), served by nginx and by Apache, beside LibreNMS and as a
-plugin; earlier with LibreNMS 26.10 (PHP 8.3, Ubuntu 24.04). LibreNMS 26.11 and later require PHP 8.4.</p>
+<h2 id="installation-minimum-versions">Minimum versions</h2>
+<p>The oldest versions tried with success. <code>install.sh --precheck</code> refuses anything older.</p>
+<table>
+<thead>
+<tr>
+<th>Software</th>
+<th>Beside LibreNMS</th>
+<th>Plugin</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LibreNMS</td>
+<td>24.2.0</td>
+<td>24.10.1</td>
+</tr>
+<tr>
+<td>PHP</td>
+<td>8.1</td>
+<td>8.2</td>
+</tr>
+<tr>
+<td>Python</td>
+<td>3.9 (installed on 3.10 and later; 3.9 is the version the code is checked against)</td>
+<td>same</td>
+</tr>
+<tr>
+<td>PyMySQL</td>
+<td>1.0.2</td>
+<td>1.0.2</td>
+</tr>
+<tr>
+<td>MariaDB</td>
+<td>10.6 (MySQL: not tried)</td>
+<td>10.6</td>
+</tr>
+</tbody>
+</table>
+<p>Tried from the installation to a signed-in page, on real copies of LibreNMS with an empty network:</p>
+<table>
+<thead>
+<tr>
+<th>LibreNMS</th>
+<th>PHP</th>
+<th>System</th>
+<th>Page served by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>24.2.0</td>
+<td>8.1</td>
+<td>Ubuntu 22.04, MariaDB 10.6</td>
+<td>nginx 1.18</td>
+</tr>
+<tr>
+<td>24.10.1</td>
+<td>8.3</td>
+<td>Ubuntu 24.04, MariaDB 10.11</td>
+<td>Apache, plugin</td>
+</tr>
+<tr>
+<td>25.6.0</td>
+<td>8.3</td>
+<td>Ubuntu 24.04</td>
+<td>nginx, over a LibrePulse 3.0.3</td>
+</tr>
+<tr>
+<td>26.1.1</td>
+<td>8.3</td>
+<td>Ubuntu 24.04</td>
+<td>nginx, plugin</td>
+</tr>
+<tr>
+<td>26.12.0</td>
+<td>8.4</td>
+<td>Ubuntu 25.10, MariaDB 11.8</td>
+<td>Apache, plugin</td>
+</tr>
+</tbody>
+</table>
+<p>LibreNMS asks for PHP 8.4 since 26.11. Two features depend on its version: optical levels need the <code>transceivers</code> table
+and the members of the aggregated links need the newer <code>ports_stack</code> columns; both are off on 24.2.0, and the page
+« État de LibrePulse » says so.</p>
 <h2 id="installation-install">Install</h2>
 <p>As root, from the folder of the software (extracted archive or cloned repository):</p>
-<pre><code class="language-sh">sudo ./install.sh                     # detects LibreNMS in /opt/librenms and its web server
+<pre><code class="language-sh">sudo ./install.sh --precheck          # is this server ready? changes nothing
+sudo ./install.sh                     # detects LibreNMS in /opt/librenms and its web server
 sudo ./install.sh --check             # checks an installation, changes nothing
 </code></pre>
-<p>Options: <code>--librenms DIR</code>, <code>--web nginx|apache</code>, <code>--plugin</code> (same as <code>--web plugin</code>, below), <code>--lang en|fr</code> (language of the "desk switches" map in LibreNMS),
+<p>Options: <code>--librenms DIR</code>, <code>--web nginx|apache</code>, <code>--plugin</code> (same as <code>--web plugin</code>, below), <code>--desk-map</code> / <code>--no-desk-map</code> (the
+"desk switches" map drawn in LibreNMS, off by default, see below), <code>--lang en|fr</code> (language of that map),
 <code>--no-db-account</code> (use the LibreNMS account of <code>.env</code> instead of an account of its own), <code>--yes</code> (no question),
 <code>--import FILE</code> (see below). Only Debian packages are used (<code>python3</code>, <code>python3-pymysql</code>), never pip.</p>
-<p>At the end the installer runs <code>check-schema</code>, a first <code>collect</code> and <code>tasks</code>, then prints the address of the page:
-<code>https://&lt;LibreNMS&gt;/librepulse/</code>.</p>
+<p>Before the first change, the installer checks everything it can: versions, web server configuration, rights, disk space,
+and the LibreNMS database (<code>check-schema</code>). <code>--precheck</code> stops there. It then installs, runs a first <code>collect</code> (its
+progress is shown; PoE and most DNS names are left to the next runs) and only after that puts the page and the tasks in
+place, then prints the address of the page: <code>https://&lt;LibreNMS&gt;/librepulse/</code>.</p>
+<p>If a step fails, or if the installation is interrupted, everything it changed is put back as it was: software, settings,
+database account, web server or plugin, tasks. An earlier installation keeps working. The log of the attempt stays in
+<code>/var/log/librepulse-install-failed.log</code>.</p>
 <h2 id="installation-as-a-librenms-plugin">As a LibreNMS plugin</h2>
 <pre><code class="language-sh">sudo ./install.sh --plugin            # once; afterwards a plain &quot;sudo ./install.sh&quot; keeps the plugin
 </code></pre>
@@ -496,21 +621,25 @@ picture over 1 MiB together need <code>client_max_body_size</code> raised in the
 </tbody>
 </table>
 <p>Scheduled tasks: <code>collect</code> every 5 minutes, <code>tasks</code> every minute (requests of the page, daily backup, hourly
-certificate check, state of the services), <code>restarts</code> every minute as root, <code>desk-map</code> every Monday at 7:40.</p>
+certificate check, state of the services), <code>restarts</code> every minute as root, and with <code>--desk-map</code> only, <code>desk-map</code> every
+Monday at 7:40.</p>
 <h2 id="installation-what-changes-in-librenms">What changes in LibreNMS</h2>
 <ul>
 <li>nginx: one <code>include</code> line in the LibreNMS server block, after <code>root .../html;</code>. The file is saved before the
   change (<code>/etc/librepulse/nginx-site.before-install</code>), <code>nginx -t</code> is run and the file is put back if it fails.</li>
 <li>Apache: modules <code>alias</code>, <code>headers</code>, <code>proxy_fcgi</code> and the configuration <code>librepulse</code> enabled; <code>configtest</code>, and
   rollback if it fails. The PHP handler is copied from the LibreNMS virtual host.</li>
-<li>Database: an account <code>librepulse</code>@<code>localhost</code> with <code>SELECT</code> on the LibreNMS database and
-  <code>SELECT, INSERT, UPDATE, DELETE</code> on <code>custom_maps</code>, <code>custom_map_nodes</code>, <code>custom_map_edges</code> (the one map it draws).
+<li>Database: an account <code>librepulse</code>@<code>localhost</code> with <code>SELECT</code> on the LibreNMS database, and nothing else. With
+  <code>--desk-map</code> (<code>DESK_MAP = yes</code> in the settings) it also gets <code>INSERT, UPDATE, DELETE</code> on <code>custom_maps</code>,
+  <code>custom_map_nodes</code>, <code>custom_map_edges</code>, for the one map it draws; <code>--no-desk-map</code> takes these rights back. An upgrade
+  from 3.0.3, where the map was always on, keeps it.
   When the database is on another server, create the account there by hand, with the password of
   <code>/etc/librepulse/db-account.env</code> typed on that server:</li>
 </ul>
 <p><code>sql
   CREATE USER 'librepulse'@'&lt;address of the LibreNMS server&gt;' IDENTIFIED BY '&lt;password&gt;';
   GRANT SELECT ON librenms.* TO 'librepulse'@'&lt;address of the LibreNMS server&gt;';
+  -- the next three only with --desk-map
   GRANT SELECT, INSERT, UPDATE, DELETE ON librenms.custom_maps TO 'librepulse'@'&lt;address of the LibreNMS server&gt;';
   GRANT SELECT, INSERT, UPDATE, DELETE ON librenms.custom_map_nodes TO 'librepulse'@'&lt;address of the LibreNMS server&gt;';
   GRANT SELECT, INSERT, UPDATE, DELETE ON librenms.custom_map_edges TO 'librepulse'@'&lt;address of the LibreNMS server&gt;';</code></p>
@@ -524,7 +653,7 @@ certificate check, state of the services), <code>restarts</code> every minute as
 never under its <code>html/</code> folder, cannot be called directly) or by the plugin.</p>
 <h2 id="installation-access">Access</h2>
 <p><code>api.php</code> asks LibreNMS itself whether the browser is signed in (it boots LibreNMS with the request cookies), so
-the page needs a LibreNMS session and nothing else: no <code>auth_request</code>, no password of its own.</p>
+the page needs a LibreNMS session (second factor included, when LibreNMS asks for one) and nothing else: no <code>auth_request</code>, no password of its own.</p>
 <ul>
 <li>Signed-in user: reads the page, asks a new collection.</li>
 <li>LibreNMS administrator: also corrections, DNS settings and tests, MAC refresh, backups, certificate check,
@@ -545,10 +674,58 @@ one JSON file (mode 600). Copy it to the new server, then:</p>
 sudo ./uninstall.sh --purge    # and settings, data, backups, logs and the database account
 </code></pre>
 <h2 id="installation-lab">Lab</h2>
-<p>The tests of <code>tests/server/</code> run without LibreNMS (a stub stands for it). To try the whole chain, a lab with
-LibreNMS 26.12.1 (PHP 8.4), MariaDB and nginx or Apache is enough; <code>install.sh --check</code> then reports each point.</p></section><section id="historique"><h1 id="h-historique-des-versions">Historique des versions</h1>
+<p>The tests of <code>tests/server/</code> run without LibreNMS (a stub stands for it), and try the safety functions of <code>install.sh</code> in
+a temporary folder. The whole chain was tried in containers with the versions above. A failure was provoked at each
+step (database rights, schema, first collection, nginx, Apache, Composer, tasks, interruption), on new installations and
+over a 3.0.3: each time, files, web server settings and database rights were those of before.</p></section><section id="historique"><h1 id="h-historique-des-versions">Historique des versions</h1>
 <p>Numérotation : <code>majeure.mineure.correctif</code>. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 <code>librepulse/__init__.py</code> (la page le lit dans les données ; le contrat de données a son propre numéro).</p>
+<h2 id="h-304-à-paraître">3.0.4 — à paraître</h2>
+<p><strong>À savoir avant de mettre à jour</strong>
+- LibrePulse ne fait plus que <strong>lire</strong> la base de LibreNMS par défaut. La carte « Switchs de bureau » dessinée dans
+  LibreNMS s'active avec <code>install.sh --desk-map</code>. Une installation 3.0.3, où elle était toujours active, la garde.
+- Versions minimum : LibreNMS 24.2 et PHP 8.1 (24.10 et PHP 8.2 en plugin), MariaDB 10.6.</p>
+<p><strong>Installation</strong>
+- <strong><code>install.sh --precheck</code></strong> dit si le serveur est prêt, sans rien modifier : versions, serveur web, droits, place,
+  base de LibreNMS. Les mêmes contrôles passent avant toute installation.
+- <strong>Retour arrière complet</strong> : si une étape échoue ou si l'installation est interrompue, fichiers, compte de base,
+  serveur web, plugin et tâches sont remis comme avant.
+- La première collecte affiche son avancement et laisse le PoE et la plupart des noms DNS aux passages suivants.
+- <strong>La page s'ouvre avec toutes les versions de LibreNMS depuis la 24.2</strong> : à côté de LibreNMS, elle répondait comme
+  si personne n'était connecté sur les versions essayées avant la 26.12. Le plugin s'installe aussi sur les versions
+  antérieures (réglage de Composer refusé), et demande le second facteur quand LibreNMS l'exige.
+- Notice courte pour installer le plugin sur un LibreNMS en service (<code>docs/NOTICE.md</code>).</p>
+<p><strong>Liaisons et carte</strong>
+- LLDP/CDP, spanning tree, tables MAC et ARP sont <strong>croisés</strong>. Une liaison que personne n'annonce est tracée en
+  pointillé, « déduite », seulement si le spanning tree et les tables MAC sont d'accord ; sinon elle est signalée.
+- Les switchs ne se chevauchent plus. Au survol, le switch et ses voisins restent nets, le reste s'estompe, et un
+  panneau liste les voisins.
+- <strong>Bornes Wi-Fi</strong> : pastille cyan (ambre si une borne est hors ligne) sur la carte, l'accueil, la façade et le tableau
+  des ports. Elles ne sont plus comptées comme des liaisons.
+- Appareils nommés par le DNS inverse d'abord (adresse trouvée par ARP), puis par LLDP, sinon par leur adresse MAC et
+  leur constructeur.</p>
+<p><strong>Équipements</strong>
+- <strong>Façade automatique pour toute marque</strong>, à partir du modèle et des noms de ports ; plus proche du vrai switch pour
+  Aruba (dont CX), Extreme, Cisco, Netgear, Dell, Juniper, Ubiquiti et Allied Telesis. Un rapport des modèles non
+  reconnus, sans nom ni adresse, se télécharge dans Paramètres › Façades.
+- Commandes de port pour Extreme VOSS et ERS, Dell N-Series et OS10, Ubiquiti EdgeSwitch et Allied Telesis.
+- <strong>Pare-feux</strong> : page dédiée (bouton en haut de la page), chaque boîtier une seule fois, regroupé par paire, avec
+  l'avant et l'arrière et un modèle à confirmer ; haute disponibilité indiquée ; présents sur la carte. Boîtiers
+  dessinés : Stormshield, Fortinet, Palo Alto, Sophos, Netgate (pfSense) et Deciso (OPNsense).</p>
+<p><strong>Interface</strong>
+- <strong>Accueil</strong> : la recherche s'élargit quand on l'utilise ; une tuile « Organiser » termine chaque groupe et remplace le
+  bouton de la barre ; tous les widgets se redimensionnent par leur coin (souris ou clavier) ; le « Top 5 des liens
+  chargés » tient sans ascenseur ; « Rafraîchir les MAC » est dans Paramètres.
+- <strong>Page d'un switch</strong> : compteurs à zéro repliés dans « Rien à signaler », messages de santé identiques regroupés,
+  boutons « Repérer » au-dessus de la façade, légende dessous.
+- <strong>Ports</strong> : colonne « État » en entier, adresse MAC mise en forme, ports libres écrits en plages.
+- <strong>VLAN</strong> : noms sans <code>***</code>, filtres et tri, VLAN sans poste actif estompés. <strong>Réseaux et DNS</strong> : part des noms en
+  barre neutre, serveur par défaut écrit « par défaut ».
+- <strong>Switchs de bureau</strong> : un administrateur confirme ou rejette (faux positif), le choix est gardé partout.
+- <strong>Mode TV</strong> : quatre affichages au choix dans Paramètres › Mode TV (Sobre, Salle de contrôle, Carte vivante, Mur de
+  sites) ; <code>#/tv?layout=…</code> fixe celui d'un écran.</p>
+<p><strong>Données</strong> : contrat 1.2.0 (ajouts seulement), nouveau document <code>firewalls</code>. Collecte environ 20 % plus rapide sur un
+réseau de 94 switchs.</p>
 <h2 id="h-303-19122026">3.0.3 — 19/12/2026</h2>
 <p><strong>Corrections</strong>
 - Pages « Code source » et « Guide » : bouton <strong>« ← Retour à LibrePulse »</strong> en haut (et en bas) qui mène à la page,
@@ -1160,7 +1337,7 @@ français, page en français et en anglais.</p>
 <p>Les versions 1.x comprenaient aussi la détection des boucles et les bulletins (<code>rapport_boucle.py</code>, <code>bulletin_infra.py</code>),
 reprises par Rapports Réseau.</p></section></main>
 </div>
-<footer>© 2026 micasama · LibrePulse 3.0.3 · licence GPL-3.0-or-later ·
+<footer>© 2026 micasama · LibrePulse 3.0.4 · licence GPL-3.0-or-later ·
 <a href="index.html">Code source</a> · <a href="guide.html">Guide</a> · <a class="back-to-page" href="../">← Retour à LibrePulse</a></footer>
 </body>
 </html>

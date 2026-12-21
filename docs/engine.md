@@ -16,12 +16,15 @@ librepulse/
                  the engine's memory between runs, the inputs written by the interface
   analysis/      pure functions only: data in, data out, no file, no connection, no clock (`now` is an argument)
     recognition    type of a connected device, proof level and proof
-    ports          faceplate ports, layout of known models, speed, errors, idle time, watch reason, slow ports
+    ports          faceplate ports, names of every brand, speed, errors, idle time, watch reason, slow ports
+    chassis        sockets of a switch (copper, SFP, QSFP cages) from its model and port names, any brand
     health         components of a switch (processor, memory, sensors)
     endpoints      devices of a port, search index
     desk_switches  unmanaged switches suspected behind an access port
     vlans          VLANs of the ports, network-wide view per VLAN
     networks       IP networks seen, reverse DNS coverage, DNS server per network
+    cabling        links between switches: LLDP/CDP, spanning tree, MAC and ARP tables crossed
+    firewalls      firewalls: every box once, pairs, high availability
     topology       map of the links, traffic history, access points and where they hang from
     faceplate      one switch: from the LibreNMS rows to its faceplate document and home page summary
   outputs/       the documents, written atomically; meta.json last
@@ -35,18 +38,19 @@ librepulse/
 
 ```sh
 python3 -m librepulse collect --data <folder> --state <folder> [--config FILE] [--librenms-dir DIR] \
-    [--account-file FILE] [--dns-settings FILE] [--verbose]
+    [--account-file FILE] [--dns-settings FILE] [--quick] [--progress] [--verbose]
 python3 -m librepulse check-schema [--json]
 python3 -m librepulse desk-map --data <folder> [--lang en|fr] [--dry-run] [--librenms-dir DIR] [--account-file FILE]
 ```
 
 `--data` receives the documents the interface reads (and holds `corrections.json`, written by the interface);
-`--state` is private (memory, lock). Exit status of `collect`: 0 done (anomalies, if any, in `anomalies.json`),
+`--state` is private (memory, lock). `--quick` (first run of an installation) leaves PoE and most reverse DNS questions
+to the next run; `--progress` prints the steps. Exit status of `collect`: 0 done (anomalies, if any, in `anomalies.json`),
 2 blocking schema, 3 database unreachable or settings unreadable, 4 another run holds the lock.
 
 ## Desk switches map in LibreNMS
 
-`desk-map` rebuilds the custom map "Desk switches - by site" (French: "Switchs de bureau - par site"), in its own
+Off unless `DESK_MAP = yes` (`install.sh --desk-map`): the engine otherwise has read-only rights. `desk-map` rebuilds the custom map "Desk switches - by site" (French: "Switchs de bureau - par site"), in its own
 section of the LibreNMS Maps menu, from the `desk_switch` findings of `switches.json`: one column per entity, each
 suspected port linked to its switch (LibreNMS colours the link with the port's traffic). Run it after `collect`
 (weekly is enough). It is the only command that writes into LibreNMS, and only into its own map, in one transaction:
@@ -67,6 +71,7 @@ One `KEY = VALUE` per line, every key optional (details in `librepulse/config.py
 | `WATCH_KEYWORDS` | regex on port descriptions: an outage there deserves an alert | uplink, core, server... |
 | `END_DEVICE_NEIGHBOURS` | regex on LLDP/CDP names of end devices | `mitel\|axis\|snc-\|sep\|linux` |
 | `POE`, `POE_MINUTES` | read PoE and combo media by SNMP, at most every N minutes | yes, 15 |
+| `DESK_MAP` | draws the "desk switches" map in LibreNMS every Monday | no |
 | `UNUSED_DAYS` | a port down this long is listed as unused | 30 |
 
 A bad line is skipped and recorded (`config.invalid`). Device types are the codes of the contract (`workstation`,

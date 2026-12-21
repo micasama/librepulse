@@ -13,54 +13,79 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
 
 ![Accueil en thème clair](docs/captures/accueil-clair.png)
 
-| Façade d'un switch et fiche d'un port | Mode TV |
+| Façade d'un switch | Mode TV |
 |---|---|
 | ![Façade](docs/captures/facade.png) | ![Mode TV](docs/captures/mode-tv.png) |
 
-| Recherche d'un appareil | Carte des liaisons |
+| Fiche d'un port | Carte des liaisons |
 |---|---|
-| ![Recherche](docs/captures/recherche.png) | ![Carte](docs/captures/carte.png) |
+| ![Fiche d'un port](docs/captures/fiche-port.png) | ![Carte](docs/captures/carte.png) |
+
+| Pare-feux | Recherche d'un appareil |
+|---|---|
+| ![Pare-feux](docs/captures/pare-feux.png) | ![Recherche](docs/captures/recherche.png) |
 
 *(captures réalisées sur des données fictives)*
 
 ## Fonctions
 
 - **Accueil** : compteurs (alertes, coupures, erreurs, ports libres ou lents…) et switchs regroupés par entité.
-  Un clic sur un compteur affiche la liste des ports concernés.
-- **Façade** de chaque switch, piles comprises, quelle que soit la marque. Elle montre l'état, la vitesse, le PoE et
-  le VLAN de chaque port.
-- **Fiche d'un port** : appareils branchés, leur type avec un niveau de preuve, voisins LLDP/CDP, graphes LibreNMS.
-  On peut aussi imprimer une fiche d'intervention.
+  Un clic sur un compteur affiche la liste des ports concernés. Tout se réorganise et se redimensionne.
+- **Façade** de chaque switch, piles comprises, quelle que soit la marque : elle est construite à partir du modèle et des
+  noms de ports. Elle montre l'état, la vitesse, le PoE et le VLAN de chaque port.
+- **Fiche d'un port** : appareils branchés, leur nom (DNS inverse, puis LLDP) et leur type avec un niveau de preuve,
+  voisins, graphes LibreNMS, commandes à copier pour la marque du switch. On peut aussi imprimer une fiche
+  d'intervention.
+- **Carte des liaisons** : LLDP/CDP, spanning tree, tables MAC et ARP sont croisés. Une liaison que personne n'annonce
+  n'est tracée que si le spanning tree et les tables MAC sont d'accord.
+- **Pare-feux** regroupés par paire, avec leur haute disponibilité et leur boîtier (avant et arrière).
 - **Recherche** d'un appareil par son nom, son IP ou son adresse MAC.
-- **Vues** : carte des liaisons, bornes Wi-Fi, VLAN, réseaux IP et DNS inverse, trafic.
-- **Mode TV** pour l'écran de supervision.
+- **Vues** : bornes Wi-Fi, VLAN, réseaux IP et DNS inverse, trafic.
+- **Mode TV** pour l'écran de supervision, quatre affichages au choix.
 - **Export** Excel, CSV ou PDF.
 - **Interface** en français et en anglais.
 - **Sécurité** : seuls les utilisateurs connectés à LibreNMS ont accès à la page, et seuls ses administrateurs peuvent
-  modifier.
+  modifier. La base de LibreNMS est seulement lue.
 
 ## Installer
 
-Prérequis : LibreNMS sur Debian ou Ubuntu (nginx ou Apache, PHP-FPM, MariaDB ou MySQL), Python 3.9 ou plus.
-LibreNMS 26.11 et suivants exigent PHP 8.4.
+### Prérequis minimum
+
+Versions les plus anciennes essayées avec succès (détail : [docs/install.md](docs/install.md#minimum-versions)).
+
+| Logiciel | Page à côté de LibreNMS | Plugin LibreNMS |
+|---|---|---|
+| LibreNMS | 24.2 | 24.10 |
+| PHP | 8.1 | 8.2 |
+| Python | 3.9 (essayé à partir de 3.10) | 3.9 (essayé à partir de 3.10) |
+| PyMySQL (`python3-pymysql`) | 1.0.2 | 1.0.2 |
+| MariaDB | 10.6 | 10.6 |
+| Serveur web | nginx 1.18 ou Apache 2.4, avec PHP-FPM | celui de LibreNMS |
+| Système | Ubuntu 22.04 | Ubuntu 24.04 |
+
+Debian 12 et 13 fournissent ces versions. LibreNMS a ses propres exigences : PHP 8.2 depuis la 25.6 au plus tard, PHP 8.4 depuis la 26.11.
+
+### En quatre étapes
 
 1. Récupérer le logiciel sur le serveur LibreNMS : l'archive de la [dernière version](https://github.com/micasama/librepulse/releases/latest),
    ou `git clone https://github.com/micasama/librepulse.git`.
-2. Depuis son dossier, en root, choisir **une** des deux façons :
+2. Vérifier que le serveur est prêt, sans rien modifier : `sudo ./install.sh --precheck` (ou `--precheck --plugin`).
+3. Depuis le même dossier, choisir **une** des deux façons :
 
    ```sh
    sudo ./install.sh            # page servie à côté de LibreNMS, par nginx ou Apache (détecté)
    sudo ./install.sh --plugin   # ou : plugin LibreNMS, menu Plugins › LibrePulse
    ```
 
-3. Vérifier : `sudo ./install.sh --check`.
 4. Ouvrir `https://<serveur LibreNMS>/librepulse/` en étant connecté à LibreNMS.
 
-Relancer `install.sh` met à jour le logiciel sans toucher aux réglages ni aux données. Pour le retirer :
-`sudo ./uninstall.sh`.
+Si une étape échoue, l'installateur remet le serveur comme il était. `sudo ./install.sh --check` contrôle une
+installation à tout moment. Relancer `install.sh` met à jour le logiciel sans toucher aux réglages ni aux données. Pour
+le retirer : `sudo ./uninstall.sh`.
 
 ## Documentation
 
+- [Notice courte](docs/NOTICE.md) : installer le plugin sur un LibreNMS en service, vérifier, retirer.
 - [Guide](docs/GUIDE.md) : installation pas à pas, utilisation, réglages, dépannage (en français).
 - Documentation technique (en anglais) : [installation](docs/install.md), [moteur](docs/engine.md),
   [contrat de données](docs/data-contract.md), [interface](docs/web-interface.md).

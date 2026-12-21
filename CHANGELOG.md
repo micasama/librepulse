@@ -3,6 +3,59 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
+## 3.0.4 — à paraître
+
+**À savoir avant de mettre à jour**
+- LibrePulse ne fait plus que **lire** la base de LibreNMS par défaut. La carte « Switchs de bureau » dessinée dans
+  LibreNMS s'active avec `install.sh --desk-map`. Une installation 3.0.3, où elle était toujours active, la garde.
+- Versions minimum : LibreNMS 24.2 et PHP 8.1 (24.10 et PHP 8.2 en plugin), MariaDB 10.6.
+
+**Installation**
+- **`install.sh --precheck`** dit si le serveur est prêt, sans rien modifier : versions, serveur web, droits, place,
+  base de LibreNMS. Les mêmes contrôles passent avant toute installation.
+- **Retour arrière complet** : si une étape échoue ou si l'installation est interrompue, fichiers, compte de base,
+  serveur web, plugin et tâches sont remis comme avant.
+- La première collecte affiche son avancement et laisse le PoE et la plupart des noms DNS aux passages suivants.
+- **La page s'ouvre avec toutes les versions de LibreNMS depuis la 24.2** : à côté de LibreNMS, elle répondait comme
+  si personne n'était connecté sur les versions essayées avant la 26.12. Le plugin s'installe aussi sur les versions
+  antérieures (réglage de Composer refusé), et demande le second facteur quand LibreNMS l'exige.
+- Notice courte pour installer le plugin sur un LibreNMS en service (`docs/NOTICE.md`).
+
+**Liaisons et carte**
+- LLDP/CDP, spanning tree, tables MAC et ARP sont **croisés**. Une liaison que personne n'annonce est tracée en
+  pointillé, « déduite », seulement si le spanning tree et les tables MAC sont d'accord ; sinon elle est signalée.
+- Les switchs ne se chevauchent plus. Au survol, le switch et ses voisins restent nets, le reste s'estompe, et un
+  panneau liste les voisins.
+- **Bornes Wi-Fi** : pastille cyan (ambre si une borne est hors ligne) sur la carte, l'accueil, la façade et le tableau
+  des ports. Elles ne sont plus comptées comme des liaisons.
+- Appareils nommés par le DNS inverse d'abord (adresse trouvée par ARP), puis par LLDP, sinon par leur adresse MAC et
+  leur constructeur.
+
+**Équipements**
+- **Façade automatique pour toute marque**, à partir du modèle et des noms de ports ; plus proche du vrai switch pour
+  Aruba (dont CX), Extreme, Cisco, Netgear, Dell, Juniper, Ubiquiti et Allied Telesis. Un rapport des modèles non
+  reconnus, sans nom ni adresse, se télécharge dans Paramètres › Façades.
+- Commandes de port pour Extreme VOSS et ERS, Dell N-Series et OS10, Ubiquiti EdgeSwitch et Allied Telesis.
+- **Pare-feux** : page dédiée (bouton en haut de la page), chaque boîtier une seule fois, regroupé par paire, avec
+  l'avant et l'arrière et un modèle à confirmer ; haute disponibilité indiquée ; présents sur la carte. Boîtiers
+  dessinés : Stormshield, Fortinet, Palo Alto, Sophos, Netgate (pfSense) et Deciso (OPNsense).
+
+**Interface**
+- **Accueil** : la recherche s'élargit quand on l'utilise ; une tuile « Organiser » termine chaque groupe et remplace le
+  bouton de la barre ; tous les widgets se redimensionnent par leur coin (souris ou clavier) ; le « Top 5 des liens
+  chargés » tient sans ascenseur ; « Rafraîchir les MAC » est dans Paramètres.
+- **Page d'un switch** : compteurs à zéro repliés dans « Rien à signaler », messages de santé identiques regroupés,
+  boutons « Repérer » au-dessus de la façade, légende dessous.
+- **Ports** : colonne « État » en entier, adresse MAC mise en forme, ports libres écrits en plages.
+- **VLAN** : noms sans `***`, filtres et tri, VLAN sans poste actif estompés. **Réseaux et DNS** : part des noms en
+  barre neutre, serveur par défaut écrit « par défaut ».
+- **Switchs de bureau** : un administrateur confirme ou rejette (faux positif), le choix est gardé partout.
+- **Mode TV** : quatre affichages au choix dans Paramètres › Mode TV (Sobre, Salle de contrôle, Carte vivante, Mur de
+  sites) ; `#/tv?layout=…` fixe celui d'un écran.
+
+**Données** : contrat 1.2.0 (ajouts seulement), nouveau document `firewalls`. Collecte environ 20 % plus rapide sur un
+réseau de 94 switchs.
+
 ## 3.0.3 — 19/12/2026
 
 **Corrections**
