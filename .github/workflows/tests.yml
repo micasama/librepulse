@@ -57,7 +57,7 @@ jobs:
           service mariadb start || { mariadbd-safe --user=mysql & sleep 10; }
           # the tests below skip themselves without database access or PyMySQL: fail here instead
           mysql -e 'SELECT VERSION()' && python3 -c 'import pymysql'
-          BENCH_DB_TESTS=1 python3 -m unittest -v tests/engine/test_librenms.py tests/engine/test_bench.py
+          BENCH_DB_TESTS=1 python3 -m unittest -v tests/engine/test_librenms.py tests/engine/test_bench.py tests/engine/test_snapshot.py
 
   browser:
     runs-on: ubuntu-24.04

@@ -76,3 +76,38 @@ With `--desk-map fr`, the map rebuilt in the bench database is dumped to `libren
 2.10.1 one except the two virtual machine hosts (correction 3) and the short port names.
 The same, with JSON Schema validation, determinism, the map and a degraded schema:
 `BENCH_DB_TESTS=1 python3 -m unittest tests/engine/test_bench.py`.
+
+## An anonymised copy of a real network
+
+The dataset above is small and tidy: what only a real network brings out (dozens of switches, redundant links,
+neighbours LibreNMS could not resolve, ports down for years, restarts) does not show there. A real LibreNMS can be
+copied, anonymised on its own server, and replayed here.
+
+On the LibreNMS server, as root (read-only: one consistent read transaction, nothing written in LibreNMS or LibrePulse):
+
+```sh
+python3 anonymised-snapshot.py export --out /root/librepulse-snapshot.json.gz
+```
+
+`tools/anonymised-snapshot.py` needs only Python 3 and PyMySQL (installed with LibrePulse). It reads the tables and
+columns of `schema/` that it knows how to anonymise (any other text column is not read; SNMP secrets never), the
+LibrePulse settings, corrections and memory, and replaces names, addresses, MACs (vendor prefix kept), serial numbers
+and free texts before anything is written; it checks the result and writes nothing if a real word, a private address
+outside 10.98.0.0/15, a mail address or a picture is left. The same real word always gives the same invented word (a
+secret key that stays on the server), so naming conventions, entity rules and links keep their shape. See the header
+of the tool for the details.
+
+Here, never in the repository:
+
+```sh
+python3 tools/anonymised-snapshot.py check <file> --forbidden tests/mots_interdits.local
+python3 bench/run_snapshot.py --snapshot <file> --out /tmp/real          # checks again, loads, runs the engine
+python3 bench/serve_ui.py --data /tmp/real/data                          # the interface on the copy
+python3 bench/run_snapshot.py --snapshot <file> --out /tmp/new --baseline /tmp/real/checks.json   # no line may disappear
+```
+
+`run_snapshot.py` writes `checks.json` next to the documents: neighbour switches seen on a faceplate but with no line
+on the map, LibreNMS links between two switches not drawn, STP root ports leading to a switch with no line (a link
+LLDP/CDP did not report), switches with no line at all, anomalies by code, documents
+that break the data contract. Tests: `python3 -m unittest tests/engine/test_snapshot.py` (the anonymiser), with
+`BENCH_DB_TESTS=1` also the whole chain on the bench database dressed up as a real site.
