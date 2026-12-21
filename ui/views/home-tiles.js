@@ -7,9 +7,10 @@ import { html } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { DEVICE_TYPES } from '../core/api.js';
 import { icon } from '../core/icons.js';
+import { deskText } from '../components/ui.js';
 import { tile as pastelTile } from '../components/tiles.js';
 import { outageToWatch } from '../components/faceplate.js';
-import { isIgnored, unreachableAlert, powerReminder, slowVerdict } from '../core/choices.js';
+import { isIgnored, unreachableAlert, powerReminder, slowVerdict, deskSwitches } from '../core/choices.js';
 import { collect, findingsCsv } from './findings.js';
 import { detail as detailCard, freeDays, freeFindings, firmwares, countDevices } from './home-details.js';
 
@@ -123,8 +124,9 @@ function make(id, doc, endpoints, open, organising) {
       return tile(id, n, t(`home.tile.${id}`), options({ clickable: any }));
     }
     case 'desk_switch': {
-      const n = sum((s) => kindCount(s, 'desk_switch'));
-      return tile(id, n, t('home.tile.desk_switch', { count: n }), options({ level: n ? 'warning' : '', clickable: n > 0 }));
+      const { check, confirmed, rejected } = deskSwitches(doc);
+      const n = check.length + confirmed.length;
+      return tile(id, n, deskText(n, check.length), options({ level: check.length ? 'warning' : '', clickable: n + rejected.length > 0 }));
     }
     case 'lost_neighbours': {
       const n = all.filter((s) => s.lost_neighbours > 0).length;
@@ -153,14 +155,16 @@ export function describeTile(id) {
 
 // ---- detail of the open tile (home-details.js) and its CSV export
 
-const FINDING_OF = { desk_switch: 'desk_switch', outages: 'outages' };
-
 // Rows of a detail made of findings (exportable as CSV), or null.
 export function findingRows(doc, open) {
   if (open === 'errors') return [...collect(doc, 'errors'), ...collect(doc, 'stale_errors')];
   if (open === 'slow_10' || open === 'slow_100') return slowRows(doc, open === 'slow_10' ? 10 : 100);
   if (open === 'free') return freeFindings(doc);
-  return FINDING_OF[open] ? collect(doc, FINDING_OF[open]) : null;
+  if (open === 'desk_switch') {
+    const { check, confirmed } = deskSwitches(doc);
+    return [...check, ...confirmed];
+  }
+  return open === 'outages' ? collect(doc, 'outages') : null;
 }
 
 export function exportFindings(doc, open) {

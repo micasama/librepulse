@@ -6,13 +6,13 @@
 import { html } from '../core/html.js';
 import { t, code, hasKey } from '../core/i18n.js';
 import { link } from '../core/router.js';
-import { number, compare } from '../core/format.js';
+import { number, compare, portRanges } from '../core/format.js';
 import { pref } from '../core/prefs.js';
 import { icon, tileIcon } from '../core/icons.js';
-import { chip, deviceBadge, deviceName, proofLevel, unit, verdictButtons } from '../components/ui.js';
+import { chip, deviceBadge, deviceName, proofLevel, unit, verdictButtons, deskButtons } from '../components/ui.js';
 import { outageWatchCount, OUTAGE_THRESHOLDS } from '../components/faceplate.js';
 import { collect, deskHint } from './findings.js';
-import { isIgnored, powerWanted, wantedSwitches, wantedModels, slowVerdict } from '../core/choices.js';
+import { isIgnored, powerWanted, wantedSwitches, wantedModels, slowVerdict, deskSwitches } from '../core/choices.js';
 import { canWrite } from '../core/api.js';
 
 export const freeDays = () => (pref('free_days') === 90 ? 90 : 30);
@@ -159,6 +159,15 @@ export function freeFindings(doc, days = freeDays()) {
   return collect(doc, 'unused').filter(({ f }) => f.idle_days >= days);
 }
 
+// « GE1/0/ 4–13, 15 · XGE1/0/ 3 »
+const ranges = (list) => portRanges(list.map((f) => f.port)).map(({ prefix, text }, i) => html`${i ? ' · ' : ''}<span class="port-range">${prefix ? html`<i>${prefix}</i>${text ? ' ' : ''}` : ''}${text}</span>`);
+// The ports that were already up, then the ones never seen up.
+function portList(list) {
+  const seen = list.filter((f) => !f.never_up);
+  const never = list.filter((f) => f.never_up);
+  return html`${ranges(seen)}${seen.length && never.length ? html`<br>` : ''}${never.length ? html`<em>${t('home.free_never')}</em> ${ranges(never)}` : ''}`;
+}
+
 function freeBody(doc, entityOrder) {
   const days = freeDays();
   const bySwitch = new Map();
@@ -172,7 +181,7 @@ function freeBody(doc, entityOrder) {
   const rank = (sw) => order.indexOf(sw.entity);
   const items = [...bySwitch].sort(([a, la], [b, lb]) => rank(a) - rank(b) || lb.length - la.length).map(([sw, list]) => ({
     href: link(['switch', sw.device_id], { mark: 'free' }), name: sw.name, second: entityName(doc, sw),
-    small: list.slice(0, 14).map((f) => `${f.port}${f.never_up ? '*' : ''}`).join(', ') + (list.length > 14 ? ` … (+${list.length - 14})` : ''),
+    small: portList(list),
     value: chip('free', t('home.free', { count: list.length })),
   }));
   const names = new Map(doc.entities.map((e) => [e.id, e.name]));
@@ -257,11 +266,19 @@ function healthBody(doc) {
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 function deskBody(doc) {
-  const list = collect(doc, 'desk_switch');
-  const head = [[t('common.switch')], [t('home.col.location')], [t('common.port')], [t('home.col.socket')], [t('home.col.devices'), 'num'], [t('home.col.hint')]];
-  const rows = list.map(({ sw, f }) => row(portLink(sw, f), 'warning', html`${switchCell(doc, sw)}<td>${sw.location || '—'}</td>${portCell(f)}<td>${f.description || '—'}</td>
-    <td class="num">${f.mac_count || '—'}</td><td class="lead">${[capital(code('desk_switch_level', f.level)), deskHint(f.hint)].filter(Boolean).join(' · ') || '—'}</td>`));
-  return { count: list.length, body: list.length ? table(head, rows) : nothing(t('home.desk.none')) };
+  const { check, confirmed, rejected } = deskSwitches(doc);
+  const head = [[t('common.switch')], [t('home.col.location')], [t('common.port')], [t('home.col.socket')], [t('home.col.devices'), 'num'], [t('home.col.hint')], [t('home.col.verdict')]];
+  const line = (level) => ({ sw, f }) => row(portLink(sw, f), level, html`${switchCell(doc, sw)}<td>${sw.location || '—'}</td>${portCell(f)}<td>${f.description || '—'}</td>
+    <td class="num">${f.mac_count || '—'}</td><td class="lead">${[capital(code('desk_switch_level', f.level)), deskHint(f.hint)].filter(Boolean).join(' · ')}</td>
+    <td class="nowrap">${deskButtons(sw.device_id, f)}</td>`);
+  const rows = [...check.map(line('warning')), ...confirmed.map(line(''))];
+  return {
+    count: rows.length,
+    body: html`${summaryLine(html`${check.length ? chip('warning', t('desk.count.check', { count: check.length })) : chip('ok', t('desk.count.none'))}
+        ${confirmed.length ? chip('info', t('desk.count.confirmed', { count: confirmed.length })) : ''}`, t('desk.legend'))}
+      ${rows.length ? table(head, rows) : ''}
+      ${rejected.length ? folded(t('desk.count.rejected', { count: rejected.length }), '', head, rejected.map(line(''))) : ''}`,
+  };
 }
 
 // ---- slow ports (10 Mb/s, Gigabit at 100 Mb/s): a marker, never an alert

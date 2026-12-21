@@ -13,7 +13,7 @@ import { dateTime, shortDate, time } from '../core/format.js';
 import { icon } from '../core/icons.js';
 import { pref, setPref } from '../core/prefs.js';
 import { canWrite, setDns, request, validIpv4, ApiError } from '../core/api.js';
-import { chip } from '../components/ui.js';
+import { chip, applyWidths } from '../components/ui.js';
 import { setHeader } from '../components/header.js';
 
 const SHOWN = 400;          // networks listed before « filter to see the others »
@@ -210,15 +210,17 @@ export async function show(main) {
         const chosen = state.networks[n.network] || '';
         return html`<tr><td><code>${n.network}</code>${bad ? html`<span class="dns-bad" title="${bad}" aria-label="${bad}">✗</span>` : doubt ? html`<span class="dns-doubt" title="${doubt}" aria-label="${doubt}">?</span>` : ''}</td>
           <td>${code('network_source', n.source)}</td><td class="num">${n.devices}</td>
-          <td class="num">${n.devices ? chip(share >= 50 ? 'ok' : share > 0 ? 'warning' : 'critical', `${n.named} · ${share} %`) : '—'}</td><td>${n.example_name}</td>
-          <td><select data-network="${n.network}" aria-label="${t('networks.choose_server', { network: n.network })}"${admin ? '' : ' disabled'}>
-              <option value="">${t('networks.system_resolver')}</option>${state.servers.map((s) => html`<option value="${s.ip}"${s.ip === chosen ? ' selected' : ''}>${s.name || s.ip}</option>`)}</select>
+          <td class="num">${!n.devices ? '—' : n.named ? html`<span class="dns-names"><b>${n.named}</b><span class="gauge"><i data-w="${share}"></i></span><span class="share">${share} %</span></span>`
+            : html`<span class="dns-none">${t('networks.no_name')}</span>`}</td><td>${n.example_name}</td>
+          <td><select data-network="${n.network}" class="${chosen ? '' : 'dns-default'}" title="${chosen ? '' : t('networks.system_resolver')}" aria-label="${t('networks.choose_server', { network: n.network })}"${admin ? '' : ' disabled'}>
+              <option value="">${t('networks.default_server')}</option>${state.servers.map((s) => html`<option value="${s.ip}"${s.ip === chosen ? ' selected' : ''}>${s.name || s.ip}</option>`)}</select>
             ${!chosen && n.inherited_dns_server ? html`<div class="note dns-under">${t('networks.inherited', { server: label(n.inherited_dns_server) })}</div>` : ''}
             ${isClosed ? html`<div class="note dns-under"><span class="answer-real">✓</span> ${t('networks.test_closed', { date: shortDate(x.tested_at) })} ·
               <a href="#" data-action="toggle" data-network="${n.network}">${state.shown.has(n.network) ? t('networks.hide') : t('networks.see')}</a></div>` : ''}</td>
           <td class="dns-actions">${admin && n.devices ? html`<button type="button" class="ex-button secondary" data-action="test" data-network="${n.network}" title="${t('networks.test_help')}">${state.waiting.has(n.network) ? t('networks.testing') : t('networks.test')}</button>` : ''}</td></tr>
           ${showTest ? html`<tr class="dns-test"><td colspan="7">${testBlock(n.network, x)}</td></tr>` : ''}`;
       })}</tbody></table>${list.length > SHOWN ? html`<p class="note">${t('networks.first', { count: SHOWN })}</p>` : ''}`);
+    applyWidths(main.querySelector('#dns-networks'));
   };
 
   const save = async () => {

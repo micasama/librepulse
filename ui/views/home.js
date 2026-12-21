@@ -11,7 +11,7 @@ import { pref, setPref, resetPref, isChanged } from '../core/prefs.js';
 import { canWrite, request, ApiError } from '../core/api.js';
 import { entityIcon, icon, grip } from '../core/icons.js';
 import { downloadCsv } from '../core/csv.js';
-import { accessPointChip, chip, makeSortable, ripple, followPointer, applyWidths } from '../components/ui.js';
+import { accessPointChip, chip, makeSortable, ripple, followPointer, applyWidths, deskButtonClicked } from '../components/ui.js';
 import { setHeader } from '../components/header.js';
 import { countUp } from '../components/tiles.js';
 import { outageToWatch, outageWatchCount } from '../components/faceplate.js';
@@ -25,7 +25,8 @@ import { entityIconName, appSubtitle, appTitle } from '../core/appearance.js';
 import { openDeviceDialog } from '../components/device-dialog.js';
 
 let firstDraw = true;   // numbers count up on the first display only, as in 2.10.1
-// « Organiser » (org: blocks, tiles, entities and switches put in order) or « Rafraîchir les MAC » (sel: switches chosen);
+// « Organiser » (org: blocks, tiles, entities and switches put in order), started by the tile at the end of each group, or
+// « Rafraîchir les MAC » (sel: switches chosen), started from « Paramètres > Actualisation » (address #/?mode=mac);
 // kept while the page is drawn again with new data, left with Escape, « Terminé » or another page.
 let mode = '';
 const picked = new Set();
@@ -61,6 +62,9 @@ function blockBar(id, index) {
     <button type="button" class="block-move" data-move="-1" title="${t('home.block_up')}" aria-label="${t('home.block_up')}"${index === 0 ? ' disabled' : ''}>${icon('chevron_up', 15)}</button>
     <button type="button" class="block-move" data-move="1" title="${t('home.block_down')}" aria-label="${t('home.block_down')}"${index === BLOCKS.length - 1 ? ' disabled' : ''}>${icon('chevron', 15)}</button></div>`;
 }
+
+// See-through tile at the end of each group (3.0.4): it starts « Organiser ».
+const organiseTile = () => html`<button type="button" class="organise-tile" data-mode="org" title="${t('home.button_help.organise')}">${icon('organise', 22)}<span>${t('home.organise')}</span></button>`;
 
 function switchCard(sw, days) {
   const used = sw.ports_total ? Math.round((100 * sw.ports_up) / sw.ports_total) : 0;
@@ -197,6 +201,7 @@ export async function show(main, route) {
   let query = (route.query.get('q') || '').trim().toLowerCase();
   const filters = new Set((route.query.get('filter') || '').split(',').filter((f) => f === 'alerts' || f === 'unreachable'));
   const opened = new Set(pref('open_entities'));
+  if (route.query.get('mode') === 'mac') mode = 'sel';
   if (mode === 'sel' && !canWrite()) mode = '';
   if (mode === 'org') {
     query = '';
@@ -208,26 +213,24 @@ export async function show(main, route) {
   const filterChip = (id) => html`<button type="button" class="filter${filters.has(id) ? ' on' : ''}" data-filter="${id}">${t(`home.filter.${id}`)}</button>`;
   const remember = () => replaceQuery({ show: open, q: query, filter: [...filters].join(',') });
   const blocks = {
-    tiles: html`<div class="tiles" id="tiles">${tiles(doc, endpoints, chosen, open, mode === 'org')}</div>
+    tiles: html`<div class="group-row"><div class="tiles" id="tiles">${tiles(doc, endpoints, chosen, open, mode === 'org')}</div>${organiseTile()}</div>
       <div class="tile-detail${open ? ' open' : ''}" id="tile-detail"><div id="tile-detail-in">${detail(doc, endpoints, open, entityOrder)}</div></div>`,
-    entities: html`<div id="search-more">${searchMore(query)}</div><div id="entities">${entityCards(doc, query, filters, opened)}</div>`,
-    dashboard: html`<div id="dashboard">${dashboardBlock()}</div>`,
+    entities: html`<div id="search-more">${searchMore(query)}</div><div class="group-row"><div id="entities">${entityCards(doc, query, filters, opened)}</div>${organiseTile()}</div>`,
+    dashboard: html`<div id="dashboard">${dashboardBlock(organiseTile())}</div>`,
   };
 
   render(main, html`${warning}
-    <div class="toolbar">
+    <div class="toolbar home-toolbar">
       <div class="field grow${query ? ' filled' : ''}">${icon('search', 14)}
         <input id="home-search" type="search" autocomplete="off" value="${query}" placeholder="${t('home.search')}" aria-label="${t('search.label')}">
         <button type="button" class="clear" data-action="clear" title="${t('home.clear')}" aria-label="${t('home.clear')}">×</button></div>
       ${filterChip('alerts')}${filterChip('unreachable')}
       <span class="toolbar-buttons">
-        <a class="button teal" href="${link(['vlans'])}" title="${t('home.button_help.vlans')}">${icon('vlan', 15)}${t('nav.vlans')}</a>
-        <a class="button teal" href="${link(['map'])}" title="${t('home.button_help.map')}">${icon('map', 15)}${t('nav.map')}</a>
-        <a class="button teal" href="${link(['access-points'])}" title="${t('home.button_help.access_points')}">${icon('wifi', 15)}${t('nav.access_points')}</a>
-        <a class="button teal" href="${link(['networks'])}" title="${t('home.button_help.networks')}">${icon('network', 15)}${t('nav.networks')}</a>
-        <button type="button" class="button teal mode-switch${mode === 'org' ? ' on' : ''}" data-mode="org" title="${t('home.button_help.organise')}">${icon('organise', 15)}${t('home.organise')}</button>
-        ${canWrite() ? html`<button type="button" class="button teal mode-switch${mode === 'sel' ? ' on' : ''}" data-mode="sel" title="${t('home.button_help.mac_select')}">${icon('refresh', 15)}${t('home.mac_select')}</button>` : ''}
-        <button type="button" class="button" data-action="export-all" title="${t('home.button_help.export')}">${icon('download', 15)}${t('home.export')}</button>
+        <a class="button teal" href="${link(['vlans'])}" title="${t('home.button_help.vlans')}">${icon('vlan', 15)}<span class="label">${t('nav.vlans')}</span></a>
+        <a class="button teal" href="${link(['map'])}" title="${t('home.button_help.map')}">${icon('map', 15)}<span class="label">${t('nav.map')}</span></a>
+        <a class="button teal" href="${link(['access-points'])}" title="${t('home.button_help.access_points')}">${icon('wifi', 15)}<span class="label">${t('nav.access_points')}</span></a>
+        <a class="button teal" href="${link(['networks'])}" title="${t('home.button_help.networks')}">${icon('network', 15)}<span class="label">${t('nav.networks')}</span></a>
+        <button type="button" class="button" data-action="export-all" title="${t('home.button_help.export')}">${icon('download', 15)}<span class="label">${t('home.export')}</span></button>
       </span>
     </div>
     <div class="blocks" id="blocks">${blockOrder().map((id, index) => html`<section class="block" data-block="${id}">${blockBar(id, index)}${blocks[id]}</section>`)}</div>`);
@@ -246,7 +249,6 @@ export async function show(main, route) {
   const applyMode = () => {
     document.body.classList.toggle('mode-org', mode === 'org');
     document.body.classList.toggle('mode-sel', mode === 'sel');
-    main.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
     modeBar(bar);
   };
 
@@ -362,7 +364,7 @@ export async function show(main, route) {
       drawEntities();
       return;
     }
-    const choice = event.target.closest('[data-ignore], [data-power-switch], [data-power-model], [data-power-all], [data-power-switch-off], [data-power-model-off], [data-slow]');
+    const choice = event.target.closest('[data-ignore], [data-power-switch], [data-power-model], [data-power-all], [data-power-switch-off], [data-power-model-off], [data-slow], [data-desk]');
     if (choice) {   // choices on alerts (2.10.1): tiles, entities and detail drawn again
       event.preventDefault();
       event.stopPropagation();
@@ -373,6 +375,7 @@ export async function show(main, route) {
       else if (d.powerAll) setPowerWanted('switch', d.powerAll.split(',').map(Number), true);
       else if (d.powerSwitchOff) setPowerWanted('switch', [Number(d.powerSwitchOff)], false);
       else if (d.powerModelOff) setPowerWanted('model', [d.powerModelOff], false);
+      else if (d.desk) deskButtonClicked(choice);
       else {
         const [device, port, verdict] = d.slow.split('|');
         setSlowVerdict(Number(device), Number(port), verdict);
@@ -572,6 +575,7 @@ export async function show(main, route) {
   };
   document.addEventListener('keydown', escape);
   applyMode();
+  if (route.query.get('mode')) remember();   // the address says it once: a new run does not start it again
   followPointer(main, '.sw');
   makeSortable(main);
   return () => {

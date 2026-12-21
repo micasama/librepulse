@@ -34,11 +34,11 @@ ui/
   components/      ui (chips, bars, sortable tables...), faceplate (SVG drawing of a switch), chart (SVG lines),
                    commands (useful commands per switch family: dialog and port sheet lines, never run),
                    report (intervention sheet of a switch, printed from print/report.html),
-                   settings-dialog (the « Paramètres » dialog and its ten tabs)
+                   settings-dialog (the « Paramètres » dialog and its eleven tabs)
   views/           one module per page: home, switch (+ port-sheet), search, map, access-points, vlans, networks,
                    traffic, status, tv, settings; findings (notable ports, shared)
   i18n/            fr.json, en.json
-  css/             base, home, faceplate, port-sheet, map, chart, lists, tv, settings
+  css/             base, home, faceplate, port-sheet, map, chart, lists, tv, tv-layouts, settings
 ```
 
 ## Pages
@@ -54,7 +54,7 @@ ui/
 | `#/networks` | IP networks, share of named devices | networks |
 | `#/traffic` | traffic over 7 days, whole network or by entity | traffic |
 | `#/status` | last run, LibreNMS schema check, anomalies | meta, schema, anomalies |
-| `#/tv` | full-screen board for a wall screen | switches, access_points, links |
+| `#/tv` | full-screen board for a wall screen, in the layout of the preference `tv_layout` or of the address (`?layout=sober`, `control`, `map`, `wall`) | switches, settings; access_points, links, traffic (according to the layout) |
 | `#/settings[/tab]` | the home page with the « Paramètres » dialog of 2.10.1 open (appearance, refresh, faceplates, entities, devices, DNS, files check, HTTPS, common settings, backups); the header button opens it on any page | switches, endpoints, corrections, server, settings |
 
 Every address can be bookmarked. The interface reads `meta.json` every minute (setting) and draws the current page
@@ -72,7 +72,7 @@ Set by whoever serves the page, as attributes of `<html>` (the installer sets `d
 | `data-api-url` | endpoint of the server (`server/api.php`); empty: read-only page, no session | empty |
 | `data-librenms-url` | base address of LibreNMS, for links to its device and port pages, its graphs and « Back to LibreNMS »; empty: none (an address set in « Paramètres > Apparence », `librenms_url`, wins) | empty |
 
-Preferences of a user (language, theme, refresh, folded entities, TV mode) stay in their browser (`localStorage`).
+Preferences of a user (language, theme, refresh, folded entities, layout of the TV mode) stay in their browser (`localStorage`).
 
 ## Server endpoint
 

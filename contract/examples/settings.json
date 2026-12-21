@@ -5,6 +5,7 @@
  "values": {
   "refresh_seconds": 60,
   "background_where": "all",
-  "free_days": 30
+  "free_days": 30,
+  "tv_layout": "map"
  }
 }

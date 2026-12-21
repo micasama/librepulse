@@ -7,7 +7,7 @@
 // animations come from classes of faceplate.css. No inline style.
 
 import { pref } from '../core/prefs.js';
-import { slowShown, slowVerdict } from '../core/choices.js';
+import { slowShown, slowVerdict, deskToCheck } from '../core/choices.js';
 import { html } from '../core/html.js';
 import { t, code } from '../core/i18n.js';
 import { speed, bitRate } from '../core/format.js';
@@ -73,7 +73,7 @@ export const isFree = (p, days) => p.oper_status !== 'up' && p.medium !== 'manag
 export const ALERTS = {
   cp: outageToWatch,
   er: hasErrors,
-  au: (p) => (p.utilisation_percent || 0) >= 70 || Boolean(p.desk_switch) || p.poe === 'fault',
+  au: (p) => (p.utilisation_percent || 0) >= 70 || deskToCheck(p) || p.poe === 'fault',
 };
 
 export function portState(p) {
@@ -112,7 +112,7 @@ function marks(p, x, y, w, h) {
     }
   }
   if (p.neighbours.length) out.push(html`<circle cx="${x + w - 5}" cy="${y + 5}" r="2.6" fill="#F8FAFC"/>`);
-  if (p.desk_switch) out.push(html`<path d="M${x + 2} ${y + h - 3} L${x + 7} ${y + h - 11} L${x + 12} ${y + h - 3} Z" fill="#FBBF24" stroke="#7C2D12" stroke-width=".6"/>`);
+  if (p.desk_switch) out.push(html`<path d="M${x + 2} ${y + h - 3} L${x + 7} ${y + h - 11} L${x + 12} ${y + h - 3} Z" fill="${deskToCheck(p) ? '#FBBF24' : '#67E8F9'}" stroke="${deskToCheck(p) ? '#7C2D12' : '#155E75'}" stroke-width=".6"/>`);
   if (p.poe === 'delivering' || p.poe === 'fault') {
     out.push(html`<path class="poe" d="M${x + w - 5.5} ${y + h - 11} l-3 5.2 h2.4 l-1.4 4.3 l4-5.6 h-2.4 l1.6-3.9 z" fill="${p.poe === 'fault' ? '#F87171' : '#FDE047'}" stroke="#1F2937" stroke-width=".5"/>`);
   }
@@ -340,6 +340,6 @@ export function portSummary(p) {
     ${network ? html`<br>${t('port.neighbour')} : ${network.name}${network.port ? ` (${network.port})` : ''}`
       : p.devices.length && !accessPoints(p).length ? html`<br>${deviceSymbol(p.devices[0].type)} ${deviceName(p.devices[0])}${p.devices.length > 1 ? ` +${p.devices.length - 1}` : ''}` : ''}
     ${p.poe ? html`<br>${p.poe === 'delivering' ? '⚡ ' : ''}PoE : ${code('poe', p.poe)}` : ''}
-    ${p.desk_switch ? html`<br>▲ ${t('port.desk_switch_short')}` : ''}
+    ${p.desk_switch ? html`<br>▲ ${t(deskToCheck(p) ? 'port.desk_switch_short' : 'desk.confirmed')}` : ''}
     ${hasErrors(p) ? html`<br>${t('faceplate.errors')}` : ''}`;
 }
