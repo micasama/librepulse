@@ -559,6 +559,9 @@ class DeskMap(unittest.TestCase):
         confirmed = M.COLOURS['confirmed'][0]
         self.assertEqual(ports['port-24'], ('GE1/0/4 · 6 MAC · 4 constructeurs', confirmed))
         self.assertEqual(ports['port-25'], ('GE1/0/5', confirmed))
+        # « Confirmé » is in the legend only when a port is
+        self.assertIn('legend-confirmed', [b.key for b in plan.boxes])
+        self.assertNotIn('legend-confirmed', [b.key for b in M.layout(self.DOC, 'fr').boxes])
 
     def test_verdicts_read_from_the_common_settings(self):
         from librepulse.sources import inputs

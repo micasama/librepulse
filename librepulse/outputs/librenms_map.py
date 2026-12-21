@@ -234,7 +234,8 @@ def layout(switches_doc: dict[str, Any], lang: str = 'en', verdicts: Verdicts | 
     add(Box('updated', t['updated'].format(date=stamp), 260, 100, '#FFFFFF', '#FFFFFF', 15, 0, '#C00000'))
     add(Box('count', t['count'].format(n=len(rows), days=MAC_DAYS), 260, 132, '#FFFFFF', '#FFFFFF', 12, 0, '#5A6473'))
     add(Box('check', t['check'], 260, 160, '#FFF3E0', '#E67800', 12, 1, '#B45000'))
-    for k, level in enumerate(LEVELS):
+    known = [level for level in LEVELS if level != 'confirmed' or any(r['level'] == level for r in rows)]
+    for k, level in enumerate(known):
         add(Box(f'legend-{level}', t['levels'][level], 640 + k * 150, 80, *COLOURS[level], 13))
     add(Box('click', t['click'], 865, 125, '#FFFFFF', '#FFFFFF', 12, 0, '#5A6473'))
     height = Y0
