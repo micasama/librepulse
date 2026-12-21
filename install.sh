@@ -48,6 +48,7 @@ PARTS="librepulse ui server librenms-plugin contract config tools docs README.md
 PLUGIN=micasama/librepulse-plugin               # the LibreNMS plugin (librenms-plugin/composer.json)
 # oldest versions tried with success (docs/install.md, "Minimum versions")
 MIN_LIBRENMS=24.2.0
+MIN_LIBRENMS_PLUGIN=24.10.1
 MIN_PHP=8.1
 MIN_PHP_PLUGIN=8.2
 MIN_PYTHON=3.9
@@ -160,9 +161,6 @@ plugin_installed() { [ -d "$L/vendor/$PLUGIN" ] && grep -qs "\"$PLUGIN\"" "$L/co
 title "1. LibreNMS and the web server"
 if [ ! -f "$L/.env" ] || [ ! -x "$L/lnms" ] || [ ! -f "$L/bootstrap/app.php" ]; then fail "LibreNMS not found in $L (other folder: --librenms DIR)"; fi
 LIBRENMS_VERSION=$(sed -n "s/.*const VERSION = '\([0-9.]*\)'.*/\1/p" "$L/LibreNMS/Util/Version.php" 2>/dev/null | head -1)
-if [ -z "$LIBRENMS_VERSION" ]; then warn "LibreNMS: $L (version not found; $MIN_LIBRENMS or later is needed)"
-elif older "$LIBRENMS_VERSION" "$MIN_LIBRENMS"; then need "LibreNMS $LIBRENMS_VERSION: version $MIN_LIBRENMS or later is needed" "update LibreNMS first ($L/daily.sh)"
-else ok "LibreNMS $LIBRENMS_VERSION: $L"; fi
 id "$RUN_USER" >/dev/null 2>&1 || fail "system account \"$RUN_USER\" not found"
 
 nginx_site() {   # nginx file holding the server block of LibreNMS
@@ -182,6 +180,10 @@ if [ -z "$WEB" ]; then
   elif [ -n "$APACHE_SITE" ]; then WEB=apache
   else fail "no nginx or Apache configuration serving $L/html found (try --plugin: the page served by LibreNMS itself)"; fi
 fi
+needed=$MIN_LIBRENMS; [ "$WEB" != plugin ] || needed=$MIN_LIBRENMS_PLUGIN
+if [ -z "$LIBRENMS_VERSION" ]; then warn "LibreNMS: $L (version not found; $needed or later is needed)"
+elif older "$LIBRENMS_VERSION" "$needed"; then need "LibreNMS $LIBRENMS_VERSION: version $needed or later is needed" "update LibreNMS first ($L/daily.sh)"
+else ok "LibreNMS $LIBRENMS_VERSION: $L"; fi
 case "$WEB" in
   nginx)
     [ -n "$NGINX_SITE" ] || fail "no nginx server block with \"root $L/html;\" found"
@@ -522,8 +524,10 @@ PY
       undo "! plugin_installed || librenms_composer php lnms plugin:remove '$PLUGIN'"
     fi
     # where Composer finds the plugin: a copy of $PREFIX/librenms-plugin, so LibreNMS never depends on $PREFIX
-    librenms_composer php scripts/composer_wrapper.php config --global repositories.librepulse \
-      "{\"type\": \"path\", \"url\": \"$PREFIX/librenms-plugin\", \"options\": {\"symlink\": false}}" >> "$LOG_DIR/plugin.log" 2>&1 \
+    repository="{\"type\": \"path\", \"url\": \"$PREFIX/librenms-plugin\", \"options\": {\"symlink\": false}}"
+    # older versions of the wrapper hand their arguments to a shell as they are: quoted once more for them
+    grep -q escapeshellarg "$L/scripts/composer_wrapper.php" || repository="'$repository'"
+    librenms_composer php scripts/composer_wrapper.php config --global repositories.librepulse "$repository" >> "$LOG_DIR/plugin.log" 2>&1 \
       || { tail -5 "$LOG_DIR/plugin.log" | sed 's/^/         /'; fail "Composer of LibreNMS refused the place of the plugin"; }
     if [ $WAS_PLUGIN -eq 1 ]; then
       librenms_composer php scripts/composer_wrapper.php reinstall --no-interaction --no-scripts "$PLUGIN" >> "$LOG_DIR/plugin.log" 2>&1 \

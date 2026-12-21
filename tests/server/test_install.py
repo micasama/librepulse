@@ -18,7 +18,9 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
+from librepulse import config  # noqa: E402
 from librepulse.analysis.recognition import DEVICE_TYPES  # noqa: E402
+from librepulse.anomalies import AnomalyLog  # noqa: E402
 from librepulse.server import status, tasks  # noqa: E402
 
 PLACEHOLDERS = {'PREFIX', 'CONF_DIR', 'LOG_DIR', 'BIN', 'USER', 'LANG', 'PHP_FPM', 'PHP_HANDLER', 'PYTHON'}
@@ -142,6 +144,70 @@ class Installer(unittest.TestCase):
             )
         r = subprocess.run(['nginx', '-t', '-p', tmp, '-c', main], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
+
+
+class Safety(unittest.TestCase):
+    """The parts of install.sh that protect the server, run on their own in a temporary folder."""
+
+    def script(self, folder, body):
+        """The safety functions of install.sh, as they are in the file, then `body`."""
+        source = read('install.sh')
+        functions = source[source.index('WORK=$(mktemp -d)') : source.index('render() {')]
+        text = (
+            f'set -Eeuo pipefail\nCHECK=0\nFAILED_LOG="{folder}/failed.log"\n'
+            'note() { echo "$*"; }\nwarn() { echo "$*"; }\n'
+            f'{functions}\n'
+            'older() ' + re.search(r'^older\(\) (.*)$', source, re.M).group(1) + '\n'
+            'exec 3>&1 4>&2; LOGGER=1; : > "$WORK/install.log"\n' + body
+        )
+        return subprocess.run(['bash', '-c', text], cwd=folder, capture_output=True, text=True, timeout=20)
+
+    CHANGES = 'CHANGING=1\nkeep kept; echo new > kept\nkeep added; echo new > added\nnew_folder sub; mkdir sub\n'
+
+    def test_failure_puts_everything_back(self):
+        for how, code in (('false', 1), ('fail "refused"', 1), ('kill -TERM $$; sleep 1', 130)):
+            with self.subTest(how=how), tempfile.TemporaryDirectory() as folder:
+                with open(os.path.join(folder, 'kept'), 'w', encoding='utf-8') as f:
+                    f.write('old\n')
+                r = self.script(folder, self.CHANGES + how + '\necho not reached')
+                self.assertEqual(r.returncode, code, r.stdout + r.stderr)
+                self.assertNotIn('not reached', r.stdout)
+                self.assertIn('as it was before the installation', r.stdout)
+                self.assertEqual(sorted(os.listdir(folder)), ['failed.log', 'kept'])
+                with open(os.path.join(folder, 'kept'), encoding='utf-8') as f:
+                    self.assertEqual(f.read(), 'old\n')
+
+    def test_success_keeps_the_changes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            r = self.script(folder, self.CHANGES + 'CHANGING=0')
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertEqual(sorted(os.listdir(folder)), ['added', 'kept', 'sub'])
+
+    def test_versions_are_compared_as_versions(self):
+        with tempfile.TemporaryDirectory() as folder:
+            body = 'older 24.2.0 24.10.1; older 3.9 3.10; ! older 8.10 8.2; ! older 8.2 8.2; echo right'
+            self.assertIn('right', self.script(folder, body).stdout)
+
+    def test_nothing_is_changed_before_the_checks(self):
+        """--precheck leaves the script before the first change."""
+        source = read('install.sh')
+        self.assertLess(source.index('if [ $PRECHECK -eq 1 ]; then\n  echo'), source.index('\nCHANGING=1'))
+        self.assertLess(source.index('\nstop_if_problems\n'), source.index('\nCHANGING=1'))
+
+    def test_minimum_versions_agree(self):
+        """install.sh, the package of the plugin and the Python tools ask for the same versions."""
+        minimum = dict(re.findall(r'^(MIN_\w+)=(\S+)$', read('install.sh'), re.M))
+        php = json.loads(read('librenms-plugin', 'composer.json'))['require']['php']
+        self.assertEqual(php, f'>={minimum["MIN_PHP_PLUGIN"]}')
+        self.assertIn(f'"py{minimum["MIN_PYTHON"].replace(".", "")}"', read('pyproject.toml'))
+
+    def test_read_only_by_default(self):
+        self.assertFalse(config.EngineConfig().desk_map)
+        example = read('config', 'librepulse.conf.example')
+        self.assertIn('\nDESK_MAP = no\n', example)
+        for value in ('no', 'yes'):
+            conf = config.parse(example.replace('DESK_MAP = no', f'DESK_MAP = {value}'), AnomalyLog())
+            self.assertEqual(conf.desk_map, value == 'yes')
 
 
 class SameLists(unittest.TestCase):

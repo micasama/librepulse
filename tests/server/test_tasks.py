@@ -14,10 +14,11 @@ import sys
 import tarfile
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
-from librepulse import config  # noqa: E402
+from librepulse import collector, config  # noqa: E402
 from librepulse.anomalies import AnomalyLog  # noqa: E402
 from librepulse.server import backup, certificate, files, restarts, settings_import, status, tasks  # noqa: E402
 
@@ -463,6 +464,32 @@ class Import(Folders):
         settings_import.run(export, self.conf_file, self.conf.paths)  # again: no duplicate line
         with open(self.conf_file, encoding='utf-8') as f:
             self.assertEqual(f.read().count('ENTITY = HQ'), 1)
+
+
+class DeskMap(unittest.TestCase):
+    def test_checked_only_when_turned_on(self):
+        """Off by default: a map that nobody asked for is not reported as missing."""
+        with tempfile.TemporaryDirectory() as folder:
+            for turned_on in (False, True):
+                paths = dict.fromkeys(('STATE_DIR', 'DATA_DIR', 'LIBRENMS_DIR'), folder)
+                paths['ACCOUNT_FILE'] = os.path.join(folder, 'account')
+                checks = status.librepulse_checks(paths, 0, None, [], None, turned_on)
+                self.assertEqual('desk_map' in [c['id'] for c in checks], turned_on)
+
+
+class QuickRun(unittest.TestCase):
+    def test_first_run_leaves_snmp_to_the_next_one(self):
+        """collect --quick: PoE due, but not read (and what is already known is kept)."""
+        known = {'poe': {'read_at': 1, 'switches': {'1': {'2': 'on'}}}}
+        memory = mock.Mock(load=mock.Mock(return_value=known))
+        conf = config.EngineConfig()
+        with mock.patch.object(collector, 'Snmp') as snmp:
+            snmp.return_value.available.return_value = False
+            poe, _ = collector._snmp(None, conf, memory, None, '', [], 10**9, True)
+            snmp.assert_not_called()
+            collector._snmp(None, conf, memory, None, '', [], 10**9, False)
+            snmp.assert_called_once()
+        self.assertEqual(poe, {'1': {'2': 'on'}})
 
 
 if __name__ == '__main__':

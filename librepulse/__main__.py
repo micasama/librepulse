@@ -18,8 +18,9 @@ command line win over the settings.
     desk-map --data DIR [--lang en|fr] [--dry-run] [--librenms-dir DIR] [--account-file FILE]
         Rebuilds the "desk switches" custom map in LibreNMS from switches.json written by `collect` (the only command
         that writes into LibreNMS, only when DESK_MAP = yes in the settings, and only into its own map: see
-        librepulse/outputs/librenms_map.py). The account needs SELECT, INSERT, UPDATE, DELETE on custom_maps, custom_map_nodes and custom_map_edges. Exit status:
-        0 done, 1 switches.json missing or unreadable, 3 database unreachable, refused change or settings unreadable.
+        librepulse/outputs/librenms_map.py). The account needs SELECT, INSERT, UPDATE, DELETE on custom_maps,
+        custom_map_nodes and custom_map_edges. Exit status: 0 done, 1 switches.json missing or unreadable,
+        3 database unreachable, refused change or settings unreadable.
 
     tasks --config FILE
         Every minute, as the LibreNMS user: requests left by the interface, daily backup, certificate check, then the
