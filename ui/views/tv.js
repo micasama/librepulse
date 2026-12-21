@@ -13,7 +13,7 @@ import { load, loadOptional, forget, DataError } from '../core/data.js';
 import { pref, setShared, TV_LAYOUTS } from '../core/prefs.js';
 import { duration } from '../core/format.js';
 import { link } from '../core/router.js';
-import { appTitle, applyAppearance } from '../core/appearance.js';
+import { appTitle, applyAppearance, DEFAULT_LOGO } from '../core/appearance.js';
 import { ago, model, noteReturns, since } from '../components/tv-model.js';
 import { clock } from '../components/tv-parts.js';
 import { sober } from '../components/tv-sober.js';
@@ -42,7 +42,7 @@ export async function show(main, route) {
     <div class="tv-commands"><button type="button" data-tv="full">${t('tv.full_screen')}</button><button type="button" data-tv="leave">${t('tv.leave')}</button></div></div>`);
   applyAppearance();
   const $ = (id) => main.querySelector(`#${id}`);
-  $('tv-logo').src = pref('logo') || 'img/logo.svg';   // the logo chosen in « Apparence », else the LibrePulse one
+  $('tv-logo').src = pref('logo') || DEFAULT_LOGO;   // the logo chosen in « Apparence », else the LibrePulse one
 
   const chosen = () => (TV_LAYOUTS.includes(asked) ? asked : pref('tv_layout'));
   const mount = () => {

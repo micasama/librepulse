@@ -279,7 +279,7 @@ class Plugin(unittest.TestCase):
         for path in glob.glob(os.path.join(ROOT, 'ui', '**', '*.js'), recursive=True):
             with open(path, encoding='utf-8') as f:
                 text = f.read()
-            self.assertIsNone(re.search(r"""(?<!URL\()['"]docs/[a-z]+\.html""", text), path)
+            self.assertIsNone(re.search(r"""(?<!URL\()['"`](?:docs|img|print|css)/[\w-]+\.""", text), path)
 
 
 if __name__ == '__main__':

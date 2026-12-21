@@ -50,7 +50,7 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **VLAN** : noms sans `***`, filtres et tri, VLAN sans poste actif estompés. **Réseaux et DNS** : part des noms en
   barre neutre, serveur par défaut écrit « par défaut ».
 - **Switchs de bureau** : un administrateur confirme ou rejette (faux positif), le choix est gardé partout.
-- **Mode TV** : quatre affichages au choix dans Paramètres › Mode TV (Sobre, Salle de contrôle, Carte vivante, Mur de
+- **Mode TV** : le logo s'affiche aussi en plugin LibreNMS ; quatre affichages au choix dans Paramètres › Mode TV (Sobre, Salle de contrôle, Carte vivante, Mur de
   sites) ; `#/tv?layout=…` fixe celui d'un écran.
 
 **Données** : contrat 1.2.0 (ajouts seulement), nouveau document `firewalls`. Collecte environ 20 % plus rapide sur un
