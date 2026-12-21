@@ -86,7 +86,7 @@ function portClasses(p, selectedId, freeDays, deviceId) {
 // Round Wi-Fi mark of a port where an access point is plugged, amber when one is offline; also in the legend.
 export function accessPointMark(cx, cy, down = false) {
   const { fill, text } = apColours(down);
-  return html`<g class="port-ap" color="${text}"><circle cx="${cx}" cy="${cy}" r="7.5" fill="${fill}" stroke="${text}" stroke-width="1.2"/><g transform="translate(${cx - 5.5},${cy - 6})">${icon('wifi', 11)}</g></g>`;
+  return html`<g class="port-ap" color="${text}"><circle cx="${cx}" cy="${cy}" r="8.5" fill="${fill}" stroke="${text}" stroke-width="1"/><g transform="translate(${cx - 6.5},${cy - 7.3})">${icon('wifi_small', 13)}</g></g>`;
 }
 
 // Marks on a port: Wi-Fi mark of an access point, activity light, load bar, neighbour dot, desk switch triangle, PoE bolt, disabled cross.
@@ -158,11 +158,12 @@ const LABEL_COLOURS = {
   network: { fill: '#334155', stroke: '#64748B', text: '#F8FAFC' },
 };
 
-// Labels over (top row) and under (bottom row) the chassis: measured, never cut at the edge, on several levels without
-// overlapping; lines first so that no label is crossed by the line of another port.
+// Labels over (top row) and under (bottom row) the chassis: measured, never cut at the edge, on as many levels as it
+// takes for none to cover another; lines first so that no label is crossed by the line of another port. Returns the
+// markup and the height it takes.
+const LEVEL = 19;
 function labels(list, top, width, options) {
-  const levels = options.names ? 5 : 3;
-  const ends = new Array(levels).fill(-1e9);
+  const ends = [];   // right end of the last label of each level
   const lines = [];
   const bubbles = [];
   list.forEach(([p, x, y]) => {
@@ -188,17 +189,17 @@ function labels(list, top, width, options) {
     const lw = Math.ceil(textWidth(shown, kind === 'ap')) + indent + 9;
     const gx = Math.max(2, Math.min(x - 6, width - 4 - lw));
     let level = ends.findIndex((end) => gx >= end + 6);
-    if (level < 0) level = ends.indexOf(Math.min(...ends));
+    if (level < 0) level = ends.length;
     ends[level] = gx + lw;
-    const yy = top ? -16 - level * 19 : 176 + level * 19;
+    const yy = top ? -16 - level * LEVEL : 176 + level * LEVEL;
     lines.push(html`<line class="${p.oper_status === 'up' ? 'flow' : ''}" x1="${x}" y1="${y}" x2="${x}" y2="${top ? yy + 4 : yy - 13}" stroke="${p.oper_status === 'up' ? '#60A5FA' : '#64748B'}" stroke-width="1.5"/>`);
     const colours = kind === 'ap' ? apColours(accessPointDown(p)) : LABEL_COLOURS[kind];
     const bubble = html`<rect x="${gx}" y="${yy - 13}" width="${lw}" height="18" rx="9" fill="${colours.fill}" stroke="${colours.stroke}"/>
-      ${kind === 'ap' ? html`<g transform="translate(${gx + 7},${yy - 10.5})" color="${colours.text}">${icon('wifi', 12)}</g>` : ''}
+      ${kind === 'ap' ? html`<g transform="translate(${gx + 7},${yy - 10.5})" color="${colours.text}">${icon('wifi_small', 12)}</g>` : ''}
       <text x="${gx + indent}" y="${yy}" font-size="11"${kind === 'ap' ? html` font-weight="700"` : ''} fill="${colours.text}">${shown}</text>`;
     bubbles.push(html`<g class="label"><title>${text} (${t('common.port')} ${p.short_name || p.name})</title>${target ? html`<a href="${target}">${bubble}</a>` : bubble}</g>`);
   });
-  return html`${lines}${bubbles}`;
+  return { markup: html`${lines}${bubbles}`, height: 16 + ends.length * LEVEL };
 }
 
 function memberDrawing(doc, member, ports, options) {
@@ -234,7 +235,6 @@ function memberDrawing(doc, member, ports, options) {
   const above = [];
   const below = [];
   const id = `m${options.index}`;
-  const labelled = (p) => Boolean(networkNeighbour(p)) || accessPoints(p).length > 0 || (options.names && p.devices.length > 0);
   const family = FAMILIES[familyName(device)];
   const label = family.label || String(device.brand || '').toUpperCase();
   const light = Number.parseInt(family.body[0].slice(1, 3), 16) > 180;   // white chassis: dark texts
@@ -267,8 +267,9 @@ function memberDrawing(doc, member, ports, options) {
     (r ? below : above).push([p, x + w / 2, r ? y + H + 4 : y - 4]);
   });
 
-  // room for the labels over and under the chassis only when there are labels (3.0.3: less empty space)
-  const margin = [...above, ...below].some(([p]) => labelled(p)) ? (options.names ? 110 : 72) : 16;
+  // over and under the chassis, the room that the labels take
+  const upper = labels(above, true, width, options);
+  const lower = labels(below, false, width, options);
   const words = String(device.model || '').replace(BRAND_PREFIX, '').split(/\s+/).filter(Boolean);
   const modelLines = [''];
   words.forEach((word) => {
@@ -285,7 +286,7 @@ function memberDrawing(doc, member, ports, options) {
   const cageKinds = [...new Set(cages.filter((p) => !p.cageSide).map((p) => String(p.medium).toUpperCase()))].join(' / ');
   const mixedNumbers = mixed.map((p) => p.number).filter(Number.isInteger);
 
-  return html`<svg class="faceplate${light ? ' light' : ''}" width="${width}" height="${tall + 2 * margin + 6}" viewBox="0 -${margin} ${width} ${tall + 2 * margin + 6}"
+  return html`<svg class="faceplate${light ? ' light' : ''}" width="${width}" height="${tall + upper.height + lower.height + 6}" viewBox="0 -${upper.height} ${width} ${tall + upper.height + lower.height + 6}"
       role="group" aria-label="${t('switch.faceplate_of', { name: device.name })}${options.stacked ? ` ${t('switch.member', { member: member.member })}` : ''}">
     <defs><linearGradient id="g${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${family.body[0]}"/><stop offset=".5" stop-color="${family.body[1]}"/><stop offset="1" stop-color="${family.body[2]}"/></linearGradient>
       <linearGradient id="r${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity="0"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".07"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
@@ -305,7 +306,7 @@ function memberDrawing(doc, member, ports, options) {
     ${shapes}
     ${copperNumbers.length ? legendText(x0, `RJ45 ${Math.min(...copperNumbers)}-${Math.max(...copperNumbers)}`) : ''}
     ${cages.length ? legendText(xc, `${cageKinds}${mixedNumbers.length ? `${cageKinds ? ' · ' : 'SFP '}${t('faceplate.mixed')} ${Math.min(...mixedNumbers)}-${Math.max(...mixedNumbers)}` : ''}`) : ''}
-    ${labels(above, true, width, options)}${labels(below, false, width, options)}</svg>`;
+    ${upper.markup}${lower.markup}</svg>`;
 }
 
 // options: selectedId, names (devices shown on the faceplate), freeDays (30 or 90), switchLink(deviceId) -> href.

@@ -5,7 +5,7 @@ import { html, render } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { number } from '../core/format.js';
 import { HOT, trafficOf } from './tv-model.js';
-import { drawCurves, eventLevel, eventText, clock, gauge, loadText, offlinePanel, rates, OK, KO } from './tv-parts.js';
+import { fitLines, fitOffline, drawCurves, eventLevel, eventText, clock, gauge, loadText, offlinePanel, rates, OK, KO } from './tv-parts.js';
 
 const EVENT_COLOUR = { ko: KO, ok: OK, av: '#f59e0b' };
 const MAX_LINKS = 8;
@@ -33,6 +33,11 @@ export function control(zone) {
     line();
   };
 
+  const fit = () => {
+    fitOffline(zone);
+    fitLines($('.tv-links'), '.tv-load');
+  };
+
   return {
     documents: ['links', 'traffic', 'access_points'],
     update(next, changed) {
@@ -53,8 +58,13 @@ export function control(zone) {
         ${pairs.length ? pairs.slice(0, MAX_LINKS).map((p) => html`<div class="tv-load${p.cut ? ' ko' : p.load >= HOT ? ' av' : ''}"><span>${names.get(p.a)} ↔ ${names.get(p.b)}</span><div><i data-share="${p.cut ? 100 : Math.min(100, Math.round(p.load))}"></i></div><b>${p.cut ? t('tv.cut') : loadText(p.load)}</b></div>`)
     : html`<div class="tv-quiet">${t('tv.no_link')}</div>`}`);
       zone.querySelectorAll('.tv-load i').forEach((bar) => { bar.style.width = `${bar.dataset.share}%`; });
+      requestAnimationFrame(fit);
       if (changed) requestAnimationFrame(curves);
     },
-    resized: () => m && curves(),
+    resized() {
+      if (!m) return;
+      curves();
+      fit();
+    },
   };
 }

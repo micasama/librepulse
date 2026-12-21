@@ -5,7 +5,7 @@
 import { html, render } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { ago, offline, since } from './tv-model.js';
-import { offlinePanel } from './tv-parts.js';
+import { fitOffline, offlinePanel } from './tv-parts.js';
 
 const ROTATE_MS = 12 * 1000;          // each site stays this long on screen
 const SMALLEST = 0.6;                 // smallest text scale of the switches before scrolling
@@ -23,6 +23,7 @@ export function sober(zone) {
   // The switches of a site: smaller text (more columns) until everything fits; otherwise a slow scroll.
   const fit = () => {
     clearInterval(scroller);
+    fitOffline(zone);
     const box = zone.querySelector('.tv-switches');
     if (!box) return;
     box.classList.remove('scroll');

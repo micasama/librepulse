@@ -28,7 +28,7 @@
 [data-theme="light"] .health-message.critical { color: #9f1239; } [data-theme="light"] .health-message.warning { color: #9a3412; } [data-theme="light"] .health-message.info { color: #1e40af; }
 .health-detail { margin-top: 8px; } .health-detail summary { cursor: pointer; color: var(--muted); font-size: 12px; } .health-detail summary:hover { color: var(--text); }
 .health-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 14px; margin-top: 8px; }
-.health-item { display: flex; align-items: center; gap: 7px; font-size: 12px; padding: 3px 0; border-bottom: 1px solid var(--border); min-width: 0; overflow: hidden; white-space: nowrap; }
+.health-item { display: flex; align-items: center; gap: 7px; font-size: 12px; padding: 3px 0; border-bottom: 1px solid var(--border); min-width: 0; overflow-wrap: anywhere; }
 .health-item em { margin-left: auto; white-space: nowrap; }
 
 /* legend and highlight buttons */

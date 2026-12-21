@@ -5,7 +5,7 @@ import { html, render } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { bitRate } from '../core/format.js';
 import { ago, offline, since, trafficOf } from './tv-model.js';
-import { clock, drawCurves, eventLevel, eventText, ring, still, OK, KO } from './tv-parts.js';
+import { fitLines, clock, drawCurves, eventLevel, eventText, ring, still, OK, KO } from './tv-parts.js';
 
 const MAX_EVENTS = 12;
 const MAX_NAMES = 3;     // switches offline named in a card
@@ -32,6 +32,8 @@ export function wall(zone) {
     ticker.style.setProperty('--seconds', `${Math.round(width / 60)}s`);
     ticker.classList.add('runs');
   };
+
+  const fit = () => cards.querySelectorAll('.tv-card').forEach((card, i) => fitLines(card, '.tv-card-down', m.sites[i].down.length));
 
   const heavy = () => {
     curves();
@@ -60,9 +62,14 @@ export function wall(zone) {
         card.style.setProperty('--site', card.dataset.colour);
         card.style.gridColumn = `span ${i < n - last ? last : columns}`;
       });
+      requestAnimationFrame(fit);
       if (changed) requestAnimationFrame(heavy);
       else cards.querySelectorAll('svg.tv-spark').forEach((svg, i) => sparks[i] && svg.replaceWith(sparks[i]));
     },
-    resized: () => m && heavy(),
+    resized() {
+      if (!m) return;
+      heavy();
+      fit();
+    },
   };
 }

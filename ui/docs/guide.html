@@ -690,6 +690,8 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
   base de LibreNMS. Les mêmes contrôles passent avant toute installation.
 - <strong>Retour arrière complet</strong> : si une étape échoue ou si l'installation est interrompue, fichiers, compte de base,
   serveur web, plugin et tâches sont remis comme avant.
+- L'installateur n'écrit plus lui-même (root) dans le dossier des journaux, qui appartient à l'utilisateur de LibreNMS,
+  et refuse un nom de base de données inhabituel.
 - La première collecte affiche son avancement et laisse le PoE et la plupart des noms DNS aux passages suivants.
 - <strong>La page s'ouvre avec toutes les versions de LibreNMS depuis la 24.2</strong> : à côté de LibreNMS, elle répondait comme
   si personne n'était connecté sur les versions essayées avant la 26.12. Le plugin s'installe aussi sur les versions
@@ -718,12 +720,16 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
   chargés » tient sans ascenseur ; « Rafraîchir les MAC » est dans Paramètres.
 - <strong>Page d'un switch</strong> : compteurs à zéro repliés dans « Rien à signaler », messages de santé identiques regroupés,
   boutons « Repérer » au-dessus de la façade, légende dessous.
+- <strong>Façade</strong> : les noms des voisins et des bornes ne se chevauchent plus, quel que soit leur nombre ; icône Wi-Fi plus
+  nette.
 - <strong>Ports</strong> : colonne « État » en entier, adresse MAC mise en forme, ports libres écrits en plages.
 - <strong>VLAN</strong> : noms sans <code>***</code>, filtres et tri, VLAN sans poste actif estompés. <strong>Réseaux et DNS</strong> : part des noms en
   barre neutre, serveur par défaut écrit « par défaut ».
 - <strong>Switchs de bureau</strong> : un administrateur confirme ou rejette (faux positif), le choix est gardé partout.
 - <strong>Mode TV</strong> : le logo s'affiche aussi en plugin LibreNMS ; quatre affichages au choix dans Paramètres › Mode TV (Sobre, Salle de contrôle, Carte vivante, Mur de
-  sites) ; <code>#/tv?layout=…</code> fixe celui d'un écran.</p>
+  sites) ; <code>#/tv?layout=…</code> fixe celui d'un écran. Lors d'une grosse panne, les switchs hors ligne qui ne tiennent pas
+  à l'écran sont comptés (« … +12 »).
+- Petits écrans et tablettes : plus de débordement sur l'accueil et Réseaux et DNS.</p>
 <p><strong>Données</strong> : contrat 1.2.0 (ajouts seulement), nouveau document <code>firewalls</code>. Collecte environ 20 % plus rapide sur un
 réseau de 94 switchs.</p>
 <h2 id="h-303-19122026">3.0.3 — 19/12/2026</h2>

@@ -171,13 +171,13 @@ def run(path: str, config_file: str, paths: dict[str, str]) -> tuple[list[str], 
     target = os.path.join(data_dir, 'corrections.json')
     doc = corrections(data, files.read_json(target), warnings)
     files.write_json(target, doc)
-    os.chown(target, owner.st_uid, owner.st_gid)
+    os.chown(target, owner.st_uid, owner.st_gid, follow_symlinks=False)
     done.append(f"corrections.json: {len(doc['devices'])} devices, {len(doc['naming_patterns'])} naming patterns")
     dns = dns_settings(data, warnings)
     if dns:
         target = os.path.join(data_dir, 'dns-settings.json')
         files.write_json(target, dns)
-        os.chown(target, owner.st_uid, owner.st_gid)
+        os.chown(target, owner.st_uid, owner.st_gid, follow_symlinks=False)
         done.append(f"dns-settings.json: {len(dns['servers'])} servers, {len(dns['networks'])} networks")
     page = data.get('page_settings')
     target = os.path.join(data_dir, 'settings.json')
@@ -186,6 +186,6 @@ def run(path: str, config_file: str, paths: dict[str, str]) -> tuple[list[str], 
             target,
             dict(contract_version=CONTRACT_VERSION, document='settings', generated_at=int(time.time()), values=page),
         )
-        os.chown(target, owner.st_uid, owner.st_gid)
+        os.chown(target, owner.st_uid, owner.st_gid, follow_symlinks=False)
         done.append(f'settings.json: {len(page)} common settings of the page')
     return done, warnings

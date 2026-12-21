@@ -2,10 +2,20 @@
 // and the page needs no server-side routing (the same files work standalone and inside a LibreNMS plugin).
 // micasama - GPL-3.0-or-later
 
+// An address cut or typed by hand (« %, %C3 ») is read as it is: the view answers « not found », nothing breaks.
+function decoded(part) {
+  try {
+    return decodeURIComponent(part);
+  } catch (error) {
+    if (error instanceof URIError) return part;
+    throw error;
+  }
+}
+
 export function parseHash(hash = window.location.hash) {
   const text = hash.replace(/^#\/?/, '');
   const [path, queryText = ''] = text.split('?');
-  const parts = path.split('/').filter(Boolean).map((p) => decodeURIComponent(p));
+  const parts = path.split('/').filter(Boolean).map(decoded);
   return { parts, query: new URLSearchParams(queryText) };
 }
 

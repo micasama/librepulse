@@ -11,11 +11,11 @@
 .home-toolbar .field:focus-within, .home-toolbar .field.filled { flex: 1 1 640px; }
 .home-toolbar .filter { flex: none; white-space: nowrap; }
 .home-toolbar .label { max-width: 140px; overflow: hidden; white-space: nowrap; transition: max-width .35s, opacity .25s; }
-@media (min-width: 761px) {
+@media (min-width: 1081px) {   /* narrower, the buttons go to a second line, whole */
   .home-toolbar { flex-wrap: nowrap; }
   .home-toolbar .toolbar-buttons { flex: none; flex-wrap: nowrap; }
 }
-@media (min-width: 761px) and (max-width: 1280px) {   /* while searching the buttons keep their icon, their name is in the tooltip */
+@media (min-width: 1081px) and (max-width: 1280px) {   /* while searching the buttons keep their icon, their name is in the tooltip */
   .home-toolbar:has(.field:focus-within, .field.filled) .label { max-width: 0; opacity: 0; }
   .home-toolbar:has(.field:focus-within, .field.filled) .toolbar-buttons .button { gap: 0; padding-left: 11px; padding-right: 11px; }
 }
@@ -316,6 +316,8 @@ a.wl-row:hover { background: color-mix(in srgb, var(--accent) 14%, transparent);
   .toolbar-buttons { margin-left: 0; max-width: 100%; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
   .toolbar-buttons::-webkit-scrollbar { display: none; }
   .toolbar-buttons .button { flex: none; }
+  .health-buttons { display: flex; margin-left: 0; }
+  .health-buttons .detail-button { white-space: normal; text-align: left; }
   .detail-line { grid-template-columns: 1fr auto; }
   .detail-line small { display: none; }
 }

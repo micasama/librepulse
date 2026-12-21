@@ -3,11 +3,13 @@
 
 import { html, render } from '../core/html.js';
 import { t, language } from '../core/i18n.js';
-import { bitRate, percent } from '../core/format.js';
+import { bitRate, percent, shortDate } from '../core/format.js';
 import { link } from '../core/router.js';
 import { ago, since } from './tv-model.js';
 
 export const clock = (ms, seconds = false) => new Intl.DateTimeFormat(language(), { hour: '2-digit', minute: '2-digit', ...(seconds ? { second: '2-digit' } : {}) }).format(new Date(ms));
+// « since 10:31 », with its date beyond a day.
+const sinceText = (at) => (Date.now() / 1000 - at < 86400 ? clock(at * 1000) : shortDate(at));
 export const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const OK = '#10b981';
 export const KO = '#ef4444';
@@ -89,8 +91,29 @@ export function offlinePanel(m, help = '') {
   return html`<div class="tv-panel-head"><h2>${t('tv.offline_title')}</h2><span>${help}</span>${m.down.length ? html`<em class="tv-count">${m.down.length}</em>` : ''}</div>
     ${m.down.length ? html`<div class="tv-offline-list">${m.down.map((sw) => html`<a class="tv-down" href="${link(['switch', sw.device_id])}" target="_blank" rel="noopener">
       <span class="tv-down-icon">!</span><div class="tv-down-name"><b>${sw.name}</b><span>${m.siteName(sw)}</span></div>
-      <div class="tv-down-time">${since(sw) ? html`<b>${ago(since(sw))}</b><span>${t('tv.since', { time: clock(since(sw) * 1000) })}</span>` : html`<b>${t('tv.offline_short')}</b>`}</div></a>`)}</div>`
+      <div class="tv-down-time">${since(sw) ? html`<b>${ago(since(sw))}</b><span>${t('tv.since', { time: sinceText(since(sw)) })}</span>` : html`<b>${t('tv.offline_short')}</b>`}</div></a>`)}</div>`
     : html`<div class="tv-all-ok"><span>✓</span>${t('tv.nothing_offline')}</div>`}`;
+}
+
+// Nobody scrolls a wall screen: the lines that do not fit are counted on the last one (« … +12 »).
+export function fitLines(box, selector, total = box.querySelectorAll(selector).length) {
+  box.querySelectorAll('.tv-more').forEach((e) => e.remove());
+  const lines = [...box.querySelectorAll(selector)];
+  lines.forEach((e) => { e.hidden = false; });
+  const cut = () => box.scrollHeight > box.clientHeight + 1;
+  if (!box.clientHeight || lines.length < 2 || !cut()) return;
+  const more = document.createElement('div');
+  more.className = 'tv-more';
+  lines[lines.length - 1].after(more);
+  for (let i = lines.length - 1; i > 0 && cut(); i -= 1) {
+    lines[i].hidden = true;
+    more.textContent = t('tv.more', { count: total - i });
+  }
+}
+
+export function fitOffline(zone) {
+  const list = zone.querySelector('.tv-offline-list');
+  if (list) fitLines(list, '.tv-down');
 }
 
 const EVENT_LEVEL = { down: 'ko', link_down: 'ko', ap_down: 'ko', back: 'ok', link_back: 'av' };

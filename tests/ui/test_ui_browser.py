@@ -389,6 +389,65 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.problems, [])
         page.context.close()
 
+    def test_tv_counts_the_switches_offline_that_do_not_fit(self):
+        page = self.tv_page(entities=('HQ', 'Core', 'Sites', 'Labs', 'Annex', 'Depot'))
+        for s in page.tv['switches']['switches']:
+            s['reachable'] = False
+        for layout in ('sober', 'control', 'map'):
+            with self.subTest(layout=layout):
+                self.visit(page, f'#/tv?layout={layout}')
+                expect(page.locator('.tv-offline .tv-more')).to_be_visible()
+                shown = page.locator('.tv-offline .tv-down:visible').count()
+                self.assertGreater(shown, 0)
+                expect(page.locator('.tv-offline .tv-more')).to_have_text(f'… +{12 - shown}')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_labels_of_the_faceplate_never_overlap(self):
+        """Access points on neighbouring ports: as many levels of labels as needed, all inside the drawing."""
+        with open(os.path.join(self.data, 'devices', '2.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        port = next(p for p in doc['ports'] if p['medium'] == 'rj45')
+        point = dict(name='ap-with-a-long-name', reachable=True)
+        doc['members'] = [dict(doc['members'][0], copper_ports=24)]
+        doc['ports'] = [
+            dict(port, port_id=1000 + n, number=n, neighbours=[], devices=[], access_points=[point])
+            for n in range(1, 25)
+        ]
+        page = self.page('fr-FR')
+        page.route(re.compile(r'/data/devices/2\.json'), lambda route: route.fulfill(json=doc))
+        self.visit(page, '#/switch/2')
+        expect(page.locator('.faceplate .label')).to_have_count(24)
+        bad = page.evaluate("""() => {
+          const view = document.querySelector('.faceplate').viewBox.baseVal;
+          const boxes = [...document.querySelectorAll('.faceplate .label rect')].map((e) => e.getBBox());
+          const outside = boxes.filter((b) => b.y < view.y || b.y + b.height > view.y + view.height || b.x + b.width > view.width);
+          const over = boxes.filter((a, i) => boxes.some((b, j) => j > i && a.x < b.x + b.width && b.x < a.x + a.width
+            && a.y < b.y + b.height && b.y < a.y + a.height));
+          return outside.length + over.length;
+        }""")
+        self.assertEqual(bad, 0)
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_nothing_wider_than_the_screen(self):
+        page = self.tv_page()
+        page.unroute_all()
+        for width in (390, 768, 1000, 1100, 1300):
+            page.set_viewport_size({'width': width, 'height': 900})
+            for view in ('#/', '#/networks', '#/vlans'):
+                with self.subTest(width=width, view=view):
+                    self.visit(page, view)
+                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+        page.context.close()
+
+    def test_address_cut_in_the_middle(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/%')
+        self.assertIn('error-box', page.inner_html('main'))
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
     def test_tv_map_with_one_site_and_a_switch_back_online(self):
         page = self.tv_page(entities=('HQ',), faults=False)
         page.tv['switches']['switches'][1].update(reachable=False)

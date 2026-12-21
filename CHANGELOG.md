@@ -15,6 +15,8 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   base de LibreNMS. Les mêmes contrôles passent avant toute installation.
 - **Retour arrière complet** : si une étape échoue ou si l'installation est interrompue, fichiers, compte de base,
   serveur web, plugin et tâches sont remis comme avant.
+- L'installateur n'écrit plus lui-même (root) dans le dossier des journaux, qui appartient à l'utilisateur de LibreNMS,
+  et refuse un nom de base de données inhabituel.
 - La première collecte affiche son avancement et laisse le PoE et la plupart des noms DNS aux passages suivants.
 - **La page s'ouvre avec toutes les versions de LibreNMS depuis la 24.2** : à côté de LibreNMS, elle répondait comme
   si personne n'était connecté sur les versions essayées avant la 26.12. Le plugin s'installe aussi sur les versions
@@ -46,12 +48,16 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   chargés » tient sans ascenseur ; « Rafraîchir les MAC » est dans Paramètres.
 - **Page d'un switch** : compteurs à zéro repliés dans « Rien à signaler », messages de santé identiques regroupés,
   boutons « Repérer » au-dessus de la façade, légende dessous.
+- **Façade** : les noms des voisins et des bornes ne se chevauchent plus, quel que soit leur nombre ; icône Wi-Fi plus
+  nette.
 - **Ports** : colonne « État » en entier, adresse MAC mise en forme, ports libres écrits en plages.
 - **VLAN** : noms sans `***`, filtres et tri, VLAN sans poste actif estompés. **Réseaux et DNS** : part des noms en
   barre neutre, serveur par défaut écrit « par défaut ».
 - **Switchs de bureau** : un administrateur confirme ou rejette (faux positif), le choix est gardé partout.
 - **Mode TV** : le logo s'affiche aussi en plugin LibreNMS ; quatre affichages au choix dans Paramètres › Mode TV (Sobre, Salle de contrôle, Carte vivante, Mur de
-  sites) ; `#/tv?layout=…` fixe celui d'un écran.
+  sites) ; `#/tv?layout=…` fixe celui d'un écran. Lors d'une grosse panne, les switchs hors ligne qui ne tiennent pas
+  à l'écran sont comptés (« … +12 »).
+- Petits écrans et tablettes : plus de débordement sur l'accueil et Réseaux et DNS.
 
 **Données** : contrat 1.2.0 (ajouts seulement), nouveau document `firewalls`. Collecte environ 20 % plus rapide sur un
 réseau de 94 switchs.

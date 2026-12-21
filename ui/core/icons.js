@@ -19,6 +19,8 @@ const PATHS = {
   home: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',
   map: '<circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M7.5 6h9M6.3 8.2l4.4 7.6M17.7 8.2l-4.4 7.6"/>',
   wifi: '<path d="M2 9a15 15 0 0 1 20 0"/><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M12 19.5h.01"/>',
+  // the same with two arcs: under 16 px, three arcs run into each other
+  wifi_small: '<path d="M3 10.2a12.7 12.7 0 0 1 18 0"/><path d="M7.6 15a6.2 6.2 0 0 1 8.8 0"/><path d="M12 19.6h.01"/>',
   vlan: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="10" cy="18" r="1.6"/>',
   network: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M6.5 10v4.5h11V14M17.5 10V6.5H10"/>',
   traffic: '<path d="M3 17l5-6 4 4 8-9"/><path d="M15 6h5v5"/>',

@@ -1527,6 +1527,7 @@
   "offline_title": "Offline",
   "offline_help": "always shown, whatever the site on screen",
   "since": "since {time}",
+  "more": "… +{count}",
   "offline_short": "offline",
   "nothing_offline": "Every switch answers",
   "detail_title": "In detail: {site}",

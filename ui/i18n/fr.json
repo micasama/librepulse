@@ -1527,6 +1527,7 @@
   "offline_title": "Hors ligne",
   "offline_help": "toujours affiché, quel que soit le site à l'écran",
   "since": "depuis {time}",
+  "more": "… +{count}",
   "offline_short": "hors ligne",
   "nothing_offline": "Tous les switchs répondent",
   "detail_title": "En détail : {site}",

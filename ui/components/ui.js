@@ -16,7 +16,7 @@ export function chip(level, text, title = '') {
 // Wi-Fi access points hanging from a switch or a port, amber as soon as one is offline: never counted as links.
 export function accessPointChip({ total, offline }, text = '') {
   const label = text || (offline ? t('access_points.badge_offline', { count: offline, total }) : t('access_points.badge', { count: total }));
-  return html`<span class="chip chip-ap${offline ? ' down' : ''}" title="${t('access_points.badge_help')}">${icon('wifi', 13)}${label}</span>`;
+  return html`<span class="chip chip-ap${offline ? ' down' : ''}" title="${t('access_points.badge_help')}">${icon('wifi_small', 13)}${label}</span>`;
 }
 
 export function loading() {

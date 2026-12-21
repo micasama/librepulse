@@ -93,8 +93,8 @@ PROBLEMS=0
 STOPPED=""; UNEXPECTED=""
 undo() { UNDO=("$1" "${UNDO[@]}"); }
 keep() {   # a file about to be written: put back as it was, or removed if it was not there
-  if [ -e "$1" ]; then
-    KEPT=$((KEPT + 1)); cp -p "$1" "$WORK/$KEPT"; undo "cp -p '$WORK/$KEPT' '$1'"
+  if [ -e "$1" ]; then   # --remove-destination: never through a link put there meanwhile
+    KEPT=$((KEPT + 1)); cp -p "$1" "$WORK/$KEPT"; undo "cp -p --remove-destination '$WORK/$KEPT' '$1'"
   else undo "rm -f '$1'"; fi
 }
 new_folder() { [ -d "$1" ] || undo "rm -rf '$1'"; }
@@ -155,6 +155,10 @@ librenms_composer() {
   (cd "$L" && as_user env -i HOME="$(getent passwd "$RUN_USER" | cut -d: -f6)" PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     ${HTTPS_PROXY:+HTTPS_PROXY=$HTTPS_PROXY} ${HTTP_PROXY:+HTTP_PROXY=$HTTP_PROXY} "$@")
 }
+# the logs are in a folder of $RUN_USER: root never writes there itself (a link put in place of a log would lead it to
+# any file of the server)
+log_to() { as_user tee -a "$LOG_DIR/$1" >/dev/null; }
+last_lines() { as_user tail "-$2" "$LOG_DIR/$1" | sed 's/^/         /'; }
 plugin_installed() { [ -d "$L/vendor/$PLUGIN" ] && grep -qs "\"$PLUGIN\"" "$L/composer.plugins.json"; }
 
 # ---------------------------------------------------------------------------------------------------
@@ -260,8 +264,8 @@ if [ $CHECK -eq 1 ]; then
     plugin) check "LibreNMS plugin $PLUGIN (lnms plugin:add)" plugin_installed
       check "link $L/html/plugins/librepulse" "[ \"\$(readlink '$L/html/plugins/librepulse')\" = '$PREFIX/ui' ]" ;;
   esac
-  if as_user "$BIN" check-schema --config "$CONF" >/tmp/librepulse-check.$$ 2>&1; then ok "LibreNMS database: usable"; else warn "LibreNMS database:"; bad=1; fi
-  sed 's/^/         /' /tmp/librepulse-check.$$ | tail -15; rm -f /tmp/librepulse-check.$$
+  if as_user "$BIN" check-schema --config "$CONF" >"$WORK/check.txt" 2>&1; then ok "LibreNMS database: usable"; else warn "LibreNMS database:"; bad=1; fi
+  sed 's/^/         /' "$WORK/check.txt" | tail -15
   # The API without a session (same address for the page beside LibreNMS and the plugin): prints "<code> <address>".
   # A server sending all of http to https answers 301: the request is made again to the https address it gives, on
   # this machine (--resolve: the name of the server, as in its certificate, reached on 127.0.0.1); -k: the
@@ -301,6 +305,7 @@ if ! pgrep -x cron >/dev/null 2>&1 && ! pgrep -x crond >/dev/null 2>&1; then
   warn "cron does not seem to run: the data would not be read again every 5 minutes"
 fi
 DB_HOST=$(env_value DB_HOST); DB_NAME=$(env_value DB_DATABASE); DB_NAME=${DB_NAME:-librenms}
+[[ "$DB_NAME" =~ ^[A-Za-z0-9_-]+$ ]] || fail "DB_DATABASE in $L/.env: unusual database name, not used in commands of the database administrator"
 LOCAL_DB=0; case "$DB_HOST" in ''|localhost|127.0.0.1) LOCAL_DB=1 ;; esac
 sql() { mysql -u root -N "$@"; }
 SQL_ADMIN=0; if [ $LOCAL_DB -eq 1 ] && command -v mysql >/dev/null && sql -e 'SELECT 1' >/dev/null 2>&1; then SQL_ADMIN=1; fi
@@ -397,7 +402,8 @@ install -d -m 755 -o root -g root "$VAR/root"
 install -d -m 750 -o "$RUN_USER" -g "$RUN_USER" "$LOG_DIR"
 # logs the scheduled tasks of $RUN_USER append to: created (or given back, 3.0.1 made them as root) in its name
 for f in collect.log tasks.log desk-map.log; do
-  touch "$LOG_DIR/$f"; chown "$RUN_USER:$RUN_USER" "$LOG_DIR/$f"; chmod 640 "$LOG_DIR/$f"
+  [ ! -e "$LOG_DIR/$f" ] || chown -h "$RUN_USER:$RUN_USER" "$LOG_DIR/$f"
+  as_user touch "$LOG_DIR/$f"; as_user chmod 640 "$LOG_DIR/$f"
 done
 ok "folders $VAR/{data,state,requests,backups,root}, logs $LOG_DIR"
 
@@ -452,21 +458,23 @@ fi
 
 title "6. First collection"
 # with the account and the settings of LibrePulse this time
-if as_user "$BIN" check-schema --config "$CONF" > "$LOG_DIR/check-schema.txt" 2>&1; then ok "database account usable (details: $LOG_DIR/check-schema.txt)"
+if as_user "$BIN" check-schema --config "$CONF" > "$WORK/schema.txt" 2>&1; then ok "database account usable (details: $LOG_DIR/check-schema.txt)"
 else
-  tail -12 "$LOG_DIR/check-schema.txt" | sed 's/^/         /'
+  tail -12 "$WORK/schema.txt" | sed 's/^/         /'
   fail "the LibreNMS database cannot be read with the settings of LibrePulse (details above)"
 fi
+rm -f "$LOG_DIR/check-schema.txt"; as_user tee "$LOG_DIR/check-schema.txt" < "$WORK/schema.txt" >/dev/null
 set +e
-as_user "$BIN" collect --quick --progress --config "$CONF" 2>> "$LOG_DIR/collect.log" | sed -u 's/^/         /'
+as_user "$BIN" collect --quick --progress --config "$CONF" 2> "$WORK/collect.log" | sed -u 's/^/         /'
 code=${PIPESTATUS[0]}
 set -e
+log_to collect.log < "$WORK/collect.log"
 case $code in
   0) ok "first collection done; PoE and the remaining device names come with the next ones" ;;
   4) ok "a collection was already running" ;;
-  *) tail -5 "$LOG_DIR/collect.log" | sed 's/^/         /'; fail "the first collection failed" ;;
+  *) tail -5 "$WORK/collect.log" | sed 's/^/         /'; fail "the first collection failed" ;;
 esac
-if as_user "$BIN" tasks --config "$CONF" >> "$LOG_DIR/tasks.log" 2>&1; then ok "state of the server written"
+if as_user "$BIN" tasks --config "$CONF" 2>&1 | log_to tasks.log; then ok "state of the server written"
 else warn "tasks: see $LOG_DIR/tasks.log"; fi
 
 title "7. Web server"
@@ -527,16 +535,16 @@ PY
     repository="{\"type\": \"path\", \"url\": \"$PREFIX/librenms-plugin\", \"options\": {\"symlink\": false}}"
     # older versions of the wrapper hand their arguments to a shell as they are: quoted once more for them
     grep -q escapeshellarg "$L/scripts/composer_wrapper.php" || repository="'$repository'"
-    librenms_composer php scripts/composer_wrapper.php config --global repositories.librepulse "$repository" >> "$LOG_DIR/plugin.log" 2>&1 \
-      || { tail -5 "$LOG_DIR/plugin.log" | sed 's/^/         /'; fail "Composer of LibreNMS refused the place of the plugin"; }
+    librenms_composer php scripts/composer_wrapper.php config --global repositories.librepulse "$repository" 2>&1 | log_to plugin.log \
+      || { last_lines plugin.log 5; fail "Composer of LibreNMS refused the place of the plugin"; }
     if [ $WAS_PLUGIN -eq 1 ]; then
-      librenms_composer php scripts/composer_wrapper.php reinstall --no-interaction --no-scripts "$PLUGIN" >> "$LOG_DIR/plugin.log" 2>&1 \
-        || { tail -5 "$LOG_DIR/plugin.log" | sed 's/^/         /'; fail "update of the LibreNMS plugin failed"; }
+      librenms_composer php scripts/composer_wrapper.php reinstall --no-interaction --no-scripts "$PLUGIN" 2>&1 | log_to plugin.log \
+        || { last_lines plugin.log 5; fail "update of the LibreNMS plugin failed"; }
       ok "LibreNMS plugin $PLUGIN updated"
     else
-      librenms_composer php lnms plugin:add "$PLUGIN" '*@dev' >> "$LOG_DIR/plugin.log" 2>&1 \
-        || { tail -5 "$LOG_DIR/plugin.log" | sed 's/^/         /'; fail "lnms plugin:add $PLUGIN failed"; }
-      plugin_installed || { tail -5 "$LOG_DIR/plugin.log" | sed 's/^/         /'; fail "lnms plugin:add did not add $PLUGIN"; }
+      librenms_composer php lnms plugin:add "$PLUGIN" '*@dev' 2>&1 | log_to plugin.log \
+        || { last_lines plugin.log 5; fail "lnms plugin:add $PLUGIN failed"; }
+      plugin_installed || { last_lines plugin.log 5; fail "lnms plugin:add did not add $PLUGIN"; }
       ok "LibreNMS plugin $PLUGIN added (lnms plugin:add; kept by the updates of LibreNMS)"
     fi
     librenms_composer php artisan route:clear >/dev/null 2>&1 || true
@@ -555,7 +563,7 @@ rm -rf "$PREFIX.old" "$FAILED_LOG"
 # one way of serving the page at a time: the former one is taken away once the new one works
 remove_plugin() {
   [ -d "$L/vendor/$PLUGIN" ] || grep -qs "\"$PLUGIN\"" "$L/composer.plugins.json" || [ -L "$L/html/plugins/librepulse" ] || return 0
-  if librenms_composer php lnms plugin:remove "$PLUGIN" >> "$LOG_DIR/plugin.log" 2>&1; then ok "LibreNMS plugin removed (the page is now served $1)"
+  if librenms_composer php lnms plugin:remove "$PLUGIN" 2>&1 | log_to plugin.log; then ok "LibreNMS plugin removed (the page is now served $1)"
   else warn "lnms plugin:remove $PLUGIN failed: see $LOG_DIR/plugin.log"; fi
   librenms_composer php scripts/composer_wrapper.php config --global --unset repositories.librepulse >/dev/null 2>&1 || true
   # no plugin left: composer.json and composer.lock of LibreNMS put back as its git has them (as its update does)
@@ -588,4 +596,4 @@ esac
 echo
 echo "Installed. Page: <address of LibreNMS>/librepulse/ (signed-in LibreNMS users; administrators can change things)."
 echo "Check at any time: sudo $PREFIX/install.sh --check"
-cat "$WORK/install.log" >> "$LOG_DIR/install.log"
+log_to install.log < "$WORK/install.log"

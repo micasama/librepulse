@@ -55,7 +55,7 @@ export async function show(main) {
   // a faceplate opens only for a followed switch (links.json and switches.json may be from two different runs)
   const followed = (deviceId) => Boolean(deviceId) && (!switches || switches.switches.some((s) => s.device_id === deviceId));
 
-  setHeader({ title: t('map.title'), subtitle: t('map.subtitle', { switches: doc.nodes.filter(isSwitch).length, links: doc.links.length, date: dateTime(doc.generated_at) }), status: '', back: true });
+  setHeader({ title: t('map.title'), subtitle: t('map.subtitle', { switches: doc.nodes.filter(isSwitch).length, links: doc.links.filter((l) => !nodeOf(l.a.node).external && !nodeOf(l.b.node).external).length, date: dateTime(doc.generated_at) }), status: '', back: true });
   if (!doc.nodes.length) {
     render(main, empty(t('map.empty')));
     return undefined;

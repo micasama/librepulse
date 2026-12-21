@@ -117,7 +117,9 @@ class Installer(unittest.TestCase):
         self.assertEqual(sorted(logs), ['collect.log', 'desk-map.log', 'tasks.log'])
         install = read('install.sh')
         made = re.search(
-            r'^for f in ([^;]+); do\n\s+touch "\$LOG_DIR/\$f"; chown "\$RUN_USER:\$RUN_USER"', install, re.M
+            r'^for f in ([^;]+); do\n.*chown -h "\$RUN_USER:\$RUN_USER" "\$LOG_DIR/\$f"\n\s+as_user touch "\$LOG_DIR/\$f"',
+            install,
+            re.M,
         )
         self.assertIsNotNone(made, 'install.sh does not give the logs to $RUN_USER')
         self.assertEqual(sorted(made.group(1).split()), sorted(logs))
@@ -187,6 +189,13 @@ class Safety(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             body = 'older 24.2.0 24.10.1; older 3.9 3.10; ! older 8.10 8.2; ! older 8.2 8.2; echo right'
             self.assertIn('right', self.script(folder, body).stdout)
+
+    def test_root_never_writes_in_the_folder_of_the_logs(self):
+        """The LibreNMS user owns this folder: a link in place of a log would lead root to any file of the server."""
+        install = read('install.sh')
+        self.assertEqual(re.findall(r'^.*>\s*"\$LOG_DIR.*$', install, re.M), [])
+        for line in re.findall(r'^.*(?:tee|touch|chmod|chown)\b.*\$LOG_DIR/.*$', install, re.M):
+            self.assertRegex(line, r'as_user (tee|touch|chmod)|chown -h', line)
 
     def test_nothing_is_changed_before_the_checks(self):
         """--precheck leaves the script before the first change."""
