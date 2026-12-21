@@ -139,6 +139,10 @@
      },
      "access_points": {
       "$ref": "common.schema.json#/$defs/access_point_count"
+     },
+     "layout_recognised": {
+      "type": "boolean",
+      "description": "since 1.2.0: false when neither the model nor the port names tell the sockets of the faceplate (usual sizes used)"
      }
     },
     "required": [
@@ -164,7 +168,8 @@
      "health_issues",
      "findings",
      "lost_neighbours",
-     "access_points"
+     "access_points",
+     "layout_recognised"
     ]
    }
   },

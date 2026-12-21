@@ -10,7 +10,7 @@ import re
 from collections.abc import Callable
 from typing import Any
 
-from . import desk_switches, health
+from . import chassis, desk_switches, health
 from . import ports as P
 from . import vlans as V
 from .endpoints import MAX_DETAILED_MACS, port_endpoints
@@ -281,14 +281,14 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
             port['desk_switch'] = desk_switches.suspect(name, alias or '', macs, port_neighbours)
         ports.append(port)
 
-    members = P.lay_out_members(ports, hw, sw.combo_media)
+    brand_name, family = brand(d)
+    layout = chassis.lay_out(ports, hw, family, sw.combo_media, {t['port_id'] for t in sw.transceivers})
     for p in ports:
         p['watch'] = P.watch_reason(p, conf.watch_keywords)
         p['slow_speed_mbps'] = P.slow_speed(p, hw)
     ports.sort(key=lambda x: (x['member'], x['slot'], x['medium'] != 'rj45', x['number']))
 
     name = d.get('sysName') or d.get('hostname') or str(dev_id)
-    brand_name, family = brand(d)
     location = sw.location if sw.location != PLACEHOLDER_LOCATION else ''
     hl = health.device_health(sw.cpu, sw.memory, sw.sensors)
     body = dict(
@@ -309,7 +309,7 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
             status_reason=d.get('status_reason') or '',
             mac_table_read_at=sw.mac_table_read_at,
         ),
-        members=[dict(member=m, copper_ports=n) for m, n in sorted(members.items())],
+        members=[dict(member=m, copper_ports=n) for m, n in sorted(layout.members.items())],
         ports=ports,
         health=hl,
     )
@@ -325,6 +325,7 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
         model=hw,
         brand=brand_name,
         family=family,
+        layout_recognised=layout.recognised,
         os=body['device']['os'],
         version=body['device']['version'],
         serial=body['device']['serial'],

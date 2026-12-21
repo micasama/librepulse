@@ -1944,7 +1944,8 @@
    "sfp28": "SFP28",
    "qsfp": "QSFP",
    "qsfp28": "QSFP28",
-   "management": "management"
+   "management": "management",
+   "sfp56": "SFP56"
   },
   "mixed_medium": {
    "fiber": "fibre used",
