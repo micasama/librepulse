@@ -61,6 +61,8 @@ DYNAMIC_KEYS = {
     'desk.help': ['confirmed', 'rejected'],
     'vlans.posts': ['all', 'active', 'idle'],
     'vlans.sort': ['number', 'posts', 'name'],
+    'map.doubt': ['blocked', 'stp_only', 'mac_elsewhere', 'several_ports', 'other_neighbour', 'shared_port'],
+    'map.source': ['lldp', 'cdp', 'fdp', 'edp', 'other', 'stp', 'mac', 'arp'],
     'export.col': [
         'entity',
         'switch',

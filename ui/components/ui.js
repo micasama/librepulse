@@ -5,12 +5,18 @@ import { html } from '../core/html.js';
 import { slowVerdict, deskVerdict, setDeskVerdict } from '../core/choices.js';
 import { t, code } from '../core/i18n.js';
 import { DataError } from '../core/data.js';
-import { deviceSymbol, tileIcon } from '../core/icons.js';
+import { deviceSymbol, icon, tileIcon } from '../core/icons.js';
 import { setHeader } from './header.js';
 
 // level: ok | warning | critical | muted | info
 export function chip(level, text, title = '') {
   return html`<span class="chip chip-${level}" title="${title}">${text}</span>`;
+}
+
+// Wi-Fi access points hanging from a switch or a port, amber as soon as one is offline: never counted as links.
+export function accessPointChip({ total, offline }, text = '') {
+  const label = text || (offline ? t('access_points.badge_offline', { count: offline, total }) : t('access_points.badge', { count: total }));
+  return html`<span class="chip chip-ap${offline ? ' down' : ''}" title="${t('access_points.badge_help')}">${icon('wifi', 13)}${label}</span>`;
 }
 
 export function healthLevel(state) {

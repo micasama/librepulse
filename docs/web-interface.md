@@ -34,7 +34,7 @@ ui/
   components/      ui (chips, bars, sortable tables...), faceplate (SVG drawing of a switch), chart (SVG lines),
                    commands (useful commands per switch family: dialog and port sheet lines, never run),
                    report (intervention sheet of a switch, printed from print/report.html),
-                   settings-dialog (the « Paramètres » dialog and its ten tabs)
+                   settings-dialog (the « Paramètres » dialog and its eleven tabs)
   views/           one module per page: home, switch (+ port-sheet), search, map, access-points, vlans, networks,
                    traffic, status, tv, settings; findings (notable ports, shared)
   i18n/            fr.json, en.json

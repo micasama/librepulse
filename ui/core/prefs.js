@@ -17,7 +17,7 @@ const DEFAULTS = {
   switch_order: [],          // switches placed by hand (device ids), the others follow
   tv_refresh_seconds: 30,     // the TV mode reads the data again every 15, 30, 60 or 120 s
   tv_layout: 'map',          // layout of the TV mode: sober | control | map | wall
-  map_positions: {},         // switches placed by hand on the map
+  map_places: {},            // switches placed by hand on the map
   dns_closed: {},            // DNS tests closed (network: time of the test), as in 2.10.1
   widgets: null,             // dashboard widgets of the home page (null: the « Volume de données » one)
   ignored_switches: [],      // unreachable test switches whose alert is ignored (device ids)

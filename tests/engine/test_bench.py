@@ -122,6 +122,55 @@ class Bench(unittest.TestCase):
             expected[765, y] = dict(expected[765, y], label=label)
         self.assertEqual({(n['x'], n['y']): n for n in new['nodes']}, expected)
 
+    def test_link_without_lldp(self):
+        """Spanning tree and MAC tables of LibreNMS read end to end: sw-site-1, made silent in LLDP/CDP, is still tied
+        to the core; without its address in the MAC tables it becomes a doubt, not a line."""
+        core, site = 1, 4
+        near, far = (
+            f"(SELECT port_id FROM ports WHERE device_id = {d} AND ifName = '{n}')"
+            for d, n in ((site, 'GigabitEthernet0/1'), (core, 'GigabitEthernet2/0/24'))
+        )
+        bridge = {core: '00163e00aa01', site: '00163e00aa04'}
+        columns = (
+            'device_id, port_id, state, designatedBridge, priority, enable, pathCost, designatedRoot, designatedCost, '
+            'designatedPort, forwardTransitions'
+        )
+
+        def stp(dev, port, designated):
+            return (
+                f"INSERT INTO ports_stp ({columns}) VALUES "
+                f"({dev}, {port}, 'forwarding', '{designated}', 128, 'enabled', 4, '{bridge[core]}', 0, 1, 1);"
+            )
+
+        def mac(dev, port, address):
+            return (
+                'INSERT INTO ports_fdb (device_id, port_id, mac_address, created_at, updated_at) '
+                f"VALUES ({dev}, {port}, '{address}', NOW(), FROM_UNIXTIME({scenario.NOW_TS - 60}));"
+            )
+
+        silent = (
+            f'DELETE FROM links WHERE {site} IN (local_device_id, remote_device_id);'
+            + stp(site, near, bridge[core])
+            + ''.join(
+                f'INSERT INTO stp (device_id, rootBridge, bridgeAddress, protocolSpecification, priority, '
+                'timeSinceTopologyChange, topChanges, designatedRoot, rootCost, maxAge, helloTime, holdTime, '
+                "bridgeMaxAge, bridgeHelloTime, bridgeForwardDelay, forwardDelay) VALUES "
+                f"({d}, 0, '{b}', 'ieee8021d', 0, '0', 0, '', 0, 0, 0, 0, 0, 0, 0, 0);"
+                for d, b in bridge.items()
+            )
+        )
+        for macs, drawn, doubts in ((mac(core, far, bridge[site]), 1, 0), ('', 0, 1)):
+            out = os.path.join(self.tmp.name, f'silent{drawn}')
+            r = run(os.path.join(BENCH, 'run_engine.py'), '--out', out, '--damage', silent + macs)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            doc = self.documents(out)['links.json']
+            found = [
+                (x['a']['node'], x['a']['port'], x['b']['node'], x['b']['port']) for x in doc['links'] if x['deduced']
+            ]
+            self.assertEqual(found, [('device:4', 'GE0/1', 'device:1', 'GE2/0/24')] * drawn)
+            self.assertEqual([d['reason'] for d in doc['doubts']], ['stp_only'] * doubts)
+        run_legacy.create_database(scenario.build())
+
     def test_degraded_schema(self):
         """Optional tables and columns missing: the run still writes everything, says what is missing, guesses nothing."""
         out = os.path.join(self.tmp.name, 'degraded')

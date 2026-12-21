@@ -127,6 +127,13 @@ TABLES = {
     'ports_fdb': dict(mac_address='mac'),
     'ports_vlans': dict(state='keep'),
     'ports_stp': dict(state='keep', enable='keep', designatedRoot='bridge', designatedBridge='bridge'),
+    'stp': dict(
+        bridgeAddress='bridge',
+        designatedRoot='bridge',
+        protocolSpecification='keep',
+        timeSinceTopologyChange='keep',
+    ),
+    'ports_stack': dict(ifStackStatus='keep'),
     'vlans': dict(vlan_name='name', vlan_type='keep'),
     'ipv4_mac': dict(mac_address='mac', ipv4_address='ip', context_name='name'),
     'ipv4_networks': dict(ipv4_network='cidr', context_name='name'),

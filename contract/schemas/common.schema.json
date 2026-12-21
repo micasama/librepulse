@@ -274,8 +274,10 @@
       "CDP",
       "FDP",
       "EDP",
+      "STP",
       "OTHER"
-     ]
+     ],
+     "description": "STP (since 1.2.0): deduced from the spanning tree and the MAC tables"
     },
     "device_id": {
      "anyOf": [

@@ -1115,14 +1115,14 @@
    "one": "{count} outage in 24 h",
    "other": "{count} outages in 24 h"
   },
-  "empty": "No link known: LLDP or CDP is not enabled on the switches.",
+  "empty": "No known link: LLDP or CDP is off on the switches, and the spanning tree does not allow deducing any.",
   "help": "Drag a switch to place it (position kept) · wheel: zoom · drag the background: move · click: open the switch",
   "search": "Find a switch on the map",
   "reset": "Rearrange",
   "reset_help": "Compute the layout again (forgets the positions moved by hand)",
   "legend_25g": "25 Gb/s and more",
   "legend_slow": "100 Mb/s or less",
-  "legend_ap": "Wi-Fi access points plugged in (✕: offline)",
+  "legend_ap": "Wi-Fi access points plugged in (not links)",
   "stat_switches": {
    "one": "{count} switch",
    "other": "{count} switches"
@@ -1149,21 +1149,47 @@
   "cut": "down",
   "load": "load {value} %",
   "errors": "errors",
-  "node_links": {
-   "one": "{count} link",
-   "other": "{count} links"
-  },
   "unreachable": "unreachable",
-  "node_ap": {
-   "one": "{count} Wi-Fi access point",
-   "other": "{count} Wi-Fi access points"
-  },
   "node_ap_offline": {
    "one": "{count} offline",
    "other": "{count} offline"
   },
-  "node_ap_online": "all online",
-  "other_device": "other device monitored by LibreNMS"
+  "other_device": "other device monitored by LibreNMS",
+  "legend_deduced": "deduced link (spanning tree and MAC tables agree)",
+  "stat_deduced": {
+   "one": "{count} deduced",
+   "other": "{count} deduced"
+  },
+  "stat_deduced_help": "Links LLDP/CDP does not report: both the spanning tree and the MAC tables confirm them",
+  "stat_doubts": {
+   "one": "{count} link to check, not drawn",
+   "other": "{count} links to check, not drawn"
+  },
+  "doubt": {
+   "blocked": "port blocked by the spanning tree, the MAC tables cannot confirm",
+   "stp_only": "seen by the spanning tree only",
+   "mac_elsewhere": "the MAC tables place this switch on another port",
+   "several_ports": "switch seen on several ports at once",
+   "other_neighbour": "LLDP/CDP reports another neighbour on this port",
+   "shared_port": "several switches behind the same port: an unknown device in between"
+  },
+  "source": {
+   "lldp": "LLDP",
+   "cdp": "CDP",
+   "fdp": "FDP",
+   "edp": "EDP",
+   "other": "neighbour table",
+   "stp": "spanning tree",
+   "mac": "MAC tables",
+   "arp": "ARP"
+  },
+  "seen_by": "Seen by: {sources}",
+  "deduced_from": "Deduced, confirmed by: {sources}",
+  "neighbours": {
+   "one": "{count} neighbour",
+   "other": "{count} neighbours"
+  },
+  "more_neighbours": "and {count} more"
  },
  "access_points": {
   "title": "Access points",
@@ -1183,7 +1209,16 @@
    "offline": "Offline",
    "unlocated": "Not located",
    "outages": "Outages (24 h)"
-  }
+  },
+  "badge": {
+   "one": "{count} access point",
+   "other": "{count} access points"
+  },
+  "badge_offline": {
+   "one": "{count} access point offline out of {total}",
+   "other": "{count} access points offline out of {total}"
+  },
+  "badge_help": "Wi-Fi access points plugged in here: they are not links between switches"
  },
  "vlans": {
   "title": "View by VLAN",
@@ -1965,7 +2000,9 @@
    "wifi_controllers": "Wi-Fi controllers",
    "networks": "IP networks",
    "poller": "Poller",
-   "librenms_version": "LibreNMS version"
+   "librenms_version": "LibreNMS version",
+   "stp_bridges": "Spanning tree address of the switches",
+   "aggregates": "Members of the aggregates"
   },
   "request": {
    "collect": "Collection now",

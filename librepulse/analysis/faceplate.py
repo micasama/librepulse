@@ -110,6 +110,7 @@ class Network:
     access_point_macs: frozenset  # bare MACs of the access points LibreNMS pings (ARP memory)
     activity: dict  # port memory {str(port_id): [seen up, since, updated]}, updated in place
     previous_neighbours: dict  # {device_id: LLDP/CDP neighbours at the previous run}
+    deduced: dict  # {port_id: neighbours LLDP/CDP does not report}, topology.Wiring.neighbours()
     now: int
 
 
@@ -171,7 +172,7 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
         short = P.short_name(name)
         alias = r.get('ifAlias')
         mac_count = sw.mac_counts.get(pid)
-        port_neighbours = neighbours.get(pid, [])
+        port_neighbours = neighbours.get(pid, []) + net.deduced.get(pid, [])
         # Wi-Fi clients: behind an access point proven by LLDP, or located by ARP + MAC table on this access port
         wifi = ''
         if pid in proven_ap_ports:
@@ -287,7 +288,7 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
         health=hl,
     )
     summary_health, issues = health.health_summary(hl)
-    count = sum(len(p['neighbours']) for p in ports)
+    count = sum(1 for p in ports for n in p['neighbours'] if n['protocol'] != P.DEDUCED)
     before = net.previous_neighbours.get(dev_id)
     summary = dict(
         device_id=dev_id,

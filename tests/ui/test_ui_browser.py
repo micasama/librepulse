@@ -1284,6 +1284,66 @@ class Browser(unittest.TestCase):
         expect(top).to_have_attribute('href', self.server.url)
         page.context.close()
 
+    def test_map_layout_never_overlaps(self):
+        """3.0.4: whatever the network (chains, stars, rings, loners, other devices), no switch covers another, each one
+        is inside the zone of its entity, the zones are apart, and the same documents give the same map."""
+        page = self.page('en-GB')
+        self.visit(page, '#/map')
+        result = page.evaluate("""async () => {
+          const { layout, boxWidth, BOX_HEIGHT } = await import('./core/map-layout.js');
+          let seed = 3;
+          const random = (n) => { seed = (seed * 9301 + 49297) % 233280; return Math.floor((seed / 233280) * n); };
+          const problems = [];
+          for (let run = 0; run < 30; run += 1) {
+            const entities = [...Array(1 + random(8)).keys()].map((i) => `entity ${i}`);
+            const count = 1 + random(150);
+            const nodes = [...Array(count).keys()].map((i) => ({ id: `n${i}`, name: 'x'.repeat(2 + random(30)),
+              entity: entities[random(entities.length)], external: random(6) === 0 }));
+            const hub = random(count);
+            const links = nodes.slice(1).filter(() => random(8)).map((n) => ({ a: { node: n.id },
+              b: { node: `n${random(3) ? hub : random(count)}` } }));
+            const r = layout(nodes, links, entities, {});
+            if (JSON.stringify(r) !== JSON.stringify(layout(nodes, links, entities, {}))) problems.push('not repeatable');
+            nodes.forEach((n, i) => {
+              const p = r.positions[n.id];
+              const inside = r.zones.some((z) => p.x - boxWidth(n) / 2 >= z.x && p.x + boxWidth(n) / 2 <= z.x + z.w
+                && p.y - BOX_HEIGHT / 2 >= z.y && p.y + BOX_HEIGHT / 2 <= z.y + z.h && (n.external || z.entity === n.entity));
+              if (!inside) problems.push(`${n.id} out of its zone`);
+              nodes.slice(i + 1).forEach((m) => {
+                const q = r.positions[m.id];
+                const apart = Math.abs(p.x - q.x) >= (boxWidth(n) + boxWidth(m)) / 2 || Math.abs(p.y - q.y) >= BOX_HEIGHT;
+                if (!apart) problems.push(`${n.id} on ${m.id}`);
+              });
+            });
+            r.zones.forEach((z, i) => r.zones.slice(i + 1).forEach((y) => {
+              if (z.x < y.x + y.w && y.x < z.x + z.w && z.y < y.y + y.h && y.y < z.y + z.h) problems.push('zones overlap');
+            }));
+          }
+          const kept = layout([{ id: 'a', name: 'a', entity: 'e' }], [], ['e'], { a: [12, 34] }).positions.a;
+          return { problems, kept };
+        }""")
+        self.assertEqual(result, dict(problems=[], kept=dict(x=12, y=34)))
+        page.context.close()
+
+    def test_map_neighbours_and_proofs(self):
+        """Pointing at a switch keeps its neighbours sharp and lists them; a deduced link says what proves it, and a
+        link nothing confirms is counted, not drawn."""
+        page = self.page('en-GB')
+        self.visit(page, '#/map')
+        page.locator('.map-node[data-node="device:3"]').hover()
+        panel = page.locator('#map-panel')
+        expect(panel).to_be_visible()
+        expect(panel.locator('li')).to_have_count(1)
+        expect(page.locator('.map-node.near')).to_have_count(2)
+        expect(page.locator('.map.focused')).to_have_count(1)
+        self.assertEqual(page.locator('.map-link.deduced').count(), 1)
+        expect(page.locator('#map-stats')).to_contain_text('1 deduced')
+        expect(page.locator('#map-stats')).to_contain_text('1 link to check, not drawn')
+        page.locator('.map-link.deduced').dispatch_event('pointermove', dict(clientX=400, clientY=400, bubbles=True))
+        expect(panel).to_be_hidden()
+        expect(page.locator('#map-bubble')).to_contain_text('Deduced, confirmed by: spanning tree, MAC tables, ARP')
+        page.context.close()
+
     def test_language_and_theme_switch(self):
         page = self.page('en-GB')
         self.visit(page, '#/')
