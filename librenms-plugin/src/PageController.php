@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace LibrePulse\Plugin;
 
+use App\Http\Middleware\VerifyTwoFactor;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use LibreNMS\Interfaces\Plugins\PluginManagerInterface;
@@ -53,6 +54,14 @@ class PageController extends Controller
             }
             \LibrePulse\check_method($kind, $request->getMethod());
             $user = $request->user();
+            // LibreNMS before 24.9 asks the second factor on its own pages only, not on every "web" route
+            $second = $user === null ? null : app(VerifyTwoFactor::class)->handle($request, fn () => new Response());
+            if ($second !== null && $second->getStatusCode() !== 200) {
+                if ($kind === 'index') {
+                    return $second;
+                }
+                $user = null;
+            }
             if ($user === null) {
                 if ($kind === 'index') {
                     return redirect()->guest(url('login'));

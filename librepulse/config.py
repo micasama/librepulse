@@ -25,6 +25,8 @@ Where things are on the server (written by install.sh; the defaults below are th
     BACKUP_DIR = /var/lib/librepulse/backups      daily backups
     BACKUP_DAYS = 7                                backups kept
     RESTART_SERVICES = yes                         administrators may restart a stopped service from the interface
+    DESK_MAP = no                                  draws the "desk switches" map in LibreNMS every Monday (the only
+                                                   thing ever written there; install.sh --desk-map gives the rights)
     CERTIFICATE_URL = https://librenms.example     HTTPS address whose certificate is checked (empty: APP_URL of
                                                    LibreNMS when it starts with https://)
 
@@ -83,6 +85,7 @@ class EngineConfig:
     paths: dict[str, str] = dataclasses.field(default_factory=lambda: dict(DEFAULT_PATHS))
     backup_days: int = 7
     restart_services: bool = True
+    desk_map: bool = False
     certificate_url: str = ''
 
     def __post_init__(self):
@@ -190,15 +193,12 @@ def parse(text: str, log: AnomalyLog, source: str = 'configuration') -> EngineCo
                 bad(lineno, key, 'expected an https:// address')
                 continue
             conf.certificate_url = value
-        elif key in ('POE', 'RESTART_SERVICES'):
+        elif key in ('POE', 'RESTART_SERVICES', 'DESK_MAP'):
             b = _bool(value)
             if b is None:
                 bad(lineno, key, 'expected yes or no')
                 continue
-            if key == 'POE':
-                conf.poe = b
-            else:
-                conf.restart_services = b
+            setattr(conf, key.lower(), b)
         elif key in ('POE_MINUTES', 'UNUSED_DAYS', 'BACKUP_DAYS'):
             try:
                 n = int(value)

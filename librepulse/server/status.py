@@ -189,7 +189,12 @@ def _age(path: str, now: float) -> float | None:
 
 
 def librepulse_checks(
-    paths: dict[str, str], now: float, meta: dict | None, backups: list[dict], cert: dict | None
+    paths: dict[str, str],
+    now: float,
+    meta: dict | None,
+    backups: list[dict],
+    cert: dict | None,
+    desk_map: bool = False,
 ) -> list[dict[str, Any]]:
     out = []
     finished = (meta or {}).get('run', {}).get('finished_at') if isinstance(meta, dict) else None
@@ -206,17 +211,17 @@ def librepulse_checks(
                 dict(at=int(finished)),
             )
         )
-    stamp = os.path.join(paths['STATE_DIR'], 'desk-map.json')
-    age = _age(stamp, now)
-    out.append(
-        _check(
-            'desk_map',
-            'librepulse',
-            'warning' if age is None or age > DESK_MAP_WARNING else 'ok',
-            'never' if age is None else 'age',
-            {} if age is None else dict(at=int(now - age)),
+    if desk_map:
+        age = _age(os.path.join(paths['STATE_DIR'], 'desk-map.json'), now)
+        out.append(
+            _check(
+                'desk_map',
+                'librepulse',
+                'warning' if age is None or age > DESK_MAP_WARNING else 'ok',
+                'never' if age is None else 'age',
+                {} if age is None else dict(at=int(now - age)),
+            )
         )
-    )
     if backups:
         out.append(
             _check(

@@ -4,9 +4,11 @@ Every command takes --config FILE (the settings, librepulse/config.py): folders,
 account then come from it (an installed server: --config /etc/librepulse/librepulse.conf). Options given on the
 command line win over the settings.
 
-    collect [--config FILE] [--data DIR] [--state DIR] [--librenms-dir DIR] [--account-file FILE] [--dns-settings FILE]
+    collect [--config FILE] [--quick] [--progress]
+            [--data DIR] [--state DIR] [--librenms-dir DIR] [--account-file FILE] [--dns-settings FILE]
         One run of the collection engine: reads LibreNMS, writes the documents of the data contract into --data
-        (docs/data-contract.md) and its private memory into --state. Exit status: 0 done (anomalies, if any, are in
+        (docs/data-contract.md) and its private memory into --state. --quick leaves the slow readings (PoE by SNMP,
+        most DNS names) to the next run. Exit status: 0 done (anomalies, if any, are in
         anomalies.json), 2 blocking schema, 3 database unreachable or settings unreadable, 4 another run in progress.
 
     check-schema [--librenms-dir DIR] [--account-file FILE] [--json]
@@ -15,8 +17,8 @@ command line win over the settings.
 
     desk-map --data DIR [--lang en|fr] [--dry-run] [--librenms-dir DIR] [--account-file FILE]
         Rebuilds the "desk switches" custom map in LibreNMS from switches.json written by `collect` (the only command
-        that writes into LibreNMS, and only into its own map: see librepulse/outputs/librenms_map.py). The account
-        needs SELECT, INSERT, UPDATE, DELETE on custom_maps, custom_map_nodes and custom_map_edges. Exit status:
+        that writes into LibreNMS, only when DESK_MAP = yes in the settings, and only into its own map: see
+        librepulse/outputs/librenms_map.py). The account needs SELECT, INSERT, UPDATE, DELETE on custom_maps, custom_map_nodes and custom_map_edges. Exit status:
         0 done, 1 switches.json missing or unreadable, 3 database unreachable, refused change or settings unreadable.
 
     tasks --config FILE
@@ -117,6 +119,8 @@ def collect(args) -> int:
             account_file=args.account_file,
             dns_settings_file=args.dns_settings,
             echo=args.verbose,
+            quick=args.quick,
+            progress=(lambda text: print(text, flush=True)) if args.progress else lambda text: None,
         )
     )
     if code == 4:
@@ -130,6 +134,11 @@ def desk_map(args) -> int:
     from .sources import inputs
 
     engine_conf = settings_of(args)
+    if args.config and not engine_conf.desk_map and not args.dry_run:
+        print(
+            'desk-map: turned off (DESK_MAP = no), nothing written in LibreNMS; sudo ./install.sh --desk-map turns it on'
+        )
+        return 0
     if not args.data:
         print('desk-map needs --data, or --config', file=sys.stderr)
         return 1
@@ -216,6 +225,12 @@ def main(argv=None) -> int:
         '--account-file', help='read-only database account (DB_USERNAME, DB_PASSWORD) replacing the one of .env'
     )
     r.add_argument('--dns-settings', help='DNS server per network (JSON: servers, networks)')
+    r.add_argument(
+        '--quick',
+        action='store_true',
+        help='leaves the PoE readings and most DNS questions to the next runs (install.sh)',
+    )
+    r.add_argument('--progress', action='store_true', help='print each step')
     r.add_argument('--verbose', action='store_true', help='print anomalies as they happen')
     c = sub.add_parser('check-schema', help='check the LibreNMS database against what the software reads')
     c.add_argument('--config', help='settings (LIBRENMS_DIR, ACCOUNT_FILE)')

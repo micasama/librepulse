@@ -39,7 +39,9 @@ from .sources.snmp import OID_MAU, OID_POE, Snmp, parse_mau, parse_poe
 ARP_MEMORY_DAYS = 30
 ACTIVITY_MEMORY_DAYS = 60  # ports gone from LibreNMS for this long are forgotten
 DNS_BUDGET_SECONDS = 45
+QUICK_DNS_SECONDS = 5
 MAX_DESK_SWITCH_MACS = 60
+PROGRESS_STEPS = 5
 
 
 @dataclasses.dataclass
@@ -55,6 +57,8 @@ class Options:
     dns_lookup: Callable | None = None  # bench and tests: no network
     dns_budget: float = DNS_BUDGET_SECONDS
     echo: bool = False
+    quick: bool = False  # first run of an installation: no SNMP reading, few DNS questions (the next runs do them)
+    progress: Callable[[str], None] = lambda text: None
 
 
 def run(opt: Options) -> int:
@@ -140,7 +144,8 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
     arp = _arp(lnms, mem, now)
     ip_to_mac = {e[0]: m for m, e in sorted(arp.items(), key=lambda x: x[1][1])}
     switch_rows = lnms.switches()
-    poe, combo = _snmp(lnms, conf, mem, log, librenms_dir, switch_rows, now)
+    opt.progress(f'{len(switch_rows)} switches, {len(arp)} addresses')
+    poe, combo = _snmp(lnms, conf, mem, log, librenms_dir, switch_rows, now, opt.quick)
     wiring = _wiring(lnms, [r['device_id'] for r in switch_rows], ip_to_mac)
 
     types, ap_ids, ap_macs = _known_devices(lnms, ip_to_mac)
@@ -163,9 +168,13 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
         deduced=wiring.neighbours(),
         now=now,
     )
-    switches, neighbour_counts = _switches(lnms, net, log, [r['device_id'] for r in switch_rows], poe, combo)
+    switches, neighbour_counts = _switches(
+        lnms, net, log, [r['device_id'] for r in switch_rows], poe, combo, opt.progress
+    )
 
-    dns_stats = dns.resolve_pending(opt.dns_budget)
+    opt.progress('names of the devices (DNS)')
+    dns_stats = dns.resolve_pending(min(opt.dns_budget, QUICK_DNS_SECONDS) if opt.quick else opt.dns_budget)
+    opt.progress('writing the documents')
     if dns_stats['late']:
         log.info(
             'dns.budget',
@@ -321,7 +330,7 @@ def _wiring(lnms: LibreNMS, switch_ids: list[int], ip_to_mac: dict[str, str]) ->
 
 
 def _switches(
-    lnms: LibreNMS, net: F.Network, log: AnomalyLog, switch_ids: list[int], poe: dict, combo: dict
+    lnms: LibreNMS, net: F.Network, log: AnomalyLog, switch_ids: list[int], poe: dict, combo: dict, progress: Callable
 ) -> tuple[list[dict[str, Any]], dict[int, int]]:
     """Reads and analyses each switch: ([{summary, faceplate, ports, membership}], {device_id: neighbour count})."""
     read_at: dict[int, int] = {}
@@ -329,7 +338,10 @@ def _switches(
         for dev, t in source.items():
             read_at[dev] = max(read_at.get(dev, 0), t)
     switches, neighbour_counts = [], {}
-    for dev in switch_ids:
+    step = max(1, len(switch_ids) // PROGRESS_STEPS)
+    for n, dev in enumerate(switch_ids, 1):
+        if n % step == 0 or n == len(switch_ids):
+            progress(f'switch {n} of {len(switch_ids)}')
         try:
             data = _read_switch(lnms, dev, net.activity)
         except LibreNMSError as err:
@@ -376,13 +388,13 @@ def _read_switch(lnms: LibreNMS, dev: int, activity: dict) -> F.SwitchData | Non
 
 
 def _snmp(
-    lnms: LibreNMS, conf, mem: M.Memory, log: AnomalyLog, librenms_dir: str, switch_rows: list, now: int
+    lnms: LibreNMS, conf, mem: M.Memory, log: AnomalyLog, librenms_dir: str, switch_rows: list, now: int, quick: bool
 ) -> tuple[dict, dict]:
     """PoE and combo port media ({device_id: {ifIndex: state}}), read again when older than POE_MINUTES."""
     stored = mem.load(M.SNMP)
     poe = stored.get('poe') or dict(read_at=0, switches={})
     combo = stored.get('combo') or dict(read_at=0, switches={})
-    if conf.poe and now - poe.get('read_at', 0) >= conf.poe_minutes * 60 - 30:
+    if conf.poe and not quick and now - poe.get('read_at', 0) >= conf.poe_minutes * 60 - 30:
         snmp = Snmp(librenms_dir, log)
         if snmp.available():
             reachable = lnms.switches(reachable_only=True)

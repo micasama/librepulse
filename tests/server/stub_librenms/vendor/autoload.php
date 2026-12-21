@@ -19,6 +19,12 @@ namespace Illuminate\Http {
         public function user(): ?object { return $this->who; }
     }
 }
+namespace Illuminate\Routing {
+    class RouteCollection {
+        public function getRoutes(): array { return []; }
+        public function add(object $route): void {}
+    }
+}
 namespace App\Facades {
     // the settings of LibreNMS: a custom logo (« title_image »), for « Back to LibreNMS »
     class LibrenmsConfig {
@@ -41,9 +47,10 @@ namespace StubLibreNMS {
         public function getStatusCode(): int { return $this->status; }
     }
     class Kernel implements \Illuminate\Contracts\Http\Kernel {
+        public function bootstrap(): void {}
         public function handle(\Illuminate\Http\Request $request): Response {
             $who = $request->cookies['stub_session'] ?? '';
-            if ($request->uri !== '/ajax/search/devices') {
+            if ((Router::$routes[$request->uri] ?? []) !== ['web', 'auth']) {
                 return new Response(404);
             }
             if ($who === 'disabled') {
@@ -57,7 +64,17 @@ namespace StubLibreNMS {
         }
         public function terminate($request, $response): void {}
     }
+    class Router {
+        public static array $routes = [];
+        private static object $collection;
+        private array $middleware = [];
+        public function getRoutes(): object { return self::$collection ??= new \Illuminate\Routing\RouteCollection(); }
+        public function setRoutes(object $routes): void { self::$collection = $routes; }
+        public function middleware(array $names): Router { $this->middleware = $names; return $this; }
+        public function get(string $uri, callable $answer): void { self::$routes[$uri] = $this->middleware; }
+    }
     class App {
-        public function make(string $class): Kernel { return new Kernel(); }
+        public function instance(string $name, object $value): void {}
+        public function make(string $class): object { return $class === 'router' ? new Router() : new Kernel(); }
     }
 }

@@ -5,8 +5,8 @@
  * What it answers: core.php (shared with the LibreNMS plugin, librenms-plugin/).
  *
  * Signed-in check: LibreNMS itself is booted (its Laravel application, its session cookie, its middleware: disabled
- * user, two-factor...) and asked an internal route that needs a session. Nothing here depends on the web server, so
- * nginx and Apache behave the same.
+ * user, two-factor...) and asked a route added here for this one request, which needs a session like its own pages.
+ * Nothing here depends on the web server or on the addresses of LibreNMS, which change from one version to another.
  *
  * Settings: the file named by the LIBREPULSE_CONFIG server variable (fastcgi_param or SetEnv), default
  * /etc/librepulse/librepulse.conf; LIBREPULSE_BASE: address of the page (default /librepulse/).
@@ -18,6 +18,8 @@ declare(strict_types=1);
 namespace LibrePulse;
 
 require __DIR__ . '/core.php';
+
+const SESSION_ROUTE = '/librepulse-session';
 
 /**
  * The LibreNMS user of this request: ['name' => ..., 'admin' => bool], or null when not signed in.
@@ -39,8 +41,18 @@ function librenms_user(string $librenms): ?array
     }
     $server = array_replace($server, ['HTTP_ACCEPT' => 'application/json', 'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',
         'SCRIPT_NAME' => '/index.php', 'SCRIPT_FILENAME' => "$librenms/html/index.php", 'PHP_SELF' => '/index.php']);
-    // a route that needs a signed-in user and answers 401 otherwise (used since version 2 of this software)
-    $request = \Illuminate\Http\Request::create('/ajax/search/devices', 'GET', ['search' => 'zzzz'], $_COOKIE, [], $server);
+    $request = \Illuminate\Http\Request::create(SESSION_ROUTE, 'GET', [], $_COOKIE, [], $server);
+    $app->instance('request', $request);
+    $kernel->bootstrap();
+    // before the routes of LibreNMS: older versions end with one that takes every address
+    $router = $app->make('router');
+    $own = $router->getRoutes();
+    $router->setRoutes(new \Illuminate\Routing\RouteCollection());
+    // "web" and "auth": the groups of middleware of every signed-in page of LibreNMS; a JSON request is answered 401 without a session
+    $router->middleware(['web', 'auth'])->get(SESSION_ROUTE, fn () => 'ok');
+    foreach ($own->getRoutes() as $route) {
+        $router->getRoutes()->add($route);
+    }
     $response = $kernel->handle($request);
     $user = $response->getStatusCode() === 200 ? $request->user() : null;
     foreach ($response->headers->getCookies() as $cookie) {
