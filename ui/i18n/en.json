@@ -1456,7 +1456,7 @@
   "frozen_title": "Data frozen for {duration}",
   "frozen_text": "LibreNMS has stopped reading: the states shown below may no longer be true.",
   "alarm_title": "{name} no longer answers",
-  "alarm_text": "{site} · offline since {time} ({ago} ago) · this site stays on screen while it is offline",
+  "alarm_text": "{site} · offline since {time} ({ago} ago)",
   "offline_title": "Offline",
   "offline_help": "always shown, whatever the site on screen",
   "since": "since {time}",
@@ -1470,7 +1470,46 @@
   "paused": "rotation paused",
   "offline_for": "offline · {duration}",
   "ignored": "ignored",
-  "next": "next: {site} in {seconds} s"
+  "next": "next: {site} in {seconds} s",
+  "alarm_paused": "the rotation stays on this site while it is offline",
+  "peak": "peak {value}",
+  "traffic": "Traffic",
+  "traffic_help": "last 24 hours · access ports",
+  "day": "What happened over 24 h",
+  "no_event": "Nothing to report for 24 hours",
+  "kpi": {
+   "switches": "Switches online",
+   "access_points": "Wi-Fi access points",
+   "ports": "Active ports",
+   "busiest": "Busiest link"
+  },
+  "of": "of {total}",
+  "site_links": "Links between sites",
+  "switch_links": "Links between switches",
+  "link_load": "load at the last reading",
+  "cut": "down",
+  "no_link": "No known link",
+  "map_help": "The network live · the dots follow the load of the links",
+  "map_hidden": {
+   "one": "{count} other switch not drawn",
+   "other": "{count} other switches not drawn"
+  },
+  "event": {
+   "down": "{name} offline",
+   "back": "{name} back online",
+   "link_down": "{name} down",
+   "link_back": {
+    "one": "{name} dropped {count} time, back",
+    "other": "{name} dropped {count} times, back"
+   },
+   "ap_down": "access point {name} offline"
+  },
+  "key": {
+   "down": "switch, access point or watched port down",
+   "back": "switch back",
+   "link_back": "watched port dropped, then back"
+  },
+  "under_one": "< 1%"
  },
  "settings": {
   "title": "Settings",
@@ -1488,7 +1527,8 @@
    "check": "Check the files",
    "https": "HTTPS security",
    "shared": "Saving",
-   "backup": "Backup"
+   "backup": "Backup",
+   "tv": "TV mode"
   },
   "to_fix": {
    "one": "{count} point to fix",
@@ -1545,7 +1585,7 @@
   "background_applied": "Background applied ({w} × {h} px, {kb} KB).",
   "background_removed": "Background removed.",
   "refresh_page": "Switch pages (home and faceplates)",
-  "refresh_tv": "TV mode",
+  "refresh_tv": "Refresh of the TV mode",
   "every_seconds": {
    "one": "every {count} second",
    "other": "every {count} seconds"
@@ -1718,7 +1758,23 @@
   "restore_help": "The data are computed again at the next run of the engine (5 min).",
   "mac_label": "Refresh the MAC tables",
   "mac_help": "Read the MAC addresses of the chosen switches and the ARP tables again now, instead of waiting for the LibreNMS discovery (every 6 hours).",
-  "mac_choose": "Choose the switches"
+  "mac_choose": "Choose the switches",
+  "tv_layout": "Layout of the TV mode",
+  "tv_layout_help": "The choice is for this browser; « Saving » gives it to every screen. The data, the red alert and the dimmed screen when the data is frozen are the same everywhere.",
+  "tv_address": "For a screen that keeps its own layout, whatever this setting:",
+  "tv_applied": "TV mode: {name}.",
+  "tv": {
+   "sober": "Sober",
+   "control": "Control room",
+   "map": "Live map",
+   "wall": "Wall of sites"
+  },
+  "tv_help": {
+   "sober": "One site after the other, nothing moves",
+   "control": "Traffic over 24 h, events, links",
+   "map": "The sites linked, traffic running",
+   "wall": "One card per site, all at once"
+  }
  },
  "settings_panel": {
   "groups": "Settings sections",

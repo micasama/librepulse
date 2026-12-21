@@ -8,7 +8,7 @@
 import { html, render } from '../core/html.js';
 import { t, code } from '../core/i18n.js';
 import { load, loadOptional, loadFaceplate, forget, DataError, CONTRACT_MAJOR } from '../core/data.js';
-import { pref, setPref, resetPref, resetPrefs, validValue, sharedPrefs, localPrefs, sharedValues, importPrefs, canStore } from '../core/prefs.js';
+import { pref, setPref, resetPref, resetPrefs, validValue, sharedPrefs, localPrefs, sharedValues, importPrefs, canStore, TV_LAYOUTS } from '../core/prefs.js';
 import { appTitle, appSubtitle, applyAppearance, entityIconName, DEFAULT_LOGO } from '../core/appearance.js';
 import { icon, entityIcon, ENTITY_ICONS } from '../core/icons.js';
 import { dataUrl, API_URL, UI_URL, LIBRENMS_URL } from '../core/settings.js';
@@ -20,7 +20,7 @@ import { deviceType } from './ui.js';
 
 // the menu of 3.0.2: the ten tabs in three groups (name of the tab, then its icon)
 const GROUPS = [
-  ['display', [['appearance', 'tab_appearance'], ['refresh', 'tab_refresh'], ['faceplates', 'tab_faceplates']]],
+  ['display', [['appearance', 'tab_appearance'], ['refresh', 'tab_refresh'], ['tv', 'tab_tv'], ['faceplates', 'tab_faceplates']]],
   ['data', [['entities', 'tab_entities'], ['devices', 'tab_devices'], ['dns', 'tab_dns']]],
   ['server', [['check', 'tab_check'], ['https', 'tab_https'], ['shared', 'tab_shared'], ['backup', 'tab_backup']]],
 ];
@@ -306,8 +306,6 @@ const every = (s) => t(s < 60 ? 'settings.every_seconds' : 'settings.every_minut
 function refresh(box) {
   render(box, html`<label class="settings-label">${t('settings.refresh_page')}</label>
     <select id="set-refresh" class="settings-select">${[30, 60, 120, 300].map((s) => html`<option value="${s}"${pref('refresh_seconds') === s ? html` selected` : ''}>${every(s)}</option>`)}</select>
-    <label class="settings-label">${t('settings.refresh_tv')}</label>
-    <select id="set-refresh-tv" class="settings-select">${[15, 30, 60, 120].map((s) => html`<option value="${s}"${pref('tv_refresh_seconds') === s ? html` selected` : ''}>${every(s)}</option>`)}</select>
     <p class="settings-note">${t('settings.refresh_help')}</p>
     ${canWrite() ? html`<label class="settings-label">${t('settings.mac_label')}</label>
       <p class="settings-note">${t('settings.mac_help')}</p>
@@ -320,6 +318,39 @@ function refresh(box) {
     change('refresh_seconds', Number(event.target.value));
     message(t('settings.refresh_page_applied'));
   });
+}
+
+// ---- TV mode: its layout, among sketches, and how often it reads the data again (3.0.4)
+
+const block = (x, y, w, h, colour = '#94a3b8', opacity = 0.35) => html`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${colour}" fill-opacity="${opacity}"/>`;
+const SKETCHES = {
+  sober: () => html`${[6, 34, 62, 90].map((x) => block(x, 8, 24, 10))}${block(6, 23, 36, 40, '#ef4444')}${block(47, 23, 67, 40, '#94a3b8', 0.15)}
+    ${[28, 38, 48].map((y) => [52, 72, 92].map((x) => block(x, y, 17, 6, '#10b981', 0.8)))}`,
+  control: () => html`${[6, 34, 62, 90].map((x) => html`<circle cx="${x + 12}" cy="13" r="6" fill="none" stroke="#22d3ee" stroke-width="2.5"/>`)}${block(6, 24, 72, 39, '#94a3b8', 0.15)}${block(83, 24, 31, 17, '#ef4444')}${block(83, 45, 31, 18)}
+    <path d="M8 56 22 46 32 50 46 33 58 42 76 36" fill="none" stroke="#22d3ee" stroke-width="2"/><path d="M8 60 24 55 40 57 58 51 76 54" fill="none" stroke="#a855f7" stroke-width="2"/>`,
+  map: () => html`${block(6, 8, 24, 24, '#ef4444')}${block(6, 36, 24, 27)}${block(92, 8, 22, 55)}${[[60, 13], [82, 30], [74, 57], [46, 57], [38, 30]].map(([x, y]) => html`<line x1="60" y1="36" x2="${x}" y2="${y}" stroke="#22d3ee" stroke-opacity=".6" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="5" fill="#10b981"/>`)}<circle cx="60" cy="36" r="8" fill="#3b82f6"/>`,
+  wall: () => html`${[6, 34, 62, 90].map((x) => [8, 34].map((y) => html`${block(x, y, 24, 22, '#94a3b8', 0.2)}${block(x, y, 24, 2, '#a855f7', 1)}<path d="M${x + 2} ${y + 19}l6-5 6 3 8-7" fill="none" stroke="#22d3ee" stroke-width="1.5"/>`))}${block(6, 60, 108, 4)}`,
+};
+
+function tv(box) {
+  const address = () => `${window.location.href.replace(/#.*$/, '')}#/tv?layout=${pref('tv_layout')}`;
+  render(box, html`<label class="settings-label">${t('settings.tv_layout')}</label>
+    <p class="settings-note">${t('settings.tv_layout_help')}</p>
+    <div class="tv-choices" role="radiogroup" aria-label="${t('settings.tv_layout')}">${TV_LAYOUTS.map((name) => html`<button type="button" class="icon-choice${pref('tv_layout') === name ? ' active' : ''}" role="radio" aria-checked="${pref('tv_layout') === name}" data-tv-layout="${name}">
+      <svg viewBox="0 0 120 70" aria-hidden="true">${SKETCHES[name]()}</svg><b>${t(`settings.tv.${name}`)}</b><small>${t(`settings.tv_help.${name}`)}</small></button>`)}</div>
+    <p class="settings-note">${t('settings.tv_address')} <code id="tv-address">${address()}</code></p>
+    <label class="settings-label">${t('settings.refresh_tv')}</label>
+    <select id="set-refresh-tv" class="settings-select">${[15, 30, 60, 120].map((s) => html`<option value="${s}"${pref('tv_refresh_seconds') === s ? html` selected` : ''}>${every(s)}</option>`)}</select>`);
+  box.querySelectorAll('[data-tv-layout]').forEach((button) => button.addEventListener('click', () => {
+    const name = button.dataset.tvLayout;
+    change('tv_layout', name);
+    message(t('settings.tv_applied', { name: t(`settings.tv.${name}`) }));
+    box.querySelectorAll('[data-tv-layout]').forEach((other) => {
+      other.classList.toggle('active', other === button);
+      other.setAttribute('aria-checked', String(other === button));
+    });
+    box.querySelector('#tv-address').textContent = address();
+  }));
   box.querySelector('#set-refresh-tv').addEventListener('change', (event) => {
     change('tv_refresh_seconds', Number(event.target.value));
     message(t('settings.refresh_tv_applied'));
@@ -774,7 +805,7 @@ sudo install -o librenms -g librenms /tmp/restore/state/*.json /var/lib/librepul
   }));
 }
 
-const PAGES = { appearance, refresh, faceplates, entities, devices, dns, check, https, shared, backup };
+const PAGES = { appearance, refresh, tv, faceplates, entities, devices, dns, check, https, shared, backup };
 
 // Groups a page into titled cards (3.0.2): every top-level « settings-label » opens a card named after it (« Title (where) »
 // gives the title and a smaller note), what comes before the first one goes into a card named after the tab. The pages keep

@@ -19,6 +19,7 @@ import shutil
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import urllib.parse
 import zipfile
@@ -67,6 +68,11 @@ VIEWS = [
     '#/status',
     '#/server',
     '#/tv',
+    '#/tv?layout=sober',
+    '#/tv?layout=control',
+    '#/tv?layout=map',
+    '#/tv?layout=wall',
+    '#/settings/tv',
     '#/settings',
     '#/switch/999',
     '#/nowhere',
@@ -286,6 +292,119 @@ class Browser(unittest.TestCase):
                 "document.querySelector('#tv-logo').complete && document.querySelector('#tv-logo').naturalWidth > 0"
             )
         )
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def tv_page(self, entities=('HQ', 'Core'), faults=False):
+        """Page whose TV mode reads a small network of today: two switches per entity, every one linked to the first."""
+        now = int(time.time()) - 60
+        docs = {}
+        for name in ('switches', 'links', 'traffic', 'access-points'):
+            with open(os.path.join(EXAMPLES, name + '.json'), encoding='utf-8') as f:
+                docs[name] = json.load(f)
+            docs[name]['generated_at'] = now
+        model = docs['switches']['switches'][0]
+        switches = [
+            dict(model, device_id=i + 1, name=f'sw-{entity}-{k}', entity=entity, findings=[], last_polled_at=now)
+            for i, (entity, k) in enumerate((e, k) for e in entities for k in (1, 2))
+        ]
+        entity = docs['switches']['entities'][0]
+        docs['switches'].update(entities=[dict(entity, id=e, name=e) for e in entities], switches=switches)
+        node = docs['links']['nodes'][0]
+        link = docs['links']['links'][0]
+        docs['links'].update(
+            nodes=[
+                dict(node, id=f'device:{s["device_id"]}', device_id=s['device_id'], name=s['name'], entity=s['entity'])
+                for s in switches
+            ],
+            links=[
+                dict(link, a={'node': 'device:1', 'port': '1'}, b={'node': f'device:{s["device_id"]}', 'port': '1'})
+                for s in switches[1:]
+            ],
+        )
+        docs['traffic']['points'] = [
+            dict(t=now - 300 * i, access_in_bps=1e6 * (i % 7 + 1), access_out_bps=5e5, by_entity={})
+            for i in range(50, -1, -1)
+        ]
+        if faults:
+            switches[1].update(reachable=False, last_polled_at=now - 600)
+            finding = next(f for f in model['findings'] if f['kind'] == 'outages')
+            switches[2]['findings'] = [dict(finding, last_outage_at=now - 7200, outages_24h=3, port='GE1/0/24')]
+            docs['access-points']['items'][0].update(reachable=False, down_since=now - 3600)
+            docs['links']['links'][1]['oper_status'] = docs['links']['links'][2]['oper_status'] = 'down'
+        page = self.page('fr-FR')
+        page.tv = docs
+        page.route(
+            re.compile(r'/data/(switches|links|traffic|access-points)\.json'),
+            lambda route: route.fulfill(json=page.tv[re.search(r'/data/([a-z-]+)\.json', route.request.url)[1]]),
+        )
+        return page
+
+    def test_tv_layouts_with_faults(self):
+        page = self.tv_page(faults=True)
+        for layout in ('sober', 'control', 'map', 'wall'):
+            with self.subTest(layout=layout):
+                self.visit(page, f'#/tv?layout={layout}')
+                zone = page.locator(f'#tv-zone.tv-layout-{layout}')
+                expect(zone).to_contain_text('sw-HQ-2')  # the switch offline is always named
+                expect(page.locator('#tv-banner')).to_contain_text('sw-HQ-2')
+                expect(page.locator('#tv-weather')).to_contain_text('3 / 4')
+                self.assertNotIn('undefined', page.inner_text('#tv'))
+                self.assertNotIn('NaN', page.inner_html('#tv'))
+                # everything stays on the screen
+                self.assertLessEqual(
+                    page.evaluate("document.querySelector('#tv-zone').getBoundingClientRect().bottom"), 900
+                )
+                if layout == 'sober':
+                    expect(page.locator('#tv-banner')).to_contain_text('le roulement reste sur ce site')
+                else:
+                    self.assertNotIn('roulement', page.inner_text('#tv-banner'))
+                    expect(zone).to_contain_text('GE1/0/24 coupé 3 fois, rétabli') if layout != 'control' else None
+        self.visit(page, '#/tv?layout=control')
+        expect(page.locator('.tv-load.ko')).to_contain_text('coupée')
+        expect(page.locator('#tv-line circle')).to_have_count(3)  # switch, watched port, access point
+        self.visit(page, '#/tv?layout=map')
+        expect(page.locator('#tv-map .tv-node')).to_have_count(2)
+        expect(page.locator('#tv-map .tv-node.ko')).to_have_count(1)
+        expect(page.locator('#tv-map')).to_contain_text('coupée')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_tv_map_with_one_site_and_a_switch_back_online(self):
+        page = self.tv_page(entities=('HQ',), faults=False)
+        page.tv['switches']['switches'][1].update(reachable=False)
+        page.clock.install()
+        self.visit(page, '#/tv?layout=map')
+        nodes = page.locator('#tv-map .tv-node')
+        expect(nodes).to_have_count(2)  # its switches take the place of the sites
+        expect(page.locator('#tv-map')).to_contain_text('sw-HQ-2')
+        expect(page.locator('#tv-map animateMotion')).not_to_have_count(0)  # traffic on the link
+        page.tv['switches']['switches'][1].update(reachable=True)
+        page.tv['switches']['generated_at'] += 30
+        page.clock.run_for(31000)
+        expect(page.locator('#tv-map .tv-node.ko')).to_have_count(0)
+        expect(page.locator('.tv-events li.ok')).to_contain_text('sw-HQ-2 revenu en ligne')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_tv_layout_chosen_in_the_settings(self):
+        page = self.tv_page()
+        self.visit(page, '#/tv')
+        expect(page.locator('#tv-zone')).to_have_class('tv-zone tv-layout-map')
+        self.visit(page, '#/settings/tv')
+        page.click('[data-tv-layout="wall"]')
+        expect(page.locator('[data-tv-layout="wall"]')).to_have_attribute('aria-checked', 'true')
+        expect(page.locator('[data-tv-layout="wall"]')).to_be_focused()
+        expect(page.locator('dialog.settings-dialog code')).to_contain_text('#/tv?layout=wall')
+        page.keyboard.press('Escape')
+        self.visit(page, '#/tv')
+        expect(page.locator('#tv-zone')).to_have_class('tv-zone tv-layout-wall')
+        expect(page.locator('.tv-card')).to_have_count(2)
+        # the address wins for one screen; an unknown layout is ignored
+        self.visit(page, '#/tv?layout=sober')
+        expect(page.locator('#tv-zone')).to_have_class('tv-zone tv-layout-sober')
+        self.visit(page, '#/tv?layout=other')
+        expect(page.locator('#tv-zone')).to_have_class('tv-zone tv-layout-wall')
         self.assertEqual(page.problems, [])
         page.context.close()
 
@@ -618,7 +737,7 @@ class Browser(unittest.TestCase):
         page.click('header [data-action="settings"]')
         dialog = page.locator('dialog.settings-dialog')
         dialog.wait_for()
-        self.assertEqual(dialog.locator('.settings-tabs button').count(), 10)
+        self.assertEqual(dialog.locator('.settings-tabs button').count(), 11)
         # 3.0.2: three groups, the page grouped in titled cards, arrows move between the tabs
         self.assertEqual(dialog.locator('.settings-group').count(), 3)
         expect(dialog.locator('#settings-page > .settings-card > h4')).to_have_count(4)

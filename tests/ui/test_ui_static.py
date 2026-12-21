@@ -53,6 +53,10 @@ DEVICE_TYPES = [
     'unknown',
 ]
 DYNAMIC_KEYS = {
+    'settings.tv': ['sober', 'control', 'map', 'wall'],
+    'settings.tv_help': ['sober', 'control', 'map', 'wall'],
+    'tv.event': ['down', 'back', 'link_down', 'link_back', 'ap_down'],
+    'tv.key': ['down', 'back', 'link_back'],
     'desk.button': ['confirmed', 'rejected'],
     'desk.help': ['confirmed', 'rejected'],
     'vlans.posts': ['all', 'active', 'idle'],
@@ -226,6 +230,7 @@ DYNAMIC_KEYS = {
     'settings.tab': [
         'appearance',
         'refresh',
+        'tv',
         'faceplates',
         'entities',
         'devices',
