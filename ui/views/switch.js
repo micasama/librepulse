@@ -10,10 +10,10 @@ import { bitRate, speed, number, duration } from '../core/format.js';
 import { link } from '../core/router.js';
 import { icon, tileIcon, deviceSymbol } from '../core/icons.js';
 import { pref, setPref } from '../core/prefs.js';
-import { isIgnored, toggleIgnored, powerWanted, powerWantedForModel, wantedSwitches, setPowerWanted, slowShown, setSlowVerdict } from '../core/choices.js';
+import { isIgnored, toggleIgnored, powerWanted, powerWantedForModel, wantedSwitches, setPowerWanted, slowShown, setSlowVerdict, withDeskVerdicts, deskToCheck } from '../core/choices.js';
 import { librenmsDevice } from '../core/settings.js';
 import { downloadCsv } from '../core/csv.js';
-import { componentLabel, unit, chip, makeSortable, deviceName, ripple, applyWidths } from '../components/ui.js';
+import { componentLabel, unit, chip, makeSortable, deviceName, ripple, applyWidths, deskButtonClicked, deskText } from '../components/ui.js';
 import { setHeader } from '../components/header.js';
 import { tile as pastelTile, countUp } from '../components/tiles.js';
 import { faceplate, portSummary, isFree, ALERTS, outageWatchCount } from '../components/faceplate.js';
@@ -39,6 +39,7 @@ function tiles(doc, mark, freeDays) {
   const errors = P.filter(ALERTS.er).length;
   const busy = P.filter((p) => (p.utilisation_percent || 0) >= 70).length;
   const desk = P.filter((p) => p.desk_switch).length;
+  const check = P.filter(deskToCheck).length;
   const free = P.filter((p) => isFree(p, freeDays)).length;
   const traffic = P.reduce((n, p) => n + (p.oper_status === 'up' ? (p.traffic_in_bps || 0) + (p.traffic_out_bps || 0) : 0), 0);
   const poe = P.some((p) => p.poe);
@@ -52,7 +53,7 @@ function tiles(doc, mark, freeDays) {
     ['cp', outages, watch ? t('switch.tile.outages_watch', { count: watch }) : t('switch.tile.outages'), 'outage', { level: watch ? 'warning' : '', clickable: watch > 0, quiet: true }],
     ['er', errors, t('switch.tile.errors'), 'error', { level: 'alert', clickable: true, quiet: true }],
     ['au', busy, t('switch.tile.busy'), 'load', { level: 'warning', clickable: true, quiet: true }],
-    desk && ['au', desk, t('switch.tile.desk'), 'desk', { level: 'warning', clickable: true }],
+    desk && ['au', desk, deskText(desk, check), 'desk', { level: check ? 'warning' : '', clickable: check > 0 }],
     ['free', free, t('switch.tile.free', { days: freeDays }), 'free', { clickable: true, quiet: true }],
     poe && ['au', delivering, `${t('switch.tile.poe')}${fault ? ` · ${t('switch.tile.poe_fault', { count: fault })}` : ''}`, 'poe', { level: fault ? 'warning' : '', clickable: fault > 0, quiet: !fault }],
   ].filter(Boolean);
@@ -209,7 +210,7 @@ function portRows(ports, freeDays) {
     const load = Math.min(100, Math.round(p.utilisation_percent || 0));
     const native = p.vlans.find((v) => !v.tagged);
     const signals = [ALERTS.er(p) ? chip('critical', t('switch.signal.errors')) : '', p.outages_24h ? chip('warning', t('switch.signal.outages', { count: p.outages_24h })) : '',
-      load >= 70 ? chip('warning', t('switch.signal.busy')) : '', p.desk_switch ? chip('warning', t('switch.signal.desk')) : '',
+      load >= 70 ? chip('warning', t('switch.signal.busy')) : '', p.desk_switch ? (deskToCheck(p) ? chip('warning', t('switch.signal.desk')) : chip('info', t('switch.signal.desk_confirmed'))) : '',
       p.poe === 'delivering' ? chip('warning', '⚡ PoE', t('switch.poe_help')) : p.poe === 'fault' ? chip('critical', t('switch.signal.poe_fault')) : ''];
     return html`<tr data-port="${p.port_id}" data-search="${searchText(p)}">
       <td class="nowrap" data-value="${p.member * 10000 + (p.number || 0)}" title="${p.name}"><span class="port-swatch sw-${SPEED_SWATCH(p)}"></span><b>${p.short_name || p.name}</b></td>
@@ -296,7 +297,8 @@ export async function show(main, route) {
       <p>${t('errors.not_followed_help')}</p><a href="#/">${t('nav.home')}</a></div>`);
     return undefined;
   }
-  const doc = await loadFaceplate(summary.path);
+  const read = await loadFaceplate(summary.path);
+  let doc = withDeskVerdicts(read);
   // links to a neighbour only when LibrePulse follows it (an access point known to LibreNMS has no faceplate)
   const followed = new Set(list.switches.map((s) => s.device_id));
   const switchLink = (deviceId) => (followed.has(deviceId) ? link(['switch', deviceId]) : null);
@@ -512,11 +514,16 @@ export async function show(main, route) {
   document.addEventListener('keydown', escape);
   veil.addEventListener('click', close);
   bindSheet(panel, () => doc.ports.find((p) => p.port_id === selected), close);
-  panel.addEventListener('click', (event) => {   // verdict on a slow port (2.10.1): faceplate, legend and sheet follow
-    const verdict = event.target.closest('[data-slow]');
+  panel.addEventListener('click', (event) => {   // verdict on a slow port (2.10.1) or a desk switch (3.0.4): faceplate, legend and sheet follow
+    const verdict = event.target.closest('[data-slow], [data-desk]');
     if (!verdict) return;
-    const [device, port, value] = verdict.dataset.slow.split('|');
-    setSlowVerdict(Number(device), Number(port), value);
+    if (verdict.dataset.desk) {
+      deskButtonClicked(verdict);
+      doc = withDeskVerdicts(read);
+    } else {
+      const [device, port, value] = verdict.dataset.slow.split('|');
+      setSlowVerdict(Number(device), Number(port), value);
+    }
     drawAll();
     open(selected);
   });

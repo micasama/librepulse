@@ -60,6 +60,7 @@ table.ports td:nth-child(3) .chip { vertical-align: top; }   /* the state is alw
 .panel-facts td { padding: 7px 4px; border-top: 1px solid var(--border); vertical-align: top; }
 .panel-facts td:first-child { color: var(--muted); width: 40%; }
 .alert-box { border-radius: 12px; padding: 10px 12px; margin: 0 0 12px; font-size: 12.5px; border: 1px solid rgba(251, 191, 36, .4); background: rgba(251, 191, 36, .1); }
+.alert-box.quiet { border-color: var(--border); background: none; }
 .alert-box ul { margin: 4px 0 0; padding-left: 18px; }
 .neighbour { display: flex; gap: 10px; align-items: center; padding: 9px 11px; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 8px; background: var(--card); }
 .neighbour > svg { flex: none; }

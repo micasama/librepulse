@@ -173,7 +173,6 @@
     "one": "{count} reminder",
     "other": "{count} reminders"
    },
-   "desk_switch": "suspected desk switches",
    "access_points_none": "Wi-Fi access point monitored",
    "access_points_offline": {
     "one": "Wi-Fi access point offline out of {total}",
@@ -527,9 +526,6 @@
    "model": "model {model}",
    "watch_again": "Watch again"
   },
-  "desk": {
-   "none": "No suspected desk switch."
-  },
   "slow": {
    "count": {
     "one": "{count} port at {speed} Mb/s",
@@ -793,7 +789,6 @@
    "outages": "outages in 24 h (computers switched off or asleep)",
    "errors": "ports with errors",
    "busy": "ports loaded ≥ 70 %",
-   "desk": "suspected desk switches",
    "free": "free ports (≥ {days} days)",
    "poe": "ports powering a PoE device",
    "poe_fault": "{count} faulty"
@@ -883,7 +878,8 @@
    "busy": "loaded",
    "desk": "desk switch?",
    "free": "free",
-   "poe_fault": "PoE fault"
+   "poe_fault": "PoE fault",
+   "desk_confirmed": "desk switch"
   },
   "state": {
    "disabled": "disabled",
@@ -1840,7 +1836,8 @@
   "desk_switch_level": {
    "very_likely": "certain",
    "likely": "very likely",
-   "possible": "possible"
+   "possible": "possible",
+   "confirmed": "confirmed"
   },
   "finding": {
    "outages": "outages",
@@ -2341,5 +2338,33 @@
  "entete": {
   "librenms": "Back to LibreNMS",
   "librenms_title": "Go back to LibreNMS"
+ },
+ "desk": {
+  "tile_suspected": "suspected desk switches",
+  "tile_mixed": "desk switches, {check} to check",
+  "tile_confirmed": "confirmed desk switches",
+  "confirmed": "Desk switch confirmed",
+  "rejected": "No desk switch here (false positive)",
+  "legend": "An administrator's choice is kept on the server for everybody, and followed by the « Desk switches » map of LibreNMS",
+  "count": {
+   "check": "{count} to check on site",
+   "none": "none to check",
+   "confirmed": {
+    "one": "{count} confirmed",
+    "other": "{count} confirmed"
+   },
+   "rejected": {
+    "one": "{count} false positive",
+    "other": "{count} false positives"
+   }
+  },
+  "button": {
+   "confirmed": "Confirm",
+   "rejected": "False positive"
+  },
+  "help": {
+   "confirmed": "Seen on site: stays listed as confirmed, without an alert. Click again to undo",
+   "rejected": "No desk switch on this port: do not report it any more. Click again to undo"
+  }
  }
 }

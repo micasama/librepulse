@@ -6,6 +6,7 @@
 import { html, render } from '../core/html.js';
 import { t, code, language } from '../core/i18n.js';
 import { load, loadFaceplate, loadOptional, DataError } from '../core/data.js';
+import { withDeskVerdicts, deskToCheck } from '../core/choices.js';
 import { duration, number } from '../core/format.js';
 import { toCsv } from '../core/csv.js';
 import { workbook, STYLE } from '../core/xlsx.js';
@@ -69,7 +70,7 @@ async function loadSwitches(doc, entity, progress) {
   const result = await Promise.all(list.map(async (sw) => {
     let face = null;
     try {
-      if (sw.path) face = await loadFaceplate(sw.path);
+      if (sw.path) face = withDeskVerdicts(await loadFaceplate(sw.path));
     } catch (error) {
       if (!(error instanceof DataError)) throw error;   // unreadable faceplate: counted as « sans données » at the end
     }
@@ -119,7 +120,7 @@ function portRow(s, p, days, now) {
     neighbours: (p.neighbours || []).map((n) => `${n.name}${n.port ? ` (${n.port})` : ''}`).join(' | '), macs: p.mac_count ?? null,
     devices: (p.devices || []).map((d) => [d.name, d.ip, d.mac].filter(Boolean).join(' ')).join(' | '),
     device_types: [...new Set((p.devices || []).map((d) => code('device_type', d.type)))].join(', '), optical: p.optical_dbm ?? null,
-    module: p.transceiver || '', desk_switch: p.desk_switch ? `${capital(code('desk_switch_level', p.desk_switch.level))} (${t('export.check_on_site')})` : '',
+    module: p.transceiver || '', desk_switch: p.desk_switch ? capital(code('desk_switch_level', p.desk_switch.level)) + (deskToCheck(p) ? ` (${t('export.check_on_site')})` : '') : '',
   };
   return PORT_COLUMNS.map(([key]) => value[key] ?? '');
 }
@@ -155,7 +156,7 @@ function tables(doc, list, days, now) {
     if (up(p) && (p.utilisation_percent || 0) >= 70) add('busy', `${number(p.utilisation_percent, 1)} %`);
     if (up(p) && p.duplex === 'half') add('half_duplex', code('duplex', p.duplex));
     if (up(p) && p.speed_bps && p.speed_bps <= 1e8 && (p.neighbours || []).some((n) => n.network)) add('slow_link', `${mbps(p.speed_bps)} Mb/s`);
-    if (p.desk_switch) add('desk_switch', t('export.check_on_site'));
+    if (deskToCheck(p)) add('desk_switch', t('export.check_on_site'));
     if (p.poe === 'fault') add('poe_fault', t('export.poe_fault_detail'));
   }));
   attention.sort((a, b) => ATTENTION.indexOf(a[3]) - ATTENTION.indexOf(b[3]));

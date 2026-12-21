@@ -7,8 +7,9 @@ the top. The map keeps its number from one run to the next, so bookmarks and das
 
 This is the only place where the software writes into LibreNMS, and only into its own map: the custom_maps row
 named below, and its custom_map_nodes and custom_map_edges rows, replaced in one transaction. Input: switches.json
-of the data contract (findings of kind desk_switch), so the engine stays read-only and the map says exactly what the
-interface says. The result is a hint: every desk switch is to be checked on site.
+of the data contract (findings of kind desk_switch) and the verdicts given in the interface (settings.json), so the
+engine stays read-only and the map says exactly what the interface says. The result is a hint: every desk switch that
+nobody confirmed is to be checked on site.
 
 `layout()` is pure (documents in, boxes and links out); `publish()` writes them.
 
@@ -25,8 +26,16 @@ from typing import Any
 
 from ..librenms.database import Database, placeholders
 
-LEVELS = ('very_likely', 'likely', 'possible')
-COLOURS = {'very_likely': ('#C8E6C9', '#2E7D32'), 'likely': ('#FFECB3', '#BF9000'), 'possible': ('#ECEFF1', '#78828C')}
+# {(device_id, port_id): {verdict, port}}, librepulse.sources.inputs.desk_verdicts
+Verdicts = dict[tuple[int, int], dict[str, str]]
+
+LEVELS = ('confirmed', 'very_likely', 'likely', 'possible')
+COLOURS = {
+    'confirmed': ('#B2EBF2', '#00838F'),
+    'very_likely': ('#C8E6C9', '#2E7D32'),
+    'likely': ('#FFECB3', '#BF9000'),
+    'possible': ('#ECEFF1', '#78828C'),
+}
 # placeholder location of some switches left at factory settings: says nothing about where the switch is
 FACTORY_LOCATIONS = {'hangzhou, china'}
 COLUMN_WIDTH, X0, Y0, STEP = 400, 150, 250, 34
@@ -44,7 +53,7 @@ TEXTS = {
         click='Click: switch = its page, link = its port',
         ports='{site} · {n} port{s}',
         port='port {name}',
-        levels=dict(very_likely='Very likely', likely='Likely', possible='Possible'),
+        levels=dict(confirmed='Confirmed', very_likely='Very likely', likely='Likely', possible='Possible'),
         hints={},
     ),
     'fr': dict(
@@ -58,7 +67,7 @@ TEXTS = {
         click='Clic : switch = sa fiche, lien = son port',
         ports='{site} · {n} port{s}',
         port='port {name}',
-        levels=dict(very_likely='Certain', likely='Très probable', possible='Possible'),
+        levels=dict(confirmed='Confirmé', very_likely='Certain', likely='Très probable', possible='Possible'),
         hints={
             r'^(\d+) cameras$': r'\1 caméras',
             r'^(\d+) phones$': r'\1 téléphones',
@@ -155,28 +164,37 @@ class MapPlan:
     links: list[Link] = field(default_factory=list)
 
 
-def suspected_ports(switches_doc: dict[str, Any]) -> list[dict[str, Any]]:
-    """One row per desk_switch finding: entity, switch, device_id, location, port, port_id, mac_count, level, hint."""
+def suspected_ports(switches_doc: dict[str, Any], verdicts: Verdicts | None = None) -> list[dict[str, Any]]:
+    """One row per desk_switch finding: entity, switch, device_id, location, port, port_id, mac_count, level, hint.
+    The verdicts given in the interface apply: a rejected port is left out, a confirmed one is shown as such, even
+    when nothing betrays the desk switch today."""
+    verdicts = verdicts or {}
     out = []
     for sw in switches_doc.get('switches', []):
         location = sw.get('location') or ''
         if location.strip().lower() in FACTORY_LOCATIONS:
             location = ''
-        for f in sw.get('findings', []):
-            if f.get('kind') == 'desk_switch':
-                out.append(
-                    dict(
-                        entity=sw.get('entity') or '',
-                        switch=sw['name'],
-                        device_id=sw['device_id'],
-                        location=location,
-                        port=f['port'],
-                        port_id=f['port_id'],
-                        mac_count=f['mac_count'],
-                        level=f['level'],
-                        hint=f['hint'],
-                    )
+        found = {f['port_id']: f for f in sw.get('findings', []) if f.get('kind') == 'desk_switch'}
+        for (device_id, port_id), v in verdicts.items():
+            if device_id == sw['device_id'] and v['verdict'] == 'confirmed':
+                f = found.get(port_id) or dict(port=v['port'], port_id=port_id, mac_count=0, hint='')
+                found[port_id] = dict(f, level='confirmed')
+            elif device_id == sw['device_id']:
+                found.pop(port_id, None)
+        for f in found.values():
+            out.append(
+                dict(
+                    entity=sw.get('entity') or '',
+                    switch=sw['name'],
+                    device_id=sw['device_id'],
+                    location=location,
+                    port=f['port'],
+                    port_id=f['port_id'],
+                    mac_count=f['mac_count'],
+                    level=f['level'],
+                    hint=f['hint'],
                 )
+            )
     return out
 
 
@@ -190,10 +208,10 @@ def _port_name(name: str, t: dict[str, Any]) -> str:
     return t['port'].format(name=name) if name.isdigit() else name
 
 
-def layout(switches_doc: dict[str, Any], lang: str = 'en') -> MapPlan:
+def layout(switches_doc: dict[str, Any], lang: str = 'en', verdicts: Verdicts | None = None) -> MapPlan:
     """Boxes and links of the map, from switches.json. The date is the collection time of the document."""
     t = TEXTS[lang]
-    rows = suspected_ports(switches_doc)
+    rows = suspected_ports(switches_doc, verdicts)
     order = {e['id']: i for i, e in enumerate(switches_doc.get('entities', []))}
     names = {e['id']: e.get('name') or e['id'] for e in switches_doc.get('entities', [])}
     rows.sort(
@@ -258,7 +276,8 @@ def layout(switches_doc: dict[str, Any], lang: str = 'en') -> MapPlan:
             )
             for r in ports:
                 pkey = f"port-{r['port_id']}"
-                text = f"{_port_name(r['port'], t)} · {r['mac_count']} MAC · {_hint(r['hint'], t['hints'])}"
+                facts = [f"{r['mac_count']} MAC" if r['mac_count'] else '', _hint(r['hint'], t['hints'])]
+                text = ' · '.join([_port_name(r['port'], t), *filter(None, facts)])
                 add(Box(pkey, text[:LABEL_MAX], x + 215, y, *COLOURS[r['level']], 11))
                 plan.links.append(Link(key, pkey, r['port_id'], x + 105, y))
                 y += STEP

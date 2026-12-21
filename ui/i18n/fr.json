@@ -173,7 +173,6 @@
     "one": "{count} rappel",
     "other": "{count} rappels"
    },
-   "desk_switch": "switchs de bureau suspectés",
    "access_points_none": "borne Wi-Fi suivie",
    "access_points_offline": {
     "one": "borne Wi-Fi hors ligne sur {total}",
@@ -527,9 +526,6 @@
    "model": "modèle {model}",
    "watch_again": "Surveiller à nouveau"
   },
-  "desk": {
-   "none": "Aucun switch de bureau suspecté."
-  },
   "slow": {
    "count": {
     "one": "{count} port à {speed} Mb/s",
@@ -793,7 +789,6 @@
    "outages": "coupures sur 24 h (postes éteints ou en veille)",
    "errors": "ports en erreur",
    "busy": "ports chargés ≥ 70 %",
-   "desk": "switchs de bureau suspectés",
    "free": "ports libres (≥ {days} jours)",
    "poe": "ports alimentés en PoE",
    "poe_fault": "{count} en défaut"
@@ -883,7 +878,8 @@
    "busy": "chargé",
    "desk": "switch de bureau ?",
    "free": "libre",
-   "poe_fault": "défaut PoE"
+   "poe_fault": "défaut PoE",
+   "desk_confirmed": "switch de bureau"
   },
   "state": {
    "disabled": "désactivé",
@@ -1840,7 +1836,8 @@
   "desk_switch_level": {
    "very_likely": "certain",
    "likely": "très probable",
-   "possible": "possible"
+   "possible": "possible",
+   "confirmed": "confirmé"
   },
   "finding": {
    "outages": "coupures",
@@ -2341,5 +2338,33 @@
  "entete": {
   "librenms": "Retour vers LibreNMS",
   "librenms_title": "Revenir à LibreNMS"
+ },
+ "desk": {
+  "tile_suspected": "switchs de bureau suspectés",
+  "tile_mixed": "switchs de bureau, dont {check} à vérifier",
+  "tile_confirmed": "switchs de bureau confirmés",
+  "confirmed": "Switch de bureau confirmé",
+  "rejected": "Pas de switch de bureau ici (faux positif)",
+  "legend": "Le choix d'un administrateur est gardé sur le serveur pour tout le monde, et suivi par la carte « Switchs de bureau » de LibreNMS",
+  "count": {
+   "check": "{count} à vérifier sur place",
+   "none": "aucun à vérifier",
+   "confirmed": {
+    "one": "{count} confirmé",
+    "other": "{count} confirmés"
+   },
+   "rejected": {
+    "one": "{count} faux positif",
+    "other": "{count} faux positifs"
+   }
+  },
+  "button": {
+   "confirmed": "Confirmer",
+   "rejected": "Faux positif"
+  },
+  "help": {
+   "confirmed": "Vu sur place : il reste listé comme confirmé, sans alerte. Cliquer de nouveau pour annuler",
+   "rejected": "Pas de switch de bureau sur ce port : ne plus le signaler. Cliquer de nouveau pour annuler"
+  }
  }
 }

@@ -318,6 +318,80 @@ class Browser(unittest.TestCase):
         page.wait_for_url('**#/switch/2**')
         page.context.close()
 
+    def test_desk_switch_confirmed_or_rejected(self):
+        page = self.page('fr-FR')
+        page.add_init_script(
+            "localStorage.setItem('librepulse.preferences.v1', localStorage.getItem('librepulse.preferences.v1') || "
+            "JSON.stringify({home_tiles: ['desk_switch']}))"
+        )
+        path = os.path.join(self.data, 'devices', '2.json')
+        with open(path, encoding='utf-8') as f:
+            original = f.read()
+        doc = json.loads(original)
+        doc['ports'][0]['desk_switch'] = {'level': 'likely', 'hint': '3 vendors'}
+        doc['ports'][0].update(utilisation_percent=1, poe=None)
+        settings = os.path.join(self.data, 'settings.json')
+        with open(settings, encoding='utf-8') as f:
+            common = f.read()
+
+        def saved():
+            # the server keeps what an administrator chose: written here as api.php does
+            values = self.server.posts[-1][2]['values']
+            with open(settings, 'w', encoding='utf-8') as f:
+                json.dump(dict(json.loads(common), values=values), f)
+            return values['desk_verdicts']
+
+        try:
+            with open(path, 'w', encoding='utf-8') as f:
+                json.dump(doc, f)
+            self.visit(page, '#/?show=desk_switch')
+            tile = page.locator('[data-tile-id="desk_switch"]')
+            expect(tile).to_have_class(re.compile('warning'))
+            with page.expect_response(lambda r: r.request.method == 'POST'):
+                page.click('#tile-detail [data-desk="2|73|confirmed"]')
+            expect(tile).not_to_have_class(re.compile('warning'))
+            self.assertIn('switchs de bureau confirmés', tile.inner_text())
+            self.assertNotIn('switch/', page.url)  # the button does not open the row
+            self.assertEqual(saved()['2|73']['verdict'], 'confirmed')
+            self.assertEqual(self.server.posts[-1][2]['values']['refresh_seconds'], 60)  # the rest is sent back
+            # false positive: no mark any more on the faceplate, the choice can be undone in the sheet
+            self.visit(page, '#/switch/2?port=63')
+            self.assertEqual(page.locator('#faceplates g.a-au[data-port="63"]').count(), 1)
+            with page.expect_response(lambda r: r.request.method == 'POST'):
+                page.click('.panel [data-desk="2|63|rejected"]')
+            expect(page.locator('#faceplates g.a-au[data-port="63"]')).to_have_count(0)
+            self.assertIn('faux positif', page.inner_text('.panel .alert-box.quiet'))
+            self.assertEqual({k: v['verdict'] for k, v in saved().items()}, {'2|73': 'confirmed', '2|63': 'rejected'})
+            # another browser follows the server; a confirmed one stays listed when nothing betrays it any more
+            other = self.page('fr-FR')
+            other.route(
+                '**/switches.json*',
+                lambda route: route.fulfill(
+                    json=dict(
+                        (index := route.fetch().json()),
+                        switches=[
+                            dict(s, findings=[f for f in s['findings'] if f['kind'] != 'desk_switch'])
+                            for s in index['switches']
+                        ],
+                    )
+                ),
+            )
+            other.add_init_script(
+                "localStorage.setItem('librepulse.preferences.v1', '{\"home_tiles\":[\"desk_switch\"]}')"
+            )
+            self.visit(other, '#/?show=desk_switch')
+            self.assertIn('Confirmé', other.inner_text('#tile-detail'))
+            self.assertIn('GE1/0/13', other.inner_text('#tile-detail'))
+            other.context.close()
+            page.click('.panel [data-desk="2|63|rejected"]')
+            expect(page.locator('#faceplates g.a-au[data-port="63"]')).to_have_count(1)
+            self.assertEqual(page.problems, [])
+        finally:
+            for target, text in ((path, original), (settings, common)):
+                with open(target, 'w', encoding='utf-8') as f:
+                    f.write(text)
+        page.context.close()
+
     def test_dashboard_widgets(self):
         page = self.page('fr-FR')
         self.visit(page, '#/')
@@ -867,7 +941,8 @@ class Browser(unittest.TestCase):
     def test_watched_port_and_list_widgets(self):
         page = self.page('fr-FR')
         self.visit(page, '#/switch/2?port=63')
-        page.click('button[data-action="watch"]')
+        with page.expect_response(lambda r: r.request.method == 'POST'):
+            page.click('button[data-action="watch"]')
         expect(page.locator('button[data-action="watch"]')).to_have_attribute('aria-pressed', 'true')
         self.assertEqual(self.server.posts[-1][2]['action'], 'set_settings')
         self.assertIn('2|63', self.server.posts[-1][2]['values']['watched_ports'])

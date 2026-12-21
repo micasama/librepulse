@@ -53,6 +53,8 @@ DEVICE_TYPES = [
     'unknown',
 ]
 DYNAMIC_KEYS = {
+    'desk.button': ['confirmed', 'rejected'],
+    'desk.help': ['confirmed', 'rejected'],
     'vlans.posts': ['all', 'active', 'idle'],
     'vlans.sort': ['number', 'posts', 'name'],
     'export.col': [

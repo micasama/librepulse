@@ -543,6 +543,45 @@ class DeskMap(unittest.TestCase):
         self.assertEqual(en.name, 'Desk switches - by site')
         self.assertIn('GE1/0/2 · 3 MAC · 2 phones', [b.label for b in en.boxes])
 
+    def test_layout_follows_the_verdicts(self):
+        from librepulse.outputs import librenms_map as M
+
+        verdicts = {
+            (2, 22): dict(verdict='rejected', port='GE1/0/2'),
+            (2, 24): dict(verdict='confirmed', port='GE1/0/4'),
+            (2, 25): dict(verdict='confirmed', port='GE1/0/5'),  # nothing betrays it any more
+            (2, 26): dict(verdict='rejected', port='GE1/0/6'),
+            (99, 1): dict(verdict='confirmed', port='1'),  # switch gone
+        }
+        plan = M.layout(self.DOC, 'fr', verdicts)
+        ports = {b.key: (b.label, b.background) for b in plan.boxes if b.key.startswith('port-')}
+        self.assertEqual(sorted(ports), ['port-19', 'port-24', 'port-25'])
+        confirmed = M.COLOURS['confirmed'][0]
+        self.assertEqual(ports['port-24'], ('GE1/0/4 · 6 MAC · 4 constructeurs', confirmed))
+        self.assertEqual(ports['port-25'], ('GE1/0/5', confirmed))
+
+    def test_verdicts_read_from_the_common_settings(self):
+        from librepulse.sources import inputs
+
+        good = {
+            '2|22': {'verdict': 'rejected', 'port': 'GE1/0/2', 'description': 'x'},
+            '2|24': {'verdict': 'confirmed'},
+        }
+        bad = {'2|23': {'verdict': 'maybe'}, 'a|b': {'verdict': 'confirmed'}, '2|25': 'confirmed'}
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, 'settings.json')
+            self.assertEqual(inputs.desk_verdicts(path, AnomalyLog()), {})
+            for values, expected in (({'desk_verdicts': {**good, **bad}}, 2), ({'desk_verdicts': []}, 0), ([], 0)):
+                with open(path, 'w', encoding='utf-8') as f:
+                    json.dump({'values': values}, f)
+                self.assertEqual(len(inputs.desk_verdicts(path, AnomalyLog())), expected)
+            with open(path, 'w', encoding='utf-8') as f:
+                json.dump({'values': {'desk_verdicts': good}}, f)
+            self.assertEqual(
+                inputs.desk_verdicts(path, AnomalyLog()),
+                {(2, 22): dict(verdict='rejected', port='GE1/0/2'), (2, 24): dict(verdict='confirmed', port='')},
+            )
+
     def test_publish_reuses_the_map(self):
         from librepulse.outputs import librenms_map as M
 

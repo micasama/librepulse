@@ -10,7 +10,7 @@ import { pref, setPref } from '../core/prefs.js';
 import { bitRate, number } from '../core/format.js';
 import { icon, tileIcon, grip } from '../core/icons.js';
 import { linkRows, linkName, fillTopLinks, fillWatchedPorts, watchedList } from './home-widget-lists.js';
-import { toggleWatched, saveWatched } from '../core/choices.js';
+import { toggleWatched, saveCommon } from '../core/choices.js';
 
 // Kinds of widget.
 const OPTIONS = { period: '24h', scope: 'access', entity: '', mode: 'direction', target: '' };
@@ -478,7 +478,8 @@ export function mountDashboard(root, ctx, order) {
     if (unwatch) {
       event.preventDefault();
       const [device, port] = unwatch.dataset.unwatch.split('|').map(Number);
-      saveWatched(toggleWatched(device, port, ''));
+      const values = toggleWatched(device, port, '');
+      saveCommon(() => values);
       draw();
       return;
     }

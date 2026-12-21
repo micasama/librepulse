@@ -23,6 +23,7 @@ const DEFAULTS = {
   single_power_switches: [], // single power supply wanted, by switch (device ids)
   single_power_models: [],   // ... or for a whole model
   slow_verdicts: {},         // « deviceId|portId »: 'normal' or 'check'
+  desk_verdicts: {},         // desk switches, « deviceId|portId »: { verdict: 'confirmed' or 'rejected', port, description }
   watched_ports: [],         // ports chosen for the « Ports surveillés » widget (« deviceId|portId », « Surveiller »)
   watched_names: {},         // their names (« deviceId|portId »: switch · port)
   dns_last: {},              // last choices of the DNS tests (servers, networks, options), « Réseaux et DNS »

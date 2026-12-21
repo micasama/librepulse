@@ -231,6 +231,8 @@ class Api(unittest.TestCase):
             'logo_size': 60,
             'home_tiles': ['switches'],
             'entity_icons': {'HQ': 'i_ecole'},
+            'tv_layout': 'map',
+            'desk_verdicts': {'2|63': {'verdict': 'confirmed', 'port': 'GE1/0/1', 'description': ''}},
             'unknown_name': 1,
         }
         status, answer = self.api({'action': 'set_settings', 'values': values})

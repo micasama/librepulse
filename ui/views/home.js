@@ -11,7 +11,7 @@ import { pref, setPref, resetPref, isChanged } from '../core/prefs.js';
 import { canWrite, request, ApiError } from '../core/api.js';
 import { entityIcon, icon, grip } from '../core/icons.js';
 import { downloadCsv } from '../core/csv.js';
-import { chip, makeSortable, ripple, followPointer, applyWidths } from '../components/ui.js';
+import { chip, makeSortable, ripple, followPointer, applyWidths, deskButtonClicked } from '../components/ui.js';
 import { setHeader } from '../components/header.js';
 import { countUp } from '../components/tiles.js';
 import { outageToWatch, outageWatchCount } from '../components/faceplate.js';
@@ -363,7 +363,7 @@ export async function show(main, route) {
       drawEntities();
       return;
     }
-    const choice = event.target.closest('[data-ignore], [data-power-switch], [data-power-model], [data-power-all], [data-power-switch-off], [data-power-model-off], [data-slow]');
+    const choice = event.target.closest('[data-ignore], [data-power-switch], [data-power-model], [data-power-all], [data-power-switch-off], [data-power-model-off], [data-slow], [data-desk]');
     if (choice) {   // choices on alerts (2.10.1): tiles, entities and detail drawn again
       event.preventDefault();
       event.stopPropagation();
@@ -374,6 +374,7 @@ export async function show(main, route) {
       else if (d.powerAll) setPowerWanted('switch', d.powerAll.split(',').map(Number), true);
       else if (d.powerSwitchOff) setPowerWanted('switch', [Number(d.powerSwitchOff)], false);
       else if (d.powerModelOff) setPowerWanted('model', [d.powerModelOff], false);
+      else if (d.desk) deskButtonClicked(choice);
       else {
         const [device, port, verdict] = d.slow.split('|');
         setSlowVerdict(Number(device), Number(port), verdict);
