@@ -103,7 +103,7 @@ function stats(firewalls) {
     ['alerts', boxes.reduce((sum, b) => sum + b.alerts.length + (b.reachable === false ? 1 : 0), 0) + firewalls.filter((f) => f.pair && f.pair.sync === 'degraded').length, 'warning'],
     ['to_confirm', boxes.filter((b) => ['to_confirm', 'unknown'].includes(modelOf(b).state)).length, 'info'], ['unfollowed', boxes.filter((b) => !b.followed).length, 'info'],
   ];
-  return html`<div class="fw-stats">${cells.map(([key, count, level]) => html`<div class="fw-stat ${count ? level : ''}"><b>${number(count)}</b><span>${t(`firewalls.stat.${key}`)}</span></div>`)}</div>`;
+  return html`<div class="fw-stats">${cells.map(([key, count, level]) => html`<div class="fw-stat ${count ? level : ''}"><b>${number(count)}</b><span>${t(`firewalls.stat.${key}`, { count })}</span></div>`)}</div>`;
 }
 
 const EXPORT_COLUMNS = ['name', 'pair', 'role', 'brand', 'model', 'version', 'serial', 'address', 'state', 'links'];

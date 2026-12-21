@@ -2566,11 +2566,26 @@
   },
   "through": "vu à travers un autre équipement",
   "stat": {
-   "boxes": "boîtiers",
-   "pairs": "paires",
-   "alerts": "alertes",
-   "to_confirm": "modèles à confirmer",
-   "unfollowed": "pas supervisés"
+   "boxes": {
+    "one": "boîtier",
+    "other": "boîtiers"
+   },
+   "pairs": {
+    "one": "paire",
+    "other": "paires"
+   },
+   "alerts": {
+    "one": "alerte",
+    "other": "alertes"
+   },
+   "to_confirm": {
+    "one": "modèle à confirmer",
+    "other": "modèles à confirmer"
+   },
+   "unfollowed": {
+    "one": "pas supervisé",
+    "other": "pas supervisés"
+   }
   },
   "col": {
    "name": "Boîtier",

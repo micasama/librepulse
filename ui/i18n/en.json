@@ -2566,11 +2566,26 @@
   },
   "through": "seen through another device",
   "stat": {
-   "boxes": "boxes",
-   "pairs": "pairs",
-   "alerts": "alerts",
-   "to_confirm": "models to confirm",
-   "unfollowed": "not monitored"
+   "boxes": {
+    "one": "box",
+    "other": "boxes"
+   },
+   "pairs": {
+    "one": "pair",
+    "other": "pairs"
+   },
+   "alerts": {
+    "one": "alert",
+    "other": "alerts"
+   },
+   "to_confirm": {
+    "one": "model to confirm",
+    "other": "models to confirm"
+   },
+   "unfollowed": {
+    "one": "not monitored",
+    "other": "not monitored"
+   }
   },
   "col": {
    "name": "Box",
