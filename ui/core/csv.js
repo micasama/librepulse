@@ -3,6 +3,7 @@
 // them as formulas (CSV injection).
 // micasama - GPL-3.0-or-later
 
+import { download } from './download.js';
 import { language } from './i18n.js';
 
 function cell(value, separator) {
@@ -19,12 +20,5 @@ export function toCsv(header, rows) {
 
 export function downloadCsv(filename, header, rows) {
   const blob = new Blob(['﻿', toCsv(header, rows)], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename.replace(/[^\w.-]+/g, '_');
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  download(blob, filename.replace(/[^\w.-]+/g, '_'));
 }

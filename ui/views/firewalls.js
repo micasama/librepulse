@@ -13,7 +13,7 @@ import { compare, dateTime, duration, number, percent, speed } from '../core/for
 import { firewallChoice, setFirewallChoice } from '../core/choices.js';
 import { librenmsBase, librenmsDevice } from '../core/settings.js';
 import { downloadCsv } from '../core/csv.js';
-import { applyWidths, chip, empty, makeSortable, pageHeader, proofLevel } from '../components/ui.js';
+import { applyWidths, chip, empty, makeSortable, pageHeader } from '../components/ui.js';
 import { openDeviceDialog } from '../components/device-dialog.js';
 import { MODULES, bayCount, face, likelyModules, modelById, modelNamed, modelsOf, portSide, socketsOf } from '../components/firewall-models.js';
 
@@ -82,16 +82,20 @@ function behind(firewall) {
     ${[...switches.values()].sort((a, b) => b.ports.length - a.ports.length || compare(a.name, b.name)).map((s) => html`<a class="fw-link${s.direct ? '' : ' through'}" href="${link(['switch', s.device_id])}" title="${s.ports.join(', ')}"><b>${s.name}</b><em>${t(s.direct ? 'firewalls.cables' : 'firewalls.through', { count: s.ports.length })}</em></a>`)}</div>`;
 }
 
-const SYNC_LEVELS = { ok: 'ok', degraded: 'critical', unknown: 'muted' };
-const pairChip = (pair) => (pair ? chip(SYNC_LEVELS[pair.sync], t(`firewalls.sync.${pair.sync}`), t(`firewalls.pair_proof.${pair.proof}`)) : '');
+// High availability in words on every firewall: proven, deduced from the wiring, off, or no partner found.
+const HA_LEVELS = { on_ok: 'ok', on_degraded: 'critical', on_unknown: 'ok', deduced: 'info', off: 'muted', unknown: 'muted' };
+const haState = ({ ha, pair }) => (ha === 'on' ? `on_${pair.sync}` : pair && pair.sync === 'degraded' ? 'on_degraded' : ha);
+const haText = (firewall) => t(`firewalls.ha.${haState(firewall)}`);
+const haChip = (firewall) => chip(HA_LEVELS[haState(firewall)], haText(firewall),
+  firewall.pair ? t(`firewalls.pair_proof.${firewall.pair.proof}`) : t(`firewalls.ha_help.${firewall.ha}`));
 
 function card(firewall) {
-  const { members, pair } = firewall;
+  const { members } = firewall;
   const [first] = members;
   const found = members.every((m) => !m.followed);
   const models = members.filter((m, i) => m.brand && (i === 0 || modelOf(m).model !== modelOf(first).model || modelOf(m).state !== modelOf(first).state));
   return html`<section class="card fw-card${found ? ' found' : ''}"><div class="fw-head"><span class="fw-icon brand-${first.brand}">${tileIcon('shield', 18)}</span><h2>${pairName(firewall)}</h2>
-      <span class="fw-brand">${brandName(first.brand)}</span>${pairChip(pair)}${found ? chip('warning', t('firewalls.found')) : ''}${pair && pair.level !== 'certain' ? proofLevel(pair.level, t(`firewalls.pair_proof.${pair.proof}`)) : ''}
+      <span class="fw-brand">${brandName(first.brand)}</span>${haChip(firewall)}${found ? chip('warning', t('firewalls.found')) : ''}
       ${models.map(modelChip)}</div>
     <div class="fw-members">${members.map((box) => member(box, members.length === 1))}</div>${behind(firewall)}</section>`;
 }
@@ -100,18 +104,19 @@ function stats(firewalls) {
   const boxes = firewalls.flatMap((f) => f.members);
   const cells = [
     ['boxes', boxes.length, ''], ['pairs', firewalls.filter((f) => f.members.length > 1).length, ''],
+    ['alone', firewalls.filter((f) => f.members.length === 1).length, ''],
     ['alerts', boxes.reduce((sum, b) => sum + b.alerts.length + (b.reachable === false ? 1 : 0), 0) + firewalls.filter((f) => f.pair && f.pair.sync === 'degraded').length, 'warning'],
     ['to_confirm', boxes.filter((b) => ['to_confirm', 'unknown'].includes(modelOf(b).state)).length, 'info'], ['unfollowed', boxes.filter((b) => !b.followed).length, 'info'],
   ];
   return html`<div class="fw-stats">${cells.map(([key, count, level]) => html`<div class="fw-stat ${count ? level : ''}"><b>${number(count)}</b><span>${t(`firewalls.stat.${key}`, { count })}</span></div>`)}</div>`;
 }
 
-const EXPORT_COLUMNS = ['name', 'pair', 'role', 'brand', 'model', 'version', 'serial', 'address', 'state', 'links'];
+const EXPORT_COLUMNS = ['name', 'pair', 'ha', 'role', 'brand', 'model', 'version', 'serial', 'address', 'state', 'links'];
 const stateText = (box) => (box.followed ? t(box.reachable === false ? 'firewalls.unreachable' : 'firewalls.reachable') : t('firewalls.not_followed_short'));
 
 function boxRows(firewalls) {
   return firewalls.flatMap((f) => f.members.map((box) => ({
-    box, cells: [boxName(box), f.members.length > 1 ? pairName(f) : '', box.role ? t(`firewalls.role.${box.role}`) : '', brandName(box.brand), modelOf(box).choice && modelOf(box).model ? modelOf(box).model.name : box.model,
+    box, cells: [boxName(box), f.members.length > 1 ? pairName(f) : '', haText(f), box.role ? t(`firewalls.role.${box.role}`) : '', brandName(box.brand), modelOf(box).choice && modelOf(box).model ? modelOf(box).model.name : box.model,
       box.version, box.serial, box.hostname || box.addresses[0] || '', stateText(box), box.links.map((l) => `${l.switch.name} ${l.port}`).join(', ')],
   })));
 }
@@ -210,7 +215,7 @@ function boxPage(main, firewall, box) {
   const other = firewall.members.find((m) => m !== box);
   const subtitle = [brandName(box.brand), box.hostname || box.addresses[0], box.version].filter(Boolean).join(' · ');
   render(main, html`<a class="back" href="${link(['firewalls'])}">← ${t('nav.firewalls')}</a>${pageHeader(boxName(box), subtitle, actions(box))}
-    <div class="fw-head">${roleBadge(box, firewall.members.length === 1)}${box.followed ? chip(box.reachable === false ? 'critical' : 'ok', stateText(box)) : chip('warning', stateText(box))}${pairChip(firewall.pair)}
+    <div class="fw-head">${roleBadge(box, firewall.members.length === 1)}${box.followed ? chip(box.reachable === false ? 'critical' : 'ok', stateText(box)) : chip('warning', stateText(box))}${haChip(firewall)}
       ${other ? html`<span class="fw-other">${t('firewalls.other_box')} <a href="${boxLink(other)}">${boxName(other)}</a></span>` : ''}${alertChips(box)}</div>
     <section class="card fw-validate"></section>${linkTable(box)}<div data-part="interfaces"></div>`);
   const draw = () => {

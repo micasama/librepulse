@@ -240,6 +240,69 @@ const FAMILIES = {
       ]],
     ],
   },
+  voss: {
+    name: L('Extreme Networks VOSS / Fabric Engine (VSP 4000 à 8000, 5320, 5420, 5520…)', 'Extreme Networks VOSS / Fabric Engine (VSP 4000 to 8000, 5320, 5420, 5520…)'),
+    format: L('MAC au format 00:11:22:33:44:55 ; ports « 1/5 » (emplacement/port)', 'MAC format 00:11:22:33:44:55; ports “1/5” (slot/port)'),
+    sections: [
+      [L('Consulter', 'Look'), [
+        [L('Version, modèle, temps de fonctionnement', 'Version, model, uptime'), 'show sys-info'],
+        [L('État de tous les ports', 'State of all ports'), 'show interfaces gigabitEthernet state'],
+        [L("Détail d'un port (état, vitesse, erreurs)", 'Port detail (state, speed, errors)'), 'show interfaces gigabitEthernet statistics verbose {p}', null, true],
+        [L('Adresses MAC', 'MAC addresses'), 'show vlan mac-address-entry'],
+        [L('Voisins LLDP', 'LLDP neighbours'), 'show lldp neighbor'],
+        [L('VLAN existants', 'Existing VLANs'), 'show vlan name'],
+        [L('Retrouver une adresse IP (table ARP, si le switch route)', 'Find an IP address (ARP table, if the switch routes)'), 'show ip arp'],
+      ]],
+      [L('Gérer un port (configure terminal, puis interface)', 'Manage a port (configure terminal, then interface)'), [
+        [L('Entrer dans un port', 'Enter a port'), 'enable\nconfigure terminal\ninterface gigabitEthernet {p}', null, true],
+        [L('Désactiver le port', 'Disable the port'), 'shutdown', IN_INTERFACE, true],
+        [L('Réactiver le port', 'Enable the port'), 'no shutdown', IN_INTERFACE, true],
+        [L('Changer la description', 'Change the description'), 'name "Bureau 12"', IN_INTERFACE, true],
+        [L('Changer la vitesse (exemple : 100 Mb/s, duplex intégral)', 'Change the speed (example: 100 Mb/s, full duplex)'), 'no auto-negotiate enable\nspeed 100\nduplex full', SPEED_NOTE, true],
+        [L('Revenir à la vitesse automatique', 'Back to automatic speed'), 'auto-negotiate enable', IN_INTERFACE, true],
+        [L('Ajouter un port à un VLAN', 'Add a port to a VLAN'), 'vlan members add {v} {p}', L("Hors de l'interface (configure terminal)", 'Outside the interface (configure terminal)'), true],
+        [L("Retirer un port d'un VLAN", 'Remove a port from a VLAN'), 'vlan members remove {v} {p}', L("Hors de l'interface (configure terminal)", 'Outside the interface (configure terminal)')],
+        [L('Couper puis remettre le PoE (redémarrer un téléphone, une borne)', 'Turn PoE off and on (restart a phone, an access point)'), 'poe poe-shutdown\nno poe-shutdown', BETWEEN, true],
+      ]],
+      [L('Enregistrer et dépanner', 'Save and troubleshoot'), [
+        [L('Enregistrer la configuration', 'Save the configuration'), 'save config', null, true],
+        [L('Quitter la configuration', 'Leave configuration'), 'end'],
+        [L('Tester une adresse', 'Test an address'), 'ping <adresse IP>'],
+      ]],
+    ],
+  },
+  boss: {
+    name: L('Extreme Networks ERS / BOSS (ERS 3600, 4800, 4900, 5900…)', 'Extreme Networks ERS / BOSS (ERS 3600, 4800, 4900, 5900…)'),
+    format: L('MAC au format 00-11-22-33-44-55 ; ports « 5 », ou « 2/5 » dans une pile', 'MAC format 00-11-22-33-44-55; ports “5”, or “2/5” in a stack'),
+    sections: [
+      [L('Consulter', 'Look'), [
+        [L('Version, modèle, temps de fonctionnement', 'Version, model, uptime'), 'show sys-info'],
+        [L('État de tous les ports', 'State of all ports'), 'show interfaces'],
+        [L('Compteurs et erreurs des ports', 'Port counters and errors'), 'show port statistics'],
+        [L('Adresses MAC', 'MAC addresses'), 'show mac-address-table'],
+        [L("Adresses MAC d'un VLAN", 'MAC addresses of a VLAN'), 'show mac-address-table vid {v}'],
+        [L('Voisins LLDP', 'LLDP neighbours'), 'show lldp neighbor'],
+        [L('VLAN existants', 'Existing VLANs'), 'show vlan'],
+        [L('Retrouver une adresse IP (table ARP)', 'Find an IP address (ARP table)'), 'show arp-table'],
+      ]],
+      [L('Gérer un port (configure terminal, puis interface)', 'Manage a port (configure terminal, then interface)'), [
+        [L('Entrer dans un port', 'Enter a port'), 'enable\nconfigure terminal\ninterface ethernet {p}', null, true],
+        [L('Désactiver le port', 'Disable the port'), 'shutdown', IN_INTERFACE, true],
+        [L('Réactiver le port', 'Enable the port'), 'no shutdown', IN_INTERFACE, true],
+        [L('Changer la description', 'Change the description'), 'name "Bureau 12"', IN_INTERFACE, true],
+        [L('Changer la vitesse (exemple : 100 Mb/s, duplex intégral)', 'Change the speed (example: 100 Mb/s, full duplex)'), 'speed 100\nduplex full', SPEED_NOTE, true],
+        [L('Revenir à la vitesse automatique', 'Back to automatic speed'), 'speed auto\nduplex auto', IN_INTERFACE, true],
+        [L('Ajouter un port à un VLAN', 'Add a port to a VLAN'), 'vlan members add {v} {p}', L("Hors de l'interface (configure terminal)", 'Outside the interface (configure terminal)'), true],
+        [L("Retirer un port d'un VLAN", 'Remove a port from a VLAN'), 'vlan members remove {v} {p}', L("Hors de l'interface (configure terminal)", 'Outside the interface (configure terminal)')],
+        [L('Couper puis remettre le PoE (redémarrer un téléphone, une borne)', 'Turn PoE off and on (restart a phone, an access point)'), 'poe poe-shutdown\nno poe-shutdown', BETWEEN, true],
+      ]],
+      [L('Enregistrer et dépanner', 'Save and troubleshoot'), [
+        [L('Enregistrer la configuration', 'Save the configuration'), 'save config', null, true],
+        [L('Quitter la configuration', 'Leave configuration'), 'end'],
+        [L('Tester une adresse', 'Test an address'), 'ping <adresse IP>'],
+      ]],
+    ],
+  },
   netgear: {
     name: L('Netgear manageables (M4250, M4300, M4350, M4100, GSM…)', 'Netgear managed (M4250, M4300, M4350, M4100, GSM…)'),
     format: L('MAC au format 00:11:22:33:44:55 ; les modèles « Smart » (GS108T, GS724T…) se gèrent par leur page web', 'MAC format 00:11:22:33:44:55; “Smart” models (GS108T, GS724T…) are managed through their web page'),
@@ -433,7 +496,7 @@ const FAMILIES = {
 };
 
 // Lines repeated in the port sheet, as in 2.10.1 (the French label is the reference).
-const SHEET_LINES = /^(Détail|Adresses MAC vues|Entrer dans un port|Passer en configuration|Désactiver|Réactiver|Changer la vitesse|Revenir à la vitesse|Port de poste|Couper puis|Tester le câble|Enregistrer)/;
+const SHEET_LINES = /^(Détail|Adresses MAC vues|Entrer dans un port|Passer en configuration|Désactiver|Réactiver|Changer la vitesse|Revenir à la vitesse|Port de poste|Ajouter un port|Couper puis|Tester le câble|Enregistrer)/;
 
 const say = (pair) => (pair ? pair[language() === 'fr' ? 0 : 1] : '');
 
@@ -444,6 +507,8 @@ const OS_FAMILIES = [
   [/procurve|arubaos/, 'procurve'],
   [/^(ios|iosxe|nxos|ciscosb)$/, 'cisco'],
   [/^xos$/, 'extreme'],
+  [/^voss$/, 'voss'],
+  [/^boss$/, 'boss'],
   [/^netgear$/, 'netgear'],
   [/^junos$/, 'juniper'],
   [/^(ironware|fastiron|icx)$/, 'ruckus'],

@@ -79,7 +79,11 @@ VIRTUAL_NAMES = re.compile(
     re.I,
 )
 ACTIVE = re.compile(r'^(active|active-primary|primary|master)$', re.I)
-PASSIVE = re.compile(r'^(passive|active-secondary|secondary|slave|backup|standby)$', re.I)
+PASSIVE = re.compile(r'^(passive|active-secondary|secondary|slave|backup|standby|auxiliary)$', re.I)
+# sensors that say in so many words that a box works alone: Stormshield, Fortinet, Sophos
+ALONE = re.compile(r'^(none|standalone|disabled|notapplicable)$', re.I)
+ASA_UNIT = re.compile(r'^(primary|secondary) unit\b', re.I)
+HA_STATES = re.compile(r'^(ha mode|ha status|ha local appliance state|.*vdom ha state)$', re.I)
 ROUTE = re.compile(r'\broute\b', re.I)  # state of a route: a backup one is inactive, as it should
 SESSIONS = re.compile(r'^(active )?(sessions?|connections?)( count)?$', re.I)
 
@@ -178,8 +182,8 @@ def model_in(text: str) -> str:
 
 def high_availability(sensors: list[dict[str, Any]], device: dict[str, Any]) -> dict[str, Any] | None:
     """What the high-availability sensors of LibreNMS say: {role, sync, peer {role, name, serial}} or None (no HA).
-    Stormshield (one 'Ha Mode' per member, its serial in the group), Palo Alto (local and peer status), Fortinet (sync
-    status per member name, 'vDom HA state')."""
+    Stormshield (one 'Ha Mode' per member, its serial in the group), Palo Alto and Sophos (local and peer status),
+    Fortinet (sync status per member name, 'vDom HA state'), Cisco ASA (one state per unit, 'this device' in its name)."""
     own = {str(device.get(k) or '').split('.')[0].lower() for k in ('sysName', 'serial', 'hostname')} - {''}
     role, sync, peer, found = '', 'unknown', {}, False
     states = [s for s in sensors if s['sensor_class'] == 'state']
@@ -218,11 +222,36 @@ def high_availability(sensors: list[dict[str, Any]], device: dict[str, Any]) -> 
                 peer = dict(role='', name=name, serial='')
         elif low.endswith('vdom ha state') and r:
             found, role = True, role or r
+        elif low == 'ha local appliance state' and not ALONE.match(text):
+            found = True
+            role = r or role
+            sync = 'degraded' if text.lower() == 'faulty' else sync
+        elif low == 'ha peer appliance state' and not ALONE.match(text):
+            found = True
+            peer = dict(role=r, name='', serial='')
+            sync = 'degraded' if text.lower() == 'faulty' else sync
+        elif ASA_UNIT.match(low):
+            found = True
+            if 'this device' in low:
+                role = r or role
+            else:
+                peer = dict(role=r, name='', serial='')
+            sync = 'ok' if r and sync != 'degraded' else 'degraded'
     if not found:
         return None
     if peer and not peer['role'] and role:
         peer['role'] = 'passive' if role == 'active' else 'active'
     return dict(role=role, sync=sync, peer=peer)
+
+
+def works_alone(sensors: list[dict[str, Any]]) -> bool:
+    """The sensors say that high availability is off (silence proves nothing)."""
+    said = [
+        (s.get('state_descr') or '').strip()
+        for s in sensors
+        if s['sensor_class'] == 'state' and HA_STATES.match((s['sensor_descr'] or '').strip())
+    ]
+    return bool(said) and all(ALONE.match(text) for text in said)
 
 
 def partner_on_ha_link(device_id: int, own_macs: set, arp: list, is_firewall: Callable[[str], bool]) -> set:
@@ -667,7 +696,7 @@ def _cluster_name(members: list[dict[str, Any]]) -> str:
 
 
 def firewalls(src: Sources, ctx: Context, ouis: dict[str, str], dns_name: Callable[[str], str]) -> list[dict[str, Any]]:
-    """Body of the `firewalls` document: [{id, name, pair {proof, level, sync} or null, members}], followed first."""
+    """Body of the `firewalls` document: [{id, name, ha, pair {proof, level, sync} or null, members}], followed first."""
     f = _Finder(src, ctx, ouis, dns_name)
     f.followed()
     f.partners()
@@ -685,10 +714,15 @@ def firewalls(src: Sources, ctx: Context, ouis: dict[str, str], dns_name: Callab
         members.sort(key=lambda m: m['role'] != 'active')
         done |= {m['id'] for m in members}
         pair = next((p for p in f.pairs if box.id in (p['a'], p['b'])), None)
+        if pair:
+            ha = 'on' if pair['level'] == 'certain' else 'deduced'
+        else:
+            ha = 'off' if box.device and works_alone(src.sensors.get(box.device['device_id'], [])) else 'unknown'
         out.append(
             dict(
                 id=box.id,
                 name=_cluster_name(members),
+                ha=ha,
                 pair=dict(proof=pair['proof'], level=pair['level'], sync=pair['sync']) if pair else None,
                 members=members,
             )

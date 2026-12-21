@@ -1841,7 +1841,14 @@
    "control": "Traffic over 24 h, events, links",
    "map": "The sites linked, traffic running",
    "wall": "One card per site, all at once"
-  }
+  },
+  "guessed": {
+   "one": "{count} model with an estimated faceplate",
+   "other": "{count} models with an estimated faceplate"
+  },
+  "guessed_help": "Neither the model name nor the port names tell where the cages are: LibrePulse used the usual sizes. The report helps to add these models; it only holds the brand, the system, the model and the kinds of ports, no switch name and no address.",
+  "guessed_report": "Download the report",
+  "guessed_mark": "estimated"
  },
  "settings_panel": {
   "groups": "Settings sections",
@@ -2534,11 +2541,6 @@
    "alone": "alone",
    "unknown": "role unknown"
   },
-  "sync": {
-   "ok": "pair in sync",
-   "degraded": "pair degraded",
-   "unknown": "pair"
-  },
   "pair_proof": {
    "ha_sensor": "Pair stated by the firewall itself (high availability read in LibreNMS)",
    "ha_link": "The two boxes are joined by their high availability link",
@@ -2572,8 +2574,12 @@
     "other": "boxes"
    },
    "pairs": {
-    "one": "pair",
-    "other": "pairs"
+    "one": "HA pair",
+    "other": "HA pairs"
+   },
+   "alone": {
+    "one": "lone box",
+    "other": "lone boxes"
    },
    "alerts": {
     "one": "alert",
@@ -2591,6 +2597,7 @@
   "col": {
    "name": "Box",
    "pair": "Pair",
+   "ha": "HA",
    "role": "Role",
    "brand": "Brand",
    "model": "Model",
@@ -2665,6 +2672,18 @@
    "xgs_bay": "The bay takes a radio module (Wi-Fi or 5G), without a network socket.",
    "xgs4500": "The XGS 4500 takes a second, hot-swappable power supply.",
    "ng2100": "LAN ports 1 to 4 belong to a small internal switch: LibreNMS only sees them as a whole."
+  },
+  "ha": {
+   "on_ok": "HA: pair in sync",
+   "on_degraded": "HA degraded",
+   "on_unknown": "HA: pair",
+   "deduced": "HA deduced",
+   "off": "No HA",
+   "unknown": "No HA partner found"
+  },
+  "ha_help": {
+   "off": "The firewall itself says that it works alone (read in LibreNMS).",
+   "unknown": "No second box was found. This does not prove that high availability is off: LibreNMS does not say so for this firewall."
   }
  },
  "chassis": {

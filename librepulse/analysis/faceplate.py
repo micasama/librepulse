@@ -35,7 +35,7 @@ BRANDS = (
     (r'edgeswitch|unifi|edgeos|airos', None, 'Ubiquiti', 'ubiquiti'),
     (r'dnos|dell|powerconnect|ftos|os10', None, 'Dell', 'dell'),
     (r'fortiswitch|fortigate|fortios', None, 'Fortinet', 'fortinet'),
-    (r'^(extremeware|xos|exos|slxos|enterasys|boss|voss)$', None, 'Extreme', 'extreme'),
+    (r'^(extremeware|xos|slxos|enterasys|boss|voss)$', None, 'Extreme', 'extreme'),
     (r'^(ironware|fastiron|icx)$', r'ruckus|icx', 'Ruckus', 'ruckus'),
     (r'^(ironware|fastiron|nos)$', None, 'Brocade', 'ruckus'),
     (r'zynos|zyxel', None, 'Zyxel', 'zyxel'),

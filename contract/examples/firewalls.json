@@ -6,6 +6,7 @@
   {
    "id": "device:11",
    "name": "fw-core",
+   "ha": "on",
    "pair": {
     "proof": "ha_sensor",
     "level": "certain",
@@ -367,6 +368,7 @@
   {
    "id": "device:14",
    "name": "fw-site",
+   "ha": "on",
    "pair": {
     "proof": "ha_sensor",
     "level": "certain",
@@ -520,6 +522,7 @@
   {
    "id": "device:15",
    "name": "fw-lab",
+   "ha": "off",
    "pair": null,
    "members": [
     {
@@ -636,6 +639,7 @@
   {
    "id": "mac:00:16:3d:00:00:09",
    "name": "",
+   "ha": "deduced",
    "pair": {
     "proof": "port_descriptions",
     "level": "probable",
@@ -731,6 +735,7 @@
   {
    "id": "mac:00:16:3e:00:00:05",
    "name": "",
+   "ha": "unknown",
    "pair": null,
    "members": [
     {

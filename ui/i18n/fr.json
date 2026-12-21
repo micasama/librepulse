@@ -1841,7 +1841,14 @@
    "control": "Trafic sur 24 h, événements, liaisons",
    "map": "Les sites reliés, le trafic qui circule",
    "wall": "Une carte par site, tous à la fois"
-  }
+  },
+  "guessed": {
+   "one": "{count} modèle à la façade estimée",
+   "other": "{count} modèles à la façade estimée"
+  },
+  "guessed_help": "Ni le nom du modèle ni celui des ports ne disent où sont les cages : LibrePulse a pris les tailles habituelles. Le rapport permet d'ajouter ces modèles ; il ne contient que la marque, le système, le modèle et les types de ports, aucun nom de switch ni adresse.",
+  "guessed_report": "Télécharger le rapport",
+  "guessed_mark": "estimée"
  },
  "settings_panel": {
   "groups": "Rubriques des paramètres",
@@ -2534,11 +2541,6 @@
    "alone": "seul",
    "unknown": "rôle inconnu"
   },
-  "sync": {
-   "ok": "paire synchronisée",
-   "degraded": "paire dégradée",
-   "unknown": "paire"
-  },
   "pair_proof": {
    "ha_sensor": "Paire annoncée par le pare-feu lui-même (haute disponibilité lue dans LibreNMS)",
    "ha_link": "Les deux boîtiers sont reliés par leur lien de haute disponibilité",
@@ -2572,8 +2574,12 @@
     "other": "boîtiers"
    },
    "pairs": {
-    "one": "paire",
-    "other": "paires"
+    "one": "paire en HA",
+    "other": "paires en HA"
+   },
+   "alone": {
+    "one": "boîtier seul",
+    "other": "boîtiers seuls"
    },
    "alerts": {
     "one": "alerte",
@@ -2591,6 +2597,7 @@
   "col": {
    "name": "Boîtier",
    "pair": "Paire",
+   "ha": "HA",
    "role": "Rôle",
    "brand": "Marque",
    "model": "Modèle",
@@ -2665,6 +2672,18 @@
    "xgs_bay": "L'emplacement reçoit un module radio (Wi-Fi ou 5G), sans prise réseau.",
    "xgs4500": "Le XGS 4500 accepte une seconde alimentation remplaçable à chaud.",
    "ng2100": "Les ports LAN 1 à 4 sont ceux d'un petit switch interne : LibreNMS n'en voit que l'ensemble."
+  },
+  "ha": {
+   "on_ok": "HA : paire synchronisée",
+   "on_degraded": "HA dégradée",
+   "on_unknown": "HA : paire",
+   "deduced": "HA déduite",
+   "off": "Sans HA",
+   "unknown": "Aucun partenaire HA trouvé"
+  },
+  "ha_help": {
+   "off": "Le pare-feu dit lui-même qu'il travaille seul (lu dans LibreNMS).",
+   "unknown": "Aucun second boîtier trouvé. Rien ne prouve pour autant que la haute disponibilité est désactivée : LibreNMS ne le dit pas pour ce pare-feu."
   }
  },
  "chassis": {

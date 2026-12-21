@@ -31,6 +31,16 @@
       "type": "string",
       "description": "what the names of the two boxes share; may be empty"
      },
+     "ha": {
+      "type": "string",
+      "enum": [
+       "on",
+       "deduced",
+       "off",
+       "unknown"
+      ],
+      "description": "high availability. on: proven; deduced: a partner was found by the wiring or the addresses; off: LibreNMS says that the box works alone; unknown: no partner found, and nothing says that it is off"
+     },
      "pair": {
       "anyOf": [
        {
@@ -423,6 +433,7 @@
     "required": [
      "id",
      "name",
+     "ha",
      "pair",
      "members"
     ]

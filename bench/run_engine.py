@@ -29,12 +29,14 @@ sys.path[:0] = [BENCH, ROOT]
 
 import run_legacy  # noqa: E402
 import scenario  # noqa: E402
+import scenario_campus  # noqa: E402
 from legacy_codes import DEVICE_TYPES  # noqa: E402
 
 from librepulse.collector import Options, run  # noqa: E402
 from librepulse.librenms import Database, settings  # noqa: E402
 from librepulse.outputs import librenms_map  # noqa: E402
 
+SCENARIOS = {'reference': scenario.build, 'campus': scenario_campus.Campus}
 LEGACY_KEYS = {
     'ORGANISATION': 'ORGANISATION',
     'ENTITE': 'ENTITY',
@@ -104,6 +106,7 @@ def dump(path, obj):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--out', required=True, help='result folder (replaced)')
+    ap.add_argument('--scenario', choices=SCENARIOS, default='reference', help='campus: the switches of other brands')
     ap.add_argument('--keep', action='store_true', help='keep the temporary folder (printed)')
     ap.add_argument(
         '--desk-map',
@@ -112,7 +115,7 @@ def main():
     )
     ap.add_argument('--damage', help='SQL run on the bench database before the engine (degraded schema tests)')
     a = ap.parse_args()
-    sc = scenario.build()
+    sc = SCENARIOS[a.scenario]()
     run_legacy.create_database(sc)
     if a.damage:
         run_legacy.admin(a.damage, run_legacy.DB_NAME)

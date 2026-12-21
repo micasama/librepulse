@@ -811,6 +811,31 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.problems, [])
         page.context.close()
 
+    def test_report_of_the_models_with_an_estimated_faceplate(self):
+        with self.edited('switches.json') as (doc, save):
+            sw = doc['switches'][0]
+            sw['layout_recognised'] = False
+            save()
+            page = self.page('fr-FR')
+            self.visit(page, '#/')
+            page.click('header [data-action="menu"]')
+            page.click('header [data-action="settings"]')
+            dialog = page.locator('dialog.settings-dialog')
+            dialog.locator('[data-tab="faceplates"]').click()
+            expect(dialog.locator('.style-line .chip-warning', has_text='estimée')).to_have_count(1)
+            with page.expect_download() as done:
+                page.click('#set-models-report')
+            with open(done.value.path(), encoding='utf-8') as f:
+                text = f.read()
+            report = json.loads(text)
+            self.assertEqual([m['model'] for m in report], [sw['model']])
+            self.assertEqual(set(report[0]), {'brand', 'os', 'model', 'ports'})
+            self.assertTrue(report[0]['ports'])
+            for secret in (sw['name'], sw['entity'], sw['path']):
+                self.assertNotIn(secret, text)
+            self.assertEqual(page.problems, [])
+            page.context.close()
+
     def test_common_settings_from_the_server(self):
         path = os.path.join(self.data, 'settings.json')
         with open(path, encoding='utf-8') as f:

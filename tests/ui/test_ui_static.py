@@ -53,11 +53,12 @@ DEVICE_TYPES = [
     'unknown',
 ]
 DYNAMIC_KEYS = {
-    'firewalls.stat': ['alerts', 'boxes', 'pairs', 'to_confirm', 'unfollowed'],
+    'firewalls.stat': ['alerts', 'alone', 'boxes', 'pairs', 'to_confirm', 'unfollowed'],
     'firewalls.col': [
         'address',
         'brand',
         'description',
+        'ha',
         'interface',
         'links',
         'model',
@@ -72,7 +73,8 @@ DYNAMIC_KEYS = {
     ],
     'firewalls.model': ['confirmed', 'refused', 'to_confirm', 'unknown'],
     'firewalls.role': ['active', 'alone', 'passive', 'unknown'],
-    'firewalls.sync': ['degraded', 'ok', 'unknown'],
+    'firewalls.ha': ['deduced', 'off', 'on_degraded', 'on_ok', 'on_unknown', 'unknown'],
+    'firewalls.ha_help': ['off', 'unknown'],
     'firewalls.pair_proof': ['addresses', 'ha_link', 'ha_sensor', 'port_descriptions', 'shared_mac'],
     'firewalls.link_source': ['description', 'lldp', 'mac_table'],
     'firewalls.socket': ['disabled', 'down', 'up'],

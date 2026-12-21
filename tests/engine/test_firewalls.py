@@ -210,6 +210,42 @@ class Pairs(unittest.TestCase):
         for sensors in ([], [state('Ha Mode', 'none')], [state('High Availability Local Status', '')]):
             self.assertIsNone(find(devices=[device()], sensors={11: sensors})[0]['pair'])
 
+    def test_high_availability_is_always_said(self):
+        """Every firewall says it: proven, off, or no partner found (silence never means off)."""
+        cases = (
+            (
+                'stormshield',
+                [state('Ha Mode', 'active'), state('Ha Mode', 'passive', group='Health Firewall SN999')],
+                'on',
+            ),
+            ('stormshield', [state('Ha Mode', 'None')], 'off'),
+            ('fortigate', [state('root vDom HA state', 'Standalone')], 'off'),
+            ('fortigate', [state('root vDom HA state', 'Primary'), state('HA sync status fw-b', 'In Sync')], 'on'),
+            ('sophos-xg', [state('HA status', 'disabled'), state('HA local appliance state', 'notapplicable')], 'off'),
+            ('panos', [], 'unknown'),
+        )
+        for os_name, sensors, expected in cases:
+            found = find(devices=[device(os_name=os_name)], sensors={11: sensors})
+            self.assertEqual(found[0]['ha'], expected, (os_name, sensors))
+        self.assertEqual(self.described('FW_LAN_MASTER', 'FW_LAN_SLAVE')[0]['ha'], 'deduced')
+
+    def test_sophos_sensors(self):
+        sensors = [
+            state('HA status', 'enabled'),
+            state('HA local appliance state', 'auxiliary'),
+            state('HA peer appliance state', 'primary'),
+        ]
+        pair = self.one(find(devices=[device(os_name='sophos-xg')], sensors={11: sensors}), 'ha_sensor')
+        self.assertEqual([m['id'] for m in pair['members']], ['peer:11', 'device:11'])
+
+    def test_cisco_asa_sensors(self):
+        sensors = [state('Primary unit (this device)', 'active'), state('Secondary unit', 'standby')]
+        pair = self.one(find(devices=[device(os_name='asa')], sensors={11: sensors}), 'ha_sensor')
+        self.assertEqual(
+            [(m['id'], m['role']) for m in pair['members']], [('device:11', 'active'), ('peer:11', 'passive')]
+        )
+        self.assertEqual(pair['pair']['sync'], 'ok')
+
     def test_dedicated_link(self):
         """On one interface the firewall sees itself and one other firewall: its partner."""
         arp = [
