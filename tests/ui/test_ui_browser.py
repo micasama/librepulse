@@ -676,7 +676,8 @@ class Browser(unittest.TestCase):
             self.visit(page, '#/switch/2')
             # the numbers at 0 leave the tiles for one line
             self.assertIn('Rien à signaler', page.inner_text('#switch-quiet'))
-            self.assertEqual([b for b in page.locator('#switch-tiles b').all_inner_texts() if b == '0'], [])
+            zeros = page.locator('#switch-tiles b').filter(has_text=re.compile(r'^0$'))
+            expect(zeros).to_have_count(0)  # once the numbers have counted up from 0
             # the same message once, numbers in order
             messages = page.locator('#health .health-message').all_inner_texts()
             self.assertEqual(len(messages), 2, messages)
@@ -1189,11 +1190,44 @@ class Browser(unittest.TestCase):
         self.assertIn('Aucune commande', dialog.inner_text())
         page.fill('#commands-filter', 'la vitesse')  # every family: change of speed and back to automatic
         families = dialog.locator('#commands-family option').evaluate_all('options => options.map((o) => o.value)')
-        self.assertTrue({'cisco', 'extreme', 'netgear', 'juniper', 'ruckus', 'huawei'} <= set(families))
+        brands = {
+            'cisco',
+            'extreme',
+            'netgear',
+            'juniper',
+            'ruckus',
+            'huawei',
+            'dell',
+            'dellos10',
+            'ubiquiti',
+            'allied',
+        }
+        self.assertTrue(brands <= set(families))
         for name in families:
             page.select_option('#commands-family', name)
-            self.assertEqual(dialog.locator('.cmd-line').count(), 2, name)
+            # the data center switches of Dell OS10: speed not set port by port
+            self.assertEqual(dialog.locator('.cmd-line').count(), 0 if name == 'dellos10' else 2, name)
+        page.fill('#commands-filter', 'couper puis')  # same system, other PoE commands
+        for name, command in (('netgear', 'no poe\npoe'), ('ubiquiti', 'poe opmode shutdown\npoe opmode auto')):
+            page.select_option('#commands-family', name)
+            self.assertEqual(dialog.locator('.cmd-line code').all_inner_texts(), [command])
         self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_command_family_of_each_brand(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        found = page.evaluate("""async (devices) => {
+            const { family } = await import('./components/commands.js');
+            return devices.map(([os, model]) => family({ os, model }));
+        }""", [
+            ['iosxe', 'C9300-48P'], ['nxos', 'N9K-C93180YC-FX3'], ['ciscosb', 'CBS350-24P-4G'], ['netgear', 'M4300-28G'],
+            ['junos', 'EX4100-48MP'], ['powerconnect', 'N2048'], ['dnos', 'N2048P'], ['dell-os10', 'S5248F-ON'],
+            ['dnos', 'S4048-ON'], ['edgeswitch', 'US-24-250W'], ['awplus', 'x530-52GPXm'], ['generic', 'ZZ-9000'],
+        ])  # fmt: skip
+        self.assertEqual(found, [
+            'cisco', 'cisco', 'cisco', 'netgear', 'juniper', 'dell', 'dell', 'dellos10', '', 'ubiquiti', 'allied', '',
+        ])  # fmt: skip
         page.context.close()
 
     def test_intervention_sheet(self):

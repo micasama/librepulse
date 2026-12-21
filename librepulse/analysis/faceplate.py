@@ -282,7 +282,8 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
         ports.append(port)
 
     brand_name, family = brand(d)
-    layout = chassis.lay_out(ports, hw, family, sw.combo_media, {t['port_id'] for t in sw.transceivers})
+    made_for = {r['port_id']: speed for r, _ in rows if (speed := P.made_for(r))}
+    layout = chassis.lay_out(ports, hw, family, sw.combo_media, {t['port_id'] for t in sw.transceivers}, made_for)
     for p in ports:
         p['watch'] = P.watch_reason(p, conf.watch_keywords)
         p['slow_speed_mbps'] = P.slow_speed(p, hw)

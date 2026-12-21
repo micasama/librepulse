@@ -418,7 +418,9 @@ def _snmp(
                 elif table is not None:
                     poe['switches'].pop(str(dev), None)
             poe['read_at'] = now
-            combo_devices = [r['device_id'] for r in reachable if has_combo_ports(r.get('hardware') or '')]
+            combo_devices = [
+                r['device_id'] for r in reachable if has_combo_ports(r.get('hardware') or '', F.brand(r)[1])
+            ]
             for dev, table in snmp.read(combo_devices, OID_MAU, parse_mau).items():
                 if table:  # a port that is down says nothing: the last medium seen is kept
                     combo['switches'].setdefault(str(dev), {}).update(table)

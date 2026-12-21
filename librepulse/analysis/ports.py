@@ -41,6 +41,8 @@ VIRTUAL_IF_TYPES = {
     'gre',
     'ipoverclaw',
     'pip',
+    'proppointtopointserial',  # internal ports of Cisco Business and Ubiquiti switches
+    'otnotu',
     'ilan',
     'ifvfitype',
 }
@@ -53,18 +55,22 @@ NUMERIC_IF_TYPES = {
     '161': 'ieee8023adlag',
 }
 NOT_FACEPLATE = re.compile(
-    r'^(vlan|null|inloop|loop|register|bridge|route-agg|trk|default_vlan|lo\d|lo$|cpu|stack|lag|ap\d|ve\d|ae\d|'
-    r'port-channel|po\d|bond|tunnel|irb|vtep|vxlan|nve|mgmt|appgig|bluetooth|jsrv|pfe|pfh|bme|cbp|dsc|esi|'
-    r'gre|ipip|lsi|mtun|pim|pp0|tap|wlan)',
+    r'^(vlan|nu\d|null|inloop|loop|register|bridge|route-agg|trk|default_vlan|lo\d|lo$|cpu|stack|lag|ap\d|ve\d|ae\d|'
+    r'port-channel|po\d|bond|tunnel|irb|vtep|vxlan|nve|mgmt|appgig|bluetooth|jsrv|pf[eh]|bme|cbp|dsc|esi|oob|'
+    r'lsi|mtun|pi[mp]|pp0|pp[de]\d|tap|wlan|vcp|st\d|fab\d|swfab|demux|em\d|avs\d|reth|sa\d|of\d|'
+    r'(gre|ipip|gr|ip|lc|lt|mt|pd|pe|sp|ud|vt|si|fti)(\d*$|-\d)|'  # Juniper: services, not sockets
+    r'(fa|fastethernet|gi|gigabitethernet)0$)',  # Cisco: management port next to Gi1/0/1
     re.I,
 )
 # port name patterns, most precise first: (member, slot, number)
 PORT3 = re.compile(r'^(.*?)(\d+)/(\d+)/(\d+)$')  # GigabitEthernet1/0/24, 1/1/24 (Aruba CX), ge-0/0/1 (Juniper)
+PORT4 = re.compile(r'^([A-Za-z]+)(\d+)/(\d+)/\d+/(\d+)$')  # Gi1/3/0/24: Cisco chassis 1 of a pair, line card 3
 PORT2 = re.compile(r'^(.*?)(\d+)/(\d+)$')  # FastEthernet0/1 (Cisco), 1/24 (ProCurve stack), 0/1 (Ubiquiti)
 SLOT_PORT = re.compile(  # Extreme in a stack: 2:5 (EXOS), "Slot: 2 Port: 5" (BOSS)
     r'^(?:(?:slot|unit):? *)?(\d+)(?::| +port:? *)(\d+)$', re.I
 )
 DOTTED = re.compile(r'^port(\d+)\.(\d+)\.(\d+)$', re.I)  # port1.0.24 (AlliedWare Plus)
+UNIT_PORT = re.compile(r'^(\d+)/(x?[eg])(\d+)$')  # 1/g5, 1/xg1 (Dell PowerConnect, older Cisco Business)
 PORT1 = re.compile(r'^([A-Za-z][A-Za-z +_-]*?)[ -]?(\d+)$')  # ether1, sfp-sfpplus1, Port 1, Ethernet24
 
 MEDIA_PREFIXES = (
@@ -75,6 +81,9 @@ MEDIA_PREFIXES = (
     ('xgigabitethernet', 'sfp+'),
     ('hundredgig', 'qsfp28'),
     ('hu', 'qsfp28'),
+    ('twoh', 'qsfp28'),  # 200 and 400 Gb/s: same size of cage
+    ('fou', 'qsfp28'),
+    ('fif', 'sfp56'),
     ('fortygig', 'qsfp'),
     ('fo', 'qsfp'),
     ('twentyfivegig', 'sfp28'),
@@ -82,6 +91,7 @@ MEDIA_PREFIXES = (
     ('ten-gig', 'sfp+'),
     ('tengig', 'sfp+'),
     ('te', 'sfp+'),
+    ('xg', 'sfp+'),
     ('xe-', 'sfp+'),
     ('et-', 'qsfp'),
     ('sfp-sfpplus', 'sfp+'),
@@ -152,6 +162,12 @@ def split_name(name: str, fast_ethernet_switch: bool) -> tuple[int, int, int, st
         return int(dotted.group(1)), int(dotted.group(2)), int(dotted.group(3)), 'rj45'
     if '.' in name or ':' in name or NOT_FACEPLATE.match(t):
         return None
+    unit = UNIT_PORT.match(t)
+    if unit:
+        return int(unit.group(1)), 0, int(unit.group(3)), medium_from_name(unit.group(2) + unit.group(3))
+    pair = PORT4.match(name)
+    if pair:  # each line card is drawn as a member: 13 = line card 3 of chassis 1
+        return int(pair.group(2)) * 10 + int(pair.group(3)), 0, int(pair.group(4)), medium_from_name(name)
     m = PORT3.match(name)
     if m:
         member, slot, number = m.group(2), m.group(3), int(m.group(4))
@@ -177,21 +193,55 @@ def split_name(name: str, fast_ethernet_switch: bool) -> tuple[int, int, int, st
     return _member_number(member), int(slot), number, medium
 
 
+LINK_AGGREGATE = re.compile(r'^link aggregate', re.I)
+# Netgear, Dell N-Series and EdgeSwitch say the speed a port is made for: "Slot: 0 Port: 25 10G - Level"
+MADE_FOR = re.compile(r'port: *\d+ +(\d+)G - level', re.I)
+STACKING_SPEEDS = {20e9, 21e9}  # Dell N-Series: sockets at the back, only for the stack
+FAST_ETHERNET = re.compile(
+    r'^fa(stethernet)? ?(\d+/\d|[1-9])', re.I
+)  # not Fa0, the management port of a Gigabit switch
+
+
+def made_for(row: dict[str, Any]) -> float | None:
+    """Speed in b/s that the description of a port announces, whether it is up or not."""
+    m = MADE_FOR.search(row.get('ifDescr') or '')
+    return int(m.group(1)) * 1e9 if m else None
+
+
+def _socket_name(name: str, depth: int) -> str:
+    """Name of the socket of a port. A 40 or 100 Gb/s cage split in four gives four ports: 1/1/25:1 to 1/1/25:4, or one
+    level more than the other names of the switch (Ethernet1/15/1 next to Ethernet1/14)."""
+    if '/' in name and ':' in name:
+        return name.split(':', 1)[0]
+    if depth and name.count('/') == depth + 1:
+        return name.rsplit('/', 1)[0]
+    return name
+
+
 def faceplate_ports(rows: list[dict[str, Any]]) -> list[tuple[dict[str, Any], tuple[int, int, int, str]]]:
     """The rows that are faceplate ports, with (member, slot, number, medium); management ports left out."""
-    names = [r.get('ifName') or '' for r in rows]
-    fast = any(re.match(r'fa(stethernet)?\d', n, re.I) for n in names)
+    names = [r.get('ifName') or '' for r in rows if not is_virtual(r.get('ifType'))]
+    fast = any(FAST_ETHERNET.match(n) for n in names)
     # Cisco 9300 and others: GigabitEthernet0/0 is the management port when the faceplate ports are x/y/z
     three_levels = any(PORT3.match(n) for n in names)
+    levels = [n.count('/') for n in names if '/' in n and not NOT_FACEPLATE.match(n)]
+    depth = max(set(levels), key=levels.count) if levels else 0
     out = []
     for r in rows:
         n = r.get('ifName') or ''
-        if not n or is_virtual(r.get('ifType')):
+        if not n or is_virtual(r.get('ifType')) or LINK_AGGREGATE.match(r.get('ifDescr') or ''):
             continue
-        parts = split_name(n, fast)
+        if made_for(r) in STACKING_SPEEDS:
+            continue
+        socket = _socket_name(n, depth)
+        parts = split_name(socket, fast)
         if not parts or parts[3] == 'management':
             continue
+        if socket != n and parts[3] in ('rj45', 'sfp+'):
+            parts = (*parts[:3], 'qsfp')  # only a QSFP cage is split
         if three_levels and PORT2.match(n) and not PORT3.match(n) and n.lower().startswith(('gi', 'gigabit')):
+            continue
+        if n == 'eth0' and any(DOTTED.match(x) for x in names):  # AlliedWare Plus: management port
             continue
         out.append((r, parts))
     return out
