@@ -6,7 +6,7 @@
 import { html } from '../core/html.js';
 import { t, code, hasKey } from '../core/i18n.js';
 import { link } from '../core/router.js';
-import { number, compare } from '../core/format.js';
+import { number, compare, portRanges } from '../core/format.js';
 import { pref } from '../core/prefs.js';
 import { icon, tileIcon } from '../core/icons.js';
 import { chip, deviceBadge, proofLevel, unit, verdictButtons } from '../components/ui.js';
@@ -158,6 +158,15 @@ export function freeFindings(doc, days = freeDays()) {
   return collect(doc, 'unused').filter(({ f }) => f.idle_days >= days);
 }
 
+// « GE1/0/ 4–13, 15 · XGE1/0/ 3 »
+const ranges = (list) => portRanges(list.map((f) => f.port)).map(({ prefix, text }, i) => html`${i ? ' · ' : ''}<span class="port-range">${prefix ? html`<i>${prefix}</i>${text ? ' ' : ''}` : ''}${text}</span>`);
+// The ports that were already up, then the ones never seen up.
+function portList(list) {
+  const seen = list.filter((f) => !f.never_up);
+  const never = list.filter((f) => f.never_up);
+  return html`${ranges(seen)}${seen.length && never.length ? html`<br>` : ''}${never.length ? html`<em>${t('home.free_never')}</em> ${ranges(never)}` : ''}`;
+}
+
 function freeBody(doc, entityOrder) {
   const days = freeDays();
   const bySwitch = new Map();
@@ -171,7 +180,7 @@ function freeBody(doc, entityOrder) {
   const rank = (sw) => order.indexOf(sw.entity);
   const items = [...bySwitch].sort(([a, la], [b, lb]) => rank(a) - rank(b) || lb.length - la.length).map(([sw, list]) => ({
     href: link(['switch', sw.device_id], { mark: 'free' }), name: sw.name, second: entityName(doc, sw),
-    small: list.slice(0, 14).map((f) => `${f.port}${f.never_up ? '*' : ''}`).join(', ') + (list.length > 14 ? ` … (+${list.length - 14})` : ''),
+    small: portList(list),
     value: chip('free', t('home.free', { count: list.length })),
   }));
   const names = new Map(doc.entities.map((e) => [e.id, e.name]));

@@ -91,7 +91,7 @@
    "errors": "Ports actifs dont les compteurs d'erreurs augmentent (trames abîmées reçues ou émises). La part des paquets indique la gravité ; la colonne « Piste » donne la cause la plus probable. Les ports coupés ne sont plus comptés : LibreNMS y garde une valeur figée.",
    "desk_switch": "Prises murales derrière lesquelles on voit plusieurs appareils, ou un switch : souvent un mini-switch posé sur un bureau. Localité : lieu du switch dans LibreNMS ; description : repère de la prise.",
    "unused": "Ports éteints depuis longtemps : libres pour un nouvel appareil.",
-   "free": "Ports de façade inactifs depuis {days} jours ou plus (ou jamais vus actifs), sans voisin réseau : utilisables pour un brassage ou un nouveau poste. Vérifier la description avant de les réattribuer. Le suivi commence à l'installation (et au dernier démarrage de chaque switch) : il s'affine avec le temps. * jamais vu actif.",
+   "free": "Ports de façade inactifs depuis {days} jours ou plus (ou jamais vus actifs), sans voisin réseau : utilisables pour un brassage ou un nouveau poste. Vérifier la description avant de les réattribuer. Le suivi commence à l'installation (et au dernier démarrage de chaque switch) : il s'affine avec le temps.",
    "access_points": "Bornes Wi-Fi suivies en ping : en ligne, hors ligne, et où elles sont branchées.",
    "firmware": "Version logicielle de chaque switch, regroupée par modèle. Un switch est « à mettre à jour » quand un autre switch du même modèle a une version plus récente.",
    "slow_10": "Ports actifs négociés à 10 Mb/s : câble ou prise abîmé, négociation ratée, ou appareil très ancien. Un repère, pas une alerte.",
@@ -148,8 +148,7 @@
    "access_points": "Bornes Wi-Fi suivies : en ligne, hors ligne, switch et port de branchement",
    "networks": "Réseaux IP, serveurs DNS et noms des appareils",
    "export": "Exporter la liste des switchs (CSV)",
-   "organise": "Ranger les entités et les switchs dans l'ordre voulu (glisser-déposer)",
-   "mac_select": "Choisir des switchs puis relire tout de suite leurs adresses MAC et les tables ARP (au lieu d'attendre la découverte LibreNMS, toutes les 6 heures)"
+   "organise": "Ranger les vignettes, les entités, les switchs et les groupes (glisser-déposer)"
   },
   "tile": {
    "switches": {
@@ -386,7 +385,6 @@
   "tile_add_one": "Ajouter",
   "tile_all_shown": "Toutes les vignettes sont déjà affichées.",
   "organise": "Organiser",
-  "mac_select": "Rafraîchir les MAC",
   "entity_all": "Tout",
   "entity_all_help": "Cocher ou décocher tous les switchs de cette entité",
   "mode": {
@@ -686,7 +684,9 @@
     "unwatch": "Ne plus surveiller ce port",
     "slow": "lent",
     "down_since": "coupé depuis {time}"
-   }
+   },
+   "resize": "Glisser pour changer la taille du widget (ou flèches du clavier)",
+   "height_px": "Sur mesure ({px} px)"
   },
   "ignored": "ignoré",
   "alert_again": "Alerter à nouveau",
@@ -708,7 +708,8 @@
    "added": "Déjà affichée",
    "none": "Aucune vignette ne correspond à la recherche.",
    "full": "{count} vignettes au plus : retirer une vignette pour en ajouter une autre."
-  }
+  },
+  "free_never": "jamais vus actifs :"
  },
  "findings": {
   "kind": "Type",
@@ -839,7 +840,10 @@
    "power_model": "Voulu pour tout le modèle {model}",
    "power_model_help": "Valider pour tous les switchs de ce modèle",
    "offline": "inconnue (hors ligne)",
-   "offline_text": "Plus de nouvelles du switch depuis {time} : processeur, mémoire et capteurs ne sont plus relevés."
+   "offline_text": "Plus de nouvelles du switch depuis {time} : processeur, mémoire et capteurs ne sont plus relevés.",
+   "numbers": "n° {list}",
+   "single_power_many": "{total} alimentations inactives ({names}). Vérifier que les cordons sont branchés (pas une panne).",
+   "single_power_stack": "{total} alimentations inactives ({names}), une par membre de la pile : chaque membre tourne sur une seule alimentation. Vérifier que les cordons sont branchés (pas une panne)."
   },
   "legend": {
    "25g": "25G et plus",
@@ -849,17 +853,19 @@
    "cp": "Coupures",
    "er": "Erreurs",
    "au": "Autres alertes",
-   "free": "Repérer les ports libres",
+   "free": "Ports libres",
    "threshold": "Seuil d'inactivité des ports libres",
    "days": "{count} jours",
-   "l10": "Repérer les ports à 10 Mb/s",
-   "l100": "Repérer les ports à 100 Mb/s",
+   "l10": "Ports à 10 Mb/s",
+   "l100": "Ports à 100 Mb/s",
    "slow100": "100 Mb/s (port Gigabit)",
    "errors": "erreurs",
    "activity": "voyant vert = activité",
    "neighbour": "voisin LLDP",
    "desk": "switch de bureau suspecté",
-   "poe": "alimenté en PoE"
+   "poe": "alimenté en PoE",
+   "highlight": "Repérer",
+   "read": "Lire la façade"
   },
   "never_up": "jamais actif",
   "idle_days": {
@@ -934,7 +940,8 @@
    "open": "Ouvrir dans LibreNMS",
    "tiles": "Valeurs du dernier relevé ({time}), plus mises à jour",
    "last_state": "Dernier état connu · {time}"
-  }
+  },
+  "quiet": "Rien à signaler :"
  },
  "faceplate": {
   "up": "Actif",
@@ -1198,14 +1205,19 @@
     "one": "{count} switch",
     "other": "{count} switchs"
    },
-   "access": {
-    "one": "{count} port d'accès ({active} actifs)",
-    "other": "{count} ports d'accès ({active} actifs)"
-   },
    "trunks": {
     "one": "{count} liaison",
     "other": "{count} liaisons"
-   }
+   },
+   "posts": {
+    "one": "{count} poste actif sur {ports}",
+    "other": "{count} postes actifs sur {ports}"
+   },
+   "ports": {
+    "one": "{count} port",
+    "other": "{count} ports"
+   },
+   "no_access": "aucun port d'accès"
   },
   "tile": {
    "switches": "switchs le portent",
@@ -1241,7 +1253,18 @@
    "admin": "désactivé",
    "down": "inactif"
   },
-  "note": "Ports de façade qui portent ce VLAN, d'après LibreNMS : accès = VLAN non tagué d'un port de poste ; voix = VLAN voix d'un port de poste ; liaisons = ports qui le transportent vers un autre switch (tagué, ou VLAN natif d'une liaison). Pastille verte = actif. Les agrégats de liens (LACP) ne sont pas listés, seulement leurs ports physiques s'ils portent le VLAN."
+  "note": "Ports de façade qui portent ce VLAN, d'après LibreNMS : accès = VLAN non tagué d'un port de poste ; voix = VLAN voix d'un port de poste ; liaisons = ports qui le transportent vers un autre switch (tagué, ou VLAN natif d'une liaison). Pastille verte = actif. Les agrégats de liens (LACP) ne sont pas listés, seulement leurs ports physiques s'ils portent le VLAN.",
+  "posts": {
+   "all": "Tous",
+   "active": "Avec des postes actifs",
+   "idle": "Sans poste actif"
+  },
+  "sort_by": "Trier :",
+  "sort": {
+   "number": "numéro",
+   "posts": "nombre de postes",
+   "name": "nom"
+  }
  },
  "networks": {
   "title": "Réseaux et DNS",
@@ -1366,7 +1389,9 @@
    "one": "{count} sans adresse à tester",
    "other": "{count} sans adresse à tester"
   },
-  "all_next": "Le détail de chaque réseau est sous sa ligne : « Valider » applique le conseil."
+  "all_next": "Le détail de chaque réseau est sous sa ligne : « Valider » applique le conseil.",
+  "no_name": "aucun nom",
+  "default_server": "par défaut"
  },
  "traffic": {
   "title": "Trafic",
@@ -1694,7 +1719,10 @@
   },
   "backup_secret": "Non sauvegardé : le compte de la base de données (un secret), refait par install.sh",
   "restore_label": "Réappliquer une sauvegarde (sur ce serveur ou un autre, en root, après install.sh)",
-  "restore_help": "Les données sont recalculées au passage suivant du moteur (5 min)."
+  "restore_help": "Les données sont recalculées au passage suivant du moteur (5 min).",
+  "mac_label": "Rafraîchir les MAC",
+  "mac_help": "Relire tout de suite les adresses MAC des switchs choisis et les tables ARP, au lieu d'attendre la découverte LibreNMS (toutes les 6 heures).",
+  "mac_choose": "Choisir les switchs"
  },
  "settings_panel": {
   "groups": "Rubriques des paramètres",

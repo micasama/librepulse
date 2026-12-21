@@ -22,6 +22,9 @@ details > table { margin: 6px 0 12px; }
 .vlan-name { color: var(--accent2); font-weight: 650; margin-left: 6px; }
 [data-theme="light"] .vlan-name { color: #0e7490; }
 .vlan-card small { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; }
+.vlan-card.idle { opacity: .5; } .vlan-card.idle:hover, .vlan-card.idle:focus-visible { opacity: 1; }
+.vlan-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 14px; }
+.vlan-sort { margin-left: 12px; font-size: 12px; color: var(--muted); }
 .rising { animation: vlan-rise .3s both; }
 @keyframes vlan-rise { from { opacity: 0; transform: translateY(6px); } }
 .vlan-unknown { margin-bottom: 12px; }
@@ -85,6 +88,11 @@ table.dns td { padding: 6px 8px; border-bottom: 1px solid var(--border); vertica
 table.dns td.num { text-align: right; font-variant-numeric: tabular-nums; }
 table.dns select { max-width: 230px; }
 table.dns code { font-size: 12.5px; }
+.dns-names { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.dns-names .gauge { margin: 0; } .dns-names .gauge i { background: var(--muted); }
+.dns-names .share { min-width: 42px; color: var(--muted); }
+.dns-none, table.dns select.dns-default { color: var(--muted); }
+table.dns select.dns-default { border-color: transparent; background-color: transparent; } table.dns select.dns-default:hover, table.dns select.dns-default:focus { border-color: var(--border); }
 .dns-actions { text-align: right; white-space: nowrap; }
 .dns-under { margin: 2px 0 0; }
 .dns-alarm { margin: 0 0 6px; }

@@ -380,6 +380,163 @@ class Browser(unittest.TestCase):
         self.assertIn('Synthèse par entité', frame.locator('body').text_content())
         page.context.close()
 
+    def test_widgets_resized_by_their_corner(self):
+        page = self.page('fr-FR')
+        page.add_init_script(
+            "localStorage.setItem('librepulse.preferences.v1', localStorage.getItem('librepulse.preferences.v1') || "
+            "JSON.stringify({widgets: [{id: 'w1', type: 'traffic', width: 'half', height: 'm'},"
+            "{id: 'w2', type: 'top_links', width: 'third', height: 120}, {id: 'w3', type: 'traffic', height: 99999}]}))"
+        )
+        self.visit(page, '#/')
+        saved = "JSON.parse(localStorage.getItem('librepulse.preferences.v1')).widgets"
+        # five links always fit: no scroll bar, whatever the height asked
+        body = page.locator('[data-widget="w2"] .widget-body')
+        self.assertGreaterEqual(body.evaluate('b => b.clientHeight'), body.evaluate('b => b.scrollHeight'))
+        self.assertTrue(page.is_visible('[data-widget="w2"] .wl-name >> nth=0'))
+        # an impossible height falls back to the default one
+        self.assertEqual(page.locator('[data-widget="w3"] .widget-body').evaluate('b => b.offsetHeight'), 260)
+        handle = page.locator('[data-widget="w1"] .widget-resize')
+        handle.scroll_into_view_if_needed()
+        box = handle.bounding_box()
+        zone = page.locator('#widgets').bounding_box()
+        x, y = box['x'] + 8, box['y'] + 8
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x + zone['width'] / 6, y + 60, steps=4)
+        page.mouse.up()
+        w = page.evaluate(saved)[0]
+        self.assertEqual((w['width'], w['height']), ('two_thirds', 320))
+        self.assertEqual(page.locator('[data-widget="w1"] .widget-body').evaluate('b => b.offsetHeight'), 320)
+        # same thing with the keyboard
+        handle.press('ArrowRight')
+        expect(handle).to_be_focused()
+        handle.press('ArrowUp')
+        w = page.evaluate(saved)[0]
+        self.assertEqual((w['width'], w['height']), ('full', 300))
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_search_of_the_home_page_widens(self):
+        page = self.page('fr-FR')
+        page.set_viewport_size({'width': 1100, 'height': 800})
+        self.visit(page, '#/')
+        field = page.locator('.home-toolbar .field')
+        before = field.bounding_box()
+        page.focus('#home-search')
+        page.wait_for_timeout(600)
+        after = field.bounding_box()
+        self.assertGreater(after['width'], before['width'] + 100)
+        # everything stays on the line of the field
+        for chosen in page.locator('.home-toolbar .filter, .home-toolbar .button').all():
+            box = chosen.bounding_box()
+            self.assertLess(abs(box['y'] + box['height'] / 2 - after['y'] - after['height'] / 2), 6)
+            self.assertLessEqual(box['x'] + box['width'], 1100)
+        page.context.close()
+
+    def test_switch_page_easy_to_read(self):
+        page = self.page('fr-FR')
+        path = os.path.join(self.data, 'devices', '2.json')
+        with open(path, encoding='utf-8') as f:
+            original = f.read()
+        doc = json.loads(original)
+        supply = dict(doc['health']['components'][0], state='info', critical=False, text='inactive')
+        doc['health']['components'] = [
+            dict(supply, name=f'Power Supply {n}', state='info' if n % 2 else 'ok')
+            for n in (11, 1, 3, 2, 4, 5, 6, 7, 8, 9, 10, 12)
+        ] + [
+            dict(supply, category='fan', name=f'Fan {n}', state='critical', critical=True, text='failed')
+            for n in (2, 1)
+        ]
+        ports = []
+        for member in range(1, 7):
+            for port in doc['ports']:
+                ports.append(
+                    dict(port, member=member, port_id=port['port_id'] + 1000 * (member - 1), errors_per_second=0)
+                )
+        ports[0].update(
+            admin_status='up', oper_status='down', never_up=False, idle_since_restart=True, idle_seconds=5 * 365 * 86400
+        )
+        ports[0].update(neighbours=[], devices=[], mac_address='00163e000201')
+        doc['ports'] = ports
+        try:
+            with open(path, 'w', encoding='utf-8') as f:
+                json.dump(doc, f)
+            self.visit(page, '#/switch/2')
+            # the numbers at 0 leave the tiles for one line
+            self.assertIn('Rien à signaler', page.inner_text('#switch-quiet'))
+            self.assertEqual([b for b in page.locator('#switch-tiles b').all_inner_texts() if b == '0'], [])
+            # the same message once, numbers in order
+            messages = page.locator('#health .health-message').all_inner_texts()
+            self.assertEqual(len(messages), 2, messages)
+            self.assertIn('n° 1, 2', messages[0])
+            self.assertIn('6 alimentations inactives (n° 1, 3, 5, 7, 9, 11), une par membre de la pile', messages[1])
+            # buttons over the faceplate, keys under it
+            top, keys, plate = (page.locator(s).bounding_box()['y'] for s in ('#legend', '.legend-keys', '#faceplates'))
+            self.assertTrue(top < plate < keys)
+            self.assertEqual(page.locator('.legend-keys button').count(), 0)
+            # state of a port never cut
+            chip = page.locator('#ports tr[data-port="63"] td:nth-child(3)')
+            self.assertIn('plus de 5 ans', chip.inner_text())
+            self.assertLessEqual(chip.evaluate('c => c.scrollWidth'), chip.evaluate('c => c.clientWidth'))
+            page.click('#ports tr[data-port="63"]')
+            self.assertIn('00:16:3e:00:02:01', page.inner_text('.panel'))
+            self.assertEqual(page.problems, [])
+        finally:
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(original)
+        page.context.close()
+
+    def test_port_ranges(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        ranges = page.evaluate(
+            "import('/core/format.js').then(m => m.portRanges("
+            "['GE1/0/5', 'GE1/0/4', 'GE1/0/6', 'GE1/0/9', 'GE1/0/10', 'Te1', '1:24', 'mgmt', 'GE1/0/4']))"
+        )
+        self.assertEqual([r['prefix'] + r['text'] for r in ranges], ['GE1/0/4–6, 9, 10', 'Te1', '1:24', 'mgmt'])
+        page.context.close()
+
+    def test_vlans_filters_and_names(self):
+        page = self.page('fr-FR')
+        path = os.path.join(self.data, 'vlans.json')
+        with open(path, encoding='utf-8') as f:
+            original = f.read()
+        doc = json.loads(original)
+        doc['vlans'][0]['name'] = '*** USERS ***'
+        doc['vlans'].append(dict(doc['vlans'][1], vlan=20, name='###', other_names=[]))
+        try:
+            with open(path, 'w', encoding='utf-8') as f:
+                json.dump(doc, f)
+            self.visit(page, '#/vlans')
+            # decoration taken off, unless there is nothing else
+            self.assertEqual(page.locator('.vlan-name').all_inner_texts(), ['USERS', '###', 'VOICE'])
+            self.assertEqual(page.locator('.vlan-card.idle').count(), 2)
+            self.assertIn('1 poste actif sur 1 port', page.inner_text('.vlan-card >> nth=0'))
+            page.click('[data-sort="name"]')
+            self.assertEqual(page.locator('.vlan-name').all_inner_texts()[1:], ['USERS', 'VOICE'])
+            page.click('[data-posts="idle"]')
+            self.assertEqual(page.locator('.vlan-card').count(), 2)
+            page.click('[data-posts="active"]')
+            self.assertEqual(page.locator('.vlan-name').all_inner_texts(), ['USERS'])
+            # the filter stays when coming back from a VLAN
+            page.click('.vlan-card')
+            page.wait_for_url('**#/vlans/10')
+            page.go_back()
+            expect(page.locator('.vlan-card')).to_have_count(1)
+        finally:
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(original)
+        page.context.close()
+
+    def test_networks_without_red_numbers(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/networks')
+        row = page.locator('#dns-networks tbody tr').first
+        self.assertEqual(row.locator('.chip').count(), 0)
+        self.assertIn('10 %', row.inner_text())
+        self.assertEqual(row.locator('select option').first.inner_text(), 'par défaut')
+        page.context.close()
+
     def test_settings_dialog(self):
         page = self.page('fr-FR')
         self.visit(page, '#/')
@@ -556,8 +713,13 @@ class Browser(unittest.TestCase):
         self.visit(page, '#/')
         page.wait_for_selector('#tiles [data-tile-id="health"]')
         self.assertFalse(page.is_visible('.block-bar'))
-        page.click('[data-mode="org"]')
+        # 3.0.4: a see-through tile at the end of each group, instead of a button in the tool bar
+        self.assertEqual(page.locator('.toolbar [data-mode]').count(), 0)
+        for block in ('tiles', 'entities', 'dashboard'):
+            self.assertEqual(page.locator(f'[data-block="{block}"] [data-mode="org"]').count(), 1, block)
+        page.click('[data-block="entities"] [data-mode="org"]')
         page.wait_for_selector('#mode-bar.visible')
+        self.assertFalse(page.is_visible('.organise-tile >> nth=0'))
         self.assertIn('Glisser les vignettes', page.inner_text('#mode-bar'))
         # groups: the tiles go down under the entities
         page.click('[data-block="tiles"] [data-move="1"]')
@@ -599,7 +761,7 @@ class Browser(unittest.TestCase):
         self.assertIn('Ordinateurs', page.inner_text('#tile-detail'))
         self.assertIn('GE1/0/1', page.inner_text('#tile-detail'))
         # « Ordre d'origine » puts everything back
-        page.click('[data-mode="org"]')
+        page.click('[data-mode="org"] >> nth=0')
         page.click('[data-mode-action="reset"]')
         order = page.eval_on_selector_all('#blocks > .block', 'b => b.map(x => x.dataset.block)')
         self.assertEqual(order, ['tiles', 'entities', 'dashboard'])
@@ -608,9 +770,11 @@ class Browser(unittest.TestCase):
 
     def test_mac_refresh_of_chosen_switches(self):
         page = self.page('fr-FR')
-        self.visit(page, '#/')
-        page.click('[data-mode="sel"]')
+        # 3.0.4: started from « Paramètres > Actualisation »
+        self.visit(page, '#/settings/refresh')
+        page.click('#set-mac')
         page.wait_for_selector('#mode-bar.visible')
+        expect(page).not_to_have_url(re.compile('mode='))
         self.assertTrue(page.is_disabled('[data-mode-action="go"]'))
         page.click('.entity[data-entity] .entity-all >> nth=0')
         self.assertIn('1 switch sélectionné', page.inner_text('#mode-bar'))
@@ -850,6 +1014,8 @@ class Browser(unittest.TestCase):
                 ('#/server', '[data-action="backup"]'),
                 ('#/networks', '[data-action="test"]'),
                 ('#/networks', '[data-action="add"]:not([disabled])'),
+                ('#/settings/refresh', '#set-mac'),
+                ('#/?mode=mac', '#mode-bar.visible'),
                 ('#/settings/devices', '.settings-dialog [data-form]'),
                 ('#/settings/shared', '#set-server-save'),
                 ('#/settings/backup', '#set-backup-now'),

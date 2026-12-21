@@ -91,7 +91,7 @@
    "errors": "Ports up whose error counters are growing (damaged frames received or sent). The share of packets gives the severity; the « Lead » column gives the most likely cause. Ports that are down are no longer counted: LibreNMS keeps a frozen value there.",
    "desk_switch": "Wall sockets behind which several devices, or a switch, are seen: often a mini switch on a desk. Location: location of the switch in LibreNMS; description: label of the socket.",
    "unused": "Ports down for a long time: free for a new device.",
-   "free": "Faceplate ports idle for {days} days or more (or never seen up), without a network neighbour: usable for patching or a new device. Check the description before giving them out again. Tracking starts at installation (and at the last start of each switch): it gets better with time. * never seen up.",
+   "free": "Faceplate ports idle for {days} days or more (or never seen up), without a network neighbour: usable for patching or a new device. Check the description before giving them out again. Tracking starts at installation (and at the last start of each switch): it gets better with time.",
    "access_points": "Wi-Fi access points followed by ping: online, offline, and where they are plugged in.",
    "firmware": "Software version of each switch, grouped by model. A switch is « to update » when another switch of the same model has a newer version.",
    "slow_10": "Ports up negotiated at 10 Mb/s: damaged cable or socket, failed negotiation, or very old device. A marker, not an alert.",
@@ -148,8 +148,7 @@
    "access_points": "Monitored Wi-Fi access points: online, offline, switch and port they are plugged into",
    "networks": "IP networks, DNS servers and device names",
    "export": "Export the list of switches (CSV)",
-   "organise": "Put the entities and switches in the order you want (drag and drop)",
-   "mac_select": "Choose switches then read their MAC addresses and the ARP tables right away (instead of waiting for the LibreNMS discovery, every 6 hours)"
+   "organise": "Put the tiles, entities, switches and groups in order (drag and drop)"
   },
   "tile": {
    "switches": {
@@ -386,7 +385,6 @@
   "tile_add_one": "Add",
   "tile_all_shown": "All tiles are already shown.",
   "organise": "Organise",
-  "mac_select": "Refresh MACs",
   "entity_all": "All",
   "entity_all_help": "Tick or untick all the switches of this entity",
   "mode": {
@@ -686,7 +684,9 @@
     "unwatch": "Stop watching this port",
     "slow": "slow",
     "down_since": "down since {time}"
-   }
+   },
+   "resize": "Drag to resize the widget (or use the arrow keys)",
+   "height_px": "Custom ({px} px)"
   },
   "ignored": "ignored",
   "alert_again": "Alert again",
@@ -708,7 +708,8 @@
    "added": "Already shown",
    "none": "No tile matches the search.",
    "full": "{count} tiles at most: remove a tile to add another one."
-  }
+  },
+  "free_never": "never seen up:"
  },
  "findings": {
   "kind": "Kind",
@@ -839,7 +840,10 @@
    "power_model": "Wanted for the whole {model} model",
    "power_model_help": "Validate for every switch of this model",
    "offline": "unknown (offline)",
-   "offline_text": "No news from the switch since {time}: processor, memory and sensors are no longer read."
+   "offline_text": "No news from the switch since {time}: processor, memory and sensors are no longer read.",
+   "numbers": "no. {list}",
+   "single_power_many": "{total} power supplies inactive ({names}). Check that the cords are plugged in (not a failure).",
+   "single_power_stack": "{total} power supplies inactive ({names}), one per stack member: each member runs on a single supply. Check that the cords are plugged in (not a failure)."
   },
   "legend": {
    "25g": "25G and more",
@@ -849,17 +853,19 @@
    "cp": "Outages",
    "er": "Errors",
    "au": "Other alerts",
-   "free": "Spot the free ports",
+   "free": "Free ports",
    "threshold": "Idle threshold of the free ports",
    "days": "{count} days",
-   "l10": "Spot the ports at 10 Mb/s",
-   "l100": "Spot the ports at 100 Mb/s",
+   "l10": "10 Mb/s ports",
+   "l100": "100 Mb/s ports",
    "slow100": "100 Mb/s (Gigabit port)",
    "errors": "errors",
    "activity": "green light = activity",
    "neighbour": "LLDP neighbour",
    "desk": "suspected desk switch",
-   "poe": "PoE powered"
+   "poe": "PoE powered",
+   "highlight": "Highlight",
+   "read": "Reading the faceplate"
   },
   "never_up": "never up",
   "idle_days": {
@@ -934,7 +940,8 @@
    "open": "Open in LibreNMS",
    "tiles": "Values of the last reading ({time}), no longer updated",
    "last_state": "Last known state · {time}"
-  }
+  },
+  "quiet": "Nothing to report:"
  },
  "faceplate": {
   "up": "Up",
@@ -1198,14 +1205,19 @@
     "one": "{count} switch",
     "other": "{count} switches"
    },
-   "access": {
-    "one": "{count} access port ({active} up)",
-    "other": "{count} access ports ({active} up)"
-   },
    "trunks": {
     "one": "{count} link",
     "other": "{count} links"
-   }
+   },
+   "posts": {
+    "one": "{count} active access port of {ports}",
+    "other": "{count} active access ports of {ports}"
+   },
+   "ports": {
+    "one": "{count}",
+    "other": "{count}"
+   },
+   "no_access": "no access port"
   },
   "tile": {
    "switches": "switches carry it",
@@ -1241,7 +1253,18 @@
    "admin": "disabled",
    "down": "down"
   },
-  "note": "Faceplate ports that carry this VLAN, according to LibreNMS: access = untagged VLAN of a desk port; voice = voice VLAN of a desk port; links = ports that carry it to another switch (tagged, or native VLAN of a link). Green dot = up. Link aggregates (LACP) are not listed, only their physical ports if they carry the VLAN."
+  "note": "Faceplate ports that carry this VLAN, according to LibreNMS: access = untagged VLAN of a desk port; voice = voice VLAN of a desk port; links = ports that carry it to another switch (tagged, or native VLAN of a link). Green dot = up. Link aggregates (LACP) are not listed, only their physical ports if they carry the VLAN.",
+  "posts": {
+   "all": "All",
+   "active": "With active posts",
+   "idle": "Without active posts"
+  },
+  "sort_by": "Sort by:",
+  "sort": {
+   "number": "number",
+   "posts": "number of posts",
+   "name": "name"
+  }
  },
  "networks": {
   "title": "Networks and DNS",
@@ -1366,7 +1389,9 @@
    "one": "{count} with no address to test",
    "other": "{count} with no address to test"
   },
-  "all_next": "The detail of each network is under its row: « Validate » applies the advice."
+  "all_next": "The detail of each network is under its row: « Validate » applies the advice.",
+  "no_name": "no name",
+  "default_server": "default"
  },
  "traffic": {
   "title": "Traffic",
@@ -1694,7 +1719,10 @@
   },
   "backup_secret": "Not backed up: the database account (a secret), made again by install.sh",
   "restore_label": "Apply a backup again (on this server or another, as root, after install.sh)",
-  "restore_help": "The data are computed again at the next run of the engine (5 min)."
+  "restore_help": "The data are computed again at the next run of the engine (5 min).",
+  "mac_label": "Refresh the MAC tables",
+  "mac_help": "Read the MAC addresses of the chosen switches and the ARP tables again now, instead of waiting for the LibreNMS discovery (every 6 hours).",
+  "mac_choose": "Choose the switches"
  },
  "settings_panel": {
   "groups": "Settings sections",

@@ -53,6 +53,8 @@ DEVICE_TYPES = [
     'unknown',
 ]
 DYNAMIC_KEYS = {
+    'vlans.posts': ['all', 'active', 'idle'],
+    'vlans.sort': ['number', 'posts', 'name'],
     'export.col': [
         'entity',
         'switch',

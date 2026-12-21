@@ -10,7 +10,7 @@ import { link } from '../core/router.js';
 import { icon } from '../core/icons.js';
 import { librenmsPort, librenmsDevice, librenmsGraph } from '../core/settings.js';
 import { canWrite, setDevice, DEVICE_TYPES, ApiError } from '../core/api.js';
-import { chip, deviceName, proofLevel, deviceBadge, verdictButtons } from '../components/ui.js';
+import { chip, deviceName, normaliseMac, proofLevel, deviceBadge, verdictButtons } from '../components/ui.js';
 import { slowVerdict, isWatched, toggleWatched, saveWatched } from '../core/choices.js';
 import { family, portCommands } from '../components/commands.js';
 
@@ -114,7 +114,7 @@ export function portSheet(doc, p, switchLink = () => null) {
       ${row('PoE', p.poe === 'delivering' ? chip('warning', `⚡ ${t('port.poe_delivering')}`) : p.poe === 'fault' ? chip('critical', code('poe', p.poe)) : p.poe ? code('poe', p.poe) : t('port.no_poe'))}
       ${row(t('port.optical'), p.optical_dbm !== null ? `${number(p.optical_dbm, 1)} dBm` : '—')}
       ${row('MTU', p.mtu ?? '—')}
-      ${row(t('port.mac'), p.mac_address ? html`<code>${p.mac_address}</code>` : '—')}
+      ${row(t('port.mac'), p.mac_address ? html`<code>${normaliseMac(p.mac_address) || p.mac_address}</code>` : '—')}
     </tbody></table>
     <h3>${t('port.neighbours_title', { count: Math.max(1, neighbours.length) })}</h3>${neighbours.length ? neighbours : html`<div class="muted-text">${t('port.no_neighbour')}</div>`}
     <h3>${t('port.devices')}${p.devices.length ? ` (${p.devices.length})` : ''}</h3>

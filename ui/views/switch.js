@@ -44,15 +44,24 @@ function tiles(doc, mark, freeDays) {
   const poe = P.some((p) => p.poe);
   const delivering = P.filter((p) => p.poe === 'delivering').length;
   const fault = P.filter((p) => p.poe === 'fault').length;
-  return html`${tile('up', up, t('switch.tile.up', { total: P.length }), 'ports')}
-    ${tile('links', links, t('switch.tile.links'), 'link')}
-    ${tile('traffic', Math.round(traffic / 1e6), t('switch.tile.traffic'), 'load')}
-    ${tile('cp', outages, watch ? t('switch.tile.outages_watch', { count: watch }) : t('switch.tile.outages'), 'outage', { level: watch ? 'warning' : '', clickable: watch > 0, mark })}
-    ${tile('er', errors, t('switch.tile.errors'), 'error', { level: errors ? 'alert' : '', clickable: true, mark })}
-    ${tile('au', busy, t('switch.tile.busy'), 'load', { level: busy ? 'warning' : '', clickable: true, mark })}
-    ${desk ? tile('au', desk, t('switch.tile.desk'), 'desk', { level: 'warning', clickable: true, mark }) : ''}
-    ${tile('free', free, t('switch.tile.free', { days: freeDays }), 'free', { clickable: true, mark })}
-    ${poe ? tile('au', delivering, `${t('switch.tile.poe')}${fault ? ` · ${t('switch.tile.poe_fault', { count: fault })}` : ''}`, 'poe', { level: fault ? 'warning' : '', clickable: fault > 0, mark }) : ''}`;
+  // [id, number, text, picture, options]; quiet: said in the line « Rien à signaler » when the number is 0 (3.0.4)
+  const all = [
+    ['up', up, t('switch.tile.up', { total: P.length }), 'ports'],
+    ['links', links, t('switch.tile.links'), 'link', { quiet: true }],
+    ['traffic', Math.round(traffic / 1e6), t('switch.tile.traffic'), 'load'],
+    ['cp', outages, watch ? t('switch.tile.outages_watch', { count: watch }) : t('switch.tile.outages'), 'outage', { level: watch ? 'warning' : '', clickable: watch > 0, quiet: true }],
+    ['er', errors, t('switch.tile.errors'), 'error', { level: 'alert', clickable: true, quiet: true }],
+    ['au', busy, t('switch.tile.busy'), 'load', { level: 'warning', clickable: true, quiet: true }],
+    desk && ['au', desk, t('switch.tile.desk'), 'desk', { level: 'warning', clickable: true }],
+    ['free', free, t('switch.tile.free', { days: freeDays }), 'free', { clickable: true, quiet: true }],
+    poe && ['au', delivering, `${t('switch.tile.poe')}${fault ? ` · ${t('switch.tile.poe_fault', { count: fault })}` : ''}`, 'poe', { level: fault ? 'warning' : '', clickable: fault > 0, quiet: !fault }],
+  ].filter(Boolean);
+  const isQuiet = ([, value, , , options]) => !value && options?.quiet;
+  const quiet = all.filter(isQuiet);
+  return {
+    tiles: html`${all.filter((x) => !isQuiet(x)).map(([id, value, text, picture, options]) => tile(id, value, text, picture, { ...options, mark }))}`,
+    quiet: quiet.length ? html`<b>${t('switch.quiet')}</b>${quiet.map(([, , text]) => chip('ok', `0 ${text}`))}` : '',
+  };
 }
 
 // Health card (« Santé du switch »): measures, one chip per category, a message per failing component, details.
@@ -65,15 +74,39 @@ function healthMetric(label, value, max, suffix, thresholds, limit = '') {
 
 // Single power supply (2.10.1): « C'est voulu » for this switch or its whole model takes the reminder away;
 // a real failure is always shown.
-function powerMessages(d, info, message) {
+function powerMessages(d, messages) {
   const sw = { device_id: d.device_id, model: d.model };
   if (powerWanted(sw)) {
     return html`<div class="health-message muted">${icon('status', 14)}<span>${t('switch.health.power_wanted')}${powerWantedForModel(d.model) && !wantedSwitches().includes(d.device_id) ? t('switch.health.power_wanted_model', { model: d.model }) : ''}. ${t('switch.health.power_real_failure')}</span>
       <button type="button" class="detail-button" data-power="off">${t('home.health.watch_again')}</button></div>`;
   }
-  return html`${info.map((c) => html`<div class="health-message info">${icon('status', 14)}<span>${message(c)}</span></div>`)}
+  return html`${messages}
     <div class="detail-buttons health-buttons"><button type="button" class="detail-button" data-power="switch">${t('home.health.wanted')}</button>
       ${d.model ? html`<button type="button" class="detail-button" data-power="model" title="${t('switch.health.power_model_help')}">${t('switch.health.power_model', { model: d.model })}</button>` : ''}</div>`;
+}
+
+// Components that say the same thing (same category, state and value), together in one message (3.0.4).
+function alike(components) {
+  const groups = new Map();
+  components.forEach((c) => {
+    const key = [c.category, c.state, c.value, c.text].join('|');
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(c);
+  });
+  return [...groups.values()];
+}
+
+// « n° 1, 3, 5 » when every name is the same word and a number, else the names.
+function namesOf(list) {
+  const parts = list.map((c) => c.name.match(/^(.*?)(\d+)\D*$/));
+  if (parts.some((m) => !m || m[1] !== parts[0][1])) return list.map((c) => `« ${c.name} »`).join(', ');
+  return t('switch.health.numbers', { list: parts.map((m) => Number(m[2])).sort((a, b) => a - b).join(', ') });
+}
+
+// Two supplies per member of the stack, and exactly one of each pair in the list.
+function onePerMember(list, supplies, members) {
+  const pairs = new Set(list.map((c) => Math.ceil(Number((c.name.match(/\d+/) || [0])[0]) / 2)));
+  return members > 1 && supplies === 2 * members && list.length === members && pairs.size === members;
 }
 
 function healthCard(doc) {
@@ -96,8 +129,14 @@ function healthCard(doc) {
     const key = `switch.health.advice.${c.category}${c.category === 'processor' && c.state !== 'critical' ? '_warning' : ''}`;
     return hasKey(key) ? key : 'switch.health.advice.other';
   };
-  const message = (c) => (c.state === 'info' ? t('switch.health.single_power', { name: c.name })
-    : `${code('health_category', c.category)} « ${c.name} » : ${value(c)} — ${t(adviceKey(c))}`);
+  const members = new Set(doc.ports.map((p) => p.member)).size;
+  const message = (list) => {
+    const [c] = list;
+    if (c.state !== 'info') return `${code('health_category', c.category)} ${list.length > 1 ? namesOf(list) : `« ${c.name} »`} : ${value(c)} — ${t(adviceKey(c))}`;
+    if (list.length === 1) return t('switch.health.single_power', { name: c.name });
+    return t(onePerMember(list, groups.power_supply.length, members) ? 'switch.health.single_power_stack' : 'switch.health.single_power_many', { total: list.length, names: namesOf(list) });
+  };
+  const messages = (components, picture) => alike(components).map((list) => html`<div class="health-message ${list[0].state}">${icon(picture, 14)}<span>${message(list)}</span></div>`);
   return html`<section class="card appear health-card">
     <div class="health-head"><span class="health-icon">${tileIcon('health', 18)}</span><h2>${t('switch.health.title')}</h2>${chip(overall[0], overall[1])}
       <div class="health-metrics">${healthMetric(code('health_category', 'processor'), h.cpu_percent, 100, ' %', [85, 98])}
@@ -105,28 +144,35 @@ function healthCard(doc) {
         ${healthMetric(code('health_category', 'temperature'), h.temperature_c, limit, ' °C', [limit - 10, limit], `${limit} °C`)}</div></div>
     ${Object.keys(groups).length ? html`<div class="health-cats">${Object.entries(groups).map(([category, list]) => html`<span class="health-cat ${worst(list)}"><i></i>${code('health_category', category)}<em>${summary(category, list)}</em></span>`)}</div>` : ''}
     ${!doc.device.reachable ? html`<div class="health-message muted"><span>${t('switch.health.offline_text', { time: doc.device.last_polled_at ? when(doc.device.last_polled_at) : '—' })}</span></div>` : ''}
-    ${[...failing, ...warning].map((c) => html`<div class="health-message ${c.state}">${icon('alert', 14)}<span>${message(c)}</span></div>`)}
-    ${info.length ? powerMessages(doc.device, info, message) : ''}
+    ${messages([...failing, ...warning], 'alert')}
+    ${info.length ? powerMessages(doc.device, messages(info, 'status')) : ''}
     ${C.length ? html`<details class="health-detail"><summary>${t('switch.health.detail', { count: C.length })}</summary><div class="health-list">${C.map((c) => html`<span class="health-item ${c.state}" title="${code('health_category', c.category)} · ${code('health_state', c.state)}"><i></i>${componentLabel(c)}<em>${value(c)}</em></span>`)}</div></details>`
       : html`<div class="health-message muted"><span>${t('switch.health.none')}</span></div>`}</section>`;
 }
 
-function legend(doc, mark, names, freeDays) {
+// Buttons over the faceplate (« Repérer ») and, under it, the keys to read it (3.0.4).
+function highlightBar(doc, mark, names, freeDays) {
   const P = doc.ports;
   const counts = Object.fromEntries(Object.entries(ALERTS).map(([k, test]) => [k, P.filter(test).length]));
   const slow10 = P.filter((p) => slowShown(doc.device.device_id, p) === 10).length;
   const slow100 = P.filter((p) => slowShown(doc.device.device_id, p) === 100).length;
   const button = (id, text, count) => html`<button type="button" class="filter${mark === id ? ' on' : ''}" data-mark="${id}" title="${t(`switch.mark_help.${id}`, { count: outageWatchCount() })}">${text}${count !== undefined ? html`<span class="count">${count}</span>` : ''}</button>`;
-  return html`${[['s100', '10/100M'], ['s1g', '1G'], ['s10g', '10G'], ['s25g', t('switch.legend.25g')], ['off', t('switch.legend.off')], ['disabled', t('switch.legend.disabled')]]
-    .map(([c, text]) => html`<span><i class="sw-${c}"></i>${text}</span>`)}
-    <button type="button" class="filter push${names ? ' on' : ''}" data-action="names">${t('switch.legend.names')}</button>
+  return html`<span class="legend-title">${t('switch.legend.highlight')}</span>
     ${['cp', 'er', 'au'].filter((k) => counts[k]).map((k) => button(k, t(`switch.legend.${k}`), counts[k]))}
     ${button('free', t('switch.legend.free'))}
     <span class="threshold" title="${t('switch.legend.threshold')}">${[30, 90].map((d) => html`<button type="button" class="${freeDays === d ? 'on' : ''}" data-days="${d}">${t('switch.legend.days', { count: d })}</button>`)}</span>
     ${slow10 ? button('l10', t('switch.legend.l10'), slow10) : ''}${slow100 ? button('l100', t('switch.legend.l100'), slow100) : ''}
-    ${slow10 || slow100 ? html`<span><i class="sw-slow10"></i>10 Mb/s</span><span><i class="sw-slow100"></i>${t('switch.legend.slow100')}</span>` : ''}
+    <button type="button" class="filter push${names ? ' on' : ''}" data-action="names">${t('switch.legend.names')}</button>`;
+}
+
+function readingKeys(doc) {
+  const slow = doc.ports.some((p) => slowShown(doc.device.device_id, p));
+  return html`<span class="legend-title">${t('switch.legend.read')}</span>
+    ${[['s100', '10/100M'], ['s1g', '1G'], ['s10g', '10G'], ['s25g', t('switch.legend.25g')], ['off', t('switch.legend.off')], ['disabled', t('switch.legend.disabled')]]
+    .map(([c, text]) => html`<span><i class="sw-${c}"></i>${text}</span>`)}
+    ${slow ? html`<span><i class="sw-slow10"></i>10 Mb/s</span><span><i class="sw-slow100"></i>${t('switch.legend.slow100')}</span>` : ''}
     <span><i class="sw-errors"></i>${t('switch.legend.errors')}</span><span>${t('switch.legend.activity')}</span><span>● ${t('switch.legend.neighbour')}</span>
-    <span>▲ ${t('switch.legend.desk')}</span>${P.some((p) => p.poe) ? html`<span><b class="bolt">⚡</b> ${t('switch.legend.poe')}</span>` : ''}`;
+    <span>▲ ${t('switch.legend.desk')}</span>${doc.ports.some((p) => p.poe) ? html`<span><b class="bolt">⚡</b> ${t('switch.legend.poe')}</span>` : ''}`;
 }
 
 const SPEED_SWATCH = (p) => (p.admin_status === 'down' ? 'disabled' : p.oper_status !== 'up' ? 'off'
@@ -274,11 +320,12 @@ export async function show(main, route) {
   const offline = !doc.device.reachable;
   main.classList.toggle('switch-offline', offline);
   const lastKnown = offline && doc.device.last_polled_at ? when(doc.device.last_polled_at) : '';
-  render(main, html`${offlineBanner(doc.device)}<div class="tiles" id="switch-tiles"></div>
+  render(main, html`${offlineBanner(doc.device)}<div class="tiles" id="switch-tiles"></div><div class="quiet-line" id="switch-quiet"></div>
     ${offline ? html`<div class="offline-note">${t('switch.offline.tiles', { time: lastKnown || '—' })}</div>` : ''}
     <div id="health">${healthCard(doc)}</div>
     <section class="card appear"><div class="legend" id="legend"></div>
       ${offline ? html`<div class="offline-tag">${t('switch.offline.last_state', { time: lastKnown || '—' })}</div>` : ''}<div class="faceplates" id="faceplates"></div>
+      <div class="legend legend-keys">${readingKeys(doc)}</div>
       <div class="note">${t('switch.faceplate_help')}</div></section>
     <section class="card appear delay-table">
       <div class="toolbar"><div class="field">${icon('search', 14)}<input type="search" id="port-search" autocomplete="off" placeholder="${t('switch.port_search')}" aria-label="${t('switch.port_search')}"></div>
@@ -303,7 +350,9 @@ export async function show(main, route) {
   document.body.append(veil, panel, bubble);
 
   const drawTiles = () => {
-    render(main.querySelector('#switch-tiles'), html`${tiles(doc, mark, freeDays)}`);
+    const shown = tiles(doc, mark, freeDays);
+    render(main.querySelector('#switch-tiles'), shown.tiles);
+    render(main.querySelector('#switch-quiet'), html`${shown.quiet}`);
     if (firstDraw) countUp(main.querySelector('#switch-tiles'));
   };
   const drawFaceplate = () => {
@@ -313,7 +362,7 @@ export async function show(main, route) {
     // fits the width of the screen (3.0.3), never below 60 % of its drawn size: a scroll bar beyond
     box.querySelectorAll('svg.faceplate').forEach((svg) => { svg.style.minWidth = `${Math.round(Number(svg.getAttribute('width')) * 0.6)}px`; });
   };
-  const drawLegend = () => render(main.querySelector('#legend'), legend(doc, mark, names, freeDays));
+  const drawLegend = () => render(main.querySelector('#legend'), highlightBar(doc, mark, names, freeDays));
   const drawRows = () => {
     render(main.querySelector('#port-rows'), html`${portRows(doc.ports.filter((p) => p.medium !== 'management'), freeDays)}`);
     applyWidths(main.querySelector('#port-rows'));

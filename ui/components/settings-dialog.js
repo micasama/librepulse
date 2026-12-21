@@ -308,7 +308,14 @@ function refresh(box) {
     <select id="set-refresh" class="settings-select">${[30, 60, 120, 300].map((s) => html`<option value="${s}"${pref('refresh_seconds') === s ? html` selected` : ''}>${every(s)}</option>`)}</select>
     <label class="settings-label">${t('settings.refresh_tv')}</label>
     <select id="set-refresh-tv" class="settings-select">${[15, 30, 60, 120].map((s) => html`<option value="${s}"${pref('tv_refresh_seconds') === s ? html` selected` : ''}>${every(s)}</option>`)}</select>
-    <p class="settings-note">${t('settings.refresh_help')}</p>`);
+    <p class="settings-note">${t('settings.refresh_help')}</p>
+    ${canWrite() ? html`<label class="settings-label">${t('settings.mac_label')}</label>
+      <p class="settings-note">${t('settings.mac_help')}</p>
+      <button type="button" class="dialog-button" id="set-mac">${icon('refresh', 14)} ${t('settings.mac_choose')}</button>` : ''}`);
+  box.querySelector('#set-mac')?.addEventListener('click', () => {   // the switches are chosen on the home page
+    dialog.close();
+    window.location.hash = '#/?mode=mac';
+  });
   box.querySelector('#set-refresh').addEventListener('change', (event) => {
     change('refresh_seconds', Number(event.target.value));
     message(t('settings.refresh_page_applied'));
