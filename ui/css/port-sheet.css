@@ -15,8 +15,8 @@
 /* table of the ports */
 table.ports tbody tr { cursor: pointer; }
 /* 3.0.3: fixed column widths, whatever the filter or the switch; port, speed, rates and neighbour never on two lines */
-table.ports { table-layout: fixed; min-width: 1340px; }
-table.ports col.c-port { width: 120px; } table.ports col.c-desc { width: auto; } table.ports col.c-state { width: 200px; }
+table.ports { table-layout: fixed; min-width: 1364px; }
+table.ports col.c-port { width: 120px; } table.ports col.c-desc { width: auto; } table.ports col.c-state { width: 224px; }
 table.ports col.c-speed { width: 86px; } table.ports col.c-rate { width: 92px; } table.ports col.c-use { width: 120px; }
 table.ports col.c-vlan { width: 56px; } table.ports col.c-neighbour { width: 150px; } table.ports col.c-devices { width: 180px; }
 table.ports col.c-signals { width: 142px; }

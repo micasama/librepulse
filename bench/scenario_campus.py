@@ -40,10 +40,24 @@ SWITCHES = {
         numbered('GigabitEthernet1/0/{}', 48) + numbered('TenGigabitEthernet1/1/{}', 4), {49: 10}, {1: '48 rj45, 4 sfp+'}),
     'edge-juniper': ('junos', 'EX3400-24P',
         numbered('ge-0/0/{}', 24, 0) + numbered('xe-0/2/{}', 4, 0), {25: 10}, {1: '24 rj45, 4 sfp+'}),
-    'edge-netgear': ('netgear', 'M4300-52G-PoE+', numbered('1/0/{}', 52), {49: 10}, {1: '48 rj45, 4 sfp+'}),
+    'edge-netgear': ('netgear', 'M4300-52G-PoE+', numbered('1/0/{}', 52), {49: 10}, {1: '50 rj45, 2 sfp+'}),
     'edge-dell': ('dnos', 'N2048P',
         numbered('Gi1/0/{}', 48) + numbered('Te1/0/{}', 2), {49: 10}, {1: '48 rj45, 2 sfp+'}),
     'edge-allied': ('awplus', 'x510-28GPX', numbered('port1.0.{}', 28), {25: 10}, {1: '24 rj45, 4 sfp+'}),
+    'edge-cisco-multigig': ('iosxe', 'C9300-48UXM',  # every uplink module listed, whichever is in place
+        numbered('TwoGigabitEthernet1/0/{}', 36) + [f'TenGigabitEthernet1/0/{n}' for n in range(37, 49)]
+        + numbered('GigabitEthernet1/1/{}', 4) + numbered('TenGigabitEthernet1/1/{}', 8)
+        + numbered('FortyGigabitEthernet1/1/{}', 2), {53: 10}, {1: '48 rj45, 8 sfp+'}),
+    'edge-cisco-nexus': ('nxos', 'N9K-C93180YC-FX3', numbered('Ethernet1/{}', 54), {1: 25, 49: 100}, {1: '48 sfp28, 6 qsfp28'}),
+    'edge-cisco-business': ('ciscosb', 'CBS350-24P-4X', numbered('gi{}', 28), {25: 10}, {1: '24 rj45, 4 sfp+'}),
+    'edge-netgear-fibre': ('netgear', 'M4350-24X8F8V', numbered('1/0/{}', 40), {25: 10}, {1: '24 rj45, 8 sfp+, 8 sfp28'}),
+    'edge-dell-os10': ('dell-os10', 'S5248F-ON', numbered('ethernet1/1/{}', 56), {1: 25, 49: 100}, {1: '48 sfp28, 8 qsfp28'}),
+    'edge-juniper-stack': ('junos', 'EX4300-48P',
+        numbered('ge-0/0/{}', 48, 0) + numbered('xe-0/2/{}', 4, 0) + numbered('ge-1/0/{}', 48, 0) + numbered('xe-1/2/{}', 4, 0),
+        {49: 10}, {1: '48 rj45, 4 sfp+', 2: '48 rj45, 4 sfp+'}),
+    'edge-ubiquiti': ('edgeswitch', 'USW-Pro-48-PoE', numbered('0/{}', 52), {49: 10}, {1: '48 rj45, 4 sfp+'}),
+    'edge-allied-stack': ('awplus', 'x530-52GPXm',
+        numbered('port1.0.{}', 52) + numbered('port2.0.{}', 52), {49: 10}, {1: '48 rj45, 4 sfp+', 2: '48 rj45, 4 sfp+'}),
     'edge-unknown': ('generic', 'ZZ-9000', numbered('Port {}', 28), {}, {1: '24 rj45, 4 sfp+'}),
 }  # fmt: skip
 CORES = {'core-extreme': 1, 'core-aruba-cx': 1}

@@ -1,0 +1,449 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/firewalls.schema.json",
+ "title": "Firewalls (since 1.2.0)",
+ "description": "One entry per firewall, the two boxes of a high-availability pair together.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "type": "string",
+   "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+  },
+  "document": {
+   "const": "firewalls"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "firewalls": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^(device:[0-9]+|mac:[0-9a-f:]{17}|lldp:.+|peer:.+)$",
+      "description": "device:<device_id> when LibreNMS follows it, mac:<lowest address> when it is seen in the MAC tables, lldp:<name> when it only announces itself, peer:<id of its partner> for the silent box of a pair"
+     },
+     "name": {
+      "type": "string",
+      "description": "what the names of the two boxes share; may be empty"
+     },
+     "ha": {
+      "type": "string",
+      "enum": [
+       "on",
+       "deduced",
+       "off",
+       "unknown"
+      ],
+      "description": "high availability. on: proven; deduced: a partner was found by the wiring or the addresses; off: LibreNMS says that the box works alone; unknown: no partner found, and nothing says that it is off"
+     },
+     "pair": {
+      "anyOf": [
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "proof": {
+          "type": "string",
+          "enum": [
+           "ha_sensor",
+           "ha_link",
+           "shared_mac",
+           "port_descriptions",
+           "addresses"
+          ]
+         },
+         "level": {
+          "type": "string",
+          "enum": [
+           "certain",
+           "high",
+           "probable"
+          ]
+         },
+         "sync": {
+          "type": "string",
+          "enum": [
+           "ok",
+           "degraded",
+           "unknown"
+          ]
+         }
+        },
+        "required": [
+         "proof",
+         "level",
+         "sync"
+        ],
+        "description": "null: one box alone"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "members": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "id": {
+         "type": "string",
+         "pattern": "^(device:[0-9]+|mac:[0-9a-f:]{17}|lldp:.+|peer:.+)$",
+         "description": "device:<device_id> when LibreNMS follows it, mac:<lowest address> when it is seen in the MAC tables, lldp:<name> when it only announces itself, peer:<id of its partner> for the silent box of a pair"
+        },
+        "name": {
+         "type": "string"
+        },
+        "followed": {
+         "type": "boolean",
+         "description": "LibreNMS follows this box; false: only seen on the network"
+        },
+        "device_id": {
+         "anyOf": [
+          {
+           "$ref": "common.schema.json#/$defs/device_id"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "hostname": {
+         "type": "string"
+        },
+        "brand": {
+         "type": "string",
+         "enum": [
+          "stormshield",
+          "fortinet",
+          "paloalto",
+          "sophos",
+          "pfsense",
+          "opnsense",
+          "watchguard",
+          "checkpoint",
+          "sonicwall",
+          "cisco",
+          "juniper",
+          "generic"
+         ]
+        },
+        "model": {
+         "type": "string",
+         "description": "as LibreNMS, LLDP or a port description gives it; empty when unknown"
+        },
+        "os": {
+         "type": "string"
+        },
+        "version": {
+         "type": "string"
+        },
+        "serial": {
+         "type": "string"
+        },
+        "proof_level": {
+         "type": "string",
+         "enum": [
+          "certain",
+          "high",
+          "probable",
+          "manual"
+         ],
+         "description": "how sure it is that this box is a firewall (manual: said in the page)"
+        },
+        "role": {
+         "anyOf": [
+          {
+           "type": "string",
+           "enum": [
+            "active",
+            "passive"
+           ]
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "in the pair; null: alone or unknown"
+        },
+        "reachable": {
+         "anyOf": [
+          {
+           "type": "boolean"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "uptime_seconds": {
+         "anyOf": [
+          {
+           "type": "integer",
+           "minimum": 0
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "cpu_percent": {
+         "anyOf": [
+          {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 100
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "memory_percent": {
+         "anyOf": [
+          {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 100
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "cache included, as LibreNMS counts it: never an alert"
+        },
+        "sessions": {
+         "anyOf": [
+          {
+           "type": "number",
+           "minimum": 0
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "alerts": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "category": {
+            "type": "string"
+           },
+           "name": {
+            "type": "string"
+           },
+           "state": {
+            "type": "string",
+            "enum": [
+             "warning",
+             "critical"
+            ]
+           },
+           "text": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "category",
+           "name",
+           "state",
+           "text"
+          ]
+         },
+         "description": "hardware sensors out of order"
+        },
+        "macs": {
+         "type": "array",
+         "items": {
+          "$ref": "common.schema.json#/$defs/mac"
+         }
+        },
+        "addresses": {
+         "type": "array",
+         "items": {
+          "$ref": "common.schema.json#/$defs/ipv4"
+         },
+         "maxItems": 20
+        },
+        "address_count": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "interfaces": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "port_id": {
+            "$ref": "common.schema.json#/$defs/port_id"
+           },
+           "name": {
+            "type": "string"
+           },
+           "description": {
+            "type": "string"
+           },
+           "oper_status": {
+            "$ref": "common.schema.json#/$defs/oper_status"
+           },
+           "admin_status": {
+            "$ref": "common.schema.json#/$defs/admin_status"
+           },
+           "speed_bps": {
+            "anyOf": [
+             {
+              "type": "number",
+              "minimum": 0
+             },
+             {
+              "type": "null"
+             }
+            ]
+           }
+          },
+          "required": [
+           "port_id",
+           "name",
+           "description",
+           "oper_status",
+           "admin_status",
+           "speed_bps"
+          ]
+         },
+         "description": "sockets of the box, in the order of the box; empty when LibreNMS does not follow it"
+        },
+        "links": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "switch": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+             "device_id": {
+              "$ref": "common.schema.json#/$defs/device_id"
+             },
+             "name": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "device_id",
+             "name"
+            ]
+           },
+           "port_id": {
+            "$ref": "common.schema.json#/$defs/port_id"
+           },
+           "port": {
+            "type": "string"
+           },
+           "description": {
+            "type": "string"
+           },
+           "oper_status": {
+            "$ref": "common.schema.json#/$defs/oper_status"
+           },
+           "speed_bps": {
+            "anyOf": [
+             {
+              "type": "number",
+              "minimum": 0
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "aggregate": {
+            "type": "boolean",
+            "description": "an aggregate of several cables, whose members are not known"
+           },
+           "direct": {
+            "type": "boolean",
+            "description": "false: seen behind this port, which leads to another switch; not plugged in it"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "lldp",
+             "mac_table",
+             "description"
+            ],
+            "description": "what says so: LLDP/CDP, the address of the box in the MAC table of the port, or the description of the port next to the one of its partner"
+           }
+          },
+          "required": [
+           "switch",
+           "port_id",
+           "port",
+           "description",
+           "oper_status",
+           "speed_bps",
+           "aggregate",
+           "direct",
+           "source"
+          ]
+         },
+         "description": "switch ports of the box, one entry per cable"
+        }
+       },
+       "required": [
+        "id",
+        "name",
+        "followed",
+        "device_id",
+        "hostname",
+        "brand",
+        "model",
+        "os",
+        "version",
+        "serial",
+        "proof_level",
+        "role",
+        "reachable",
+        "uptime_seconds",
+        "cpu_percent",
+        "memory_percent",
+        "sessions",
+        "alerts",
+        "macs",
+        "addresses",
+        "address_count",
+        "interfaces",
+        "links"
+       ]
+      },
+      "minItems": 1,
+      "maxItems": 2
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "ha",
+     "pair",
+     "members"
+    ]
+   }
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "firewalls"
+ ]
+}

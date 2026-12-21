@@ -32,13 +32,14 @@ ui/
                    settings (attributes of the page), api (corrections), csv, icons, appearance (title, logo,
                    background and entity icons chosen in « Paramètres »)
   components/      ui (chips, bars, sortable tables...), faceplate (SVG drawing of a switch), chart (SVG lines),
+                   chassis (SVG drawing of a firewall from a list of parts), firewall-models (their catalogue: add a model there),
                    commands (useful commands per switch family: dialog and port sheet lines, never run),
                    report (intervention sheet of a switch, printed from print/report.html),
                    settings-dialog (the « Paramètres » dialog and its eleven tabs)
-  views/           one module per page: home, switch (+ port-sheet), search, map, access-points, vlans, networks,
+  views/           one module per page: home, switch (+ port-sheet), search, map, access-points, firewalls, vlans, networks,
                    traffic, status, tv, settings; findings (notable ports, shared)
   i18n/            fr.json, en.json
-  css/             base, home, faceplate, port-sheet, map, chart, lists, tv, tv-layouts, settings
+  css/             base, home, faceplate, port-sheet, map, firewalls, chart, lists, tv, tv-layouts, settings
 ```
 
 ## Pages
@@ -48,7 +49,9 @@ ui/
 | `#/` | counters, notable ports behind each counter (`?show=desk_switch`, `outages`...), switches by entity | switches, schema |
 | `#/switch/<device_id>?port=<port_id>` | identity, health, faceplate, ports, sheet of a port, CSV export | switches, `devices/<id>.json` |
 | `#/search?q=` | switches, connected devices (name, IP, MAC in any format, vendor), port descriptions | switches, endpoints |
-| `#/map` | links between network devices | links |
+| `#/map` | links between network devices, firewalls (one node per pair) | links, firewalls |
+| `#/firewalls?view=boxes` | firewalls of every brand: one card per pair, both boxes drawn, switches behind them; table of the boxes, CSV export | firewalls |
+| `#/firewalls/<box id>` | front and rear of a box, model and modules to confirm (choice kept in `firewall_models`), interfaces, links | firewalls |
 | `#/access-points` | access points, state, where they hang from | access_points |
 | `#/vlans`, `#/vlans/<vlan>` | VLANs, ports of each VLAN on every switch | vlans |
 | `#/networks` | IP networks, share of named devices | networks |

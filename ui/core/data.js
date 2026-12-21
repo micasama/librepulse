@@ -15,6 +15,7 @@ export const DOCUMENTS = {
   anomalies: 'anomalies.json',
   switches: 'switches.json',
   links: 'links.json',
+  firewalls: 'firewalls.json',
   access_points: 'access-points.json',
   endpoints: 'endpoints.json',
   vlans: 'vlans.json',

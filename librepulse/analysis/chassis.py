@@ -1,7 +1,8 @@
 """chassis.py - what the front of a switch looks like: how many RJ45 ports, and which numbers are cages, for any model.
 
 LibreNMS does not say what a port is physically. In order of trust:
-1. the table of models that hide something (combo ports, cages with their own numbers);
+1. the tables of models that hide something (combo ports, cages with their own numbers, names that tell a speed and not
+   a socket);
 2. the model name, which nearly always counts the ports ("48G CL4 PoE 4SFP56", "X440G2-48p-10G4");
 3. the port names ("Ten-GigabitEthernet1/0/49"), and what is measured on the ports: PoE is always copper, an optical
    module is always in a cage, 25 Gb/s and more is always a cage;
@@ -62,6 +63,55 @@ MODEL_LAYOUTS = [
     (re.compile(r'(?<![\w-])(' + m + r')(?![\w])', re.I), cu, frozenset(mx), cg) for m, cu, mx, cg in MODEL_LAYOUTS
 ]
 
+# -- models of other brands whose name, or port names, say the wrong thing or nothing ------------------------------------
+# (model, sockets in the order of the port numbers; {} = number captured in the model). Only what the general rule below
+# gets wrong. Sources: data sheets and installation guides of each vendor, and the switches recorded in the tests of
+# LibreNMS for the numbering.
+MODEL_SOCKETS = {
+    'cisco': [
+        # ports named by their speed: TenGigabitEthernet1/0/1 is copper on multigigabit models
+        (r'C9\d{3}[A-Z]*-(24|48)(?:[UH]XM?|UN|HXN|UXG|PXG)', '{} rj45'),  # C9300-48UXM, C9300X-48HX, C9200L-24PXG-4X
+        (r'C3[68]50-(?:8X|12X)?(24|48)X?U', '{} rj45'),  # WS-C3850-24XU, WS-C3850-12X48U, WS-C3650-8X24UQ
+        (r'CBS350-(24|48)XT(?!S)|SX[35]50X-(24|52)(?!F)', '{} rj45'),  # 10GBASE-T
+        # fibre ports named GigabitEthernet
+        (r'C(?:9300|3850|3750[GX]?|3560[EX]?)-(12|24|48)S(?![A-Z])', '{} sfp'),
+        # Nexus: every port is Ethernet1/x
+        (r'93180YC', '48 sfp28, 6 qsfp28'), (r'93240YC', '48 sfp28, 12 qsfp28'), (r'93360YC', '96 sfp28, 12 qsfp28'),
+        (r'93108TC', '48 rj45, 6 qsfp28'), (r'93216TC', '96 rj45, 12 qsfp28'),
+        (r'C9?(?:348|2348)GC', '48 rj45, 4 sfp28, 2 qsfp28'), (r'C9336C', '36 qsfp28'), (r'C9332C', '32 qsfp28, 2 sfp+'),
+        (r'C9372PX|C3172PQ|C5672UP', '48 sfp+, 6 qsfp'), (r'C9372TX|C3172TQ', '48 rj45, 6 qsfp'),
+        (r'C3048', '48 rj45, 4 sfp+'), (r'C3064PQ', '48 sfp+, 4 qsfp'),
+    ],
+    'netgear': [
+        (r'M4300-28G', '26 rj45, 2 sfp+'), (r'M4300-52G', '50 rj45, 2 sfp+'),  # the last two copper ports: 10GBASE-T
+        (r'M4350-24F4X', '24 sfp, 4 sfp+'),
+    ],
+    'dell': [
+        (r'N4032(?!F)', '24 rj45'), (r'N4064(?!F)', '48 rj45'), (r'N3024E?F', '24 sfp'),  # Te1/0/1 is 10GBASE-T, Gi1/0/1 SFP
+        (r'E3224F', '24 sfp, 4 sfp+, 2 qsfp28'), (r'[EN]3248(?:P|TE)-?ON|[EN]3248(?:P|TE)$', '48 rj45, 4 sfp+, 2 qsfp28'),
+        (r'[EN]3248PXE', '48 rj45, 4 sfp28, 2 qsfp28'),
+        (r'S4128F', '24 sfp+, 2 qsfp28, 4 sfp+'), (r'S4128T', '24 rj45, 2 qsfp28, 4 rj45'),
+        (r'S4048T', '48 rj45, 6 qsfp'), (r'S3048', '48 rj45, 4 sfp+'),
+        (r'S5212F', '12 sfp28, 3 qsfp28'), (r'S5224F', '24 sfp28, 4 qsfp28'), (r'S5248F', '48 sfp28, 8 qsfp28'),
+        (r'S5232F', '32 qsfp28, 2 sfp+'), (r'S5296F', '96 sfp28, 8 qsfp28'),
+    ],
+    'juniper': [(r'EX4600', '24 sfp+, 4 qsfp'), (r'EX4400-48F', '36 sfp, 12 sfp+'), (r'EX45[05]0-(32|40)F', '{} sfp+')],
+    'ubiquiti': [
+        (r'(?:US|ES|EdgeSwitch)[- ]16[- ]?XG', '12 sfp+, 4 rj45'), (r'\bES-10XP?\b|EdgeSwitch 10XP?', '8 rj45, 2 sfp'),
+        (r'USW[- ]Pro[- ]Aggregation', '28 sfp+, 4 sfp28'), (r'USW[- ]Aggregation', '8 sfp+'),
+        (r'^(?:USW?|ES|EdgeSwitch)[- ].*?\b(8|16|24|48)\b', '{} rj45'),
+    ],
+    'allied': [
+        (r'x950-28XTQ', '24 rj45, 4 qsfp'), (r'x950-52XTQ', '48 rj45, 4 qsfp'),
+        (r'x950-28XSQ', '24 sfp+, 4 qsfp'), (r'x950-52XSQ', '48 sfp+, 4 qsfp'),
+        (r'x550-18XTQ', '16 rj45, 2 qsfp'), (r'x550-18XSQ', '16 sfp+, 2 qsfp'), (r'x550-18XSPQ', '8 rj45, 8 sfp+, 2 qsfp'),
+        (r'x930-28GSTX', '24 rj45, 4 sfp+'), (r'x220-28GS', '28 sfp'),
+        (r'(?:x510|x530|x930|GS980MX?)L?-28[GD]', '24 rj45, 4 sfp+'), (r'(?:x510|x530|x930)L?-52[GD]', '48 rj45, 4 sfp+'),
+        (r'x2[23]0L?-10G', '8 rj45, 2 sfp'), (r'x2[23]0L?-18G', '16 rj45, 2 sfp'),
+        (r'x2[23]0L?-28G', '24 rj45, 4 sfp'), (r'x2[23]0L?-52G', '48 rj45, 4 sfp'),
+    ],
+}  # fmt: skip
+
 # -- model names ------------------------------------------------------------------------------------------------------
 Groups = list[tuple[int, str]]  # [(number of ports, medium)] in the order of the port numbers
 
@@ -85,6 +135,9 @@ LETTERS = {
     'extreme': {'x': 'sfp+', 'xe': 'sfp+', 's': 'sfp+', 'se': 'sfp+', 'sf': 'sfp+', 'f': 'sfp', 'fx': 'sfp',
                 'y': 'sfp28', 'ye': 'sfp28', 'q': 'qsfp', 'c': 'qsfp28', 'ce': 'qsfp28'},
     'aruba': {'y': 'sfp28', 'c': 'qsfp28', 'xf': 'sfp+'},
+    'juniper': {'cd': 'qsfp28', 'f': 'sfp', 'g': 'sfp', 's': 'sfp+', 'x': 'sfp+', 'y': 'sfp28', 'q': 'qsfp', 'c': 'qsfp28'},
+    'netgear': {'f': 'sfp+', 'xf': 'sfp+', 'v': 'sfp28', 'c': 'qsfp28'},
+    'netgear M42': {'f': 'sfp', 'xf': 'sfp+'},  # M4250-10G2F: same letter, slower cage
 }  # fmt: skip
 EXTREME_UPLINKS = re.compile(r'(10|25)?G(?:E|igE)?(\d)', re.I)  # -10G4, -GE4: speed, then number of cages
 # number of copper ports only
@@ -116,9 +169,22 @@ def _lettered(model: str, letters: dict[str, str], uplinks: re.Pattern | None) -
     return out
 
 
+def _listed(model: str, family: str) -> Groups:
+    """Sockets of a model of MODEL_SOCKETS, else []."""
+    for rx, sockets in MODEL_SOCKETS.get(family, ()):
+        m = re.search(rx, model or '', re.I)
+        if m:
+            count = next((x for x in m.groups() if x), '')
+            groups = [group.split() for group in sockets.replace('{}', count).split(', ')]
+            return [(int(n), medium) for n, medium in groups]
+    return []
+
+
 def model_groups(model: str, family: str = '') -> Groups:
     """What a model name says of its ports; [] when it says nothing."""
-    out: Groups = []
+    out: Groups = _listed(model, family)
+    if out:
+        return out
     for m in PORT_PHRASE.finditer(model):
         out.append((int(m.group(1)), _cage(m.group(2)) or 'rj45'))
     if not any(medium != 'rj45' for _, medium in out):
@@ -130,7 +196,8 @@ def model_groups(model: str, family: str = '') -> Groups:
         ]
         out = counted or out
     if family in LETTERS and not any(medium != 'rj45' for _, medium in out):
-        out = _lettered(model, LETTERS[family], EXTREME_UPLINKS if family == 'extreme' else None) or out
+        letters = LETTERS.get(f'{family} {model[:3]}', LETTERS[family])
+        out = _lettered(model, letters, EXTREME_UPLINKS if family == 'extreme' else None) or out
     if not out:
         out = next(([(int(m.group(1)), 'rj45')] for m in (rx.search(model) for rx in COPPER_HINTS) if m), [])
     total = None if out else TOTAL_HINT.search(model)
@@ -145,16 +212,18 @@ def model_groups(model: str, family: str = '') -> Groups:
     return merged
 
 
-def model_layout(model: str) -> tuple[int, frozenset] | None:
-    """(numbered copper ports, combo port numbers) of a known model, else None."""
+def model_layout(model: str, family: str = '') -> tuple[int, frozenset] | None:
+    """(numbered copper ports, combo port numbers) of a known ProCurve/Aruba model, else None."""
+    if family in MODEL_SOCKETS:  # PowerConnect 2824 is not ProCurve 2824
+        return None
     for rx, copper, combo, _ in MODEL_LAYOUTS:
         if rx.search(model or ''):
             return copper, combo
     return None
 
 
-def has_combo_ports(model: str) -> bool:
-    layout = model_layout(model)
+def has_combo_ports(model: str, family: str = '') -> bool:
+    layout = model_layout(model, family)
     return bool(layout and layout[1])
 
 
@@ -199,6 +268,49 @@ def _uplink_modules(ports: list[dict[str, Any]]) -> None:
                 p['member'], p['slot'] = 1, member
 
 
+def _one_uplink_module(ports: list[dict[str, Any]]) -> None:
+    """Cisco IOS-XE lists the ports of every module that fits in the uplink slot (Gi1/1/1-4, Te1/1/1-8, Fo1/1/1-2): only
+    the module in place is drawn, told by its ports that are up or described, else the one with the most ports."""
+    slots: dict[tuple[int, int], dict[str, list]] = {}
+    for p in ports:
+        if re.match(r'[a-z]+\d+/1/\d+$', p['name'], re.I):
+            kind = re.match(r'[a-z]+', p['name'], re.I).group(0)
+            slots.setdefault((p['member'], p['slot']), {}).setdefault(kind, []).append(p)
+    for kinds in slots.values():
+        numbers = [p['number'] for mine in kinds.values() for p in mine]
+        if len(set(numbers)) == len(numbers):
+            continue
+        used = [k for k, mine in kinds.items() if any(p['oper_status'] == 'up' or p.get('description') for p in mine)]
+        kept = used or [max(kinds, key=lambda k: len(kinds[k]))]
+        absent = {p['port_id'] for k, mine in kinds.items() if k not in kept for p in mine}
+        ports[:] = [p for p in ports if p['port_id'] not in absent]
+
+
+def _as_listed(ports: list[dict[str, Any]], groups: Groups) -> bool:
+    """Gives each port of the main slot the socket the table says, whatever its name; False when the numbers say that
+    this member is another model."""
+    slots = [p['slot'] for p in ports]
+    mine = [p for p in ports if p['slot'] == max(set(slots), key=slots.count)]
+    sockets = [medium for count, medium in groups for _ in range(count)]
+    numbers = {p['number'] for p in mine}
+    kinds = {(p['number'], re.match(r'[a-z]*', p['name'].lower()).group(0)) for p in mine}  # Gi1/0/1 and Te1/0/1
+    if len(kinds) != len(numbers) or max(numbers) > len(sockets) or len(numbers) <= groups[0][0] * 0.6:
+        return False
+    for p in mine:
+        p['medium'] = sockets[p['number'] - 1]
+    return True
+
+
+def _named_cages(ports: list[dict[str, Any]], groups: Groups) -> None:
+    """Juniper names every cage above 10 Gb/s et-: its speed, or the model, tells a QSFP28 from a QSFP or an SFP28."""
+    sockets = [medium for count, medium in groups for _ in range(count)]
+    for p in ports:
+        if p['medium'] == 'qsfp' and p['name'].startswith('et-'):
+            by_model = sockets[p['number'] - 1] if p['slot'] == 0 and p['number'] <= len(sockets) else ''
+            by_speed = {25e9: 'sfp28', 100e9: 'qsfp28'}.get(p['speed_bps'], 'qsfp')
+            p['medium'] = by_model if by_model.startswith('qsfp') else by_speed
+
+
 def _cage_from_speed(ports: list[dict[str, Any]], default: str) -> str:
     """Kind of a row of cages whose names say nothing: the fastest one that is up tells."""
     fastest = max((p['speed_bps'] or 0 for p in ports if p['oper_status'] == 'up'), default=0)
@@ -221,22 +333,34 @@ def _fits(groups: Groups, highest: int, alone: bool) -> bool:
 
 
 def lay_out(
-    ports: list[dict[str, Any]], model: str, family: str, combo_media: dict[str, str], caged: set[int]
+    ports: list[dict[str, Any]],
+    model: str,
+    family: str,
+    combo_media: dict[str, str],
+    caged: set[int],
+    made_for: dict[int, float] | None = None,
 ) -> Layout:
     """Decides, member by member, how many copper ports the faceplate has, what each cage is, and the medium in use on
-    combo ports. Changes `ports` in place (member, medium, mixed_medium).
+    combo ports. Changes `ports` in place (member, medium, mixed_medium; ports of an uplink module that is not there are
+    removed).
 
     `combo_media`: {ifIndex: 'fiber' | 'copper'} read by SNMP (MAU-MIB); `caged`: port_id of the ports where LibreNMS
-    reads an optical module."""
+    reads an optical module; `made_for`: {port_id: speed the switch announces for the socket, up or not}."""
+    made_for = made_for or {}
+    if family == 'cisco':
+        _one_uplink_module(ports)
     _line_cards(ports)
     _uplink_modules(ports)
-    known, groups = model_layout(model), model_groups(model, family)
+    known, groups = model_layout(model, family), model_groups(model, family)
+    listed = bool(_listed(model, family))
     if ports and max(p['number'] for p in ports) >= sum(n * _lanes(medium) for n, medium in groups) > 0:
         groups = [(n * _lanes(medium), medium) for n, medium in groups]
     members, recognised = {}, True
     numbers = sorted({p['member'] for p in ports})
     for member in numbers:
         mine = [p for p in ports if p['member'] == member]
+        exact = listed and _as_listed(mine, groups)
+        _named_cages(mine, groups)
         # copper ports of another slot than the main one (extension module, Cisco Gi1/1/x): drawn as cages
         slots = [p['slot'] for p in mine if p['medium'] == 'rj45']
         main = max(set(slots), key=slots.count) if slots else 0
@@ -247,20 +371,23 @@ def lay_out(
         plain = [p for p in mine if p['medium'] == 'rj45']  # their name says nothing of the socket
         highest = max((p['number'] for p in plain), default=0)
         combo = known[1] if known else frozenset()
-        from_model = bool(plain) and (known is not None or _fits(groups, highest, len(numbers) == 1))
+        from_model = exact or bool(plain) and (known is not None or _fits(groups, highest, len(numbers) == 1))
         if known and plain:
             copper, cages = known[0], [medium for _, medium in groups if medium != 'rj45'][-1:]
         elif from_model:
+            if exact:
+                plain = [p for p in plain if p['port_id'] in caged]  # sockets already known, but for a module in copper
             copper = groups[0][0] if groups[0][1] == 'rj45' else 0
             cages = [medium for count, medium in groups if medium != 'rj45' for _ in range(count)]
         else:
             copper, cages = _guess(plain, highest, caged), []
             recognised = recognised and copper == highest
-        beyond = [p for p in plain if p['number'] > copper]
+        beyond = [] if exact else [p for p in plain if p['number'] > copper]
         default = cages[-1] if cages else _cage_from_speed(beyond, 'sfp')
         for p in beyond:
             rank = p['number'] - copper - 1
-            p['medium'] = cages[rank] if rank < len(cages) else default
+            announced = _cage_from_speed([dict(speed_bps=made_for.get(p['port_id'], 0), oper_status='up')], default)
+            p['medium'] = cages[rank] if rank < len(cages) else announced
         for p in plain:
             if p['medium'] != 'rj45':
                 continue

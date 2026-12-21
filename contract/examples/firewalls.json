@@ -1,0 +1,786 @@
+{
+ "contract_version": "1.2.0",
+ "document": "firewalls",
+ "generated_at": 1796126400,
+ "firewalls": [
+  {
+   "id": "device:11",
+   "name": "fw-core",
+   "ha": "on",
+   "pair": {
+    "proof": "ha_sensor",
+    "level": "certain",
+    "sync": "ok"
+   },
+   "members": [
+    {
+     "id": "device:11",
+     "name": "fw-core-a",
+     "followed": true,
+     "device_id": 11,
+     "hostname": "10.98.0.254",
+     "brand": "stormshield",
+     "model": "SN-M-Series-920",
+     "os": "ns-bsd",
+     "version": "4.8.18",
+     "serial": "BENCH-FW-A",
+     "proof_level": "certain",
+     "role": "active",
+     "reachable": true,
+     "uptime_seconds": 3546000,
+     "cpu_percent": 23.0,
+     "memory_percent": 41.0,
+     "sessions": 18200,
+     "alerts": [],
+     "macs": [
+      "00:16:3d:00:00:01"
+     ],
+     "addresses": [
+      "10.98.0.254",
+      "10.98.1.254"
+     ],
+     "address_count": 2,
+     "interfaces": [
+      {
+       "port_id": 400,
+       "name": "ethernet0",
+       "description": "operator A",
+       "oper_status": "up",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 401,
+       "name": "ethernet1",
+       "description": "in",
+       "oper_status": "up",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 402,
+       "name": "ethernet2",
+       "description": "DMZ",
+       "oper_status": "up",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 403,
+       "name": "ethernet3",
+       "description": "dmz2",
+       "oper_status": "down",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 404,
+       "name": "ethernet4",
+       "description": "dmz3",
+       "oper_status": "down",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 405,
+       "name": "ethernet5",
+       "description": "dmz4",
+       "oper_status": "down",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 406,
+       "name": "ethernet6",
+       "description": "link to the other box",
+       "oper_status": "up",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 407,
+       "name": "ethernet7",
+       "description": "dmz5",
+       "oper_status": "down",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 408,
+       "name": "ethernet8",
+       "description": "core-1",
+       "oper_status": "up",
+       "admin_status": "up",
+       "speed_bps": 10000000000.0
+      },
+      {
+       "port_id": 409,
+       "name": "ethernet9",
+       "description": "core-2",
+       "oper_status": "up",
+       "admin_status": "up",
+       "speed_bps": 10000000000.0
+      },
+      {
+       "port_id": 410,
+       "name": "ethernet10",
+       "description": "building A",
+       "oper_status": "up",
+       "admin_status": "up",
+       "speed_bps": 10000000000.0
+      },
+      {
+       "port_id": 411,
+       "name": "ethernet11",
+       "description": "building B",
+       "oper_status": "up",
+       "admin_status": "up",
+       "speed_bps": 10000000000.0
+      },
+      {
+       "port_id": 412,
+       "name": "ethernet12",
+       "description": "",
+       "oper_status": "down",
+       "admin_status": "up",
+       "speed_bps": 10000000000.0
+      },
+      {
+       "port_id": 413,
+       "name": "ethernet13",
+       "description": "",
+       "oper_status": "down",
+       "admin_status": "up",
+       "speed_bps": 10000000000.0
+      }
+     ],
+     "links": [
+      {
+       "switch": {
+        "device_id": 1,
+        "name": "core-1"
+       },
+       "port_id": 28,
+       "port": "XGE1/0/28",
+       "description": "firewall - MASTER",
+       "oper_status": "up",
+       "speed_bps": 10000000000.0,
+       "aggregate": false,
+       "direct": true,
+       "source": "mac_table"
+      },
+      {
+       "switch": {
+        "device_id": 2,
+        "name": "sw-hq-1"
+       },
+       "port_id": 88,
+       "port": "XGE1/0/2",
+       "description": "firewall DMZ - MASTER",
+       "oper_status": "up",
+       "speed_bps": 10000000000.0,
+       "aggregate": false,
+       "direct": true,
+       "source": "mac_table"
+      }
+     ]
+    },
+    {
+     "id": "device:12",
+     "name": "fw-core-b",
+     "followed": true,
+     "device_id": 12,
+     "hostname": "10.98.0.253",
+     "brand": "stormshield",
+     "model": "SN-M-Series-920",
+     "os": "ns-bsd",
+     "version": "4.8.18",
+     "serial": "BENCH-FW-B",
+     "proof_level": "certain",
+     "role": "passive",
+     "reachable": true,
+     "uptime_seconds": 3546000,
+     "cpu_percent": 4.0,
+     "memory_percent": 38.0,
+     "sessions": 0,
+     "alerts": [
+      {
+       "category": "power_supply",
+       "name": "Power Supply 1",
+       "state": "warning",
+       "text": "Unpowered"
+      }
+     ],
+     "macs": [
+      "00:16:3d:00:00:02"
+     ],
+     "addresses": [
+      "10.98.0.253"
+     ],
+     "address_count": 1,
+     "interfaces": [
+      {
+       "port_id": 420,
+       "name": "ethernet0",
+       "description": "operator A",
+       "oper_status": "up",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 421,
+       "name": "ethernet1",
+       "description": "in",
+       "oper_status": "up",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 422,
+       "name": "ethernet2",
+       "description": "DMZ",
+       "oper_status": "up",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 423,
+       "name": "ethernet3",
+       "description": "dmz2",
+       "oper_status": "down",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 424,
+       "name": "ethernet4",
+       "description": "dmz3",
+       "oper_status": "down",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 425,
+       "name": "ethernet5",
+       "description": "dmz4",
+       "oper_status": "down",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 426,
+       "name": "ethernet6",
+       "description": "link to the other box",
+       "oper_status": "up",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 427,
+       "name": "ethernet7",
+       "description": "dmz5",
+       "oper_status": "down",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 428,
+       "name": "ethernet8",
+       "description": "core-1",
+       "oper_status": "up",
+       "admin_status": "up",
+       "speed_bps": 10000000000.0
+      },
+      {
+       "port_id": 429,
+       "name": "ethernet9",
+       "description": "core-2",
+       "oper_status": "up",
+       "admin_status": "up",
+       "speed_bps": 10000000000.0
+      },
+      {
+       "port_id": 430,
+       "name": "ethernet10",
+       "description": "building A",
+       "oper_status": "up",
+       "admin_status": "up",
+       "speed_bps": 10000000000.0
+      },
+      {
+       "port_id": 431,
+       "name": "ethernet11",
+       "description": "building B",
+       "oper_status": "up",
+       "admin_status": "up",
+       "speed_bps": 10000000000.0
+      },
+      {
+       "port_id": 432,
+       "name": "ethernet12",
+       "description": "",
+       "oper_status": "down",
+       "admin_status": "up",
+       "speed_bps": 10000000000.0
+      },
+      {
+       "port_id": 433,
+       "name": "ethernet13",
+       "description": "",
+       "oper_status": "down",
+       "admin_status": "up",
+       "speed_bps": 10000000000.0
+      }
+     ],
+     "links": [
+      {
+       "switch": {
+        "device_id": 1,
+        "name": "core-1"
+       },
+       "port_id": 29,
+       "port": "XGE1/0/29",
+       "description": "firewall - SLAVE",
+       "oper_status": "up",
+       "speed_bps": 10000000000.0,
+       "aggregate": false,
+       "direct": true,
+       "source": "description"
+      },
+      {
+       "switch": {
+        "device_id": 2,
+        "name": "sw-hq-1"
+       },
+       "port_id": 89,
+       "port": "XGE1/0/3",
+       "description": "firewall DMZ - SLAVE",
+       "oper_status": "up",
+       "speed_bps": 10000000000.0,
+       "aggregate": false,
+       "direct": true,
+       "source": "description"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "device:14",
+   "name": "fw-site",
+   "ha": "on",
+   "pair": {
+    "proof": "ha_sensor",
+    "level": "certain",
+    "sync": "degraded"
+   },
+   "members": [
+    {
+     "id": "device:14",
+     "name": "fw-site-1",
+     "followed": true,
+     "device_id": 14,
+     "hostname": "10.98.20.1",
+     "brand": "fortinet",
+     "model": "FortiGate 100F",
+     "os": "fortigate",
+     "version": "7.4.8",
+     "serial": "BENCH-FG-1",
+     "proof_level": "certain",
+     "role": "active",
+     "reachable": true,
+     "uptime_seconds": 864000,
+     "cpu_percent": 31.0,
+     "memory_percent": 52.0,
+     "sessions": 2400,
+     "alerts": [],
+     "macs": [
+      "00:16:3e:00:00:01"
+     ],
+     "addresses": [
+      "10.98.20.1"
+     ],
+     "address_count": 1,
+     "interfaces": [
+      {
+       "port_id": 440,
+       "name": "wan1",
+       "description": "operator B",
+       "oper_status": "up",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 441,
+       "name": "wan2",
+       "description": "",
+       "oper_status": "down",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 442,
+       "name": "ha1",
+       "description": "partner",
+       "oper_status": "up",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 443,
+       "name": "ha2",
+       "description": "",
+       "oper_status": "down",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 444,
+       "name": "port1",
+       "description": "sw-site-1",
+       "oper_status": "up",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 445,
+       "name": "port2",
+       "description": "sw-site-2",
+       "oper_status": "up",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 446,
+       "name": "port3",
+       "description": "",
+       "oper_status": "down",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 447,
+       "name": "x1",
+       "description": "core-1",
+       "oper_status": "up",
+       "admin_status": "up",
+       "speed_bps": 10000000000.0
+      },
+      {
+       "port_id": 448,
+       "name": "x2",
+       "description": "",
+       "oper_status": "down",
+       "admin_status": "up",
+       "speed_bps": 10000000000.0
+      }
+     ],
+     "links": [
+      {
+       "switch": {
+        "device_id": 1,
+        "name": "core-1"
+       },
+       "port_id": 30,
+       "port": "XGE1/0/30",
+       "description": "site firewall",
+       "oper_status": "up",
+       "speed_bps": 10000000000.0,
+       "aggregate": false,
+       "direct": true,
+       "source": "lldp"
+      }
+     ]
+    },
+    {
+     "id": "peer:14",
+     "name": "fw-site-2",
+     "followed": false,
+     "device_id": null,
+     "hostname": "",
+     "brand": "fortinet",
+     "model": "FortiGate 100F",
+     "os": "",
+     "version": "",
+     "serial": "BENCH-FG-2",
+     "proof_level": "certain",
+     "role": "passive",
+     "reachable": null,
+     "uptime_seconds": null,
+     "cpu_percent": null,
+     "memory_percent": null,
+     "sessions": null,
+     "alerts": [],
+     "macs": [],
+     "addresses": [],
+     "address_count": 0,
+     "interfaces": [],
+     "links": []
+    }
+   ]
+  },
+  {
+   "id": "device:15",
+   "name": "fw-lab",
+   "ha": "off",
+   "pair": null,
+   "members": [
+    {
+     "id": "device:15",
+     "name": "fw-lab",
+     "followed": true,
+     "device_id": 15,
+     "hostname": "10.98.30.1",
+     "brand": "paloalto",
+     "model": "PA-440",
+     "os": "panos",
+     "version": "11.1.4",
+     "serial": "BENCH-PA-1",
+     "proof_level": "certain",
+     "role": null,
+     "reachable": true,
+     "uptime_seconds": 172800,
+     "cpu_percent": 12.0,
+     "memory_percent": 29.0,
+     "sessions": 410,
+     "alerts": [],
+     "macs": [
+      "00:16:3f:00:00:01"
+     ],
+     "addresses": [
+      "10.98.30.1"
+     ],
+     "address_count": 1,
+     "interfaces": [
+      {
+       "port_id": 460,
+       "name": "ethernet1/1",
+       "description": "untrust",
+       "oper_status": "up",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 461,
+       "name": "ethernet1/2",
+       "description": "trust",
+       "oper_status": "up",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 462,
+       "name": "ethernet1/3",
+       "description": "",
+       "oper_status": "down",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 463,
+       "name": "ethernet1/4",
+       "description": "",
+       "oper_status": "down",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 464,
+       "name": "ethernet1/5",
+       "description": "",
+       "oper_status": "down",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 465,
+       "name": "ethernet1/6",
+       "description": "",
+       "oper_status": "down",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 466,
+       "name": "ethernet1/7",
+       "description": "",
+       "oper_status": "down",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      },
+      {
+       "port_id": 467,
+       "name": "ethernet1/8",
+       "description": "",
+       "oper_status": "down",
+       "admin_status": "up",
+       "speed_bps": 1000000000.0
+      }
+     ],
+     "links": [
+      {
+       "switch": {
+        "device_id": 2,
+        "name": "sw-hq-1"
+       },
+       "port_id": 63,
+       "port": "GE1/0/1",
+       "description": "lab",
+       "oper_status": "up",
+       "speed_bps": 1000000000.0,
+       "aggregate": false,
+       "direct": true,
+       "source": "mac_table"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mac:00:16:3d:00:00:09",
+   "name": "",
+   "ha": "deduced",
+   "pair": {
+    "proof": "port_descriptions",
+    "level": "probable",
+    "sync": "unknown"
+   },
+   "members": [
+    {
+     "id": "mac:00:16:3d:00:00:09",
+     "name": "",
+     "followed": false,
+     "device_id": null,
+     "hostname": "",
+     "brand": "stormshield",
+     "model": "",
+     "os": "",
+     "version": "",
+     "serial": "",
+     "proof_level": "high",
+     "role": "active",
+     "reachable": null,
+     "uptime_seconds": null,
+     "cpu_percent": null,
+     "memory_percent": null,
+     "sessions": null,
+     "alerts": [],
+     "macs": [
+      "00:16:3d:00:00:09"
+     ],
+     "addresses": [
+      "10.98.31.254"
+     ],
+     "address_count": 1,
+     "interfaces": [],
+     "links": [
+      {
+       "switch": {
+        "device_id": 2,
+        "name": "sw-hq-1"
+       },
+       "port_id": 64,
+       "port": "GE1/0/2",
+       "description": "FW_LAN_MASTER",
+       "oper_status": "up",
+       "speed_bps": 1000000000.0,
+       "aggregate": false,
+       "direct": true,
+       "source": "mac_table"
+      }
+     ]
+    },
+    {
+     "id": "peer:mac:00:16:3d:00:00:09",
+     "name": "",
+     "followed": false,
+     "device_id": null,
+     "hostname": "",
+     "brand": "stormshield",
+     "model": "",
+     "os": "",
+     "version": "",
+     "serial": "",
+     "proof_level": "probable",
+     "role": "passive",
+     "reachable": null,
+     "uptime_seconds": null,
+     "cpu_percent": null,
+     "memory_percent": null,
+     "sessions": null,
+     "alerts": [],
+     "macs": [],
+     "addresses": [],
+     "address_count": 0,
+     "interfaces": [],
+     "links": [
+      {
+       "switch": {
+        "device_id": 2,
+        "name": "sw-hq-1"
+       },
+       "port_id": 65,
+       "port": "GE1/0/3",
+       "description": "FW_LAN_SLAVE",
+       "oper_status": "up",
+       "speed_bps": 1000000000.0,
+       "aggregate": false,
+       "direct": true,
+       "source": "description"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mac:00:16:3e:00:00:05",
+   "name": "",
+   "ha": "unknown",
+   "pair": null,
+   "members": [
+    {
+     "id": "mac:00:16:3e:00:00:05",
+     "name": "",
+     "followed": false,
+     "device_id": null,
+     "hostname": "",
+     "brand": "fortinet",
+     "model": "",
+     "os": "",
+     "version": "",
+     "serial": "",
+     "proof_level": "probable",
+     "role": null,
+     "reachable": null,
+     "uptime_seconds": null,
+     "cpu_percent": null,
+     "memory_percent": null,
+     "sessions": null,
+     "alerts": [],
+     "macs": [
+      "00:16:3e:00:00:05"
+     ],
+     "addresses": [],
+     "address_count": 0,
+     "interfaces": [],
+     "links": [
+      {
+       "switch": {
+        "device_id": 2,
+        "name": "sw-hq-1"
+       },
+       "port_id": 86,
+       "port": "GE1/0/24",
+       "description": "to core-1",
+       "oper_status": "up",
+       "speed_bps": 1000000000.0,
+       "aggregate": false,
+       "direct": false,
+       "source": "mac_table"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -173,8 +173,11 @@ TABLES = [
     Table(
         'ipv4_mac',
         'arp',
-        dict(mac_address=R, ipv4_address=R, device_id=OPT),
-        dict(device_id='the devices providing ARP tables are unknown'),
+        dict(mac_address=R, ipv4_address=R, device_id=OPT, port_id=OPT),
+        dict(
+            device_id='the devices providing ARP tables are unknown',
+            port_id='the link between two firewalls of a pair is not recognised',
+        ),
     ),
     Table(
         'ports_vlans',
@@ -221,6 +224,7 @@ TABLES = [
             sensor_limit_low_warn=OPT,
             sensor_deleted=OPT,
             sensor_alert=OPT,
+            group=OPT,
         ),
         dict(
             sensor_id='state sensors are not translated',
@@ -230,6 +234,7 @@ TABLES = [
             sensor_limit_low_warn='no low warning limit',
             sensor_deleted='sensors deleted in LibreNMS are shown',
             sensor_alert='sensors with alerts turned off are shown',
+            group='the members of a firewall pair are not told apart',
         ),
     ),
     Table('sensors_to_state_indexes', 'sensor_states', dict(sensor_id=R, state_index_id=R)),

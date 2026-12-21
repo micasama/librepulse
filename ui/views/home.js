@@ -16,7 +16,7 @@ import { setHeader } from '../components/header.js';
 import { countUp } from '../components/tiles.js';
 import { outageToWatch, outageWatchCount } from '../components/faceplate.js';
 import { openExport } from '../components/export.js';
-import { tiles, detail, describeTile, CATALOGUE, chosenTiles, isTile, needsEndpoints, exportFindings } from './home-tiles.js';
+import { tiles, detail, describeTile, CATALOGUE, chosenTiles, isTile, needsEndpoints, FIREWALL_TILE, exportFindings } from './home-tiles.js';
 import { openTileDialog } from '../components/tile-dialog.js';
 import { freeDays } from './home-details.js';
 import { isIgnored, unreachableAlert, toggleIgnored, setPowerWanted, setSlowVerdict } from '../core/choices.js';
@@ -195,7 +195,7 @@ export async function show(main, route) {
   const asked = route.query.get('show') || '';
   let open = asked === 'unused' ? 'free' : isTile(asked) ? asked : '';   // « unused »: name of the finding
   let chosen = chosenTiles(pref('home_tiles'));
-  const [schema, traffic, links] = await Promise.all([loadOptional('schema'), loadOptional('traffic'), loadOptional('links')]);
+  const [schema, traffic, links, firewalls] = await Promise.all(['schema', 'traffic', 'links', 'firewalls'].map(loadOptional));
   let endpoints = needsEndpoints([...chosen, open]) ? await loadOptional('endpoints') : null;
   setHeader({ title: appTitle(doc.organisation), subtitle: appSubtitle(doc.switches.length), back: false });
   let query = (route.query.get('q') || '').trim().toLowerCase();
@@ -213,7 +213,7 @@ export async function show(main, route) {
   const filterChip = (id) => html`<button type="button" class="filter${filters.has(id) ? ' on' : ''}" data-filter="${id}">${t(`home.filter.${id}`)}</button>`;
   const remember = () => replaceQuery({ show: open, q: query, filter: [...filters].join(',') });
   const blocks = {
-    tiles: html`<div class="group-row"><div class="tiles" id="tiles">${tiles(doc, endpoints, chosen, open, mode === 'org')}</div>${organiseTile()}</div>
+    tiles: html`<div class="group-row"><div class="tiles" id="tiles">${tiles(doc, { endpoints, firewalls }, chosen, open, mode === 'org')}</div>${organiseTile()}</div>
       <div class="tile-detail${open ? ' open' : ''}" id="tile-detail"><div id="tile-detail-in">${detail(doc, endpoints, open, entityOrder)}</div></div>`,
     entities: html`<div id="search-more">${searchMore(query)}</div><div class="group-row"><div id="entities">${entityCards(doc, query, filters, opened)}</div>${organiseTile()}</div>`,
     dashboard: html`<div id="dashboard">${dashboardBlock(organiseTile())}</div>`,
@@ -253,7 +253,7 @@ export async function show(main, route) {
   };
 
   const drawTiles = () => {
-    render(main.querySelector('#tiles'), tiles(doc, endpoints, chosen, open, mode === 'org'));
+    render(main.querySelector('#tiles'), tiles(doc, { endpoints, firewalls }, chosen, open, mode === 'org'));
     const box = main.querySelector('#tile-detail');
     if (open) render(main.querySelector('#tile-detail-in'), detail(doc, endpoints, open, entityOrder));
     box.classList.toggle('open', open !== '');
@@ -287,8 +287,9 @@ export async function show(main, route) {
     }
   };
   const openTile = (id) => {
-    if (id === 'access_points') {
-      window.location.hash = link(['access-points']);
+    const page = { access_points: 'access-points', [FIREWALL_TILE]: 'firewalls' }[id];
+    if (page) {
+      window.location.hash = link([page]);
       return;
     }
     open = open === id ? '' : id;

@@ -138,6 +138,20 @@ export function deskSwitches(switchesDoc) {
   return out;
 }
 
+// ---- model of a firewall confirmed in front of its drawing (3.0.4): { box id: { model, modules, at } }; model '' when
+// the drawing is not the right one. An administrator's choice is saved on the server for everybody.
+
+export function firewallChoice(boxId) {
+  const choice = (pref('firewall_models') || {})[boxId];
+  return choice && typeof choice.model === 'string' ? choice : null;
+}
+
+export function setFirewallChoice(boxId, choice) {
+  const change = (all) => Object.fromEntries(Object.entries({ ...all, [boxId]: choice }).slice(-MAX));
+  setPref('firewall_models', change(pref('firewall_models')));
+  return saveCommon((values) => ({ firewall_models: change(values.firewall_models) }));
+}
+
 // ---- common settings of the server
 
 // An administrator's choice also goes to the common settings: change(values) gives the settings that change, the

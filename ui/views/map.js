@@ -2,6 +2,7 @@
 // (core/map-layout.js), positions moved by hand kept in this browser, colour by speed, dashed when down, pink when loaded
 // or in error, dotted when deduced (spanning tree and MAC tables, not LLDP/CDP), Wi-Fi access points as a badge.
 // Pointing at a switch keeps only its neighbours sharp and lists them.
+// Firewalls (core/map-firewalls.js) stand in the zone of their switch, the two boxes of a pair as one node.
 // Wheel: zoom; drag the background: move; drag a switch: place it; click: open it.
 // micasama - GPL-3.0-or-later
 
@@ -10,10 +11,11 @@ import { t } from '../core/i18n.js';
 import { load, loadOptional } from '../core/data.js';
 import { dateTime } from '../core/format.js';
 import { boxWidth, layout, linkPath } from '../core/map-layout.js';
+import { withFirewalls } from '../core/map-firewalls.js';
 import { link } from '../core/router.js';
 import { pref, setPref } from '../core/prefs.js';
 import { isIgnored } from '../core/choices.js';
-import { icon } from '../core/icons.js';
+import { fireWall, icon } from '../core/icons.js';
 import { accessPointChip, chip, empty } from '../components/ui.js';
 import { setHeader } from '../components/header.js';
 
@@ -36,8 +38,9 @@ function accessPointBadge(ap, width) {
 }
 
 export async function show(main) {
-  const doc = await load('links');
-  const switches = await loadOptional('switches');
+  const [cabling, switches, firewalls] = await Promise.all([load('links'), loadOptional('switches'), loadOptional('firewalls')]);
+  const doc = withFirewalls(cabling, firewalls ? firewalls.firewalls : []);
+  const isSwitch = (n) => !n.external && !n.firewall;
   const entities = switches ? switches.entities.map((e) => e.id) : [...new Set(doc.nodes.map((n) => n.entity).filter(Boolean))];
   const state = { external: false, onlyDown: false, filters: new Set(), view: { x: 0, y: 0, k: 1 } };
   let positions = {};
@@ -52,7 +55,7 @@ export async function show(main) {
   // a faceplate opens only for a followed switch (links.json and switches.json may be from two different runs)
   const followed = (deviceId) => Boolean(deviceId) && (!switches || switches.switches.some((s) => s.device_id === deviceId));
 
-  setHeader({ title: t('map.title'), subtitle: t('map.subtitle', { switches: doc.nodes.filter((n) => !n.external).length, links: doc.links.length, date: dateTime(doc.generated_at) }), status: '', back: true });
+  setHeader({ title: t('map.title'), subtitle: t('map.subtitle', { switches: doc.nodes.filter(isSwitch).length, links: doc.links.length, date: dateTime(doc.generated_at) }), status: '', back: true });
   if (!doc.nodes.length) {
     render(main, empty(t('map.empty')));
     return undefined;
@@ -70,6 +73,7 @@ export async function show(main) {
     <div class="map-legend"><span><i class="l-1g"></i>1 Gb/s</span><span><i class="l-10g"></i>10 Gb/s</span><span><i class="l-25g"></i>${t('map.legend_25g')}</span>
       <span><i class="l-slow"></i>${t('map.legend_slow')}</span><span><i class="l-down"></i>${t('map.down')}</span><span><i class="l-alarm"></i>${t('map.alarm')}</span>
       <span><i class="l-deduced"></i>${t('map.legend_deduced')}</span>
+      ${doc.nodes.some((n) => n.firewall) ? html`<span class="l-firewall">${fireWall()} ${t('map.legend_firewall')}</span>` : ''}
       <span>${accessPointChip({ total: 4, offline: 0 }, '4')} ${t('map.legend_ap')}</span><span>${t('map.help')}</span></div>`);
 
   const svg = main.querySelector('#map-svg');
@@ -95,7 +99,7 @@ export async function show(main) {
     }).map(({ l, rank, key }) => {
       const shift = (rank - (pairs[key] - 1) / 2) * PARALLEL_GAP;
       const d = linkPath(positions[l.a.node], positions[l.b.node], boxWidth(nodeOf(l.a.node)), boxWidth(nodeOf(l.b.node)), shift);
-      return html`<path class="map-link${l.oper_status !== 'up' ? ' down' : l.deduced ? ' deduced' : ''}" data-link="${doc.links.indexOf(l)}"
+      return html`<path class="map-link${l.oper_status !== 'up' ? ' down' : l.deduced ? ' deduced' : l.indirect ? ' indirect' : ''}" data-link="${doc.links.indexOf(l)}"
         d="${d}" stroke="${linkColour(l)}" stroke-width="${linkWidth(l)}" fill="none"/>`;
     });
     const areas = zones.filter((z) => z.entity && (!state.filters.size || state.filters.has(z.entity))).map((z) => html`<g class="map-zone ${palette(z.entity)}">
@@ -106,9 +110,11 @@ export async function show(main) {
       const w = boxWidth(n);
       const alert = (!n.reachable && !isIgnored(n)) || n.health_critical;   // an ignored test switch raises no alert (2.10.1)
       const ap = n.access_points;
-      return html`<g class="map-node ${n.external ? 'other' : palette(n.entity)}${alert ? ' alert' : ''}" data-node="${n.id}" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})">
-        <rect x="${-w / 2}" y="-14" width="${w}" height="28" rx="9"/><circle cx="${-w / 2 + 11}" cy="0" r="4" class="${n.reachable ? 'ok' : 'down'}"/>
-        <text x="${-w / 2 + 21}" y="4">${n.name}</text>
+      return html`<g class="map-node ${n.external ? 'other' : n.firewall ? 'firewall' : palette(n.entity)}${alert ? ' alert' : ''}" data-node="${n.id}" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})">
+        ${n.firewall && n.firewall.members.length > 1 ? html`<rect x="${-w / 2 + 4}" y="-18" width="${w}" height="28" rx="9"/>` : ''}
+        <rect x="${-w / 2}" y="-14" width="${w}" height="28" rx="9"/><circle cx="${-w / 2 + 11}" cy="0" r="4" class="${n.unknown ? 'unknown' : n.reachable ? 'ok' : 'down'}"/>
+        ${n.firewall ? html`<g transform="translate(${-w / 2 + 19},-10) scale(.72)">${fireWall()}</g>` : ''}
+        <text x="${-w / 2 + (n.firewall ? 43 : 21)}" y="4">${n.name}</text>
         ${ap && ap.total ? accessPointBadge(ap, w) : ''}</g>`;
     });
     render(view, html`<g>${areas}</g><g>${lines}</g><g>${boxes}</g>`);
@@ -118,8 +124,9 @@ export async function show(main) {
     const deduced = L.filter((l) => l.deduced).length;
     const doubts = doc.doubts || [];
     const ap = N.reduce((sum, n) => ({ total: sum.total + (n.access_points?.total || 0), offline: sum.offline + (n.access_points?.offline || 0) }), { total: 0, offline: 0 });
-    render(main.querySelector('#map-stats'), html`${chip('muted', t('map.stat_switches', { count: N.filter((n) => !n.external).length }))}
+    render(main.querySelector('#map-stats'), html`${chip('muted', t('map.stat_switches', { count: N.filter(isSwitch).length }))}
       ${chip('muted', t('map.stat_links', { count: L.length }))}
+      ${N.some((n) => n.firewall) ? chip('muted', t('map.stat_firewalls', { count: N.filter((n) => n.firewall).reduce((sum, n) => sum + n.firewall.members.length, 0) })) : ''}
       ${cut ? chip('critical', t('map.stat_cut', { count: cut })) : chip('ok', t('map.stat_none_cut'))}
       ${loaded ? chip('warning', t('map.stat_loaded', { count: loaded })) : ''}
       ${deduced ? chip('info', t('map.stat_deduced', { count: deduced }), t('map.stat_deduced_help')) : ''}
@@ -162,9 +169,10 @@ export async function show(main) {
     const n = nodeOf(id);
     const ap = n.access_points;
     const rows = [...near].filter((x) => x !== id).map(nodeOf).sort((a, b) => Number(a.external) - Number(b.external) || a.name.localeCompare(b.name));
-    const ports = (other) => mine.filter((l) => l.a.node === other.id || l.b.node === other.id).map((l) => (l.a.node === id ? l.a : l.b).port).filter(Boolean).join(', ');
+    const ports = (other) => mine.filter((l) => l.a.node === other.id || l.b.node === other.id).map((l) => (l.a.node === id && !l.firewall ? l.a : l.b).port).filter(Boolean).join(', ');
     render(panel, html`<h3>${n.name}</h3><p>${[n.model, n.entity].filter(Boolean).join(' · ')}</p>
       ${!n.reachable ? html`<p><b class="pink">${t('map.unreachable')}</b></p>` : ''}${n.external ? html`<p>${t('map.other_device')}</p>` : ''}
+      ${n.firewall ? html`<p>${t(n.firewall.members.length > 1 ? 'map.firewall_pair' : 'map.firewall_alone')}</p>` : ''}
       <p>${t('map.neighbours', { count: rows.length })}</p>
       <ul>${rows.slice(0, PANEL_ROWS).map((x) => html`<li><b>${x.name}</b> <small>${ports(x)}</small></li>`)}</ul>
       ${rows.length > PANEL_ROWS ? html`<p>${t('map.more_neighbours', { count: rows.length - PANEL_ROWS })}</p>` : ''}
@@ -189,10 +197,10 @@ export async function show(main) {
       const node = event.target.closest('.map-node');
       if (line) {
         const l = doc.links[Number(line.dataset.link)];
-        render(bubble, html`<b>${nodeOf(l.a.node).name}</b> ${l.a.port} ↔ <b>${nodeOf(l.b.node).name}</b> ${l.b.port || '?'}<br>${speedText(l.speed_bps)} ·
-          ${l.oper_status === 'up' ? t('map.up') : html`<b class="pink">${t('map.cut')}</b>`}${l.oper_status === 'up' ? ` · ${t('map.load', { value: Math.round(l.utilisation_percent || 0) })}` : ''}
+        render(bubble, html`<b>${nodeOf(l.a.node).name}</b> ${l.a.port} ↔ <b>${nodeOf(l.b.node).name}</b> ${l.b.port || '?'}<br>${l.firewall ? `${l.ports.length} × ` : ''}${speedText(l.speed_bps)} ·
+          ${l.oper_status === 'up' ? t('map.up') : html`<b class="pink">${t('map.cut')}</b>`}${l.oper_status === 'up' && !l.firewall ? ` · ${t('map.load', { value: Math.round(l.utilisation_percent || 0) })}` : ''}
           ${l.has_errors ? html` · <b class="pink">${t('map.errors')}</b>` : ''}${l.outages_24h ? ` · ${t('map.outages', { count: l.outages_24h })}` : ''}
-          ${l.sources ? html`<br>${t(l.deduced ? 'map.deduced_from' : 'map.seen_by', { sources: l.sources.map((x) => t(`map.source.${x}`)).join(', ') })}` : ''}`);
+          ${l.indirect ? html`<br>${t('firewalls.through')}` : ''}${l.sources ? html`<br>${t(l.deduced ? 'map.deduced_from' : 'map.seen_by', { sources: l.sources.map((x) => t(`map.source.${x}`)).join(', ') })}` : ''}`);
         focus(null);
       } else {
         bubble.hidden = true;
@@ -227,7 +235,8 @@ export async function show(main) {
     if (grip.kind === 'node') {
       const n = nodeOf(grip.id);
       if (!grip.moved) {
-        if (!n.external && followed(n.device_id)) window.location.hash = link(['switch', n.device_id]);
+        if (n.firewall) window.location.hash = link(['firewalls', n.firewall.members[0].id]);
+        else if (!n.external && followed(n.device_id)) window.location.hash = link(['switch', n.device_id]);
       } else {
         const saved = { ...pref('map_places') };
         saved[grip.id] = [Math.round(positions[grip.id].x), Math.round(positions[grip.id].y)];

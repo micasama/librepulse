@@ -56,6 +56,8 @@ const watched = (sw) => sw.findings.filter((f) => f.kind === 'outages' && outage
 // slow ports still to look at: « C'est normal » takes the marker away (2.10.1)
 const slowRows = (doc, mbps) => collect(doc, 'slow').filter(({ sw, f }) => f.speed_mbps === mbps && slowVerdict(sw.device_id, f.port_id) !== 'normal');
 
+// Firewalls have their own page, where a box is counted once (firewalls.json): their tile leads to it.
+export const FIREWALL_TILE = 'device_firewall';
 const devicesOf = (endpoints, type) => (endpoints ? endpoints.items.filter((d) => d.type === type) : []);
 
 // One tile: value, text, picture; clickable (data-tile) when it has something to show, as in 2.10.1.
@@ -66,13 +68,13 @@ function tile(id, value, text, { level = '', suffix = '', open = '', clickable =
     extra: html`<button type="button" class="tile-remove" data-remove="${id}" title="${t('home.tile_remove')}" aria-label="${t('home.tile_remove_short')}">×</button>` });
 }
 
-function make(id, doc, endpoints, open, organising) {
+function make(id, doc, { endpoints, firewalls }, open, organising) {
   const all = doc.switches;
   const sum = (fn) => all.reduce((n, sw) => n + fn(sw), 0);
   const options = (more = {}) => ({ open, organising, ...more });
   const type = deviceTypeOf(id);
   if (type) {
-    const n = countDevices(devicesOf(endpoints, type));
+    const n = id === FIREWALL_TILE && firewalls ? firewalls.firewalls.flatMap((f) => f.members).length : countDevices(devicesOf(endpoints, type));
     const name = tileName(id);
     return tile(id, n, name.charAt(0).toLowerCase() + name.slice(1), options({ clickable: n > 0 }));
   }
@@ -143,8 +145,8 @@ function make(id, doc, endpoints, open, organising) {
 }
 
 // The tiles, then (« Organiser ») the tile that adds one from the catalogue.
-export function tiles(doc, endpoints, chosen, open, organising) {
-  return html`${chosen.map((id) => make(id, doc, endpoints, open, organising))}
+export function tiles(doc, sources, chosen, open, organising) {
+  return html`${chosen.map((id) => make(id, doc, sources, open, organising))}
     <div class="tile tile-add" role="button" tabindex="0" title="${t('home.tile_add')}">${icon('plus', 22)}<span>${t('home.tile_add')}</span></div>`;
 }
 

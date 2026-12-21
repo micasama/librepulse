@@ -60,6 +60,12 @@ VIEWS = [
     '#/map?down=1',
     '#/access-points',
     '#/access-points?filter=offline',
+    '#/firewalls',
+    '#/firewalls?view=boxes',
+    '#/firewalls/device%3A11',
+    '#/firewalls/device%3A15',
+    '#/firewalls/mac%3A00%3A16%3A3e%3A00%3A00%3A05',
+    '#/firewalls/gone',
     '#/vlans',
     '#/vlans/10',
     '#/vlans/999',
@@ -112,6 +118,13 @@ def trapped_examples(folder):
     docs['vlans.json']['switches'][0]['ports'][0]['description'] = TRAP2
     docs['links.json']['nodes'][0]['name'] = TRAP
     docs['access-points.json']['items'][0]['name'] = TRAP
+    box = docs['firewalls.json']['firewalls'][0]['members'][0]
+    box['name'] = TRAP
+    box['version'] = box['serial'] = TRAP2
+    box['alerts'] = [dict(category='fan', name=TRAP, state='warning', text=TRAP2)]
+    box['interfaces'][0]['description'] = TRAP
+    box['links'][0]['description'] = TRAP2
+    docs['firewalls.json']['firewalls'][2]['name'] = TRAP2
     docs['networks.json']['networks'][0]['example_name'] = TRAP
     docs['anomalies.json']['items'][0]['message'] = TRAP
     docs['anomalies.json']['items'][1]['subject'] = TRAP2
@@ -276,7 +289,12 @@ class Browser(unittest.TestCase):
                     )
                     text = page.inner_text('body')
                     self.assertNotRegex(
-                        text, r'\b(home|switch|port|status|settings|codes|errors|nav)\.[a-z_]+\b', 'untranslated key'
+                        text, 'Un problème est survenu en dessinant|drawing this page', 'view not drawn'
+                    )
+                    self.assertNotRegex(
+                        text,
+                        r'\b(home|switch|port|status|settings|codes|errors|nav|firewalls|chassis)\.[a-z_]+\b',
+                        'untranslated key',
                     )
                     self.assertEqual(page.problems, [])
             page.context.close()
@@ -658,7 +676,8 @@ class Browser(unittest.TestCase):
             self.visit(page, '#/switch/2')
             # the numbers at 0 leave the tiles for one line
             self.assertIn('Rien à signaler', page.inner_text('#switch-quiet'))
-            self.assertEqual([b for b in page.locator('#switch-tiles b').all_inner_texts() if b == '0'], [])
+            zeros = page.locator('#switch-tiles b').filter(has_text=re.compile(r'^0$'))
+            expect(zeros).to_have_count(0)  # once the numbers have counted up from 0
             # the same message once, numbers in order
             messages = page.locator('#health .health-message').all_inner_texts()
             self.assertEqual(len(messages), 2, messages)
@@ -1171,11 +1190,44 @@ class Browser(unittest.TestCase):
         self.assertIn('Aucune commande', dialog.inner_text())
         page.fill('#commands-filter', 'la vitesse')  # every family: change of speed and back to automatic
         families = dialog.locator('#commands-family option').evaluate_all('options => options.map((o) => o.value)')
-        self.assertTrue({'cisco', 'extreme', 'netgear', 'juniper', 'ruckus', 'huawei'} <= set(families))
+        brands = {
+            'cisco',
+            'extreme',
+            'netgear',
+            'juniper',
+            'ruckus',
+            'huawei',
+            'dell',
+            'dellos10',
+            'ubiquiti',
+            'allied',
+        }
+        self.assertTrue(brands <= set(families))
         for name in families:
             page.select_option('#commands-family', name)
-            self.assertEqual(dialog.locator('.cmd-line').count(), 2, name)
+            # the data center switches of Dell OS10: speed not set port by port
+            self.assertEqual(dialog.locator('.cmd-line').count(), 0 if name == 'dellos10' else 2, name)
+        page.fill('#commands-filter', 'couper puis')  # same system, other PoE commands
+        for name, command in (('netgear', 'no poe\npoe'), ('ubiquiti', 'poe opmode shutdown\npoe opmode auto')):
+            page.select_option('#commands-family', name)
+            self.assertEqual(dialog.locator('.cmd-line code').all_inner_texts(), [command])
         self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_command_family_of_each_brand(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        found = page.evaluate("""async (devices) => {
+            const { family } = await import('./components/commands.js');
+            return devices.map(([os, model]) => family({ os, model }));
+        }""", [
+            ['iosxe', 'C9300-48P'], ['nxos', 'N9K-C93180YC-FX3'], ['ciscosb', 'CBS350-24P-4G'], ['netgear', 'M4300-28G'],
+            ['junos', 'EX4100-48MP'], ['powerconnect', 'N2048'], ['dnos', 'N2048P'], ['dell-os10', 'S5248F-ON'],
+            ['dnos', 'S4048-ON'], ['edgeswitch', 'US-24-250W'], ['awplus', 'x530-52GPXm'], ['generic', 'ZZ-9000'],
+        ])  # fmt: skip
+        self.assertEqual(found, [
+            'cisco', 'cisco', 'cisco', 'netgear', 'juniper', 'dell', 'dell', 'dellos10', '', 'ubiquiti', 'allied', '',
+        ])  # fmt: skip
         page.context.close()
 
     def test_intervention_sheet(self):
@@ -1346,6 +1398,128 @@ class Browser(unittest.TestCase):
         top = page.locator('.topbar a.back-to-page')
         expect(top).to_have_text('← Retour à LibrePulse')
         expect(top).to_have_attribute('href', self.server.url)
+        page.context.close()
+
+    def test_firewalls_by_pair_and_model_kept(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        page.click('a.firewall-button')
+        page.wait_for_selector('.fw-card')
+        # one card per firewall, the two boxes of a pair in it, one badge per switch whatever the number of cables
+        self.assertEqual(page.locator('.fw-card').count(), 5)
+        first = page.locator('.fw-card').first
+        self.assertEqual(first.locator('.fw-member').count(), 2)
+        self.assertEqual(first.locator('.fw-member svg.fw-face').count(), 2)
+        self.assertEqual(first.locator('.fw-link').all_inner_texts(), ['core-1\n2 liaisons', 'sw-hq-1\n2 liaisons'])
+        self.assertIn('SN-M-Series-920 · à confirmer', first.inner_text())
+
+        # both faces of the box; the choice is kept here and for everybody (administrator)
+        self.visit(page, '#/firewalls/device%3A12')
+        self.assertEqual(page.locator('.fw-faces svg.fw-face').count(), 2)
+        self.server.posts.clear()
+        page.click('[data-act="confirm"]')
+        page.wait_for_selector('.fw-ask.done')
+        page.wait_for_timeout(200)
+        kept = self.server.posts[0][2]['values']['firewall_models']['device:12']
+        self.assertEqual((kept['model'], kept['modules']), ('snm720', ['sfp+x4']))
+        self.visit(page, '#/firewalls?view=boxes')
+        self.visit(page, '#/firewalls/device%3A12')
+        self.assertIn('Modèle confirmé', page.inner_text('.fw-ask'))
+
+        # another model, then « it is not this one »: no drawing is shown any more
+        page.click('[data-act="change"]')
+        page.select_option('[data-field="model"]', 'sn1100')
+        self.assertEqual(page.locator('[data-bay]').count(), 2)
+        page.click('[data-act="refuse"]')
+        expect(page.locator('.fw-faces svg')).to_have_count(0)
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_firewall_tile_counts_boxes(self):
+        """The tile « Pare-feux » counts each box once and opens the page (it counted the MACs seen on desk ports)."""
+        page = self.page('fr-FR')
+        page.add_init_script(
+            "localStorage.setItem('librepulse.preferences.v1', JSON.stringify({home_tiles: ['device_firewall']}))"
+        )
+        self.visit(page, '#/')
+        tile = page.locator('[data-tile="device_firewall"]')
+        expect(tile).to_have_text(re.compile(r'^8'), use_inner_text=True)
+        tile.click()
+        page.wait_for_url('**#/firewalls')
+        page.context.close()
+
+    def test_firewall_not_followed(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/firewalls/mac%3A00%3A16%3A3e%3A00%3A00%3A05')
+        self.assertIn("n'est pas supervisé", page.inner_text('.fw-ask'))
+        page.click('.fw-thumb[data-model="fg60f"]')
+        # drawn, with the state of its ports unknown: nothing is invented
+        page.wait_for_selector('.fw-faces svg.fw-face')
+        self.assertEqual(page.locator('.fw-faces .socket-up, .fw-faces .socket-down').count(), 0)
+        self.assertEqual(page.locator('.fw-faces .socket-unknown').count(), 10)
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_every_firewall_model_is_drawn(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/firewalls')
+        faults = page.evaluate(
+            """async () => {
+              const M = await import('./components/firewall-models.js');
+              const { socketKinds } = await import('./components/chassis.js');
+              const faults = [];
+              const ids = new Set();
+              for (const brand of ['stormshield', 'fortinet', 'paloalto', 'sophos', 'pfsense', 'opnsense']) {
+                const models = M.modelsOf(brand);
+                if (!models.length) faults.push(`${brand}: no model`);
+                models.forEach((m) => {
+                  if (ids.has(m.id)) faults.push(`${m.id}: twice`);
+                  ids.add(m.id);
+                  const modules = m.ifs ? [] : Array.from({ length: M.bayCount(m) }, () => 'rj45x8');
+                  const sockets = socketKinds([...m.front, ...m.rear], modules).length;
+                  const named = !m.ifs || m.id === 'ng2100' || m.ifs.length === sockets;   // 2100: an internal switch
+                  if (!named) faults.push(`${m.id}: ${sockets} sockets, ${m.ifs.length} names`);
+                  for (const side of ['front', 'rear']) {
+                    const box = document.createElement('div');
+                    box.innerHTML = String(M.face(m, side, { modules }));
+                    document.querySelector('main').replaceChildren(box);
+                    const svg = box.querySelector('svg');
+                    const w = svg.viewBox.baseVal.width;
+                    svg.querySelectorAll('.port, text').forEach((e) => {
+                      const r = e.getBoundingClientRect();
+                      const s = svg.getBoundingClientRect();
+                      const edge = ['1u', '2u'].includes(m.form) ? 24 * (s.width / w) : -1;   // the ears of a rack
+                      if (r.right > s.right - edge || r.left < s.left + edge) faults.push(`${m.id} ${side}: out of the box`);
+                    });
+                    const ports = [...svg.querySelectorAll('.port .frame')].map((e) => e.getBoundingClientRect());
+                    ports.forEach((a, i) => ports.slice(i + 1).forEach((b) => {
+                      const apart = a.left >= b.right - 1 || b.left >= a.right - 1 || a.top >= b.bottom - 1 || b.top >= a.bottom - 1;
+                      if (!apart) faults.push(`${m.id} ${side}: ports on top of each other`);
+                    }));
+                  }
+                });
+              }
+              return [...new Set(faults)];
+            }"""
+        )
+        self.assertEqual(faults, [])
+        page.context.close()
+
+    def test_firewalls_on_the_map(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/map')
+        # one node per firewall, a pair in a double frame, one line per switch
+        self.assertEqual(page.locator('.map-node.firewall').count(), 5)
+        pair = page.locator('.map-node.firewall').filter(has_text='fw-core')
+        self.assertEqual(pair.locator('rect').count(), 2 + 1)  # two boxes, and the wall of the picture
+        self.assertIn('8 pare-feux', page.inner_text('#map-stats'))
+        pair.hover()
+        panel = page.inner_text('#map-panel')
+        self.assertIn('Paire de pare-feux', panel)
+        self.assertIn('2 voisins', panel)
+        pair.click()
+        page.wait_for_url('**#/firewalls/device**')
+        self.assertEqual(page.problems, [])
         page.context.close()
 
     def test_map_layout_never_overlaps(self):

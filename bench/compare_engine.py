@@ -26,7 +26,13 @@ sys.path.insert(0, BENCH)
 
 from compare import diff, files, load, short  # noqa: E402
 
-DOCUMENTS_NOT_COMPARED = {'anomalies.json', 'meta.json', 'schema.json', 'corrections.json'}  # new in 1.0
+DOCUMENTS_NOT_COMPARED = {
+    'anomalies.json',
+    'meta.json',
+    'schema.json',
+    'corrections.json',
+    'firewalls.json',
+}  # not in 2.10.1
 DROPPED = {'contract_version', 'document', 'generated_at', 'if_index'}
 STATE_ORDER = {'critical': 0, 'warning': 1, 'info': 2, 'ok': 3}
 

@@ -31,7 +31,8 @@ values of `settings.json` (ports chosen with « Surveiller », read by the colle
 Added in 1.2.0 (LibrePulse 3.0.4): `deduced` and `sources` of a link and the `doubts` list (`links.json`), the protocol
 `STP` of a neighbour (faceplate); `name_source` of a connected device; `access_points` of a switch and of a port,
 `access_point` of a neighbour, and `access_point` as reason to watch a port. An access point is no longer a `network`
-neighbour: its cable is not a link between switches. `layout_recognised` of a switch, and the medium `sfp56`.
+neighbour: its cable is not a link between switches. `layout_recognised` of a switch, and the medium `sfp56`. New document `firewalls`,
+where `ha` always says what is known of high availability (`on`, `deduced`, `off`, `unknown`).
 
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.

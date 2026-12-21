@@ -13,16 +13,18 @@
 .map { display: block; width: 100%; height: 100%; }
 .map-link { transition: opacity .2s; }
 .map-link.down { stroke-dasharray: 6 5; }
-.map-link.deduced { stroke-dasharray: .1 7; stroke-linecap: round; }
+.map-link:is(.deduced, .indirect) { stroke-dasharray: .1 7; stroke-linecap: round; }
 .pal-0 { --c: #818cf8; } .pal-1 { --c: #2dd4bf; } .pal-2 { --c: #f472b6; } .pal-3 { --c: #fbbf24; } .pal-4 { --c: #60a5fa; }
 .pal-5 { --c: #a78bfa; } .pal-6 { --c: #4ade80; } .pal-7 { --c: #fb923c; } .pal-8 { --c: #22d3ee; } .pal-9 { --c: #f87171; }
 .map-node { cursor: pointer; transition: opacity .2s; }
 .map-node.other { --c: #94a3b8; }
+.map-node.firewall { --c: #f97316; }
 .map-node > rect { fill: color-mix(in srgb, var(--c) 22%, var(--card-solid)); stroke: var(--c); stroke-width: 1.5; }
 .map-node:hover > rect { fill: color-mix(in srgb, var(--c) 40%, var(--card-solid)); stroke-width: 2.4; }
 .map-node > text { fill: var(--text); font-size: 12px; font-weight: 600; font-family: inherit; pointer-events: none; }
 .map-node circle.ok { fill: #4ade80; }
 .map-node circle.down { fill: #fb7185; }
+.map-node circle.unknown { fill: #94a3b8; }
 .map-node.alert > rect { stroke: #fb7185; stroke-width: 2.6; }
 .map-node.other > rect { stroke-dasharray: 4 3; }
 .map-node.pale { opacity: .25; }
@@ -56,3 +58,6 @@
 .map-legend .l-slow { background: #fb923c; } .map-legend .l-alarm { background: #fb7185; }
 .map-legend .l-down { background: repeating-linear-gradient(90deg, #94a3b8 0 5px, transparent 5px 9px); }
 .map-legend .l-deduced { background: radial-gradient(circle, #4ade80 1.8px, transparent 2px) 0 0 / 6px 4px; }
+.l-firewall { display: inline-flex; align-items: center; gap: 6px; }
+:is(.map-node, .l-firewall) .fire-wall { animation: none; --fw-ink: #3b0a0a; }
+:is(.map-node, .l-firewall) .fire-wall * { animation: none; }

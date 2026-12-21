@@ -16,7 +16,7 @@ import { loadSession, canRequest, request, ApiError } from './core/api.js';
 import { setHeader, setHeaderDefaults, dataState, dataCompact } from './components/header.js';
 import { librenmsBase, UI_URL } from './core/settings.js';
 import { openSettings } from './components/settings-dialog.js';
-import { drawLibrenmsButton, tvButton } from './components/header-buttons.js';
+import { drawLibrenmsButton, firewallButton, tvButton } from './components/header-buttons.js';
 
 const VIEWS = {
   '': () => import('./views/home.js'),
@@ -24,6 +24,7 @@ const VIEWS = {
   search: () => import('./views/search.js'),
   map: () => import('./views/map.js'),
   'access-points': () => import('./views/access-points.js'),
+  firewalls: () => import('./views/firewalls.js'),
   vlans: () => import('./views/vlans.js'),
   networks: () => import('./views/networks.js'),
   traffic: () => import('./views/traffic.js'),
@@ -58,6 +59,7 @@ function frame() {
           <span class="header-compact" id="header-compact"></span>
           <div class="header-status" id="header-status" role="tooltip"></div>
         </div>
+        ${firewallButton()}
         ${tvButton()}
         <div class="header-menu-wrap">
           <button type="button" class="round settings" data-action="menu" aria-haspopup="true" aria-expanded="false" title="${t('header.menu')}">${icon('settings', 17)}</button>
