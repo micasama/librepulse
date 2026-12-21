@@ -61,7 +61,9 @@ NOT_FACEPLATE = re.compile(
 # port name patterns, most precise first: (member, slot, number)
 PORT3 = re.compile(r'^(.*?)(\d+)/(\d+)/(\d+)$')  # GigabitEthernet1/0/24, 1/1/24 (Aruba CX), ge-0/0/1 (Juniper)
 PORT2 = re.compile(r'^(.*?)(\d+)/(\d+)$')  # FastEthernet0/1 (Cisco), 1/24 (ProCurve stack), 0/1 (Ubiquiti)
-SLOT_PORT = re.compile(r'^(\d+):(\d+)$')  # Extreme EXOS in a stack: 2:5 (slot 2, port 5)
+SLOT_PORT = re.compile(  # Extreme in a stack: 2:5 (EXOS), "Slot: 2 Port: 5" (BOSS)
+    r'^(?:(?:slot|unit):? *)?(\d+)(?::| +port:? *)(\d+)$', re.I
+)
 PORT1 = re.compile(r'^([A-Za-z][A-Za-z +_-]*?)[ -]?(\d+)$')  # ether1, sfp-sfpplus1, Port 1, Ethernet24
 
 MEDIA_PREFIXES = (
@@ -174,7 +176,7 @@ def split_name(name: str, fast_ethernet_switch: bool) -> tuple[int, int, int, st
 def faceplate_ports(rows: list[dict[str, Any]]) -> list[tuple[dict[str, Any], tuple[int, int, int, str]]]:
     """The rows that are faceplate ports, with (member, slot, number, medium); management ports left out."""
     names = [r.get('ifName') or '' for r in rows]
-    fast = any(n.lower().startswith(('fastethernet', 'fa')) for n in names)
+    fast = any(re.match(r'fa(stethernet)?\d', n, re.I) for n in names)
     # Cisco 9300 and others: GigabitEthernet0/0 is the management port when the faceplate ports are x/y/z
     three_levels = any(PORT3.match(n) for n in names)
     out = []
@@ -189,115 +191,6 @@ def faceplate_ports(rows: list[dict[str, Any]]) -> list[tuple[dict[str, Any], tu
             continue
         out.append((r, parts))
     return out
-
-
-# -- physical layout of known models ---------------------------------------------------------------------------------
-# ProCurve/Aruba models whose names do not tell everything: (model, numbered copper ports, combo ports, separate cages).
-# Combo port ("dual personality"): an RJ45 socket and an SFP cage under the same number, one of them in use at a time.
-MODEL_LAYOUTS = [
-    (r'2810-24G|J9021A', 24, range(21, 25), 0),
-    (r'2810-48G|J9022A', 48, range(45, 49), 0),
-    (r'2824|J4903A', 24, range(21, 25), 0),
-    (r'2848|J4904A', 48, range(45, 49), 0),
-    (r'2510G-24|J9279A', 24, range(21, 25), 0),
-    (r'2510G-48|J9280A', 48, range(45, 49), 0),
-    (r'2510-24|J9019[AB]', 26, range(25, 27), 0),
-    (r'2520G-24|J9298A|J9299A', 24, range(21, 25), 0),
-    (r'2520-24|J9138A', 26, range(25, 27), 0),
-    (r'2520-8|J9137A', 10, range(9, 11), 0),
-    (r'2530-8G|J9774A|J9777A', 10, range(9, 11), 0),
-    (r'2626|J4900[ABC]|J8164A', 26, range(25, 27), 0),
-    (r'2650|J4899[ABC]|J8165A', 50, range(49, 51), 0),
-    (r'2910al-24G|J914[57]A', 24, range(21, 25), None),
-    (r'2910al-48G|J914[68]A', 48, range(45, 49), None),
-    (r'2920-24G|J972[68]A', 24, range(21, 25), None),
-    (r'2920-48G|J972[79]A', 48, range(45, 49), None),
-    (r'3500yl-24G|J8692A', 24, range(21, 25), None),
-    (r'3500yl-48G|J8693A', 48, range(45, 49), None),
-    (r'2900-24G|J9049A', 24, range(21, 25), None),
-    (r'2900-48G|J9050A', 48, range(45, 49), None),
-    (r'2610-24|J908[567]A', 26, (), 2),
-    (r'2610-48|J908[89]A', 50, (), 2),
-    (r'2620-24|J962[345]A', 26, (), 2),
-    (r'2620-48|J962[67]A', 50, (), 2),
-    (r'2530-24G|J9773A|J9776A|J9856A', 24, (), 4),
-    (r'2530-48G|J9772A|J9775A|J9853A|J9855A', 48, (), 4),
-    (r'2530-8|J9780A|J9783A', 10, range(9, 11), 0),
-    (r'2530-24|J9779A|J9782A', 26, (), 2),
-    (r'2530-48|J9778A|J9781A', 50, (), 2),
-    (r'2930F-24G|JL253A|JL255A|JL259A|JL261A', 24, (), 4),
-    (r'2930F-48G|JL254A|JL256A|JL260A|JL262A', 48, (), 4),
-    (r'1920-8G|JG92[01]A|JG922A', 8, (), 2),
-    (r'1920-16G|JG923A', 16, (), 4),
-    (r'1920-24G|JG924A|JG925A', 24, (), 4),
-    (r'1920-48G|JG927A|JG928A', 48, (), 4),
-]
-MODEL_LAYOUTS = [
-    (re.compile(r'(?<![\w-])(' + m + r')(?![\w])', re.I), cu, frozenset(mx), cg) for m, cu, mx, cg in MODEL_LAYOUTS
-]
-
-
-def model_layout(model: str) -> tuple[int, frozenset] | None:
-    """(numbered copper ports, combo port numbers) of a known model, else None."""
-    for rx, copper, combo, _ in MODEL_LAYOUTS:
-        if rx.search(model or ''):
-            return copper, combo
-    return None
-
-
-def has_combo_ports(model: str) -> bool:
-    layout = model_layout(model)
-    return bool(layout and layout[1])
-
-
-def lay_out_members(ports: list[dict[str, Any]], model: str, combo_media: dict[str, str]) -> dict[int, int]:
-    """Decides, member by member, how many copper ports the faceplate has (the following numbers are cages), and the
-    medium in use on combo ports. Changes `ports` in place (medium, mixed_medium); returns {member: copper ports}.
-    `combo_media`: {ifIndex: 'fiber' | 'copper'} read by SNMP (MAU-MIB)."""
-    members: dict[int, int] = {}
-    for member in sorted({p['member'] for p in ports}):
-        mine = [p for p in ports if p['member'] == member]
-        # copper ports of another slot than the main one (extension module, Cisco Gi1/1/x): drawn as cages
-        slots = [p['slot'] for p in mine if p['medium'] == 'rj45']
-        if slots:
-            main = max(set(slots), key=slots.count)
-            for p in mine:
-                if p['medium'] == 'rj45' and p['slot'] != main:
-                    p['medium'] = 'sfp'
-        copper = sorted(p['number'] for p in mine if p['medium'] == 'rj45')
-        highest = max(copper) if copper else 0
-        n = (
-            24
-            if 24 < highest <= 28
-            else 48
-            if 48 < highest <= 52
-            else 8
-            if 8 < highest <= 10
-            else 16
-            if 16 < highest <= 18
-            else highest
-        )
-        hinted = (
-            re.search(r'\b(8|10|12|16|24|48)G\b', model)  # "5130 48G 4SFP+": 48 copper ports
-            or re.search(r'-C?\d{3,4}[A-Z]*-(8|12|16|24|48)[A-Z]', model)  # Cisco WS-C2960X-48FPD-L, C9300-24P
-            or re.search(r'\b(8|12|16|24|48)[- ]?[Pp]ort', model)  # "24-Port", "48 Port"
-            # ICX7150-48P, EX2300-48P, X440G2-48p-10G4, 5320-48P-8XE, M4250-10G2F...
-            or re.search(r'\d{3,4}[A-Za-z\d]*-(8|10|12|16|24|48)(?=[A-Za-z]|$)', model)
-        )
-        if hinted and copper and int(hinted.group(1)) >= highest:
-            n = int(hinted.group(1))
-        layout = model_layout(model)
-        if layout and copper:  # known model: exact number of numbered copper ports
-            n = layout[0]
-        for p in mine:
-            if p['medium'] == 'rj45' and p['number'] > n:
-                p['medium'] = 'sfp'
-        combo = layout[1] if layout else frozenset()
-        for p in mine:
-            if p['medium'] == 'rj45' and p['number'] in combo:
-                p['mixed_medium'] = combo_media.get(str(p['if_index']))
-        members[member] = n
-    return members
 
 
 # -- speed, errors, activity ------------------------------------------------------------------------------------------

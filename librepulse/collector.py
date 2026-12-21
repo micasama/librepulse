@@ -24,8 +24,8 @@ from .analysis import faceplate as F
 from .analysis import networks as N
 from .analysis import topology as T
 from .analysis import vlans as V
+from .analysis.chassis import has_combo_ports
 from .analysis.endpoints import search_index
-from .analysis.ports import has_combo_ports
 from .analysis.recognition import LIBRENMS_TYPES, Context, bare_mac
 from .anomalies import AnomalyLog
 from .librenms import LibreNMS, LibreNMSError, open_librenms

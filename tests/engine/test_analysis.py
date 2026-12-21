@@ -121,6 +121,7 @@ class Ports(unittest.TestCase):
 
     def test_more_brands(self):
         self.assertEqual(P.split_name('2:5', False), (2, 0, 5, 'rj45'))  # Extreme EXOS stack: slot 2, port 5
+        self.assertEqual(P.split_name('Slot: 2 Port: 5', False), (2, 0, 5, 'rj45'))  # Extreme BOSS stack
         self.assertEqual(P.split_name('17', False), (1, 0, 17, 'rj45'))  # Extreme EXOS alone, ProCurve
         self.assertEqual(P.split_name('0/12', False), (1, 0, 12, 'rj45'))  # Netgear alone
         self.assertEqual(P.split_name('2/0/12', False), (2, 0, 12, 'rj45'))  # Netgear stack
@@ -147,33 +148,13 @@ class Ports(unittest.TestCase):
         ):
             self.assertEqual(brand(dict(os=os_, hardware=hardware, sysDescr=os_.capitalize())), expected, os_)
 
-    def test_copper_ports_from_model(self):
-        for model, copper in (
-            ('ICX7150-48P', 48),
-            ('EX2300-24P', 24),
-            ('X440G2-48p-10G4', 48),
-            ('5320-48P-8XE', 48),
-            ('M4250-10G2F-PoE+', 10),
-            ('C9300-24P', 24),
-        ):
-            ports = [dict(member=1, slot=0, number=n, medium='rj45', if_index=n, mixed_medium=None) for n in (1, 2)]
-            self.assertEqual(P.lay_out_members(ports, model, {}), {1: copper}, model)
-
-    def test_management_and_layout(self):
+    def test_management_port_left_out(self):
         rows = [
             dict(port_id=i, ifName=n, ifType='ethernetCsmacd', ifIndex=i)
             for i, n in enumerate(['GigabitEthernet0/0', 'GigabitEthernet1/0/1', 'GigabitEthernet1/0/26', 'Vlan1'], 1)
         ]
         kept = P.faceplate_ports(rows)
         self.assertEqual([r['ifName'] for r, _ in kept], ['GigabitEthernet1/0/1', 'GigabitEthernet1/0/26'])
-        ports = [
-            dict(member=m, slot=s, number=n, medium=md, if_index=n, mixed_medium=None) for _, (m, s, n, md) in kept
-        ]
-        self.assertEqual(P.lay_out_members(ports, '5130 24G 4SFP+', {}), {1: 24})
-        self.assertEqual(ports[1]['medium'], 'sfp')  # number 26 > 24 copper ports: a cage
-        combo = [dict(member=1, slot=0, number=n, medium='rj45', if_index=n, mixed_medium=None) for n in (1, 21, 22)]
-        P.lay_out_members(combo, '2920-24G-PoE+ Switch(J9727A)', {'21': 'fiber'})
-        self.assertEqual([p['mixed_medium'] for p in combo], [None, 'fiber', None])
 
     def test_errors_only_when_up(self):
         row = dict(ifOperStatus='down', ifInErrors_rate=4321, ifOutErrors_rate=0, ifInOctets_rate=0, ifOutOctets_rate=0)
