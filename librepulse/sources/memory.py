@@ -102,7 +102,7 @@ class Memory:
             os.makedirs(self.folder, exist_ok=True)
             tmp = self.path(f'.{name}.tmp')
             with open(tmp, 'w', encoding='utf-8') as f:
-                json.dump(data, f, separators=(',', ':'), ensure_ascii=False)
+                f.write(json.dumps(data, separators=(',', ':'), ensure_ascii=False))
             os.replace(tmp, self.path(name))
         except OSError as err:
             self.log.error(

@@ -35,7 +35,8 @@ class Writer:
         try:
             os.makedirs(os.path.dirname(target), exist_ok=True)
             with open(tmp, 'w', encoding='utf-8') as f:
-                json.dump(self.document(name, body), f, ensure_ascii=False, separators=(',', ':'))
+                # dumps, not dump: the whole text at once is written by the C encoder, several times faster
+                f.write(json.dumps(self.document(name, body), ensure_ascii=False, separators=(',', ':')))
             os.replace(tmp, target)
         except OSError as err:
             self.log.error('output.unwritable', f'{path}: {err.strerror}', source='outputs', subject=path)
