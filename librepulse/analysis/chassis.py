@@ -160,6 +160,7 @@ def has_combo_ports(model: str) -> bool:
 
 # -- layout of a switch ------------------------------------------------------------------------------------------------
 SPEED_CAGES = ((1e11, 'qsfp28'), (4e10, 'qsfp'), (2.5e10, 'sfp28'), (1e10, 'sfp+'))
+MODULE_PORTS = 8  # no stack member has fewer ports: 2/1 to 2/4 next to 1/1 to 1/48 is an uplink module
 LINE_CARD_PORTS = 12  # a second slot with that many ports is a line card of a chassis, not an uplink module
 
 
@@ -188,10 +189,25 @@ def _line_cards(ports: list[dict[str, Any]]) -> None:
             p['member'], p['slot'] = p['slot'], 0
 
 
+def _uplink_modules(ports: list[dict[str, Any]]) -> None:
+    """Extreme VOSS names slot/port: 1/x is the switch, 2/x its uplink module, not a second member."""
+    first = [p for p in ports if p['member'] == 1]
+    for member in {p['member'] for p in ports} - {1}:
+        mine = [p for p in ports if p['member'] == member]
+        if len(mine) < MODULE_PORTS <= len(first) and all(re.fullmatch(r'\d+/\d+', p['name']) for p in mine):
+            for p in mine:
+                p['member'], p['slot'] = 1, member
+
+
 def _cage_from_speed(ports: list[dict[str, Any]], default: str) -> str:
     """Kind of a row of cages whose names say nothing: the fastest one that is up tells."""
     fastest = max((p['speed_bps'] or 0 for p in ports if p['oper_status'] == 'up'), default=0)
     return next((medium for speed, medium in SPEED_CAGES if fastest >= speed), default)
+
+
+def _lanes(medium: str) -> int:
+    """Extreme numbers each of the four lanes of a QSFP cage: X590-24x-1q-2c goes up to port 36."""
+    return 4 if medium.startswith('qsfp') else 1
 
 
 def _fits(groups: Groups, highest: int, alone: bool) -> bool:
@@ -213,7 +229,10 @@ def lay_out(
     `combo_media`: {ifIndex: 'fiber' | 'copper'} read by SNMP (MAU-MIB); `caged`: port_id of the ports where LibreNMS
     reads an optical module."""
     _line_cards(ports)
+    _uplink_modules(ports)
     known, groups = model_layout(model), model_groups(model, family)
+    if ports and max(p['number'] for p in ports) >= sum(n * _lanes(medium) for n, medium in groups) > 0:
+        groups = [(n * _lanes(medium), medium) for n, medium in groups]
     members, recognised = {}, True
     numbers = sorted({p['member'] for p in ports})
     for member in numbers:
@@ -221,9 +240,10 @@ def lay_out(
         # copper ports of another slot than the main one (extension module, Cisco Gi1/1/x): drawn as cages
         slots = [p['slot'] for p in mine if p['medium'] == 'rj45']
         main = max(set(slots), key=slots.count) if slots else 0
-        for p in mine:
-            if p['medium'] == 'rj45' and p['slot'] != main:
-                p['medium'] = 'sfp'
+        module = [p for p in mine if p['medium'] == 'rj45' and p['slot'] != main]
+        kind = _cage_from_speed(module, 'sfp')
+        for p in module:
+            p['medium'] = kind
         plain = [p for p in mine if p['medium'] == 'rj45']  # their name says nothing of the socket
         highest = max((p['number'] for p in plain), default=0)
         combo = known[1] if known else frozenset()

@@ -1833,7 +1833,14 @@
    "control": "Traffic over 24 h, events, links",
    "map": "The sites linked, traffic running",
    "wall": "One card per site, all at once"
-  }
+  },
+  "guessed": {
+   "one": "{count} model with an estimated faceplate",
+   "other": "{count} models with an estimated faceplate"
+  },
+  "guessed_help": "Neither the model name nor the port names tell where the cages are: LibrePulse used the usual sizes. The report helps to add these models; it only holds the brand, the system, the model and the kinds of ports, no switch name and no address.",
+  "guessed_report": "Download the report",
+  "guessed_mark": "estimated"
  },
  "settings_panel": {
   "groups": "Settings sections",

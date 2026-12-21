@@ -2,7 +2,7 @@
 speed, errors, idle time, and why an outage there deserves an alert.
 
 Port names of every brand are read: HPE Comware, Aruba, Cisco, Juniper, Extreme, Netgear, Ruckus, Huawei, MikroTik,
-Dell, ProCurve...
+Dell, Allied Telesis, ProCurve...
 
 micasama - GPL-3.0-or-later
 """
@@ -64,6 +64,7 @@ PORT2 = re.compile(r'^(.*?)(\d+)/(\d+)$')  # FastEthernet0/1 (Cisco), 1/24 (ProC
 SLOT_PORT = re.compile(  # Extreme in a stack: 2:5 (EXOS), "Slot: 2 Port: 5" (BOSS)
     r'^(?:(?:slot|unit):? *)?(\d+)(?::| +port:? *)(\d+)$', re.I
 )
+DOTTED = re.compile(r'^port(\d+)\.(\d+)\.(\d+)$', re.I)  # port1.0.24 (AlliedWare Plus)
 PORT1 = re.compile(r'^([A-Za-z][A-Za-z +_-]*?)[ -]?(\d+)$')  # ether1, sfp-sfpplus1, Port 1, Ethernet24
 
 MEDIA_PREFIXES = (
@@ -146,6 +147,9 @@ def split_name(name: str, fast_ethernet_switch: bool) -> tuple[int, int, int, st
     slot_port = SLOT_PORT.match(name)
     if slot_port:  # Extreme stack: the slot is the stack member
         return int(slot_port.group(1)), 0, int(slot_port.group(2)), 'rj45'
+    dotted = DOTTED.match(name)
+    if dotted:
+        return int(dotted.group(1)), int(dotted.group(2)), int(dotted.group(3)), 'rj45'
     if '.' in name or ':' in name or NOT_FACEPLATE.match(t):
         return None
     m = PORT3.match(name)

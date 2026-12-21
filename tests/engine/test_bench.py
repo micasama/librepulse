@@ -24,9 +24,14 @@ sys.path[:0] = [ROOT, os.path.join(ROOT, 'bench'), os.path.dirname(os.path.abspa
 
 import run_legacy  # noqa: E402
 import scenario  # noqa: E402
+import scenario_campus  # noqa: E402
 from test_librenms import admin_ok  # noqa: E402
 
 BENCH = os.path.join(ROOT, 'bench')
+DOCUMENTS = {
+    'meta', 'schema', 'anomalies', 'switches', 'faceplate', 'links', 'access_points', 'endpoints', 'vlans', 'networks',
+    'traffic', 'corrections',
+}  # fmt: skip
 NAMES = {'access_points': 'access-points'}
 
 
@@ -61,6 +66,13 @@ class Bench(unittest.TestCase):
         return docs
 
     def test_documents_valid(self):
+        docs = self.documents(self.out[0])
+        self.check_contract(docs)
+        self.assertEqual({d['document'] for d in docs.values()}, DOCUMENTS)
+        meta = docs['meta.json']
+        self.assertEqual(meta['anomalies']['fatal'] + meta['anomalies']['error'], 0)
+
+    def check_contract(self, docs):
         try:
             import jsonschema
             from referencing import Registry, Resource
@@ -72,31 +84,10 @@ class Bench(unittest.TestCase):
             with open(os.path.join(sdir, n), encoding='utf-8') as f:
                 schemas[n.replace('.schema.json', '')] = json.load(f)
         registry = Registry().with_resources((s['$id'], Resource.from_contents(s)) for s in schemas.values())
-        docs = self.documents(self.out[0])
-        kinds = {d['document'] for d in docs.values()}
-        self.assertEqual(
-            kinds,
-            {
-                'meta',
-                'schema',
-                'anomalies',
-                'switches',
-                'faceplate',
-                'links',
-                'access_points',
-                'endpoints',
-                'vlans',
-                'networks',
-                'traffic',
-                'corrections',
-            },
-        )
         for path, doc in docs.items():
             schema = schemas[NAMES.get(doc['document'], doc['document'])]
             errors = [e.message for e in jsonschema.Draft202012Validator(schema, registry=registry).iter_errors(doc)]
             self.assertEqual(errors, [], path)
-        meta = docs['meta.json']
-        self.assertEqual(meta['anomalies']['fatal'] + meta['anomalies']['error'], 0)
 
     def test_differences_with_reference_are_expected(self):
         r = run(os.path.join(BENCH, 'compare_engine.py'), self.ref, os.path.join(self.out[0], 'data'))
@@ -170,6 +161,31 @@ class Bench(unittest.TestCase):
             self.assertEqual(found, [('device:4', 'GE0/1', 'device:1', 'GE2/0/24')] * drawn)
             self.assertEqual([d['reason'] for d in doc['doubts']], ['stp_only'] * doubts)
         run_legacy.create_database(scenario.build())
+
+    def test_other_brands(self):
+        """The campus network (Extreme, Aruba CX and one switch of each other brand): faceplates, map, end devices."""
+        out = os.path.join(self.tmp.name, 'campus')
+        r = run(os.path.join(BENCH, 'run_engine.py'), '--scenario', 'campus', '--out', out)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        run_legacy.create_database(scenario.build())
+        docs = self.documents(out)
+        self.check_contract(docs)
+        self.assertEqual(docs['meta.json']['anomalies']['fatal'] + docs['meta.json']['anomalies']['error'], 0)
+        switches = {s['name']: s for s in docs['switches.json']['switches']}
+        self.assertEqual(set(switches), set(scenario_campus.SWITCHES))
+        for name, (*_, sockets) in scenario_campus.SWITCHES.items():
+            found = {}
+            for p in docs[f'devices/{switches[name]["device_id"]}.json']['ports']:
+                found.setdefault(p['member'], []).append(p['medium'])
+            found = {m: ', '.join(f'{x.count(k)} {k}' for k in dict.fromkeys(x)) for m, x in found.items()}
+            self.assertEqual(found, sockets, name)
+        guessed = {name for name, s in switches.items() if not s['layout_recognised']}
+        self.assertEqual(guessed, {'edge-boss', 'edge-unknown'})
+        ends = [{x['a']['node'], x['b']['node']} for x in docs['links.json']['links']]
+        self.assertEqual(len(ends), len(switches) - 1)  # every switch tied once, LLDP and EDP together
+        self.assertEqual({n for pair in ends for n in pair}, {f'device:{s["device_id"]}' for s in switches.values()})
+        named = [d for d in docs['endpoints.json']['items'] if d['name'].startswith('pc-')]
+        self.assertEqual(len(named), 2 * (len(switches) - 2))
 
     def test_degraded_schema(self):
         """Optional tables and columns missing: the run still writes everything, says what is missing, guesses nothing."""

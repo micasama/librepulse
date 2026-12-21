@@ -1833,7 +1833,14 @@
    "control": "Trafic sur 24 h, événements, liaisons",
    "map": "Les sites reliés, le trafic qui circule",
    "wall": "Une carte par site, tous à la fois"
-  }
+  },
+  "guessed": {
+   "one": "{count} modèle à la façade estimée",
+   "other": "{count} modèles à la façade estimée"
+  },
+  "guessed_help": "Ni le nom du modèle ni celui des ports ne disent où sont les cages : LibrePulse a pris les tailles habituelles. Le rapport permet d'ajouter ces modèles ; il ne contient que la marque, le système, le modèle et les types de ports, aucun nom de switch ni adresse.",
+  "guessed_report": "Télécharger le rapport",
+  "guessed_mark": "estimée"
  },
  "settings_panel": {
   "groups": "Rubriques des paramètres",

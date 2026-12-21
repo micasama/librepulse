@@ -15,6 +15,7 @@ import { dataUrl, API_URL, UI_URL, LIBRENMS_URL } from '../core/settings.js';
 import { drawLibrenmsButton } from './header-buttons.js';
 import { canWrite, request, saveSettings, removeSettings, setNamingPattern, removeNamingPattern, removeDevice, DEVICE_TYPES, ApiError } from '../core/api.js';
 import { dateTime, number } from '../core/format.js';
+import { downloadJson } from '../core/download.js';
 import { FAMILIES, familyName } from './faceplate.js';
 import { deviceType } from './ui.js';
 
@@ -358,6 +359,20 @@ function tv(box) {
 }
 
 // ------------------------------------------------------------------ Façades
+// Models drawn with the usual sizes, for a report to the project: only what is printed on the box (no switch name,
+// address, description or serial number), and the port names with their numbers replaced by #.
+async function modelsReport(unknown) {
+  const faces = await Promise.all(unknown.map((g) => loadFaceplate(g.guessed[0].path)));
+  return unknown.map((g, i) => {
+    const ports = {};
+    for (const p of faces[i].ports) {
+      const key = `${p.name.replace(/\d+/g, '#')} · ${p.medium}`;
+      ports[key] = (ports[key] || 0) + 1;
+    }
+    return { brand: g.brand, os: [...g.os], model: g.model, ports };
+  });
+}
+
 async function faceplates(box, reread = false) {
   if (reread) {
     render(box, html`<p class="settings-note">${t('settings.faceplates_help')}</p><div class="settings-list">${line('muted', t('settings.reading_librenms'))}</div>`);
@@ -367,21 +382,25 @@ async function faceplates(box, reread = false) {
   const groups = new Map();
   (doc ? doc.switches : []).forEach((s) => {
     const key = s.model || '';
-    if (!groups.has(key)) groups.set(key, { model: key, family: s.family, brand: s.brand, n: 0, os: new Set(), versions: new Set() });
+    if (!groups.has(key)) groups.set(key, { model: key, family: s.family, brand: s.brand, n: 0, os: new Set(), versions: new Set(), guessed: [] });
     const g = groups.get(key);
     g.n += 1;
+    if (!s.layout_recognised) g.guessed.push(s);
     if (s.os) g.os.add(s.os);
     if (s.version) g.versions.add(s.version);
   });
   const list = [...groups.values()].sort((a, b) => b.n - a.n);
+  const unknown = list.filter((g) => g.guessed.length);
   const chosen = pref('faceplate_styles') || {};
   const familyLabel = (k) => (FAMILIES[k] && FAMILIES[k].name) || t('settings.generic');
   render(box, html`<p class="settings-note">${t('settings.faceplates_help')}</p>
     <button type="button" class="dialog-button" id="set-faceplates-read">${t('settings.read_librenms')}</button>
     <div class="settings-list">${!doc ? line('critical', t('settings.no_switch_list'))
       : html`<div class="check-summary ok">${t('settings.models', { count: list.length })} · ${t('settings.switches', { count: doc.switches.length })} · ${t('settings.data_of', { date: dateTime(doc.generated_at) })}</div>
+      ${unknown.length ? html`<div class="check-line warning"><b>!</b><div>${t('settings.guessed', { count: unknown.length })}<small>${t('settings.guessed_help')}</small>
+        <button type="button" class="dialog-button secondary" id="set-models-report">${t('settings.guessed_report')}</button></div></div>` : ''}
       ${list.map((g) => html`<div class="style-line"><span class="style-sample" data-family="${familyName({ model: g.model, family: g.family })}"><i></i><b></b></span>
-        <div class="style-text"><b>${g.model || t('settings.no_model')}</b><small>${t('settings.switches', { count: g.n })} · ${g.brand || '?'} · ${[...g.os].join(', ') || 'os ?'}${g.versions.size ? ` · ${[...g.versions].slice(0, 2).join(', ')}${g.versions.size > 2 ? '…' : ''}` : ''}</small></div>
+        <div class="style-text"><b>${g.model || t('settings.no_model')}</b>${g.guessed.length ? html` <span class="chip chip-warning">${t('settings.guessed_mark')}</span>` : ''}<small>${t('settings.switches', { count: g.n })} · ${g.brand || '?'} · ${[...g.os].join(', ') || 'os ?'}${g.versions.size ? ` · ${[...g.versions].slice(0, 2).join(', ')}${g.versions.size > 2 ? '…' : ''}` : ''}</small></div>
         <select class="settings-select style-select" data-model="${g.model}"><option value="">${t('settings.automatic_style', { name: FAMILIES[g.family] ? familyLabel(g.family) : t('settings.not_detected') })}</option>
           ${Object.keys(FAMILIES).map((k) => html`<option value="${k}"${chosen[g.model] === k ? html` selected` : ''}>${familyLabel(k)}</option>`)}</select></div>`)}`}</div>`);
   box.querySelectorAll('.style-sample').forEach((sample) => {
@@ -392,6 +411,11 @@ async function faceplates(box, reread = false) {
     const label = sample.querySelector('b');
     label.style.color = f.text;
     label.textContent = (f.label || '').slice(0, 9);
+  });
+  const report = box.querySelector('#set-models-report');
+  if (report) report.addEventListener('click', async () => {
+    downloadJson(await modelsReport(unknown), 'librepulse-models.json');
+    message(t('settings.file_exported'));
   });
   box.querySelector('#set-faceplates-read').addEventListener('click', () => faceplates(box, true));
   box.querySelectorAll('.style-select').forEach((select) => select.addEventListener('change', () => {
@@ -710,14 +734,7 @@ async function shared(box) {
     });
   }
   $('set-export').addEventListener('click', () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(sharedValues(), null, 1)], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'librepulse-settings.json';
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadJson(sharedValues(), 'librepulse-settings.json');
     message(t('settings.file_exported'));
   });
   $('set-import').addEventListener('change', async (event) => {

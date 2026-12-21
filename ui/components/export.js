@@ -3,6 +3,7 @@
 // for the VLANs) or a printable A4 landscape report (PDF from the print window). Made in the browser, no library.
 // micasama - GPL-3.0-or-later
 
+import { download } from '../core/download.js';
 import { html, render } from '../core/html.js';
 import { t, code, language } from '../core/i18n.js';
 import { load, loadFaceplate, loadOptional, DataError } from '../core/data.js';
@@ -49,17 +50,6 @@ function fileName(entity, extension, date) {
   const stamp = `${date.getFullYear()}${z(date.getMonth() + 1)}${z(date.getDate())}-${z(date.getHours())}${z(date.getMinutes())}`;
   const name = (entity || t('export.all_file')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').toLowerCase();
   return `${t('export.file')}_${name}_${stamp}.${extension}`;
-}
-
-function download(blob, name) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
 // ---- data: switches.json, the faceplate of each switch, vlans.json
