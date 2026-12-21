@@ -53,6 +53,8 @@ DEVICE_TYPES = [
     'unknown',
 ]
 DYNAMIC_KEYS = {
+    'map.doubt': ['blocked', 'stp_only', 'mac_elsewhere', 'several_ports', 'other_neighbour', 'shared_port'],
+    'map.source': ['lldp', 'cdp', 'fdp', 'edp', 'other', 'stp', 'mac', 'arp'],
     'export.col': [
         'entity',
         'switch',

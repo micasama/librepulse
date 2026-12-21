@@ -1112,14 +1112,14 @@
    "one": "{count} coupure en 24 h",
    "other": "{count} coupures en 24 h"
   },
-  "empty": "Aucun lien connu : LLDP ou CDP n'est pas activé sur les switchs.",
+  "empty": "Aucun lien connu : LLDP ou CDP n'est pas activé sur les switchs, et le spanning tree ne permet pas d'en déduire.",
   "help": "Glisser un switch pour le placer (position gardée) · molette : zoom · glisser le fond : déplacer · clic : ouvrir le switch",
   "search": "Trouver un switch sur la carte",
   "reset": "Réorganiser",
   "reset_help": "Recalculer la disposition (oublie les positions déplacées à la main)",
   "legend_25g": "25 Gb/s et plus",
   "legend_slow": "100 Mb/s ou moins",
-  "legend_ap": "bornes Wi-Fi branchées (✕ : hors ligne)",
+  "legend_ap": "bornes Wi-Fi branchées (pas des liaisons)",
   "stat_switches": {
    "one": "{count} switch",
    "other": "{count} switchs"
@@ -1146,21 +1146,47 @@
   "cut": "coupé",
   "load": "charge {value} %",
   "errors": "erreurs",
-  "node_links": {
-   "one": "{count} liaison",
-   "other": "{count} liaisons"
-  },
   "unreachable": "injoignable",
-  "node_ap": {
-   "one": "{count} borne Wi-Fi",
-   "other": "{count} bornes Wi-Fi"
-  },
   "node_ap_offline": {
    "one": "{count} hors ligne",
    "other": "{count} hors ligne"
   },
-  "node_ap_online": "toutes en ligne",
-  "other_device": "autre équipement suivi par LibreNMS"
+  "other_device": "autre équipement suivi par LibreNMS",
+  "legend_deduced": "liaison déduite (spanning tree et tables MAC d'accord)",
+  "stat_deduced": {
+   "one": "{count} déduite",
+   "other": "{count} déduites"
+  },
+  "stat_deduced_help": "Liaisons que LLDP/CDP ne signale pas : le spanning tree et les tables MAC les confirment tous les deux",
+  "stat_doubts": {
+   "one": "{count} liaison à vérifier, non tracée",
+   "other": "{count} liaisons à vérifier, non tracées"
+  },
+  "doubt": {
+   "blocked": "port bloqué par le spanning tree, les tables MAC ne peuvent pas confirmer",
+   "stp_only": "vue par le spanning tree seulement",
+   "mac_elsewhere": "les tables MAC placent ce switch sur un autre port",
+   "several_ports": "switch vu sur plusieurs ports à la fois",
+   "other_neighbour": "LLDP/CDP signale un autre voisin sur ce port",
+   "shared_port": "plusieurs switchs derrière le même port : un équipement inconnu entre les deux"
+  },
+  "source": {
+   "lldp": "LLDP",
+   "cdp": "CDP",
+   "fdp": "FDP",
+   "edp": "EDP",
+   "other": "voisinage",
+   "stp": "spanning tree",
+   "mac": "tables MAC",
+   "arp": "ARP"
+  },
+  "seen_by": "Vue par : {sources}",
+  "deduced_from": "Déduite, confirmée par : {sources}",
+  "neighbours": {
+   "one": "{count} voisin",
+   "other": "{count} voisins"
+  },
+  "more_neighbours": "et {count} de plus"
  },
  "access_points": {
   "title": "Bornes Wi-Fi",
@@ -1180,7 +1206,16 @@
    "offline": "Hors ligne",
    "unlocated": "Non localisées",
    "outages": "Coupures (24 h)"
-  }
+  },
+  "badge": {
+   "one": "{count} borne Wi-Fi",
+   "other": "{count} bornes Wi-Fi"
+  },
+  "badge_offline": {
+   "one": "{count} borne hors ligne sur {total}",
+   "other": "{count} bornes hors ligne sur {total}"
+  },
+  "badge_help": "Bornes Wi-Fi branchées ici : ce ne sont pas des liaisons entre switchs"
  },
  "vlans": {
   "title": "Vue par VLAN",
@@ -1884,7 +1919,9 @@
    "wifi_controllers": "Contrôleurs Wi-Fi",
    "networks": "Réseaux IP",
    "poller": "Relevés",
-   "librenms_version": "Version de LibreNMS"
+   "librenms_version": "Version de LibreNMS",
+   "stp_bridges": "Adresse spanning tree des switchs",
+   "aggregates": "Membres des agrégats"
   },
   "request": {
    "collect": "Collecte immédiate",

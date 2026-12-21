@@ -122,6 +122,13 @@ main:focus { outline: none; }
 [data-theme="light"] .chip-info { color: #1d4ed8; }
 .chip-muted { color: var(--muted); background: rgba(139, 152, 174, .12); }
 .chip-free { color: var(--accent2); background: rgba(34, 211, 238, .12); }
+/* Wi-Fi access points: solid badge, the same on the map, the cards and the faceplates */
+.chip-ap, .map-ap, .port-ap { --ap: #22d3ee; --ap-text: #083344; --ap-border: #0e7490; --ap-down: #fbbf24; --ap-down-text: #451a03; --ap-down-border: #92400e; }
+[data-theme="light"] :is(.chip-ap, .map-ap, .port-ap) { --ap: #0891b2; --ap-text: #fff; --ap-border: #155e75; --ap-down: #d97706; --ap-down-text: #fff; }
+.chip-ap { gap: 5px; padding: 3px 9px 3px 7px; font-weight: 750; color: var(--ap-text); background: var(--ap); }
+.chip-ap::before { display: none; }
+.chip-ap .icon { stroke-width: 2.6; }
+.chip-ap.down { color: var(--ap-down-text); background: var(--ap-down); }
 /* light theme: darker chip texts, readable on the pale cards */
 [data-theme="light"] .chip-ok { color: #047857; }
 [data-theme="light"] .chip-critical { color: #b91c1c; }

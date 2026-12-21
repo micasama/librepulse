@@ -50,7 +50,7 @@ const SETTINGS = [
     'title' => 'text', 'subtitle' => 'text', 'background_where' => 'text', 'logo' => 'image', 'background' => 'image',
     'home_tiles' => 'list', 'home_blocks' => 'list', 'entity_order' => 'list', 'switch_order' => 'list',
     'ignored_switches' => 'list', 'watched_ports' => 'list', 'single_power_switches' => 'list', 'single_power_models' => 'list', 'widgets' => 'list',
-    'map_positions' => 'object', 'slow_verdicts' => 'object', 'watched_names' => 'object', 'faceplate_styles' => 'object', 'entity_icons' => 'object',
+    'map_places' => 'object', 'slow_verdicts' => 'object', 'watched_names' => 'object', 'faceplate_styles' => 'object', 'entity_icons' => 'object',
     'librenms_url' => 'text', 'librenms_logo' => 'text', 'librenms_logo_image' => 'image',
 ];
 const MAX_PENDING = 50;

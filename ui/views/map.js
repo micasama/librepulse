@@ -1,6 +1,7 @@
-// map.js - map of the links between switches (LLDP/CDP, links.json), as in 2.10.1: laid out by forces (links are
-// springs, switches push each other, each entity pulls its switches to its own centre), positions moved by hand kept
-// in this browser, colour by speed, dashed when down, pink when loaded or in error, Wi-Fi access points as a badge.
+// map.js - map of the links between switches (links.json): one zone per entity, no switch on top of another
+// (core/map-layout.js), positions moved by hand kept in this browser, colour by speed, dashed when down, pink when loaded
+// or in error, dotted when deduced (spanning tree and MAC tables, not LLDP/CDP), Wi-Fi access points as a badge.
+// Pointing at a switch keeps only its neighbours sharp and lists them.
 // Wheel: zoom; drag the background: move; drag a switch: place it; click: open it.
 // micasama - GPL-3.0-or-later
 
@@ -8,11 +9,12 @@ import { html, render } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { load, loadOptional } from '../core/data.js';
 import { dateTime } from '../core/format.js';
+import { boxWidth, layout, linkPath } from '../core/map-layout.js';
 import { link } from '../core/router.js';
 import { pref, setPref } from '../core/prefs.js';
 import { isIgnored } from '../core/choices.js';
 import { icon } from '../core/icons.js';
-import { chip, empty } from '../components/ui.js';
+import { accessPointChip, chip, empty } from '../components/ui.js';
 import { setHeader } from '../components/header.js';
 
 const PALETTE_SIZE = 10;   // entity colours: classes pal-0 ... pal-9 of map.css
@@ -22,71 +24,15 @@ const linkColour = (l) => (l.oper_status !== 'up' ? '#94A3B8' : (l.utilisation_p
 const linkWidth = (l) => (l.speed_bps >= 25e9 ? 4.2 : l.speed_bps >= 1e10 ? 3.2 : l.speed_bps >= 1e9 ? 2 : 1.4);
 const speedText = (v) => (!v ? '?' : v >= 1e9 ? `${v / 1e9} Gb/s` : `${v / 1e6} Mb/s`);
 
-// Same layout every time (seeded), then the positions placed by hand.
-export function layout(nodes, links, entities, saved = {}) {
-  const R = 420;
-  const centre = (entity) => {
-    const i = Math.max(0, entities.indexOf(entity));
-    const angle = (i / Math.max(1, entities.length)) * 2 * Math.PI;
-    return [Math.cos(angle) * R, Math.sin(angle) * R];
-  };
-  let seed = 7;
-  const random = () => {
-    seed = (seed * 9301 + 49297) % 233280;
-    return seed / 233280;
-  };
-  const P = {};
-  nodes.forEach((n) => {
-    const kept = saved[n.id];
-    if (Array.isArray(kept) && kept.length === 2) P[n.id] = { x: Number(kept[0]), y: Number(kept[1]), fixed: true };
-    else {
-      const [cx, cy] = centre(n.entity);
-      P[n.id] = { x: cx + (random() - 0.5) * 200, y: cy + (random() - 0.5) * 200, fixed: false };
-    }
-  });
-  const ids = Object.keys(P);
-  const L = links.filter((l) => P[l.a.node] && P[l.b.node]);
-  if (ids.some((i) => !P[i].fixed)) {
-    for (let it = 0; it < 420; it += 1) {
-      const f = Object.fromEntries(ids.map((i) => [i, [0, 0]]));
-      for (let i = 0; i < ids.length; i += 1) {
-        for (let j = i + 1; j < ids.length; j += 1) {
-          const A = P[ids[i]];
-          const B = P[ids[j]];
-          const dx = A.x - B.x;
-          const dy = A.y - B.y;
-          const d2 = dx * dx + dy * dy || 0.01;
-          if (d2 > 250000) continue;
-          const k = 9000 / d2;
-          const d = Math.sqrt(d2);
-          f[ids[i]][0] += (dx / d) * k; f[ids[i]][1] += (dy / d) * k;
-          f[ids[j]][0] -= (dx / d) * k; f[ids[j]][1] -= (dy / d) * k;
-        }
-      }
-      L.forEach((l) => {
-        const A = P[l.a.node];
-        const B = P[l.b.node];
-        const dx = B.x - A.x;
-        const dy = B.y - A.y;
-        const d = Math.sqrt(dx * dx + dy * dy) || 0.01;
-        const k = (d - 130) * 0.02;
-        f[l.a.node][0] += (dx / d) * k; f[l.a.node][1] += (dy / d) * k;
-        f[l.b.node][0] -= (dx / d) * k; f[l.b.node][1] -= (dy / d) * k;
-      });
-      nodes.forEach((n) => {
-        const [cx, cy] = centre(n.entity);
-        f[n.id][0] += (cx - P[n.id].x) * 0.012;
-        f[n.id][1] += (cy - P[n.id].y) * 0.012;
-      });
-      const step = 1 - it / 460;
-      ids.forEach((i) => {
-        if (P[i].fixed) return;
-        P[i].x += Math.max(-30, Math.min(30, f[i][0])) * step;
-        P[i].y += Math.max(-30, Math.min(30, f[i][1])) * step;
-      });
-    }
-  }
-  return P;
+const PANEL_ROWS = 16;
+const PARALLEL_GAP = 7;   // between the links of an aggregate, drawn side by side
+
+// Access points hanging from a switch: a badge under its corner, amber as soon as one is offline.
+function accessPointBadge(ap, width) {
+  const label = ap.offline ? `${ap.total} · ${t('map.node_ap_offline', { count: ap.offline })}` : String(ap.total);
+  const w = 30 + label.length * (ap.offline ? 6.6 : 7.6);
+  return html`<g class="map-ap${ap.offline ? ' down' : ''}" transform="translate(${(width / 2 - w + 14).toFixed(1)},11)">
+    <rect width="${w}" height="21" rx="10.5"/><g transform="translate(6,3)">${icon('wifi', 15)}</g><text x="25" y="15">${label}</text></g>`;
 }
 
 export async function show(main) {
@@ -94,9 +40,15 @@ export async function show(main) {
   const switches = await loadOptional('switches');
   const entities = switches ? switches.entities.map((e) => e.id) : [...new Set(doc.nodes.map((n) => n.entity).filter(Boolean))];
   const state = { external: false, onlyDown: false, filters: new Set(), view: { x: 0, y: 0, k: 1 } };
-  let positions = layout(doc.nodes, doc.links, entities, pref('map_positions') || {});
+  let positions = {};
+  let zones = [];
+  const place = () => {
+    ({ positions, zones } = layout(doc.nodes.filter((n) => state.external || !n.external), doc.links, entities, pref('map_places')));
+  };
+  place();
   const palette = (entity) => `pal-${Math.max(0, entities.indexOf(entity)) % PALETTE_SIZE}`;
   const nodeOf = (id) => doc.nodes.find((n) => n.id === id) || {};
+  const doubtText = (d) => `${nodeOf(d.a.node).name} ${d.a.port} → ${nodeOf(d.b.node).name} : ${t(`map.doubt.${d.reason}`)}`;
   // a faceplate opens only for a followed switch (links.json and switches.json may be from two different runs)
   const followed = (deviceId) => Boolean(deviceId) && (!switches || switches.switches.some((s) => s.device_id === deviceId));
 
@@ -114,14 +66,16 @@ export async function show(main) {
       <button type="button" class="ex-button secondary" data-action="reset" title="${t('map.reset_help')}">${t('map.reset')}</button></div>
     <div class="map-stats" id="map-stats"></div>
     <div class="map-frame" id="map-frame"><svg class="map" id="map-svg" width="100%" height="100%" role="img" aria-label="${t('map.title')}"><g id="map-view"></g></svg>
-      <div class="map-bubble" id="map-bubble" hidden></div></div>
+      <div class="map-bubble" id="map-bubble" hidden></div><aside class="map-panel" id="map-panel" hidden></aside></div>
     <div class="map-legend"><span><i class="l-1g"></i>1 Gb/s</span><span><i class="l-10g"></i>10 Gb/s</span><span><i class="l-25g"></i>${t('map.legend_25g')}</span>
       <span><i class="l-slow"></i>${t('map.legend_slow')}</span><span><i class="l-down"></i>${t('map.down')}</span><span><i class="l-alarm"></i>${t('map.alarm')}</span>
-      <span><i class="l-ap"></i>${t('map.legend_ap')}</span><span>${t('map.help')}</span></div>`);
+      <span><i class="l-deduced"></i>${t('map.legend_deduced')}</span>
+      <span>${accessPointChip({ total: 4, offline: 0 }, '4')} ${t('map.legend_ap')}</span><span>${t('map.help')}</span></div>`);
 
   const svg = main.querySelector('#map-svg');
   const view = main.querySelector('#map-view');
   const bubble = main.querySelector('#map-bubble');
+  const panel = main.querySelector('#map-panel');
 
   const visible = () => {
     const N = doc.nodes.filter((n) => (state.external || !n.external) && (!state.filters.size || state.filters.has(n.entity) || n.external));
@@ -139,38 +93,38 @@ export async function show(main) {
       pairs[key] = (pairs[key] || 0) + 1;
       return { l, rank: pairs[key] - 1, key };
     }).map(({ l, rank, key }) => {
-      const A = positions[l.a.node];
-      const B = positions[l.b.node];
-      const shift = (rank - (pairs[key] - 1) / 2) * 14;   // parallel links (aggregates) side by side
-      const mx = (A.x + B.x) / 2;
-      const my = (A.y + B.y) / 2;
-      const dx = B.x - A.x;
-      const dy = B.y - A.y;
-      const d = Math.sqrt(dx * dx + dy * dy) || 1;
-      const cx = mx - (dy / d) * shift * 2;
-      const cy = my + (dx / d) * shift * 2;
-      return html`<path class="map-link${l.oper_status !== 'up' ? ' down' : ''}" data-link="${doc.links.indexOf(l)}"
-        d="M${A.x.toFixed(1)},${A.y.toFixed(1)} Q${cx.toFixed(1)},${cy.toFixed(1)} ${B.x.toFixed(1)},${B.y.toFixed(1)}" stroke="${linkColour(l)}" stroke-width="${linkWidth(l)}" fill="none"/>`;
+      const shift = (rank - (pairs[key] - 1) / 2) * PARALLEL_GAP;
+      const d = linkPath(positions[l.a.node], positions[l.b.node], boxWidth(nodeOf(l.a.node)), boxWidth(nodeOf(l.b.node)), shift);
+      return html`<path class="map-link${l.oper_status !== 'up' ? ' down' : l.deduced ? ' deduced' : ''}" data-link="${doc.links.indexOf(l)}"
+        d="${d}" stroke="${linkColour(l)}" stroke-width="${linkWidth(l)}" fill="none"/>`;
     });
+    const areas = zones.filter((z) => z.entity && (!state.filters.size || state.filters.has(z.entity))).map((z) => html`<g class="map-zone ${palette(z.entity)}">
+        <rect x="${z.x.toFixed(1)}" y="${z.y.toFixed(1)}" width="${z.w.toFixed(1)}" height="${z.h.toFixed(1)}" rx="22"/>
+        <text x="${(z.x + 20).toFixed(1)}" y="${(z.y + 28).toFixed(1)}">${z.entity}</text></g>`);
     const boxes = N.map((n) => {
       const p = positions[n.id];
-      const w = Math.max(60, n.name.length * 7.2 + 26);
+      const w = boxWidth(n);
       const alert = (!n.reachable && !isIgnored(n)) || n.health_critical;   // an ignored test switch raises no alert (2.10.1)
       const ap = n.access_points;
       return html`<g class="map-node ${n.external ? 'other' : palette(n.entity)}${alert ? ' alert' : ''}" data-node="${n.id}" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})">
         <rect x="${-w / 2}" y="-14" width="${w}" height="28" rx="9"/><circle cx="${-w / 2 + 11}" cy="0" r="4" class="${n.reachable ? 'ok' : 'down'}"/>
         <text x="${-w / 2 + 21}" y="4">${n.name}</text>
-        ${ap && ap.total ? html`<g class="map-ap${ap.offline ? ' down' : ''}" transform="translate(${w / 2 - 6},-14)"><rect x="-4" y="-9" width="${ap.offline ? 44 : 30}" height="16" rx="8"/>
-          <text x="${ap.offline ? 18 : 11}" y="3">${ap.total}${ap.offline ? ` · ${ap.offline}✕` : ''}</text></g>` : ''}</g>`;
+        ${ap && ap.total ? accessPointBadge(ap, w) : ''}</g>`;
     });
-    render(view, html`<g>${lines}</g><g>${boxes}</g>`);
+    render(view, html`<g>${areas}</g><g>${lines}</g><g>${boxes}</g>`);
     const cut = L.filter((l) => l.oper_status !== 'up').length;
     const loaded = L.filter((l) => l.oper_status === 'up' && ((l.utilisation_percent || 0) >= 70 || l.has_errors)).length;
     const lost = N.filter((n) => n.lost_neighbours);
+    const deduced = L.filter((l) => l.deduced).length;
+    const doubts = doc.doubts || [];
+    const ap = N.reduce((sum, n) => ({ total: sum.total + (n.access_points?.total || 0), offline: sum.offline + (n.access_points?.offline || 0) }), { total: 0, offline: 0 });
     render(main.querySelector('#map-stats'), html`${chip('muted', t('map.stat_switches', { count: N.filter((n) => !n.external).length }))}
       ${chip('muted', t('map.stat_links', { count: L.length }))}
       ${cut ? chip('critical', t('map.stat_cut', { count: cut })) : chip('ok', t('map.stat_none_cut'))}
       ${loaded ? chip('warning', t('map.stat_loaded', { count: loaded })) : ''}
+      ${deduced ? chip('info', t('map.stat_deduced', { count: deduced }), t('map.stat_deduced_help')) : ''}
+      ${doubts.length ? chip('warning', t('map.stat_doubts', { count: doubts.length }), doubts.map(doubtText).join('\n')) : ''}
+      ${ap.total ? accessPointChip(ap) : ''}
       ${lost.length ? chip('warning', t('map.stat_lost', { count: lost.length, names: lost.map((n) => n.name).slice(0, 3).join(', ') }), t('map.stat_lost_help')) : ''}`);
     render(main.querySelector('#map-entities'), html`${entities.map((e) => html`<button type="button" class="map-entity ${palette(e)}${state.filters.has(e) ? ' on' : ''}" data-entity="${e}"><i></i>${e}</button>`)}`);
     applyView();
@@ -178,17 +132,44 @@ export async function show(main) {
   const fit = () => {
     const { N } = visible();
     if (!N.length) return;
-    const xs = N.map((n) => positions[n.id].x);
-    const ys = N.map((n) => positions[n.id].y);
     const W = svg.clientWidth || 1000;
     const H = svg.clientHeight || 600;
-    const x0 = Math.min(...xs) - 90;
-    const x1 = Math.max(...xs) + 90;
-    const y0 = Math.min(...ys) - 40;
-    const y1 = Math.max(...ys) + 40;
+    const boxes = [
+      ...N.map((n) => [positions[n.id].x - boxWidth(n) / 2, positions[n.id].y - 14, positions[n.id].x + boxWidth(n) / 2, positions[n.id].y + 34]),
+      ...zones.filter((z) => !state.filters.size || state.filters.has(z.entity)).map((z) => [z.x, z.y, z.x + z.w, z.y + z.h]),
+    ];
+    const x0 = Math.min(...boxes.map((b) => b[0])) - 16;
+    const y0 = Math.min(...boxes.map((b) => b[1])) - 16;
+    const x1 = Math.max(...boxes.map((b) => b[2])) + 16;
+    const y1 = Math.max(...boxes.map((b) => b[3])) + 16;
     const k = Math.min(2, W / (x1 - x0), H / (y1 - y0));
     state.view = { k, x: W / 2 - ((x0 + x1) / 2) * k, y: H / 2 - ((y0 + y1) / 2) * k };
     applyView();
+  };
+
+  // Pointed switch: its neighbours stay sharp, the rest fades, and a panel lists them (away from the pointer).
+  let pointed = null;
+  const focus = (id) => {
+    if (pointed === id) return;
+    pointed = id;
+    svg.classList.toggle('focused', Boolean(id));
+    const mine = id ? doc.links.filter((l) => l.a.node === id || l.b.node === id) : [];
+    const near = new Set([id, ...mine.flatMap((l) => [l.a.node, l.b.node])]);
+    svg.querySelectorAll('.map-node').forEach((g) => g.classList.toggle('near', near.has(g.dataset.node)));
+    svg.querySelectorAll('.map-link').forEach((p) => p.classList.toggle('near', mine.includes(doc.links[Number(p.dataset.link)])));
+    panel.hidden = !id;
+    if (!id) return;
+    const n = nodeOf(id);
+    const ap = n.access_points;
+    const rows = [...near].filter((x) => x !== id).map(nodeOf).sort((a, b) => Number(a.external) - Number(b.external) || a.name.localeCompare(b.name));
+    const ports = (other) => mine.filter((l) => l.a.node === other.id || l.b.node === other.id).map((l) => (l.a.node === id ? l.a : l.b).port).filter(Boolean).join(', ');
+    render(panel, html`<h3>${n.name}</h3><p>${[n.model, n.entity].filter(Boolean).join(' · ')}</p>
+      ${!n.reachable ? html`<p><b class="pink">${t('map.unreachable')}</b></p>` : ''}${n.external ? html`<p>${t('map.other_device')}</p>` : ''}
+      <p>${t('map.neighbours', { count: rows.length })}</p>
+      <ul>${rows.slice(0, PANEL_ROWS).map((x) => html`<li><b>${x.name}</b> <small>${ports(x)}</small></li>`)}</ul>
+      ${rows.length > PANEL_ROWS ? html`<p>${t('map.more_neighbours', { count: rows.length - PANEL_ROWS })}</p>` : ''}
+      ${ap && ap.total ? accessPointChip(ap) : ''}`);
+    panel.classList.toggle('left', positions[id].x * state.view.k + state.view.x > svg.clientWidth / 2);
   };
 
   let grip = null;   // { kind: 'background' | 'node', id, x0, y0, moved }
@@ -210,22 +191,12 @@ export async function show(main) {
         const l = doc.links[Number(line.dataset.link)];
         render(bubble, html`<b>${nodeOf(l.a.node).name}</b> ${l.a.port} ↔ <b>${nodeOf(l.b.node).name}</b> ${l.b.port || '?'}<br>${speedText(l.speed_bps)} ·
           ${l.oper_status === 'up' ? t('map.up') : html`<b class="pink">${t('map.cut')}</b>`}${l.oper_status === 'up' ? ` · ${t('map.load', { value: Math.round(l.utilisation_percent || 0) })}` : ''}
-          ${l.has_errors ? html` · <b class="pink">${t('map.errors')}</b>` : ''}${l.outages_24h ? ` · ${t('map.outages', { count: l.outages_24h })}` : ''}`);
-      } else if (node) {
-        const n = nodeOf(node.dataset.node);
-        const count = doc.links.filter((x) => x.a.node === n.id || x.b.node === n.id).length;
-        const ap = n.access_points;
-        render(bubble, html`<b>${n.name}</b>${n.model ? html`<br>${n.model}` : ''}${n.entity ? html`<br>${n.entity}` : ''}<br>${t('map.node_links', { count })}
-          ${!n.reachable ? html` · <b class="pink">${t('map.unreachable')}</b>` : ''}
-          ${ap && ap.total ? html`<br>${t('map.node_ap', { count: ap.total })}${ap.offline ? html` · <b class="amber">${t('map.node_ap_offline', { count: ap.offline })}</b>` : ` · ${t('map.node_ap_online')}`}` : ''}
-          ${n.external ? html`<br>${t('map.other_device')}` : ''}`);
-        svg.querySelectorAll('.map-link').forEach((p) => {
-          const x = doc.links[Number(p.dataset.link)];
-          p.classList.toggle('pale', x.a.node !== n.id && x.b.node !== n.id);
-        });
+          ${l.has_errors ? html` · <b class="pink">${t('map.errors')}</b>` : ''}${l.outages_24h ? ` · ${t('map.outages', { count: l.outages_24h })}` : ''}
+          ${l.sources ? html`<br>${t(l.deduced ? 'map.deduced_from' : 'map.seen_by', { sources: l.sources.map((x) => t(`map.source.${x}`)).join(', ') })}` : ''}`);
+        focus(null);
       } else {
         bubble.hidden = true;
-        svg.querySelectorAll('.map-link.pale').forEach((p) => p.classList.remove('pale'));
+        focus(node ? node.dataset.node : null);
         return;
       }
       const r = main.querySelector('#map-frame').getBoundingClientRect();
@@ -237,6 +208,7 @@ export async function show(main) {
     if (Math.abs(event.clientX - grip.x0) + Math.abs(event.clientY - grip.y0) > 4) grip.moved = true;
     if (!grip.moved) return;
     bubble.hidden = true;
+    focus(null);
     if (grip.kind === 'background') {
       state.view.x = grip.vx + event.clientX - grip.x0;
       state.view.y = grip.vy + event.clientY - grip.y0;
@@ -247,6 +219,9 @@ export async function show(main) {
       draw();
     }
   });
+  svg.addEventListener('pointerleave', () => {
+    if (!grip) focus(null);
+  });
   svg.addEventListener('pointerup', () => {
     if (!grip) return;
     if (grip.kind === 'node') {
@@ -254,9 +229,9 @@ export async function show(main) {
       if (!grip.moved) {
         if (!n.external && followed(n.device_id)) window.location.hash = link(['switch', n.device_id]);
       } else {
-        const saved = { ...(pref('map_positions') || {}) };
+        const saved = { ...pref('map_places') };
         saved[grip.id] = [Math.round(positions[grip.id].x), Math.round(positions[grip.id].y)];
-        setPref('map_positions', saved);
+        setPref('map_places', saved);
       }
     }
     grip = null;
@@ -285,14 +260,15 @@ export async function show(main) {
     if (!action) return;
     if (action.dataset.action === 'fit') fit();
     if (action.dataset.action === 'reset') {
-      setPref('map_positions', {});
-      positions = layout(doc.nodes, doc.links, entities, {});
+      setPref('map_places', {});
+      place();
       draw();
       fit();
     }
   });
   main.querySelector('#map-external').addEventListener('change', (event) => {
     state.external = event.target.checked;
+    place();
     draw();
     fit();
   });
