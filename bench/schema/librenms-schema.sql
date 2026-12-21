@@ -421,6 +421,42 @@ CREATE TABLE `ports_fdb` (
   KEY `ports_fdb_device_id_index` (`device_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE `ports_stack` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `device_id` int(10) unsigned NOT NULL,
+  `high_ifIndex` int(10) unsigned NOT NULL,
+  `high_port_id` bigint(20) unsigned DEFAULT NULL,
+  `low_ifIndex` int(10) unsigned NOT NULL,
+  `low_port_id` bigint(20) unsigned DEFAULT NULL,
+  `ifStackStatus` varchar(32) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ports_stack_device_id_port_id_high_port_id_low_unique` (`device_id`,`high_ifIndex`,`low_ifIndex`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `stp` (
+  `stp_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `device_id` int(10) unsigned NOT NULL,
+  `vlan` int(10) unsigned DEFAULT NULL,
+  `rootBridge` tinyint(1) NOT NULL,
+  `bridgeAddress` varchar(32) NOT NULL,
+  `protocolSpecification` varchar(16) NOT NULL,
+  `priority` mediumint(9) NOT NULL,
+  `timeSinceTopologyChange` varchar(32) NOT NULL,
+  `topChanges` mediumint(9) NOT NULL,
+  `designatedRoot` varchar(32) NOT NULL,
+  `rootCost` mediumint(9) NOT NULL,
+  `rootPort` int(11) DEFAULT NULL,
+  `maxAge` mediumint(9) NOT NULL,
+  `helloTime` mediumint(9) NOT NULL,
+  `holdTime` mediumint(9) NOT NULL,
+  `forwardDelay` mediumint(9) NOT NULL,
+  `bridgeMaxAge` smallint(6) NOT NULL,
+  `bridgeHelloTime` smallint(6) NOT NULL,
+  `bridgeForwardDelay` smallint(6) NOT NULL,
+  PRIMARY KEY (`stp_id`),
+  KEY `stp_device_id_index` (`device_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE `ports_stp` (
   `port_stp_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `device_id` int(10) unsigned NOT NULL,

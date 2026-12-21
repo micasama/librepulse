@@ -19,6 +19,7 @@ echo "Tests"
 run "privacy (no data of a real site)" tests/test_privacy.py
 run "engine: foundations (contract, rules)" tests/engine/test_foundations.py
 run "engine: analysis (pure functions)" tests/engine/test_analysis.py
+run "links between switches (4 sources crossed)" tests/engine/test_cabling.py
 run "anonymised copy of a real network" tests/engine/test_snapshot.py
 run "server tasks (requests, status, backup)" tests/server/test_tasks.py
 run "installer (shell, templates)" tests/server/test_install.py

@@ -1,6 +1,6 @@
 # Data contract
 
-Version 1.1.0 — micasama — GPL-3.0-or-later
+Version 1.2.0 — micasama — GPL-3.0-or-later
 
 The collection engine writes JSON documents; the web interface only reads them. This contract is the only thing the
 two sides share: the interface never reads LibreNMS, the engine never builds HTML. A future LibreNMS plugin reuses
@@ -27,6 +27,9 @@ link (`links.json`); `by_device` {device id: [in, out]} and `by_port` {"deviceId
 `traffic.json` (bit/s, every switch, the ports of the links between devices and the ports chosen in the « Ports
 surveillés » widget, kept 24 hours only so that the history stays small); `watched_ports` and `watched_names` in the
 values of `settings.json` (ports chosen with « Surveiller », read by the collector).
+
+Added in 1.2.0 (LibrePulse 3.0.4): `deduced` and `sources` of a link and the `doubts` list (`links.json`), the protocol
+`STP` of a neighbour (faceplate).
 
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.
@@ -55,7 +58,7 @@ Paths are relative to the data folder the engine writes and the interface reads.
 | `anomalies` | `anomalies.json` | every problem met during the run |
 | `switches` | `switches.json` | one summary per switch, entities, notable ports (`findings`) for the home page |
 | `faceplate` | `devices/<device_id>.json` | one switch: device, stack members, ports, connected devices, neighbours, health |
-| `links` | `links.json` | network devices and LLDP/CDP links between them (map) |
+| `links` | `links.json` | network devices and the links between them (map) |
 | `access_points` | `access-points.json` | access points monitored by ping, with the switch port they hang from |
 | `endpoints` | `endpoints.json` | every device seen on an access port, for the search box |
 | `vlans` | `vlans.json` | per VLAN and switch: access, voice and trunk ports |
@@ -108,7 +111,14 @@ that matched. `wifi_client` is true for a device seen behind an access point.
 and reason, `kind` saying which: `errors`, `stale_errors`, `outages`, `unused`, `desk_switch`, `slow`.
 
 **Links** — one entry per physical link, deduplicated (each link is seen from both ends). A neighbour known to
-LibreNMS but not followed as a switch (firewall, server) is an `external:<device_id>` node.
+LibreNMS but not followed as a switch (firewall, server) is an `external:<device_id>` node. `sources` lists what proves
+the link: `lldp`, `cdp`... and what else says the same, `stp` (the bridge designated on the port), `mac` (address of the
+other switch in the MAC table of that port), `arp` (that address is the one of its management interface). `deduced` is
+true for a link LLDP/CDP does not report: the spanning tree **and** the MAC tables agree on it, never one source alone
+(`librepulse/analysis/cabling.py`). What the spanning tree suggests without that agreement is not a link: it goes to
+`doubts` with a `reason`: `blocked` (port blocked, no address is learnt there), `stp_only` (no MAC table confirms),
+`mac_elsewhere`, `several_ports`, `other_neighbour` (another source says something else), `shared_port` (several switches
+behind the same port: an unknown device stands between). On a faceplate, such a neighbour has the protocol `STP`.
 
 ## Changes from 2.10.1
 

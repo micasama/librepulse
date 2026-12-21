@@ -45,6 +45,8 @@ FEATURES = [
     Feature('vlans', 'VLANs of the ports'),
     Feature('vlan_names', 'VLAN names'),
     Feature('stp', 'Spanning tree state of the ports'),
+    Feature('stp_bridges', 'Spanning tree address of each switch', informative=True),
+    Feature('aggregates', 'Members of the aggregated links', informative=True),
     Feature('port_outages', 'Port outages (LibreNMS event log)'),
     Feature('device_outages', 'Outages of devices monitored by ping'),
     Feature('health', 'Processor, memory and sensors of the switches'),
@@ -83,6 +85,7 @@ TABLES = [
             status_reason=OPT,
             location_id=OPT,
             sysDescr=OPT,
+            ip=OPT,
         ),
         dict(
             display='the display name set in LibreNMS is not used',
@@ -97,6 +100,7 @@ TABLES = [
             status_reason='no reason given for unreachable devices',
             location_id='no location',
             sysDescr='brands are guessed from the model only',
+            ip='the management address of a device is known only when its hostname is an address',
         ),
     ),
     Table(
@@ -179,7 +183,17 @@ TABLES = [
         dict(untagged='tagged and untagged VLANs are not told apart'),
     ),
     Table('vlans', 'vlan_names', dict(vlan_vlan=R, vlan_name=R)),
-    Table('ports_stp', 'stp', dict(device_id=R, port_id=R, state=R)),
+    Table(
+        'ports_stp',
+        'stp',
+        dict(device_id=R, port_id=R, state=R, designatedBridge=OPT, vlan=OPT),
+        dict(
+            designatedBridge='links that LLDP does not report are not deduced from the spanning tree',
+            vlan='the spanning tree instances (one per VLAN) are not told apart',
+        ),
+    ),
+    Table('stp', 'stp_bridges', dict(device_id=R, bridgeAddress=R)),
+    Table('ports_stack', 'aggregates', dict(device_id=R, high_port_id=R, low_port_id=R)),
     Table('eventlog', 'port_outages', dict(device_id=R, reference=R, message=R, datetime=R)),
     Table('device_outages', 'device_outages', dict(device_id=R, going_down=R, up_again=R)),
     Table('processors', 'health', dict(device_id=R, processor_usage=R)),

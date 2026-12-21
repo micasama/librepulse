@@ -394,6 +394,9 @@ def idle_since_restart(up: bool, idle: int, uptime: int, now: int) -> bool:
     return not up and bool(uptime) and abs(idle - uptime) <= RESTART_MARGIN
 
 
+DEDUCED = 'STP'  # protocol of a neighbour deduced from the spanning tree and the MAC tables (cabling.py)
+
+
 def is_network_neighbour(neighbour: dict[str, Any], end_devices: re.Pattern) -> bool:
     """LLDP/CDP neighbour that is a network device (switch, router, server followed by LibreNMS). An end device (phone,
     access point, camera) usually announces its MAC address as port, or has a name of END_DEVICE_NEIGHBOURS."""

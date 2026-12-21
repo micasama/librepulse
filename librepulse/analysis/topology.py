@@ -1,23 +1,27 @@
-"""topology.py - the map: switches (and other LibreNMS devices seen as neighbours) and the LLDP/CDP links between
-them, each physical link once; the traffic history; the access points and where they hang from.
+"""topology.py - the map: switches (and other LibreNMS devices seen as neighbours) and the links between them (LLDP/CDP,
+and those cabling.py deduces), each physical link once; the traffic history; the access points and where they hang from.
 
 micasama - GPL-3.0-or-later
 """
 
 from __future__ import annotations
 
+import dataclasses
 import re
 from collections.abc import Callable
 from typing import Any
 
+from . import ports as P
+from .cabling import Cabling
 from .endpoints import MAX_DETAILED_MACS
 from .networks import ipv4
-from .recognition import colon_mac
+from .recognition import bare_mac, colon_mac
 
 TRAFFIC_DAYS = 7
 DETAIL_HOURS = 24  # traffic by switch and by port: kept 24 h only (the history stays small)
 TRAFFIC_STEP = 300
 AP_MEMORY_DAYS = 90
+DEDUCED = P.DEDUCED
 MAC_TEXT = re.compile(r'^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$', re.I)
 
 
@@ -25,11 +29,76 @@ def node_id(device_id: int, external: bool = False) -> str:
     return f'{"external" if external else "device"}:{device_id}'
 
 
-def link_map(switches: list[dict[str, Any]], ap_counts: dict[int, list[int]]) -> tuple[list, list]:
-    """(nodes, links) of the links document. switches: [{summary (switches document entry), ports (faceplate)}]."""
+@dataclasses.dataclass
+class Wiring:
+    """Links deduced without LLDP/CDP, with what is needed to show them on the faceplates and on the map."""
+
+    cabling: Cabling = dataclasses.field(default_factory=Cabling)
+    ports: dict[int, dict[str, Any]] = dataclasses.field(default_factory=dict)  # {port_id: LibreNMS port row}
+    names: dict[int, str] = dataclasses.field(default_factory=dict)  # {device_id: sysName}
+    aggregate_of: dict[int, int] = dataclasses.field(default_factory=dict)  # {member port_id: aggregate port_id}
+
+    def port_name(self, port_id: int | None) -> str:
+        return (self.ports.get(port_id) or {}).get('ifName') or ''
+
+    def neighbours(self) -> dict[int, list[dict[str, Any]]]:
+        """{port_id: neighbours deduced there}, seen from both ends; an aggregate gives them to its members."""
+        members: dict[int, list[int]] = {}
+        for port_id, whole in self.aggregate_of.items():
+            members.setdefault(whole, []).append(port_id)
+        out: dict[int, list[dict[str, Any]]] = {}
+        for x in self.cabling.links:
+            for port_id, other, other_port in (
+                (x.port_id, x.remote_id, x.remote_port_id),
+                (x.remote_port_id, x.device_id, x.port_id),
+            ):
+                for p in members.get(port_id, [port_id]) if port_id else []:
+                    out.setdefault(p, []).append(
+                        dict(
+                            name=self.names.get(other) or '?',
+                            port=self.port_name(other_port),
+                            protocol=DEDUCED,
+                            device_id=other,
+                            platform='',
+                            network=True,
+                        )
+                    )
+        return out
+
+
+def _port_figures(row: dict[str, Any]) -> dict[str, Any]:
+    """Speed, state and load of a link from the LibreNMS row of one of its ports (an aggregate has no faceplate port)."""
+    speed = P.number(row.get('ifSpeed')) or None
+    figures = P.traffic_and_errors(row, speed)
+    return dict(
+        speed_bps=speed or 0,
+        oper_status=row.get('ifOperStatus') or 'unknown',
+        utilisation_percent=figures['utilisation_percent'],
+        has_errors=figures['errors_in_per_second'] + figures['errors_out_per_second'] > 0,
+        outages_24h=0,
+    )
+
+
+def _external_node(node: str, neighbour: dict[str, Any]) -> dict[str, Any]:
+    """Device LibreNMS knows, seen as a neighbour, that is not one of the followed switches."""
+    return dict(
+        id=node,
+        device_id=neighbour['device_id'],
+        name=neighbour['name'],
+        entity='',
+        model=neighbour['platform'][:60],
+        reachable=True,
+        health_critical=False,
+        external=True,
+        access_points=None,
+        lost_neighbours=0,
+    )
+
+
+def link_map(switches: list[dict[str, Any]], ap_counts: dict[int, list[int]], wiring: Wiring) -> dict[str, Any]:
+    """Body of the links document. switches: [{summary (switches document entry), ports (faceplate)}]."""
     followed = {sw['summary']['device_id'] for sw in switches}
-    short = {sw['summary']['device_id']: {p['name']: p['short_name'] for p in sw['ports']} for sw in switches}
-    port_ids = {sw['summary']['device_id']: {p['name']: p['port_id'] for p in sw['ports']} for sw in switches}
+    by_name = {sw['summary']['device_id']: {p['name']: p for p in sw['ports']} for sw in switches}
     nodes: dict[str, dict[str, Any]] = {}
     for sw in switches:
         s = sw['summary']
@@ -48,51 +117,77 @@ def link_map(switches: list[dict[str, Any]], ap_counts: dict[int, list[int]]) ->
         )
     links, seen = [], set()
     for sw in switches:
-        a = node_id(sw['summary']['device_id'])
+        dev = sw['summary']['device_id']
+        a = node_id(dev)
         for p in sw['ports']:
             for n in p['neighbours']:
-                if not n['network'] or not n['device_id']:
-                    continue  # end device, or neighbour unknown to LibreNMS: not on the map
-                b_dev = n['device_id']
-                b = node_id(b_dev, external=b_dev not in followed)
-                if b_dev not in followed:
-                    nodes.setdefault(
-                        b,
-                        dict(
-                            id=b,
-                            device_id=b_dev,
-                            name=n['name'],
-                            entity='',
-                            model=n['platform'][:60],
-                            reachable=True,
-                            health_critical=False,
-                            external=True,
-                            access_points=None,
-                            lost_neighbours=0,
-                        ),
-                    )
-                if b == a:
-                    continue
+                other = n['device_id']
+                if not n['network'] or not other or other == dev or n['protocol'] == DEDUCED:
+                    continue  # end device, neighbour unknown to LibreNMS (not on the map), or added below
+                b = node_id(other, external=other not in followed)
+                if other not in followed:
+                    nodes.setdefault(b, _external_node(b, n))
                 key = frozenset({(a, p['name']), (b, n['port'] or '?')})
                 if key in seen:
                     continue
                 seen.add(key)
+                far = by_name.get(other, {}).get(n['port'], {})
                 links.append(
                     dict(
                         a=dict(node=a, port=p['short_name'], port_id=p['port_id']),
-                        b=dict(
-                            node=b,
-                            port=short.get(b_dev, {}).get(n['port'], n['port'] or ''),
-                            port_id=port_ids.get(b_dev, {}).get(n['port']),
-                        ),
+                        b=dict(node=b, port=far.get('short_name', n['port'] or ''), port_id=far.get('port_id')),
                         speed_bps=p['speed_bps'] or 0,
                         oper_status=p['oper_status'],
                         utilisation_percent=p['utilisation_percent'],
                         has_errors=p['errors_in_per_second'] + p['errors_out_per_second'] > 0,
                         outages_24h=p['outages_24h'],
+                        deduced=False,
+                        sources=[n['protocol'].lower(), *wiring.cabling.confirmed.get(frozenset((dev, other)), ())],
                     )
                 )
-    return list(nodes.values()), links
+
+    def end(device_id: int, port_id: int | None) -> dict[str, Any]:
+        return dict(node=node_id(device_id), port=P.short_name(wiring.port_name(port_id)), port_id=port_id)
+
+    for x in wiring.cabling.links:
+        if {x.device_id, x.remote_id} <= followed:
+            links.append(
+                dict(
+                    a=end(x.device_id, x.port_id),
+                    b=end(x.remote_id, x.remote_port_id),
+                    **_port_figures(wiring.ports.get(x.port_id) or {}),
+                    deduced=True,
+                    sources=list(x.sources),
+                )
+            )
+    doubts = [
+        dict(a=end(x.device_id, x.port_id), b=dict(node=node_id(x.remote_id)), reason=x.reason)
+        for x in wiring.cabling.doubts
+        if {x.device_id, x.remote_id} <= followed
+    ]
+    return dict(nodes=list(nodes.values()), links=links, doubts=doubts)
+
+
+def places(
+    switches: list[dict[str, Any]],
+) -> tuple[dict[str, dict], dict[str, dict], dict[tuple[int, int], str | None]]:
+    """Where devices hang from, for access_points(): (lldp_places, seen_places, port_poe)."""
+    lldp, seen, port_poe = {}, {}, {}
+    for sw in switches:
+        s = sw['summary']
+        for p in sw['ports']:
+            place = dict(device_id=s['device_id'], switch=s['name'], port_id=p['port_id'], port=p['short_name'])
+            port_poe[(s['device_id'], p['port_id'])] = p['poe']
+            announcing = [n for n in p['neighbours'] if MAC_TEXT.match(n['port'])]
+            for n in announcing:
+                lldp[bare_mac(n['port'])] = dict(
+                    place, name='' if n['name'] == '?' else n['name'], others=len(announcing)
+                )
+            for d in p['devices']:
+                seen[bare_mac(d['mac'])] = place
+                if d['ip']:
+                    seen[d['ip']] = place
+    return lldp, seen, port_poe
 
 
 def traffic_totals(switches: list[dict[str, Any]], entity_of: Callable[[str], str]) -> dict[str, list[float]]:
@@ -116,7 +211,7 @@ def traffic_details(
     switches: list[dict[str, Any]], watched: set[tuple[int, int]]
 ) -> tuple[dict[str, list[int]], dict[str, list[int]]]:
     """({device id: [in, out]}, {"device|port": [in, out]}) in bit/s: every switch (ports that are up), and the ports
-    of the links between devices (LLDP/CDP neighbour that is a device, or uplink) and the ports chosen by the users."""
+    of the links between devices (neighbour that is a device, or uplink) and the ports chosen by the users."""
     devices: dict[str, list[int]] = {}
     ports: dict[str, list[int]] = {}
     for sw in switches:

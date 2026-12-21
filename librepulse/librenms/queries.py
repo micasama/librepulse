@@ -20,6 +20,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
+from ..analysis.networks import ipv4
 from ..anomalies import AnomalyLog
 from .database import Database, placeholders, unix
 from .errors import SchemaError
@@ -28,6 +29,7 @@ from .schema import TABLE_BY_NAME, SchemaReport, check, identifier
 PORT_DOWN_MESSAGE = 'ifOperStatus: up -> down'  # event of a real port outage (the port was up before)
 DEVICE_DOWN_MESSAGE = 'status changed to Down'
 MAC_MAX_AGE_DAYS = 7  # MAC table entries older than this are ignored
+MACS_PER_QUERY = 1000
 
 DEVICE_COLUMNS = (
     'device_id',
@@ -175,6 +177,14 @@ class LibreNMS:
         r['last_polled_ts'] = unix(r['last_polled_ts'])
         return r
 
+    def management_addresses(self) -> dict[int, str]:
+        """{device_id: IP address LibreNMS polls} (the hostname when it is an address, else the one it resolved)."""
+        extra = 'INET6_NTOA(ip)' if self._has('devices', 'ip') else 'NULL'
+        return {
+            r['device_id']: r['hostname'] if ipv4(r['hostname'] or '') else (r['ip'] or '')
+            for r in self.db.rows(f'SELECT device_id, hostname, {extra} AS ip FROM devices WHERE disabled = 0')
+        }
+
     def device_names(self, ids: Iterable[Any]) -> dict[int, str]:
         """{device_id: sysName} of these devices."""
         ids = _ids(ids)
@@ -226,6 +236,26 @@ class LibreNMS:
             [int(device_id)],
         )
 
+    def ports_by_id(self, port_ids: Iterable[Any]) -> dict[int, dict[str, Any]]:
+        """{port_id: row of `ports` (PORT_COLUMNS)}, aggregates included."""
+        ids = _ids(port_ids)
+        if not ids:
+            return {}
+        return {
+            r['port_id']: r
+            for r in self.db.rows(
+                f"SELECT {self._columns('ports', PORT_COLUMNS)} FROM ports WHERE port_id IN ({placeholders(ids)})", ids
+            )
+        }
+
+    def interface_macs(self) -> list[dict[str, Any]]:
+        """Addresses of the interfaces of every device: [{device_id, ifPhysAddress}]."""
+        if not self._has('ports', 'ifPhysAddress'):
+            return []
+        return self.db.rows(
+            "SELECT DISTINCT device_id, ifPhysAddress FROM ports WHERE ifPhysAddress IS NOT NULL AND ifPhysAddress <> ''"
+        )
+
     def links(self, device_id: int) -> list[dict[str, Any]]:
         """LLDP/CDP neighbours seen by a device: rows of `links` (LINK_COLUMNS)."""
         if not self.schema.feature_on('neighbours'):
@@ -265,6 +295,35 @@ class LibreNMS:
             r['port_id']: r['state']
             for r in self.db.rows(
                 'SELECT port_id, state FROM ports_stp WHERE device_id = %s ORDER BY port_id', [int(device_id)]
+            )
+        }
+
+    def stp_ports(self) -> list[dict[str, Any]]:
+        """Spanning tree of every port: [{device_id, vlan, port_id, state, designatedBridge}] ([] when LibreNMS does
+        not record the designated bridge)."""
+        if not self._has('ports_stp', 'designatedBridge'):
+            return []
+        return self.db.rows(
+            f"SELECT device_id, {self._columns('ports_stp', ['vlan'])}, port_id, state, designatedBridge FROM ports_stp "
+            "WHERE designatedBridge <> '' ORDER BY device_id, port_id"
+        )
+
+    def bridge_addresses(self) -> list[dict[str, Any]]:
+        """Spanning tree address of the devices: [{device_id, bridgeAddress}], one row per instance."""
+        if not self.schema.feature_on('stp_bridges'):
+            return []
+        return self.db.rows("SELECT DISTINCT device_id, bridgeAddress FROM stp WHERE bridgeAddress <> ''")
+
+    def aggregate_members(self) -> dict[int, int]:
+        """{port_id: port_id of the aggregate it belongs to} (ifStackTable). Only the aggregates: a VLAN interface is
+        stacked on ports too."""
+        if not self.schema.feature_on('aggregates') or not self._has('ports', 'ifType'):
+            return {}
+        return {
+            r['low_port_id']: r['high_port_id']
+            for r in self.db.rows(
+                'SELECT s.low_port_id, s.high_port_id FROM ports_stack s JOIN ports p ON p.port_id = s.high_port_id '
+                "WHERE p.ifType = 'ieee8023adLag' AND s.low_port_id IS NOT NULL ORDER BY s.low_port_id"
             )
         }
 
@@ -331,6 +390,24 @@ class LibreNMS:
             r['ipv4'] = [x for x in (r['ipv4'] or '').split(',') if x]
             r['last_seen'] = unix(r['last_seen'])
         return rows
+
+    def mac_places(self, macs: Iterable[str], max_age_days: int = MAC_MAX_AGE_DAYS) -> dict[tuple[int, str], int]:
+        """{(device_id, MAC): port_id} where each device last saw these addresses."""
+        macs = sorted(set(macs))
+        if not macs or not self.schema.feature_on('mac_tables'):
+            return {}
+        age, params = self._fdb_age('', max_age_days)
+        order = 'updated_at, port_id' if self._has('ports_fdb', 'updated_at') else 'port_id'
+        out = {}
+        for start in range(0, len(macs), MACS_PER_QUERY):
+            some = macs[start : start + MACS_PER_QUERY]
+            for r in self.db.rows(
+                f'SELECT device_id, mac_address, port_id FROM ports_fdb WHERE mac_address IN ({placeholders(some)}){age} '
+                f'AND port_id > 0 ORDER BY {order}',
+                some + params,
+            ):
+                out[(r['device_id'], r['mac_address'])] = r['port_id']  # the most recent wins
+        return out
 
     def fdb_last_update(self) -> dict[int, int]:
         """{device_id: Unix time of the newest MAC table entry} (when the MAC table was last read)."""

@@ -38,6 +38,8 @@
   {"correction": "1.1.0", "file": "links.json", "path": "^\\$\\.links\\[\\d+\\]\\.[ab]\\.port_id$",
    "why": "key added in contract 1.1.0 (3.0.3): LibreNMS port id of each end of a link (« Top 5 des liens chargés »)"},
   {"correction": "1.1.0", "file": "traffic.json", "path": "^\\$\\.points\\[\\d+\\]\\.by_(device|port)$",
-   "why": "keys added in contract 1.1.0 (3.0.3): traffic by switch and by link or watched port, kept 24 h (« Volume de données » perimeter)"}
+   "why": "keys added in contract 1.1.0 (3.0.3): traffic by switch and by link or watched port, kept 24 h (« Volume de données » perimeter)"},
+  {"correction": "1.2.0", "file": "links.json", "path": "^\\$\\.(links\\[\\d+\\]\\.(deduced|sources)|doubts)$",
+   "why": "keys added in contract 1.2.0 (3.0.4): what proves each link, links deduced without LLDP/CDP, doubts"}
  ]
 }
