@@ -26,7 +26,13 @@ sys.path.insert(0, BENCH)
 
 from compare import diff, files, load, short  # noqa: E402
 
-DOCUMENTS_NOT_COMPARED = {'anomalies.json', 'meta.json', 'schema.json', 'corrections.json'}  # new in 1.0
+DOCUMENTS_NOT_COMPARED = {
+    'anomalies.json',
+    'meta.json',
+    'schema.json',
+    'corrections.json',
+    'firewalls.json',
+}  # not in 2.10.1
 DROPPED = {'contract_version', 'document', 'generated_at', 'if_index'}
 STATE_ORDER = {'critical': 0, 'warning': 1, 'info': 2, 'ok': 3}
 
@@ -130,7 +136,16 @@ def check_phone_port(path, before, after, ports):
     return phone and tagged == {True, False} and moved
 
 
-CHECKS = dict(port_without_vlan_rows=check_port_without_vlan_rows, phone_port=check_phone_port)
+def check_behind_shared_port(path, before, after, ports):
+    """Correction 7: a device added to the search index, only seen on a port that leads to other equipment."""
+    return before == '<absent>' and isinstance(after, dict) and (after['port_devices'] or 0) > 0
+
+
+CHECKS = dict(
+    port_without_vlan_rows=check_port_without_vlan_rows,
+    phone_port=check_phone_port,
+    behind_shared_port=check_behind_shared_port,
+)
 
 
 def main():

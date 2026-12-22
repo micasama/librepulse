@@ -14,17 +14,21 @@ import dataclasses
 import fcntl
 import os
 import time
+from collections import Counter
 from collections.abc import Callable
 from typing import Any
 
 from . import GENERATOR, VERSION
 from . import config as configuration
+from .analysis import cabling as C
+from .analysis import endpoints as E
 from .analysis import faceplate as F
+from .analysis import firewalls as W
 from .analysis import networks as N
+from .analysis import ports as P
 from .analysis import topology as T
 from .analysis import vlans as V
-from .analysis.endpoints import search_index
-from .analysis.ports import has_combo_ports
+from .analysis.chassis import has_combo_ports
 from .analysis.recognition import LIBRENMS_TYPES, Context, bare_mac
 from .anomalies import AnomalyLog
 from .librenms import LibreNMS, LibreNMSError, open_librenms
@@ -38,7 +42,9 @@ from .sources.snmp import OID_MAU, OID_POE, Snmp, parse_mau, parse_poe
 ARP_MEMORY_DAYS = 30
 ACTIVITY_MEMORY_DAYS = 60  # ports gone from LibreNMS for this long are forgotten
 DNS_BUDGET_SECONDS = 45
+QUICK_DNS_SECONDS = 5
 MAX_DESK_SWITCH_MACS = 60
+PROGRESS_STEPS = 5
 
 
 @dataclasses.dataclass
@@ -54,6 +60,8 @@ class Options:
     dns_lookup: Callable | None = None  # bench and tests: no network
     dns_budget: float = DNS_BUDGET_SECONDS
     echo: bool = False
+    quick: bool = False  # first run of an installation: no SNMP reading, few DNS questions (the next runs do them)
+    progress: Callable[[str], None] = lambda text: None
 
 
 def run(opt: Options) -> int:
@@ -133,78 +141,54 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
     mem = M.Memory(opt.state_dir, log)
     manual, patterns = inputs.corrections(os.path.join(opt.data_dir, 'corrections.json'), log)
     dns_servers, dns_networks = inputs.dns_settings(opt.dns_settings_file, log)
-
-    # ARP memory: LibreNMS only keeps the entries present at its last poll; a PC asleep then is no longer there
-    arp = mem.load(M.ARP)
-    for r in lnms.arp_entries():
-        arp[r['mac_address'].lower()] = [r['ipv4_address'], now]
-    arp = {m: e for m, e in arp.items() if e[1] > now - ARP_MEMORY_DAYS * 86400}
-    ip_to_mac = {e[0]: m for m, e in sorted(arp.items(), key=lambda x: x[1][1])}
-
-    switch_rows = lnms.switches()
-    poe, combo = _snmp(lnms, conf, mem, log, librenms_dir, switch_rows, now)
-
-    # what recognition knows about the network
-    controllers = lnms.wireless_controller_ids()
-    librenms_types, ap_hosts = {}, set()
-    for d in lnms.typed_devices():
-        wireless = d['type'] == 'wireless'
-        librenms_types[d['hostname']] = (
-            'wifi_controller'
-            if wireless and d['device_id'] in controllers
-            else LIBRENMS_TYPES.get(d['type'], 'network_device')
-        )
-        if wireless and d.get('os') == 'ping':
-            ap_hosts.add(d['hostname'])
-    ap_macs = frozenset(bare_mac(ip_to_mac[h]) for h in ap_hosts if h in ip_to_mac)
-    ctx = Context(
-        manual=manual,
-        librenms=librenms_types,
-        naming_patterns={**conf.naming_patterns, **patterns},
-        vendor_types=tuple(conf.vendor_types),
-    )
     dns = ReverseDns(
         mem.load(M.DNS_CACHE), N.Assignment(dns_servers, dns_networks), now=opt.clock, lookup=opt.dns_lookup
     )
+    arp = _arp(lnms, mem, now)
+    ip_to_mac = {e[0]: m for m, e in sorted(arp.items(), key=lambda x: x[1][1])}
+    switch_rows = lnms.switches()
+    opt.progress(f'{len(switch_rows)} switches, {len(arp)} addresses')
+    poe, combo = _snmp(lnms, conf, mem, log, librenms_dir, switch_rows, now, opt.quick)
+    wiring = _wiring(lnms, [r['device_id'] for r in switch_rows], ip_to_mac)
+
+    types, ap_ids, ap_macs = _known_devices(lnms, ip_to_mac)
+    ouis = lnms.vendor_ouis()
+    if not ouis and lnms.schema.feature_on('vendors'):
+        log.warning(
+            'librenms.no_vendors',
+            'vendor_ouis is empty, most devices cannot be recognised: lnms maintenance:fetch-ouis (user librenms)',
+            source='librenms.db',
+            subject='vendor_ouis',
+        )
     activity = mem.load(M.ACTIVITY)
-    previous_neighbours = {int(k): v for k, v in mem.load(M.NEIGHBOURS).items() if k.isdigit()}
     net = F.Network(
         config=conf,
-        recognition=ctx,
-        ouis=lnms.vendor_ouis(),
+        recognition=Context(
+            manual=manual,
+            librenms=types,
+            naming_patterns={**conf.naming_patterns, **patterns},
+            vendor_types=tuple(conf.vendor_types),
+        ),
+        ouis=ouis,
         arp_ip=lambda m: (arp.get(m) or [''])[0],
         dns_name=dns.name,
         access_point_macs=ap_macs,
+        access_point_ids=ap_ids,
         activity=activity,
-        previous_neighbours=previous_neighbours,
+        previous_neighbours={int(k): v for k, v in mem.load(M.NEIGHBOURS).items() if k.isdigit()},
+        deduced=wiring.neighbours(),
+        aggregate_of=wiring.aggregate_of,
         now=now,
     )
-    read_at: dict[int, int] = {}
-    for source in (lnms.discovery_times(), lnms.fdb_last_update()):
-        for dev, t in source.items():
-            read_at[dev] = max(read_at.get(dev, 0), t)
+    switches, neighbour_counts, lldp = _switches(
+        lnms, net, log, [r['device_id'] for r in switch_rows], poe, combo, opt.progress
+    )
 
-    switches, neighbour_counts, kept = [], {}, set()
-    for row in switch_rows:
-        dev = row['device_id']
-        try:
-            data = _read_switch(lnms, dev, activity)
-        except LibreNMSError as err:
-            _device_error(log, dev, err)
-            continue
-        if data is None:
-            continue
-        data.poe = poe.get(str(dev), {})
-        data.combo_media = combo.get(str(dev), {})
-        data.mac_table_read_at = read_at.get(dev)
-        body, summary, extra = F.analyse(data, net)
-        writer.write('faceplate', summary['path'], body)
-        kept.add(f'{dev}.json')
-        neighbour_counts[dev] = extra['neighbour_count']
-        switches.append(dict(summary=summary, ports=body['ports'], membership=extra['membership']))
-    writer.remove_stale_faceplates(kept)
+    behind, random_addresses = _behind_shared_ports(lnms, net, switches, lldp)
 
-    dns_stats = dns.resolve_pending(opt.dns_budget)
+    opt.progress('names of the devices (DNS)')
+    dns_stats = dns.resolve_pending(min(opt.dns_budget, QUICK_DNS_SECONDS) if opt.quick else opt.dns_budget)
+    opt.progress('writing the documents')
     if dns_stats['late']:
         log.info(
             'dns.budget',
@@ -213,23 +197,8 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
             subject='reverse',
         )
 
-    # access points LibreNMS pings, and where they hang from
-    seen_places, lldp_places, port_poe = {}, {}, {}
-    for sw in switches:
-        s = sw['summary']
-        for p in sw['ports']:
-            place = dict(device_id=s['device_id'], switch=s['name'], port_id=p['port_id'], port=p['short_name'])
-            port_poe[(s['device_id'], p['port_id'])] = p['poe']
-            announcing = [n for n in p['neighbours'] if T.MAC_TEXT.match(n['port'])]
-            for n in announcing:
-                lldp_places[bare_mac(n['port'])] = dict(
-                    place, name='' if n['name'] == '?' else n['name'], others=len(announcing)
-                )
-            for d in p['devices']:
-                seen_places[bare_mac(d['mac'])] = place
-                if d['ip']:
-                    seen_places[d['ip']] = place
-    ap_items, ap_memory, ap_per_switch, ap_summary = T.access_points(
+    lldp_places, seen_places, port_poe = T.places(switches)
+    ap_items, ap_memory, ap_summary = T.access_points(
         lnms.ping_access_points(),
         down_since=lnms.open_device_outages(),
         outages=lnms.device_outage_counts(),
@@ -243,6 +212,10 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
         now=now,
     )
     writer.write('access_points', 'access-points.json', dict(items=ap_items))
+    T.attach_access_points(switches, ap_items)
+    for sw in switches:
+        writer.write('faceplate', sw['summary']['path'], sw['faceplate'])
+    writer.remove_stale_faceplates({f"{sw['summary']['device_id']}.json" for sw in switches})
 
     # home page: switches by entity, in configuration order
     order = [e.id for e in conf.entities]
@@ -257,9 +230,8 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
             access_points=ap_summary,
         ),
     )
-
-    nodes, links = T.link_map(switches, ap_per_switch)
-    writer.write('links', 'links.json', dict(nodes=nodes, links=links))
+    writer.write('firewalls', 'firewalls.json', dict(firewalls=_firewalls(lnms, switches, net)))
+    writer.write('links', 'links.json', T.link_map(switches, wiring))
 
     traffic = T.traffic_history(
         mem.load(M.TRAFFIC).get('points', []),
@@ -277,6 +249,7 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
                 name=sw['summary']['name'],
                 ports=sw['ports'],
                 membership=sw['membership'],
+                aggregates=sw['trunks'],
             )
             for sw in by_processing
         ],
@@ -285,9 +258,10 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
     )
     writer.write('vlans', 'vlans.json', dict(vlans=vlans, switches=vlan_switches))
 
-    writer.write('endpoints', 'endpoints.json', _endpoints(by_processing))
+    writer.write('endpoints', 'endpoints.json', _endpoints(by_processing, behind, random_addresses))
 
-    addresses = N.seen_addresses(e[0] for e in arp.values())
+    # every address, not one per MAC address: a gateway or a server has one in several networks
+    addresses = N.seen_addresses([e[0] for e in arp.values()] + [r['ipv4_address'] for r in lnms.arp_entries()])
     names = {ip: e[0] for ip, e in dns.cache.items()}
     writer.write(
         'networks',
@@ -304,6 +278,135 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
     mem.save(M.AP_PLACES, ap_memory)
     mem.save(M.NEIGHBOURS, {str(k): v for k, v in sorted(neighbour_counts.items())})
     mem.save(M.TRAFFIC, dict(points=traffic))
+
+
+def _arp(lnms: LibreNMS, mem: M.Memory, now: int) -> dict[str, list]:
+    """ARP memory {MAC: [IP, last seen]}: LibreNMS only keeps the entries present at its last poll; a PC asleep then is
+    no longer there."""
+    arp = mem.load(M.ARP)
+    for r in lnms.arp_entries():
+        arp[r['mac_address'].lower()] = [r['ipv4_address'], now]
+    return {m: e for m, e in arp.items() if e[1] > now - ARP_MEMORY_DAYS * 86400}
+
+
+def _known_devices(lnms: LibreNMS, ip_to_mac: dict[str, str]) -> tuple[dict[str, str], frozenset, frozenset]:
+    """({hostname: type} of the devices LibreNMS follows, device_id of its access points, MAC addresses of those it
+    pings)."""
+    controllers = lnms.wireless_controller_ids()
+    types, ap_ids, ap_hosts = {}, set(), set()
+    for d in lnms.typed_devices():
+        wireless = d['type'] == 'wireless'
+        controller = d['device_id'] in controllers
+        types[d['hostname']] = (
+            'wifi_controller' if wireless and controller else LIBRENMS_TYPES.get(d['type'], 'network_device')
+        )
+        if wireless and not controller:
+            ap_ids.add(d['device_id'])
+        if wireless and d.get('os') == 'ping':
+            ap_hosts.add(d['hostname'])
+    return types, frozenset(ap_ids), frozenset(bare_mac(ip_to_mac[h]) for h in ap_hosts if h in ip_to_mac)
+
+
+def _wiring(lnms: LibreNMS, switch_ids: list[int], ip_to_mac: dict[str, str]) -> T.Wiring:
+    """What the spanning tree, the MAC tables and ARP say of the links between switches, beside LLDP/CDP."""
+    followed = set(switch_ids)
+    port_macs, arp_macs, bridge_macs = {}, {}, {}
+    for r in lnms.interface_macs():
+        if r['device_id'] in followed:
+            port_macs.setdefault(r['device_id'], set()).add(bare_mac(r['ifPhysAddress']))
+    for dev, ip in lnms.management_addresses().items():
+        if dev in followed and ip in ip_to_mac:
+            arp_macs[dev] = {bare_mac(ip_to_mac[ip])}
+    for r in lnms.bridge_addresses():
+        address = C.bridge_address(r['bridgeAddress'])
+        if r['device_id'] in followed and address:
+            bridge_macs.setdefault(r['device_id'], set()).add(address)
+    neighbours: dict[tuple[int, int], set[int]] = {}
+    for dev in switch_ids:
+        for link in lnms.links(dev):
+            other = link['remote_device_id']
+            if other in followed and other != dev:
+                neighbours.setdefault((dev, link['local_port_id']), set()).add(other)
+                if link['remote_port_id']:
+                    neighbours.setdefault((other, link['remote_port_id']), set()).add(dev)
+    evidence = C.Evidence(
+        stp_ports=[r for r in lnms.stp_ports() if r['device_id'] in followed],
+        bridge_macs=bridge_macs,
+        port_macs=port_macs,
+        arp_macs=arp_macs,
+        seen={},
+        neighbours=neighbours,
+        aggregate_of=lnms.aggregate_members(),
+    )
+    addresses = [*C.own_bridges(evidence).values(), *port_macs.values(), *arp_macs.values()]
+    places = lnms.mac_places(m for macs in addresses for m in macs)
+    evidence.seen = {k: port for k, port in places.items() if k[0] in followed}
+    cabling = C.cross_check(evidence)
+    ends = {x.port_id for x in [*cabling.links, *cabling.doubts]} | {x.remote_port_id for x in cabling.links}
+    return T.Wiring(cabling, lnms.ports_by_id(ends), lnms.device_names(switch_ids), evidence.aggregate_of)
+
+
+def _switches(
+    lnms: LibreNMS, net: F.Network, log: AnomalyLog, switch_ids: list[int], poe: dict, combo: dict, progress: Callable
+) -> tuple[list[dict[str, Any]], dict[int, int], tuple[dict, dict]]:
+    """Reads and analyses each switch: ([{summary, faceplate, ports, membership}], {device_id: neighbour count},
+    what the end devices of the network announce in LLDP: ({MAC: text}, {MAC: name}))."""
+    # the newest address says when the table was read; a discovery may have run without it
+    read_at = {**lnms.discovery_times(), **lnms.fdb_last_update()}
+    switches, neighbour_counts, lldp_text, lldp_names = [], {}, {}, {}
+    step = max(1, len(switch_ids) // PROGRESS_STEPS)
+    for n, dev in enumerate(switch_ids, 1):
+        if n % step == 0 or n == len(switch_ids):
+            progress(f'switch {n} of {len(switch_ids)}')
+        try:
+            data = _read_switch(lnms, dev, net.activity)
+        except LibreNMSError as err:
+            _device_error(log, dev, err)
+            continue
+        if data is None:
+            continue
+        data.poe = poe.get(str(dev), {})
+        data.combo_media = combo.get(str(dev), {})
+        data.mac_table_read_at = read_at.get(dev)
+        body, summary, extra = F.analyse(data, net)
+        neighbour_counts[dev] = extra['neighbour_count']
+        switches.append(
+            dict(
+                summary=summary,
+                faceplate=body,
+                ports=body['ports'],
+                membership=extra['membership'],
+                aggregates=body['aggregates'],
+                trunks=extra['trunks'],
+            )
+        )
+        lldp_text.update(extra['lldp'][0])
+        lldp_names.update(extra['lldp'][1])
+    return switches, neighbour_counts, (lldp_text, lldp_names)
+
+
+def _firewalls(lnms: LibreNMS, switches: list, net: F.Network) -> list[dict[str, Any]]:
+    ctx = net.recognition
+    devices = lnms.firewalls()
+    ids = [d['device_id'] for d in devices]
+    ports = {dev: lnms.ports(dev) for dev in ids}
+    macs = {bare_mac(p.get('ifPhysAddress')) for rows in ports.values() for p in rows}
+    macs |= {m for m, v in ctx.manual.items() if v.get('type') == 'firewall'}
+    macs = {m for m in macs if len(m) == 12}
+    prefixes = W.firewall_ouis(net.ouis, ctx.vendor_types)
+    sources = W.Sources(
+        devices=devices,
+        ports=ports,
+        sensors={dev: lnms.sensors(dev, (*F.health.SENSOR_CLASSES, 'count')) for dev in ids},
+        cpu={dev: lnms.processor_usage(dev) for dev in ids},
+        memory={dev: lnms.memory_usage(dev) for dev in ids},
+        own_arp=lnms.arp_of_devices(ids),
+        addresses=lnms.addresses_of_macs(prefixes, macs),
+        sightings=lnms.mac_sightings(prefixes, macs),
+        neighbours=lnms.links_seen(),
+        switches=switches,
+    )
+    return W.firewalls(sources, ctx, net.ouis, net.dns_name)
 
 
 def _read_switch(lnms: LibreNMS, dev: int, activity: dict) -> F.SwitchData | None:
@@ -336,13 +439,13 @@ def _read_switch(lnms: LibreNMS, dev: int, activity: dict) -> F.SwitchData | Non
 
 
 def _snmp(
-    lnms: LibreNMS, conf, mem: M.Memory, log: AnomalyLog, librenms_dir: str, switch_rows: list, now: int
+    lnms: LibreNMS, conf, mem: M.Memory, log: AnomalyLog, librenms_dir: str, switch_rows: list, now: int, quick: bool
 ) -> tuple[dict, dict]:
     """PoE and combo port media ({device_id: {ifIndex: state}}), read again when older than POE_MINUTES."""
     stored = mem.load(M.SNMP)
     poe = stored.get('poe') or dict(read_at=0, switches={})
     combo = stored.get('combo') or dict(read_at=0, switches={})
-    if conf.poe and now - poe.get('read_at', 0) >= conf.poe_minutes * 60 - 30:
+    if conf.poe and not quick and now - poe.get('read_at', 0) >= conf.poe_minutes * 60 - 30:
         snmp = Snmp(librenms_dir, log)
         if snmp.available():
             reachable = lnms.switches(reachable_only=True)
@@ -352,7 +455,9 @@ def _snmp(
                 elif table is not None:
                     poe['switches'].pop(str(dev), None)
             poe['read_at'] = now
-            combo_devices = [r['device_id'] for r in reachable if has_combo_ports(r.get('hardware') or '')]
+            combo_devices = [
+                r['device_id'] for r in reachable if has_combo_ports(r.get('hardware') or '', F.brand(r)[1])
+            ]
             for dev, table in snmp.read(combo_devices, OID_MAU, parse_mau).items():
                 if table:  # a port that is down says nothing: the last medium seen is kept
                     combo['switches'].setdefault(str(dev), {}).update(table)
@@ -361,8 +466,87 @@ def _snmp(
     return (poe['switches'] if conf.poe else {}), (combo['switches'] if conf.poe else {})
 
 
-def _endpoints(switches: list[dict[str, Any]]) -> dict[str, Any]:
-    """Search index: every device seen on a port (once, on its access port), and the ports with a description."""
+def _behind_shared_ports(
+    lnms: LibreNMS, net: F.Network, switches: list[dict[str, Any]], lldp: tuple[dict, dict]
+) -> tuple[list[dict[str, Any]], int]:
+    """Devices only seen on ports that lead to other equipment (more than MAX_DETAILED_MACS addresses, or an aggregate):
+    behind a switch LibreNMS does not follow, on another site, or clients of a busy access point. The port sheet does not
+    detail them, but they are on the network: they are counted and found by the search. Returns (candidates of the search
+    index, number of random addresses only seen on links, which are not devices that can be counted)."""
+    by_id = {sw['summary']['device_id']: sw for sw in switches}
+    faceplate = {p['port_id']: p for sw in switches for p in sw['ports']}
+    table = [(dev, port, mac) for dev, port, mac in lnms.mac_table() if dev in by_id]
+    links = {port for _, port, _ in table if port not in faceplate}
+    links |= {pid for pid, p in faceplate.items() if any(n['network'] for n in p['neighbours'])}
+    own = {bare_mac(r['ifPhysAddress']) for r in lnms.interface_macs() if r['device_id'] in by_id}
+    seen = Counter(port for _, port, _ in table)
+    ctx = dataclasses.replace(net.recognition, lldp=lldp[0])
+    out, random_addresses = [], 0
+    for dev, ports in E.best_places(table, links).items():
+        shared = {pid: macs for pid, macs in ports.items() if pid not in faceplate or seen[pid] > E.MAX_DETAILED_MACS}
+        rows: dict[int, list] = {}
+        for r in lnms.fdb_entries(dev, shared):
+            if r['mac_address'] in shared[r['port_id']] and bare_mac(r['mac_address']) not in own:
+                rows.setdefault(r['port_id'], []).append(r)
+        aggregates = lnms.ports_by_id(pid for pid in rows if pid not in faceplate)
+        for pid, entries in rows.items():
+            if pid not in faceplate and pid not in aggregates:  # LibreNMS removed the port, not yet its addresses
+                continue
+            p = faceplate.get(pid) or _aggregate_port(aggregates[pid])
+            points = {bare_mac(n['port']) for n in p['neighbours'] if n['access_point']}
+            points |= {
+                bare_mac(a['mac_address']) for a in entries if bare_mac(a['mac_address']) in net.access_point_macs
+            }
+            devices = E.port_endpoints(
+                entries,
+                ouis=net.ouis,
+                arp_ip=net.arp_ip,
+                dns_name=net.dns_name,
+                ctx=ctx,
+                wifi='proven' if any(n['access_point'] for n in p['neighbours']) else '',
+                access_point_macs=frozenset(points),
+                lldp_names=lldp[1],
+                shared=True,
+            )
+            known = [d for d in devices if d['proof']['source'] != 'random_mac']
+            random_addresses += len(devices) - len(known)
+            out += [_candidate(by_id[dev], p, d, link=pid in links, macs=seen[pid], shared=True) for d in known]
+    return out, random_addresses
+
+
+def _aggregate_port(row: dict[str, Any]) -> dict[str, Any]:
+    return dict(
+        port_id=row.get('port_id'),
+        short_name=P.short_name(row.get('ifName') or ''),
+        description=P.description(row),
+        neighbours=[],
+    )
+
+
+def _candidate(sw: dict, p: dict, d: dict, *, link: bool, macs: int, shared: bool = False) -> dict[str, Any]:
+    return dict(
+        mac=d['mac'],
+        ip=d['ip'],
+        name=d['name'],
+        name_source=d['name_source'],
+        vendor=d['vendor'],
+        type=d['type'],
+        proof_level=d['proof_level'],
+        proof=d['proof'],
+        wifi_client=d['wifi_client'],
+        switch=dict(device_id=sw['summary']['device_id'], name=sw['summary']['name']),
+        port_id=p['port_id'],
+        port=p['short_name'],
+        port_description=p['description'],
+        port_devices=macs if shared else None,
+        _link=link,
+        _macs=macs,
+    )
+
+
+def _endpoints(switches: list[dict[str, Any]], behind: list[dict[str, Any]], random_addresses: int) -> dict[str, Any]:
+    """Search index: every device of the network (once, on its access port when it is known), and the ports with a
+    description."""
     candidates, descriptions = [], []
     for sw in switches:
         ref = dict(device_id=sw['summary']['device_id'], name=sw['summary']['name'])
@@ -378,23 +562,6 @@ def _endpoints(switches: list[dict[str, Any]]) -> dict[str, Any]:
                     )
                 )
             link = any(n['network'] for n in p['neighbours'])
-            for d in p['devices']:
-                candidates.append(
-                    dict(
-                        mac=d['mac'],
-                        ip=d['ip'],
-                        name=d['name'],
-                        vendor=d['vendor'],
-                        type=d['type'],
-                        proof_level=d['proof_level'],
-                        proof=d['proof'],
-                        wifi_client=d['wifi_client'],
-                        switch=ref,
-                        port_id=p['port_id'],
-                        port=p['short_name'],
-                        port_description=p['description'],
-                        _link=link,
-                        _macs=p['mac_count'] or 0,
-                    )
-                )
-    return dict(items=search_index(candidates), port_descriptions=descriptions)
+            candidates += [_candidate(sw, p, d, link=link, macs=p['mac_count'] or 0) for d in p['devices']]
+    items = E.without_second_addresses(E.search_index(candidates + behind))
+    return dict(items=items, port_descriptions=descriptions, random_addresses=random_addresses)

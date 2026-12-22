@@ -20,6 +20,8 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
+from ..analysis.networks import ipv4
+from ..analysis.ports import is_aggregate, is_virtual
 from ..anomalies import AnomalyLog
 from .database import Database, placeholders, unix
 from .errors import SchemaError
@@ -28,6 +30,7 @@ from .schema import TABLE_BY_NAME, SchemaReport, check, identifier
 PORT_DOWN_MESSAGE = 'ifOperStatus: up -> down'  # event of a real port outage (the port was up before)
 DEVICE_DOWN_MESSAGE = 'status changed to Down'
 MAC_MAX_AGE_DAYS = 7  # MAC table entries older than this are ignored
+MACS_PER_QUERY = 1000
 
 DEVICE_COLUMNS = (
     'device_id',
@@ -87,11 +90,6 @@ LINK_COLUMNS = (
 SENSOR_LIMITS = ('sensor_limit', 'sensor_limit_warn', 'sensor_limit_low', 'sensor_limit_low_warn')
 
 
-def _like_prefix(text: str) -> str:
-    """LIKE pattern matching values that start with `text` (its own % and _ escaped)."""
-    return text.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%'
-
-
 def _ids(values: Iterable[Any]) -> list[int]:
     return sorted({int(v) for v in values if v not in (None, '', 0, '0')})
 
@@ -147,17 +145,6 @@ class LibreNMS:
             ids,
         )
 
-    def find_device(self, name: str) -> int | None:
-        """device_id from a device id, sysName, hostname or display name; None if unknown."""
-        name = str(name).strip()
-        if name.isdigit():
-            return int(name)
-        fields = ['sysName', 'hostname'] + (['display'] if self._has('devices', 'display') else [])
-        where = ' OR '.join(f'{identifier("devices", f)} = %s' for f in fields)
-        return self.db.scalar(
-            f'SELECT device_id FROM devices WHERE {where} ORDER BY device_id LIMIT 1', [name] * len(fields)
-        )
-
     def device(self, device_id: int) -> dict[str, Any] | None:
         """One row of `devices` (DEVICE_COLUMNS; missing optional ones are None), last_polled_ts in Unix seconds."""
         extra = (
@@ -174,6 +161,14 @@ class LibreNMS:
         r = rows[0]
         r['last_polled_ts'] = unix(r['last_polled_ts'])
         return r
+
+    def management_addresses(self) -> dict[int, str]:
+        """{device_id: IP address LibreNMS polls} (the hostname when it is an address, else the one it resolved)."""
+        extra = 'INET6_NTOA(ip)' if self._has('devices', 'ip') else 'NULL'
+        return {
+            r['device_id']: r['hostname'] if ipv4(r['hostname'] or '') else (r['ip'] or '')
+            for r in self.db.rows(f'SELECT device_id, hostname, {extra} AS ip FROM devices WHERE disabled = 0')
+        }
 
     def device_names(self, ids: Iterable[Any]) -> dict[int, str]:
         """{device_id: sysName} of these devices."""
@@ -217,6 +212,94 @@ class LibreNMS:
             'ORDER BY device_id'
         )
 
+    # -- firewalls ---------------------------------------------------------------------------------------------------
+    def firewalls(self) -> list[dict[str, Any]]:
+        """Devices LibreNMS types as firewalls, any brand, ping-only ones included: rows of `devices` (DEVICE_COLUMNS)."""
+        ignore = ' AND `ignore` = 0' if self._has('devices', 'ignore') else ''
+        cols = self._columns('devices', DEVICE_COLUMNS)
+        return self.db.rows(
+            f"SELECT {cols} FROM devices WHERE type = 'firewall' AND disabled = 0{ignore} ORDER BY device_id"
+        )
+
+    def arp_of_devices(self, device_ids: Iterable[Any]) -> list[dict[str, Any]]:
+        """ARP tables of these devices: [{device_id, port_id, mac_address, ipv4_address}]."""
+        ids = _ids(device_ids)
+        if not ids or not self._has('ipv4_mac', 'device_id'):
+            return []
+        cols = self._columns('ipv4_mac', ('device_id', 'port_id', 'mac_address', 'ipv4_address'))
+        return self.db.rows(
+            f'SELECT {cols} FROM ipv4_mac WHERE device_id IN ({placeholders(ids)}) ORDER BY device_id, ipv4_address',
+            ids,
+        )
+
+    def addresses_of_macs(self, prefixes: Iterable[str], macs: Iterable[str]) -> dict[str, list[str]]:
+        """{MAC (12 hex digits): [IP]} of the ARP tables, for the MACs that start with one of these 6-digit prefixes
+        or are in `macs`."""
+        prefixes, macs = sorted(set(prefixes)) or [''], sorted(set(macs)) or ['']
+        if not self.schema.feature_on('arp'):
+            return {}
+        out: dict[str, list[str]] = {}
+        for r in self.db.rows(
+            'SELECT DISTINCT mac_address, ipv4_address FROM ipv4_mac WHERE '
+            f'(LEFT(mac_address, 6) IN ({placeholders(prefixes)}) OR mac_address IN ({placeholders(macs)})) '
+            "AND ipv4_address <> '0.0.0.0' ORDER BY mac_address, INET_ATON(ipv4_address)",
+            prefixes + macs,
+        ):
+            out.setdefault(r['mac_address'].lower(), []).append(r['ipv4_address'])
+        return out
+
+    def mac_sightings(
+        self, prefixes: Iterable[str], macs: Iterable[str], max_age_days: int = MAC_MAX_AGE_DAYS
+    ) -> list[dict[str, Any]]:
+        """Every port, aggregates included, where these MACs are seen: [{mac_address, device_id, port_id, port,
+        description, oper_status, speed, aggregate, macs (number of MACs on the port)}]."""
+        prefixes, macs = sorted(set(prefixes)) or [''], sorted(set(macs)) or ['']
+        if not self.schema.feature_on('mac_tables'):
+            return []
+        age, params = self._fdb_age('f.', max_age_days)
+        cols = self._columns('ports', ('ifAlias', 'ifSpeed', 'ifType'), 'p')
+        rows = self.db.rows(
+            f'SELECT DISTINCT f.mac_address, f.device_id, f.port_id, p.ifName, p.ifOperStatus, {cols} FROM ports_fdb f '
+            'JOIN ports p ON p.port_id = f.port_id WHERE '
+            f'(LEFT(f.mac_address, 6) IN ({placeholders(prefixes)}) OR f.mac_address IN ({placeholders(macs)})){age} '
+            'ORDER BY f.mac_address, f.device_id, f.port_id',
+            prefixes + macs + params,
+        )
+        ids = _ids(r['port_id'] for r in rows)
+        if not ids:
+            return []
+        age, params = self._fdb_age('', max_age_days)
+        counts = {
+            r['port_id']: int(r['n'])
+            for r in self.db.rows(
+                'SELECT port_id, COUNT(DISTINCT mac_address) AS n FROM ports_fdb '
+                f'WHERE port_id IN ({placeholders(ids)}){age} GROUP BY port_id',
+                ids + params,
+            )
+        }
+        return [
+            dict(
+                mac_address=r['mac_address'],
+                device_id=r['device_id'],
+                port_id=r['port_id'],
+                port=r['ifName'],
+                description=r['ifAlias'] or '',
+                oper_status=r['ifOperStatus'],
+                speed=r['ifSpeed'],
+                aggregate='lag' in (r['ifType'] or '').lower(),
+                macs=counts.get(r['port_id'], 0),
+            )
+            for r in rows
+        ]
+
+    def links_seen(self) -> list[dict[str, Any]]:
+        """LLDP/CDP neighbours of every device: rows of `links` (LINK_COLUMNS)."""
+        if not self.schema.feature_on('neighbours'):
+            return []
+        return self.db.rows(
+            f"SELECT {self._columns('links', LINK_COLUMNS)} FROM links ORDER BY local_port_id, remote_port"
+        )
+
     # -- ports -------------------------------------------------------------------------------------------------------
     def ports(self, device_id: int) -> list[dict[str, Any]]:
         """Rows of `ports` of a device (PORT_COLUMNS), deleted ports left out when LibreNMS marks them."""
@@ -224,6 +307,26 @@ class LibreNMS:
         return self.db.rows(
             f"SELECT {self._columns('ports', PORT_COLUMNS)} FROM ports WHERE device_id = %s{deleted} ORDER BY port_id",
             [int(device_id)],
+        )
+
+    def ports_by_id(self, port_ids: Iterable[Any]) -> dict[int, dict[str, Any]]:
+        """{port_id: row of `ports` (PORT_COLUMNS)}, aggregates included."""
+        ids = _ids(port_ids)
+        if not ids:
+            return {}
+        return {
+            r['port_id']: r
+            for r in self.db.rows(
+                f"SELECT {self._columns('ports', PORT_COLUMNS)} FROM ports WHERE port_id IN ({placeholders(ids)})", ids
+            )
+        }
+
+    def interface_macs(self) -> list[dict[str, Any]]:
+        """Addresses of the interfaces of every device: [{device_id, ifPhysAddress}]."""
+        if not self._has('ports', 'ifPhysAddress'):
+            return []
+        return self.db.rows(
+            "SELECT DISTINCT device_id, ifPhysAddress FROM ports WHERE ifPhysAddress IS NOT NULL AND ifPhysAddress <> ''"
         )
 
     def links(self, device_id: int) -> list[dict[str, Any]]:
@@ -267,6 +370,44 @@ class LibreNMS:
                 'SELECT port_id, state FROM ports_stp WHERE device_id = %s ORDER BY port_id', [int(device_id)]
             )
         }
+
+    def stp_ports(self) -> list[dict[str, Any]]:
+        """Spanning tree of every port: [{device_id, vlan, port_id, state, designatedBridge}] ([] when LibreNMS does
+        not record the designated bridge)."""
+        if not self._has('ports_stp', 'designatedBridge'):
+            return []
+        return self.db.rows(
+            f"SELECT device_id, {self._columns('ports_stp', ['vlan'])}, port_id, state, designatedBridge FROM ports_stp "
+            "WHERE designatedBridge <> '' ORDER BY device_id, port_id"
+        )
+
+    def bridge_addresses(self) -> list[dict[str, Any]]:
+        """Spanning tree address of the devices: [{device_id, bridgeAddress}], one row per instance."""
+        if not self.schema.feature_on('stp_bridges'):
+            return []
+        return self.db.rows("SELECT DISTINCT device_id, bridgeAddress FROM stp WHERE bridgeAddress <> ''")
+
+    def aggregate_members(self) -> dict[int, int]:
+        """{port_id: port_id of the aggregate it belongs to} (ifStackTable). Only the aggregates and their physical
+        ports: a VLAN interface is stacked on ports and on aggregates too. LibreNMS keeps the upper layer, the aggregate,
+        in low_port_id; the types say it whatever the side."""
+        if not self.schema.feature_on('aggregates') or not self._has('ports', 'ifType'):
+            return {}
+        members = {}
+        for r in self.db.rows(
+            'SELECT a.port_id AS a, a.ifType AS a_type, a.ifName AS a_name, b.port_id AS b, b.ifType AS b_type, '
+            'b.ifName AS b_name FROM ports_stack s '
+            'JOIN ports a ON a.port_id = s.low_port_id JOIN ports b ON b.port_id = s.high_port_id '
+            "WHERE a.ifType IN ('ieee8023adLag', 'propVirtual') OR b.ifType IN ('ieee8023adLag', 'propVirtual') "
+            'ORDER BY s.id'
+        ):
+            for aggregate, kind, name, port, other in (
+                (r['a'], r['a_type'], r['a_name'], r['b'], r['b_type']),
+                (r['b'], r['b_type'], r['b_name'], r['a'], r['a_type']),
+            ):
+                if is_aggregate(kind, name) and not is_virtual(other):
+                    members[port] = aggregate
+        return members
 
     def transceivers(self, device_id: int) -> list[dict[str, Any]]:
         """Optical modules: [{port_id, vendor, model}]."""
@@ -332,6 +473,36 @@ class LibreNMS:
             r['last_seen'] = unix(r['last_seen'])
         return rows
 
+    def mac_table(self, max_age_days: int = MAC_MAX_AGE_DAYS) -> list[tuple[int, int, str]]:
+        """(device_id, port_id, MAC address), once each, of every device seen in the last `max_age_days` days."""
+        if not self.schema.feature_on('mac_tables'):
+            return []
+        age, params = self._fdb_age('', max_age_days)
+        return [
+            (r['device_id'], r['port_id'], r['mac_address'])
+            for r in self.db.rows(
+                f'SELECT DISTINCT device_id, port_id, mac_address FROM ports_fdb WHERE port_id > 0{age}', params
+            )
+        ]
+
+    def mac_places(self, macs: Iterable[str], max_age_days: int = MAC_MAX_AGE_DAYS) -> dict[tuple[int, str], int]:
+        """{(device_id, MAC): port_id} where each device last saw these addresses."""
+        macs = sorted(set(macs))
+        if not macs or not self.schema.feature_on('mac_tables'):
+            return {}
+        age, params = self._fdb_age('', max_age_days)
+        order = 'updated_at, port_id' if self._has('ports_fdb', 'updated_at') else 'port_id'
+        out = {}
+        for start in range(0, len(macs), MACS_PER_QUERY):
+            some = macs[start : start + MACS_PER_QUERY]
+            for r in self.db.rows(
+                f'SELECT device_id, mac_address, port_id FROM ports_fdb WHERE mac_address IN ({placeholders(some)}){age} '
+                f'AND port_id > 0 ORDER BY {order}',
+                some + params,
+            ):
+                out[(r['device_id'], r['mac_address'])] = r['port_id']  # the most recent wins
+        return out
+
     def fdb_last_update(self) -> dict[int, int]:
         """{device_id: Unix time of the newest MAC table entry} (when the MAC table was last read)."""
         if not self._has('ports_fdb', 'updated_at'):
@@ -375,69 +546,6 @@ class LibreNMS:
         if not self.schema.feature_on('networks'):
             return []
         return self.db.column('SELECT DISTINCT ipv4_network FROM ipv4_networks ORDER BY ipv4_network')
-
-    # -- device search (where is this IP / MAC?) --------------------------------------------------------------------
-    def arp_lookup(self, ip: str) -> list[dict[str, Any]]:
-        """ARP entries for an IP: [{mac_address, hostname, sysName}] of the devices that saw it."""
-        if not self.schema.feature_on('arp'):
-            return []
-        join = (
-            'LEFT JOIN devices d ON d.device_id = a.device_id'
-            if self._has('ipv4_mac', 'device_id')
-            else 'LEFT JOIN devices d ON 0 = 1'
-        )
-        return self.db.rows(
-            f'SELECT a.mac_address, d.hostname, d.sysName FROM ipv4_mac a {join} '
-            'WHERE a.ipv4_address = %s ORDER BY a.mac_address',
-            [ip],
-        )
-
-    def arp_count_with_prefix(self, prefix: str) -> int:
-        """Number of ARP entries whose IP starts with `prefix` (e.g. '10.0.3.')."""
-        if not self.schema.feature_on('arp'):
-            return 0
-        return int(
-            self.db.scalar('SELECT COUNT(*) FROM ipv4_mac WHERE ipv4_address LIKE %s', [_like_prefix(prefix)]) or 0
-        )
-
-    def arp_source_names(self, limit: int = 12) -> list[dict[str, Any]]:
-        """Devices providing ARP tables, with their number of entries: [{name, entries}]."""
-        if not self._has('ipv4_mac', 'device_id'):
-            return []
-        return self.db.rows(
-            "SELECT COALESCE(NULLIF(d.sysName, ''), d.hostname) AS name, COUNT(*) AS entries FROM ipv4_mac a "
-            'JOIN devices d ON d.device_id = a.device_id GROUP BY a.device_id ORDER BY entries DESC, name '
-            'LIMIT %s',
-            [int(limit)],
-        )
-
-    def mac_locations(self, mac: str) -> list[dict[str, Any]]:
-        """Ports where a MAC address is seen: [{device, port, port_id, last_seen}], newest first."""
-        if not self.schema.feature_on('mac_tables'):
-            return []
-        seen = 'UNIX_TIMESTAMP(f.updated_at)' if self._has('ports_fdb', 'updated_at') else 'NULL'
-        rows = self.db.rows(
-            f"SELECT COALESCE(NULLIF(d.sysName, ''), d.hostname) AS device, p.ifName AS port, f.port_id, "
-            f'{seen} AS last_seen FROM ports_fdb f JOIN devices d ON d.device_id = f.device_id '
-            'LEFT JOIN ports p ON p.port_id = f.port_id WHERE f.mac_address = %s '
-            'ORDER BY last_seen DESC, f.port_id',
-            [mac],
-        )
-        for r in rows:
-            r['last_seen'] = unix(r['last_seen'])
-        return rows
-
-    def macs_on_port(self, port_id: int, max_age_days: int = MAC_MAX_AGE_DAYS) -> int:
-        """Number of distinct MAC addresses seen on one port in the last `max_age_days` days."""
-        if not self.schema.feature_on('mac_tables'):
-            return 0
-        age, params = self._fdb_age('', max_age_days)
-        return int(
-            self.db.scalar(
-                f'SELECT COUNT(DISTINCT mac_address) FROM ports_fdb WHERE port_id = %s{age}', [int(port_id)] + params
-            )
-            or 0
-        )
 
     # -- events and outages ------------------------------------------------------------------------------------------
     def port_outages(self, device_id: int, window_seconds: int | None = 86400) -> dict[int, dict[str, int]]:
@@ -522,7 +630,7 @@ class LibreNMS:
 
     def sensors(self, device_id: int, classes: Iterable[str]) -> list[dict[str, Any]]:
         """Sensors of these classes: [{sensor_class, sensor_descr, sensor_current, sensor_limit, sensor_limit_warn,
-        sensor_limit_low, sensor_limit_low_warn, state_descr, state_generic_value}]. Sensors deleted in LibreNMS or
+        sensor_limit_low, sensor_limit_low_warn, sensor_group, state_descr, state_generic_value}]. Sensors deleted in LibreNMS or
         whose alerts are turned off there are left out. state_* are None when LibreNMS has no translation."""
         classes = sorted(set(classes))
         if not classes or not self._has('sensors', 'device_id', 'sensor_class', 'sensor_descr', 'sensor_current'):
@@ -545,12 +653,17 @@ class LibreNMS:
         if self._has('sensors', 'sensor_alert'):
             where += ' AND s.sensor_alert = 1'
         order = 's.sensor_id' if self._has('sensors', 'sensor_id') else 's.sensor_descr'
-        cols = self._columns('sensors', ('sensor_class', 'sensor_descr', 'sensor_current') + SENSOR_LIMITS, 's')
-        return self.db.rows(
+        cols = self._columns(
+            'sensors', ('sensor_class', 'sensor_descr', 'sensor_current', 'group') + SENSOR_LIMITS, 's'
+        )
+        rows = self.db.rows(
             f'SELECT {cols}, {state_cols} FROM sensors s {join} WHERE s.device_id = %s{where} '
             f'AND s.sensor_class IN ({placeholders(classes)}) ORDER BY {order}',
             [int(device_id)] + classes,
         )
+        for r in rows:
+            r['sensor_group'] = r.pop('group')
+        return rows
 
     # -- health of LibreNMS itself -----------------------------------------------------------------------------------
     def discovery_times(self) -> dict[int, int]:

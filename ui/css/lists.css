@@ -4,7 +4,6 @@
 .search-page .field input { width: 100%; }
 .result-list { margin: 0; padding-left: 18px; display: grid; gap: 5px; }
 .result-list small { color: var(--muted); margin-left: 6px; }
-.coverage { display: inline-flex; align-items: center; gap: 6px; }
 
 /* administrators: DNS server of a network, results of the DNS tests (networks view) */
 .data select { padding: 3px 6px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-solid); color: inherit; font: inherit; }
@@ -19,9 +18,12 @@ details > table { margin: 6px 0 12px; }
   transition: transform .2s, border-color .2s; }
 .vlan-card:hover { transform: translateY(-2px); border-color: var(--accent); }
 .vlan-card b { font-size: 17px; }
-.vlan-name { color: var(--accent2); font-weight: 650; margin-left: 6px; }
+.vlan-name { color: var(--accent2); font-weight: 650; margin-left: 6px; overflow-wrap: anywhere; }
 [data-theme="light"] .vlan-name { color: #0e7490; }
 .vlan-card small { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; }
+.vlan-card.idle { opacity: .5; } .vlan-card.idle:hover, .vlan-card.idle:focus-visible { opacity: 1; }
+.vlan-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 14px; }
+.vlan-sort { margin-left: 12px; font-size: 12px; color: var(--muted); }
 .rising { animation: vlan-rise .3s both; }
 @keyframes vlan-rise { from { opacity: 0; transform: translateY(6px); } }
 .vlan-unknown { margin-bottom: 12px; }
@@ -85,6 +87,11 @@ table.dns td { padding: 6px 8px; border-bottom: 1px solid var(--border); vertica
 table.dns td.num { text-align: right; font-variant-numeric: tabular-nums; }
 table.dns select { max-width: 230px; }
 table.dns code { font-size: 12.5px; }
+.dns-names { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.dns-names .gauge { margin: 0; } .dns-names .gauge i { background: var(--muted); }
+.dns-names .share { min-width: 42px; color: var(--muted); }
+.dns-none, table.dns select.dns-default { color: var(--muted); }
+table.dns select.dns-default { border-color: transparent; background-color: transparent; } table.dns select.dns-default:hover, table.dns select.dns-default:focus { border-color: var(--border); }
 .dns-actions { text-align: right; white-space: nowrap; }
 .dns-under { margin: 2px 0 0; }
 .dns-alarm { margin: 0 0 6px; }
@@ -97,6 +104,7 @@ table.dns code { font-size: 12.5px; }
 .answer-real { color: var(--ok); }
 .answer-fabricated { color: var(--warning); }
 .answer-none, .answer-silent { color: var(--muted); }
+@media (max-width: 1060px) { table.dns { display: block; overflow-x: auto; } }   /* never wider than its card */
 @media (max-width: 760px) {   /* small screen: one column per switch, its VLAN ports on one line that scrolls */
   .vlan-switch { grid-template-columns: minmax(0, 1fr); }
   .vlan-ports { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 3px; scrollbar-width: none; }

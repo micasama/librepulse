@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "https://micasama.github.io/librepulse/contract/v1/links.schema.json",
  "title": "Links between network devices (map)",
- "description": "Network devices and the LLDP/CDP links between them, deduplicated.",
+ "description": "Network devices and the links between them, deduplicated: reported by LLDP/CDP, or deduced when the spanning tree and the MAC tables agree.",
  "type": "object",
  "additionalProperties": false,
  "properties": {
@@ -56,29 +56,7 @@
       "description": "known to LibreNMS but not a followed switch"
      },
      "access_points": {
-      "anyOf": [
-       {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-         "total": {
-          "type": "integer",
-          "minimum": 0
-         },
-         "offline": {
-          "type": "integer",
-          "minimum": 0
-         }
-        },
-        "required": [
-         "total",
-         "offline"
-        ]
-       },
-       {
-        "type": "null"
-       }
-      ]
+      "$ref": "common.schema.json#/$defs/access_point_count"
      },
      "lost_neighbours": {
       "type": "integer",
@@ -121,6 +99,40 @@
          "integer",
          "null"
         ]
+       },
+       "aggregate": {
+        "anyOf": [
+         {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "port_id": {
+            "type": "integer"
+           },
+           "name": {
+            "type": "string"
+           },
+           "ports": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "ports_up": {
+            "type": "integer",
+            "minimum": 0
+           }
+          },
+          "required": [
+           "port_id",
+           "name",
+           "ports",
+           "ports_up"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "since 1.2.0: aggregate this port is, or belongs to: number of its ports, and of those that are up"
        }
       },
       "required": [
@@ -144,6 +156,40 @@
          "integer",
          "null"
         ]
+       },
+       "aggregate": {
+        "anyOf": [
+         {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "port_id": {
+            "type": "integer"
+           },
+           "name": {
+            "type": "string"
+           },
+           "ports": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "ports_up": {
+            "type": "integer",
+            "minimum": 0
+           }
+          },
+          "required": [
+           "port_id",
+           "name",
+           "ports",
+           "ports_up"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "since 1.2.0: aggregate this port is, or belongs to: number of its ports, and of those that are up"
        }
       },
       "required": [
@@ -168,6 +214,27 @@
      "outages_24h": {
       "type": "integer",
       "minimum": 0
+     },
+     "deduced": {
+      "type": "boolean",
+      "description": "since 1.2.0: not reported by LLDP/CDP, deduced because the spanning tree and the MAC tables agree"
+     },
+     "sources": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "lldp",
+        "cdp",
+        "fdp",
+        "edp",
+        "other",
+        "stp",
+        "mac",
+        "arp"
+       ]
+      },
+      "description": "since 1.2.0: what proves the link"
      }
     },
     "required": [
@@ -181,6 +248,142 @@
     ]
    },
    "description": "one entry per physical link, seen from side a"
+  },
+  "doubts": {
+   "type": "array",
+   "description": "since 1.2.0: links the spanning tree suggests and that nothing confirms, or that another source contradicts; never drawn",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "a": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "node": {
+        "type": "string"
+       },
+       "port": {
+        "type": "string"
+       },
+       "port_id": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "aggregate": {
+        "anyOf": [
+         {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "port_id": {
+            "type": "integer"
+           },
+           "name": {
+            "type": "string"
+           },
+           "ports": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "ports_up": {
+            "type": "integer",
+            "minimum": 0
+           }
+          },
+          "required": [
+           "port_id",
+           "name",
+           "ports",
+           "ports_up"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "since 1.2.0: aggregate this port is, or belongs to: number of its ports, and of those that are up"
+       }
+      },
+      "required": [
+       "node"
+      ]
+     },
+     "b": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "node": {
+        "type": "string"
+       },
+       "port": {
+        "type": "string"
+       },
+       "port_id": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "aggregate": {
+        "anyOf": [
+         {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "port_id": {
+            "type": "integer"
+           },
+           "name": {
+            "type": "string"
+           },
+           "ports": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "ports_up": {
+            "type": "integer",
+            "minimum": 0
+           }
+          },
+          "required": [
+           "port_id",
+           "name",
+           "ports",
+           "ports_up"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "since 1.2.0: aggregate this port is, or belongs to: number of its ports, and of those that are up"
+       }
+      },
+      "required": [
+       "node"
+      ]
+     },
+     "reason": {
+      "type": "string",
+      "enum": [
+       "blocked",
+       "stp_only",
+       "mac_elsewhere",
+       "several_ports",
+       "other_neighbour",
+       "shared_port"
+      ]
+     }
+    },
+    "required": [
+     "a",
+     "b",
+     "reason"
+    ]
+   }
   }
  },
  "required": [

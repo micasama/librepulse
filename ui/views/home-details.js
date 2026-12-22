@@ -6,13 +6,13 @@
 import { html } from '../core/html.js';
 import { t, code, hasKey } from '../core/i18n.js';
 import { link } from '../core/router.js';
-import { number, compare } from '../core/format.js';
+import { number, compare, portRanges } from '../core/format.js';
 import { pref } from '../core/prefs.js';
 import { icon, tileIcon } from '../core/icons.js';
-import { chip, deviceBadge, proofLevel, unit, verdictButtons } from '../components/ui.js';
+import { chip, deviceBadge, deviceName, proofLevel, unit, verdictButtons, deskButtons } from '../components/ui.js';
 import { outageWatchCount, OUTAGE_THRESHOLDS } from '../components/faceplate.js';
 import { collect, deskHint } from './findings.js';
-import { isIgnored, powerWanted, wantedSwitches, wantedModels, slowVerdict } from '../core/choices.js';
+import { isIgnored, powerWanted, wantedSwitches, wantedModels, slowVerdict, deskSwitches } from '../core/choices.js';
 import { canWrite } from '../core/api.js';
 
 export const freeDays = () => (pref('free_days') === 90 ? 90 : 30);
@@ -50,13 +50,14 @@ function row(href, level, cells) {
   return html`<tr data-href="${href}" tabindex="0" class="${level ? `row-${level}` : ''}">${cells}${go}</tr>`;
 }
 
-function table(head, rows) {
+// total: when the list is longer than the rows shown, said under the table.
+function table(head, rows, total = 0) {
   return html`<div class="detail-scroll"><table class="detail-table"><thead><tr>${head.map(([text, cls]) => html`<th class="${cls || ''}">${text}</th>`)}<th></th></tr></thead>
-    <tbody>${rows}</tbody></table></div>`;
+    <tbody>${rows}</tbody></table></div>${total > rows.length ? html`<p class="note">${t('home.first_rows', { shown: rows.length, count: total })}</p>` : ''}`;
 }
 
-function folded(summary, note, head, rows) {
-  return html`<details class="detail-more"><summary>${summary}</summary>${note ? html`<p class="detail-note">${note}</p>` : ''}${table(head, rows)}</details>`;
+function folded(summary, note, head, rows, total = 0) {
+  return html`<details class="detail-more"><summary>${summary}</summary>${note ? html`<p class="detail-note">${note}</p>` : ''}${table(head, rows, total)}</details>`;
 }
 
 const summaryLine = (chips, legend) => html`<div class="detail-summary">${chips}${legend ? html`<span class="detail-legend">${legend}</span>` : ''}</div>`;
@@ -65,12 +66,12 @@ const nothing = (text) => html`<div class="muted-text">${text}</div>`;
 // One line per switch (unreachable, lost neighbours, free ports): name, second word, small text, value and arrow.
 function lines(items) {
   return items.length ? html`${items.slice(0, 200).map((l, i) => html`<a class="detail-line delay-${Math.min(i, 15)}" href="${l.href}"><b>${l.name}</b><span>${l.second}</span>
-    <small>${l.small}</small><span class="detail-value">${l.value} →</span></a>`)}` : nothing(t('home.nothing'));
+    <small>${l.small}</small><span class="detail-value">${l.value} →</span></a>`)}${items.length > 200 ? html`<p class="note">${t('home.first_rows', { shown: 200, count: items.length })}</p>` : ''}` : nothing(t('home.nothing'));
 }
 
 // ---- errors
 
-function errorLevel(f) {
+export function errorLevel(f) {
   const r = f.error_ratio_percent;
   if (r !== null && r !== undefined) return r >= 1 ? 'critical' : r >= 0.05 ? 'warning' : 'muted';
   return f.errors_per_second >= 100 ? 'critical' : f.errors_per_second >= 5 ? 'warning' : 'muted';
@@ -108,8 +109,8 @@ function errorsBody(doc) {
   return {
     count: active.length,
     body: html`${summaryLine(html`${chips}${active.length ? '' : chip('ok', t('home.errors.none'))}`, t('home.errors.legend'))}
-      ${active.length ? table(head, rows) : ''}
-      ${stale.length ? folded(t('home.errors.stale', { count: stale.length }), t('home.errors.stale_note'), staleHead, staleRows) : ''}`,
+      ${active.length ? table(head, rows, active.length) : ''}
+      ${stale.length ? folded(t('home.errors.stale', { count: stale.length }), t('home.errors.stale_note'), staleHead, staleRows, stale.length) : ''}`,
   };
 }
 
@@ -119,6 +120,7 @@ function outageReasons(f, threshold) {
   const reasons = [];
   const w = f.watch;
   if (w && w.reason === 'uplink') reasons.push(t('home.lead.outage_uplink', { name: w.detail || '' }));
+  else if (w && w.reason === 'access_point') reasons.push(t('home.lead.outage_access_point', { name: w.detail || '' }));
   else if (w && w.reason === 'optical') reasons.push(t('home.lead.outage_optical'));
   else if (w && w.reason === 'high_speed') reasons.push(t('home.lead.outage_high_speed'));
   else if (w && w.reason === 'flagged') reasons.push(t('home.lead.outage_flagged', { word: w.detail || '' }));
@@ -147,8 +149,8 @@ function outagesBody(doc) {
     body: html`${summaryLine(html`${watched.length ? chip('warning', t('home.outage.to_watch', { count: watched.length })) : chip('ok', t('home.outage.none'))}
         ${stillDown ? chip('critical', t('home.outage.still_down', { count: stillDown })) : ''}${quiet.length ? chip('muted', t('home.outage.quiet', { count: quiet.length })) : ''}`,
       t('home.outage.legend', { threshold }))}
-      ${watched.length ? table(head, watched.slice(0, 200).map(line)) : ''}
-      ${quiet.length ? folded(t('home.outage.quiet_more', { count: quiet.length, threshold }), '', head, quiet.slice(0, 300).map(line)) : ''}`,
+      ${watched.length ? table(head, watched.slice(0, 200).map(line), watched.length) : ''}
+      ${quiet.length ? folded(t('home.outage.quiet_more', { count: quiet.length, threshold }), '', head, quiet.slice(0, 300).map(line), quiet.length) : ''}`,
   };
 }
 
@@ -156,6 +158,15 @@ function outagesBody(doc) {
 
 export function freeFindings(doc, days = freeDays()) {
   return collect(doc, 'unused').filter(({ f }) => f.idle_days >= days);
+}
+
+// « GE1/0/ 4–13, 15 · XGE1/0/ 3 »
+const ranges = (list) => portRanges(list.map((f) => f.port)).map(({ prefix, text }, i) => html`${i ? ' · ' : ''}<span class="port-range">${prefix ? html`<i>${prefix}</i>${text ? ' ' : ''}` : ''}${text}</span>`);
+// The ports that were already up, then the ones never seen up.
+function portList(list) {
+  const seen = list.filter((f) => !f.never_up);
+  const never = list.filter((f) => f.never_up);
+  return html`${ranges(seen)}${seen.length && never.length ? html`<br>` : ''}${never.length ? html`<em>${t('home.free_never')}</em> ${ranges(never)}` : ''}`;
 }
 
 function freeBody(doc, entityOrder) {
@@ -171,7 +182,7 @@ function freeBody(doc, entityOrder) {
   const rank = (sw) => order.indexOf(sw.entity);
   const items = [...bySwitch].sort(([a, la], [b, lb]) => rank(a) - rank(b) || lb.length - la.length).map(([sw, list]) => ({
     href: link(['switch', sw.device_id], { mark: 'free' }), name: sw.name, second: entityName(doc, sw),
-    small: list.slice(0, 14).map((f) => `${f.port}${f.never_up ? '*' : ''}`).join(', ') + (list.length > 14 ? ` … (+${list.length - 14})` : ''),
+    small: portList(list),
     value: chip('free', t('home.free', { count: list.length })),
   }));
   const names = new Map(doc.entities.map((e) => [e.id, e.name]));
@@ -202,7 +213,7 @@ function lostNeighboursBody(doc) {
 
 // ---- component health
 
-function healthWord(c) {
+export function healthWord(c) {
   if (c.state === 'info') return code('health_state', 'info');
   if (c.state === 'warning') return code('health_state', 'warning');
   const word = `home.health.down_${c.category}`;
@@ -218,7 +229,7 @@ function healthAdvice(c) {
 const healthValue = (c) => (c.value !== null && c.value !== undefined ? `${number(c.value, 1)}${c.unit ? ` ${unit(c.unit)}` : ''}` : c.text || '—');
 
 function healthBody(doc) {
-  const followed = doc.switches.filter((s) => s.health.state && s.health.state !== 'unknown');
+  const followed = doc.switches.filter((s) => s.health.state);
   const reminder = (s) => s.health.info > 0 && !powerWanted(s);
   const listed = followed.filter((s) => s.health.state !== 'ok' || reminder(s))
     .sort((a, b) => b.health.critical - a.health.critical || b.health.warning - a.health.warning || b.health.info - a.health.info);
@@ -256,11 +267,19 @@ function healthBody(doc) {
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 function deskBody(doc) {
-  const list = collect(doc, 'desk_switch');
-  const head = [[t('common.switch')], [t('home.col.location')], [t('common.port')], [t('home.col.socket')], [t('home.col.devices'), 'num'], [t('home.col.hint')]];
-  const rows = list.map(({ sw, f }) => row(portLink(sw, f), 'warning', html`${switchCell(doc, sw)}<td>${sw.location || '—'}</td>${portCell(f)}<td>${f.description || '—'}</td>
-    <td class="num">${f.mac_count || '—'}</td><td class="lead">${[capital(code('desk_switch_level', f.level)), deskHint(f.hint)].filter(Boolean).join(' · ') || '—'}</td>`));
-  return { count: list.length, body: list.length ? table(head, rows) : nothing(t('home.desk.none')) };
+  const { check, confirmed, rejected } = deskSwitches(doc);
+  const head = [[t('common.switch')], [t('home.col.location')], [t('common.port')], [t('home.col.socket')], [t('home.col.devices'), 'num'], [t('home.col.hint')], [t('home.col.verdict')]];
+  const line = (level) => ({ sw, f }) => row(portLink(sw, f), level, html`${switchCell(doc, sw)}<td>${sw.location || '—'}</td>${portCell(f)}<td>${f.description || '—'}</td>
+    <td class="num">${f.mac_count || '—'}</td><td class="lead">${[capital(code('desk_switch_level', f.level)), deskHint(f.hint)].filter(Boolean).join(' · ')}</td>
+    <td class="nowrap">${deskButtons(sw.device_id, f)}</td>`);
+  const rows = [...check.map(line('warning')), ...confirmed.map(line(''))];
+  return {
+    count: rows.length,
+    body: html`${summaryLine(html`${check.length ? chip('warning', t('desk.count.check', { count: check.length })) : chip('ok', t('desk.count.none'))}
+        ${confirmed.length ? chip('info', t('desk.count.confirmed', { count: confirmed.length })) : ''}`, t('desk.legend'))}
+      ${rows.length ? table(head, rows) : ''}
+      ${rejected.length ? folded(t('desk.count.rejected', { count: rejected.length }), '', head, rejected.map(line(''))) : ''}`,
+  };
 }
 
 // ---- slow ports (10 Mb/s, Gigabit at 100 Mb/s): a marker, never an alert
@@ -287,7 +306,7 @@ function slowBody(doc, mbps) {
   return {
     count: list.length,
     body: html`${summaryLine(html`${chip(mbps === 10 ? 'info' : 'muted', t('home.slow.count', { count: list.length, speed: mbps }))}${checked ? chip('muted', t('home.slow.checked', { count: checked })) : ''}`, t('home.slow.legend'))}
-      ${list.length ? table(head, list.slice(0, 400).map(line)) : nothing(t('home.slow.none'))}
+      ${list.length ? table(head, list.slice(0, 400).map(line), list.length) : nothing(t('home.slow.none'))}
       ${normal.length ? folded(t('home.slow.normal_folded', { count: normal.length }), '', head, normal.map(line)) : ''}`,
   };
 }
@@ -328,43 +347,66 @@ function firmwareBody(doc) {
 
 // ---- connected devices of one type
 
-const deviceKey = (d) => (d.name ? `n:${d.name.toLowerCase()}` : `m:${d.mac}`);
-export const countDevices = (list) => new Set(list.map(deviceKey)).size;
+// Network cards that carry the same name are one device (a server, a laptop with its dock), unless the name names a model:
+// many phones announce « Mitel 6920w » in LLDP, all the same. Not a name of its own: one with a space, one announced in
+// LLDP by more than a few cards, and any name of a phone, which has a single card.
+const CARDS_MAX = 4;
+const ROWS_MAX = 800;
+function devicesOf(list) {   // [[cards of one device]]
+  const named = new Map();
+  const devices = [];
+  for (const d of list) {
+    if (!d.name || d.type === 'phone' || /\s/.test(d.name.trim())) devices.push([d]);
+    else {
+      const key = d.name.trim().toLowerCase();
+      named.set(key, [...(named.get(key) || []), d]);
+    }
+  }
+  for (const cards of named.values()) {
+    if (cards.length > CARDS_MAX && cards.every((d) => d.name_source === 'lldp')) devices.push(...cards.map((d) => [d]));
+    else devices.push(cards);
+  }
+  return devices;
+}
+export const countDevices = (list) => devicesOf(list).length;
+// LibreNMS has not downloaded the list of the makers of network cards: most devices cannot be told apart.
+const noVendors = (endpoints) => endpoints.items.length > 0 && !endpoints.items.some((d) => d.vendor);
 const proofText = (p) => `${code('proof_source', p.source)}${p.detail && p.source !== 'default_hostname' ? ` ${p.detail}` : ''}`;
 
 function devicesBody(doc, endpoints, type, name, entityOrder) {
   const list = (endpoints ? endpoints.items.filter((d) => d.type === type) : [])
     .sort((a, b) => compare(a.switch ? a.switch.name : '', b.switch ? b.switch.name : '') || compare(a.port, b.port));
-  const devices = countDevices(list);
+  const each = devicesOf(list);
+  const devices = each.length;
   if (!list.length) return { count: 0, body: nothing(t('home.devices.none')) };
   const switches = new Map(doc.switches.map((s) => [s.device_id, s]));
   const names = new Map(doc.entities.map((e) => [e.id, e.name]));
   const byEntity = new Map();
-  for (const d of list) {
+  for (const [d] of each) {   // by device, as on the tile: the figures add up
     const sw = d.switch ? switches.get(d.switch.device_id) : null;
     const entity = sw ? sw.entity : '';
     byEntity.set(entity, (byEntity.get(entity) || 0) + 1);
   }
   const byLevel = new Map();
-  for (const d of list) byLevel.set(d.proof_level, (byLevel.get(d.proof_level) || 0) + 1);
+  for (const [d] of each) byLevel.set(d.proof_level, (byLevel.get(d.proof_level) || 0) + 1);
   const levels = [...byLevel].map(([level, n]) => `${code('proof_level', level)} : ${n}`).join(' · ');
   const editable = canWrite();
   const head = [[name], [t('home.devices.ip_mac')], [t('home.devices.vendor_proof')], [t('common.switch')], [t('common.port')], ['']];
-  const rows = list.slice(0, 800).map((d) => {
+  const rows = list.slice(0, ROWS_MAX).map((d) => {
     const sw = d.switch ? switches.get(d.switch.device_id) : null;
     const where = d.switch ? link(['switch', d.switch.device_id], { port: d.port_id }) : '';
-    return html`<tr${where ? html` data-href="${where}" tabindex="0"` : ''}><td><span class="device-cell">${deviceBadge(d.type, d.vendor, 28)}<span><b>${d.name || d.ip || d.mac}</b>${d.wifi_client ? html` ${chip('muted', t('device.wifi_client'))}` : ''}
+    return html`<tr${where ? html` data-href="${where}" tabindex="0"` : ''}><td><span class="device-cell">${deviceBadge(d.type, d.vendor, 28)}<span><b>${deviceName(d)}</b>${d.wifi_client ? html` ${chip('muted', t('device.wifi_client'))}` : ''}
         <small class="sub">${proofLevel(d.proof_level)}</small></span></span></td>
       <td class="nowrap">${d.ip || '—'}<small class="sub">${d.mac}</small></td><td>${d.vendor || '—'}<small class="sub">${d.proof ? proofText(d.proof) : ''}</small></td>
       ${sw ? switchCell(doc, sw) : html`<td>${d.switch ? d.switch.name : '—'}</td>`}
-      <td><b class="port-name">${d.port}</b>${d.port_description ? html`<small class="sub">${d.port_description}</small>` : ''}</td>
+      <td><b class="port-name">${d.port}</b>${d.port_description ? html`<small class="sub">${d.port_description}</small>` : ''}${d.port_devices ? html`<small class="sub">${t('device.behind_port', { count: d.port_devices })}</small>` : ''}</td>
       <td class="nowrap">${editable && d.mac ? html`<button type="button" class="modify-button" data-modify="${d.mac}" data-type="${d.type}" data-name="${d.name || ''}" data-manual="${d.proof_level === 'manual' ? '1' : ''}" title="${t('device.correct')}">${t('device.edit')}</button>` : ''}</td>${where ? go : html`<td></td>`}</tr>`;
   });
   return {
     count: devices,
     body: html`${summaryLine(entityOrder([...byEntity.keys()]).map((e) => chip('muted', `${names.get(e) || t('home.other_entity')} : ${byEntity.get(e)}`)),
       `${t('home.devices.levels', { levels })}${list.length !== devices ? ` — ${t('home.devices.cards', { cards: list.length, devices })}` : ''}`)}
-      ${table(head, rows)}`,
+      ${noVendors(endpoints) ? html`<p class="note">${t('home.devices.no_vendors')}</p>` : ''}${table(head, rows, list.length)}`,
   };
 }
 

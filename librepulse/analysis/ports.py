@@ -2,7 +2,7 @@
 speed, errors, idle time, and why an outage there deserves an alert.
 
 Port names of every brand are read: HPE Comware, Aruba, Cisco, Juniper, Extreme, Netgear, Ruckus, Huawei, MikroTik,
-Dell, ProCurve...
+Dell, Allied Telesis, ProCurve...
 
 micasama - GPL-3.0-or-later
 """
@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import re
 from typing import Any
+
+from .endpoints import device_label
 
 # -- physical port or not ---------------------------------------------------------------------------------------------
 # Interfaces that are not faceplate ports, from their SNMP type (ifType): VLAN interfaces, aggregates, loopbacks,
@@ -39,6 +41,8 @@ VIRTUAL_IF_TYPES = {
     'gre',
     'ipoverclaw',
     'pip',
+    'proppointtopointserial',  # internal ports of Cisco Business and Ubiquiti switches
+    'otnotu',
     'ilan',
     'ifvfitype',
 }
@@ -51,15 +55,22 @@ NUMERIC_IF_TYPES = {
     '161': 'ieee8023adlag',
 }
 NOT_FACEPLATE = re.compile(
-    r'^(vlan|null|inloop|loop|register|bridge|route-agg|trk|default_vlan|lo\d|lo$|cpu|stack|lag|ap\d|ve\d|ae\d|'
-    r'port-channel|po\d|bond|tunnel|irb|vtep|vxlan|nve|mgmt|appgig|bluetooth|jsrv|pfe|pfh|bme|cbp|dsc|esi|'
-    r'gre|ipip|lsi|mtun|pim|pp0|tap|wlan)',
+    r'^(vlan|nu\d|null|inloop|loop|register|bridge|route-agg|trk|default_vlan|lo\d|lo$|cpu|stack|lag|ap\d|ve\d|ae\d|'
+    r'port-channel|po\d|bond|tunnel|irb|vtep|vxlan|nve|mgmt|appgig|bluetooth|jsrv|pf[eh]|bme|cbp|dsc|esi|oob|'
+    r'lsi|mtun|pi[mp]|pp0|pp[de]\d|tap|wlan|vcp|st\d|fab\d|swfab|demux|em\d|avs\d|reth|sa\d|of\d|'
+    r'(gre|ipip|gr|ip|lc|lt|mt|pd|pe|sp|ud|vt|si|fti)(\d*$|-\d)|'  # Juniper: services, not sockets
+    r'(fa|fastethernet|gi|gigabitethernet)0$)',  # Cisco: management port next to Gi1/0/1
     re.I,
 )
 # port name patterns, most precise first: (member, slot, number)
 PORT3 = re.compile(r'^(.*?)(\d+)/(\d+)/(\d+)$')  # GigabitEthernet1/0/24, 1/1/24 (Aruba CX), ge-0/0/1 (Juniper)
+PORT4 = re.compile(r'^([A-Za-z]+)(\d+)/(\d+)/\d+/(\d+)$')  # Gi1/3/0/24: Cisco chassis 1 of a pair, line card 3
 PORT2 = re.compile(r'^(.*?)(\d+)/(\d+)$')  # FastEthernet0/1 (Cisco), 1/24 (ProCurve stack), 0/1 (Ubiquiti)
-SLOT_PORT = re.compile(r'^(\d+):(\d+)$')  # Extreme EXOS in a stack: 2:5 (slot 2, port 5)
+SLOT_PORT = re.compile(  # Extreme in a stack: 2:5 (EXOS), "Slot: 2 Port: 5" (BOSS)
+    r'^(?:(?:slot|unit):? *)?(\d+)(?::| +port:? *)(\d+)$', re.I
+)
+DOTTED = re.compile(r'^port(\d+)\.(\d+)\.(\d+)$', re.I)  # port1.0.24 (AlliedWare Plus)
+UNIT_PORT = re.compile(r'^(\d+)/(x?[eg])(\d+)$')  # 1/g5, 1/xg1 (Dell PowerConnect, older Cisco Business)
 PORT1 = re.compile(r'^([A-Za-z][A-Za-z +_-]*?)[ -]?(\d+)$')  # ether1, sfp-sfpplus1, Port 1, Ethernet24
 
 MEDIA_PREFIXES = (
@@ -70,6 +81,9 @@ MEDIA_PREFIXES = (
     ('xgigabitethernet', 'sfp+'),
     ('hundredgig', 'qsfp28'),
     ('hu', 'qsfp28'),
+    ('twoh', 'qsfp28'),  # 200 and 400 Gb/s: same size of cage
+    ('fou', 'qsfp28'),
+    ('fif', 'sfp56'),
     ('fortygig', 'qsfp'),
     ('fo', 'qsfp'),
     ('twentyfivegig', 'sfp28'),
@@ -77,6 +91,7 @@ MEDIA_PREFIXES = (
     ('ten-gig', 'sfp+'),
     ('tengig', 'sfp+'),
     ('te', 'sfp+'),
+    ('xg', 'sfp+'),
     ('xe-', 'sfp+'),
     ('et-', 'qsfp'),
     ('sfp-sfpplus', 'sfp+'),
@@ -116,6 +131,12 @@ def is_virtual(if_type: Any) -> bool:
     return NUMERIC_IF_TYPES.get(t, t) in VIRTUAL_IF_TYPES
 
 
+def is_aggregate(if_type: Any, name: Any) -> bool:
+    """Aggregated link. Cisco IOS gives its Port-channel the type of any virtual interface: its name says it."""
+    t = str(if_type or '').strip().lower()
+    return t in ('ieee8023adlag', '161') or (t in ('propvirtual', '53') and bool(PORT_CHANNEL.match(name or '')))
+
+
 def medium_from_name(name: str) -> str:
     """Physical kind of a port from its name: rj45, sfp, sfp+, sfp28, qsfp, qsfp28 or management."""
     t = name.lower()
@@ -142,8 +163,17 @@ def split_name(name: str, fast_ethernet_switch: bool) -> tuple[int, int, int, st
     slot_port = SLOT_PORT.match(name)
     if slot_port:  # Extreme stack: the slot is the stack member
         return int(slot_port.group(1)), 0, int(slot_port.group(2)), 'rj45'
+    dotted = DOTTED.match(name)
+    if dotted:
+        return int(dotted.group(1)), int(dotted.group(2)), int(dotted.group(3)), 'rj45'
     if '.' in name or ':' in name or NOT_FACEPLATE.match(t):
         return None
+    unit = UNIT_PORT.match(t)
+    if unit:
+        return int(unit.group(1)), 0, int(unit.group(3)), medium_from_name(unit.group(2) + unit.group(3))
+    pair = PORT4.match(name)
+    if pair:  # each line card is drawn as a member: 13 = line card 3 of chassis 1
+        return int(pair.group(2)) * 10 + int(pair.group(3)), 0, int(pair.group(4)), medium_from_name(name)
     m = PORT3.match(name)
     if m:
         member, slot, number = m.group(2), m.group(3), int(m.group(4))
@@ -169,133 +199,59 @@ def split_name(name: str, fast_ethernet_switch: bool) -> tuple[int, int, int, st
     return _member_number(member), int(slot), number, medium
 
 
+PORT_CHANNEL = re.compile(r'^(port-channel|po) ?\d+$', re.I)
+LINK_AGGREGATE = re.compile(r'^link aggregate', re.I)
+# Netgear, Dell N-Series and EdgeSwitch say the speed a port is made for: "Slot: 0 Port: 25 10G - Level"
+MADE_FOR = re.compile(r'port: *\d+ +(\d+)G - level', re.I)
+STACKING_SPEEDS = {20e9, 21e9}  # Dell N-Series: sockets at the back, only for the stack
+FAST_ETHERNET = re.compile(
+    r'^fa(stethernet)? ?(\d+/\d|[1-9])', re.I
+)  # not Fa0, the management port of a Gigabit switch
+
+
+def made_for(row: dict[str, Any]) -> float | None:
+    """Speed in b/s that the description of a port announces, whether it is up or not."""
+    m = MADE_FOR.search(row.get('ifDescr') or '')
+    return int(m.group(1)) * 1e9 if m else None
+
+
+def _socket_name(name: str, depth: int) -> str:
+    """Name of the socket of a port. A 40 or 100 Gb/s cage split in four gives four ports: 1/1/25:1 to 1/1/25:4, or one
+    level more than the other names of the switch (Ethernet1/15/1 next to Ethernet1/14)."""
+    if '/' in name and ':' in name:
+        return name.split(':', 1)[0]
+    if depth and name.count('/') == depth + 1:
+        return name.rsplit('/', 1)[0]
+    return name
+
+
 def faceplate_ports(rows: list[dict[str, Any]]) -> list[tuple[dict[str, Any], tuple[int, int, int, str]]]:
     """The rows that are faceplate ports, with (member, slot, number, medium); management ports left out."""
-    names = [r.get('ifName') or '' for r in rows]
-    fast = any(n.lower().startswith(('fastethernet', 'fa')) for n in names)
+    names = [r.get('ifName') or '' for r in rows if not is_virtual(r.get('ifType'))]
+    fast = any(FAST_ETHERNET.match(n) for n in names)
     # Cisco 9300 and others: GigabitEthernet0/0 is the management port when the faceplate ports are x/y/z
     three_levels = any(PORT3.match(n) for n in names)
+    levels = [n.count('/') for n in names if '/' in n and not NOT_FACEPLATE.match(n)]
+    depth = max(set(levels), key=levels.count) if levels else 0
     out = []
     for r in rows:
         n = r.get('ifName') or ''
-        if not n or is_virtual(r.get('ifType')):
+        if not n or is_virtual(r.get('ifType')) or LINK_AGGREGATE.match(r.get('ifDescr') or ''):
             continue
-        parts = split_name(n, fast)
+        if made_for(r) in STACKING_SPEEDS:
+            continue
+        socket = _socket_name(n, depth)
+        parts = split_name(socket, fast)
         if not parts or parts[3] == 'management':
             continue
+        if socket != n and parts[3] in ('rj45', 'sfp+'):
+            parts = (*parts[:3], 'qsfp')  # only a QSFP cage is split
         if three_levels and PORT2.match(n) and not PORT3.match(n) and n.lower().startswith(('gi', 'gigabit')):
+            continue
+        if n == 'eth0' and any(DOTTED.match(x) for x in names):  # AlliedWare Plus: management port
             continue
         out.append((r, parts))
     return out
-
-
-# -- physical layout of known models ---------------------------------------------------------------------------------
-# ProCurve/Aruba models whose names do not tell everything: (model, numbered copper ports, combo ports, separate cages).
-# Combo port ("dual personality"): an RJ45 socket and an SFP cage under the same number, one of them in use at a time.
-MODEL_LAYOUTS = [
-    (r'2810-24G|J9021A', 24, range(21, 25), 0),
-    (r'2810-48G|J9022A', 48, range(45, 49), 0),
-    (r'2824|J4903A', 24, range(21, 25), 0),
-    (r'2848|J4904A', 48, range(45, 49), 0),
-    (r'2510G-24|J9279A', 24, range(21, 25), 0),
-    (r'2510G-48|J9280A', 48, range(45, 49), 0),
-    (r'2510-24|J9019[AB]', 26, range(25, 27), 0),
-    (r'2520G-24|J9298A|J9299A', 24, range(21, 25), 0),
-    (r'2520-24|J9138A', 26, range(25, 27), 0),
-    (r'2520-8|J9137A', 10, range(9, 11), 0),
-    (r'2530-8G|J9774A|J9777A', 10, range(9, 11), 0),
-    (r'2626|J4900[ABC]|J8164A', 26, range(25, 27), 0),
-    (r'2650|J4899[ABC]|J8165A', 50, range(49, 51), 0),
-    (r'2910al-24G|J914[57]A', 24, range(21, 25), None),
-    (r'2910al-48G|J914[68]A', 48, range(45, 49), None),
-    (r'2920-24G|J972[68]A', 24, range(21, 25), None),
-    (r'2920-48G|J972[79]A', 48, range(45, 49), None),
-    (r'3500yl-24G|J8692A', 24, range(21, 25), None),
-    (r'3500yl-48G|J8693A', 48, range(45, 49), None),
-    (r'2900-24G|J9049A', 24, range(21, 25), None),
-    (r'2900-48G|J9050A', 48, range(45, 49), None),
-    (r'2610-24|J908[567]A', 26, (), 2),
-    (r'2610-48|J908[89]A', 50, (), 2),
-    (r'2620-24|J962[345]A', 26, (), 2),
-    (r'2620-48|J962[67]A', 50, (), 2),
-    (r'2530-24G|J9773A|J9776A|J9856A', 24, (), 4),
-    (r'2530-48G|J9772A|J9775A|J9853A|J9855A', 48, (), 4),
-    (r'2530-8|J9780A|J9783A', 10, range(9, 11), 0),
-    (r'2530-24|J9779A|J9782A', 26, (), 2),
-    (r'2530-48|J9778A|J9781A', 50, (), 2),
-    (r'2930F-24G|JL253A|JL255A|JL259A|JL261A', 24, (), 4),
-    (r'2930F-48G|JL254A|JL256A|JL260A|JL262A', 48, (), 4),
-    (r'1920-8G|JG92[01]A|JG922A', 8, (), 2),
-    (r'1920-16G|JG923A', 16, (), 4),
-    (r'1920-24G|JG924A|JG925A', 24, (), 4),
-    (r'1920-48G|JG927A|JG928A', 48, (), 4),
-]
-MODEL_LAYOUTS = [
-    (re.compile(r'(?<![\w-])(' + m + r')(?![\w])', re.I), cu, frozenset(mx), cg) for m, cu, mx, cg in MODEL_LAYOUTS
-]
-
-
-def model_layout(model: str) -> tuple[int, frozenset] | None:
-    """(numbered copper ports, combo port numbers) of a known model, else None."""
-    for rx, copper, combo, _ in MODEL_LAYOUTS:
-        if rx.search(model or ''):
-            return copper, combo
-    return None
-
-
-def has_combo_ports(model: str) -> bool:
-    layout = model_layout(model)
-    return bool(layout and layout[1])
-
-
-def lay_out_members(ports: list[dict[str, Any]], model: str, combo_media: dict[str, str]) -> dict[int, int]:
-    """Decides, member by member, how many copper ports the faceplate has (the following numbers are cages), and the
-    medium in use on combo ports. Changes `ports` in place (medium, mixed_medium); returns {member: copper ports}.
-    `combo_media`: {ifIndex: 'fiber' | 'copper'} read by SNMP (MAU-MIB)."""
-    members: dict[int, int] = {}
-    for member in sorted({p['member'] for p in ports}):
-        mine = [p for p in ports if p['member'] == member]
-        # copper ports of another slot than the main one (extension module, Cisco Gi1/1/x): drawn as cages
-        slots = [p['slot'] for p in mine if p['medium'] == 'rj45']
-        if slots:
-            main = max(set(slots), key=slots.count)
-            for p in mine:
-                if p['medium'] == 'rj45' and p['slot'] != main:
-                    p['medium'] = 'sfp'
-        copper = sorted(p['number'] for p in mine if p['medium'] == 'rj45')
-        highest = max(copper) if copper else 0
-        n = (
-            24
-            if 24 < highest <= 28
-            else 48
-            if 48 < highest <= 52
-            else 8
-            if 8 < highest <= 10
-            else 16
-            if 16 < highest <= 18
-            else highest
-        )
-        hinted = (
-            re.search(r'\b(8|10|12|16|24|48)G\b', model)  # "5130 48G 4SFP+": 48 copper ports
-            or re.search(r'-C?\d{3,4}[A-Z]*-(8|12|16|24|48)[A-Z]', model)  # Cisco WS-C2960X-48FPD-L, C9300-24P
-            or re.search(r'\b(8|12|16|24|48)[- ]?[Pp]ort', model)  # "24-Port", "48 Port"
-            # ICX7150-48P, EX2300-48P, X440G2-48p-10G4, 5320-48P-8XE, M4250-10G2F...
-            or re.search(r'\d{3,4}[A-Za-z\d]*-(8|10|12|16|24|48)(?=[A-Za-z]|$)', model)
-        )
-        if hinted and copper and int(hinted.group(1)) >= highest:
-            n = int(hinted.group(1))
-        layout = model_layout(model)
-        if layout and copper:  # known model: exact number of numbered copper ports
-            n = layout[0]
-        for p in mine:
-            if p['medium'] == 'rj45' and p['number'] > n:
-                p['medium'] = 'sfp'
-        combo = layout[1] if layout else frozenset()
-        for p in mine:
-            if p['medium'] == 'rj45' and p['number'] in combo:
-                p['mixed_medium'] = combo_media.get(str(p['if_index']))
-        members[member] = n
-    return members
 
 
 # -- speed, errors, activity ------------------------------------------------------------------------------------------
@@ -333,11 +289,22 @@ def number(value: Any) -> float:
         return 0.0
 
 
+# LibreNMS divides what a counter gained by the time between two polls: when a counter starts again from 0 (switch or
+# card restarted), it can write hundreds of Gbit/s. Above this share of the speed of the port, the figure is no traffic.
+IMPOSSIBLE_RATE = 1.5
+
+
+def bit_rate(octets: Any, speed_bps: float | None) -> float:
+    """Bits per second of a port, 0 when the port could not have carried them."""
+    bits = number(octets) * 8
+    return 0.0 if speed_bps and bits > speed_bps * IMPOSSIBLE_RATE else bits
+
+
 def traffic_and_errors(row: dict[str, Any], speed_bps: float | None) -> dict[str, Any]:
     """Traffic, utilisation and errors of a port row. Errors count only on a port that is up: on a port that is down,
     LibreNMS keeps the rate of its last active poll (frozen, sometimes huge), kept apart as stale errors."""
     up = row.get('ifOperStatus') == 'up'
-    bits_in, bits_out = number(row.get('ifInOctets_rate')) * 8, number(row.get('ifOutOctets_rate')) * 8
+    bits_in, bits_out = (bit_rate(row.get(f'if{way}Octets_rate'), speed_bps) for way in ('In', 'Out'))
     e_in, e_out = number(row.get('ifInErrors_rate')), number(row.get('ifOutErrors_rate'))
     packets = number(row.get('ifInUcastPkts_rate')) + number(row.get('ifOutUcastPkts_rate'))
     return dict(
@@ -351,6 +318,12 @@ def traffic_and_errors(row: dict[str, Any], speed_bps: float | None) -> dict[str
         else None,
         stale_errors_per_second=0 if up else round(e_in + e_out, 2),
     )
+
+
+def description(row: dict[str, Any]) -> str:
+    """Description someone gave to the port ('' for the one the switch makes up from its name)."""
+    alias, name = row.get('ifAlias'), row.get('ifName')
+    return (alias or '').strip('* ') if alias not in (None, name, f'{name} Interface') else ''
 
 
 def seconds_in_state(if_last_change: Any, uptime: int) -> int | None:
@@ -394,6 +367,9 @@ def idle_since_restart(up: bool, idle: int, uptime: int, now: int) -> bool:
     return not up and bool(uptime) and abs(idle - uptime) <= RESTART_MARGIN
 
 
+DEDUCED = 'STP'  # protocol of a neighbour deduced from the spanning tree and the MAC tables (cabling.py)
+
+
 def is_network_neighbour(neighbour: dict[str, Any], end_devices: re.Pattern) -> bool:
     """LLDP/CDP neighbour that is a network device (switch, router, server followed by LibreNMS). An end device (phone,
     access point, camera) usually announces its MAC address as port, or has a name of END_DEVICE_NEIGHBOURS."""
@@ -410,6 +386,10 @@ def watch_reason(port: dict[str, Any], keywords: re.Pattern) -> dict[str, str] |
     uplink = next((n for n in port['neighbours'] if n['network']), None)
     if uplink:
         return dict(reason='uplink', detail=uplink['name'])
+    access_point = next((n for n in port['neighbours'] if n['access_point']), None)
+    if access_point:
+        name = access_point['name']
+        return dict(reason='access_point', detail=name if name != '?' else port['description'])
     if port['medium'] != 'rj45':
         return dict(reason='optical', detail='')
     if (port['speed_bps'] or 0) >= 1e10:
@@ -427,8 +407,7 @@ def connected_to(port: dict[str, Any]) -> str:
     devices = port['devices']
     if devices:
         d = devices[0]
-        text = d['name'] or d['ip'] or d['mac'] or ''
-        return text + (f' +{len(devices) - 1}' if len(devices) > 1 else '')
+        return device_label(d) + (f' +{len(devices) - 1}' if len(devices) > 1 else '')
     return f"{port['mac_count']} devices" if (port['mac_count'] or 0) > 1 else ''
 
 

@@ -22,12 +22,10 @@ from typing import Any
 
 from .. import CONTRACT_VERSION
 from ..analysis.networks import ipv4, network
-from ..analysis.recognition import DEVICE_TYPES
+from ..analysis.recognition import DEVICE_TYPES, valid_shape
 from . import files
 
 MAC = re.compile(r'^[0-9a-f]{2}(:[0-9a-f]{2}){5}$')
-SHAPE = re.compile(r'^[a-z0-9#._-]{2,40}$')
-CONF_KEYS = ('ORGANISATION', 'ENTITY', 'VENDOR_TYPE', 'WATCH_KEYWORDS', 'END_DEVICE_NEIGHBOURS')
 
 
 def _clean(text: Any, size: int) -> str:
@@ -105,7 +103,7 @@ def corrections(data: dict[str, Any], current: dict[str, Any] | None, warnings: 
             bad += 1
     for shape, t in (data.get('naming_patterns') or {}).items():
         shape = str(shape).lower()
-        if SHAPE.match(shape) and '#' in shape and t in DEVICE_TYPES:
+        if valid_shape(shape) and '#' in shape and t in DEVICE_TYPES:
             patterns[shape] = t
         else:
             bad += 1
@@ -172,13 +170,13 @@ def run(path: str, config_file: str, paths: dict[str, str]) -> tuple[list[str], 
     target = os.path.join(data_dir, 'corrections.json')
     doc = corrections(data, files.read_json(target), warnings)
     files.write_json(target, doc)
-    os.chown(target, owner.st_uid, owner.st_gid)
+    os.chown(target, owner.st_uid, owner.st_gid, follow_symlinks=False)
     done.append(f"corrections.json: {len(doc['devices'])} devices, {len(doc['naming_patterns'])} naming patterns")
     dns = dns_settings(data, warnings)
     if dns:
         target = os.path.join(data_dir, 'dns-settings.json')
         files.write_json(target, dns)
-        os.chown(target, owner.st_uid, owner.st_gid)
+        os.chown(target, owner.st_uid, owner.st_gid, follow_symlinks=False)
         done.append(f"dns-settings.json: {len(dns['servers'])} servers, {len(dns['networks'])} networks")
     page = data.get('page_settings')
     target = os.path.join(data_dir, 'settings.json')
@@ -187,6 +185,6 @@ def run(path: str, config_file: str, paths: dict[str, str]) -> tuple[list[str], 
             target,
             dict(contract_version=CONTRACT_VERSION, document='settings', generated_at=int(time.time()), values=page),
         )
-        os.chown(target, owner.st_uid, owner.st_gid)
+        os.chown(target, owner.st_uid, owner.st_gid, follow_symlinks=False)
         done.append(f'settings.json: {len(page)} common settings of the page')
     return done, warnings

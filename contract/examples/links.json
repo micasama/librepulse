@@ -1,5 +1,5 @@
 {
- "contract_version": "1.1.0",
+ "contract_version": "1.2.0",
  "document": "links",
  "generated_at": 1796126400,
  "nodes": [
@@ -31,6 +31,18 @@
    "lost_neighbours": 0
   },
   {
+   "id": "device:3",
+   "device_id": 3,
+   "name": "sw-annex-1",
+   "entity": "HQ",
+   "model": "Example 24G",
+   "reachable": true,
+   "health_critical": false,
+   "external": false,
+   "access_points": null,
+   "lost_neighbours": 0
+  },
+  {
    "id": "external:11",
    "device_id": 11,
    "name": "fw-1",
@@ -47,32 +59,91 @@
   {
    "a": {
     "node": "device:1",
-    "port": "GE1/0/23"
+    "port": "GE1/0/23",
+    "aggregate": null
    },
    "b": {
     "node": "device:2",
-    "port": "GE1/0/24"
+    "port": "GE1/0/24",
+    "aggregate": {
+     "port_id": 700,
+     "name": "Bridge-Aggregation1",
+     "ports": 1,
+     "ports_up": 1
+    }
    },
    "speed_bps": 1000000000.0,
    "oper_status": "up",
    "utilisation_percent": 12.0,
    "has_errors": false,
-   "outages_24h": 1
+   "outages_24h": 1,
+   "deduced": false,
+   "sources": [
+    "lldp",
+    "stp",
+    "mac"
+   ]
   },
   {
    "a": {
     "node": "device:1",
-    "port": "XGE1/0/1"
+    "port": "XGE1/0/1",
+    "aggregate": null
    },
    "b": {
     "node": "external:11",
-    "port": "port1"
+    "port": "port1",
+    "aggregate": null
    },
    "speed_bps": 10000000000.0,
    "oper_status": "up",
    "utilisation_percent": 92.8,
    "has_errors": false,
-   "outages_24h": 0
+   "outages_24h": 0,
+   "deduced": false,
+   "sources": [
+    "lldp",
+    "stp",
+    "mac"
+   ]
+  },
+  {
+   "a": {
+    "node": "device:3",
+    "port": "24",
+    "port_id": 301,
+    "aggregate": null
+   },
+   "b": {
+    "node": "device:1",
+    "port": "GE1/0/22",
+    "port_id": 122,
+    "aggregate": null
+   },
+   "speed_bps": 1000000000.0,
+   "oper_status": "up",
+   "utilisation_percent": 12.0,
+   "has_errors": false,
+   "outages_24h": 0,
+   "deduced": true,
+   "sources": [
+    "stp",
+    "mac",
+    "arp"
+   ]
+  }
+ ],
+ "doubts": [
+  {
+   "a": {
+    "node": "device:3",
+    "port": "23",
+    "port_id": 300
+   },
+   "b": {
+    "node": "device:2"
+   },
+   "reason": "blocked"
   }
  ]
 }

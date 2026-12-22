@@ -19,6 +19,10 @@ echo "Tests"
 run "privacy (no data of a real site)" tests/test_privacy.py
 run "engine: foundations (contract, rules)" tests/engine/test_foundations.py
 run "engine: analysis (pure functions)" tests/engine/test_analysis.py
+run "links between switches (4 sources crossed)" tests/engine/test_cabling.py
+run "faceplates (models, port names)" tests/engine/test_chassis.py
+run "engine: firewalls (boxes, pairs)" tests/engine/test_firewalls.py
+run "anonymised copy of a real network" tests/engine/test_snapshot.py
 run "server tasks (requests, status, backup)" tests/server/test_tasks.py
 run "installer (shell, templates)" tests/server/test_install.py
 if command -v php >/dev/null; then run "api.php (session, rights, validation)" tests/server/test_api.py

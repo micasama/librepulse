@@ -15,16 +15,16 @@
 /* table of the ports */
 table.ports tbody tr { cursor: pointer; }
 /* 3.0.3: fixed column widths, whatever the filter or the switch; port, speed, rates and neighbour never on two lines */
-table.ports { table-layout: fixed; min-width: 1300px; }
-table.ports col.c-port { width: 120px; } table.ports col.c-desc { width: auto; } table.ports col.c-state { width: 140px; }
-table.ports col.c-speed { width: 86px; } table.ports col.c-rate { width: 92px; } table.ports col.c-use { width: 130px; }
+table.ports { table-layout: fixed; min-width: 1364px; }
+table.ports col.c-port { width: 120px; } table.ports col.c-desc { width: auto; } table.ports col.c-state { width: 224px; }
+table.ports col.c-speed { width: 86px; } table.ports col.c-rate { width: 92px; } table.ports col.c-use { width: 120px; }
 table.ports col.c-vlan { width: 56px; } table.ports col.c-neighbour { width: 150px; } table.ports col.c-devices { width: 180px; }
-table.ports col.c-signals { width: 120px; }
+table.ports col.c-signals { width: 142px; }
 table.ports .gauge { width: 56px; }
 table.ports th { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 table.ports td { overflow: hidden; text-overflow: ellipsis; }
 table.ports td.nowrap, table.ports td:nth-child(3) { white-space: nowrap; }
-table.ports td:nth-child(3) .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
+table.ports td:nth-child(3) .chip { vertical-align: top; }   /* the state is always whole (3.0.4) */
 .port-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
 .gauge { width: 70px; height: 6px; background: rgba(148, 163, 184, .2); border-radius: 3px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 6px; }
 .gauge i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--ok); }
@@ -60,10 +60,8 @@ table.ports td:nth-child(3) .chip { max-width: 100%; overflow: hidden; text-over
 .panel-facts td { padding: 7px 4px; border-top: 1px solid var(--border); vertical-align: top; }
 .panel-facts td:first-child { color: var(--muted); width: 40%; }
 .alert-box { border-radius: 12px; padding: 10px 12px; margin: 0 0 12px; font-size: 12.5px; border: 1px solid rgba(251, 191, 36, .4); background: rgba(251, 191, 36, .1); }
+.alert-box.quiet { border-color: var(--border); background: none; }
 .alert-box ul { margin: 4px 0 0; padding-left: 18px; }
-.neighbour { display: flex; gap: 10px; align-items: center; padding: 9px 11px; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 8px; background: var(--card); }
-.neighbour > svg { flex: none; }
-.neighbour a { color: var(--text); }
 .neighbour-text { flex: 1; min-width: 0; }
 .small-button { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; font-size: 11.5px;
   font-weight: 600; padding: 3px 9px; border-radius: 999px; cursor: pointer; transition: background .2s, border-color .2s; flex: none; }
@@ -82,7 +80,6 @@ table.ports td:nth-child(3) .chip { max-width: 100%; overflow: hidden; text-over
 .device-badge.size-40 { width: 40px; height: 40px; } .device-badge.size-36 { width: 36px; height: 36px; } .device-badge.size-28 { width: 28px; height: 28px; }
 .device-badge em { position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 9px; font-weight: 750; letter-spacing: .2px; line-height: 1;
   padding: 2px 5px; border-radius: 6px; white-space: nowrap; background: var(--card-solid); color: var(--text); border: 1px solid var(--border); }
-.neighbour .device-badge { margin-bottom: 6px; }
 [data-theme="light"] .device-badge { color: color-mix(in srgb, var(--a) 65%, #1e293b); }
 .type-workstation { --a: #60a5fa; } .type-laptop { --a: #93c5fd; } .type-phone { --a: #34d399; } .type-printer { --a: #2dd4bf; } .type-camera { --a: #c084fc; }
 .type-access_point { --a: #22d3ee; } .type-server { --a: #818cf8; } .type-storage { --a: #a3e635; } .type-virtual_machine { --a: #a78bfa; } .type-virtual_host { --a: #818cf8; }
@@ -114,3 +111,31 @@ button.link-button { border: 0; font: inherit; cursor: pointer; }
 .graph-image:hover img { border-color: rgba(79, 140, 255, .6); }
 .graph-image[hidden], .graph-error[hidden] { display: none; }
 .graph-error { color: var(--muted); font-size: 12.5px; padding: 10px 12px; border: 1px dashed var(--border); border-radius: 10px; }
+
+/* who is on the port (3.0.4): what hangs from the cable, then what is seen behind it */
+.who { margin-bottom: 16px; }
+.panel-body .who > h3:first-child { margin-top: 2px; }
+.who-count { float: right; text-transform: none; letter-spacing: 0; color: var(--text); }
+.who-card { padding: 6px 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); }
+.who-card.main { border-color: rgba(34, 211, 238, .45); }
+.who-device { display: flex; gap: 10px; align-items: center; padding: 6px 0; }
+.who-device .device-badge { margin-bottom: 6px; }
+.who-device a { color: var(--text); }
+.who-device .neighbour-text { overflow-wrap: anywhere; }
+.who-device.small { align-items: flex-start; padding: 4px 0; font-size: 12.5px; }
+.who-dot { flex: none; width: 7px; height: 7px; margin: 6px 3px 0; border-radius: 50%; background: var(--ok); }
+.who-device.gone b { color: var(--muted); }
+.who-device.gone .who-dot { background: var(--muted); }
+.who-date { flex: none; color: var(--muted); font-size: 11.5px; }
+.who-device.small .small-button { padding: 3px 6px; }
+.who-device.small .small-button span { display: none; }
+.who-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: #60a5fa; background: rgba(96, 165, 250, .14); }
+.who-icon.warn { color: #fbbf24; background: rgba(251, 191, 36, .14); }
+[data-theme="light"] .who-icon { color: #1d4ed8; } [data-theme="light"] .who-icon.warn { color: #b45309; }
+.who-proof, .who-read, .who-note { color: var(--muted); font-size: 11.5px; }
+.who-proof { padding: 2px 0 4px; }
+.who-read { margin-top: 6px; }
+.who-note { margin-top: 6px; padding: 7px 0 4px; border-top: 1px solid var(--border); }
+.who-card summary { padding: 5px 0; color: var(--muted); font-size: 12px; cursor: pointer; }
+.who-more > summary { color: var(--accent); }
+.who-card .verdict-line { padding-bottom: 6px; }

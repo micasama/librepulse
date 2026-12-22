@@ -14,7 +14,6 @@ import dataclasses
 import enum
 import sys
 import time
-from collections.abc import Iterable
 from typing import Any
 
 
@@ -104,11 +103,6 @@ class AnomalyLog:
 
     def fatal(self, code: str, message: str, **kw) -> Anomaly:
         return self.add(code, Severity.FATAL, message, **kw)
-
-    def extend(self, items: Iterable[Anomaly]) -> None:
-        for a in items:
-            for _ in range(a.count):
-                self.add(a.code, a.severity, a.message, source=a.source, device_id=a.device_id, subject=a.subject)
 
     def __iter__(self):
         return iter(sorted(self._items.values(), key=lambda a: (-a.severity.rank, a.code, a.device_id or 0, a.subject)))

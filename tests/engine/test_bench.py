@@ -3,7 +3,7 @@
     BENCH_DB_TESTS=1 python3 -m unittest tests/engine/test_bench.py
 
 Development only (creates and drops the bench database, as test_librenms.py). Checks that:
-  - the run ends without error and writes the 12 documents of the contract, each valid against its JSON Schema;
+  - the run ends without error and writes the 13 documents of the contract, each valid against its JSON Schema;
   - every difference with 2.10.1 (translated into the contract) is one of bench/expected-differences.json;
   - two runs give the same documents;
   - the "desk switches" map rebuilt in LibreNMS is the one of 2.10.1, except the expected corrections.
@@ -24,9 +24,14 @@ sys.path[:0] = [ROOT, os.path.join(ROOT, 'bench'), os.path.dirname(os.path.abspa
 
 import run_legacy  # noqa: E402
 import scenario  # noqa: E402
+import scenario_campus  # noqa: E402
 from test_librenms import admin_ok  # noqa: E402
 
 BENCH = os.path.join(ROOT, 'bench')
+DOCUMENTS = {
+    'meta', 'schema', 'anomalies', 'switches', 'faceplate', 'links', 'access_points', 'endpoints', 'vlans', 'networks',
+    'traffic', 'corrections', 'firewalls',
+}  # fmt: skip
 NAMES = {'access_points': 'access-points'}
 
 
@@ -61,6 +66,13 @@ class Bench(unittest.TestCase):
         return docs
 
     def test_documents_valid(self):
+        docs = self.documents(self.out[0])
+        self.check_contract(docs)
+        self.assertEqual({d['document'] for d in docs.values()}, DOCUMENTS)
+        meta = docs['meta.json']
+        self.assertEqual(meta['anomalies']['fatal'] + meta['anomalies']['error'], 0)
+
+    def check_contract(self, docs):
         try:
             import jsonschema
             from referencing import Registry, Resource
@@ -72,31 +84,10 @@ class Bench(unittest.TestCase):
             with open(os.path.join(sdir, n), encoding='utf-8') as f:
                 schemas[n.replace('.schema.json', '')] = json.load(f)
         registry = Registry().with_resources((s['$id'], Resource.from_contents(s)) for s in schemas.values())
-        docs = self.documents(self.out[0])
-        kinds = {d['document'] for d in docs.values()}
-        self.assertEqual(
-            kinds,
-            {
-                'meta',
-                'schema',
-                'anomalies',
-                'switches',
-                'faceplate',
-                'links',
-                'access_points',
-                'endpoints',
-                'vlans',
-                'networks',
-                'traffic',
-                'corrections',
-            },
-        )
         for path, doc in docs.items():
             schema = schemas[NAMES.get(doc['document'], doc['document'])]
             errors = [e.message for e in jsonschema.Draft202012Validator(schema, registry=registry).iter_errors(doc)]
             self.assertEqual(errors, [], path)
-        meta = docs['meta.json']
-        self.assertEqual(meta['anomalies']['fatal'] + meta['anomalies']['error'], 0)
 
     def test_differences_with_reference_are_expected(self):
         r = run(os.path.join(BENCH, 'compare_engine.py'), self.ref, os.path.join(self.out[0], 'data'))
@@ -121,6 +112,106 @@ class Bench(unittest.TestCase):
         for y, label in ((250, 'FE0/5 · 3 MAC · TP-LINK vu sur le port'), (284, 'FE0/6 · 3 MAC · 3 téléphones')):
             expected[765, y] = dict(expected[765, y], label=label)
         self.assertEqual({(n['x'], n['y']): n for n in new['nodes']}, expected)
+
+    def test_link_without_lldp(self):
+        """Spanning tree and MAC tables of LibreNMS read end to end: sw-site-1, made silent in LLDP/CDP, is still tied
+        to the core; without its address in the MAC tables it becomes a doubt, not a line."""
+        core, site = 1, 4
+        near, far = (
+            f"(SELECT port_id FROM ports WHERE device_id = {d} AND ifName = '{n}')"
+            for d, n in ((site, 'GigabitEthernet0/1'), (core, 'GigabitEthernet2/0/24'))
+        )
+        bridge = {core: '00163e00aa01', site: '00163e00aa04'}
+        columns = (
+            'device_id, port_id, state, designatedBridge, priority, enable, pathCost, designatedRoot, designatedCost, '
+            'designatedPort, forwardTransitions'
+        )
+
+        def stp(dev, port, designated):
+            return (
+                f"INSERT INTO ports_stp ({columns}) VALUES "
+                f"({dev}, {port}, 'forwarding', '{designated}', 128, 'enabled', 4, '{bridge[core]}', 0, 1, 1);"
+            )
+
+        def mac(dev, port, address):
+            return (
+                'INSERT INTO ports_fdb (device_id, port_id, mac_address, created_at, updated_at) '
+                f"VALUES ({dev}, {port}, '{address}', NOW(), FROM_UNIXTIME({scenario.NOW_TS - 60}));"
+            )
+
+        silent = (
+            f'DELETE FROM links WHERE {site} IN (local_device_id, remote_device_id);'
+            + stp(site, near, bridge[core])
+            + ''.join(
+                f'INSERT INTO stp (device_id, rootBridge, bridgeAddress, protocolSpecification, priority, '
+                'timeSinceTopologyChange, topChanges, designatedRoot, rootCost, maxAge, helloTime, holdTime, '
+                "bridgeMaxAge, bridgeHelloTime, bridgeForwardDelay, forwardDelay) VALUES "
+                f"({d}, 0, '{b}', 'ieee8021d', 0, '0', 0, '', 0, 0, 0, 0, 0, 0, 0, 0);"
+                for d, b in bridge.items()
+            )
+        )
+        for macs, drawn, doubts in ((mac(core, far, bridge[site]), 1, 0), ('', 0, 1)):
+            out = os.path.join(self.tmp.name, f'silent{drawn}')
+            r = run(os.path.join(BENCH, 'run_engine.py'), '--out', out, '--damage', silent + macs)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            doc = self.documents(out)['links.json']
+            found = [
+                (x['a']['node'], x['a']['port'], x['b']['node'], x['b']['port']) for x in doc['links'] if x['deduced']
+            ]
+            self.assertEqual(found, [('device:4', 'GE0/1', 'device:1', 'GE2/0/24')] * drawn)
+            self.assertEqual([d['reason'] for d in doc['doubts']], ['stp_only'] * doubts)
+        run_legacy.create_database(scenario.build())
+
+    def test_devices_behind_an_unsupervised_switch(self):
+        """40 devices on one port: the port sheet gives the number only, but each is counted and found by the search.
+        A random address only seen there cannot be counted."""
+        port = "(SELECT port_id FROM ports WHERE device_id = 4 AND ifName = 'GigabitEthernet0/2')"
+        macs = [f'accc8e0000{i:02x}' for i in range(40)] + ['02accc000001']
+        damage = "INSERT IGNORE INTO vendor_ouis (oui, vendor) VALUES ('accc8e', 'Axis Communications AB');" + ''.join(
+            'INSERT INTO ports_fdb (device_id, port_id, mac_address, created_at, updated_at) '
+            f"VALUES (4, {port}, '{m}', NOW(), FROM_UNIXTIME({scenario.NOW_TS - 60}));"
+            for m in macs
+        )
+        # a port LibreNMS has already removed, not its addresses: nothing to show, nothing to count
+        damage += (
+            'SET FOREIGN_KEY_CHECKS=0; INSERT INTO ports_fdb (device_id, port_id, mac_address, created_at, updated_at) '
+            f"VALUES (4, 987654, 'accc8e00ff01', NOW(), FROM_UNIXTIME({scenario.NOW_TS - 60}));"
+        )
+        out = os.path.join(self.tmp.name, 'behind')
+        r = run(os.path.join(BENCH, 'run_engine.py'), '--out', out, '--damage', damage)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        run_legacy.create_database(scenario.build())
+        docs = self.documents(out)
+        self.check_contract(docs)
+        found = [d for d in docs['endpoints.json']['items'] if d['mac'].startswith('ac:cc:8e')]
+        self.assertEqual((len(found), {d['type'] for d in found}), (40, {'camera'}))
+        self.assertTrue(all(d['port_devices'] >= 41 and d['switch']['device_id'] == 4 for d in found))
+        self.assertEqual(docs['endpoints.json']['random_addresses'], 1)
+
+    def test_other_brands(self):
+        """The campus network (Extreme, Aruba CX and one switch of each other brand): faceplates, map, end devices."""
+        out = os.path.join(self.tmp.name, 'campus')
+        r = run(os.path.join(BENCH, 'run_engine.py'), '--scenario', 'campus', '--out', out)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        run_legacy.create_database(scenario.build())
+        docs = self.documents(out)
+        self.check_contract(docs)
+        self.assertEqual(docs['meta.json']['anomalies']['fatal'] + docs['meta.json']['anomalies']['error'], 0)
+        switches = {s['name']: s for s in docs['switches.json']['switches']}
+        self.assertEqual(set(switches), set(scenario_campus.SWITCHES))
+        for name, (*_, sockets) in scenario_campus.SWITCHES.items():
+            found = {}
+            for p in docs[f'devices/{switches[name]["device_id"]}.json']['ports']:
+                found.setdefault(p['member'], []).append(p['medium'])
+            found = {m: ', '.join(f'{x.count(k)} {k}' for k in dict.fromkeys(x)) for m, x in found.items()}
+            self.assertEqual(found, sockets, name)
+        guessed = {name for name, s in switches.items() if not s['layout_recognised']}
+        self.assertEqual(guessed, {'edge-boss', 'edge-unknown'})
+        ends = [{x['a']['node'], x['b']['node']} for x in docs['links.json']['links']]
+        self.assertEqual(len(ends), len(switches) - 1)  # every switch tied once, LLDP and EDP together
+        self.assertEqual({n for pair in ends for n in pair}, {f'device:{s["device_id"]}' for s in switches.values()})
+        named = [d for d in docs['endpoints.json']['items'] if d['name'].startswith('pc-')]
+        self.assertEqual(len(named), 2 * (len(switches) - 2))
 
     def test_degraded_schema(self):
         """Optional tables and columns missing: the run still writes everything, says what is missing, guesses nothing."""

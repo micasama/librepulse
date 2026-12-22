@@ -15,6 +15,7 @@ export const DOCUMENTS = {
   anomalies: 'anomalies.json',
   switches: 'switches.json',
   links: 'links.json',
+  firewalls: 'firewalls.json',
   access_points: 'access-points.json',
   endpoints: 'endpoints.json',
   vlans: 'vlans.json',
@@ -23,6 +24,7 @@ export const DOCUMENTS = {
   corrections: 'corrections.json',
   dns_settings: 'dns-settings.json',
   server: 'server.json',
+  maintenance: 'maintenance.json',
   settings: 'settings.json',
 };
 

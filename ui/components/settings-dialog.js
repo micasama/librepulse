@@ -8,24 +8,26 @@
 import { html, render } from '../core/html.js';
 import { t, code } from '../core/i18n.js';
 import { load, loadOptional, loadFaceplate, forget, DataError, CONTRACT_MAJOR } from '../core/data.js';
-import { pref, setPref, resetPref, resetPrefs, validValue, sharedPrefs, localPrefs, sharedValues, importPrefs, canStore } from '../core/prefs.js';
+import { pref, setPref, resetPref, resetPrefs, validValue, sharedPrefs, localPrefs, sharedValues, importPrefs, canStore, TV_LAYOUTS } from '../core/prefs.js';
 import { appTitle, appSubtitle, applyAppearance, entityIconName, DEFAULT_LOGO } from '../core/appearance.js';
 import { icon, entityIcon, ENTITY_ICONS } from '../core/icons.js';
 import { dataUrl, API_URL, UI_URL, LIBRENMS_URL } from '../core/settings.js';
 import { drawLibrenmsButton } from './header-buttons.js';
 import { canWrite, request, saveSettings, removeSettings, setNamingPattern, removeNamingPattern, removeDevice, DEVICE_TYPES, ApiError } from '../core/api.js';
 import { dateTime, number } from '../core/format.js';
+import { downloadJson } from '../core/download.js';
 import { FAMILIES, familyName } from './faceplate.js';
 import { deviceType } from './ui.js';
+import { maintenance } from './maintenance.js';
 
-// the menu of 3.0.2: the ten tabs in three groups (name of the tab, then its icon)
+// the menu of 3.0.2: the tabs in three groups (name of the tab, then its icon)
 const GROUPS = [
-  ['display', [['appearance', 'tab_appearance'], ['refresh', 'tab_refresh'], ['faceplates', 'tab_faceplates']]],
+  ['display', [['appearance', 'tab_appearance'], ['refresh', 'tab_refresh'], ['tv', 'tab_tv'], ['faceplates', 'tab_faceplates']]],
   ['data', [['entities', 'tab_entities'], ['devices', 'tab_devices'], ['dns', 'tab_dns']]],
-  ['server', [['check', 'tab_check'], ['https', 'tab_https'], ['shared', 'tab_shared'], ['backup', 'tab_backup']]],
+  ['server', [['maintenance', 'code'], ['check', 'tab_check'], ['https', 'tab_https'], ['shared', 'tab_shared'], ['backup', 'tab_backup']]],
 ];
 const GROUP_OF = Object.fromEntries(GROUPS.flatMap(([group, tabs]) => tabs.map(([name]) => [name, group])));
-const LEAD_TITLES = ['faceplates', 'entities', 'devices', 'dns', 'check', 'https', 'shared', 'backup'];   // settings_panel.card.<tab>
+const LEAD_TITLES = ['faceplates', 'entities', 'devices', 'dns', 'maintenance', 'check', 'https', 'shared', 'backup'];   // settings_panel.card.<tab>
 const MARK = { ok: '✓', critical: '✕', warning: '!', muted: 'i' };
 const FRESH_MINUTES = 15;   // the engine runs every 5 minutes
 
@@ -306,13 +308,52 @@ const every = (s) => t(s < 60 ? 'settings.every_seconds' : 'settings.every_minut
 function refresh(box) {
   render(box, html`<label class="settings-label">${t('settings.refresh_page')}</label>
     <select id="set-refresh" class="settings-select">${[30, 60, 120, 300].map((s) => html`<option value="${s}"${pref('refresh_seconds') === s ? html` selected` : ''}>${every(s)}</option>`)}</select>
-    <label class="settings-label">${t('settings.refresh_tv')}</label>
-    <select id="set-refresh-tv" class="settings-select">${[15, 30, 60, 120].map((s) => html`<option value="${s}"${pref('tv_refresh_seconds') === s ? html` selected` : ''}>${every(s)}</option>`)}</select>
-    <p class="settings-note">${t('settings.refresh_help')}</p>`);
+    <p class="settings-note">${t('settings.refresh_help')}</p>
+    ${canWrite() ? html`<label class="settings-label">${t('settings.mac_label')}</label>
+      <p class="settings-note">${t('settings.mac_help')}</p>
+      <button type="button" class="dialog-button" id="set-mac">${icon('refresh', 14)} ${t('settings.mac_choose')}</button>` : ''}`);
+  box.querySelector('#set-mac')?.addEventListener('click', () => {   // the switches are chosen on the home page
+    dialog.close();
+    window.location.hash = '#/?mode=mac';
+  });
   box.querySelector('#set-refresh').addEventListener('change', (event) => {
     change('refresh_seconds', Number(event.target.value));
     message(t('settings.refresh_page_applied'));
   });
+}
+
+// ---- TV mode: its layout, among sketches, and how often it reads the data again (3.0.4)
+
+const block = (x, y, w, h, colour = '#94a3b8', opacity = 0.35) => html`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${colour}" fill-opacity="${opacity}"/>`;
+const SKETCHES = {
+  sober: () => html`${[6, 34, 62, 90].map((x) => block(x, 8, 24, 10))}${block(6, 23, 36, 40, '#ef4444')}${block(47, 23, 67, 40, '#94a3b8', 0.15)}
+    ${[28, 38, 48].map((y) => [52, 72, 92].map((x) => block(x, y, 17, 6, '#10b981', 0.8)))}`,
+  control: () => html`${[6, 34, 62, 90].map((x) => html`<circle cx="${x + 12}" cy="13" r="6" fill="none" stroke="#22d3ee" stroke-width="2.5"/>`)}${block(6, 24, 72, 39, '#94a3b8', 0.15)}${block(83, 24, 31, 17, '#ef4444')}${block(83, 45, 31, 18)}
+    <path d="M8 56 22 46 32 50 46 33 58 42 76 36" fill="none" stroke="#22d3ee" stroke-width="2"/><path d="M8 60 24 55 40 57 58 51 76 54" fill="none" stroke="#a855f7" stroke-width="2"/>`,
+  map: () => html`${block(6, 8, 24, 24, '#ef4444')}${block(6, 36, 24, 27)}${block(92, 8, 22, 55)}${[[60, 13], [82, 30], [74, 57], [46, 57], [38, 30]].map(([x, y]) => html`<line x1="60" y1="36" x2="${x}" y2="${y}" stroke="#22d3ee" stroke-opacity=".6" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="5" fill="#10b981"/>`)}<circle cx="60" cy="36" r="8" fill="#3b82f6"/>`,
+  wall: () => html`${[6, 34, 62, 90].map((x) => [8, 34].map((y) => html`${block(x, y, 24, 22, '#94a3b8', 0.2)}${block(x, y, 24, 2, '#a855f7', 1)}<path d="M${x + 2} ${y + 19}l6-5 6 3 8-7" fill="none" stroke="#22d3ee" stroke-width="1.5"/>`))}${block(6, 60, 108, 4)}`,
+  classic: () => html`${[6, 28, 50, 72, 94].map((x) => block(x, 6, 20, 9))}${[6, 42, 78].map((x) => html`${block(x, 19, 34, 38, '#94a3b8', 0.15)}${block(x + 3, 22, 7, 7, '#3b82f6', 1)}<circle cx="${x + 27}" cy="26" r="3.5" fill="none" stroke="#4f8cff" stroke-width="2"/>${[34, 42, 50].map((y) => [3, 18].map((dx) => block(x + dx, y, 13, 5, '#10b981', 0.7)))}`)}${block(6, 61, 108, 4, '#fbbf24', 0.6)}`,
+};
+
+function tv(box) {
+  const address = () => `${window.location.href.replace(/#.*$/, '')}#/tv?layout=${pref('tv_layout')}`;
+  render(box, html`<label class="settings-label">${t('settings.tv_layout')}</label>
+    <p class="settings-note">${t('settings.tv_layout_help')}</p>
+    <div class="tv-choices" role="radiogroup" aria-label="${t('settings.tv_layout')}">${TV_LAYOUTS.map((name) => html`<button type="button" class="icon-choice${pref('tv_layout') === name ? ' active' : ''}" role="radio" aria-checked="${pref('tv_layout') === name}" data-tv-layout="${name}">
+      <svg viewBox="0 0 120 70" aria-hidden="true">${SKETCHES[name]()}</svg><b>${t(`settings.tv.${name}`)}</b><small>${t(`settings.tv_help.${name}`)}</small></button>`)}</div>
+    <p class="settings-note">${t('settings.tv_address')} <code id="tv-address">${address()}</code></p>
+    <label class="settings-label">${t('settings.refresh_tv')}</label>
+    <select id="set-refresh-tv" class="settings-select">${[15, 30, 60, 120].map((s) => html`<option value="${s}"${pref('tv_refresh_seconds') === s ? html` selected` : ''}>${every(s)}</option>`)}</select>`);
+  box.querySelectorAll('[data-tv-layout]').forEach((button) => button.addEventListener('click', () => {
+    const name = button.dataset.tvLayout;
+    change('tv_layout', name);
+    message(t('settings.tv_applied', { name: t(`settings.tv.${name}`) }));
+    box.querySelectorAll('[data-tv-layout]').forEach((other) => {
+      other.classList.toggle('active', other === button);
+      other.setAttribute('aria-checked', String(other === button));
+    });
+    box.querySelector('#tv-address').textContent = address();
+  }));
   box.querySelector('#set-refresh-tv').addEventListener('change', (event) => {
     change('tv_refresh_seconds', Number(event.target.value));
     message(t('settings.refresh_tv_applied'));
@@ -320,6 +361,20 @@ function refresh(box) {
 }
 
 // ------------------------------------------------------------------ Façades
+// Models drawn with the usual sizes, for a report to the project: only what is printed on the box (no switch name,
+// address, description or serial number), and the port names with their numbers replaced by #.
+async function modelsReport(unknown) {
+  const faces = await Promise.all(unknown.map((g) => loadFaceplate(g.guessed[0].path)));
+  return unknown.map((g, i) => {
+    const ports = {};
+    for (const p of faces[i].ports) {
+      const key = `${p.name.replace(/\d+/g, '#')} · ${p.medium}`;
+      ports[key] = (ports[key] || 0) + 1;
+    }
+    return { brand: g.brand, os: [...g.os], model: g.model, ports };
+  });
+}
+
 async function faceplates(box, reread = false) {
   if (reread) {
     render(box, html`<p class="settings-note">${t('settings.faceplates_help')}</p><div class="settings-list">${line('muted', t('settings.reading_librenms'))}</div>`);
@@ -329,21 +384,25 @@ async function faceplates(box, reread = false) {
   const groups = new Map();
   (doc ? doc.switches : []).forEach((s) => {
     const key = s.model || '';
-    if (!groups.has(key)) groups.set(key, { model: key, family: s.family, brand: s.brand, n: 0, os: new Set(), versions: new Set() });
+    if (!groups.has(key)) groups.set(key, { model: key, family: s.family, brand: s.brand, n: 0, os: new Set(), versions: new Set(), guessed: [] });
     const g = groups.get(key);
     g.n += 1;
+    if (!s.layout_recognised) g.guessed.push(s);
     if (s.os) g.os.add(s.os);
     if (s.version) g.versions.add(s.version);
   });
   const list = [...groups.values()].sort((a, b) => b.n - a.n);
+  const unknown = list.filter((g) => g.guessed.length);
   const chosen = pref('faceplate_styles') || {};
   const familyLabel = (k) => (FAMILIES[k] && FAMILIES[k].name) || t('settings.generic');
   render(box, html`<p class="settings-note">${t('settings.faceplates_help')}</p>
     <button type="button" class="dialog-button" id="set-faceplates-read">${t('settings.read_librenms')}</button>
     <div class="settings-list">${!doc ? line('critical', t('settings.no_switch_list'))
       : html`<div class="check-summary ok">${t('settings.models', { count: list.length })} · ${t('settings.switches', { count: doc.switches.length })} · ${t('settings.data_of', { date: dateTime(doc.generated_at) })}</div>
+      ${unknown.length ? html`<div class="check-line warning"><b>!</b><div>${t('settings.guessed', { count: unknown.length })}<small>${t('settings.guessed_help')}</small>
+        <button type="button" class="dialog-button secondary" id="set-models-report">${t('settings.guessed_report')}</button></div></div>` : ''}
       ${list.map((g) => html`<div class="style-line"><span class="style-sample" data-family="${familyName({ model: g.model, family: g.family })}"><i></i><b></b></span>
-        <div class="style-text"><b>${g.model || t('settings.no_model')}</b><small>${t('settings.switches', { count: g.n })} · ${g.brand || '?'} · ${[...g.os].join(', ') || 'os ?'}${g.versions.size ? ` · ${[...g.versions].slice(0, 2).join(', ')}${g.versions.size > 2 ? '…' : ''}` : ''}</small></div>
+        <div class="style-text"><b>${g.model || t('settings.no_model')}</b>${g.guessed.length ? html` <span class="chip chip-warning">${t('settings.guessed_mark')}</span>` : ''}<small>${t('settings.switches', { count: g.n })} · ${g.brand || '?'} · ${[...g.os].join(', ') || 'os ?'}${g.versions.size ? ` · ${[...g.versions].slice(0, 2).join(', ')}${g.versions.size > 2 ? '…' : ''}` : ''}</small></div>
         <select class="settings-select style-select" data-model="${g.model}"><option value="">${t('settings.automatic_style', { name: FAMILIES[g.family] ? familyLabel(g.family) : t('settings.not_detected') })}</option>
           ${Object.keys(FAMILIES).map((k) => html`<option value="${k}"${chosen[g.model] === k ? html` selected` : ''}>${familyLabel(k)}</option>`)}</select></div>`)}`}</div>`);
   box.querySelectorAll('.style-sample').forEach((sample) => {
@@ -354,6 +413,11 @@ async function faceplates(box, reread = false) {
     const label = sample.querySelector('b');
     label.style.color = f.text;
     label.textContent = (f.label || '').slice(0, 9);
+  });
+  const report = box.querySelector('#set-models-report');
+  if (report) report.addEventListener('click', async () => {
+    downloadJson(await modelsReport(unknown), 'librepulse-models.json');
+    message(t('settings.file_exported'));
   });
   box.querySelector('#set-faceplates-read').addEventListener('click', () => faceplates(box, true));
   box.querySelectorAll('.style-select').forEach((select) => select.addEventListener('change', () => {
@@ -404,9 +468,10 @@ async function entities(box, open = null) {
 // ------------------------------------------------------------------ Appareils
 // A name form (digits written #) carried by several devices nearly all of one type is probably a naming convention:
 // validated by an administrator, it becomes a proof for the engine (level « certain »), as in 2.10.1.
-const nameForm = (n) => {
-  const x = String(n || '').split('.')[0].trim().toLowerCase();
-  return !x || /^[\d-]+$/.test(x) ? '' : x.replace(/\d/g, '#').slice(0, 40);
+// The same as name_shape() of the engine (recognition.py): a shape validated here is one it looks for.
+export const nameForm = (n) => {
+  const x = String(n || '').replace(/\p{Cc}/gu, ' ').split('.')[0].replace(/\s+/g, ' ').trim().toLowerCase();
+  return !x || /^[\d-]+$/.test(x) ? '' : [...x.replace(/\d/g, '#')].slice(0, 40).join('').trim();
 };
 const LEVELS = ['manual', 'certain', 'high', 'probable', 'to_check', 'unknown'];
 
@@ -583,7 +648,8 @@ async function https(box) {
   const secure = window.location.protocol === 'https:';
   lines.push([secure ? 'ok' : 'critical', secure ? t('settings.https_page') : t('settings.http_page'), secure ? '' : t('settings.http_page_help', { url: `https://${window.location.host}${window.location.pathname}` })]);
   const cert = doc ? doc.certificate : null;
-  if (!cert) lines.push(['critical', t('settings.https_missing'), t('settings.https_missing_help')]);
+  if (!doc) lines.push(['critical', t('settings.https_missing'), t('settings.https_missing_help')]);
+  else if (!cert) lines.push(['muted', t('settings.https_none')]);   // checked, and LibreNMS has no HTTPS
   else if (cert.error) lines.push(['critical', t('settings.https_error'), cert.error]);
   else {
     const days = cert.days_left;
@@ -672,14 +738,7 @@ async function shared(box) {
     });
   }
   $('set-export').addEventListener('click', () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(sharedValues(), null, 1)], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'librepulse-settings.json';
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadJson(sharedValues(), 'librepulse-settings.json');
     message(t('settings.file_exported'));
   });
   $('set-import').addEventListener('change', async (event) => {
@@ -767,7 +826,7 @@ sudo install -o librenms -g librenms /tmp/restore/state/*.json /var/lib/librepul
   }));
 }
 
-const PAGES = { appearance, refresh, faceplates, entities, devices, dns, check, https, shared, backup };
+const PAGES = { appearance, refresh, tv, faceplates, entities, devices, dns, maintenance: (box) => maintenance(box, { confirmed, apiFailed }), check, https, shared, backup };
 
 // Groups a page into titled cards (3.0.2): every top-level « settings-label » opens a card named after it (« Title (where) »
 // gives the title and a smaller note), what comes before the first one goes into a card named after the tab. The pages keep

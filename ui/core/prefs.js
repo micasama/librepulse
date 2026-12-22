@@ -16,15 +16,18 @@ const DEFAULTS = {
   entity_order: [],          // entities placed by hand (« Organiser »), the others follow in their own order
   switch_order: [],          // switches placed by hand (device ids), the others follow
   tv_refresh_seconds: 30,     // the TV mode reads the data again every 15, 30, 60 or 120 s
-  map_positions: {},         // switches placed by hand on the map
+  tv_layout: 'map',          // layout of the TV mode: sober | control | map | wall | classic
+  map_places: {},            // switches placed by hand on the map
   dns_closed: {},            // DNS tests closed (network: time of the test), as in 2.10.1
   widgets: null,             // dashboard widgets of the home page (null: the « Volume de données » one)
   ignored_switches: [],      // unreachable test switches whose alert is ignored (device ids)
   single_power_switches: [], // single power supply wanted, by switch (device ids)
   single_power_models: [],   // ... or for a whole model
   slow_verdicts: {},         // « deviceId|portId »: 'normal' or 'check'
+  desk_verdicts: {},         // desk switches, « deviceId|portId »: { verdict: 'confirmed' or 'rejected', port, description }
   watched_ports: [],         // ports chosen for the « Ports surveillés » widget (« deviceId|portId », « Surveiller »)
   watched_names: {},         // their names (« deviceId|portId »: switch · port)
+  firewall_models: {},       // model of a firewall confirmed on its drawing (box id: { model, modules, at })
   dns_last: {},              // last choices of the DNS tests (servers, networks, options), « Réseaux et DNS »
   free_days: 30,             // a port is « free » after 30 or 90 days down (home page and switch page)
   outage_threshold: 10,      // a desk port is to watch from 5, 10 or 20 outages in 24 h (links and flagged ports from the first)
@@ -50,11 +53,13 @@ export const SHARED_KEYS = Object.keys(DEFAULTS).filter((k) => !OWN.includes(k))
 
 const IMAGE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+export const TV_LAYOUTS = ['sober', 'control', 'map', 'wall', 'classic'];
 const CHOICES = {
   language: ['auto', 'fr', 'en'],
   theme: ['auto', 'dark', 'light'],
   refresh_seconds: [30, 60, 120, 300],
   tv_refresh_seconds: [15, 30, 60, 120],
+  tv_layout: TV_LAYOUTS,
   background_where: ['all', 'page', 'tv'],
   free_days: [30, 90],
   outage_threshold: [5, 10, 20],

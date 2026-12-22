@@ -53,10 +53,6 @@ export function setHeaderDefaults(values) {
   }
 }
 
-export function headerDefaults() {
-  return defaults;
-}
-
 function format(unixSeconds, options) {
   return new Intl.DateTimeFormat(language(), options).format(new Date(unixSeconds * 1000));
 }

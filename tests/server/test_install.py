@@ -18,8 +18,10 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
+from librepulse import config  # noqa: E402
 from librepulse.analysis.recognition import DEVICE_TYPES  # noqa: E402
-from librepulse.server import status, tasks  # noqa: E402
+from librepulse.anomalies import AnomalyLog  # noqa: E402
+from librepulse.server import maintenance, status, tasks  # noqa: E402
 
 PLACEHOLDERS = {'PREFIX', 'CONF_DIR', 'LOG_DIR', 'BIN', 'USER', 'LANG', 'PHP_FPM', 'PHP_HANDLER', 'PYTHON'}
 
@@ -115,10 +117,23 @@ class Installer(unittest.TestCase):
         self.assertEqual(sorted(logs), ['collect.log', 'desk-map.log', 'tasks.log'])
         install = read('install.sh')
         made = re.search(
-            r'^for f in ([^;]+); do\n\s+touch "\$LOG_DIR/\$f"; chown "\$RUN_USER:\$RUN_USER"', install, re.M
+            r'^for f in ([^;]+); do\n(?:\s+#.*\n)?(\s+as_user (sh -c .*) sh "\$LOG_DIR/\$f")\ndone', install, re.M
         )
         self.assertIsNotNone(made, 'install.sh does not give the logs to $RUN_USER')
-        self.assertEqual(sorted(made.group(1).split()), sorted(logs))
+        # and every log install.sh itself writes in its name: those of 3.0.3 were made by root, the update stopped there
+        own = re.findall(r'\blog_to (\S+\.log)', install)
+        self.assertEqual(sorted(made.group(1).split()), sorted({*logs, *own}))
+        with tempfile.TemporaryDirectory() as folder:
+            log = os.path.join(folder, 'plugin.log')
+            with open(log, 'w') as f:
+                f.write('before\n')
+            os.chmod(log, 0o444)
+            for _ in range(2):  # a log to take back, then one already right
+                subprocess.run(['bash', '-c', f'{made.group(3)} sh "$0"', log], check=True)
+                self.assertEqual(os.listdir(folder), ['plugin.log'])
+                self.assertEqual(os.stat(log).st_mode & 0o777, 0o640)
+                with open(log) as f:
+                    self.assertEqual(f.read(), 'before\n')
         checked = re.search(r'^\s+for f in ([^;]+); do\n\s+check "log .*as_user test -w', install, re.M)
         self.assertIsNotNone(checked, 'install.sh --check does not try the logs')
         self.assertEqual(sorted(checked.group(1).split()), sorted(logs))
@@ -144,6 +159,100 @@ class Installer(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
 
 
+class Safety(unittest.TestCase):
+    """The parts of install.sh that protect the server, run on their own in a temporary folder."""
+
+    def script(self, folder, body):
+        """The safety functions of install.sh, as they are in the file, then `body`."""
+        source = read('install.sh')
+        functions = source[source.index('WORK=$(mktemp -d)') : source.index('render() {')]
+        text = (
+            f'set -Eeuo pipefail\nCHECK=0\nFAILED_LOG="{folder}/failed.log"\n'
+            'note() { echo "$*"; }\nwarn() { echo "$*"; }\n'
+            f'{functions}\n'
+            'older() '
+            + re.search(r'^older\(\) (.*)$', source, re.M).group(1)
+            + '\n'
+            + source[source.index('exec 3>&1 4>&2') : source.index('CHANGING=1\ntitle')]
+            + body
+        )
+        return subprocess.run(['bash', '-c', text], cwd=folder, capture_output=True, text=True, timeout=20)
+
+    CHANGES = 'CHANGING=1\nkeep kept; echo new > kept\nkeep added; echo new > added\nnew_folder sub; mkdir sub\n'
+
+    def test_failure_puts_everything_back(self):
+        for how, code in (('false', 1), ('fail "refused"', 1), ('kill -TERM $$; sleep 1', 130)):
+            with self.subTest(how=how), tempfile.TemporaryDirectory() as folder:
+                with open(os.path.join(folder, 'kept'), 'w', encoding='utf-8') as f:
+                    f.write('old\n')
+                r = self.script(folder, self.CHANGES + how + '\necho not reached')
+                self.assertEqual(r.returncode, code, r.stdout + r.stderr)
+                self.assertNotIn('not reached', r.stdout)
+                self.assertIn('as it was before the installation', r.stdout)
+                self.assertEqual(sorted(os.listdir(folder)), ['failed.log', 'kept'])
+                with open(os.path.join(folder, 'kept'), encoding='utf-8') as f:
+                    self.assertEqual(f.read(), 'old\n')
+
+    def test_interrupted_inside_a_hidden_command(self):
+        """The output of the interrupted command is hidden, not what the installer then says; and it always ends."""
+        with tempfile.TemporaryDirectory() as folder:
+            body = 'hidden() { kill -TERM $$; sleep 1; }\nhidden >/dev/null 2>&1\necho not reached'
+            r = self.script(folder, self.CHANGES + body)
+            self.assertEqual(r.returncode, 130, r.stdout + r.stderr)
+            self.assertIn('as it was before the installation', r.stdout)
+            with open(os.path.join(folder, 'failed.log'), encoding='utf-8') as f:
+                self.assertIn('as it was before the installation', f.read())
+
+    def test_success_keeps_the_changes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            r = self.script(folder, self.CHANGES + 'CHANGING=0')
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertEqual(sorted(os.listdir(folder)), ['added', 'kept', 'sub'])
+
+    def test_versions_are_compared_as_versions(self):
+        with tempfile.TemporaryDirectory() as folder:
+            body = 'older 24.2.0 24.10.1; older 3.9 3.10; ! older 8.10 8.2; ! older 8.2 8.2; echo right'
+            self.assertIn('right', self.script(folder, body).stdout)
+
+    def test_root_never_writes_in_the_folder_of_the_logs(self):
+        """The LibreNMS user owns this folder: a link in place of a log would lead root to any file of the server."""
+        install = read('install.sh')
+        self.assertEqual(re.findall(r'^.*>\s*"\$LOG_DIR.*$', install, re.M), [])
+        for line in re.findall(r'^.*(?:tee|touch|chmod|chown)\b.*\$LOG_DIR/.*$', install, re.M):
+            self.assertRegex(line, r'as_user (tee|touch|chmod|sh -c)', line)
+
+    def test_a_log_that_cannot_be_written_stops_nothing(self):
+        helpers = re.search(r'^log_to\(\).*\nlast_lines\(\).*$', read('install.sh'), re.M).group(0)
+        script = f'''set -euo pipefail; LOG_DIR=/proc/none; as_user() {{ "$@"; }}
+{helpers}
+echo text | log_to x.log || exit 3
+last_lines x.log 5
+if sh -c 'exit 7' | log_to x.log; then exit 4; fi'''
+        r = subprocess.run(['bash', '-c', script], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_nothing_is_changed_before_the_checks(self):
+        """--precheck leaves the script before the first change."""
+        source = read('install.sh')
+        self.assertLess(source.index('if [ $PRECHECK -eq 1 ]; then\n  echo'), source.index('\nCHANGING=1'))
+        self.assertLess(source.index('\nstop_if_problems\n'), source.index('\nCHANGING=1'))
+
+    def test_minimum_versions_agree(self):
+        """install.sh, the package of the plugin and the Python tools ask for the same versions."""
+        minimum = dict(re.findall(r'^(MIN_\w+)=(\S+)$', read('install.sh'), re.M))
+        php = json.loads(read('librenms-plugin', 'composer.json'))['require']['php']
+        self.assertEqual(php, f'>={minimum["MIN_PHP_PLUGIN"]}')
+        self.assertIn(f'"py{minimum["MIN_PYTHON"].replace(".", "")}"', read('pyproject.toml'))
+
+    def test_read_only_by_default(self):
+        self.assertFalse(config.EngineConfig().desk_map)
+        example = read('config', 'librepulse.conf.example')
+        self.assertIn('\nDESK_MAP = no\n', example)
+        for value in ('no', 'yes'):
+            conf = config.parse(example.replace('DESK_MAP = no', f'DESK_MAP = {value}'), AnomalyLog())
+            self.assertEqual(conf.desk_map, value == 'yes')
+
+
 class SameLists(unittest.TestCase):
     """The closed lists are written in three languages: they must stay the same."""
 
@@ -157,6 +266,11 @@ class SameLists(unittest.TestCase):
         self.assertEqual(sorted(php_list(api, 'QUEUED')), sorted(tasks.ACTIONS + tasks.ROOT_ACTIONS))
         js = re.search(r'export const REQUESTS = \[(.*?)\];', read('ui', 'core', 'api.js'), re.S).group(1)
         self.assertEqual(sorted(re.findall(r"'([a-z_]+)'", js)), sorted(tasks.ACTIONS + tasks.ROOT_ACTIONS))
+        php = re.search(r'const MAINTENANCE = \[(.*?)\];', api).group(1)
+        self.assertEqual(
+            {name: device == 'true' for name, device in re.findall(r"'(\w+)' => (true|false)", php)},
+            {c: c in maintenance.DEVICE_COMMANDS for c in maintenance.COMMANDS},
+        )
         schema = json.loads(read('contract', 'schemas', 'server.schema.json'))
         enum = schema['properties']['requests']['items']['properties']['action']['enum']
         self.assertEqual(sorted(enum), sorted(tasks.ACTIONS + tasks.ROOT_ACTIONS + ('invalid',)))
@@ -213,7 +327,7 @@ class Plugin(unittest.TestCase):
         for path in glob.glob(os.path.join(ROOT, 'ui', '**', '*.js'), recursive=True):
             with open(path, encoding='utf-8') as f:
                 text = f.read()
-            self.assertIsNone(re.search(r"""(?<!URL\()['"]docs/[a-z]+\.html""", text), path)
+            self.assertIsNone(re.search(r"""(?<!URL\()['"`](?:docs|img|print|css)/[\w-]+\.""", text), path)
 
 
 if __name__ == '__main__':

@@ -25,7 +25,7 @@ def write_json(path: str, data: Any, mode: int = 0o644) -> None:
     done = False
     try:
         with os.fdopen(fd, 'w', encoding='utf-8') as f:
-            json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
+            f.write(json.dumps(data, ensure_ascii=False, separators=(',', ':')))
         os.replace(tmp, path)
         done = True
     finally:

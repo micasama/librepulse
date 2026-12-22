@@ -1,5 +1,5 @@
 {
- "contract_version": "1.1.0",
+ "contract_version": "1.2.0",
  "document": "faceplate",
  "generated_at": 1796126400,
  "device": {
@@ -81,7 +81,9 @@
       "detail": "pc-####"
      },
      "wifi_client": false,
-     "last_seen": 1796125800
+     "last_seen": 1796125800,
+     "present": true,
+     "name_source": "dns"
     }
    ],
    "neighbours": [
@@ -91,16 +93,19 @@
      "protocol": "LLDP",
      "device_id": null,
      "platform": "IP phone",
-     "network": false
+     "network": false,
+     "access_point": false
     }
    ],
+   "access_points": [],
    "stp_state": "forwarding",
    "optical_dbm": null,
    "transceiver": "",
    "mac_address": "00:16:3e:00:02:01",
    "desk_switch": null,
    "watch": null,
-   "slow_speed_mbps": null
+   "slow_speed_mbps": null,
+   "aggregate": null
   },
   {
    "port_id": 86,
@@ -151,9 +156,11 @@
      "protocol": "LLDP",
      "device_id": 1,
      "platform": "Example OS",
-     "network": true
+     "network": true,
+     "access_point": false
     }
    ],
+   "access_points": [],
    "stp_state": "forwarding",
    "optical_dbm": -5.2,
    "transceiver": "Example 1000BASE-LX",
@@ -163,7 +170,24 @@
     "reason": "uplink",
     "detail": "core-1"
    },
-   "slow_speed_mbps": null
+   "slow_speed_mbps": null,
+   "aggregate": 700
+  }
+ ],
+ "aggregates": [
+  {
+   "port_id": 700,
+   "name": "Bridge-Aggregation1",
+   "description": "to core-1",
+   "speed_bps": 1000000000,
+   "oper_status": "up",
+   "admin_status": "up",
+   "stp_state": "forwarding",
+   "source": "librenms",
+   "ports": [
+    86
+   ],
+   "inactive_ports": []
   }
  ],
  "health": {

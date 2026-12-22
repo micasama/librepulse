@@ -9,11 +9,6 @@ import { UI_URL } from './settings.js';
 // The LibrePulse logo shipped with the interface (ui/img/logo.svg): header and favicon when no logo is chosen.
 export const DEFAULT_LOGO = new URL('img/logo.svg', UI_URL).href;
 
-// Logo to show: the one chosen in Paramètres > Apparence, else the LibrePulse logo.
-export function logoUrl() {
-  return pref('logo') || DEFAULT_LOGO;
-}
-
 // Favicon of the page: always the LibrePulse logo, written here so that it also works inside the LibreNMS plugin
 // (the interface files are then served from another folder than the page).
 function applyFavicon() {

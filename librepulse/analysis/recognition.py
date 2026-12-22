@@ -250,7 +250,20 @@ SURE_VENDORS = [
             r'kyocera display',
         ),
     ),
-    ('firewall', words(r'stormshield', r'palo alto networks', r'sophos', r'watchguard', r'check point')),
+    (
+        'firewall',
+        words(
+            r'stormshield',
+            r'netasq',
+            r'palo alto networks',
+            r'sophos',
+            r'watchguard',
+            r'check point',
+            r'sonicwall',
+            r'netgate',
+            r'deciso',
+        ),
+    ),
     (
         'isp_router',
         words(r'askey', r'sagemcom', r'arcadyan', r'technicolor', r'sercomm\w*', r'altice labs', r'sfr', r'netis'),
@@ -366,7 +379,15 @@ DEFAULT_HOSTNAMES = [
 LLDP_ANNOUNCES = [
     ('phone', re.compile(r'mitel|aastra|yealink|polycom|snom|avaya|ip ?phone|\bsip\b|grandstream', re.I)),
     ('camera', re.compile(r'^axis|camera|hikvision|dahua', re.I)),
-    ('access_point', re.compile(r'ruckus|access ?point|\bap\b|unifi|aruba ap', re.I)),
+    (
+        'access_point',
+        re.compile(
+            r'ruckus|access ?point|\bap\b|unifi|aruba ap'
+            r'|arubaos \(model: ?(ap-?)?\d{3}\w*\)'  # Aruba: a controller or a switch has a longer model
+            r'|\bair-l?[acs]ap|\bc91\d\dax|\bhiveos\b|\bap\d{3,4}[a-z]*\b',  # Cisco, Extreme
+            re.I,
+        ),
+    ),
     ('printer', re.compile(r'printer|\bmfp\b|e-studio|imagerunner|bizhub', re.I)),
 ]
 # MAC prefixes reserved for virtual machines (Hyper-V, VMware, VirtualBox, KVM, Xen, Parallels)
@@ -420,10 +441,18 @@ def vendor_of(mac: str | None, ouis: dict[str, str]) -> str:
     return ''
 
 
+CONTROL = re.compile(r'[\x00-\x1f\x7f-\x9f]')
+
+
 def name_shape(name: str | None) -> str:
     """Shape of a host name: first label in lower case, digits as # (PC0042-B -> pc####-b); '' for numbers only."""
-    n = (name or '').split('.')[0].strip().lower()
-    return '' if not n or re.fullmatch(r'[\d-]+', n) else re.sub(r'\d', '#', n)[:40]
+    n = ' '.join(CONTROL.sub(' ', name or '').split('.')[0].split()).lower()
+    return '' if not n or re.fullmatch(r'[0-9-]+', n) else re.sub(r'[0-9]', '#', n)[:40].strip()
+
+
+def valid_shape(shape: str) -> bool:
+    """A shape name_shape() can give: names announced by LLDP or typed by people have spaces, accents, brackets..."""
+    return 2 <= len(shape) <= 40 and shape == shape.strip() and not CONTROL.search(shape)
 
 
 def type_from_vendor(vendor: str, extra: Iterable[tuple[str, re.Pattern]] = ()) -> tuple[str, str]:
@@ -488,6 +517,8 @@ def classify(vendor: str, name: str, ip: str, mac: str, ctx: Context, wifi_clien
         return Verdict(t_name, 'certain', source, detail)
     if m[:6] in VM_PREFIXES:
         return Verdict('virtual_machine', 'certain', 'vendor_main_product', 'virtualisation MAC prefix')
+    if wifi_client and (t_vendor, l_vendor) == ('access_point', 'high'):  # the access point's own second address
+        return Verdict('access_point', 'high', 'vendor_main_product', vendor)
     if wifi_client:
         return Verdict('wifi_client', 'certain' if wifi_client == 'proven' else 'high', 'wifi_client')
     if l_vendor == 'high':

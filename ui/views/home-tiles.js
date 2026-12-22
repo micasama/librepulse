@@ -5,11 +5,12 @@
 
 import { html } from '../core/html.js';
 import { t } from '../core/i18n.js';
+import { number } from '../core/format.js';
 import { DEVICE_TYPES } from '../core/api.js';
-import { icon } from '../core/icons.js';
+import { deskText } from '../components/ui.js';
 import { tile as pastelTile } from '../components/tiles.js';
 import { outageToWatch } from '../components/faceplate.js';
-import { isIgnored, unreachableAlert, powerReminder, slowVerdict } from '../core/choices.js';
+import { isIgnored, unreachableAlert, powerReminder, slowVerdict, deskSwitches } from '../core/choices.js';
 import { collect, findingsCsv } from './findings.js';
 import { detail as detailCard, freeDays, freeFindings, firmwares, countDevices } from './home-details.js';
 
@@ -55,95 +56,100 @@ const watched = (sw) => sw.findings.filter((f) => f.kind === 'outages' && outage
 // slow ports still to look at: « C'est normal » takes the marker away (2.10.1)
 const slowRows = (doc, mbps) => collect(doc, 'slow').filter(({ sw, f }) => f.speed_mbps === mbps && slowVerdict(sw.device_id, f.port_id) !== 'normal');
 
+// Firewalls have their own page, where a box is counted once (firewalls.json): their tile leads to it.
+export const FIREWALL_TILE = 'device_firewall';
 const devicesOf = (endpoints, type) => (endpoints ? endpoints.items.filter((d) => d.type === type) : []);
 
-// One tile: value, text, picture; clickable (data-tile) when it has something to show, as in 2.10.1.
-function tile(id, value, text, { level = '', suffix = '', open = '', clickable = false, organising = false } = {}) {
-  const attributes = html`${clickable ? html` data-tile="${id}" tabindex="0" role="button" aria-expanded="${String(open === id)}"` : ''} data-tile-id="${id}"${organising ? html` draggable="true"` : ''}`;
-  const classes = [clickable ? 'click' : '', open === id ? 'open' : '', id === 'slow_100' ? 'tile-slow-100' : ''].filter(Boolean).join(' ');
-  return pastelTile(value, text, picture(id), { level, suffix, attributes, classes,
+// One tile: value, title, short note under it, picture; grey at zero (nothing to look at); clickable (data-tile) when it has something to show, as in 2.10.1.
+function tile(id, value, text, { note = '', level = '', suffix = '', open = '', clickable: something = false } = {}) {
+  const clickable = something || open === id;   // open with nothing left to show: a click still closes it
+  const attributes = html`${clickable ? html` data-tile="${id}" tabindex="0" role="button" aria-expanded="${String(open === id)}"` : ''} data-tile-id="${id}"`;
+  const classes = [clickable ? 'click' : '', open === id ? 'open' : '', id === 'slow_100' ? 'tile-slow-100' : '', value || level ? '' : 'calm'].filter(Boolean).join(' ');
+  return pastelTile(value, text, picture(id), { note, level, suffix, attributes, classes,
     extra: html`<button type="button" class="tile-remove" data-remove="${id}" title="${t('home.tile_remove')}" aria-label="${t('home.tile_remove_short')}">×</button>` });
 }
 
-function make(id, doc, endpoints, open, organising) {
+const nothing = () => t('home.tile.note.nothing');
+
+function make(id, doc, { endpoints, firewalls }, open) {
   const all = doc.switches;
   const sum = (fn) => all.reduce((n, sw) => n + fn(sw), 0);
-  const options = (more = {}) => ({ open, organising, ...more });
+  const options = (more = {}) => ({ open, ...more });
   const type = deviceTypeOf(id);
   if (type) {
-    const n = countDevices(devicesOf(endpoints, type));
+    const n = id === FIREWALL_TILE && firewalls ? firewalls.firewalls.flatMap((f) => f.members).length : countDevices(devicesOf(endpoints, type));
     const name = tileName(id);
     return tile(id, n, name.charAt(0).toLowerCase() + name.slice(1), options({ clickable: n > 0 }));
   }
   switch (id) {
     case 'switches':
-      return tile(id, all.length, t('home.tile.switches', { count: all.length }), options());
+      return tile(id, all.length, t('home.tile.switches', { count: all.length }), options({ note: t('home.tile.note.switches') }));
     case 'unreachable': {
       const n = all.filter(unreachableAlert).length;
       const ignored = all.filter((s) => !s.reachable && isIgnored(s)).length;
-      const text = t('home.tile.unreachable', { count: n }) + (ignored ? t('home.tile.unreachable_ignored', { count: ignored }) : '');
-      return tile(id, n, text, options({ level: n ? 'alert' : '', clickable: n + ignored > 0 }));
+      const note = [n === 1 ? all.find(unreachableAlert).name : n ? t('home.tile.note.of_switches', { count: all.length }) : '',
+        ignored ? t('home.tile.note.ignored', { count: ignored }) : ''].filter(Boolean).join(' · ') || nothing();
+      return tile(id, n, t('home.tile.unreachable', { count: n }), options({ note,  level: n ? 'alert' : '', clickable: n + ignored > 0 }));
     }
     case 'ports': {
       const up = sum((s) => s.ports_up);
       const total = sum((s) => s.ports_total);
-      return tile(id, total ? Math.round((100 * up) / total) : 0, t('home.tile.ports', { up, total }), options({ suffix: ' %' }));
+      return tile(id, total ? Math.round((100 * up) / total) : 0, t('home.tile.ports'), options({ note: t('home.tile.note.ports', { up: number(up), total: number(total) }), suffix: ' %' }));
     }
     case 'errors': {
       const n = sum((s) => kindCount(s, 'errors'));
-      return tile(id, n, t('home.tile.errors', { count: n }), options({ level: n ? 'alert' : '', clickable: n > 0 }));
+      return tile(id, n, t('home.tile.errors', { count: n }), options({ note: n ? t('home.tile.note.on_switches', { count: all.filter((s) => kindCount(s, 'errors')).length }) : nothing(), level: n ? 'alert' : '', clickable: n > 0 }));
     }
     case 'outages': {
       const n = sum(watched);
       const total = sum((s) => s.outages_24h || 0);
-      return tile(id, n, t('home.tile.outages', { count: n, total }), options({ level: n ? 'warning' : '', clickable: total > 0 }));
+      return tile(id, n, t('home.tile.outages', { count: n }), options({ note: t('home.tile.note.outages', { count: total }), level: n ? 'warning' : '', clickable: total > 0 }));
     }
     case 'free': {
       const n = freeFindings(doc).length;
-      return tile(id, n, t('home.tile.free', { count: n, days: freeDays() }), options({ clickable: n > 0 }));
+      return tile(id, n, t('home.tile.free', { count: n }), options({ note: t('home.tile.note.free', { days: freeDays() }), clickable: n > 0 }));
     }
     case 'health': {
       const down = all.filter((s) => s.health.state === 'critical').length;
       const warn = all.filter((s) => s.health.state === 'warning').length;
       const info = all.filter(powerReminder).length;   // reminders count even on a failing switch, as in 2.10.1; not when wanted
-      const text = [down ? t('home.tile.health_down', { count: down }) : t('home.tile.health_none', { count: all.filter((s) => s.health.state !== 'unknown').length }),
-        warn ? t('home.tile.health_warning', { count: warn }) : '', info ? t('home.tile.health_info', { count: info }) : ''].filter(Boolean).join(' · ');
-      return tile(id, down, text, options({ level: down ? 'alert' : warn ? 'warning' : '', clickable: down + warn + info > 0 }));
+      const note = [warn ? t('home.tile.note.health_warning', { count: warn }) : '', info ? t('home.tile.note.health_info', { count: info }) : ''].filter(Boolean).join(' · ')
+        || (down ? t('home.tile.note.of_switches', { count: all.filter((s) => s.health.state).length }) : nothing());
+      return tile(id, down, t('home.tile.health', { count: down }), options({ note, level: down ? 'alert' : warn ? 'warning' : '', clickable: down + warn + info > 0 }));
     }
     case 'firmware': {
       const models = firmwares(doc);
       const n = models.reduce((k, m) => k + m.late.length, 0);
       const versions = models.reduce((k, m) => k + m.versions.length, 0);
-      return tile(id, n, t('home.tile.firmware', { count: n, versions }), options({ level: n ? 'warning' : '', clickable: n > 0 }));
+      return tile(id, n, t('home.tile.firmware', { count: n }), options({ note: t('home.tile.note.firmware', { count: versions }), level: n ? 'warning' : '', clickable: n > 0 }));
     }
     case 'slow_10':
     case 'slow_100': {
       const n = slowRows(doc, id === 'slow_10' ? 10 : 100).length;
       const any = collect(doc, 'slow').some(({ f }) => f.speed_mbps === (id === 'slow_10' ? 10 : 100));
-      return tile(id, n, t(`home.tile.${id}`), options({ clickable: any }));
+      return tile(id, n, t(`home.tile.${id}`), options({ note: n ? t(`home.tile.note.${id}`) : nothing(), clickable: any }));
     }
     case 'desk_switch': {
-      const n = sum((s) => kindCount(s, 'desk_switch'));
-      return tile(id, n, t('home.tile.desk_switch', { count: n }), options({ level: n ? 'warning' : '', clickable: n > 0 }));
+      const { check, confirmed, rejected } = deskSwitches(doc);
+      const n = check.length + confirmed.length;
+      return tile(id, n, deskText(n, check.length), options({ level: check.length ? 'warning' : '', clickable: n + rejected.length > 0 }));
     }
     case 'lost_neighbours': {
       const n = all.filter((s) => s.lost_neighbours > 0).length;
-      return tile(id, n, t('home.tile.lost_neighbours', { count: n }), options({ level: n ? 'warning' : '', clickable: n > 0 }));
+      return tile(id, n, t('home.tile.lost_neighbours', { count: n }), options({ note: n ? t('home.tile.note.lost_neighbours') : nothing(), level: n ? 'warning' : '', clickable: n > 0 }));
     }
     default: {   // access_points
       const ap = doc.access_points;
-      if (!ap || !ap.total) return tile(id, 0, t('home.tile.access_points_none'), options({ clickable: true }));
+      if (!ap || !ap.total) return tile(id, 0, t('home.tile.access_points', { count: 0 }), options({ note: t('home.tile.note.access_points_none'), clickable: true }));
       return ap.offline
-        ? tile(id, ap.offline, t('home.tile.access_points_offline', { count: ap.offline, total: ap.total }), options({ level: 'warning', clickable: true }))
-        : tile(id, ap.total, t('home.tile.access_points_online', { count: ap.total }), options({ clickable: true }));
+        ? tile(id, ap.offline, t('home.tile.access_points_offline', { count: ap.offline }), options({ note: t('home.tile.note.of_access_points', { count: ap.total }), level: 'warning', clickable: true }))
+        : tile(id, ap.total, t('home.tile.access_points', { count: ap.total }), options({ note: t('home.tile.note.access_points_online'), clickable: true }));
     }
   }
 }
 
-// The tiles, then (« Organiser ») the tile that adds one from the catalogue.
-export function tiles(doc, endpoints, chosen, open, organising) {
-  return html`${chosen.map((id) => make(id, doc, endpoints, open, organising))}
-    <div class="tile tile-add" role="button" tabindex="0" title="${t('home.tile_add')}">${icon('plus', 22)}<span>${t('home.tile_add')}</span></div>`;
+export function tiles(doc, sources, chosen, open) {
+  return html`${chosen.map((id) => make(id, doc, sources, open))}`;
 }
 
 // what the « Ajouter une vignette » dialog shows of a tile
@@ -153,14 +159,16 @@ export function describeTile(id) {
 
 // ---- detail of the open tile (home-details.js) and its CSV export
 
-const FINDING_OF = { desk_switch: 'desk_switch', outages: 'outages' };
-
 // Rows of a detail made of findings (exportable as CSV), or null.
 export function findingRows(doc, open) {
   if (open === 'errors') return [...collect(doc, 'errors'), ...collect(doc, 'stale_errors')];
   if (open === 'slow_10' || open === 'slow_100') return slowRows(doc, open === 'slow_10' ? 10 : 100);
   if (open === 'free') return freeFindings(doc);
-  return FINDING_OF[open] ? collect(doc, FINDING_OF[open]) : null;
+  if (open === 'desk_switch') {
+    const { check, confirmed } = deskSwitches(doc);
+    return [...check, ...confirmed];
+  }
+  return open === 'outages' ? collect(doc, 'outages') : null;
 }
 
 export function exportFindings(doc, open) {

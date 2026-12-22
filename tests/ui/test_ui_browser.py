@@ -11,6 +11,8 @@ Browser: the one of Playwright, else SW_CHROME (path of a Chromium binary).
 micasama - GPL-3.0-or-later
 """
 
+import contextlib
+import functools
 import http.server
 import json
 import os
@@ -19,12 +21,16 @@ import shutil
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import urllib.parse
 import zipfile
 
 sys.dont_write_bytecode = True
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, ROOT)
+from librepulse.analysis.recognition import name_shape  # noqa: E402
+
 UI = os.path.join(ROOT, 'ui')
 EXAMPLES = os.path.join(ROOT, 'contract', 'examples')
 
@@ -58,6 +64,12 @@ VIEWS = [
     '#/map?down=1',
     '#/access-points',
     '#/access-points?filter=offline',
+    '#/firewalls',
+    '#/firewalls?view=boxes',
+    '#/firewalls/device%3A11',
+    '#/firewalls/device%3A15',
+    '#/firewalls/mac%3A00%3A16%3A3e%3A00%3A00%3A05',
+    '#/firewalls/gone',
     '#/vlans',
     '#/vlans/10',
     '#/vlans/999',
@@ -67,7 +79,13 @@ VIEWS = [
     '#/status',
     '#/server',
     '#/tv',
+    '#/tv?layout=sober',
+    '#/tv?layout=control',
+    '#/tv?layout=map',
+    '#/tv?layout=wall',
+    '#/settings/tv',
     '#/settings',
+    '#/settings/maintenance',
     '#/switch/999',
     '#/nowhere',
 ]
@@ -98,6 +116,8 @@ def trapped_examples(folder):
     fp['ports'][0]['devices'][0]['vendor'] = TRAP2
     fp['ports'][0]['devices'][0]['proof']['detail'] = TRAP2
     fp['ports'][1]['neighbours'][0]['platform'] = TRAP
+    fp['aggregates'][0]['name'] = TRAP
+    fp['aggregates'][0]['description'] = TRAP2
     fp['health']['components'][1]['name'] = TRAP2
     docs['endpoints.json']['items'][0]['name'] = 'img ' + TRAP
     docs['endpoints.json']['port_descriptions'][0]['description'] = 'img ' + TRAP2
@@ -105,6 +125,13 @@ def trapped_examples(folder):
     docs['vlans.json']['switches'][0]['ports'][0]['description'] = TRAP2
     docs['links.json']['nodes'][0]['name'] = TRAP
     docs['access-points.json']['items'][0]['name'] = TRAP
+    box = docs['firewalls.json']['firewalls'][0]['members'][0]
+    box['name'] = TRAP
+    box['version'] = box['serial'] = TRAP2
+    box['alerts'] = [dict(category='fan', name=TRAP, state='warning', text=TRAP2)]
+    box['interfaces'][0]['description'] = TRAP
+    box['links'][0]['description'] = TRAP2
+    docs['firewalls.json']['firewalls'][2]['name'] = TRAP2
     docs['networks.json']['networks'][0]['example_name'] = TRAP
     docs['anomalies.json']['items'][0]['message'] = TRAP
     docs['anomalies.json']['items'][1]['subject'] = TRAP2
@@ -130,6 +157,14 @@ PNG = bytes.fromhex(
     '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489'
     '0000000b49444154789c63f80f040009fb03fdfb5e6b2b0000000049454e44ae426082'
 )
+
+
+def write(path, doc, age=0):
+    """Document changed; `age` in seconds, as the test server compares dates to the second."""
+    with open(path + '.tmp', 'w', encoding='utf-8') as f:
+        json.dump(doc, f)
+    os.utime(path + '.tmp', (time.time() - age,) * 2)
+    os.replace(path + '.tmp', path)
 
 
 class Server:
@@ -269,7 +304,12 @@ class Browser(unittest.TestCase):
                     )
                     text = page.inner_text('body')
                     self.assertNotRegex(
-                        text, r'\b(home|switch|port|status|settings|codes|errors|nav)\.[a-z_]+\b', 'untranslated key'
+                        text, 'Un problème est survenu en dessinant|drawing this page', 'view not drawn'
+                    )
+                    self.assertNotRegex(
+                        text,
+                        r'\b(home|switch|port|status|settings|codes|errors|nav|firewalls|chassis)\.[a-z_]+\b',
+                        'untranslated key',
                     )
                     self.assertEqual(page.problems, [])
             page.context.close()
@@ -286,6 +326,345 @@ class Browser(unittest.TestCase):
                 "document.querySelector('#tv-logo').complete && document.querySelector('#tv-logo').naturalWidth > 0"
             )
         )
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def tv_page(self, entities=('HQ', 'Core'), faults=False):
+        """Page whose TV mode reads a small network of today: two switches per entity, every one linked to the first."""
+        now = int(time.time()) - 60
+        docs = {}
+        for name in ('switches', 'links', 'traffic', 'access-points'):
+            with open(os.path.join(EXAMPLES, name + '.json'), encoding='utf-8') as f:
+                docs[name] = json.load(f)
+            docs[name]['generated_at'] = now
+        model = docs['switches']['switches'][0]
+        switches = [
+            dict(model, device_id=i + 1, name=f'sw-{entity}-{k}', entity=entity, findings=[], last_polled_at=now)
+            for i, (entity, k) in enumerate((e, k) for e in entities for k in (1, 2))
+        ]
+        entity = docs['switches']['entities'][0]
+        docs['switches'].update(entities=[dict(entity, id=e, name=e) for e in entities], switches=switches)
+        node = docs['links']['nodes'][0]
+        link = docs['links']['links'][0]
+        docs['links'].update(
+            nodes=[
+                dict(node, id=f'device:{s["device_id"]}', device_id=s['device_id'], name=s['name'], entity=s['entity'])
+                for s in switches
+            ],
+            links=[
+                dict(link, a={'node': 'device:1', 'port': '1'}, b={'node': f'device:{s["device_id"]}', 'port': '1'})
+                for s in switches[1:]
+            ],
+        )
+        docs['traffic']['points'] = [
+            dict(t=now - 300 * i, access_in_bps=1e6 * (i % 7 + 1), access_out_bps=5e5, by_entity={})
+            for i in range(50, -1, -1)
+        ]
+        if faults:
+            switches[1].update(reachable=False, last_polled_at=now - 600)
+            finding = next(f for f in model['findings'] if f['kind'] == 'outages')
+            switches[2]['findings'] = [dict(finding, last_outage_at=now - 7200, outages_24h=3, port='GE1/0/24')]
+            docs['access-points']['items'][0].update(reachable=False, down_since=now - 3600)
+            docs['links']['links'][1]['oper_status'] = docs['links']['links'][2]['oper_status'] = 'down'
+        page = self.page('fr-FR')
+        page.tv = docs
+        page.route(
+            re.compile(r'/data/(switches|links|traffic|access-points)\.json'),
+            lambda route: route.fulfill(json=page.tv[re.search(r'/data/([a-z-]+)\.json', route.request.url)[1]]),
+        )
+        return page
+
+    def test_tv_layouts_with_faults(self):
+        page = self.tv_page(faults=True)
+        for layout in ('sober', 'control', 'map', 'wall', 'classic'):
+            with self.subTest(layout=layout):
+                self.visit(page, f'#/tv?layout={layout}')
+                zone = page.locator(f'#tv-zone.tv-layout-{layout}')
+                expect(zone).to_contain_text('sw-HQ-2')  # the switch offline is always named
+                if layout == 'classic':
+                    expect(page.locator('#tv-weather')).to_contain_text('1 switch injoignable')
+                    expect(zone).to_contain_text('GE1/0/24 · 3 coupures')
+                    expect(page.locator('#tv-banner')).to_be_hidden()
+                else:
+                    expect(page.locator('#tv-banner')).to_contain_text('sw-HQ-2')
+                    expect(page.locator('#tv-weather')).to_contain_text('3 / 4')
+                self.assertNotIn('undefined', page.inner_text('#tv'))
+                self.assertNotIn('NaN', page.inner_html('#tv'))
+                # everything stays on the screen
+                self.assertLessEqual(
+                    page.evaluate("document.querySelector('#tv-zone').getBoundingClientRect().bottom"), 900
+                )
+                if layout == 'classic':
+                    continue
+                if layout == 'sober':
+                    expect(page.locator('#tv-banner')).to_contain_text('le roulement reste sur ce site')
+                else:
+                    self.assertNotIn('roulement', page.inner_text('#tv-banner'))
+                    expect(zone).to_contain_text('GE1/0/24 coupé 3 fois, rétabli') if layout != 'control' else None
+        self.visit(page, '#/tv?layout=control')
+        expect(page.locator('.tv-load.ko')).to_contain_text('coupée')
+        expect(page.locator('#tv-line circle')).to_have_count(3)  # switch, watched port, access point
+        self.visit(page, '#/tv?layout=map')
+        expect(page.locator('#tv-map .tv-node')).to_have_count(2)
+        expect(page.locator('#tv-map .tv-node.ko')).to_have_count(1)
+        expect(page.locator('#tv-map')).to_contain_text('coupée')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_tv_with_an_ignored_switch(self):
+        # 3.0.4: « 3 / 4 en ligne » was followed by « tous répondent » when the switch offline is ignored
+        page = self.tv_page(faults=True)
+        page.add_init_script("""localStorage.setItem('librepulse.preferences.v1', '{"ignored_switches": [2]}')""")
+        for layout in ('sober', 'control', 'map', 'wall'):
+            with self.subTest(layout=layout):
+                self.visit(page, f'#/tv?layout={layout}')
+                page.reload()
+                expect(page.locator('#tv-weather.ok')).to_contain_text('1 ignoré')
+                expect(page.locator('#tv')).not_to_contain_text(re.compile('tous répondent|Tous les switchs', re.I))
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_tv_counts_the_switches_offline_that_do_not_fit(self):
+        page = self.tv_page(entities=('HQ', 'Core', 'Sites', 'Labs', 'Annex', 'Depot'))
+        for s in page.tv['switches']['switches']:
+            s['reachable'] = False
+        for layout in ('sober', 'control', 'map'):
+            with self.subTest(layout=layout):
+                self.visit(page, f'#/tv?layout={layout}')
+                expect(page.locator('.tv-offline .tv-more')).to_be_visible()
+                shown = page.locator('.tv-offline .tv-down:visible').count()
+                self.assertGreater(shown, 0)
+                expect(page.locator('.tv-offline .tv-more')).to_have_text(f'… +{12 - shown}')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_labels_of_the_faceplate_never_overlap(self):
+        """Access points on neighbouring ports: as many levels of labels as needed, all inside the drawing."""
+        with open(os.path.join(self.data, 'devices', '2.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        port = next(p for p in doc['ports'] if p['medium'] == 'rj45')
+        point = dict(name='ap-with-a-long-name', reachable=True)
+        doc['members'] = [dict(doc['members'][0], copper_ports=24)]
+        doc['ports'] = [
+            dict(port, port_id=1000 + n, number=n, neighbours=[], devices=[], access_points=[point])
+            for n in range(1, 25)
+        ]
+        page = self.page('fr-FR')
+        page.route(re.compile(r'/data/devices/2\.json'), lambda route: route.fulfill(json=doc))
+        self.visit(page, '#/switch/2')
+        expect(page.locator('.faceplate .label')).to_have_count(24)
+        bad = page.evaluate("""() => {
+          const view = document.querySelector('.faceplate').viewBox.baseVal;
+          const boxes = [...document.querySelectorAll('.faceplate .label rect')].map((e) => e.getBBox());
+          const outside = boxes.filter((b) => b.y < view.y || b.y + b.height > view.y + view.height || b.x + b.width > view.width);
+          const over = boxes.filter((a, i) => boxes.some((b, j) => j > i && a.x < b.x + b.width && b.x < a.x + a.width
+            && a.y < b.y + b.height && b.y < a.y + a.height));
+          return outside.length + over.length;
+        }""")
+        self.assertEqual(bad, 0)
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_port_and_its_label_lit_together(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/switch/2')
+        label = page.locator('.faceplate .label').first
+        key = label.get_attribute('data-label')
+        port = page.locator(f'.faceplate g[data-port="{key}"]').first
+        label.hover()
+        expect(port).to_have_class(re.compile('pointed'))
+        expect(page.locator('.bubble')).to_be_visible()
+        self.assertEqual(page.locator('.faceplate g.port.pointed').count(), 1)
+        port.hover()
+        expect(label).to_have_class(re.compile('pointed'))
+        page.mouse.move(2, 2)
+        expect(page.locator('.faceplate .pointed')).to_have_count(0)
+        expect(page.locator('.bubble')).to_be_hidden()
+        self.visit(page, '#/firewalls')
+        self.assertEqual(page.locator('.bubble').count(), 1, 'the bubble of the page left is gone')
+        # a followed firewall: the interface of the socket; another one: why nothing is known
+        page.locator('.fw-member .socket-up').first.hover()
+        expect(page.locator('.bubble')).to_contain_text('actif')
+        self.visit(page, '#/firewalls/mac%3A00%3A16%3A3e%3A00%3A00%3A05')
+        page.click('.fw-thumb[data-model="fg60f"]')
+        page.locator('.fw-faces .socket-unknown').first.hover()
+        expect(page.locator('.bubble')).to_contain_text('non supervisé')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_devices_that_share_the_name_of_their_model(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        counts = page.evaluate("""async () => {
+          const { countDevices } = await import('./views/home-details.js');
+          const cards = (n, name, name_source, type) => Array.from({ length: n }, (_, i) => (
+            { mac: `${name}${i}`, name, name_source, type }));
+          return [
+            cards(87, 'Mitel 6920w', 'lldp', 'phone'), cards(3, 'SIP-T46', 'lldp', 'phone'), cards(30, 'IPCAM', 'lldp', 'camera'),
+            cards(3, 'backup', 'lldp', 'server'), cards(6, 'kis.example.org', 'dns', 'server'), cards(5, '', 'none', 'unknown'),
+          ].map(countDevices);
+        }""")
+        self.assertEqual(counts, [87, 3, 30, 1, 1, 5])
+        with open(os.path.join(self.data, 'endpoints.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        for item in doc['items']:
+            item['vendor'] = ''
+        model = next(i for i in doc['items'] if i['type'] == 'workstation')
+        doc['items'] += [
+            dict(model, name='', mac=f'00:16:3a:01:{i // 256:02x}:{i % 256:02x}', port_devices=900) for i in range(900)
+        ]
+        page.route(re.compile(r'/data/endpoints\.json'), lambda route: route.fulfill(json=doc))
+        page.evaluate(
+            "localStorage.setItem('librepulse.preferences.v1', JSON.stringify({home_tiles: ['device_workstation']}))"
+        )
+        page.reload()
+        page.click('[data-tile="device_workstation"]')
+        expect(page.locator('main')).to_contain_text('maintenance:fetch-ouis')
+        expect(page.locator('main')).to_contain_text('900 appareils derrière ce port')
+        expect(page.locator('main')).to_contain_text('800 premières lignes sur 9')  # a list cut short says so
+        page.context.close()
+
+    def test_nothing_wider_than_the_screen(self):
+        page = self.tv_page()
+        page.unroute_all()
+        for width in (390, 768, 1000, 1100, 1300):
+            page.set_viewport_size({'width': width, 'height': 900})
+            for view in ('#/', '#/networks', '#/vlans'):
+                with self.subTest(width=width, view=view):
+                    self.visit(page, view)
+                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+        page.context.close()
+
+    def test_address_cut_in_the_middle(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/%')
+        self.assertIn('error-box', page.inner_html('main'))
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_tv_map_with_one_site_and_a_switch_back_online(self):
+        page = self.tv_page(entities=('HQ',), faults=False)
+        page.tv['switches']['switches'][1].update(reachable=False)
+        page.clock.install()
+        self.visit(page, '#/tv?layout=map')
+        nodes = page.locator('#tv-map .tv-node')
+        expect(nodes).to_have_count(2)  # its switches take the place of the sites
+        expect(page.locator('#tv-map')).to_contain_text('sw-HQ-2')
+        expect(page.locator('#tv-map animateMotion')).not_to_have_count(0)  # traffic on the link
+        page.tv['switches']['switches'][1].update(reachable=True)
+        page.tv['switches']['generated_at'] += 30
+        page.clock.run_for(31000)
+        expect(page.locator('#tv-map .tv-node.ko')).to_have_count(0)
+        expect(page.locator('.tv-events li.ok')).to_contain_text('sw-HQ-2 revenu en ligne')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_tv_layout_chosen_in_the_settings(self):
+        page = self.tv_page()
+        self.visit(page, '#/tv')
+        expect(page.locator('#tv-zone')).to_have_class('tv-zone tv-layout-map')
+        self.visit(page, '#/settings/tv')
+        page.click('[data-tv-layout="wall"]')
+        expect(page.locator('[data-tv-layout="wall"]')).to_have_attribute('aria-checked', 'true')
+        expect(page.locator('[data-tv-layout="wall"]')).to_be_focused()
+        expect(page.locator('dialog.settings-dialog code')).to_contain_text('#/tv?layout=wall')
+        page.keyboard.press('Escape')
+        self.visit(page, '#/tv')
+        expect(page.locator('#tv-zone')).to_have_class('tv-zone tv-layout-wall')
+        expect(page.locator('.tv-card')).to_have_count(2)
+        # the address wins for one screen; an unknown layout is ignored
+        self.visit(page, '#/tv?layout=sober')
+        expect(page.locator('#tv-zone')).to_have_class('tv-zone tv-layout-sober')
+        self.visit(page, '#/tv?layout=other')
+        expect(page.locator('#tv-zone')).to_have_class('tv-zone tv-layout-wall')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_tv_classic_alerts(self):
+        """The layout of 2.10.1: counters, columns, band, alert window that shrinks after 5 minutes, cross for good."""
+        page = self.tv_page(faults=True)
+        doc = page.tv['switches']
+        doc['switches'][1].update(reachable=True)
+        for sw in doc['switches']:
+            sw['health'] = dict(sw['health'], state='ok', critical=0)
+        doc['switches'][3]['health'] = dict(doc['switches'][3]['health'], state='critical', critical=1)
+        outage = doc['switches'][2]['findings'].pop()
+        page.clock.install()
+        self.visit(page, '#/tv?layout=classic')
+        expect(page.locator('#tv-weather')).to_contain_text('1 switch en alerte')
+        expect(page.locator('.tv-kpi')).to_have_count(5)
+        expect(page.locator('.tv-entity')).to_have_count(2)
+        expect(page.locator('.tv-dot.ok')).to_have_count(3)
+        expect(page.locator('.tv-band')).to_contain_text('Aucune coupure à surveiller')
+        expect(page.locator('.tv-popup')).to_be_hidden()
+
+        doc['switches'][1].update(reachable=False)
+        doc['switches'][2]['findings'].append(outage)
+        doc['generated_at'] += 30
+        page.clock.run_for(31000)
+        expect(page.locator('.tv-popup .tv-alert')).to_have_count(2)
+        expect(page.locator('.tv-popup')).to_contain_text('sw-HQ-2')
+        expect(page.locator('.tv-popup')).to_contain_text('3 coupures de port')
+        expect(page.locator('#tv-banner')).to_be_hidden()  # the window takes its place
+        expect(page.locator('#tv-weather')).to_contain_text('1 switch injoignable')
+        expect(page.locator('.tv-dot.ko.blink').first).to_contain_text('sw-HQ-2')
+        expect(page.locator('.tv-band')).to_contain_text('GE1/0/24 · 3 coupures')
+
+        doc['generated_at'] += 300  # the data stays fresh
+        page.clock.run_for(5 * 60 * 1000)
+        expect(page.locator('.tv-popup')).to_be_hidden()
+        expect(page.locator('.tv-box .tv-chip')).to_have_count(2)
+        self.visit(page, '#/')
+        self.visit(page, '#/tv?layout=classic')  # kept by the browser
+        expect(page.locator('.tv-box .tv-chip')).to_have_count(2)
+        page.locator('.tv-chip', has_text='GE1/0/24').click()
+        expect(page.locator('.tv-popup .tv-alert')).to_have_count(1)
+        page.click('.tv-popup [data-dismiss]')
+        expect(page.locator('.tv-popup')).to_be_hidden()
+
+        # back online: said in the box; a later outage of the same port is a new alert, even with the same count
+        doc['switches'][1].update(reachable=True)
+        outage['last_outage_at'] += 60
+        doc['generated_at'] += 30
+        page.clock.run_for(31000)
+        expect(page.locator('.tv-chip.ok')).to_contain_text('sw-HQ-2')
+        expect(page.locator('.tv-popup .tv-alert')).to_contain_text('Coupure de port')
+        page.keyboard.press('t')
+        expect(page.locator('.tv-popup .tv-alert')).to_have_count(2)
+        expect(page.locator('.tv-popup')).to_contain_text('ESSAI')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_tv_classic_shows_every_switch(self):
+        """Many entities: several rows, nothing outside the screen; many switches: the list goes by itself."""
+        page = self.tv_page(entities=[f'Site {i}' for i in range(14)])
+        # some browsers grant the full screen without a click, and a full screen cannot be resized
+        page.add_init_script('Element.prototype.requestFullscreen = () => Promise.reject(new Error())')
+        self.visit(page, '#/tv?layout=classic')
+        expect(page.locator('.tv-entity')).to_have_count(14)
+        for width, height in ((1920, 1080), (1366, 768), (1024, 768)):
+            with self.subTest(width=width):
+                page.set_viewport_size({'width': width, 'height': height})
+                page.wait_for_timeout(600)
+                outside = """[...document.querySelectorAll('.tv-entity, .tv-bottom')].filter((e) => {
+                    const r = e.getBoundingClientRect();
+                    return r.right > innerWidth || r.bottom > innerHeight || r.height < 30; }).length"""
+                self.assertEqual(page.evaluate(outside), 0)
+        doc = page.tv['switches']
+        doc['entities'] = doc['entities'][:1]
+        doc['switches'] = [
+            dict(doc['switches'][0], device_id=i, name=f'switch-{i}' + 'x' * (60 if i == 9 else 0))
+            for i in range(1, 200)
+        ]
+        self.visit(page, '#/')
+        self.visit(page, '#/tv?layout=classic')
+        dots = page.locator('.tv-dots.scroll')
+        expect(dots.locator('.tv-dot')).to_have_count(199)
+        for _ in range(40):  # the list waits for a few seconds, then goes by itself
+            page.wait_for_timeout(500)
+            if dots.evaluate('(box) => box.scrollTop') > 5:
+                break
+        self.assertGreater(dots.evaluate('(box) => box.scrollTop'), 5)
         self.assertEqual(page.problems, [])
         page.context.close()
 
@@ -318,16 +697,90 @@ class Browser(unittest.TestCase):
         page.wait_for_url('**#/switch/2**')
         page.context.close()
 
+    def test_desk_switch_confirmed_or_rejected(self):
+        page = self.page('fr-FR')
+        page.add_init_script(
+            "localStorage.setItem('librepulse.preferences.v1', localStorage.getItem('librepulse.preferences.v1') || "
+            "JSON.stringify({home_tiles: ['desk_switch']}))"
+        )
+        path = os.path.join(self.data, 'devices', '2.json')
+        with open(path, encoding='utf-8') as f:
+            original = f.read()
+        doc = json.loads(original)
+        doc['ports'][0]['desk_switch'] = {'level': 'likely', 'hint': '3 vendors'}
+        doc['ports'][0].update(utilisation_percent=1, poe=None)
+        settings = os.path.join(self.data, 'settings.json')
+        with open(settings, encoding='utf-8') as f:
+            common = f.read()
+
+        def saved():
+            # the server keeps what an administrator chose: written here as api.php does
+            values = self.server.posts[-1][2]['values']
+            with open(settings, 'w', encoding='utf-8') as f:
+                json.dump(dict(json.loads(common), values=values), f)
+            return values['desk_verdicts']
+
+        try:
+            with open(path, 'w', encoding='utf-8') as f:
+                json.dump(doc, f)
+            self.visit(page, '#/?show=desk_switch')
+            tile = page.locator('[data-tile-id="desk_switch"]')
+            expect(tile).to_have_class(re.compile('warning'))
+            with page.expect_response(lambda r: r.request.method == 'POST'):
+                page.click('#tile-detail [data-desk="2|73|confirmed"]')
+            expect(tile).not_to_have_class(re.compile('warning'))
+            self.assertIn('switchs de bureau confirmés', tile.inner_text())
+            self.assertNotIn('switch/', page.url)  # the button does not open the row
+            self.assertEqual(saved()['2|73']['verdict'], 'confirmed')
+            self.assertEqual(self.server.posts[-1][2]['values']['refresh_seconds'], 60)  # the rest is sent back
+            # false positive: no mark any more on the faceplate, the choice can be undone in the sheet
+            self.visit(page, '#/switch/2?port=63')
+            self.assertEqual(page.locator('#faceplates g.a-au[data-port="63"]').count(), 1)
+            with page.expect_response(lambda r: r.request.method == 'POST'):
+                page.click('.panel [data-desk="2|63|rejected"]')
+            expect(page.locator('#faceplates g.a-au[data-port="63"]')).to_have_count(0)
+            self.assertIn('faux positif', page.inner_text('.panel .alert-box.quiet'))
+            self.assertEqual({k: v['verdict'] for k, v in saved().items()}, {'2|73': 'confirmed', '2|63': 'rejected'})
+            # another browser follows the server; a confirmed one stays listed when nothing betrays it any more
+            other = self.page('fr-FR')
+            other.route(
+                '**/switches.json*',
+                lambda route: route.fulfill(
+                    json=dict(
+                        (index := route.fetch().json()),
+                        switches=[
+                            dict(s, findings=[f for f in s['findings'] if f['kind'] != 'desk_switch'])
+                            for s in index['switches']
+                        ],
+                    )
+                ),
+            )
+            other.add_init_script(
+                "localStorage.setItem('librepulse.preferences.v1', '{\"home_tiles\":[\"desk_switch\"]}')"
+            )
+            self.visit(other, '#/?show=desk_switch')
+            self.assertIn('Confirmé', other.inner_text('#tile-detail'))
+            self.assertIn('GE1/0/13', other.inner_text('#tile-detail'))
+            other.context.close()
+            page.click('.panel [data-desk="2|63|rejected"]')
+            expect(page.locator('#faceplates g.a-au[data-port="63"]')).to_have_count(1)
+            self.assertEqual(page.problems, [])
+        finally:
+            for target, text in ((path, original), (settings, common)):
+                with open(target, 'w', encoding='utf-8') as f:
+                    f.write(text)
+        page.context.close()
+
     def test_dashboard_widgets(self):
         page = self.page('fr-FR')
         self.visit(page, '#/')
         page.wait_for_selector('#widgets [data-widget="w1"]')
-        self.assertIn('Volume de données', page.inner_text('#dashboard'))
+        self.assertIn('Volume de données', page.inner_text('#widgets'))
         # « Ajouter un widget »: a second one, kept in this browser
         page.click('[data-wg-add]')
         page.click('[data-wg-kind="traffic"]')
         page.wait_for_selector('[data-widget="w2"]')
-        self.assertIn('2 widgets', page.inner_text('#widget-count'))
+        self.assertIn('3 widgets', page.inner_text('#widget-count'))
         # period and customisation apply at once
         page.click('[data-widget="w2"] [data-wg-period="7d"]')
         page.wait_for_selector('[data-widget="w2"] [data-wg-period="7d"].active')
@@ -339,14 +792,14 @@ class Browser(unittest.TestCase):
         self.assertIn('Trafic du site', page.inner_text('[data-widget="w2"] h3'))
         page.click('#widget-dialog button[value="close"].button')
         saved = page.evaluate("JSON.parse(localStorage.getItem('librepulse.preferences.v1')).widgets")
-        self.assertEqual(['w1', 'w2'], [w['id'] for w in saved])
-        self.assertEqual(('7d', 'half'), (saved[1]['options']['period'], saved[1]['width']))
+        self.assertEqual(['w0', 'w1', 'w2'], [w['id'] for w in saved])
+        self.assertEqual(('7d', 'half'), (saved[2]['options']['period'], saved[2]['width']))
         # removal takes two clicks
         page.click('[data-widget="w1"] [data-wg-action="remove"]')
         self.assertTrue(page.is_visible('[data-widget="w1"]'))
         page.click('[data-widget="w1"] [data-wg-action="remove"]')
         page.wait_for_selector('[data-widget="w1"]', state='detached')
-        self.assertIn('1 widget', page.inner_text('#widget-count'))
+        self.assertIn('2 widgets', page.inner_text('#widget-count'))
         page.context.close()
 
     def test_export_dialog(self):
@@ -380,6 +833,470 @@ class Browser(unittest.TestCase):
         self.assertIn('Synthèse par entité', frame.locator('body').text_content())
         page.context.close()
 
+    def test_the_buttons_of_a_widget_stay_in_its_corner(self):
+        for width in (1500, 760, 390):
+            page = self.page('fr-FR')
+            page.set_viewport_size(dict(width=width, height=900))
+            self.visit(page, '#/')
+            page.wait_for_selector('#widgets [data-widget="w1"]')
+            gaps = page.locator('#widgets .widget').evaluate_all('''(all) => all.map((w) => {
+                const box = w.getBoundingClientRect();
+                const cross = w.querySelector('[data-wg-action="remove"]').getBoundingClientRect();
+                return [Math.round(cross.top - box.top), Math.round(box.right - cross.right)].join();
+            })''')
+            self.assertGreater(len(gaps), 1)
+            self.assertEqual(len(set(gaps)), 1, (width, gaps))
+            page.context.close()
+
+    def test_what_is_to_handle_now(self):
+        page = self.page('fr-FR')
+        page.set_viewport_size({'width': 1300, 'height': 2000})
+        with open(os.path.join(EXAMPLES, 'switches.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        base = {**doc['switches'][0], 'reachable': True, 'health_issues': [], 'findings': [], 'outages_24h': 0}
+        base['health'] = {**base['health'], 'state': 'ok', 'critical': 0, 'warning': 0, 'info': 0}
+
+        def switch(number, **changes):
+            return {**base, 'device_id': number, 'name': f'sw-{number}', **changes}
+
+        def finding(kind, port, **changes):
+            return {'kind': kind, 'port': port, 'port_id': 7, 'connected_to': 'PC', 'description': '', **changes}
+
+        def outages(port, count):
+            return finding('outages', port, outages_24h=count, watch=None, oper_status='up', medium='rj45')
+
+        def fan(name):
+            return dict(category='fan', critical=True, name=name, state='critical', text='', unit='', value=None)
+
+        doc['switches'] = [
+            switch(1, findings=[outages('GE1', 12), outages('GE2', 3)]),
+            switch(2, findings=[finding('errors', 'GE3', errors_per_second=200, error_ratio_percent=None)]),
+            switch(
+                3, health={**base['health'], 'state': 'critical', 'critical': 2}, health_issues=[fan('F1'), fan('F2')]
+            ),
+            # its last reading is old: the switch is said unreachable, nothing of its ports
+            switch(4, reachable=False, findings=[outages('GE4', 40)]),
+            switch(5),
+        ]
+        page.route(re.compile(r'/data/switches\.json'), lambda route: route.fulfill(json=doc))
+        self.visit(page, '#/')
+        widget = page.locator('#widgets [data-widget="w0"]')
+        rows = widget.locator('.wl-row')
+        expect(rows).to_have_count(4)
+        for row, texts in enumerate(
+            (['sw-4', 'injoignable'], ['sw-3', 'F1, F2'], ['sw-2', 'GE3'], ['sw-1', 'GE1', '12'])
+        ):
+            for text in texts:
+                expect(rows.nth(row)).to_contain_text(text)
+        self.assertRegex(rows.nth(3).get_attribute('href'), r'#/switch/1\?port=7$')
+        badge = widget.locator('.todo-badge.critical')
+        expect(badge).to_have_text('4')
+        # among the widgets only, never above the tiles; every group ends at the same place, at the same distance from
+        # its « Organiser » tile
+        expect(page.locator('[data-widget]')).to_have_count(2)
+        where = '''() => [...document.querySelectorAll('.group-row')].map((g) => {
+            const [a, b] = [g.children[0], g.querySelector('.organise-tile')].map((x) => x.getBoundingClientRect());
+            return [a.left, a.right, b.left, b.right, a.top, a.bottom, b.top, b.bottom].map(Math.round); })'''
+        rows_of_page = page.evaluate(where)
+        self.assertEqual(len(rows_of_page), 3)
+        self.assertEqual(len({tuple(r[:4]) for r in rows_of_page}), 1, rows_of_page)
+        # reduced to one line, the number stays; kept in this browser
+        widget.get_by_role('button', name='Réduire').click()
+        expect(rows.first).to_be_hidden()
+        page.reload()
+        expect(badge).to_be_visible()
+        expect(rows.first).to_be_hidden()
+        widget.get_by_role('button', name='Agrandir').click()
+        expect(rows.first).to_be_visible()
+        # moved by its handle after the other widget, kept
+        grip = page.locator('[data-widget="w0"] .widget-grip')
+        grip.drag_to(page.locator('[data-widget="w1"] .widget-foot'))
+        page.reload()
+        expect(rows).to_have_count(4)
+        order = page.locator('#widgets [data-widget]').evaluate_all('(all) => all.map((w) => w.dataset.widget)')
+        self.assertEqual(order, ['w1', 'w0'])
+        # made narrow by its corner, with a small height kept from before: every row is shown, without a scroll bar
+        page.evaluate('''() => { const k = 'librepulse.preferences.v1', p = JSON.parse(localStorage.getItem(k));
+            Object.assign(p.widgets.find((w) => w.id === 'w0'), { width: 'third', height: 120 });
+            localStorage.setItem(k, JSON.stringify(p)); }''')
+        page.reload()
+        body = page.locator('[data-widget="w0"] .widget-body')
+        expect(rows).to_have_count(4)
+        self.assertGreater(body.evaluate('b => b.clientHeight'), 200)
+        self.assertEqual(body.evaluate('b => b.scrollHeight - b.clientHeight'), 0)
+        # its width only is changed: the height is not
+        corner = page.locator('[data-widget="w0"] .widget-resize')
+        corner.scroll_into_view_if_needed()
+        box, zone = corner.bounding_box(), page.locator('#widgets').bounding_box()
+        page.mouse.move(box['x'] + 8, box['y'] + 8)
+        page.mouse.down()
+        page.mouse.move(box['x'] + 8 + zone['width'] / 6, box['y'] + 10, steps=4)
+        page.mouse.up()
+        saved = "JSON.parse(localStorage.getItem('librepulse.preferences.v1')).widgets.find((w) => w.id === 'w0')"
+        w = page.evaluate(saved)
+        self.assertEqual((w['width'], w['height']), ('half', 120))
+        # nothing wrong: one line that says so
+        doc['switches'] = [switch(5)]
+        page.reload()
+        expect(widget).to_contain_text('rien à traiter')
+        expect(widget.locator('.widget-fold')).to_be_hidden()
+        page.context.close()
+
+    def test_a_dashboard_saved_before_gets_the_new_widget_once(self):
+        page = self.page('fr-FR')
+        key = 'librepulse.preferences.v1'
+        saved = json.dumps({'widgets': [{'id': 'w1', 'type': 'traffic'}]})
+        page.add_init_script(f"localStorage.getItem('{key}') || localStorage.setItem('{key}', '{saved}')")
+        self.visit(page, '#/')
+        remove = page.locator('[data-widget="w0"] [data-wg-action="remove"]')
+        remove.click()
+        remove.click()
+        expect(page.locator('[data-widget="w0"]')).to_have_count(0)
+        page.reload()
+        page.wait_for_selector('#widgets [data-widget="w1"]')
+        expect(page.locator('[data-widget="w0"]')).to_have_count(0)
+        page.context.close()
+
+    def test_a_widget_left_at_the_top_by_a_test_version_joins_the_others(self):
+        page = self.page('fr-FR')
+        key = 'librepulse.preferences.v1'
+        saved = json.dumps(
+            {
+                'widgets': [
+                    {'id': 'w0', 'type': 'todo', 'place': 'top'},
+                    {'id': 'w1', 'type': 'traffic', 'place': 'dashboard'},
+                ]
+            }
+        )
+        page.add_init_script(f"localStorage.getItem('{key}') || localStorage.setItem('{key}', '{saved}')")
+        self.visit(page, '#/')
+        expect(page.locator('#widgets [data-widget="w0"]')).to_be_visible()
+        expect(page.locator('[data-widget]')).to_have_count(2)
+        page.context.close()
+
+    def test_home_page_says_the_problem_first(self):
+        page = self.page('fr-FR')
+        page.set_viewport_size({'width': 1440, 'height': 1600})
+        with open(os.path.join(EXAMPLES, 'switches.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        base = {**doc['switches'][0], 'reachable': True, 'health_issues': [], 'findings': [], 'outages_24h': 0}
+        base['health'] = {**base['health'], 'state': 'ok', 'critical': 0, 'warning': 0, 'info': 0}
+        doc['entities'] = [{**doc['entities'][0], 'id': x, 'name': f'Site {x}', 'full_name': ''} for x in 'ABCDE']
+        doc['switches'] = [
+            {**base, 'device_id': i, 'name': f'sw-{x}{i}', 'entity': x, 'reachable': x != 'D'}
+            for i, x in enumerate('AABCDE', 1)
+        ]
+        before = doc['switches']
+        # a steady line and one reading far above it
+        now = doc['generated_at']
+        flat = dict(access_in_bps=2e9, access_out_bps=1e9, all_in_bps=2e9, all_out_bps=1e9, by_entity={})
+        points = [{**flat, 't': now - 300 * i} for i in range(200, -1, -1)]
+        points[40] = {**points[40], 'access_in_bps': 3e11}
+        traffic = {
+            'contract_version': doc['contract_version'],
+            'document': 'traffic',
+            'generated_at': now,
+            'step_seconds': 300,
+            'points': points,
+        }
+        page.route(re.compile(r'/data/switches\.json'), lambda route: route.fulfill(json=doc))
+        page.route(re.compile(r'/data/traffic\.json'), lambda route: route.fulfill(json=traffic))
+        self.visit(page, '#/')
+        cards = page.locator('#entities .entity')
+        expect(cards).to_have_count(5)
+        names = '#entities .entity h2'
+        self.assertEqual(page.locator(names).all_inner_texts(), ['Site D', 'Site A', 'Site B', 'Site C', 'Site E'])
+        expect(cards.nth(0)).to_contain_text('1 injoignable')
+        expect(cards.nth(1)).to_contain_text('Tout va bien')
+        page.wait_for_timeout(1100)  # the arrival animation ends
+        self.assertEqual(len({round(cards.nth(i).bounding_box()['y']) for i in range(5)}), 1, 'one row')
+        # one to three entities: cards of a usual width, not stretched over the page (seen by a user with one entity)
+        everything = doc['entities']
+        for n in (1, 2, 3):
+            doc['entities'] = everything[:n]
+            doc['switches'] = [{**s, 'entity': 'ABC'[min(i, n - 1)]} for i, s in enumerate(before)]
+            page.reload()
+            expect(cards).to_have_count(n)
+            page.wait_for_timeout(1100)
+            self.assertLess(cards.nth(0).bounding_box()['width'], 460, f'{n} entities')
+        doc['entities'], doc['switches'] = everything, before
+        page.reload()
+        expect(cards).to_have_count(5)
+        # the picture of the entity, faded behind its card
+        expect(page.locator('#entities .entity-picture svg')).to_have_count(5)
+        # tiles: a title and a note, grey at zero
+        expect(page.locator('[data-tile-id="unreachable"] small')).to_have_text('sw-D5')
+        expect(page.locator('[data-tile-id="errors"].calm small')).to_have_text('rien à signaler')
+        expect(page.locator('[data-tile-id="unreachable"].calm')).to_have_count(0)
+        # the peak is said in words and the scale stays that of the rest
+        expect(page.locator('.widget-off')).to_contain_text('hors échelle')
+        expect(page.locator('.widget-axis', has_text='300 Gbit/s')).to_have_count(0)
+        # a switch moved by hand leaves the order of the entities free; an entity moved by hand sets it
+        page.click('[data-block="entities"] [data-mode="org"]')
+        page.click('#entities [data-entity="A"] .entity-head')
+        page.drag_and_drop('#entities .sw[data-id="1"]', '#entities .sw[data-id="2"]')
+        order = "JSON.parse(localStorage.getItem('librepulse.preferences.v1')).entity_order"
+        self.assertIsNone(page.evaluate(f'{order} || null'))
+        page.click('#entities [data-entity="A"] .entity-head')
+        page.wait_for_timeout(600)
+        page.drag_and_drop('#entities [data-entity="E"]', '#entities [data-entity="D"]')
+        page.click('[data-mode-action="done"]')
+        placed = page.locator(names).all_inner_texts()
+        self.assertNotEqual(placed[-1], 'Site E')
+        page.reload()
+        expect(cards).to_have_count(5)
+        self.assertEqual(page.locator(names).all_inner_texts(), placed)
+        page.context.close()
+
+    def test_logo_behind_every_page_but_tv_mode(self):
+        shown = "getComputedStyle(document.body, '::after').content !== 'none'"
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        page.wait_for_selector('#home-search')
+        self.assertTrue(page.evaluate(shown))
+        self.assertTrue(page.evaluate("fetch('img/logo-line.svg').then((r) => r.ok)"))
+        for route in ('map', 'switch/1', 'vlans', 'access-points', 'firewalls', 'networks', 'status'):
+            self.visit(page, f'#/{route}')
+            page.wait_for_selector('#home-search', state='detached')
+            self.assertTrue(page.evaluate(shown), route)
+        self.visit(page, '#/tv')
+        page.wait_for_selector('body.tv-mode')
+        self.assertFalse(page.evaluate(shown))
+        # a background chosen by the user stays as it is
+        pixel = (
+            'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ'
+            'AAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+        )
+        page.evaluate(
+            "(p) => localStorage.setItem('librepulse.preferences.v1', JSON.stringify({ background: p }))", pixel
+        )
+        self.visit(page, '#/')
+        page.reload()
+        page.wait_for_selector('#home-search')
+        page.locator('#background-picture:not([hidden])').wait_for(state='attached')
+        self.assertFalse(page.evaluate(shown))
+        page.context.close()
+
+    def test_cards_follow_the_pointer_and_the_others_make_room(self):
+        page = self.page('fr-FR')
+        page.add_init_script(
+            "localStorage.getItem('librepulse.preferences.v1') || localStorage.setItem('librepulse.preferences.v1', "
+            "JSON.stringify({widgets: [{id: 'w0', type: 'todo'}, {id: 'w1', type: 'traffic', width: 'half'},"
+            "{id: 'w2', type: 'top_links', width: 'half'}, {id: 'w3', type: 'traffic', width: 'full'}]}))"
+        )
+        self.visit(page, '#/')
+        ids = "(all) => all.map((w) => w.dataset.widget).join(' ')"
+        widgets = page.locator('#widgets [data-widget]')
+        grip = page.locator('[data-widget="w1"] .widget-grip')
+        grip.scroll_into_view_if_needed()
+        page.wait_for_timeout(700)
+
+        def hold(dx, dy):
+            box = grip.bounding_box()
+            x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+            page.mouse.move(x, y)
+            page.mouse.down()
+            page.mouse.move(x + dx, y + dy, steps=6)
+            page.wait_for_timeout(100)
+
+        zone = page.locator('#widgets').bounding_box()
+        # held: the card is under the pointer, its future place is shown, the others have already moved
+        before = page.locator('[data-widget="w1"]').bounding_box()
+        hold(zone['width'] / 2, 6)
+        held = page.locator('[data-widget="w1"].held').bounding_box()
+        self.assertAlmostEqual(
+            held['x'] + held['width'] / 2, before['x'] + before['width'] / 2 + zone['width'] / 2, delta=6
+        )
+        expect(page.locator('#landing')).to_have_count(1)
+        self.assertEqual(widgets.evaluate_all(ids), 'w0 w2 w1 w3')
+        # Escape puts it back
+        page.keyboard.press('Escape')
+        self.assertEqual(widgets.evaluate_all(ids), 'w0 w1 w2 w3')
+        expect(page.locator('#landing, .held, body.holding')).to_have_count(0)
+        page.mouse.up()
+        page.wait_for_timeout(500)
+        hold(zone['width'] / 2, 6)
+        page.mouse.up()
+        page.reload()
+        expect(widgets).to_have_count(4)
+        self.assertEqual(widgets.evaluate_all(ids), 'w0 w2 w1 w3')
+        # a press that does not move is no drag
+        grip.click()
+        expect(page.locator('.held')).to_have_count(0)
+        # the corner: the frame has the width of the pointer, then the nearest width of the grid
+        page.wait_for_timeout(700)
+        corner = page.locator('[data-widget="w1"] .widget-resize')
+        box, wide = corner.bounding_box(), page.locator('[data-widget="w1"]').bounding_box()['width']
+        page.mouse.move(box['x'] + 8, box['y'] + 8)
+        page.mouse.down()
+        page.mouse.move(box['x'] - 52, box['y'] + 8, steps=4)
+        page.wait_for_timeout(100)
+        self.assertAlmostEqual(page.locator('[data-widget="w1"]').bounding_box()['width'], wide - 60, delta=2)
+        page.mouse.up()
+        page.wait_for_timeout(500)
+        self.assertAlmostEqual(page.locator('[data-widget="w1"]').bounding_box()['width'], wide, delta=2)
+        expect(page.locator('#landing')).to_have_count(0)
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_widgets_resized_by_their_corner(self):
+        page = self.page('fr-FR')
+        page.add_init_script(
+            "localStorage.setItem('librepulse.preferences.v1', localStorage.getItem('librepulse.preferences.v1') || "
+            "JSON.stringify({widgets: [{id: 'w1', type: 'traffic', width: 'half', height: 'm'},"
+            "{id: 'w2', type: 'top_links', width: 'third', height: 120}, {id: 'w3', type: 'traffic', height: 99999}]}))"
+        )
+        self.visit(page, '#/')
+        saved = "JSON.parse(localStorage.getItem('librepulse.preferences.v1')).widgets.find((w) => w.id === 'w1')"
+        # five links always fit: no scroll bar, whatever the height asked
+        body = page.locator('[data-widget="w2"] .widget-body')
+        self.assertGreaterEqual(body.evaluate('b => b.clientHeight'), body.evaluate('b => b.scrollHeight'))
+        self.assertTrue(page.is_visible('[data-widget="w2"] .wl-name >> nth=0'))
+        # an impossible height falls back to the default one
+        self.assertEqual(page.locator('[data-widget="w3"] .widget-body').evaluate('b => b.offsetHeight'), 260)
+        handle = page.locator('[data-widget="w1"] .widget-resize')
+        handle.scroll_into_view_if_needed()
+        box = handle.bounding_box()
+        zone = page.locator('#widgets').bounding_box()
+        x, y = box['x'] + 8, box['y'] + 8
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x + zone['width'] / 6, y + 60, steps=4)
+        page.mouse.up()
+        w = page.evaluate(saved)
+        self.assertEqual((w['width'], w['height']), ('two_thirds', 320))
+        self.assertEqual(page.locator('[data-widget="w1"] .widget-body').evaluate('b => b.offsetHeight'), 320)
+        # same thing with the keyboard
+        handle.press('ArrowRight')
+        expect(handle).to_be_focused()
+        handle.press('ArrowUp')
+        w = page.evaluate(saved)
+        self.assertEqual((w['width'], w['height']), ('full', 300))
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_search_of_the_home_page_widens(self):
+        page = self.page('fr-FR')
+        page.set_viewport_size({'width': 1100, 'height': 800})
+        self.visit(page, '#/')
+        field = page.locator('.home-toolbar .field')
+        before = field.bounding_box()
+        page.focus('#home-search')
+        page.wait_for_timeout(600)
+        after = field.bounding_box()
+        self.assertGreater(after['width'], before['width'] + 100)
+        # everything stays on the line of the field
+        for chosen in page.locator('.home-toolbar .filter, .home-toolbar .button').all():
+            box = chosen.bounding_box()
+            self.assertLess(abs(box['y'] + box['height'] / 2 - after['y'] - after['height'] / 2), 6)
+            self.assertLessEqual(box['x'] + box['width'], 1100)
+        page.context.close()
+
+    def test_switch_page_easy_to_read(self):
+        page = self.page('fr-FR')
+        path = os.path.join(self.data, 'devices', '2.json')
+        with open(path, encoding='utf-8') as f:
+            original = f.read()
+        doc = json.loads(original)
+        supply = dict(doc['health']['components'][0], state='info', critical=False, text='inactive')
+        doc['health']['components'] = [
+            dict(supply, name=f'Power Supply {n}', state='info' if n % 2 else 'ok')
+            for n in (11, 1, 3, 2, 4, 5, 6, 7, 8, 9, 10, 12)
+        ] + [
+            dict(supply, category='fan', name=f'Fan {n}', state='critical', critical=True, text='failed')
+            for n in (2, 1)
+        ]
+        ports = []
+        for member in range(1, 7):
+            for port in doc['ports']:
+                ports.append(
+                    dict(port, member=member, port_id=port['port_id'] + 1000 * (member - 1), errors_per_second=0)
+                )
+        ports[0].update(
+            admin_status='up', oper_status='down', never_up=False, idle_since_restart=True, idle_seconds=5 * 365 * 86400
+        )
+        ports[0].update(neighbours=[], devices=[], mac_address='00163e000201')
+        doc['ports'] = ports
+        try:
+            with open(path, 'w', encoding='utf-8') as f:
+                json.dump(doc, f)
+            self.visit(page, '#/switch/2')
+            # the numbers at 0 leave the tiles for one line
+            self.assertIn('Rien à signaler', page.inner_text('#switch-quiet'))
+            zeros = page.locator('#switch-tiles b').filter(has_text=re.compile(r'^0$'))
+            expect(zeros).to_have_count(0)  # once the numbers have counted up from 0
+            # the same message once, numbers in order
+            messages = page.locator('#health .health-message').all_inner_texts()
+            self.assertEqual(len(messages), 2, messages)
+            self.assertIn('n° 1, 2', messages[0])
+            self.assertIn('6 alimentations inactives (n° 1, 3, 5, 7, 9, 11), une par membre de la pile', messages[1])
+            # buttons over the faceplate, keys under it
+            top, keys, plate = (page.locator(s).bounding_box()['y'] for s in ('#legend', '.legend-keys', '#faceplates'))
+            self.assertTrue(top < plate < keys)
+            self.assertEqual(page.locator('.legend-keys button').count(), 0)
+            # state of a port never cut
+            chip = page.locator('#ports tr[data-port="63"] td:nth-child(3)')
+            self.assertIn('plus de 5 ans', chip.inner_text())
+            self.assertLessEqual(chip.evaluate('c => c.scrollWidth'), chip.evaluate('c => c.clientWidth'))
+            page.click('#ports tr[data-port="63"]')
+            self.assertIn('00:16:3e:00:02:01', page.inner_text('.panel'))
+            self.assertEqual(page.problems, [])
+        finally:
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(original)
+        page.context.close()
+
+    def test_port_ranges(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        ranges = page.evaluate(
+            "import('/core/format.js').then(m => m.portRanges("
+            "['GE1/0/5', 'GE1/0/4', 'GE1/0/6', 'GE1/0/9', 'GE1/0/10', 'Te1', '1:24', 'mgmt', 'GE1/0/4']))"
+        )
+        self.assertEqual([r['prefix'] + r['text'] for r in ranges], ['GE1/0/4–6, 9, 10', 'Te1', '1:24', 'mgmt'])
+        page.context.close()
+
+    def test_vlans_filters_and_names(self):
+        page = self.page('fr-FR')
+        path = os.path.join(self.data, 'vlans.json')
+        with open(path, encoding='utf-8') as f:
+            original = f.read()
+        doc = json.loads(original)
+        doc['vlans'][0]['name'] = '*** USERS ***'
+        doc['vlans'].append(dict(doc['vlans'][1], vlan=20, name='###', other_names=[]))
+        try:
+            with open(path, 'w', encoding='utf-8') as f:
+                json.dump(doc, f)
+            self.visit(page, '#/vlans')
+            # decoration taken off, unless there is nothing else
+            self.assertEqual(page.locator('.vlan-name').all_inner_texts(), ['USERS', '###', 'VOICE'])
+            self.assertEqual(page.locator('.vlan-card.idle').count(), 2)
+            self.assertIn('1 poste actif sur 1 port', page.inner_text('.vlan-card >> nth=0'))
+            page.click('[data-sort="name"]')
+            self.assertEqual(page.locator('.vlan-name').all_inner_texts()[1:], ['USERS', 'VOICE'])
+            page.click('[data-posts="idle"]')
+            self.assertEqual(page.locator('.vlan-card').count(), 2)
+            page.click('[data-posts="active"]')
+            self.assertEqual(page.locator('.vlan-name').all_inner_texts(), ['USERS'])
+            # the filter stays when coming back from a VLAN
+            page.click('.vlan-card')
+            page.wait_for_url('**#/vlans/10')
+            page.go_back()
+            expect(page.locator('.vlan-card')).to_have_count(1)
+        finally:
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(original)
+        page.context.close()
+
+    def test_networks_without_red_numbers(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/networks')
+        row = page.locator('#dns-networks tbody tr').first
+        self.assertEqual(row.locator('.chip').count(), 0)
+        self.assertIn('10 %', row.inner_text())
+        self.assertEqual(row.locator('select option').first.inner_text(), 'par défaut')
+        page.context.close()
+
     def test_settings_dialog(self):
         page = self.page('fr-FR')
         self.visit(page, '#/')
@@ -387,7 +1304,7 @@ class Browser(unittest.TestCase):
         page.click('header [data-action="settings"]')
         dialog = page.locator('dialog.settings-dialog')
         dialog.wait_for()
-        self.assertEqual(dialog.locator('.settings-tabs button').count(), 10)
+        self.assertEqual(dialog.locator('.settings-tabs button').count(), 12)
         # 3.0.2: three groups, the page grouped in titled cards, arrows move between the tabs
         self.assertEqual(dialog.locator('.settings-group').count(), 3)
         expect(dialog.locator('#settings-page > .settings-card > h4')).to_have_count(4)
@@ -441,6 +1358,31 @@ class Browser(unittest.TestCase):
         dialog.wait_for(state='detached')
         self.assertEqual(page.problems, [])
         page.context.close()
+
+    def test_report_of_the_models_with_an_estimated_faceplate(self):
+        with self.edited('switches.json') as (doc, save):
+            sw = doc['switches'][0]
+            sw['layout_recognised'] = False
+            save()
+            page = self.page('fr-FR')
+            self.visit(page, '#/')
+            page.click('header [data-action="menu"]')
+            page.click('header [data-action="settings"]')
+            dialog = page.locator('dialog.settings-dialog')
+            dialog.locator('[data-tab="faceplates"]').click()
+            expect(dialog.locator('.style-line .chip-warning', has_text='estimée')).to_have_count(1)
+            with page.expect_download() as done:
+                page.click('#set-models-report')
+            with open(done.value.path(), encoding='utf-8') as f:
+                text = f.read()
+            report = json.loads(text)
+            self.assertEqual([m['model'] for m in report], [sw['model']])
+            self.assertEqual(set(report[0]), {'brand', 'os', 'model', 'ports'})
+            self.assertTrue(report[0]['ports'])
+            for secret in (sw['name'], sw['entity'], sw['path']):
+                self.assertNotIn(secret, text)
+            self.assertEqual(page.problems, [])
+            page.context.close()
 
     def test_common_settings_from_the_server(self):
         path = os.path.join(self.data, 'settings.json')
@@ -555,9 +1497,24 @@ class Browser(unittest.TestCase):
         page = self.page('fr-FR')
         self.visit(page, '#/')
         page.wait_for_selector('#tiles [data-tile-id="health"]')
-        self.assertFalse(page.is_visible('.block-bar'))
-        page.click('[data-mode="org"]')
+        # every group has its title, with what it holds; organising shows the arrows without moving anything
+        heads = page.locator('.group-head')
+        expect(heads.locator('h2')).to_have_text(["Vue d'ensemble", 'Switchs', 'Tableau de bord'])
+        expect(heads.nth(0).locator('small')).to_have_text(re.compile(r'^\d+ vignettes$'))
+        expect(heads.nth(1).locator('small')).to_have_text(re.compile(r'^\d+ switchs? · \d+ entités?$'))
+        cards = page.locator('#entities .entity').count()
+        expect(heads.nth(1).locator('small')).to_contain_text(re.compile(rf'· {cards} entités?$'))
+        self.assertFalse(page.is_visible('.block-move >> nth=0'))
+        # « Ajouter un widget » ends where the widgets do
+        right = 'b => Math.round(b.getBoundingClientRect().right)'
+        self.assertEqual(page.eval_on_selector('[data-wg-add]', right), page.eval_on_selector('#widgets', right))
+        # 3.0.4: a see-through tile at the end of each group, instead of a button in the tool bar
+        self.assertEqual(page.locator('.toolbar [data-mode]').count(), 0)
+        for block in ('tiles', 'entities', 'dashboard'):
+            self.assertEqual(page.locator(f'[data-block="{block}"] [data-mode="org"]').count(), 1, block)
+        page.click('[data-block="entities"] [data-mode="org"]')
         page.wait_for_selector('#mode-bar.visible')
+        self.assertFalse(page.is_visible('.organise-tile >> nth=0'))
         self.assertIn('Glisser les vignettes', page.inner_text('#mode-bar'))
         # groups: the tiles go down under the entities
         page.click('[data-block="tiles"] [data-move="1"]')
@@ -599,18 +1556,227 @@ class Browser(unittest.TestCase):
         self.assertIn('Ordinateurs', page.inner_text('#tile-detail'))
         self.assertIn('GE1/0/1', page.inner_text('#tile-detail'))
         # « Ordre d'origine » puts everything back
-        page.click('[data-mode="org"]')
+        page.click('[data-mode="org"] >> nth=0')
         page.click('[data-mode-action="reset"]')
         order = page.eval_on_selector_all('#blocks > .block', 'b => b.map(x => x.dataset.block)')
         self.assertEqual(order, ['tiles', 'entities', 'dashboard'])
         self.assertEqual(page.locator('[data-tile-id="device_workstation"]').count(), 0)
         page.context.close()
 
+    def test_open_tile_with_nothing_to_show(self):
+        # 3.0.4: reached by an address, or emptied while open: the « × » lay under the text and closed nothing
+        page = self.tv_page()
+        self.visit(page, '#/?show=errors')
+        page.click('[data-tile-id="errors"].open')
+        expect(page.locator('#tile-detail.open')).to_have_count(0)
+        expect(page.locator('[data-tile-id="errors"].click')).to_have_count(0)
+        page.context.close()
+
+    def test_dates_of_the_traffic_chart_do_not_overlap(self):
+        page = self.tv_page()
+        now = page.tv['traffic']['points'][-1]['t']
+        for hours in (1, 5, 11, 17, 23):  # wherever midnight falls before the last point
+            page.tv['traffic']['points'] = [
+                dict(t=now - 3600 * i - 3600 * hours, access_in_bps=1e6, access_out_bps=5e5, by_entity={})
+                for i in range(160, -1, -1)
+            ]
+            self.visit(page, '#/')
+            self.visit(page, '#/traffic')
+            page.wait_for_selector('svg.chart .day')
+            gaps = page.evaluate("""() => { const [last, ...days] = [...document.querySelectorAll('svg.chart text.axis')]
+                .filter(e => e.getAttribute('text-anchor') === 'end' || e.classList.contains('day')).reverse()
+                .map(e => e.getBoundingClientRect()); return days.map(d => last.left - d.right); }""")
+            self.assertGreater(min(gaps), 4)
+        page.context.close()
+
+    def test_server_and_status_pages_on_a_phone(self):
+        # 3.0.4: names of lines on one row and long words pushed the page outside a small screen
+        page = self.page('fr-FR')
+        late = {'state': 'critical', 'group': 'librenms', 'value': 398, 'total': 398}
+        for name in ('server', 'meta'):
+            with open(os.path.join(EXAMPLES, name + '.json'), encoding='utf-8') as f:
+                doc = json.load(f)
+            if name == 'server':
+                doc['checks'] = [dict(c, **(late if c['group'] == 'librenms' else {})) for c in doc['checks']]
+                doc['backups'] = [
+                    {'file': 'librepulse-backup-2026-12-22.tar.gz', 'created_at': 1797940000, 'size_bytes': 104857}
+                ]
+            else:
+                doc['librenms']['librenms_migration'] = '2026_12_10_015412_add_view_permission_to_roles_that_update'
+            page.route(re.compile(rf'/data/{name}\\.json'), lambda route, _, doc=doc: route.fulfill(json=doc))
+        for width in (360, 390, 700):
+            page.set_viewport_size({'width': width, 'height': 844})
+            for path in ('#/server', '#/status'):
+                with self.subTest(width=width, path=path):
+                    self.visit(page, path)
+                    page.wait_for_selector('main table')
+                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+        page.context.close()
+
+    def test_settings_window_stays_still(self):
+        # 3.0.4: its height, so its place too, followed the content of each section
+        page = self.page('fr-FR')
+        boxes = """() => ['dialog[open]', '.settings-tabs', '#settings-heading', '.settings-page'].map((s) => {
+            const r = document.querySelector(s).getBoundingClientRect();
+            return [s === '#settings-heading' ? 0 : r.width, r.left, r.top, r.bottom].map(Math.round); })"""
+        for width, height in ((1440, 900), (1280, 640), (390, 844)):
+            page.set_viewport_size({'width': width, 'height': height})
+            self.visit(page, '#/settings/appearance')
+            page.wait_for_selector('dialog[open] .settings-card')
+            page.wait_for_timeout(500)  # end of the opening animation
+            first = page.evaluate(boxes)
+            names = page.eval_on_selector_all('.settings-tabs [data-tab]', 'tabs => tabs.map(t => t.dataset.tab)')
+            self.assertGreaterEqual(len(names), 12)
+            for name in names:
+                with self.subTest(width=width, settings=name):
+                    page.click(f'.settings-tabs [data-tab="{name}"]')
+                    page.wait_for_timeout(150)
+                    self.assertEqual(page.evaluate(boxes), first)
+                    # what does not fit scrolls in the page, down to its last line
+                    page.eval_on_selector('.settings-page', 'p => p.scrollTo(0, p.scrollHeight)')
+                    last = 'p => p.lastElementChild.getBoundingClientRect().bottom - p.getBoundingClientRect().bottom'
+                    self.assertLessEqual(page.eval_on_selector('.settings-page', last), 1)
+        page.context.close()
+
+    def test_settings_button(self):
+        # 3.0.4: gears and a name; violet, with a large gear behind, while hovered or while its menu is open
+        page = self.page('fr-FR')
+        page.set_viewport_size({'width': 1440, 'height': 900})
+        self.visit(page, '#/')
+        button = page.locator('.settings-button')
+        self.assertEqual(button.inner_text().strip(), 'Paramètres')
+        large = "() => Number(getComputedStyle(document.querySelector('.settings-button .gears-large')).opacity)"
+        self.assertEqual(page.evaluate(large), 0)
+        button.click()
+        page.mouse.move(5, 600)
+        self.assertEqual(button.get_attribute('aria-expanded'), 'true')
+        page.wait_for_timeout(900)  # end of the fade
+        self.assertGreater(page.evaluate(large), 0.1)
+        page.keyboard.press('Escape')
+        self.assertEqual(button.get_attribute('aria-expanded'), 'false')
+        # on a small screen the gears alone, still named for a screen reader
+        page.set_viewport_size({'width': 1280, 'height': 900})
+        self.assertFalse(page.locator('.settings-button > span').is_visible())
+        self.assertEqual(button.get_attribute('aria-label'), 'Paramètres')
+        page.emulate_media(reduced_motion='reduce')
+        self.assertEqual(page.eval_on_selector('.gear-one', 'g => getComputedStyle(g).animationName'), 'none')
+        page.context.close()
+
+    def test_large_logo_behind_the_librenms_button(self):
+        # 3.0.4: hovered or focused, the logo of LibreNMS fills the button; without a logo, nothing is drawn behind
+        logo = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><path d="M0 0h40v40H0z"/></svg>'
+
+        def serve_logo(answer, route):
+            route.fulfill(content_type='image/svg+xml', **answer)
+
+        for found in (True, False):
+            with self.subTest(logo=found):
+                page = self.page('fr-FR')
+                answer = {'status': 200, 'body': logo} if found else {'status': 404, 'body': ''}
+                page.route('**/librenms_logo_only*', functools.partial(serve_logo, answer))
+                page.add_init_script("""localStorage.setItem('librepulse.preferences.v1',
+                    JSON.stringify({ librenms_url: '/' }))""")
+                self.visit(page, '#/')
+                page.wait_for_selector(
+                    '.librenms-button.no-logo' if not found else '.librenms-button .librenms-back img', state='attached'
+                )
+                self.assertEqual(page.locator('.librenms-back').count(), 1 if found else 0)
+                if found:
+                    page.focus('.librenms-button')
+                    page.wait_for_timeout(1100)  # end of the fade
+                    faded = "() => Number(getComputedStyle(document.querySelector('.librenms-back')).opacity)"
+                    self.assertGreater(page.evaluate(faded), 0.3)
+                    gap = """() => { const [a, b] = ['.librenms-button', '.librenms-back img'].map(
+                        s => [...document.querySelectorAll(s)].find(e => e.getClientRects().length).getBoundingClientRect());
+                        return Math.max(Math.abs(a.x + a.width / 2 - b.x - b.width / 2),
+                                        Math.abs(a.y + a.height / 2 - b.y - b.height / 2)); }"""
+                    self.assertLessEqual(page.evaluate(gap), 20)  # centred, but for its slow slide
+                page.context.close()
+
+    def test_settings_on_a_phone(self):
+        # 3.0.4: the style of a faceplate, « Retirer » and the type of a name form were cut or hidden
+        page = self.page('fr-FR')
+        page.set_viewport_size({'width': 390, 'height': 844})
+        outside = """() => { const box = document.querySelector('dialog[open] .settings-page');
+            const right = box.getBoundingClientRect().right + 1;
+            return [...box.querySelectorAll('button, select, input, a, td')]
+                .filter(e => e.getBoundingClientRect().right > right).map(e => e.outerHTML.slice(0, 80)); }"""
+        for name in ('appearance', 'tv', 'faceplates', 'entities', 'devices', 'dns', 'maintenance', 'shared', 'backup'):
+            with self.subTest(settings=name):
+                self.visit(page, f'#/settings/{name}')
+                page.wait_for_selector('dialog[open] .settings-card')
+                page.wait_for_timeout(300)
+                self.assertEqual(page.evaluate(outside), [])
+        page.context.close()
+
+    def test_https_check_when_librenms_has_none(self):
+        # 3.0.4: LibreNMS over HTTP was told as « server.json introuvable, vérifier la tâche planifiée »
+        page = self.page('fr-FR')
+        with open(os.path.join(EXAMPLES, 'server.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        doc['certificate'] = None
+        page.route(re.compile(r'/data/server\.json'), lambda route: route.fulfill(json=doc))
+        self.visit(page, '#/settings/https')
+        expect(page.locator('dialog[open]')).to_contain_text("LibreNMS n'est pas servi en HTTPS")
+        expect(page.locator('dialog[open]')).not_to_contain_text('introuvable')
+        page.context.close()
+
+    def test_organise_moves_nothing(self):
+        # 3.0.4: the « Organiser » tile left its room and the last tile of a full row jumped; every tile, entity and
+        # widget now has the same place before, during and after, on the screen too
+        where = """() => Object.fromEntries([...document.querySelectorAll(
+            '#tiles [data-tile-id], #entities .entity, #widgets > *')].map((x, i) => {
+              const r = x.getBoundingClientRect();
+              return [`${i} ${x.dataset.tileId || x.dataset.entity || 'widget'}`, [r.left, r.top, r.width]];
+            }))"""
+        every_tile = ['switches', 'unreachable', 'ports', 'errors', 'free', 'health', 'firmware', 'access_points']
+        for width, chosen in ((1920, 8), (1540, 8), (1280, 5), (1280, 2), (390, 4)):
+            for block in ('tiles', 'entities', 'dashboard'):
+                with self.subTest(width=width, tiles=chosen, block=block):
+                    page = self.page('fr-FR')
+                    page.set_viewport_size({'width': width, 'height': 900})
+                    self.visit(page, '#/')
+                    page.wait_for_selector('#tiles [data-tile-id]')
+                    page.evaluate(
+                        """list => { const k = 'librepulse.preferences.v1';
+                        const p = JSON.parse(localStorage.getItem(k) || '{}');
+                        localStorage.setItem(k, JSON.stringify({ ...p, home_tiles: list })); }""",
+                        every_tile[:chosen],
+                    )
+                    page.reload()
+                    page.wait_for_selector('#widgets > *')
+                    button = page.locator(f'[data-block="{block}"] [data-mode="org"]')
+                    button.scroll_into_view_if_needed()
+                    page.evaluate("""() => Promise.all(document.getAnimations()  // the arrival animations end
+                        .filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished))""")
+                    self.assertEqual(page.locator('#tiles [data-tile-id]').count(), chosen)
+                    row = f'[data-block="{block}"] .group-row'
+                    top = 'x => x.getBoundingClientRect().top'
+                    before, seen = page.evaluate(where), page.eval_on_selector(row, top)
+                    button.click()
+                    page.wait_for_selector('#mode-bar.visible')
+                    page.wait_for_timeout(100)
+                    during = page.evaluate(where)
+                    for name, (left, _, wide) in before.items():
+                        self.assertAlmostEqual(during[name][0], left, delta=1, msg=name)
+                        self.assertAlmostEqual(during[name][2], wide, delta=1, msg=name)
+                    if block == 'tiles':
+                        self.assertAlmostEqual(page.eval_on_selector(row, top), seen, delta=1)
+                    page.click('[data-mode-action="done"]')
+                    page.wait_for_timeout(100)
+                    after = page.evaluate(where)
+                    for name, place in before.items():
+                        for a, b in zip(place, after[name], strict=True):
+                            self.assertAlmostEqual(a, b, delta=1, msg=name)
+                    page.context.close()
+
     def test_mac_refresh_of_chosen_switches(self):
         page = self.page('fr-FR')
-        self.visit(page, '#/')
-        page.click('[data-mode="sel"]')
+        # 3.0.4: started from « Paramètres > Actualisation »
+        self.visit(page, '#/settings/refresh')
+        page.click('#set-mac')
         page.wait_for_selector('#mode-bar.visible')
+        expect(page).not_to_have_url(re.compile('mode='))
         self.assertTrue(page.is_disabled('[data-mode-action="go"]'))
         page.click('.entity[data-entity] .entity-all >> nth=0')
         self.assertIn('1 switch sélectionné', page.inner_text('#mode-bar'))
@@ -648,6 +1814,64 @@ class Browser(unittest.TestCase):
         )
         self.assertEqual(page.problems, [])
         page.context.close()
+
+    def test_who_is_on_a_port(self):
+        # 3.0.4: what is on the cable, then what is behind it, said once, and only what the last reading still saw
+        def device(mac, kind, present, **more):
+            seen = 1796125800 - (0 if present else 86400)
+            base = dict(mac=f'00:16:3a:00:01:{mac}', ip=None, name='', name_source='none', dns_name='', vendor='')
+            proof = dict(proof_level='certain', proof=dict(source='lldp', detail=''), wifi_client=kind == 'wifi_client')
+            return {**base, 'type': kind, **proof, 'last_seen': seen, 'present': present, **more}
+
+        def neighbour(name, port, **more):
+            base = dict(protocol='LLDP', device_id=None, platform='', network=False, access_point=False)
+            return {**base, 'name': name, 'port': port, **more}
+
+        point = device('01', 'access_point', True, name='AP Hall', ip='10.98.20.11')
+        phone = device('02', 'phone', True, name='Phone 12')
+        pc = device('03', 'workstation', True, name='pc-7')
+        gone = device('04', 'wifi_client', False)
+        passing = device('05', 'access_point', False)
+        announced = neighbour('AP Hall', point['mac'], access_point=True)
+        switch = neighbour('core-1', 'Gi1/0/9', device_id=1, network=True)
+        cases = {
+            'ap': (
+                dict(
+                    devices=[point, gone, passing],
+                    neighbours=[announced],
+                    access_points=[dict(name='AP Hall', ip='10.98.20.11', reachable=True)],
+                ),
+                'AP Hall',
+                ['Derrière la borne', 'aucun client Wi-Fi présent', "1 adresse d'une autre borne vue en passant"],
+            ),
+            'phone': (
+                dict(devices=[phone, pc], neighbours=[neighbour('Phone 12', phone['mac'])]),
+                'Phone 12',
+                ['Derrière le téléphone', '1 appareil présent', 'pc-7'],
+            ),
+            'link': (dict(devices=[pc], neighbours=[switch]), 'core-1', ['Derrière ce switch', 'pas branchés sur']),
+            'desk': (
+                dict(devices=[phone, pc], neighbours=[], desk_switch=dict(level='likely', hint='')),
+                'Petit switch non géré',
+                ['Derrière ce petit switch', '2 appareils présents'],
+            ),
+            'none': (dict(devices=[gone], neighbours=[]), 'Rien au dernier relevé.', ['Vu avant sur ce port']),
+        }
+        for name, (fields, cable, behind) in cases.items():
+            with self.subTest(case=name), self.edited('devices/2.json') as (fp, save):
+                port = next(p for p in fp['ports'] if p['port_id'] == 63)
+                port.update(dict(access_points=[], desk_switch=None, oper_status='up'), mac_count=3, **fields)
+                save()
+                page = self.page('fr-FR')
+                self.visit(page, '#/switch/2?port=63')
+                expect(page.locator('.who-card.main')).to_contain_text(cable)
+                text = page.locator('.who').text_content()
+                self.assertEqual(text.count(cable), 1)
+                for words in behind:
+                    self.assertIn(words, text)
+                self.assertEqual(page.locator('.who details[open]').count(), 0)  # what is gone is folded
+                self.assertEqual(page.problems, [])
+                page.context.close()
 
     def test_server_view_requests(self):
         page = self.page('fr-FR')
@@ -703,7 +1927,8 @@ class Browser(unittest.TestCase):
     def test_watched_port_and_list_widgets(self):
         page = self.page('fr-FR')
         self.visit(page, '#/switch/2?port=63')
-        page.click('button[data-action="watch"]')
+        with page.expect_response(lambda r: r.request.method == 'POST'):
+            page.click('button[data-action="watch"]')
         expect(page.locator('button[data-action="watch"]')).to_have_attribute('aria-pressed', 'true')
         self.assertEqual(self.server.posts[-1][2]['action'], 'set_settings')
         self.assertIn('2|63', self.server.posts[-1][2]['values']['watched_ports'])
@@ -787,11 +2012,44 @@ class Browser(unittest.TestCase):
         self.assertIn('Aucune commande', dialog.inner_text())
         page.fill('#commands-filter', 'la vitesse')  # every family: change of speed and back to automatic
         families = dialog.locator('#commands-family option').evaluate_all('options => options.map((o) => o.value)')
-        self.assertTrue({'cisco', 'extreme', 'netgear', 'juniper', 'ruckus', 'huawei'} <= set(families))
+        brands = {
+            'cisco',
+            'extreme',
+            'netgear',
+            'juniper',
+            'ruckus',
+            'huawei',
+            'dell',
+            'dellos10',
+            'ubiquiti',
+            'allied',
+        }
+        self.assertTrue(brands <= set(families))
         for name in families:
             page.select_option('#commands-family', name)
-            self.assertEqual(dialog.locator('.cmd-line').count(), 2, name)
+            # the data center switches of Dell OS10: speed not set port by port
+            self.assertEqual(dialog.locator('.cmd-line').count(), 0 if name == 'dellos10' else 2, name)
+        page.fill('#commands-filter', 'couper puis')  # same system, other PoE commands
+        for name, command in (('netgear', 'no poe\npoe'), ('ubiquiti', 'poe opmode shutdown\npoe opmode auto')):
+            page.select_option('#commands-family', name)
+            self.assertEqual(dialog.locator('.cmd-line code').all_inner_texts(), [command])
         self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_command_family_of_each_brand(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        found = page.evaluate("""async (devices) => {
+            const { family } = await import('./components/commands.js');
+            return devices.map(([os, model]) => family({ os, model }));
+        }""", [
+            ['iosxe', 'C9300-48P'], ['nxos', 'N9K-C93180YC-FX3'], ['ciscosb', 'CBS350-24P-4G'], ['netgear', 'M4300-28G'],
+            ['junos', 'EX4100-48MP'], ['powerconnect', 'N2048'], ['dnos', 'N2048P'], ['dell-os10', 'S5248F-ON'],
+            ['dnos', 'S4048-ON'], ['edgeswitch', 'US-24-250W'], ['awplus', 'x530-52GPXm'], ['generic', 'ZZ-9000'],
+        ])  # fmt: skip
+        self.assertEqual(found, [
+            'cisco', 'cisco', 'cisco', 'netgear', 'juniper', 'dell', 'dell', 'dellos10', '', 'ubiquiti', 'allied', '',
+        ])  # fmt: skip
         page.context.close()
 
     def test_intervention_sheet(self):
@@ -839,6 +2097,137 @@ class Browser(unittest.TestCase):
         self.assertTrue(page.locator('.panel .graph-image').is_hidden())
         page.context.close()
 
+    def test_maintenance_commands(self):
+        path = os.path.join(self.data, 'maintenance.json')
+        with open(path, encoding='utf-8') as f:
+            before = f.read()
+        doc = json.loads(before)
+        run = doc['runs'][1]
+        run.update(id='20261213-120000-0123abcd', started_at=int(time.time()), finished_at=None)
+        run.update(state='running', code='', values={}, output='Starting ' + TRAP)
+        try:
+            os.remove(path)
+            page = self.page('fr-FR')
+            self.visit(page, '#/settings/maintenance')
+            expect(page.locator('[data-run]')).to_have_count(5)
+            expect(page.locator('[data-line="ping"]')).to_have_text('lnms device:ping 2')
+            before_posts = len(self.server.posts)
+            ping = page.locator('[data-run="ping"]')
+            ping.click()
+            self.assertEqual(len(self.server.posts), before_posts, 'nothing before the confirmation')
+            ping.click()
+            terminal = page.locator('[data-terminal="ping"] .terminal')
+            expect(terminal).to_contain_text('En attente')
+            self.assertEqual(self.server.posts[-1][2], {'action': 'maintenance', 'command': 'ping', 'device_id': 2})
+            expect(page.locator('[data-run]:not([disabled])')).to_have_count(0)
+            write(path, doc, age=60)
+            expect(terminal).to_contain_text('En cours', timeout=8000)
+            expect(terminal.locator('pre')).to_contain_text(TRAP)
+            run.update(state='failed', code='ping_none', values=dict(sent=3, received=0), finished_at=int(time.time()))
+            write(path, doc)
+            expect(terminal).to_contain_text('aucun des 3 pings', timeout=8000)
+            expect(page.locator('[data-run][disabled]')).to_have_count(0)
+            terminal.locator('[data-close]').click()
+            expect(terminal).to_have_count(0)
+            self.assertIsNone(page.evaluate('window.__xss'))
+            # the page asked for a document that does not exist yet: the browser reports the 404 by itself
+            self.assertEqual([p for p in page.problems if '404' not in p], [])
+            page.context.close()
+        finally:
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(before)
+
+    def test_space_under_the_buttons_of_a_page(self):
+        for width in (1280, 390):
+            page = self.page('fr-FR')
+            page.set_viewport_size({'width': width, 'height': 900})
+            for view in (
+                'access-points',
+                'search?q=sw',
+                'search?q=a',
+                'firewalls',
+                'firewalls?view=boxes',
+                'server',
+                'traffic',
+            ):
+                self.visit(page, f'#/{view}')
+                gaps = page.evaluate(
+                    "[...document.querySelectorAll('main .page-actions')].filter((e) => e.nextElementSibling)"
+                    '.map((e) => e.nextElementSibling.getBoundingClientRect().top - e.getBoundingClientRect().bottom)'
+                )
+                self.assertTrue(all(10 <= g <= 24 for g in gaps), f'{view} at {width} px: {gaps}')
+                if view in ('access-points', 'firewalls'):
+                    self.assertTrue(gaps, view)
+            page.context.close()
+
+    def test_validate_a_name_shape(self):
+        path = os.path.join(self.data, 'endpoints.json')
+        with open(path, encoding='utf-8') as f:
+            before = f.read()
+        doc = json.loads(before)
+        model = next(d for d in doc['items'] if d['proof_level'] != 'manual')
+        names = [
+            'Mitel 6930w',
+            'Hall  2\t(RDC)',
+            "Médiathèque n°3 + l'étage",
+            'PC-0042.example.net',
+            '<b>"\\7',
+            'x' * 39 + ' 12',
+        ]
+        doc['items'] = [
+            dict(model, name=name, type='phone', wifi_client=False, mac=f'00:16:3a:02:{i:02x}:{j:02x}')
+            for i, name in enumerate(names)
+            for j in range(3)
+        ]
+        try:
+            write(path, doc)
+            page = self.page('fr-FR')
+            self.visit(page, '#/settings/devices')
+            offered = page.locator('[data-form]').evaluate_all('(l) => l.map((b) => b.dataset.form)')
+            shapes = {name_shape(n) for n in names if '#' in name_shape(n)}
+            self.assertLessEqual(shapes, set(offered), 'the page and the engine agree on the shape of a name')
+            for shape in shapes:
+                index = page.locator('[data-form]').evaluate_all(
+                    '(l, s) => l.findIndex((b) => b.dataset.form === s)', shape
+                )
+                with page.expect_response('**/api'):
+                    page.locator('[data-form]').nth(index).click()
+                self.assertEqual(
+                    self.server.posts[-1][2], {'action': 'set_naming_pattern', 'pattern': shape, 'type': 'phone'}
+                )
+                self.visit(page, '#/')
+                self.visit(page, '#/settings/devices')
+            page.context.close()
+        finally:
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(before)
+
+    def test_maintenance_discovery_command_of_each_version(self):
+        path = os.path.join(self.data, 'server.json')
+        with open(path, encoding='utf-8') as f:
+            before = f.read()
+        doc = json.loads(before)
+        others = [c for c in doc['checks'] if c['id'] != 'librenms_version']
+        old, new = './discovery.php -h 2', 'lnms device:discover 2'
+        try:
+            for version, line in (
+                ('24.10.1', old),
+                ('25.11.0', old),
+                ('25.12.0', new),
+                ('26.12.1-3', new),
+                (None, new),
+            ):
+                check = dict(id='librenms_version', group='librenms', state='ok', code='version', restartable=False)
+                doc['checks'] = others + ([check | dict(values=dict(version=version))] if version else [])
+                write(path, doc)
+                page = self.page('fr-FR')
+                self.visit(page, '#/settings/maintenance')
+                expect(page.locator('[data-line="discover"]')).to_have_text(line)
+                page.context.close()
+        finally:
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(before)
+
     def test_no_change_offered_to_a_user_who_is_not_administrator(self):
         self.server.admin = False
         try:
@@ -850,7 +2239,10 @@ class Browser(unittest.TestCase):
                 ('#/server', '[data-action="backup"]'),
                 ('#/networks', '[data-action="test"]'),
                 ('#/networks', '[data-action="add"]:not([disabled])'),
+                ('#/settings/refresh', '#set-mac'),
+                ('#/?mode=mac', '#mode-bar.visible'),
                 ('#/settings/devices', '.settings-dialog [data-form]'),
+                ('#/settings/maintenance', '.settings-dialog [data-run]'),
                 ('#/settings/shared', '#set-server-save'),
                 ('#/settings/backup', '#set-backup-now'),
                 ('#/?show=device_workstation', '[data-modify]'),
@@ -881,20 +2273,34 @@ class Browser(unittest.TestCase):
             with open(path, 'w', encoding='utf-8') as f:
                 f.write(original)
 
-    def test_offline_switch_and_port_states(self):
-        # 3.0.3: an unreachable switch shows a red banner and its last reading dimmed; the home card is greyed (B)
-        names = [os.path.join(self.data, n) for n in ('switches.json', 'devices/2.json')]
+    @contextlib.contextmanager
+    def edited(self, *names):
+        """The documents `names`, to change for one test: written by `save()`, put back at the end."""
+        paths = [os.path.join(self.data, n) for n in names]
         originals = []
-        for path in names:
+        for path in paths:
             with open(path, encoding='utf-8') as f:
                 originals.append(f.read())
-        try:
-            sw, fp = (json.loads(text) for text in originals)
-            sw['switches'][0]['reachable'] = False
-            fp['device']['reachable'] = False
-            for path, doc in zip(names, (sw, fp)):
+        docs = [json.loads(text) for text in originals]
+
+        def save():
+            for path, doc in zip(paths, docs):
                 with open(path, 'w', encoding='utf-8') as f:
                     json.dump(doc, f)
+
+        try:
+            yield (*docs, save)
+        finally:
+            for path, text in zip(paths, originals):
+                with open(path, 'w', encoding='utf-8') as f:
+                    f.write(text)
+
+    def test_offline_switch_and_port_states(self):
+        # 3.0.3: an unreachable switch shows a red banner and its last reading dimmed; the home card is greyed (B)
+        with self.edited('switches.json', 'devices/2.json') as (sw, fp, save):
+            sw['switches'][0]['reachable'] = False
+            fp['device']['reachable'] = False
+            save()
             page = self.page('fr-FR')
             self.visit(page, '#/switch/2')
             expect(page.locator('.offline-banner')).to_contain_text('Hors ligne')
@@ -909,10 +2315,35 @@ class Browser(unittest.TestCase):
             expect(page.locator('a.sw.offline .offline-badge')).to_have_text('HORS LIGNE')
             self.assertEqual(page.problems, [])
             page.context.close()
-        finally:
-            for path, text in zip(names, originals):
-                with open(path, 'w', encoding='utf-8') as f:
-                    f.write(text)
+
+    def test_access_points_are_not_links(self):
+        """3.0.4: an access point has its own tile, mark, label, filter and chip, and is no longer a network link."""
+        with self.edited('switches.json', 'devices/2.json') as (sw, fp, save):
+            sw['switches'][0]['access_points'] = dict(total=1, offline=1)
+            port = fp['ports'][0]
+            port['neighbours'][0].update(access_point=True, network=False)
+            port['access_points'] = [dict(name='AP Hall', ip='10.98.20.11', reachable=False)]
+            port['watch'] = dict(reason='access_point', detail='AP Hall')
+            save()
+            page = self.page('fr-FR')
+            self.visit(page, '#/')
+            page.click('.entity-head')
+            expect(page.locator('a.sw .chip-ap.down')).to_have_text('1 borne hors ligne sur 1')
+            self.visit(page, '#/switch/2')
+            expect(page.locator('.tile-link b')).to_have_text('1')
+            expect(page.locator('.tile-wifi')).to_contain_text('borne Wi-Fi · 1 hors ligne')
+            expect(page.locator('#faceplates .label', has_text='borne AP Hall')).to_have_count(1)
+            expect(page.locator('#faceplates .port .badge-ap_down')).to_have_count(1)
+            page.click('#legend [data-mark="ap"]')
+            expect(page.locator('#faceplates.highlight-ap')).to_have_count(1)
+            expect(page.locator('#port-rows tr:visible')).to_have_count(1)
+            expect(page.locator('#port-rows tr:visible .chip-ap')).to_have_count(1)
+            page.click('#port-rows tr:visible')
+            expect(page.locator('.panel-facts tr', has_text='Surveillé')).to_contain_text('borne Wi-Fi')
+            expect(page.locator('.who-card.main')).to_contain_text('AP Hall')
+            expect(page.locator('.who-card.main')).to_contain_text('Hors ligne')
+            self.assertEqual(page.problems, [])
+            page.context.close()
 
     def test_docs_back_to_the_page(self):
         # 3.0.3: « ← Retour à LibrePulse » at the top of the « Code source » page leads to the page itself
@@ -924,16 +2355,298 @@ class Browser(unittest.TestCase):
         expect(top).to_have_attribute('href', self.server.url)
         page.context.close()
 
+    def test_firewalls_by_pair_and_model_kept(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        page.click('a.firewall-button')
+        page.wait_for_selector('.fw-card')
+        # one card per firewall, the two boxes of a pair in it, one badge per switch whatever the number of cables
+        self.assertEqual(page.locator('.fw-card').count(), 5)
+        first = page.locator('.fw-card').first
+        self.assertEqual(first.locator('.fw-member').count(), 2)
+        self.assertEqual(first.locator('.fw-member svg.fw-face').count(), 2)
+        self.assertEqual(first.locator('.fw-link').all_inner_texts(), ['core-1\n2 liaisons', 'sw-hq-1\n2 liaisons'])
+        self.assertIn('SN-M-Series-920 · à confirmer', first.inner_text())
+
+        # both faces of the box; the choice is kept here and for everybody (administrator)
+        self.visit(page, '#/firewalls/device%3A12')
+        self.assertEqual(page.locator('.fw-faces svg.fw-face').count(), 2)
+        self.server.posts.clear()
+        page.click('[data-act="confirm"]')
+        page.wait_for_selector('.fw-ask.done')
+        page.wait_for_timeout(200)
+        kept = self.server.posts[0][2]['values']['firewall_models']['device:12']
+        self.assertEqual((kept['model'], kept['modules']), ('snm720', ['sfp+x4']))
+        self.visit(page, '#/firewalls?view=boxes')
+        self.visit(page, '#/firewalls/device%3A12')
+        self.assertIn('Modèle confirmé', page.inner_text('.fw-ask'))
+
+        # another model, then « it is not this one »: no drawing is shown any more
+        page.click('[data-act="change"]')
+        page.select_option('[data-field="model"]', 'sn1100')
+        self.assertEqual(page.locator('[data-bay]').count(), 2)
+        page.click('[data-act="refuse"]')
+        expect(page.locator('.fw-faces svg')).to_have_count(0)
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_firewall_tile_counts_boxes(self):
+        """The tile « Pare-feux » counts each box once and opens the page (it counted the MACs seen on desk ports)."""
+        page = self.page('fr-FR')
+        page.add_init_script(
+            "localStorage.setItem('librepulse.preferences.v1', JSON.stringify({home_tiles: ['device_firewall']}))"
+        )
+        self.visit(page, '#/')
+        tile = page.locator('[data-tile="device_firewall"]')
+        expect(tile).to_have_text(re.compile(r'^8'), use_inner_text=True)
+        tile.click()
+        page.wait_for_url('**#/firewalls')
+        page.context.close()
+
+    def test_firewall_not_followed(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/firewalls/mac%3A00%3A16%3A3e%3A00%3A00%3A05')
+        self.assertIn("n'est pas supervisé", page.inner_text('.fw-ask'))
+        page.click('.fw-thumb[data-model="fg60f"]')
+        # drawn, with the state of its ports unknown: nothing is invented
+        page.wait_for_selector('.fw-faces svg.fw-face')
+        self.assertEqual(page.locator('.fw-faces .socket-up, .fw-faces .socket-down').count(), 0)
+        self.assertEqual(page.locator('.fw-faces .socket-unknown').count(), 10)
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_every_firewall_model_is_drawn(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/firewalls')
+        faults = page.evaluate(
+            """async () => {
+              const M = await import('./components/firewall-models.js');
+              const { socketKinds } = await import('./components/chassis.js');
+              const faults = [];
+              const ids = new Set();
+              for (const brand of ['stormshield', 'fortinet', 'paloalto', 'sophos', 'pfsense', 'opnsense']) {
+                const models = M.modelsOf(brand);
+                if (!models.length) faults.push(`${brand}: no model`);
+                models.forEach((m) => {
+                  if (ids.has(m.id)) faults.push(`${m.id}: twice`);
+                  ids.add(m.id);
+                  const modules = m.ifs ? [] : Array.from({ length: M.bayCount(m) }, () => 'rj45x8');
+                  const sockets = socketKinds([...m.front, ...m.rear], modules).length;
+                  const named = !m.ifs || m.id === 'ng2100' || m.ifs.length === sockets;   // 2100: an internal switch
+                  if (!named) faults.push(`${m.id}: ${sockets} sockets, ${m.ifs.length} names`);
+                  for (const side of ['front', 'rear']) {
+                    const box = document.createElement('div');
+                    box.innerHTML = String(M.face(m, side, { modules }));
+                    document.querySelector('main').replaceChildren(box);
+                    const svg = box.querySelector('svg');
+                    const w = svg.viewBox.baseVal.width;
+                    svg.querySelectorAll('.port, text').forEach((e) => {
+                      const r = e.getBoundingClientRect();
+                      const s = svg.getBoundingClientRect();
+                      const edge = ['1u', '2u'].includes(m.form) ? 24 * (s.width / w) : -1;   // the ears of a rack
+                      if (r.right > s.right - edge || r.left < s.left + edge) faults.push(`${m.id} ${side}: out of the box`);
+                    });
+                    const ports = [...svg.querySelectorAll('.port .frame')].map((e) => e.getBoundingClientRect());
+                    ports.forEach((a, i) => ports.slice(i + 1).forEach((b) => {
+                      const apart = a.left >= b.right - 1 || b.left >= a.right - 1 || a.top >= b.bottom - 1 || b.top >= a.bottom - 1;
+                      if (!apart) faults.push(`${m.id} ${side}: ports on top of each other`);
+                    }));
+                  }
+                });
+              }
+              return [...new Set(faults)];
+            }"""
+        )
+        self.assertEqual(faults, [])
+        page.context.close()
+
+    def test_firewalls_on_the_map(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/map')
+        # one node per firewall, a pair in a double frame, one line per switch
+        self.assertEqual(page.locator('.map-node.firewall').count(), 5)
+        pair = page.locator('.map-node.firewall').filter(has_text='fw-core')
+        self.assertEqual(pair.locator('rect').count(), 2 + 1)  # two boxes, and the wall of the picture
+        self.assertIn('8 pare-feux', page.inner_text('#map-stats'))
+        pair.hover()
+        panel = page.inner_text('#map-panel')
+        self.assertIn('Paire de pare-feux', panel)
+        self.assertIn('2 voisins', panel)
+        pair.click()
+        page.wait_for_url('**#/firewalls/device**')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_map_layout_never_overlaps(self):
+        """3.0.4: whatever the network (chains, stars, rings, loners, other devices), no switch covers another, each one
+        is inside the zone of its entity, the zones are apart, and the same documents give the same map."""
+        page = self.page('en-GB')
+        self.visit(page, '#/map')
+        result = page.evaluate("""async () => {
+          const { layout, boxWidth, BOX_HEIGHT } = await import('./core/map-layout.js');
+          let seed = 3;
+          const random = (n) => { seed = (seed * 9301 + 49297) % 233280; return Math.floor((seed / 233280) * n); };
+          const problems = [];
+          for (let run = 0; run < 30; run += 1) {
+            const entities = [...Array(1 + random(8)).keys()].map((i) => `entity ${i}`);
+            const count = 1 + random(150);
+            const nodes = [...Array(count).keys()].map((i) => ({ id: `n${i}`, name: 'x'.repeat(2 + random(30)),
+              entity: entities[random(entities.length)], external: random(6) === 0 }));
+            const hub = random(count);
+            const links = nodes.slice(1).filter(() => random(8)).map((n) => ({ a: { node: n.id },
+              b: { node: `n${random(3) ? hub : random(count)}` } }));
+            const r = layout(nodes, links, entities, {});
+            if (JSON.stringify(r) !== JSON.stringify(layout(nodes, links, entities, {}))) problems.push('not repeatable');
+            nodes.forEach((n, i) => {
+              const p = r.positions[n.id];
+              const inside = r.zones.some((z) => p.x - boxWidth(n) / 2 >= z.x && p.x + boxWidth(n) / 2 <= z.x + z.w
+                && p.y - BOX_HEIGHT / 2 >= z.y && p.y + BOX_HEIGHT / 2 <= z.y + z.h && (n.external || z.entity === n.entity));
+              if (!inside) problems.push(`${n.id} out of its zone`);
+              nodes.slice(i + 1).forEach((m) => {
+                const q = r.positions[m.id];
+                const apart = Math.abs(p.x - q.x) >= (boxWidth(n) + boxWidth(m)) / 2 || Math.abs(p.y - q.y) >= BOX_HEIGHT;
+                if (!apart) problems.push(`${n.id} on ${m.id}`);
+              });
+            });
+            r.zones.forEach((z, i) => r.zones.slice(i + 1).forEach((y) => {
+              if (z.x < y.x + y.w && y.x < z.x + z.w && z.y < y.y + y.h && y.y < z.y + z.h) problems.push('zones overlap');
+            }));
+          }
+          const kept = layout([{ id: 'a', name: 'a', entity: 'e' }], [], ['e'], { a: [12, 34] }).positions.a;
+          return { problems, kept };
+        }""")
+        self.assertEqual(result, dict(problems=[], kept=dict(x=12, y=34)))
+        page.context.close()
+
+    def test_map_neighbours_and_proofs(self):
+        """Pointing at a switch keeps its neighbours sharp and lists them; a deduced link says what proves it, and a
+        link nothing confirms is counted, not drawn."""
+        page = self.page('en-GB')
+        self.visit(page, '#/map')
+        page.locator('.map-node[data-node="device:3"]').hover()
+        panel = page.locator('#map-panel')
+        expect(panel).to_be_visible()
+        expect(panel.locator('li')).to_have_count(1)
+        expect(page.locator('.map-node.near')).to_have_count(2)
+        expect(page.locator('.map.focused')).to_have_count(1)
+        self.assertEqual(page.locator('.map-link.deduced').count(), 1)
+        expect(page.locator('#map-stats')).to_contain_text('1 deduced')
+        expect(page.locator('#map-stats')).to_contain_text('1 link to check, not drawn')
+        page.locator('.map-link.deduced').dispatch_event('pointermove', dict(clientX=400, clientY=400, bubbles=True))
+        expect(panel).to_be_hidden()
+        expect(page.locator('#map-bubble')).to_contain_text('Deduced, confirmed by: spanning tree, MAC tables, ARP')
+        page.context.close()
+
+    def test_aggregates_on_the_switch_page(self):
+        """Pink outline of the ports of an aggregate, dashed when inactive, lit together under the mouse; their state in
+        the sheet and in the list; what LibreNMS does not say is « probable »."""
+        with open(os.path.join(EXAMPLES, 'faceplate.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        first = next(p for p in doc['ports'] if p['port_id'] == 86)
+        first['stp_state'] = 'blocking'
+        for pid, state in ((87, 'up'), (88, 'down')):
+            port = dict(first, port_id=pid, name=f'GigabitEthernet1/0/{pid - 62}', short_name=f'GE1/0/{pid - 62}')
+            doc['ports'].append(dict(port, number=pid - 62, oper_status=state, neighbours=[]))
+        whole = doc['aggregates'][0]
+        whole.update(ports=[86, 87], inactive_ports=[88], speed_bps=2_000_000_000)
+        page = self.page('en-GB')
+        page.route(re.compile(r'/data/devices/2\.json'), lambda route: route.fulfill(json=doc))
+        self.visit(page, '#/switch/2')
+        rings = page.locator('#faceplates .lag-ring')
+        expect(rings).to_have_count(3)
+        dashes = rings.evaluate_all('(all) => all.map((r) => r.getAttribute("stroke-dasharray"))')
+        self.assertEqual(sorted(dashes), ['4 3', 'none', 'none'])
+        expect(
+            page.locator('#legend, .legend').filter(has_text='aggregate (ports bundled together)').first
+        ).to_be_visible()
+        page.locator('#faceplates [data-key="86"]').hover()
+        expect(page.locator('#faceplates .mate')).to_have_count(3)
+        page.mouse.move(2, 2)
+        expect(page.locator('#faceplates .mate')).to_have_count(0)
+        row = page.locator('.lag-card tr')
+        expect(row).to_have_count(1)
+        expect(row).to_contain_text('GE1/0/24, GE1/0/25 + GE1/0/26 (probable)')
+        expect(row).to_contain_text('2 active cables, 1 inactive')
+        page.click('#legend [data-mark="lag"]')
+        expect(page.locator('#faceplates.highlight-lag')).to_have_count(1)
+        expect(page.locator('#port-rows tr:visible')).to_have_count(3)
+        row.locator('[data-open-port="86"]').click()
+        facts = page.locator('.panel .panel-facts')
+        expect(facts).to_contain_text('Bridge-Aggregation1 · 2 Gbit/s')
+        expect(facts).to_contain_text('2 active cables, with GE1/0/25 · inactive: GE1/0/26 (probable)')
+        expect(facts).to_contain_text('forwarding (state of the aggregate)')
+        page.locator('.panel [data-open-port="88"]').click()
+        expect(page.locator('.panel h2')).to_have_text('GE1/0/26')
+        page.context.close()
+
+    def test_a_stack_cable_is_not_a_link_to_another_switch(self):
+        with open(os.path.join(EXAMPLES, 'faceplate.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        me = doc['device']
+        first = next(p for p in doc['ports'] if p['port_id'] == 86)
+        near = next(n for p in doc['ports'] for n in p['neighbours'] if n['network'])
+        for pid, member, number, end in ((901, 1, 51, '2/0/52'), (902, 2, 52, '1/0/51'), (903, 2, 40, '2/0/52')):
+            name = f'Ten-GigabitEthernet{member}/0/{number}'
+            own = dict(near, name=me['name'], device_id=me['device_id'], port=f'Ten-GigabitEthernet{end}', network=True)
+            port = dict(
+                first, port_id=pid, name=name, short_name=f'XGE{member}/0/{number}', number=number, member=member
+            )
+            doc['ports'].append(dict(port, aggregate=None, neighbours=[own]))
+        doc['members'] = [dict(member=1, copper_ports=24), dict(member=2, copper_ports=24)]
+        others = sum(1 for p in doc['ports'] if any(n['network'] for n in p['neighbours'])) - 3
+        page = self.page('en-GB')
+        page.route(re.compile(r'/data/devices/2\.json'), lambda route: route.fulfill(json=doc))
+        self.visit(page, '#/switch/2')
+        label = page.locator('#faceplates .label')
+        expect(label.and_(page.locator('[data-label="901"]'))).to_have_text('stack: member 2')
+        expect(label.and_(page.locator('[data-label="902"]'))).to_have_text('stack: member 1')
+        expect(label.and_(page.locator('[data-label="903"]'))).to_have_text('cabled to the same switch: XGE2/0/52')
+        expect(page.locator('#faceplates .badge-stack')).to_have_count(2)
+        links = page.locator('.tile', has_text=re.compile('network links?'))
+        if others:
+            expect(links).to_contain_text(str(others))
+        page.locator('#faceplates [data-key="901"]').click()
+        expect(page.locator('.panel .who')).to_contain_text('stack: member 2')
+        page.context.close()
+
+    def test_an_aggregate_is_one_line_on_the_map(self):
+        with open(os.path.join(EXAMPLES, 'links.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        cable = doc['links'][0]
+        whole = dict(port_id=700, name='Bridge-Aggregation1', ports=2, ports_up=2)
+        cable['b']['aggregate'] = whole
+        # the second cable read from its other end
+        second = json.loads(json.dumps(dict(cable, a=cable['b'], b=cable['a'])))
+        second['a']['port'], second['b']['port'] = 'GE1/0/25', 'GE1/0/22'
+        doc['links'].append(second)
+        page = self.page('en-GB')
+        page.route(re.compile(r'/data/links\.json'), lambda route: route.fulfill(json=doc))
+        self.visit(page, '#/map')
+        expect(page.locator('.map-lag')).to_have_text(['×2'])
+        expect(page.locator('#map-stats')).to_contain_text('8 links')  # firewalls included; 9 cables
+        expect(page.locator('#map-stats')).to_contain_text('1 aggregate')
+        page.locator('.map-lag').dispatch_event('pointermove', dict(clientX=400, clientY=400, bubbles=True))
+        bubble = page.locator('#map-bubble')
+        expect(bubble).to_contain_text('GE1/0/23 ↔ GE1/0/24 · 1 Gb/s')
+        expect(bubble).to_contain_text('GE1/0/22 ↔ GE1/0/25 · 1 Gb/s')
+        expect(bubble).to_contain_text('2 Gb/s')
+        second['oper_status'] = 'down'
+        page.reload()
+        expect(page.locator('.map-lag.short')).to_have_text(['1/2'])
+        page.context.close()
+
     def test_language_and_theme_switch(self):
         page = self.page('en-GB')
         self.visit(page, '#/')
         # 3.0.3: theme and language in the menu ⚙; the state of LibrePulse only at the bottom, with its colour
         self.assertEqual(page.locator('header a[href="#/status"]').count(), 0)
         expect(page.locator('footer .status-link')).to_have_attribute('data-state', re.compile('ok|warning|critical'))
+        expect(page.locator('footer .made')).to_have_text('Made with ❤\ufe0e and Claude')
         page.click('header [data-action="menu"]')
         page.click('[data-lang-choice="fr"]')
         page.wait_for_selector('html[lang="fr"]', state='attached')
         page.wait_for_selector('main#view > :not(.loading)')
+        expect(page.locator('footer .made')).to_have_text('Fait avec ❤\ufe0e et Claude')
         self.assertIn('Tableau de bord', page.inner_text('main'))
         before = page.evaluate('document.documentElement.dataset.theme')
         page.click('header [data-action="menu"]')

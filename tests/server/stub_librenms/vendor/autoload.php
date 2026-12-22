@@ -1,6 +1,6 @@
 <?php
 // Stand-in for LibreNMS (tests/server/test_api.py): just enough of Laravel for api.php. The cookie "stub_session"
-// says who is signed in: "admin", "user", "disabled" (LibreNMS refuses: 403), anything else or none: nobody.
+// says who is signed in: "admin", "reader" (global read), "user", "disabled" (LibreNMS refuses: 403), anything else or none: nobody.
 // micasama - GPL-3.0-or-later
 namespace Illuminate\Contracts\Http {
     interface Kernel {}
@@ -19,6 +19,12 @@ namespace Illuminate\Http {
         public function user(): ?object { return $this->who; }
     }
 }
+namespace Illuminate\Routing {
+    class RouteCollection {
+        public function getRoutes(): array { return []; }
+        public function add(object $route): void {}
+    }
+}
 namespace App\Facades {
     // the settings of LibreNMS: a custom logo (« title_image »), for « Back to LibreNMS »
     class LibrenmsConfig {
@@ -29,8 +35,9 @@ namespace App\Facades {
 }
 namespace StubLibreNMS {
     class User {
-        public function __construct(public string $username, private bool $admin) {}
-        public function hasRole(string $role): bool { return $role === 'admin' && $this->admin; }
+        public function __construct(public string $username, private string $role) {}
+        public function hasRole(string $role): bool { return $role === $this->role; }
+        public function can(string $ability): bool { return $ability === 'global-read' && $this->role !== 'user'; }
     }
     class Headers {
         public function getCookies(): array { return ['laravel_session=renewed; path=/; httponly']; }
@@ -41,23 +48,34 @@ namespace StubLibreNMS {
         public function getStatusCode(): int { return $this->status; }
     }
     class Kernel implements \Illuminate\Contracts\Http\Kernel {
+        public function bootstrap(): void {}
         public function handle(\Illuminate\Http\Request $request): Response {
             $who = $request->cookies['stub_session'] ?? '';
-            if ($request->uri !== '/ajax/search/devices') {
+            if ((Router::$routes[$request->uri] ?? []) !== ['web', 'auth']) {
                 return new Response(404);
             }
             if ($who === 'disabled') {
                 return new Response(403);
             }
-            if ($who === 'admin' || $who === 'user') {
-                $request->who = new User("stub-$who", $who === 'admin');
+            if (in_array($who, ['admin', 'reader', 'user'], true)) {
+                $request->who = new User("stub-$who", $who);
                 return new Response(200);
             }
             return new Response(401);
         }
         public function terminate($request, $response): void {}
     }
+    class Router {
+        public static array $routes = [];
+        private static object $collection;
+        private array $middleware = [];
+        public function getRoutes(): object { return self::$collection ??= new \Illuminate\Routing\RouteCollection(); }
+        public function setRoutes(object $routes): void { self::$collection = $routes; }
+        public function middleware(array $names): Router { $this->middleware = $names; return $this; }
+        public function get(string $uri, callable $answer): void { self::$routes[$uri] = $this->middleware; }
+    }
     class App {
-        public function make(string $class): Kernel { return new Kernel(); }
+        public function instance(string $name, object $value): void {}
+        public function make(string $class): object { return $class === 'router' ? new Router() : new Kernel(); }
     }
 }

@@ -66,8 +66,8 @@ def vlan_names(rows: list[dict[str, Any]]) -> dict[int, Counter]:
 def vlan_view(switches: list[dict[str, Any]], names: dict[int, Counter], entity_of) -> tuple[list, list]:
     """(vlans, switches) of the vlans document.
 
-    switches: [{device_id, name, ports (faceplate ports), membership ({port_id: [(vlan, untagged)]})}] in display
-    order; entity_of(name) -> entity id."""
+    switches: [{device_id, name, ports (faceplate ports), membership ({port_id: [(vlan, untagged)]}), aggregates (ports
+    of the document, optional)}] in display order; entity_of(name) -> entity id."""
     per_vlan: dict[int, dict[int, dict[str, list]]] = {}
     out_switches = []
     for sw in switches:
@@ -95,6 +95,15 @@ def vlan_view(switches: list[dict[str, Any]], names: dict[int, Counter], entity_
                     sw['device_id'], dict(access_ports=[], voice_ports=[], trunk_ports=[])
                 )
                 entry[role + '_ports'].append(p['port_id'])
+        # a VLAN only carried by an aggregate, whose member ports LibreNMS does not tie to it: the aggregate is the trunk
+        for p in sw.get('aggregates', []):
+            alone = [v for v, _ in sw['membership'].get(p['port_id'], []) if sw['device_id'] not in per_vlan.get(v, {})]
+            if alone:
+                ports.append(p)
+            for vlan in alone:
+                per_vlan.setdefault(vlan, {})[sw['device_id']] = dict(
+                    access_ports=[], voice_ports=[], trunk_ports=[p['port_id']]
+                )
         out_switches.append(dict(device_id=sw['device_id'], name=sw['name'], entity=entity_of(sw['name']), ports=ports))
     order = {sw['device_id']: i for i, sw in enumerate(switches)}
     vlans = []

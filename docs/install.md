@@ -5,24 +5,55 @@ itself while keeping its settings and data. The page is served in one of two way
 beside LibreNMS by its web server (nginx or Apache, the default), or as a LibreNMS plugin (`--plugin`, below). The 2.x scripts (`installer.sh`, `outils/`, `web/`, `securite/`,
 `https/`, `systeme/`) are gone: version 3 is a new installation, not an update of 2.10.
 
-Tested with LibreNMS 26.12.1 (PHP 8.4, Ubuntu 25.10), served by nginx and by Apache, beside LibreNMS and as a
-plugin; earlier with LibreNMS 26.10 (PHP 8.3, Ubuntu 24.04). LibreNMS 26.11 and later require PHP 8.4.
+## Minimum versions
+
+The oldest versions tried with success. `install.sh --precheck` refuses anything older.
+
+| Software | Beside LibreNMS | Plugin |
+|---|---|---|
+| LibreNMS | 24.2.0 | 24.10.1 |
+| PHP | 8.1 | 8.2 |
+| Python | 3.9 (installed on 3.10 and later; 3.9 is the version the code is checked against) | same |
+| PyMySQL | 1.0.2 | 1.0.2 |
+| MariaDB | 10.6 (MySQL: not tried) | 10.6 |
+
+Tried from the installation to a signed-in page, on real copies of LibreNMS with an empty network:
+
+| LibreNMS | PHP | System | Page served by |
+|---|---|---|---|
+| 24.2.0 | 8.1 | Ubuntu 22.04, MariaDB 10.6 | nginx 1.18 |
+| 24.10.1 | 8.3 | Ubuntu 24.04, MariaDB 10.11 | Apache, plugin |
+| 25.6.0 | 8.3 | Ubuntu 24.04 | nginx, over a LibrePulse 3.0.3 |
+| 26.1.1 | 8.3 | Ubuntu 24.04 | nginx, plugin |
+| 26.12.0 | 8.4 | Ubuntu 25.10, MariaDB 11.8 | Apache, plugin |
+
+LibreNMS asks for PHP 8.4 since 26.11. Two features depend on its version: optical levels need the `transceivers` table
+and the members of the aggregated links need the newer `ports_stack` columns. On 24.2.0 the first are off and the second
+are deduced from the ports; the page « État de LibrePulse » says so.
 
 ## Install
 
 As root, from the folder of the software (extracted archive or cloned repository):
 
 ```sh
+sudo ./install.sh --precheck          # is this server ready? changes nothing
 sudo ./install.sh                     # detects LibreNMS in /opt/librenms and its web server
 sudo ./install.sh --check             # checks an installation, changes nothing
 ```
 
-Options: `--librenms DIR`, `--web nginx|apache`, `--plugin` (same as `--web plugin`, below), `--lang en|fr` (language of the "desk switches" map in LibreNMS),
+Options: `--librenms DIR`, `--web nginx|apache`, `--plugin` (same as `--web plugin`, below), `--desk-map` / `--no-desk-map` (the
+"desk switches" map drawn in LibreNMS, off by default, see below), `--lang en|fr` (language of that map),
 `--no-db-account` (use the LibreNMS account of `.env` instead of an account of its own), `--yes` (no question),
 `--import FILE` (see below). Only Debian packages are used (`python3`, `python3-pymysql`), never pip.
 
-At the end the installer runs `check-schema`, a first `collect` and `tasks`, then prints the address of the page:
-`https://<LibreNMS>/librepulse/`.
+Before the first change, the installer checks everything it can: versions, web server configuration, rights, disk space,
+and the LibreNMS database (`check-schema`). `--precheck` stops there. It then installs, runs a first `collect` (its
+progress is shown; PoE and most DNS names are left to the next runs) and only after that puts the page and the tasks in
+place, then prints the address of the page: `https://<LibreNMS>/librepulse/`.
+
+If a step fails, or if the installation is interrupted, everything it changed is put back as it was: software, settings,
+database account, web server or plugin, tasks. An earlier installation keeps working. The log of the attempt stays in
+`/var/log/librepulse-install-failed.log`.
 
 ## As a LibreNMS plugin
 
@@ -48,8 +79,8 @@ How it is put in place, the LibreNMS way:
 - the page asks for its data documents as `/librepulse/data?document=<name>.json`: under Apache, the `.htaccess`
   of LibreNMS never hands an address containing `.js` (so `.json`) to LibreNMS.
 
-The session, the rights and the answers are those of `api.php` (`server/core.php` is shared): signed-in users
-read, LibreNMS administrators change. Limits of the LibreNMS web server apply: with nginx, a logo and a background
+The session, the rights and the answers are those of `api.php` (`server/core.php` is shared): global read
+accounts read, LibreNMS administrators change. Limits of the LibreNMS web server apply: with nginx, a logo and a background
 picture over 1 MiB together need `client_max_body_size` raised in the LibreNMS server block.
 
 Going from one way to the other: `sudo ./install.sh --plugin` takes away the nginx or Apache setting of LibrePulse;
@@ -70,7 +101,8 @@ Going from one way to the other: `sudo ./install.sh --plugin` takes away the ngi
 | web | nginx: `/etc/librepulse/nginx*.conf`; Apache: `conf-available/librepulse.conf`; plugin: see above | root |
 
 Scheduled tasks: `collect` every 5 minutes, `tasks` every minute (requests of the page, daily backup, hourly
-certificate check, state of the services), `restarts` every minute as root, `desk-map` every Monday at 7:40.
+certificate check, state of the services), `restarts` every minute as root, and with `--desk-map` only, `desk-map` every
+Monday at 7:40.
 
 ## What changes in LibreNMS
 
@@ -78,14 +110,17 @@ certificate check, state of the services), `restarts` every minute as root, `des
   change (`/etc/librepulse/nginx-site.before-install`), `nginx -t` is run and the file is put back if it fails.
 - Apache: modules `alias`, `headers`, `proxy_fcgi` and the configuration `librepulse` enabled; `configtest`, and
   rollback if it fails. The PHP handler is copied from the LibreNMS virtual host.
-- Database: an account `librepulse`@`localhost` with `SELECT` on the LibreNMS database and
-  `SELECT, INSERT, UPDATE, DELETE` on `custom_maps`, `custom_map_nodes`, `custom_map_edges` (the one map it draws).
+- Database: an account `librepulse`@`localhost` with `SELECT` on the LibreNMS database, and nothing else. With
+  `--desk-map` (`DESK_MAP = yes` in the settings) it also gets `INSERT, UPDATE, DELETE` on `custom_maps`,
+  `custom_map_nodes`, `custom_map_edges`, for the one map it draws; `--no-desk-map` takes these rights back. An upgrade
+  from 3.0.3, where the map was always on, keeps it.
   When the database is on another server, create the account there by hand, with the password of
   `/etc/librepulse/db-account.env` typed on that server:
 
   ```sql
   CREATE USER 'librepulse'@'<address of the LibreNMS server>' IDENTIFIED BY '<password>';
   GRANT SELECT ON librenms.* TO 'librepulse'@'<address of the LibreNMS server>';
+  -- the next three only with --desk-map
   GRANT SELECT, INSERT, UPDATE, DELETE ON librenms.custom_maps TO 'librepulse'@'<address of the LibreNMS server>';
   GRANT SELECT, INSERT, UPDATE, DELETE ON librenms.custom_map_nodes TO 'librepulse'@'<address of the LibreNMS server>';
   GRANT SELECT, INSERT, UPDATE, DELETE ON librenms.custom_map_edges TO 'librepulse'@'<address of the LibreNMS server>';
@@ -102,11 +137,14 @@ never under its `html/` folder, cannot be called directly) or by the plugin.
 ## Access
 
 `api.php` asks LibreNMS itself whether the browser is signed in (it boots LibreNMS with the request cookies), so
-the page needs a LibreNMS session and nothing else: no `auth_request`, no password of its own.
+the page needs a LibreNMS session (second factor included, when LibreNMS asks for one) and nothing else: no `auth_request`, no password of its own.
 
-- Signed-in user: reads the page, asks a new collection.
+- Global read account (LibreNMS ability `global-read`): reads the page, asks a new collection.
 - LibreNMS administrator: also corrections, DNS settings and tests, MAC refresh, backups, certificate check,
-  service restarts.
+  service restarts, and the LibreNMS commands of « Paramètres > Maintenance LibreNMS »: a closed list (`device:ping`,
+  `device:poll`, `device:discover` or `discovery.php` before 25.12, `maintenance:fetch-ouis`, `validate.php`), run by the
+  LibreNMS user, one at a time. None changes the configuration of a device.
+- Any other signed-in user (limited to some devices): refused, since the page shows the whole network.
 
 ## Settings of version 2.10
 
@@ -135,5 +173,7 @@ sudo ./uninstall.sh --purge    # and settings, data, backups, logs and the datab
 
 ## Lab
 
-The tests of `tests/server/` run without LibreNMS (a stub stands for it). To try the whole chain, a lab with
-LibreNMS 26.12.1 (PHP 8.4), MariaDB and nginx or Apache is enough; `install.sh --check` then reports each point.
+The tests of `tests/server/` run without LibreNMS (a stub stands for it), and try the safety functions of `install.sh` in
+a temporary folder. The whole chain was tried in containers with the versions above. A failure was provoked at each
+step (database rights, schema, first collection, nginx, Apache, Composer, tasks, interruption), on new installations and
+over a 3.0.3: each time, files, web server settings and database rights were those of before.

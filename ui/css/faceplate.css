@@ -28,7 +28,7 @@
 [data-theme="light"] .health-message.critical { color: #9f1239; } [data-theme="light"] .health-message.warning { color: #9a3412; } [data-theme="light"] .health-message.info { color: #1e40af; }
 .health-detail { margin-top: 8px; } .health-detail summary { cursor: pointer; color: var(--muted); font-size: 12px; } .health-detail summary:hover { color: var(--text); }
 .health-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 14px; margin-top: 8px; }
-.health-item { display: flex; align-items: center; gap: 7px; font-size: 12px; padding: 3px 0; border-bottom: 1px solid var(--border); min-width: 0; overflow: hidden; white-space: nowrap; }
+.health-item { display: flex; align-items: center; gap: 7px; font-size: 12px; padding: 3px 0; border-bottom: 1px solid var(--border); min-width: 0; overflow-wrap: anywhere; }
 .health-item em { margin-left: auto; white-space: nowrap; }
 
 /* legend and highlight buttons */
@@ -36,10 +36,18 @@
 .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
 .legend .push { margin-left: auto; }
 .legend .filter { padding: 6px 13px; }
+.legend-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; }
+.legend-keys { gap: 4px 16px; margin: 10px 0 0; padding-top: 10px; border-top: 1px dashed color-mix(in srgb, var(--muted) 35%, transparent); }
+
+/* « Rien à signaler »: the numbers at 0, in one line under the tiles (3.0.4) */
+.quiet-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: -4px 0 18px; font-size: 12.5px; }
+.quiet-line:empty { display: none; }
+.quiet-line .chip { color: var(--muted); background: rgba(139, 152, 174, .12); }
+.quiet-line .chip::before { background: var(--ok); animation: none; }
 .sw-s100 { background: #f59e0b; } .sw-s1g { background: #22c55e; } .sw-s10g { background: #3b82f6; } .sw-s25g { background: #a78bfa; }
 .sw-off { background: #1e2733; } .sw-disabled { background: #5b2333; }
 .sw-errors { border: 2px solid #f87171; } .sw-slow10 { border: 2px solid #60a5fa; } .sw-slow100 { border: 2px dashed #c4b5fd; }
-.legend .bolt { color: #fde047; }
+.legend .badge-swatch { vertical-align: -4px; margin-right: 6px; }
 .threshold { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); }
 .threshold button { border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 999px; cursor: pointer; }
 .threshold button.on { color: #fff; background: linear-gradient(135deg, var(--accent), var(--violet)); }
@@ -66,13 +74,20 @@ rect.glow:not(.frame).s10g { filter: drop-shadow(0 0 4px #3b82f6); } rect.glow:n
 .flow { stroke-dasharray: 4 4; animation: flow 1.2s linear infinite; }
 @keyframes flow { to { stroke-dashoffset: -16; } }
 .faceplate .label rect { transition: filter .2s; }
-.faceplate .label:hover rect { filter: brightness(1.25) drop-shadow(0 0 5px rgba(79, 140, 255, .7)); }
+.fw-face .port { cursor: inherit; }   /* nothing to open */
+/* a port and its label, lit together under the mouse */
+.faceplate .port.pointed { transform: scale(1.22); opacity: 1 !important; }
+.faceplate .port.pointed .frame { stroke: #fde047; stroke-width: 3; stroke-dasharray: none; filter: drop-shadow(0 0 9px #fde047); }
+.faceplate line.pointed { stroke: #fde047; stroke-width: 2.4; }
+.faceplate .label.pointed rect, .faceplate .label:hover rect { filter: brightness(1.25) drop-shadow(0 0 5px rgba(79, 140, 255, .7)); }
 .faceplate .label text { font-family: Arial, sans-serif; }
 
 /* highlight modes (« repérer »): the other ports fade, the chosen ones blink */
 .faceplates.highlight-free .port:not(.free), .faceplates.highlight-cp .port:not(.a-cp), .faceplates.highlight-er .port:not(.a-er),
-.faceplates.highlight-au .port:not(.a-au), .faceplates.highlight-l10 .port:not(.slow10), .faceplates.highlight-l100 .port:not(.slow100) { opacity: .22; }
+.faceplates.highlight-au .port:not(.a-au), .faceplates.highlight-ap .port:not(.ap), .faceplates.highlight-lag .port:not(.lag), .faceplates.highlight-l10 .port:not(.slow10), .faceplates.highlight-l100 .port:not(.slow100) { opacity: .22; }
 .faceplates.highlight-free .port.free .frame { stroke: var(--accent2); stroke-width: 2.4; stroke-dasharray: 3 2; filter: drop-shadow(0 0 4px rgba(34, 211, 238, .7)); }
+.faceplates.highlight-ap .port.ap .frame { stroke: #22d3ee; stroke-width: 2.6; filter: drop-shadow(0 0 5px #22d3ee); }
+.faceplates.highlight-lag .port.lag .lag-ring { stroke-width: 3.4; filter: drop-shadow(0 0 5px #d946ef); }
 .faceplates.highlight-cp { --mark: #f59e0b; } .faceplates.highlight-er { --mark: #f87171; } .faceplates.highlight-au { --mark: #fde047; }
 .faceplates.highlight-cp .port.a-cp .frame, .faceplates.highlight-er .port.a-er .frame, .faceplates.highlight-au .port.a-au .frame {
   stroke: var(--mark); stroke-width: 2.6; filter: drop-shadow(0 0 5px var(--mark)); animation: watch-blink 1.6s ease-in-out infinite; }
@@ -109,3 +124,17 @@ rect.glow:not(.frame).s10g { filter: drop-shadow(0 0 4px #3b82f6); } rect.glow:n
   color: #fca5a5; background: rgba(239, 68, 68, .12); font-size: 12px; font-weight: 600; }
 [data-theme="light"] .offline-tag { color: #b91c1c; }
 @media (max-width: 760px) { .offline-banner { flex-wrap: wrap; } .offline-actions { margin-left: 0; } }
+
+/* aggregates: pink outline of the ports (the whole aggregate stands out under the mouse), port sheet, list of the page */
+.faceplate .lag-ring { transition: stroke-width .15s; }
+.faceplate .mate .lag-ring, .faceplate .pointed .lag-ring { stroke: #f0abfc; stroke-width: 4; filter: drop-shadow(0 0 7px #d946ef); }
+.lag-mark { display: inline-block; width: 13px; height: 13px; box-sizing: border-box; border: 2.4px solid #d946ef; border-radius: 4px; vertical-align: -2px; }
+.lag-mark.off { border-style: dashed; border-width: 2px; }
+
+.lag-pill { padding: 1px 7px; border-radius: 999px; background: #7c3aed; color: #fff; font-size: 11.5px; font-weight: 700; }
+.lag-port { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.lag-port.off { color: var(--muted); text-decoration: line-through; }
+.lag-card h2 small { font-size: 13px; font-weight: 500; color: var(--muted); }
+.lag-card tr:first-child td { border-top: 0; }
+.panel-facts .lag-port.off { color: inherit; }
+.panel-facts small.warning-text { color: var(--warning); }

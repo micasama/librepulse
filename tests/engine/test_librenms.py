@@ -125,23 +125,12 @@ class Equivalence(unittest.TestCase):
             self.assertEqual(table(old), table(new))
             self.assertTrue(new)
 
-    def test_enabled_and_find(self):
+    def test_enabled(self):
         ids = self.devs + [9999]
         old = legacy_sql(
             'SELECT device_id FROM devices WHERE disabled=0 AND device_id IN (' + ','.join(map(str, ids)) + ')'
         )
         self.assertEqual(table(old), table([[x] for x in self.lnms.enabled_device_ids(ids)]))
-        for d in self.devs:
-            name = legacy_sql(f'SELECT sysName, hostname, display FROM devices WHERE device_id={d}')[0]
-            for x in name:
-                if x:
-                    q = "'" + x.replace("'", "''") + "'"
-                    old = legacy_sql(
-                        f'SELECT device_id FROM devices WHERE sysName={q} OR hostname={q} OR display={q} LIMIT 1'
-                    )
-                    self.assertEqual(int(old[0][0]), self.lnms.find_device(x), x)
-        self.assertIsNone(self.lnms.find_device("nobody' OR '1'='1"))  # a value, never SQL
-        self.assertEqual(self.lnms.find_device('42'), 42)
 
     def test_device_and_ports_and_links(self):
         dcols = [
@@ -258,31 +247,6 @@ class Equivalence(unittest.TestCase):
             'GROUP BY m.device_id ORDER BY COUNT(*) DESC LIMIT 5'
         )
         self.assertEqual(len(old), len(self.lnms.arp_sources(5)))
-        ip = new[0]['ipv4_address']
-        q = "'" + ip + "'"
-        old = legacy_sql(
-            'SELECT a.mac_address, d.hostname, d.sysName FROM ipv4_mac a LEFT JOIN devices d '
-            f'ON d.device_id=a.device_id WHERE a.ipv4_address={q}'
-        )
-        self.assertEqual(table(old), table([list(r.values()) for r in self.lnms.arp_lookup(ip)]))
-        prefix = ip.rsplit('.', 1)[0] + '.'
-        old = legacy_sql(f"SELECT COUNT(*) FROM ipv4_mac WHERE ipv4_address LIKE '{prefix}%'")
-        self.assertEqual(int(old[0][0]), self.lnms.arp_count_with_prefix(prefix))
-        self.assertEqual(0, self.lnms.arp_count_with_prefix('%'))  # a wildcard typed by the user is text
-
-    def test_mac_lookup(self):
-        mac, port = legacy_sql('SELECT mac_address, port_id FROM ports_fdb ORDER BY mac_address LIMIT 1')[0]
-        old = legacy_sql(
-            "SELECT COALESCE(d.sysName,d.hostname), p.ifName, f.port_id, UNIX_TIMESTAMP(f.updated_at) "
-            "FROM ports_fdb f JOIN devices d ON d.device_id=f.device_id LEFT JOIN ports p ON p.port_id=f.port_id "
-            f"WHERE f.mac_address='{mac}'"
-        )
-        self.assertEqual(table(old), table([list(r.values()) for r in self.lnms.mac_locations(mac)]))
-        old = legacy_sql(
-            f'SELECT COUNT(DISTINCT mac_address) FROM ports_fdb WHERE port_id={port} '
-            'AND updated_at > NOW() - INTERVAL 7 DAY'
-        )
-        self.assertEqual(int(old[0][0]), self.lnms.macs_on_port(int(port)))
 
     def test_vlans_stp_optics(self):
         for d in self.switches:
@@ -372,7 +336,7 @@ class Equivalence(unittest.TestCase):
                 f"AND s.sensor_class IN ({inlist})"
             )
             new = self.lnms.sensors(d, classes)
-            self.assertEqual(table(old), table([list(r.values()) for r in new]), d)
+            self.assertEqual(table(old), table([[v for k, v in r.items() if k != 'sensor_group'] for r in new]), d)
 
     def test_librenms_health(self):
         r = legacy_sql(
@@ -438,10 +402,9 @@ class SchemaCheck(unittest.TestCase):
         self.assertIn(('schema.feature_off', 'neighbours', 'error'), codes)
         self.assertIn(('schema.column_missing', 'ports_fdb.updated_at', 'warning'), codes)
         self.assertIn(('schema.column_missing', 'devices.display', 'warning'), codes)
-        # the queries adapt: no links, no age filter, find_device without display
+        # the queries adapt: no links, no age filter
         self.assertEqual(lnms.links(1), [])
         self.assertEqual(lnms.fdb_counts(1), {})
-        self.assertIsNone(lnms.find_device('nothing'))
         self.assertIn('neighbours', r.to_dict()['features'][1]['id'])
         lnms.db.close()
 

@@ -136,6 +136,13 @@
       "type": "integer",
       "minimum": 0,
       "description": "LLDP/CDP neighbours that vanished at once since the previous run (bad LLDP read); 0 when not suspected"
+     },
+     "access_points": {
+      "$ref": "common.schema.json#/$defs/access_point_count"
+     },
+     "layout_recognised": {
+      "type": "boolean",
+      "description": "since 1.2.0: false when neither the model nor the port names tell the sockets of the faceplate (usual sizes used)"
      }
     },
     "required": [
@@ -160,7 +167,9 @@
      "health",
      "health_issues",
      "findings",
-     "lost_neighbours"
+     "lost_neighbours",
+     "access_points",
+     "layout_recognised"
     ]
    }
   },

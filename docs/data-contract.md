@@ -1,6 +1,6 @@
 # Data contract
 
-Version 1.1.0 — micasama — GPL-3.0-or-later
+Version 1.2.0 — micasama — GPL-3.0-or-later
 
 The collection engine writes JSON documents; the web interface only reads them. This contract is the only thing the
 two sides share: the interface never reads LibreNMS, the engine never builds HTML. A future LibreNMS plugin reuses
@@ -27,6 +27,13 @@ link (`links.json`); `by_device` {device id: [in, out]} and `by_port` {"deviceId
 `traffic.json` (bit/s, every switch, the ports of the links between devices and the ports chosen in the « Ports
 surveillés » widget, kept 24 hours only so that the history stays small); `watched_ports` and `watched_names` in the
 values of `settings.json` (ports chosen with « Surveiller », read by the collector).
+
+Added in 1.2.0 (LibrePulse 3.0.4): `deduced` and `sources` of a link and the `doubts` list (`links.json`), the protocol
+`STP` of a neighbour (faceplate); `name_source` of a connected device; `access_points` of a switch and of a port,
+`access_point` of a neighbour, `port_devices` of a connected device and `random_addresses` (`endpoints.json`), and `access_point` as reason to watch a port. An access point is no longer a `network`
+neighbour: its cable is not a link between switches. `present` of a connected device (faceplate). `layout_recognised` of a switch, and the medium `sfp56`. New document `maintenance`. New document `firewalls`,
+where `ha` always says what is known of high availability (`on`, `deduced`, `off`, `unknown`). `aggregates` of a switch and `aggregate` of a port (faceplate) and of the ends of a
+link (`links.json`): `source` says where the ports come from, `inactive_ports` are only probable.
 
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.
@@ -55,16 +62,17 @@ Paths are relative to the data folder the engine writes and the interface reads.
 | `anomalies` | `anomalies.json` | every problem met during the run |
 | `switches` | `switches.json` | one summary per switch, entities, notable ports (`findings`) for the home page |
 | `faceplate` | `devices/<device_id>.json` | one switch: device, stack members, ports, connected devices, neighbours, health |
-| `links` | `links.json` | network devices and LLDP/CDP links between them (map) |
+| `links` | `links.json` | network devices and the links between them (map) |
 | `access_points` | `access-points.json` | access points monitored by ping, with the switch port they hang from |
-| `endpoints` | `endpoints.json` | every device seen on an access port, for the search box |
+| `endpoints` | `endpoints.json` | every device seen in the MAC tables in the last 7 days, once, at its nearest port. `port_devices`: that port leads to other equipment and shows this many devices, the exact socket is unknown |
 | `vlans` | `vlans.json` | per VLAN and switch: access, voice and trunk ports |
 | `networks` | `networks.json` | IP networks seen, reverse DNS coverage |
 | `traffic` | `traffic.json` | total traffic, one point per run, 7 days (by switch and by port: 24 hours) |
 | `corrections` | `corrections.json` | **input**: names and types fixed by hand, naming patterns, written by the interface |
 | `dns_settings` | `dns-settings.json` | **input**: DNS servers (with their replicas) and the server of each network, written by the interface |
-| `settings` | `settings.json` | **input**: common settings of the page (appearance, refresh, home page and alert choices), saved by an administrator from « Paramètres > Enregistrement »; each browser can change them for itself. Not read by the engine |
+| `settings` | `settings.json` | **input**: common settings of the page (appearance, refresh, home page and alert choices), saved by an administrator from « Paramètres > Enregistrement »; each browser can change them for itself. The engine reads `watched_ports` (traffic history) and `desk_verdicts` (LibreNMS map « Desk switches ») |
 | `server` | `server.json` | written by `librepulse tasks`: state of the services, of LibreNMS and of LibrePulse, certificate, backups, last requests of the page and their results, DNS tests |
+| `maintenance` | `maintenance.json` | written by `librepulse tasks` while a command runs: last run of each LibreNMS command of « Paramètres > Maintenance LibreNMS », its output and what it means (`code`, `values`). Served to administrators only, missing until a command has run |
 
 Each document is written to a temporary file then renamed: a reader never sees half a document.
 
@@ -89,7 +97,7 @@ missing; `fatal` no usable result.
 - `errors_*_per_second` are those of a port that is up. On a port that is down, LibreNMS keeps the rate of its last
   active poll (frozen, sometimes huge): it goes to `stale_errors_per_second`, shown but never alerted.
 - `error_ratio_percent`: errors / (unicast packets + errors) × 100, `null` when there is no traffic or no error.
-- `watch`: why an outage on this port deserves an alert (`uplink` to a network neighbour, `optical` port,
+- `watch`: why an outage on this port deserves an alert (`uplink` to a network neighbour, `access_point`, `optical` port,
   `high_speed` 10 Gb/s and more, `flagged` by a keyword of the description); `null` for an ordinary access port.
 - `idle_seconds` / `never_up`: how long the port has been down, from the engine's memory and the event log.
 - `idle_since_restart` (1.1.0): the port has been down at least since the switch restarted, and nothing older is
@@ -102,13 +110,23 @@ missing; `fatal` no usable result.
 
 **Connected devices** (`endpoint`) — `type` and `proof_level` come from the recognition rules; `proof.source` says
 which rule decided (`manual`, `lldp`, `default_hostname`, `naming_pattern`, `vendor`...), `proof.detail` the value
-that matched. `wifi_client` is true for a device seen behind an access point.
+that matched. `wifi_client` is true for a device seen behind an access point. `name_source` says where the name comes
+from: `manual`, `dns` (reverse DNS of the address ARP gives for the MAC address), `lldp` (announced by the device), or
+`none`: the interface then shows the MAC address and the vendor, never an invented name. `devices` holds every address of
+the last 7 days; `present` (1.2.0) tells the ones the last reading of the MAC table (`mac_table_read_at`) still saw.
 
 **Findings** (`switches.switches[].findings[]`) — the notable ports the home page tiles list, one object per port
 and reason, `kind` saying which: `errors`, `stale_errors`, `outages`, `unused`, `desk_switch`, `slow`.
 
 **Links** — one entry per physical link, deduplicated (each link is seen from both ends). A neighbour known to
-LibreNMS but not followed as a switch (firewall, server) is an `external:<device_id>` node.
+LibreNMS but not followed as a switch (firewall, server) is an `external:<device_id>` node. `sources` lists what proves
+the link: `lldp`, `cdp`... and what else says the same, `stp` (the bridge designated on the port), `mac` (address of the
+other switch in the MAC table of that port), `arp` (that address is the one of its management interface). `deduced` is
+true for a link LLDP/CDP does not report: the spanning tree **and** the MAC tables agree on it, never one source alone
+(`librepulse/analysis/cabling.py`). What the spanning tree suggests without that agreement is not a link: it goes to
+`doubts` with a `reason`: `blocked` (port blocked, no address is learnt there), `stp_only` (no MAC table confirms),
+`mac_elsewhere`, `several_ports`, `other_neighbour` (another source says something else), `shared_port` (several switches
+behind the same port: an unknown device stands between). On a faceplate, such a neighbour has the protocol `STP`.
 
 ## Changes from 2.10.1
 
@@ -124,6 +142,8 @@ The regression bench (`bench/`, reference 2.10.1) shows these as expected differ
    voice VLAN, not a link.
 6. No fallback to `ifVlan` for ports without VLAN rows: their VLAN is unknown (empty list), instead of every port of
    the switch, down ones included, showing in the native VLAN.
+7. The devices only seen on a port with more than 30 of them (unsupervised switch, other site, busy access point) are
+   in `endpoints`, once, with `port_devices`; 2.10.1 left them out of its search and of its counts.
 
 Also:
 - all times are Unix seconds (2.10.1 mixed ISO text, `dd/mm HH:MM` text and Unix seconds);
@@ -168,7 +188,7 @@ Also:
 | `reseaux.json` reseaux {reseau, source (`configuré`/`vu`/`attribué`), appareils, noms, exemple, dns, herite}, serveurs | `networks.json` networks {network, source (`librenms`/`seen`/`configured`), devices, named, example_name, dns_server, inherited_dns_server}, dns_servers |
 | `trafic.json` pas, points [[t, all in, all out, access in, access out, {entity: [access in, access out, all in, all out]}]] | `traffic.json` step_seconds, points [{t, all_in_bps, all_out_bps, access_in_bps, access_out_bps, by_entity}] |
 | `appareils_manuels.json` {appareils: {mac: {n, t}}, motifs: {pattern: type}} | `corrections.json` {devices: {mac: {name, type}}, naming_patterns: {pattern: type}} |
-| `parametres.json` {titre, sousTitre, logo, logoBlanc, logoTaille, fond, fondOu, fondSombre, fondFlou, actuPage, actuTv, facades, icones, libresJours, coupuresSeuil, ignores, alimUnique, alimModeles, lents, cartePos…} | `settings.json` values {title, subtitle, logo, logo_white, logo_size, background, background_where (`all`/`page`/`tv`), background_dark, background_blur, refresh_seconds, tv_refresh_seconds, faceplate_styles, entity_icons, free_days, outage_threshold, ignored_switches, single_power_switches, single_power_models, slow_verdicts, map_positions…} |
+| `parametres.json` {titre, sousTitre, logo, logoBlanc, logoTaille, fond, fondOu, fondSombre, fondFlou, actuPage, actuTv, facades, icones, libresJours, coupuresSeuil, ignores, alimUnique, alimModeles, lents, cartePos…} | `settings.json` values {title, subtitle, logo, logo_white, logo_size, background, background_where (`all`/`page`/`tv`), background_dark, background_blur, refresh_seconds, tv_refresh_seconds, faceplate_styles, entity_icons, free_days, outage_threshold, ignored_switches, single_power_switches, single_power_models, slow_verdicts, map_places…} |
 
 Device types: `poste` workstation, `ordinateur portable` laptop, `téléphone` phone, `imprimante` printer, `caméra`
 camera, `borne Wi-Fi` access_point, `serveur` server, `stockage` storage, `machine virtuelle` virtual_machine,

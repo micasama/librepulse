@@ -7,8 +7,22 @@
 
 /* « Back to LibreNMS »: pill like the TV button, logo read from the LibreNMS server, text alone if it does not load */
 .librenms-button { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px 0 11px; border-radius: 999px; border: 1px solid var(--border);
-  background: var(--card); color: var(--text); font-size: 12.5px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: transform .2s, border-color .2s; }
-.librenms-button:hover { transform: translateY(-2px); border-color: var(--accent); }
+  background: var(--card); color: var(--text); font-size: 12.5px; font-weight: 600; text-decoration: none; white-space: nowrap;
+  position: relative; overflow: hidden; isolation: isolate; transition: transform .2s, border-color .3s, background-color .4s, box-shadow .4s; }
+.librenms-button:hover { transform: translateY(-2px); }
+.librenms-button:is(:hover, :focus-visible, :active) { --red: #ef3b3b; border-color: color-mix(in srgb, var(--red) 75%, transparent);
+  background-color: color-mix(in srgb, var(--red) 13%, var(--card));
+  box-shadow: 0 0 18px color-mix(in srgb, var(--red) 55%, transparent), inset 0 0 14px color-mix(in srgb, var(--red) 30%, transparent); }
+.librenms-button > span { position: relative; }
+.librenms-button:is(:hover, :focus-visible, :active) > span { text-shadow: 0 0 3px var(--bg), 0 0 6px var(--bg), 0 0 9px var(--bg); }
+/* the logo again, large: it fades in behind the text and slides slowly */
+.librenms-back { position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .55s; pointer-events: none; }
+.librenms-back img { position: absolute; left: 50%; top: 50%; width: 190px; max-width: none; height: auto; animation: librenms-slide 9s ease-in-out infinite alternate paused; }
+.librenms-button:is(:hover, :focus-visible, :active) .librenms-back { opacity: .36; }
+.librenms-button:is(:hover, :focus-visible, :active) .librenms-back img { animation-play-state: running; }
+[data-theme="dark"] .librenms-back .light, [data-theme="light"] .librenms-back .dark { display: none; }
+@keyframes librenms-slide { from { transform: translate(calc(-50% - 16px), calc(-50% - 8px)); } to { transform: translate(calc(-50% + 16px), calc(-50% + 8px)); } }
+@media (prefers-reduced-motion: reduce) { .librenms-back img { animation: none; } }
 .librenms-button.no-logo { padding-left: 14px; }
 .librenms-logo { width: 18px; height: 18px; display: block; flex: none; }
 [data-theme="dark"] .librenms-logo.light, [data-theme="light"] .librenms-logo.dark { display: none; }
@@ -61,13 +75,60 @@
   .tv-pulse { stroke-dasharray: none; }
 }
 
+/* « Firewalls »: a wall of bricks under a flame, on the beat and with the glow of the « TV mode » button; on hover the
+   button turns red to orange and bricks slide behind the text. */
+.firewall-button { --fw-red: #ef4444; --fw-orange: #f97316; --fw-ink: #3b0a0a; --lp-beat: 1.6s;
+  --tv-glow: rgba(239, 68, 68, 0); --tv-inner: rgba(255, 255, 255, 0);
+  display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 10px; border-radius: 999px; border: 1px solid rgba(239, 68, 68, .45);
+  background: var(--card); color: var(--text); font-size: 12.5px; font-weight: 600; text-decoration: none; white-space: nowrap;
+  position: relative; overflow: hidden; isolation: isolate; transition: transform .2s, border-color .2s, color .2s; animation: tv-glow var(--lp-beat) ease-in-out infinite; }
+.firewall-button > span { position: relative; transition: color .2s, text-shadow .2s; }
+.firewall-bricks { position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .35s; animation: bricks 6s linear infinite; background-size: 28px 16px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='16'%3E%3Cpath d='M0 .7H28M0 8.7H28M7 .7V8.7M21 .7V8.7M0 8.7V16M14 8.7V16M28 8.7V16' fill='none' stroke='rgba(255,255,255,.28)' stroke-width='1.4'/%3E%3C/svg%3E"); }
+.fire-wall { flex: none; overflow: visible; animation: fire-halo var(--lp-beat) ease-in-out infinite; }
+.fire-wall .wall { fill: var(--fw-ink); stroke: url(#fire-wall-edge); stroke-width: 2.2; stroke-linejoin: round; }
+.fire-wall .joints { fill: none; stroke: url(#fire-wall-edge); stroke-width: 1.6; stroke-linecap: round; }
+.fire-wall .flame, .fire-wall .flame-heart { transform-box: view-box; transform-origin: 13px 9px; }
+.fire-wall .flame { fill: url(#fire-wall-flame); animation: flicker .9s ease-in-out infinite alternate; }
+.fire-wall .flame-heart { fill: #fde68a; animation: flicker .7s ease-in-out infinite alternate-reverse; }
+.firewall-button:hover, .firewall-button:focus-visible { color: #fff; border-color: rgba(251, 146, 60, .95); transform: translateY(-2px);
+  background: linear-gradient(135deg, #b91c1c, var(--fw-red) 45%, var(--fw-orange)); --tv-glow: rgba(239, 68, 68, .85); --tv-inner: rgba(255, 255, 255, .55); }
+.firewall-button:is(:hover, :focus-visible) .firewall-bricks { opacity: 1; }
+.firewall-button:is(:hover, :focus-visible) :is(.wall, .joints) { stroke: #fff1e6; }
+.firewall-button:is(:hover, :focus-visible) > span { color: #fff; text-shadow: 1px 1px 0 var(--fw-ink), -1px -1px 0 var(--fw-ink), 1px -1px 0 var(--fw-ink), -1px 1px 0 var(--fw-ink), 0 0 9px rgba(249, 115, 22, .9); }
+@keyframes flicker { 0% { transform: scale(1, 1) skewX(0deg); } 50% { transform: scale(.92, 1.12) skewX(-6deg); } 100% { transform: scale(1.05, .94) skewX(5deg); } }
+@keyframes bricks { to { background-position: 28px 0; } }
+@keyframes fire-halo { 0%, 50%, 100% { filter: drop-shadow(0 0 2px rgba(239, 68, 68, .45)); } 9% { filter: drop-shadow(0 0 6px rgba(249, 115, 22, .9)); } }
+@media (prefers-reduced-motion: reduce) { .firewall-button, .firewall-button * { animation: none; } }
+
+/* « Settings »: two gears that turn slowly; hovered, or while its menu is open, the button turns violet, they speed up and
+   a large gear turns behind the text. */
+.settings-button { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 10px; border-radius: 999px; border: 1px solid rgba(139, 92, 246, .5);
+  background: var(--card); color: var(--text); font: inherit; font-size: 12.5px; font-weight: 600; white-space: nowrap; cursor: pointer;
+  position: relative; overflow: hidden; isolation: isolate; transition: transform .2s, border-color .2s, color .2s, box-shadow .3s; }
+.settings-button > span { position: relative; }
+.gears { flex: none; }
+.gear-one { fill: #8b7bff; transform-origin: 10.5px 13px; animation: spin 9s linear infinite; }
+.gear-two { fill: #22d3ee; transform-origin: 22.4px 6.6px; animation: spin 7s linear infinite reverse; }
+[data-theme="light"] .gear-one { fill: #6d5bff; } [data-theme="light"] .gear-two { fill: #0891b2; }
+.gears-large { position: absolute; z-index: -1; right: -22px; top: -34px; width: 104px; height: 104px; fill: #fff; opacity: 0; transition: opacity .4s;
+  animation: spin 14s linear infinite; }
+.settings-button:hover { transform: translateY(-2px); }
+.settings-button:is(:hover, :focus-visible, [aria-expanded="true"]) { color: #fff; border-color: #a78bfa; background: linear-gradient(135deg, #4338ca, #6d5bff 45%, #a855f7);
+  box-shadow: 0 0 16px rgba(139, 92, 246, .6); }
+.settings-button:is(:hover, :focus-visible, [aria-expanded="true"]) .gears-large { opacity: .2; }
+.settings-button:is(:hover, :focus-visible, [aria-expanded="true"]) .gear-one { fill: #fff; animation-duration: 2.6s; }
+.settings-button:is(:hover, :focus-visible, [aria-expanded="true"]) .gear-two { fill: #a5f3fc; animation-duration: 2s; }
+@media (prefers-reduced-motion: reduce) { .settings-button * { animation: none; } }
+/* below this width its name would push the header onto a second row */
+@media (max-width: 1330px) { .settings-button { padding: 0 8px; } .settings-button > span { display: none; } }
+
 /* light theme: icons too pale on a white background made darker (the pastilles and the cyan texts are not changed) */
 [data-theme="light"] .field > .icon { color: #334155; opacity: .9; }
 [data-theme="light"] .field.filled > .icon, [data-theme="light"] .detail-title > .icon, [data-theme="light"] .entity.open .chevron { color: #0e7490; }
 [data-theme="light"] .entity .chevron { color: #334155; }
 [data-theme="light"] .tile-picture { color: color-mix(in srgb, var(--c) 55%, #0f172a); opacity: .3; }
 [data-theme="light"] .tile:hover .tile-picture { opacity: .42; }
-[data-theme="light"] .entity-watermark { color: color-mix(in srgb, var(--e) 65%, #0f172a); opacity: .2; }
 [data-theme="light"] table.dns th.sort .arrow { opacity: .65; }
 [data-theme="light"] .block-move { color: #334155; }
 
