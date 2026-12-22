@@ -99,6 +99,40 @@
          "integer",
          "null"
         ]
+       },
+       "aggregate": {
+        "anyOf": [
+         {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "port_id": {
+            "type": "integer"
+           },
+           "name": {
+            "type": "string"
+           },
+           "ports": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "ports_up": {
+            "type": "integer",
+            "minimum": 0
+           }
+          },
+          "required": [
+           "port_id",
+           "name",
+           "ports",
+           "ports_up"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "since 1.2.0: aggregate this port is, or belongs to: number of its ports, and of those that are up"
        }
       },
       "required": [
@@ -122,6 +156,40 @@
          "integer",
          "null"
         ]
+       },
+       "aggregate": {
+        "anyOf": [
+         {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "port_id": {
+            "type": "integer"
+           },
+           "name": {
+            "type": "string"
+           },
+           "ports": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "ports_up": {
+            "type": "integer",
+            "minimum": 0
+           }
+          },
+          "required": [
+           "port_id",
+           "name",
+           "ports",
+           "ports_up"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "since 1.2.0: aggregate this port is, or belongs to: number of its ports, and of those that are up"
        }
       },
       "required": [
@@ -203,6 +271,40 @@
          "integer",
          "null"
         ]
+       },
+       "aggregate": {
+        "anyOf": [
+         {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "port_id": {
+            "type": "integer"
+           },
+           "name": {
+            "type": "string"
+           },
+           "ports": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "ports_up": {
+            "type": "integer",
+            "minimum": 0
+           }
+          },
+          "required": [
+           "port_id",
+           "name",
+           "ports",
+           "ports_up"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "since 1.2.0: aggregate this port is, or belongs to: number of its ports, and of those that are up"
        }
       },
       "required": [
@@ -224,6 +326,40 @@
          "integer",
          "null"
         ]
+       },
+       "aggregate": {
+        "anyOf": [
+         {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "port_id": {
+            "type": "integer"
+           },
+           "name": {
+            "type": "string"
+           },
+           "ports": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "ports_up": {
+            "type": "integer",
+            "minimum": 0
+           }
+          },
+          "required": [
+           "port_id",
+           "name",
+           "ports",
+           "ports_up"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "since 1.2.0: aggregate this port is, or belongs to: number of its ports, and of those that are up"
        }
       },
       "required": [

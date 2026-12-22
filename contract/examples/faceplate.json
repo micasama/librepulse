@@ -104,7 +104,8 @@
    "mac_address": "00:16:3e:00:02:01",
    "desk_switch": null,
    "watch": null,
-   "slow_speed_mbps": null
+   "slow_speed_mbps": null,
+   "aggregate": null
   },
   {
    "port_id": 86,
@@ -169,7 +170,25 @@
     "reason": "uplink",
     "detail": "core-1"
    },
-   "slow_speed_mbps": null
+   "slow_speed_mbps": null,
+   "aggregate": 700
+  }
+ ],
+ "aggregates": [
+  {
+   "port_id": 700,
+   "label": "1",
+   "name": "Bridge-Aggregation1",
+   "description": "to core-1",
+   "speed_bps": 1000000000,
+   "oper_status": "up",
+   "admin_status": "up",
+   "stp_state": "forwarding",
+   "source": "librenms",
+   "ports": [
+    86
+   ],
+   "inactive_ports": []
   }
  ],
  "health": {

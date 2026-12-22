@@ -340,6 +340,17 @@
        }
       ]
      },
+     "aggregate": {
+      "anyOf": [
+       {
+        "$ref": "common.schema.json#/$defs/port_id"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "since 1.2.0: port_id of the aggregate this port belongs to, or probably belongs to (see aggregates)"
+     },
      "optical_dbm": {
       "anyOf": [
        {
@@ -490,6 +501,91 @@
      "desk_switch",
      "watch",
      "slow_speed_mbps"
+    ]
+   }
+  },
+  "aggregates": {
+   "type": "array",
+   "description": "since 1.2.0: aggregated links of the switch (LACP, Bridge-Aggregation, Trk, Port-channel)",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "port_id": {
+      "$ref": "common.schema.json#/$defs/port_id"
+     },
+     "label": {
+      "type": "string",
+      "description": "what is written on its ports: its number"
+     },
+     "name": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "speed_bps": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "oper_status": {
+      "$ref": "common.schema.json#/$defs/oper_status"
+     },
+     "admin_status": {
+      "$ref": "common.schema.json#/$defs/admin_status"
+     },
+     "stp_state": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "librenms",
+       "deduced",
+       "unknown"
+      ],
+      "description": "where its ports come from: ports_stack of LibreNMS, deduced (same description or VLANs, speeds that add up), or not known"
+     },
+     "ports": {
+      "type": "array",
+      "items": {
+       "$ref": "common.schema.json#/$defs/port_id"
+      },
+      "description": "its ports, in the order of the faceplate"
+     },
+     "inactive_ports": {
+      "type": "array",
+      "items": {
+       "$ref": "common.schema.json#/$defs/port_id"
+      },
+      "description": "ports that are down and carry its description: probably its other cables, but LibreNMS does not say it (HPE Comware only reports the active ones)"
+     }
+    },
+    "required": [
+     "port_id",
+     "label",
+     "name",
+     "description",
+     "speed_bps",
+     "oper_status",
+     "admin_status",
+     "stp_state",
+     "source",
+     "ports",
+     "inactive_ports"
     ]
    }
   },

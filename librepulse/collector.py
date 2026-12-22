@@ -177,6 +177,7 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
         activity=activity,
         previous_neighbours={int(k): v for k, v in mem.load(M.NEIGHBOURS).items() if k.isdigit()},
         deduced=wiring.neighbours(),
+        aggregate_of=wiring.aggregate_of,
         now=now,
     )
     switches, neighbour_counts, lldp = _switches(
@@ -248,7 +249,7 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
                 name=sw['summary']['name'],
                 ports=sw['ports'],
                 membership=sw['membership'],
-                aggregates=sw['aggregates'],
+                aggregates=sw['trunks'],
             )
             for sw in by_processing
         ],
@@ -375,7 +376,8 @@ def _switches(
                 faceplate=body,
                 ports=body['ports'],
                 membership=extra['membership'],
-                aggregates=extra['aggregates'],
+                aggregates=body['aggregates'],
+                trunks=extra['trunks'],
             )
         )
         lldp_text.update(extra['lldp'][0])

@@ -21,7 +21,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from ..analysis.networks import ipv4
-from ..analysis.ports import is_virtual
+from ..analysis.ports import is_aggregate, is_virtual
 from ..anomalies import AnomalyLog
 from .database import Database, placeholders, unix
 from .errors import SchemaError
@@ -395,15 +395,17 @@ class LibreNMS:
             return {}
         members = {}
         for r in self.db.rows(
-            'SELECT a.port_id AS a, a.ifType AS a_type, b.port_id AS b, b.ifType AS b_type FROM ports_stack s '
+            'SELECT a.port_id AS a, a.ifType AS a_type, a.ifName AS a_name, b.port_id AS b, b.ifType AS b_type, '
+            'b.ifName AS b_name FROM ports_stack s '
             'JOIN ports a ON a.port_id = s.low_port_id JOIN ports b ON b.port_id = s.high_port_id '
-            "WHERE a.ifType = 'ieee8023adLag' OR b.ifType = 'ieee8023adLag' ORDER BY s.id"
+            "WHERE a.ifType IN ('ieee8023adLag', 'propVirtual') OR b.ifType IN ('ieee8023adLag', 'propVirtual') "
+            'ORDER BY s.id'
         ):
-            for aggregate, kind, port, other in (
-                (r['a'], r['a_type'], r['b'], r['b_type']),
-                (r['b'], r['b_type'], r['a'], r['a_type']),
+            for aggregate, kind, name, port, other in (
+                (r['a'], r['a_type'], r['a_name'], r['b'], r['b_type']),
+                (r['b'], r['b_type'], r['b_name'], r['a'], r['a_type']),
             ):
-                if kind == 'ieee8023adLag' and not is_virtual(other):
+                if is_aggregate(kind, name) and not is_virtual(other):
                     members[port] = aggregate
         return members
 

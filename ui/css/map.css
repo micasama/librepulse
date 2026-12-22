@@ -12,6 +12,11 @@
 .map-frame:active { cursor: grabbing; }
 .map { display: block; width: 100%; height: 100%; }
 .map-link { transition: opacity .2s; }
+.map-lag { cursor: pointer; }
+.map-lag rect { fill: #7c3aed; stroke: #0b1118; stroke-width: 1.5; }
+.map-lag text { fill: #fff; font-size: 11px; font-weight: 700; text-anchor: middle; }
+.map-lag.short rect { fill: #fbbf24; }
+.map-lag.short text { fill: #1f1300; }
 .map-link.down { stroke-dasharray: 6 5; }
 .map-link:is(.deduced, .indirect) { stroke-dasharray: .1 7; stroke-linecap: round; }
 .pal-0 { --c: #818cf8; } .pal-1 { --c: #2dd4bf; } .pal-2 { --c: #f472b6; } .pal-3 { --c: #fbbf24; } .pal-4 { --c: #60a5fa; }
@@ -38,7 +43,7 @@
 .map-zone rect { fill: var(--c); fill-opacity: .05; stroke: var(--c); stroke-opacity: .4; stroke-width: 1.5; }
 .map-zone text { fill: var(--c); font-size: 17px; font-weight: 800; letter-spacing: .3px; }
 .map-zone { transition: opacity .2s; pointer-events: none; }
-.map.focused .map-node:not(.near), .map.focused .map-link:not(.near), .map.focused .map-zone { opacity: .12; }
+.map.focused .map-node:not(.near), .map.focused :is(.map-link, .map-lag):not(.near), .map.focused .map-zone { opacity: .12; }
 .map.focused .map-link.near { stroke-width: 4; }
 .map-panel { position: absolute; top: 16px; right: 16px; z-index: 3; width: 290px; max-height: calc(100% - 32px); overflow: hidden; pointer-events: none; padding: 14px 16px;
   border-radius: 14px; font-size: 12.5px; color: var(--text); border: 1px solid var(--border); background: var(--card-solid); box-shadow: 0 10px 30px rgba(0, 0, 0, .3); }

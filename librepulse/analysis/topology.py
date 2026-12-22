@@ -12,6 +12,7 @@ from collections.abc import Callable
 from typing import Any
 
 from . import ports as P
+from .aggregates import summary as aggregate_summary
 from .cabling import Cabling
 from .endpoints import MAX_DETAILED_MACS
 from .networks import ipv4
@@ -97,7 +98,8 @@ def _external_node(node: str, neighbour: dict[str, Any]) -> dict[str, Any]:
 
 
 def link_map(switches: list[dict[str, Any]], wiring: Wiring) -> dict[str, Any]:
-    """Body of the links document. switches: [{summary (switches document entry), ports (faceplate)}]."""
+    """Body of the links document. switches: [{summary (switches document entry), ports and
+    aggregates (faceplate)}]."""
     followed = {sw['summary']['device_id'] for sw in switches}
     by_name = {sw['summary']['device_id']: {p['name']: p for p in sw['ports']} for sw in switches}
     nodes: dict[str, dict[str, Any]] = {}
@@ -115,6 +117,17 @@ def link_map(switches: list[dict[str, Any]], wiring: Wiring) -> dict[str, Any]:
             access_points=s['access_points'],
             lost_neighbours=s['lost_neighbours'],
         )
+    aggregate_at: dict[int, dict[str, Any]] = {}  # {port_id of an aggregate or of one of its ports: its summary}
+    for sw in switches:
+        up = {p['port_id'] for p in sw['ports'] if p['oper_status'] == 'up'}
+        for g in sw['aggregates']:
+            aggregate_at.update(
+                dict.fromkeys([g['port_id'], *g['ports'], *g['inactive_ports']], aggregate_summary(g, up))
+            )
+
+    def socket(node: str, port: str, port_id: int | None) -> dict[str, Any]:
+        return dict(node=node, port=port, port_id=port_id, aggregate=aggregate_at.get(port_id))
+
     links, seen = [], set()
     for sw in switches:
         dev = sw['summary']['device_id']
@@ -134,8 +147,8 @@ def link_map(switches: list[dict[str, Any]], wiring: Wiring) -> dict[str, Any]:
                 far = by_name.get(other, {}).get(n['port'], {})
                 links.append(
                     dict(
-                        a=dict(node=a, port=p['short_name'], port_id=p['port_id']),
-                        b=dict(node=b, port=far.get('short_name', n['port'] or ''), port_id=far.get('port_id')),
+                        a=socket(a, p['short_name'], p['port_id']),
+                        b=socket(b, far.get('short_name', n['port'] or ''), far.get('port_id')),
                         speed_bps=p['speed_bps'] or 0,
                         oper_status=p['oper_status'],
                         utilisation_percent=p['utilisation_percent'],
@@ -147,7 +160,7 @@ def link_map(switches: list[dict[str, Any]], wiring: Wiring) -> dict[str, Any]:
                 )
 
     def end(device_id: int, port_id: int | None) -> dict[str, Any]:
-        return dict(node=node_id(device_id), port=P.short_name(wiring.port_name(port_id)), port_id=port_id)
+        return socket(node_id(device_id), P.short_name(wiring.port_name(port_id)), port_id)
 
     for x in wiring.cabling.links:
         if {x.device_id, x.remote_id} <= followed:

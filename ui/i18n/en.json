@@ -855,7 +855,8 @@
    "cp": "Outages",
    "er": "Errors",
    "au": "Other alerts",
-   "ap": "Access points"
+   "ap": "Access points",
+   "lag": "Aggregates"
   },
   "mac_refresh": "Read MAC table again",
   "mac_refresh_help": "Read the MAC addresses of this switch and the ARP tables (firewalls, cores) right now, instead of waiting for the LibreNMS discovery (every 6 hours)",
@@ -897,7 +898,8 @@
    "free": "Brings out the ports down since the chosen threshold",
    "l10": "port up at 10 Mb/s: damaged cable, failed negotiation or old device (a mark, not an alert)",
    "l100": "Gigabit port up at 100 Mb/s: often a 2-pair or damaged cable (a mark, not an alert)",
-   "ap": "Highlights the ports with a Wi-Fi access point"
+   "ap": "Highlights the ports with a Wi-Fi access point",
+   "lag": "Shows the aggregated ports: the same violet number on the ports of one aggregate"
   },
   "health": {
    "title": "Switch health",
@@ -961,7 +963,9 @@
    "ap_mark": "Wi-Fi access point",
    "ap_down": "access point offline",
    "highlight": "Highlight",
-   "read": "Reading the faceplate"
+   "read": "Reading the faceplate",
+   "lag": "Aggregates",
+   "lag_mark": "aggregate number"
   },
   "never_up": "never up",
   "idle_days": {
@@ -1011,7 +1015,8 @@
    "au": "Load ≥ 70 %, suspected desk switch, PoE fault",
    "free": "Ports free since the chosen threshold",
    "poe": "Ports powering a PoE device",
-   "ap": "Ports with a Wi-Fi access point"
+   "ap": "Ports with a Wi-Fi access point",
+   "lag": "Ports that belong to an aggregate"
   },
   "tile_help": {
    "cp": "Click to spot the ports that drop on the faceplate",
@@ -1296,7 +1301,41 @@
   },
   "firewall_pair": "Pair of firewalls",
   "firewall_alone": "Firewall",
-  "legend_firewall": "firewall (double frame: pair)"
+  "legend_firewall": "firewall (double frame: pair)",
+  "stat_aggregates": {
+   "one": "{count} aggregate",
+   "other": "{count} aggregates"
+  },
+  "stat_aggregates_help": "Several cables that work as one: a single thick line, with the number of cables",
+  "legend_aggregate": "aggregate: one line, number of cables",
+  "most_loaded": "busiest cable: {value} %"
+ },
+ "aggregates": {
+  "title": "Aggregates",
+  "one": "Aggregate",
+  "active": {
+   "one": "{count} active cable",
+   "other": "{count} active cables"
+  },
+  "inactive": {
+   "one": "{count} inactive",
+   "other": "{count} inactive"
+  },
+  "with": "with",
+  "off": "inactive:",
+  "alone": "only one active cable, no spare",
+  "on_one": {
+   "one": "{count} on a single active cable",
+   "other": "{count} on a single active cable"
+  },
+  "empty": "no port",
+  "unknown": "ports not known",
+  "unknown_help": "LibreNMS does not give the ports of this aggregate (on HPE Comware switches it only gives the active ones), and nothing allows to deduce them for sure",
+  "deduced": "deduced",
+  "deduced_help": "LibreNMS does not give the ports of this aggregate: LibrePulse found them, as they have the same description or the same VLANs, and their speeds add up exactly",
+  "probable": "probable",
+  "probable_help": "Inactive port with the same description as the aggregate: most likely one of its cables. LibreNMS does not confirm it, check the configuration of the switch",
+  "stp": "state of the aggregate"
  },
  "access_points": {
   "title": "Access points",
@@ -2589,7 +2628,8 @@
    "free": "Free",
    "free_days": "Free ≥ {days} d",
    "vlan_devices": "Devices",
-   "vlan_port_name": "VLAN name"
+   "vlan_port_name": "VLAN name",
+   "aggregate": "Aggregate"
   },
   "sheet": {
    "summary": "Summary by entity",

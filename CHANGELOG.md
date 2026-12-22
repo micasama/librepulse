@@ -83,6 +83,10 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **VLAN** portés seulement par un agrégat listés ; **Réseaux et DNS** : chaque adresse comptée, même quand un appareil
   en a plusieurs ; une liste coupée à l'écran dit combien de lignes elle contient en tout.
 - **Pare-feux** : bulle au survol de chaque port (interface, état, vitesse), ou la raison quand rien n'est connu.
+- **Agrégations de ports** (LACP, Bridge-Aggregation, Trk, Port-channel) : même numéro violet sur les ports d'une même
+  agrégation, bouton « Agrégations » pour les repérer, ligne dans la fiche du port, liste sur la page du switch avec les
+  câbles actifs et inactifs, un seul trait « ×2 » sur la carte. Le spanning tree d'un port agrégé est celui de
+  l'agrégation. Ce que LibreNMS ne dit pas est marqué « déduit » ou « probable ».
 - **Ports** : colonne « État » en entier, adresse MAC mise en forme, ports libres écrits en plages.
 - **VLAN** : noms sans `***`, filtres et tri, VLAN sans poste actif estompés. **Réseaux et DNS** : part des noms en
   barre neutre, serveur par défaut écrit « par défaut ».

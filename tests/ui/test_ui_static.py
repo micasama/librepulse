@@ -55,6 +55,7 @@ DEVICE_TYPES = [
     'unknown',
 ]
 DYNAMIC_KEYS = {
+    'aggregates': ['deduced', 'deduced_help', 'probable', 'probable_help', 'unknown', 'unknown_help'],
     'who.behind': ['ap', 'desk', 'host', 'link', 'none', 'one', 'phone', 'several'],
     'firewalls.stat': ['alerts', 'alone', 'boxes', 'pairs', 'to_confirm', 'unfollowed'],
     'firewalls.col': [
@@ -139,6 +140,7 @@ DYNAMIC_KEYS = {
         'outages',
         'since',
         'stp',
+        'aggregate',
         'idle_days',
         'free_port',
         'poe',
@@ -246,10 +248,10 @@ DYNAMIC_KEYS = {
     'home.errors': ['strong', 'medium', 'weak', 'strong_word', 'medium_word', 'weak_word'],
     'home.period': ['6h', '24h', '7d'],
     'vlans.state': ['up', 'admin', 'down'],
-    'switch.mark_help': ['cp', 'er', 'au', 'free', 'l10', 'l100'],
+    'switch.mark_help': ['cp', 'lag', 'er', 'au', 'free', 'l10', 'l100'],
     'switch.tile_help': ['cp', 'er', 'au', 'free'],
     'switch.legend': ['cp', 'er', 'au'],
-    'switch.filter_help': ['up', 'neighbours', 'cp', 'er', 'au', 'free', 'poe'],
+    'switch.filter_help': ['up', 'lag', 'neighbours', 'cp', 'er', 'au', 'free', 'poe'],
     'switch.health.advice': ['power_supply', 'fan', 'temperature', 'processor', 'processor_warning', 'memory', 'other'],
     'access_points.filter': ['all', 'offline', 'unlocated', 'outages'],
     'api': ['read_only', 'invalid', 'refused', 'busy', 'network', 'server'],
@@ -322,7 +324,7 @@ DYNAMIC_KEYS = {
     'settings.backup_files': ['config', 'data', 'state'],
     'entity_icon': ['i_mairie', 'site'],
     'status': ['schema_ok', 'schema_degraded', 'schema_blocking'],
-    'switch.filter': ['up', 'neighbours', 'cp', 'er', 'au', 'free', 'poe'],
+    'switch.filter': ['up', 'lag', 'neighbours', 'cp', 'er', 'au', 'free', 'poe'],
     'traffic.scope': ['access', 'all'],
     # server document (librepulse/server/status.py): check ids, groups, states and finding codes
     'server.check': [

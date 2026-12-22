@@ -41,7 +41,7 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
 - **Port sheet**: connected devices, their name (reverse DNS, then LLDP) and type with a level of proof, neighbours,
   LibreNMS graphs, commands to copy for the brand of the switch. An intervention sheet can be printed.
 - **Link map**: LLDP/CDP, spanning tree, MAC and ARP tables are crossed. A link that nobody announces is drawn only when
-  the spanning tree and the MAC tables agree.
+  the spanning tree and the MAC tables agree. An aggregate is a single line, with its number of cables.
 - **Firewalls** grouped by pair, with their high availability (proven, deduced, off or unknown) and their box, front and
   rear: Stormshield, Fortinet, Palo Alto, Sophos, Netgate, Deciso.
 - **Search** for a device by name, IP or MAC address.

@@ -131,6 +131,12 @@ def is_virtual(if_type: Any) -> bool:
     return NUMERIC_IF_TYPES.get(t, t) in VIRTUAL_IF_TYPES
 
 
+def is_aggregate(if_type: Any, name: Any) -> bool:
+    """Aggregated link. Cisco IOS gives its Port-channel the type of any virtual interface: its name says it."""
+    t = str(if_type or '').strip().lower()
+    return t in ('ieee8023adlag', '161') or (t in ('propvirtual', '53') and bool(PORT_CHANNEL.match(name or '')))
+
+
 def medium_from_name(name: str) -> str:
     """Physical kind of a port from its name: rj45, sfp, sfp+, sfp28, qsfp, qsfp28 or management."""
     t = name.lower()
@@ -193,6 +199,7 @@ def split_name(name: str, fast_ethernet_switch: bool) -> tuple[int, int, int, st
     return _member_number(member), int(slot), number, medium
 
 
+PORT_CHANNEL = re.compile(r'^(port-channel|po) ?\d+$', re.I)
 LINK_AGGREGATE = re.compile(r'^link aggregate', re.I)
 # Netgear, Dell N-Series and EdgeSwitch say the speed a port is made for: "Slot: 0 Port: 25 10G - Level"
 MADE_FOR = re.compile(r'port: *\d+ +(\d+)G - level', re.I)

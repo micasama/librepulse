@@ -146,7 +146,7 @@ class Map(unittest.TestCase):
             lost_neighbours=0,
             access_points=None,
         )
-        return dict(summary=summary, ports=[port])
+        return dict(summary=summary, ports=[port], aggregates=[])
 
     def test_deduced_links_on_the_map_and_the_faceplates(self):
         row = dict(ifSpeed=1e9, ifOperStatus='up')
@@ -192,10 +192,14 @@ class Aggregates(unittest.TestCase):
         # LibreNMS keeps the upper layer (the aggregate) in low_port_id; it was read the other way round
         lag, port, vlan = 'ieee8023adLag', 'ethernetCsmacd', 'l3ipvlan'
         rows = [
-            dict(a=50, a_type=lag, b=1, b_type=port),
-            dict(a=50, a_type=lag, b=2, b_type=port),
-            dict(a=3, a_type=port, b=51, b_type=lag),
-            dict(a=90, a_type=vlan, b=50, b_type=lag),  # a VLAN interface carried by the aggregate: not a member
+            dict(a=50, a_type=lag, a_name='Bridge-Aggregation1', b=1, b_type=port, b_name='1'),
+            dict(a=50, a_type=lag, a_name='Bridge-Aggregation1', b=2, b_type=port, b_name='2'),
+            dict(a=3, a_type=port, a_name='3', b=51, b_type=lag, b_name='Trk1'),
+            dict(a=52, a_type='propVirtual', a_name='Po1', b=4, b_type=port, b_name='Gi0/4'),  # Cisco IOS
+            dict(a=53, a_type='propVirtual', a_name='Vlan1', b=5, b_type=port, b_name='Gi0/5'),
+            dict(
+                a=90, a_type=vlan, a_name='Vlan-interface1', b=50, b_type=lag, b_name='Bridge-Aggregation1'
+            ),  # a VLAN interface carried by the aggregate: not a member
         ]
 
         class Fake:
@@ -207,7 +211,7 @@ class Aggregates(unittest.TestCase):
 
             has = feature_on
 
-        self.assertEqual(LibreNMS(Fake(), Fake()).aggregate_members(), {1: 50, 2: 50, 3: 51})
+        self.assertEqual(LibreNMS(Fake(), Fake()).aggregate_members(), {1: 50, 2: 50, 3: 51, 4: 52})
 
 
 if __name__ == '__main__':

@@ -40,6 +40,9 @@ l'installation n'y a pas été essayée. MySQL n'a pas été essayé non plus. A
   copier à la main.
 - **Croisement des sources** : LLDP/CDP, spanning tree, tables MAC et ARP. Une liaison que personne n'annonce n'est tracée
   que si le spanning tree et les tables MAC sont d'accord.
+- **Agrégations de ports** : lues dans `ports_stack` de LibreNMS. Sur HPE Comware, LibreNMS n'y met que les câbles actifs :
+  un port inactif de même description est montré comme « probable ». Sans cette table, les ports sont déduits (même
+  description ou mêmes VLAN, débits qui s'additionnent exactement) et marqués « déduit ».
 - **Noms des appareils** : DNS inverse, puis LLDP, sinon adresse MAC et constructeur.
 
 ## Flux réseau

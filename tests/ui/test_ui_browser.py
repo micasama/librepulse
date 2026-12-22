@@ -116,6 +116,8 @@ def trapped_examples(folder):
     fp['ports'][0]['devices'][0]['vendor'] = TRAP2
     fp['ports'][0]['devices'][0]['proof']['detail'] = TRAP2
     fp['ports'][1]['neighbours'][0]['platform'] = TRAP
+    fp['aggregates'][0]['name'] = TRAP
+    fp['aggregates'][0]['description'] = TRAP2
     fp['health']['components'][1]['name'] = TRAP2
     docs['endpoints.json']['items'][0]['name'] = 'img ' + TRAP
     docs['endpoints.json']['port_descriptions'][0]['description'] = 'img ' + TRAP2
@@ -2444,6 +2446,68 @@ class Browser(unittest.TestCase):
         page.locator('.map-link.deduced').dispatch_event('pointermove', dict(clientX=400, clientY=400, bubbles=True))
         expect(panel).to_be_hidden()
         expect(page.locator('#map-bubble')).to_contain_text('Deduced, confirmed by: spanning tree, MAC tables, ARP')
+        page.context.close()
+
+    def test_aggregates_on_the_switch_page(self):
+        """Same number on the ports of an aggregate, their state in the sheet and in the list; what LibreNMS does not say
+        is « probable »."""
+        with open(os.path.join(EXAMPLES, 'faceplate.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        first = next(p for p in doc['ports'] if p['port_id'] == 86)
+        first['stp_state'] = 'blocking'
+        for pid, state in ((87, 'up'), (88, 'down')):
+            port = dict(first, port_id=pid, name=f'GigabitEthernet1/0/{pid - 62}', short_name=f'GE1/0/{pid - 62}')
+            doc['ports'].append(dict(port, number=pid - 62, oper_status=state, neighbours=[]))
+        whole = doc['aggregates'][0]
+        whole.update(ports=[86, 87], inactive_ports=[88], speed_bps=2_000_000_000)
+        page = self.page('en-GB')
+        page.route(re.compile(r'/data/devices/2\.json'), lambda route: route.fulfill(json=doc))
+        self.visit(page, '#/switch/2')
+        expect(page.locator('#faceplates .badge-lag')).to_have_text(['1', '1', '1'])
+        fills = page.locator('#faceplates .badge-lag rect').evaluate_all(
+            '(all) => all.map((r) => r.getAttribute("fill"))'
+        )
+        self.assertEqual(sorted(fills), ['#475569', '#7C3AED', '#7C3AED'])
+        row = page.locator('.lag-card tr')
+        expect(row).to_have_count(1)
+        expect(row).to_contain_text('GE1/0/24, GE1/0/25 + GE1/0/26 (probable)')
+        expect(row).to_contain_text('2 active cables, 1 inactive')
+        page.click('#legend [data-mark="lag"]')
+        expect(page.locator('#faceplates.highlight-lag')).to_have_count(1)
+        expect(page.locator('#port-rows tr:visible')).to_have_count(3)
+        row.locator('[data-open-port="86"]').click()
+        facts = page.locator('.panel .panel-facts')
+        expect(facts).to_contain_text('Bridge-Aggregation1 · 2 Gbit/s')
+        expect(facts).to_contain_text('2 active cables, with GE1/0/25 · inactive: GE1/0/26 (probable)')
+        expect(facts).to_contain_text('forwarding (state of the aggregate)')
+        page.locator('.panel [data-open-port="88"]').click()
+        expect(page.locator('.panel h2')).to_have_text('GE1/0/26')
+        page.context.close()
+
+    def test_an_aggregate_is_one_line_on_the_map(self):
+        with open(os.path.join(EXAMPLES, 'links.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        cable = doc['links'][0]
+        whole = dict(port_id=700, name='Bridge-Aggregation1', ports=2, ports_up=2)
+        cable['b']['aggregate'] = whole
+        # the second cable read from its other end
+        second = json.loads(json.dumps(dict(cable, a=cable['b'], b=cable['a'])))
+        second['a']['port'], second['b']['port'] = 'GE1/0/25', 'GE1/0/22'
+        doc['links'].append(second)
+        page = self.page('en-GB')
+        page.route(re.compile(r'/data/links\.json'), lambda route: route.fulfill(json=doc))
+        self.visit(page, '#/map')
+        expect(page.locator('.map-lag')).to_have_text(['×2'])
+        expect(page.locator('#map-stats')).to_contain_text('8 links')  # firewalls included; 9 cables
+        expect(page.locator('#map-stats')).to_contain_text('1 aggregate')
+        page.locator('.map-lag').dispatch_event('pointermove', dict(clientX=400, clientY=400, bubbles=True))
+        bubble = page.locator('#map-bubble')
+        expect(bubble).to_contain_text('GE1/0/23 ↔ GE1/0/24 · 1 Gb/s')
+        expect(bubble).to_contain_text('GE1/0/22 ↔ GE1/0/25 · 1 Gb/s')
+        expect(bubble).to_contain_text('2 Gb/s')
+        second['oper_status'] = 'down'
+        page.reload()
+        expect(page.locator('.map-lag.short')).to_have_text(['1/2'])
         page.context.close()
 
     def test_language_and_theme_switch(self):

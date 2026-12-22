@@ -183,7 +183,7 @@ moteur (toutes les 5 minutes).</p>
 </tr>
 <tr>
 <td>Façade d'un switch</td>
-<td>clic sur un switch : santé (CPU, mémoire, températures, alimentations ; messages identiques regroupés), compteurs à zéro repliés dans « Rien à signaler », boutons « Repérer », bornes Wi-Fi comptées à part des liaisons, façade de chaque membre de la pile (ajustée à la largeur de l'écran), tableau des ports filtrable à colonnes fixes, export CSV ; état d'un port : <em>actif</em> (vert), <em>inactif</em> (rouge, tombé depuis moins de 30 jours), <em>libre</em> (cyan, sans lien depuis 30 jours ou plus, ou au moins depuis le redémarrage du switch), <em>désactivé</em> (gris) ; un switch injoignable affiche un bandeau rouge « Hors ligne depuis … » et ses données du dernier relevé estompées</td>
+<td>clic sur un switch : santé (CPU, mémoire, températures, alimentations ; messages identiques regroupés), compteurs à zéro repliés dans « Rien à signaler », boutons « Repérer », bornes Wi-Fi comptées à part des liaisons, façade de chaque membre de la pile (ajustée à la largeur de l'écran), tableau des ports filtrable à colonnes fixes, export CSV ; état d'un port : <em>actif</em> (vert), <em>inactif</em> (rouge, tombé depuis moins de 30 jours), <em>libre</em> (cyan, sans lien depuis 30 jours ou plus, ou au moins depuis le redémarrage du switch), <em>désactivé</em> (gris) ; un <strong>numéro violet</strong> dans le coin des ports désigne leur agrégation (LACP, Bridge-Aggregation, Trk, Port-channel) : même numéro, même agrégation ; la liste « Agrégations » dit combien de câbles sont actifs. Gris : port inactif. « Probable » : port inactif qui a la même description, que LibreNMS ne confirme pas (sur HPE Comware, il ne donne que les câbles actifs). « Déduit » : LibreNMS ne donne pas les ports, LibrePulse les a retrouvés ; un switch injoignable affiche un bandeau rouge « Hors ligne depuis … » et ses données du dernier relevé estompées</td>
 </tr>
 <tr>
 <td>Fiche d'un port</td>
@@ -191,7 +191,7 @@ moteur (toutes les 5 minutes).</p>
 </tr>
 <tr>
 <td><strong>Carte</strong></td>
-<td>liaisons entre équipements réseau, couleur selon la vitesse ; survoler un switch garde nets ses voisins et les liste ; molette pour zoomer. LLDP/CDP, spanning tree, tables MAC et ARP sont croisés : une liaison que personne n'annonce est tracée en pointillé (« déduite ») seulement si le spanning tree et les tables MAC sont d'accord ; s'ils ne le sont pas, elle est signalée, pas tracée</td>
+<td>liaisons entre équipements réseau, couleur selon la vitesse ; survoler un switch garde nets ses voisins et les liste ; molette pour zoomer. LLDP/CDP, spanning tree, tables MAC et ARP sont croisés : une liaison que personne n'annonce est tracée en pointillé (« déduite ») seulement si le spanning tree et les tables MAC sont d'accord ; s'ils ne le sont pas, elle est signalée, pas tracée. Une agrégation est un seul trait épais, avec son nombre de câbles (×2) ; la bulle donne chaque câble</td>
 </tr>
 <tr>
 <td><strong>Pare-feux</strong> (bouton rouge en haut)</td>
@@ -622,6 +622,9 @@ l'installation n'y a pas été essayée. MySQL n'a pas été essayé non plus. A
   copier à la main.</li>
 <li><strong>Croisement des sources</strong> : LLDP/CDP, spanning tree, tables MAC et ARP. Une liaison que personne n'annonce n'est tracée
   que si le spanning tree et les tables MAC sont d'accord.</li>
+<li><strong>Agrégations de ports</strong> : lues dans <code>ports_stack</code> de LibreNMS. Sur HPE Comware, LibreNMS n'y met que les câbles actifs :
+  un port inactif de même description est montré comme « probable ». Sans cette table, les ports sont déduits (même
+  description ou mêmes VLAN, débits qui s'additionnent exactement) et marqués « déduit ».</li>
 <li><strong>Noms des appareils</strong> : DNS inverse, puis LLDP, sinon adresse MAC et constructeur.</li>
 </ul>
 <h2 id="f-flux-réseau">Flux réseau</h2>
@@ -1147,6 +1150,10 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
 - <strong>VLAN</strong> portés seulement par un agrégat listés ; <strong>Réseaux et DNS</strong> : chaque adresse comptée, même quand un appareil
   en a plusieurs ; une liste coupée à l'écran dit combien de lignes elle contient en tout.
 - <strong>Pare-feux</strong> : bulle au survol de chaque port (interface, état, vitesse), ou la raison quand rien n'est connu.
+- <strong>Agrégations de ports</strong> (LACP, Bridge-Aggregation, Trk, Port-channel) : même numéro violet sur les ports d'une même
+  agrégation, bouton « Agrégations » pour les repérer, ligne dans la fiche du port, liste sur la page du switch avec les
+  câbles actifs et inactifs, un seul trait « ×2 » sur la carte. Le spanning tree d'un port agrégé est celui de
+  l'agrégation. Ce que LibreNMS ne dit pas est marqué « déduit » ou « probable ».
 - <strong>Ports</strong> : colonne « État » en entier, adresse MAC mise en forme, ports libres écrits en plages.
 - <strong>VLAN</strong> : noms sans <code>***</code>, filtres et tri, VLAN sans poste actif estompés. <strong>Réseaux et DNS</strong> : part des noms en
   barre neutre, serveur par défaut écrit « par défaut ».

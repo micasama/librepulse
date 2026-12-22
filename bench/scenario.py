@@ -529,6 +529,23 @@ class Scenario:
                 ifOutUcastPkts_rate=60_000,
                 ifAlias='uplink core',
             )
+        # the ports of these aggregates are known to LibreNMS (upper layer in low_port_id); those of the other switches
+        # are not: deduced on sw-hq-stack (description, speeds), unknown on sw-hq-1
+        for dev, whole, names in (
+            (core, 'Bridge-Aggregation1', ('Ten-GigabitEthernet1/0/25', 'Ten-GigabitEthernet2/0/25')),
+            (cx, 'lag1', ('1/1/49', '1/1/50')),
+        ):
+            for name in names:
+                high, low = self.pid(dev, name), self.pid(dev, whole)
+                db.add(
+                    'ports_stack',
+                    device_id=dev,
+                    high_ifIndex=self.ifindex[high],
+                    high_port_id=high,
+                    low_ifIndex=self.ifindex[low],
+                    low_port_id=low,
+                    ifStackStatus='active',
+                )
         # core <-> sw-dc-1: 25G aggregate
         self.link(core, 'Ten-GigabitEthernet1/0/26', 'sw-dc-1', '1/1/49', cx)
         self.link(cx, '1/1/49', 'core-1', 'Ten-GigabitEthernet1/0/26', core)

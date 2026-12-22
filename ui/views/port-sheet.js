@@ -11,6 +11,7 @@ import { librenmsPort, librenmsDevice, librenmsGraph } from '../core/settings.js
 import { setDevice, DEVICE_TYPES, ApiError } from '../core/api.js';
 import { chip, normaliseMac, verdictButtons, deskButtons } from '../components/ui.js';
 import { slowVerdict, isWatched, toggleWatched, saveCommon, deskToCheck } from '../core/choices.js';
+import { aggregateFacts, aggregateOf, stpFacts } from '../components/aggregates.js';
 import { whoSection } from '../components/port-who.js';
 import { family, portCommands } from '../components/commands.js';
 
@@ -91,6 +92,7 @@ export function portSheet(doc, p, switchLink = () => null) {
       <div class="kpi"><b>${up ? `${Math.round(p.utilisation_percent || 0)} %` : '—'}</b><span>${t('port.utilisation')}</span></div></div>
     <table class="panel-facts"><tbody>
       ${row(t('port.status'), state)}
+      ${aggregateOf(doc, p) ? row(t('aggregates.one'), aggregateFacts(doc, p)) : ''}
       ${row(t('port.speed_duplex'), up ? html`${speed(p.speed_bps)} ${p.duplex ? code('duplex', p.duplex) : ''}${p.slow_speed_mbps ? html` ${chip('info', t('port.slow', { speed: p.slow_speed_mbps }))}${slowVerdict(doc.device.device_id, p.port_id) ? html` ${chip('muted', t(`port.verdict.${slowVerdict(doc.device.device_id, p.port_id)}`))}` : ''}<div class="verdict-line">${verdictButtons(doc.device.device_id, p.port_id)}</div>` : ''}` : '—')}
       ${p.mixed_medium ? row(t('port.mixed'), code('mixed_medium', p.mixed_medium)) : ''}
       ${row(t('port.errors_short'), (p.errors_in_per_second || 0) + (p.errors_out_per_second || 0) > 0
@@ -101,7 +103,7 @@ export function portSheet(doc, p, switchLink = () => null) {
       ${!up && p.idle_seconds ? row(t('port.idle'), p.never_up ? t('port.never_up') : duration(p.idle_seconds)) : ''}
       ${row(t('port.native_vlan'), native ? html`<a href="${link(['vlans', native.vlan])}">${native.vlan}</a>` : '—')}
       ${row(t('port.vlans'), vlans.length ? vlans : '—')}
-      ${row(t('port.stp'), p.stp_state || '—')}
+      ${row(t('port.stp'), stpFacts(doc, p))}
       ${row(t('port.macs'), !p.mac_count ? '—' : p.devices.length ? t('port.mac_seen', { present: p.devices.filter((d) => d.present !== false).length, count: p.mac_count }) : t('port.behind_count', { count: p.mac_count }))}
       ${p.watch && KNOWN_ABOVE.includes(p.watch.reason) ? row(t('port.watched'), code('watch', p.watch.reason)) : ''}
       ${row(t('port.kind'), `${code('medium', p.medium)}${p.transceiver ? ` · ${p.transceiver}` : ''}`)}

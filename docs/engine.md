@@ -23,6 +23,7 @@ librepulse/
     desk_switches  unmanaged switches suspected behind an access port
     vlans          VLANs of the ports, network-wide view per VLAN
     networks       IP networks seen, reverse DNS coverage, DNS server per network
+    aggregates     aggregated links and their ports (ports_stack, else deduced and marked as such)
     cabling        links between switches: LLDP/CDP, spanning tree, MAC and ARP tables crossed
     firewalls      firewalls: every box once, pairs, high availability
     topology       map of the links, traffic history, access points and where they hang from

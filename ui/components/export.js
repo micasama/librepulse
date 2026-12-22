@@ -13,12 +13,13 @@ import { toCsv } from '../core/csv.js';
 import { workbook, STYLE } from '../core/xlsx.js';
 import { pref } from '../core/prefs.js';
 import { isFree } from './faceplate.js';
+import { aggregateOf } from './aggregates.js';
 import { appTitle } from '../core/appearance.js';
 
 // Columns: [key, width]; headers are « export.col.<key> ».
 const PORT_COLUMNS = [['entity', 12], ['switch', 26], ['switch_ip', 15], ['model', 28], ['member', 8], ['port', 11], ['full_name', 26], ['type', 8],
   ['description', 30], ['state', 10], ['speed', 12], ['duplex', 12], ['native_vlan', 10], ['vlans', 22], ['utilisation', 12], ['in', 12], ['out', 12],
-  ['errors', 10], ['outages', 11], ['since', 16], ['stp', 13], ['idle_days', 12], ['free_port', 14], ['poe', 22], ['neighbours', 34], ['macs', 12],
+  ['errors', 10], ['outages', 11], ['since', 16], ['stp', 13], ['aggregate', 22], ['idle_days', 12], ['free_port', 14], ['poe', 22], ['neighbours', 34], ['macs', 12],
   ['devices', 44], ['device_types', 18], ['optical', 12], ['module', 18], ['desk_switch', 22]];
 const SWITCH_COLUMNS = [['entity', 12], ['switch', 26], ['ip', 15], ['model', 28], ['location', 24], ['reachable', 10], ['version', 18], ['serial', 18],
   ['uptime', 16], ['ports', 8], ['up', 8], ['down', 8], ['free', 10], ['disabled', 10], ['occupation', 12], ['in_error', 10], ['outages', 11], ['busy', 12],
@@ -66,7 +67,8 @@ async function loadSwitches(doc, entity, progress) {
     }
     done += 1;
     progress(done / list.length, t('export.reading', { done, total: list.length }));
-    return { sw, device: face ? face.device : {}, ports: face ? face.ports : [], missing: !face };
+    const whole = (p) => (face && aggregateOf(face, p)) || {};
+    return { sw, aggregate: (p) => whole(p).name || '', stp: (p) => whole(p).stp_state || p.stp_state || '', device: face ? face.device : {}, ports: face ? face.ports : [], missing: !face };
   }));
   const order = doc.entities.map((e) => e.id);
   return result.sort((a, b) => order.indexOf(a.sw.entity) - order.indexOf(b.sw.entity)
@@ -105,7 +107,7 @@ function portRow(s, p, days, now) {
     vlans: (p.vlans || []).map((v) => (v.tagged ? t('export.tagged', { vlan: v.vlan }) : v.vlan)).join(', '), utilisation: live ? p.utilisation_percent ?? null : null,
     in: live ? round2((p.traffic_in_bps || 0) / 1e6) : null, out: live ? round2((p.traffic_out_bps || 0) / 1e6) : null,
     errors: errorRate(p) || 0, outages: p.outages_24h || 0, since: p.status_changed_at ? duration(now - p.status_changed_at) : '',
-    stp: p.stp_state || '', idle_days: live || p.idle_seconds === null || p.idle_seconds === undefined ? null : Math.floor(p.idle_seconds / 86400),
+    stp: s.stp(p), aggregate: s.aggregate(p), idle_days: live || p.idle_seconds === null || p.idle_seconds === undefined ? null : Math.floor(p.idle_seconds / 86400),
     free_port: isFree(p, days) ? (p.never_up ? t('export.free_never') : t('export.yes')) : '', poe: p.poe ? t(`export.poe.${p.poe}`) : '',
     neighbours: (p.neighbours || []).map((n) => `${n.name}${n.port ? ` (${n.port})` : ''}`).join(' | '), macs: p.mac_count ?? null,
     devices: (p.devices || []).map((d) => [d.name, d.ip, d.mac].filter(Boolean).join(' ')).join(' | '),

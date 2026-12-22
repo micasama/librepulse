@@ -855,7 +855,8 @@
    "cp": "Coupures",
    "er": "Erreurs",
    "au": "Autres alertes",
-   "ap": "Bornes Wi-Fi"
+   "ap": "Bornes Wi-Fi",
+   "lag": "Agrégations"
   },
   "mac_refresh": "Relire les adresses MAC",
   "mac_refresh_help": "Relire tout de suite les adresses MAC de ce switch et les tables ARP (pare-feu, cœurs), au lieu d'attendre la découverte LibreNMS (toutes les 6 heures)",
@@ -897,7 +898,8 @@
    "free": "Fait ressortir les ports inactifs depuis le seuil choisi",
    "l10": "port actif à 10 Mb/s : câble abîmé, négociation ratée ou appareil ancien (repère, pas une alerte)",
    "l100": "port Gigabit actif à 100 Mb/s : souvent un câble à 2 paires ou abîmé (repère, pas une alerte)",
-   "ap": "Fait ressortir les ports où une borne Wi-Fi est branchée"
+   "ap": "Fait ressortir les ports où une borne Wi-Fi est branchée",
+   "lag": "Fait ressortir les ports agrégés : un même numéro violet pour les ports d'une même agrégation"
   },
   "health": {
    "title": "Santé du switch",
@@ -961,7 +963,9 @@
    "ap_mark": "borne Wi-Fi",
    "ap_down": "borne hors ligne",
    "highlight": "Repérer",
-   "read": "Lire la façade"
+   "read": "Lire la façade",
+   "lag": "Agrégations",
+   "lag_mark": "numéro d'agrégation"
   },
   "never_up": "jamais actif",
   "idle_days": {
@@ -1011,7 +1015,8 @@
    "au": "Charge ≥ 70 %, switch de bureau suspecté, PoE en défaut",
    "free": "Ports libres depuis le seuil choisi",
    "poe": "Ports qui alimentent un appareil en PoE",
-   "ap": "Ports où une borne Wi-Fi est branchée"
+   "ap": "Ports où une borne Wi-Fi est branchée",
+   "lag": "Ports qui font partie d'une agrégation"
   },
   "tile_help": {
    "cp": "Cliquer pour repérer les ports qui coupent sur la façade",
@@ -1296,7 +1301,41 @@
   },
   "firewall_pair": "Paire de pare-feux",
   "firewall_alone": "Pare-feu",
-  "legend_firewall": "pare-feu (double cadre : paire)"
+  "legend_firewall": "pare-feu (double cadre : paire)",
+  "stat_aggregates": {
+   "one": "{count} agrégation",
+   "other": "{count} agrégations"
+  },
+  "stat_aggregates_help": "Plusieurs câbles qui n'en font qu'un : un seul trait épais, avec le nombre de câbles",
+  "legend_aggregate": "agrégation : un trait, nombre de câbles",
+  "most_loaded": "câble le plus chargé : {value} %"
+ },
+ "aggregates": {
+  "title": "Agrégations",
+  "one": "Agrégation",
+  "active": {
+   "one": "{count} câble actif",
+   "other": "{count} câbles actifs"
+  },
+  "inactive": {
+   "one": "{count} inactif",
+   "other": "{count} inactifs"
+  },
+  "with": "avec",
+  "off": "inactif :",
+  "alone": "un seul câble actif, pas de secours",
+  "on_one": {
+   "one": "{count} sur un seul câble actif",
+   "other": "{count} sur un seul câble actif"
+  },
+  "empty": "aucun port",
+  "unknown": "ports non connus",
+  "unknown_help": "LibreNMS ne donne pas les ports de cette agrégation (sur les switchs HPE Comware, il ne donne que ceux qui sont actifs), et rien ne permet de les déduire avec certitude",
+  "deduced": "déduit",
+  "deduced_help": "LibreNMS ne donne pas les ports de cette agrégation : LibrePulse les a retrouvés, car ils ont la même description ou les mêmes VLAN, et leurs débits s'additionnent exactement",
+  "probable": "probable",
+  "probable_help": "Port inactif qui a la même description que l'agrégation : sans doute un de ses câbles. LibreNMS ne le confirme pas, à vérifier dans la configuration du switch",
+  "stp": "état de l'agrégation"
  },
  "access_points": {
   "title": "Bornes Wi-Fi",
@@ -2589,7 +2628,8 @@
    "free": "Libres",
    "free_days": "Libres ≥ {days} j",
    "vlan_devices": "Appareils",
-   "vlan_port_name": "Nom du VLAN"
+   "vlan_port_name": "Nom du VLAN",
+   "aggregate": "Agrégation"
   },
   "sheet": {
    "summary": "Synthèse par entité",
