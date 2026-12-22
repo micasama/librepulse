@@ -106,7 +106,7 @@ const kindName = (type) => t(`home.widget.kinds.${type}.name`);
 
 // ---- the group of the home page
 
-// organise: the tile that starts « Organiser », at the end of the group as in the two others.
+// organise: the tile that starts « Organiser », at the end of the group as in the others.
 export function dashboardBlock(organise) {
   return html`<section class="dashboard">
     <div class="dashboard-head"><h2>${t('home.dashboard')}</h2><small id="widget-count"></small>
@@ -414,7 +414,7 @@ function customDialog(w, ctx, order) {
 // ---- drawing and events
 
 // Zone at the top of the page, above the groups: empty, it only shows while a widget is moved.
-export const topZone = () => html`<div class="widgets" id="${PLACES.top}" data-hint="${t('home.widget.drop_top')}"></div>`;
+export const topZone = (organise) => html`<div class="group-row top-row"><div class="widgets" id="${PLACES.top}" data-hint="${t('home.widget.drop_top')}"></div>${organise}</div>`;
 
 // Draws the widgets in their zones (top of the page, dashboard group) and handles them; root: the home page;
 // ctx = {traffic, links, switches, entities} (documents of the run); order(names) puts entity names in the order of the
@@ -597,8 +597,10 @@ export function mountDashboard(root, ctx, order) {
       const share = (start.width + e.clientX - start.x) / zone.clientWidth;
       const narrow = article.offsetWidth >= zone.clientWidth - 1 && w.width !== 'full';   // small screen: one column, the width stays
       const width = narrow ? w.width : WIDTHS.reduce((a, b) => (Math.abs(SPANS[b] - share) < Math.abs(SPANS[a] - share) ? b : a));
-      size = { width, height: roundHeight(start.height + e.clientY - start.y) };
-      resize(article, size.width, size.height);
+      // moved sideways only: the height chosen before stays (a list shows its rows, its frame may be higher or lower)
+      const down = e.clientY - start.y;
+      size = { width, height: Math.abs(down) < HEIGHT_STEP ? w.height : roundHeight(start.height + down) };
+      resize(article, size.width, heightOf(size));
     };
     const end = () => {
       handle.removeEventListener('pointermove', move);

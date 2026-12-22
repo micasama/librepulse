@@ -42,13 +42,6 @@ body.mode-org .tile-add:is(:hover, :focus-visible) { background: rgba(79, 140, 2
 .search-more .arrow { margin-left: auto; color: var(--accent2); }
 .muted-text { color: var(--muted); }
 
-/* outline of the logo behind the home page, at the bottom left, tilted as the pictures of the tiles (3.0.4); not over a
-   background picture chosen in the settings */
-body:not(.with-background, .tv-mode):has(#home-search)::after { content: ""; position: fixed; z-index: -1; pointer-events: none; left: -7vh; top: 25vh; width: 78vh; height: 78vh;
-  background: url("../img/logo-line.svg") center / contain no-repeat; opacity: .26; transform: rotate(-14deg);
-  -webkit-mask-image: linear-gradient(100deg, #000 35%, transparent 95%); mask-image: linear-gradient(100deg, #000 35%, transparent 95%); }
-@media print { body::after { display: none; } }
-
 /* tiles (« vignettes »): one bright pastel each, gradient of that colour, big tilted picture as a watermark */
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 18px; align-items: stretch; }
 .tile { --p: #a5b4fc; --c: var(--p); position: relative; overflow: hidden; border-radius: 16px; padding: 16px 18px; min-height: 96px;
@@ -151,6 +144,7 @@ body:not(.with-background, .tv-mode):has(#home-search)::after { content: ""; pos
 .mini { height: 4px; border-radius: 2px; background: rgba(148, 163, 184, .18); margin-top: 9px; overflow: hidden; }
 .mini i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent2)); transform-origin: left; animation: fill-in 1s var(--ease) both; }
 .entities { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; margin-top: 10px; align-items: stretch; }
+.entities:not(:has(> :nth-child(4))) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }   /* one to three entities: cards of a usual width, not stretched */
 .entity { --e: #4ade80; position: relative; overflow: hidden; border-radius: 18px; backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass);
   background: radial-gradient(120% 110% at 100% 0%, color-mix(in srgb, var(--e) 20%, transparent), transparent 60%),
               linear-gradient(160deg, color-mix(in srgb, var(--e) 9%, var(--card)), var(--card) 65%), var(--card);
@@ -299,8 +293,10 @@ body:not(.with-background, .tv-mode):has(#home-search)::after { content: ""; pos
 .widget-target select { background: transparent; border: 0; color: inherit; font: inherit; max-width: 300px; text-overflow: ellipsis; cursor: pointer; padding: 2px 4px; }
 .widget-target select option, .widget-target select optgroup { background: var(--card); color: var(--text); }
 .widget-head .widget-target + .widget-periods { margin-left: 0; }
-.widget-body:has(.wl-table) { overflow-y: auto; }
-.widget-body:has(.wl-links) { height: auto; min-height: var(--widget-height); overflow: visible; }   /* its five rows always fit (3.0.4) */
+/* lists: every row is shown; a scroll bar only beyond 60 % of the screen, or beyond the height chosen by the corner (3.0.4) */
+.widget-body:has(.wl-table) { height: auto; min-height: var(--widget-height); max-height: max(var(--widget-height), 60vh); overflow-y: auto; scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent; }
+.widget-body:has(.wl-links) { max-height: none; overflow: visible; }   /* its five rows always fit */
 .widget { container-type: inline-size; }
 .wl-table { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 .wl-row { display: grid; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; color: var(--widget-title); text-decoration: none; min-width: 0; }
@@ -328,7 +324,9 @@ a.wl-row:hover { background: color-mix(in srgb, var(--accent) 14%, transparent);
 .wl-spark.wl-hot .wl-line { stroke: var(--critical); } .wl-spark.wl-hot .wl-area { fill: var(--critical); }
 
 /* « À traiter maintenant » and the zone at the top of the page (3.0.4) */
-#widgets-top:not(:empty) { margin-bottom: 18px; }
+.top-row:not(:has(> :empty)) { margin-bottom: 14px; }
+.top-row > :empty + .organise-tile { display: none; }
+.top-row:has(> .widgets > .collapsed:only-child) .organise-tile { gap: 3px; }   /* one folded line: the tile keeps its height */
 .widget-moving #widgets-top:empty { margin-bottom: 18px; min-height: 60px; border: 2px dashed var(--accent); border-radius: 18px; place-items: center;
   position: sticky; top: 78px; z-index: 5; background: var(--bg2); }   /* in reach wherever the page is scrolled */
 .widget-moving #widgets-top:empty::before { content: attr(data-hint); grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
@@ -341,7 +339,7 @@ a.wl-row:hover { background: color-mix(in srgb, var(--accent) 14%, transparent);
 .todo-badge { min-width: 24px; height: 24px; padding: 0 7px; box-sizing: border-box; border-radius: 12px; display: grid; place-items: center; font-size: 13px; font-variant-numeric: tabular-nums; }
 .todo-badge.critical { background: #dc2626; color: #fff; box-shadow: 0 0 0 4px rgba(220, 38, 38, .18); }
 .todo-badge.warning { background: #fbbf24; color: #1f1300; box-shadow: 0 0 0 4px rgba(251, 191, 36, .18); }
-.widget-body:has(.wl-todo) { height: auto; max-height: var(--widget-height); }
+.widget-body:has(.wl-todo) { min-height: 0; }
 .wl-todo .wl-row { grid-template-columns: 10px minmax(110px, 190px) minmax(0, 1fr) 100px minmax(0, 200px) 12px; }
 .wl-todo .wl-row > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wl-todo small { color: var(--widget-text); font-size: 12px; }
@@ -365,7 +363,7 @@ a.wl-row:hover { background: color-mix(in srgb, var(--accent) 14%, transparent);
 
 /* « Organiser » and « Rafraîchir les MAC » (2.10.1): three groups put in order with arrows, tiles added, taken away
    and dragged, entities and switches dragged, switches ticked; a bar at the bottom says what to do */
-.blocks { display: flex; flex-direction: column; gap: 26px; }
+.blocks { display: flex; flex-direction: column; gap: 14px; }   /* as between two tiles, and as before an « Organiser » tile */
 .block { position: relative; }
 .block .tiles { margin-bottom: 0; }
 .block .entities, .block .dashboard { margin-top: 0; }

@@ -874,6 +874,12 @@ class Browser(unittest.TestCase):
         self.assertRegex(rows.nth(3).get_attribute('href'), r'#/switch/1\?port=7$')
         badge = widget.locator('.todo-badge.critical')
         expect(badge).to_have_text('4')
+        # every group of the page ends at the same place, at the same distance from its « Organiser » tile
+        edges = page.evaluate('''() => [...document.querySelectorAll('.group-row')].map((g) => {
+            const [a, b] = [g.children[0], g.querySelector('.organise-tile')].map((x) => x.getBoundingClientRect());
+            return [a.left, a.right, b.left, b.right].map(Math.round).join() + (a.bottom === b.bottom); })''')
+        self.assertEqual(len(edges), 4)
+        self.assertEqual(len(set(edges)), 1, edges)
         # reduced to one line, the number stays; kept in this browser
         widget.get_by_role('button', name='Réduire').click()
         expect(rows.first).to_be_hidden()
@@ -882,12 +888,35 @@ class Browser(unittest.TestCase):
         expect(rows.first).to_be_hidden()
         widget.get_by_role('button', name='Agrandir').click()
         expect(rows.first).to_be_visible()
+        rows_below = page.locator('#widgets [data-widget="w0"] .wl-row')
         # dragged to the dashboard, then back to the top of the page
         grip = page.locator('[data-widget="w0"] .widget-grip')
         grip.drag_to(page.locator('[data-widget="w1"] .widget-foot'))
         expect(page.locator('#widgets [data-widget]')).to_have_count(2)
         page.reload()
         expect(page.locator('#widgets [data-widget="w0"]')).to_be_visible()
+        expect(page.locator('.top-row .organise-tile')).to_be_hidden()  # nothing at the top: no tile either
+        # made narrow by its corner, with a small height kept from before: every row is shown, without a scroll bar
+        page.evaluate('''() => { const k = 'librepulse.preferences.v1', p = JSON.parse(localStorage.getItem(k));
+            Object.assign(p.widgets.find((w) => w.id === 'w0'), { width: 'third', height: 120 });
+            localStorage.setItem(k, JSON.stringify(p)); }''')
+        page.reload()
+        body = page.locator('[data-widget="w0"] .widget-body')
+        expect(rows_below).to_have_count(4)
+        self.assertGreater(body.evaluate('b => b.clientHeight'), 200)
+        self.assertEqual(body.evaluate('b => b.scrollHeight - b.clientHeight'), 0)
+        # its width only is changed: the height is not
+        corner = page.locator('[data-widget="w0"] .widget-resize')
+        corner.scroll_into_view_if_needed()
+        box, zone = corner.bounding_box(), page.locator('#widgets').bounding_box()
+        page.mouse.move(box['x'] + 8, box['y'] + 8)
+        page.mouse.down()
+        page.mouse.move(box['x'] + 8 + zone['width'] / 6, box['y'] + 10, steps=4)
+        page.mouse.up()
+        saved = "JSON.parse(localStorage.getItem('librepulse.preferences.v1')).widgets.find((w) => w.id === 'w0')"
+        w = page.evaluate(saved)
+        self.assertEqual((w['width'], w['height']), ('half', 120))
+        page.wait_for_timeout(600)
         box = grip.bounding_box()
         page.mouse.move(box['x'] + 5, box['y'] + 5)
         page.mouse.down()
@@ -932,6 +961,7 @@ class Browser(unittest.TestCase):
             {**base, 'device_id': i, 'name': f'sw-{x}{i}', 'entity': x, 'reachable': x != 'D'}
             for i, x in enumerate('AABCDE', 1)
         ]
+        before = doc['switches']
         # a steady line and one reading far above it
         now = doc['generated_at']
         flat = dict(access_in_bps=2e9, access_out_bps=1e9, all_in_bps=2e9, all_out_bps=1e9, by_entity={})
@@ -955,6 +985,18 @@ class Browser(unittest.TestCase):
         expect(cards.nth(1)).to_contain_text('Tout va bien')
         page.wait_for_timeout(1100)  # the arrival animation ends
         self.assertEqual(len({round(cards.nth(i).bounding_box()['y']) for i in range(5)}), 1, 'one row')
+        # one to three entities: cards of a usual width, not stretched over the page (seen by a user with one entity)
+        everything = doc['entities']
+        for n in (1, 2, 3):
+            doc['entities'] = everything[:n]
+            doc['switches'] = [{**s, 'entity': 'ABC'[min(i, n - 1)]} for i, s in enumerate(before)]
+            page.reload()
+            expect(cards).to_have_count(n)
+            page.wait_for_timeout(1100)
+            self.assertLess(cards.nth(0).bounding_box()['width'], 460, f'{n} entities')
+        doc['entities'], doc['switches'] = everything, before
+        page.reload()
+        expect(cards).to_have_count(5)
         # tiles: a title and a note, grey at zero
         expect(page.locator('[data-tile-id="unreachable"] small')).to_have_text('sw-D5')
         expect(page.locator('[data-tile-id="errors"].calm small')).to_have_text('rien à signaler')
@@ -979,15 +1021,19 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.locator(names).all_inner_texts(), placed)
         page.context.close()
 
-    def test_logo_behind_the_home_page_only(self):
+    def test_logo_behind_every_page_but_tv_mode(self):
         shown = "getComputedStyle(document.body, '::after').content !== 'none'"
         page = self.page('fr-FR')
         self.visit(page, '#/')
         page.wait_for_selector('#home-search')
         self.assertTrue(page.evaluate(shown))
         self.assertTrue(page.evaluate("fetch('img/logo-line.svg').then((r) => r.ok)"))
-        self.visit(page, '#/map')
-        page.wait_for_selector('#home-search', state='detached')
+        for route in ('map', 'switch/1', 'vlans', 'access-points', 'firewalls', 'networks', 'status'):
+            self.visit(page, f'#/{route}')
+            page.wait_for_selector('#home-search', state='detached')
+            self.assertTrue(page.evaluate(shown), route)
+        self.visit(page, '#/tv')
+        page.wait_for_selector('body.tv-mode')
         self.assertFalse(page.evaluate(shown))
         # a background chosen by the user stays as it is
         pixel = (

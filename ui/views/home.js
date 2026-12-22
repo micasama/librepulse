@@ -235,7 +235,7 @@ export async function show(main, route) {
         <button type="button" class="button" data-action="export-all" title="${t('home.button_help.export')}">${icon('download', 15)}<span class="label">${t('home.export')}</span></button>
       </span>
     </div>
-    ${topZone()}
+    ${topZone(organiseTile())}
     <div class="blocks" id="blocks">${blockOrder().map((id, index) => html`<section class="block" data-block="${id}">${blockBar(id, index)}${blocks[id]}</section>`)}</div>`);
   const drawTodo = mountDashboard(main, { traffic, links, switches: doc.switches, entities: doc.entities }, entityOrder);
   if (firstDraw) countUp(main);
@@ -269,7 +269,7 @@ export async function show(main, route) {
   };
   // The names of the groups appear above them: the page scrolls by as much, so the tiles stay under the eyes.
   const keepInPlace = (change) => {
-    const rows = [...main.querySelectorAll('.group-row')];
+    const rows = [...main.querySelectorAll('#blocks .group-row')];
     const row = rows.find((r) => r.getBoundingClientRect().bottom > 0) || rows[0];
     const top = row.getBoundingClientRect().top;
     change();

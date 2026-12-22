@@ -50,13 +50,14 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **Accueil** : la recherche s'élargit quand on l'utilise ; une tuile « Organiser » termine chaque groupe et remplace le
   bouton de la barre ; tous les widgets se redimensionnent par leur coin (souris ou clavier) ; le « Top 5 des liens
   chargés » tient sans ascenseur ; « Rafraîchir les MAC » est dans Paramètres.
-- **« À traiter maintenant »** : nouveau widget en haut de l'accueil. Un problème par ligne (switch, cause, entité),
-  le plus grave d'abord ; la pastille donne leur nombre et « Réduire » le ramène à une ligne. Tout widget se glisse
-  aussi en haut de la page.
-- **Accueil plus rapide à lire** : les entités tiennent sur une ligne, celle qui a un problème d'abord (sauf ordre choisi
-  à la main) et dit lequel en toutes lettres ; chaque vignette a un titre et un détail courts, grise à zéro. Sur
-  « Volume de données », un pic isolé n'écrase plus la courbe : il est noté « hors échelle ». Le tracé du logo
-  apparaît en fondu derrière la page, sauf si un fond est choisi dans « Paramètres ».
+- **« À traiter maintenant »** : nouveau widget en haut de l'accueil. Un problème par ligne (switch, cause, entité), le
+  plus grave d'abord ; la pastille donne leur nombre et « Réduire » le ramène à une ligne. Tout widget se glisse aussi
+  en haut de la page. Les listes montrent toutes leurs lignes, sans ascenseur tant que l'écran le permet. Tous les
+  groupes ont la même largeur et les mêmes écarts, et une entité seule garde une largeur de carte normale.
+- **Accueil plus rapide à lire** : les entités tiennent sur une ligne, celle qui a un problème d'abord (sauf ordre
+  choisi à la main) et dit lequel en toutes lettres ; chaque vignette a un titre et un détail courts, grise à zéro. Sur
+  « Volume de données », un pic isolé n'écrase plus la courbe : il est noté « hors échelle ». Le tracé du logo apparaît
+  en fondu, un peu flou, derrière toutes les pages, sauf au Mode TV ou si un fond est choisi dans « Paramètres ».
 - **« Organiser » ne déplace plus rien** : chaque vignette, entité et widget garde sa place avant, pendant et après ;
   « Ajouter une vignette » prend la place de la tuile « Organiser ».
 - **Page d'un switch** : compteurs à zéro repliés dans « Rien à signaler », messages de santé identiques regroupés,
