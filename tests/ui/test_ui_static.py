@@ -55,6 +55,7 @@ DEVICE_TYPES = [
     'unknown',
 ]
 DYNAMIC_KEYS = {
+    'who.behind': ['ap', 'desk', 'host', 'link', 'none', 'one', 'phone', 'several'],
     'firewalls.stat': ['alerts', 'alone', 'boxes', 'pairs', 'to_confirm', 'unfollowed'],
     'firewalls.col': [
         'address',

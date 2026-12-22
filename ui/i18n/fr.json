@@ -1003,13 +1003,10 @@
   "transceiver": "Module",
   "medium": "Support",
   "mac": "MAC du port",
-  "neighbour": "Voisin",
-  "devices": "Appareils branchés",
   "devices_not_detailed": {
    "one": "{count} appareil vu : c'est une liaison ou une borne, il n'est pas détaillé.",
    "other": "{count} appareils vus : c'est une liaison ou une borne, ils ne sont pas détaillés."
   },
-  "no_device": "aucun appareil vu sur 7 jours",
   "mac_count": {
    "one": "{count} adresse",
    "other": "{count} adresses"
@@ -1028,9 +1025,7 @@
   "last_change": "Dernier changement",
   "native_vlan": "VLAN natif",
   "stp": "Spanning-tree",
-  "behind": "Appareils derrière",
   "no_poe": "sans PoE (ou non relevé)",
-  "no_neighbour": "aucun voisin LLDP/CDP",
   "devices_note": "Nom DNS, IP et constructeur d'après LibreNMS. Le type porte son niveau de preuve ; « Modifier » le corrige (administrateurs).",
   "open_librenms": "Ouvrir le port dans LibreNMS",
   "switch_sheet": "Fiche du switch",
@@ -1043,10 +1038,6 @@
   "poe_delivering": "alimente un appareil",
   "errors_short": "Erreurs",
   "kind": "Type de port",
-  "neighbours_title": {
-   "one": "Voisin",
-   "other": "Voisins"
-  },
   "graphs": "Graphes",
   "graph_bits": "Trafic",
   "graph_packets": "Paquets",
@@ -1065,7 +1056,10 @@
   "watch": "Surveiller",
   "watching": "Surveillé",
   "watch_help": "Ajouter ce port au widget « Ports surveillés » de l'accueil",
-  "watch_help_on": "Ce port est dans le widget « Ports surveillés » ; cliquer pour l'en retirer"
+  "watch_help_on": "Ce port est dans le widget « Ports surveillés » ; cliquer pour l'en retirer",
+  "mac_seen": "{present} au dernier relevé · {count} sur 7 jours",
+  "macs": "Adresses MAC",
+  "neighbour": "Voisin"
  },
  "advice": {
   "title": "À vérifier sur place",
@@ -2067,7 +2061,7 @@
    "access_point": "borne Wi-Fi"
   },
   "desk_switch_level": {
-   "very_likely": "certain",
+   "very_likely": "presque certain",
    "likely": "très probable",
    "possible": "possible",
    "confirmed": "confirmé"
@@ -2883,5 +2877,61 @@
    "not_started": "La commande n'a pas pu démarrer sur le serveur.",
    "interrupted": "Interrompue : le serveur ou la tâche s'est arrêté."
   }
+ },
+ "who": {
+  "cable": "Sur le câble",
+  "present": "présent",
+  "gone": "absent · vu le {date}",
+  "behind": {
+   "ap": "Derrière la borne",
+   "phone": "Derrière le téléphone",
+   "desk": "Derrière ce petit switch",
+   "link": "Derrière ce switch",
+   "host": "Sur cet hôte",
+   "one": "Aussi vu sur ce port",
+   "several": "Sur ce port",
+   "none": "Vu avant sur ce port"
+  },
+  "count": {
+   "one": "{count} appareil présent",
+   "other": "{count} appareils présents"
+  },
+  "no_one": "aucun appareil présent",
+  "clients": {
+   "one": "{count} client Wi-Fi présent",
+   "other": "{count} clients Wi-Fi présents"
+  },
+  "no_client": "aucun client Wi-Fi présent",
+  "gone_others": {
+   "one": "{count} autre vu ces 7 derniers jours, absent au dernier relevé",
+   "other": "{count} autres vus ces 7 derniers jours, absents au dernier relevé"
+  },
+  "gone_list": {
+   "one": "{count} vu ces 7 derniers jours, absent au dernier relevé",
+   "other": "{count} vus ces 7 derniers jours, absents au dernier relevé"
+  },
+  "others": {
+   "one": "Voir l'autre",
+   "other": "Voir les {count} autres"
+  },
+  "desk": "Petit switch non géré",
+  "desk_vendor": "Petit switch {vendor}",
+  "desk_by_mac": "reconnu par son adresse MAC",
+  "desk_by_count": "{count} adresses vues sur cette prise en 7 jours",
+  "by_lldp": "annoncée par LLDP",
+  "by_lldp_librenms": "annoncée par LLDP et suivie par LibreNMS",
+  "by_librenms": "suivie par LibreNMS, trouvée par son adresse MAC",
+  "by_protocol": "annoncé par {protocol}",
+  "by_stp": "déduit du spanning-tree et des tables MAC",
+  "its_port": "sur son port {port}",
+  "nobody": "Rien au dernier relevé.",
+  "down": "Rien : le port n'a pas de lien.",
+  "not_detailed": "{count} adresses MAC sur 7 jours : c'est une liaison, elles ne sont pas détaillées.",
+  "link_note": "Vus à travers ce switch, pas branchés sur cette prise.",
+  "passing": {
+   "one": "{count} adresse d'une autre borne vue en passant, pas branchée ici.",
+   "other": "{count} adresses d'autres bornes vues en passant, pas branchées ici."
+  },
+  "read": "Dernier relevé des adresses MAC : {date}"
  }
 }

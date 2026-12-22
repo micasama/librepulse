@@ -222,6 +222,7 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
                 wifi=wifi,
                 access_point_macs=frozenset(ap_here),
                 lldp_names=lldp_names,
+                read_at=sw.mac_table_read_at if up else None,
             )
             if mac_count is not None and mac_count <= MAX_DETAILED_MACS
             else []
@@ -278,7 +279,7 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
             port['optical_dbm'] = float(port['optical_dbm'])
         if mac_count is not None and desk_switches.MIN_MACS <= mac_count <= desk_switches.MAX_MACS:
             macs = [(x['mac_address'], vendor_of(x['mac_address'], net.ouis)) for x in fdb_by_port.get(pid, [])]
-            port['desk_switch'] = desk_switches.suspect(name, alias or '', macs, port_neighbours)
+            port['desk_switch'] = desk_switches.suspect(name, alias or '', macs, port_neighbours, bool(ap_here))
         ports.append(port)
 
     brand_name, family = brand(d)

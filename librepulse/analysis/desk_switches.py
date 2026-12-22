@@ -38,13 +38,18 @@ def _vendor_family(vendor: str) -> str:
 
 
 def suspect(
-    port_name: str, alias: str, macs: list[tuple[str, str]], neighbours: list[dict[str, Any]]
+    port_name: str,
+    alias: str,
+    macs: list[tuple[str, str]],
+    neighbours: list[dict[str, Any]],
+    access_point: bool = False,
 ) -> dict[str, str] | None:
     """{level, hint} when an unmanaged switch is suspected on this port, else None.
 
     port_name, alias: ifName and ifAlias; macs: [(MAC, vendor)] seen in the last days (vendor '' when unknown,
-    RANDOM_VENDOR for a random address); neighbours: LLDP/CDP neighbours of the port (name, port, device_id)."""
-    if EXCLUDED_NAMES.match(port_name or '') or any(n.get('device_id') for n in neighbours):
+    RANDOM_VENDOR for a random address); neighbours: LLDP/CDP neighbours of the port (name, port, device_id);
+    access_point: a known access point is on the port, announced or not, so the other addresses are its Wi-Fi clients."""
+    if access_point or EXCLUDED_NAMES.match(port_name or '') or any(n.get('device_id') for n in neighbours):
         return None
     if not MIN_MACS <= len(macs) <= MAX_MACS or EXCLUDED_DESCRIPTIONS.search(alias or ''):
         return None

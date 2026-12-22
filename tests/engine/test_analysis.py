@@ -280,6 +280,7 @@ class DeskSwitches(unittest.TestCase):
         two = [('00163c000001', 'HP Inc.'), ('00aa00000001', ''), ('00163c000003', 'HP Inc.')]
         self.assertEqual(desk_switches.suspect('Gi1/0/7', '', two, []), dict(level='possible', hint='2 vendors'))
         self.assertIsNone(desk_switches.suspect('Gi1/0/7', 'uplink', two, []))
+        self.assertIsNone(desk_switches.suspect('Gi1/0/7', '', two, [], access_point=True))  # its Wi-Fi clients
         self.assertIsNone(desk_switches.suspect('Gi1/0/7', '', two, [dict(name='core', port='x', device_id=3)]))
 
     def test_virtual_machine_host_is_not_a_desk_switch(self):
@@ -296,6 +297,20 @@ class Endpoints(unittest.TestCase):
         out = endpoints.port_endpoints(rows, ouis=OUIS, arp_ip=lambda m: '', dns_name=lambda ip: 'vm-01', ctx=Context())
         self.assertEqual([(e['type'], e['name']) for e in out], [('virtual_host', ''), ('virtual_machine', 'vm-01')])
         self.assertEqual(out[0]['mac'], '00:16:44:00:00:02')
+
+    def test_present_at_the_last_reading(self):
+        rows = [dict(mac_address=f'00164400000{i}', ipv4=[], last_seen=t) for i, t in ((1, NOW - 86400), (2, NOW - 60))]
+
+        def present(read_at, entries=rows):
+            found = endpoints.port_endpoints(
+                entries, ouis={}, arp_ip=lambda m: '', dns_name=lambda ip: '', ctx=Context(), read_at=read_at
+            )
+            return [(d['mac'][-1], d['present']) for d in found]
+
+        self.assertEqual(present(NOW), [('2', True), ('1', False)])  # the ones still there come first
+        self.assertEqual(present(None), [('1', False), ('2', False)])  # port down: nothing is there any more
+        undated = [dict(mac_address='001644000001', ipv4=[], last_seen=None)]
+        self.assertEqual(present(NOW, undated), [('1', None)])  # LibreNMS without date: not said to be gone
 
     def test_search_index_keeps_the_access_port(self):
         a = dict(mac='m', port='uplink', _link=True, _macs=40)

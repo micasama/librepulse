@@ -6,7 +6,7 @@
 import { html, render } from '../core/html.js';
 import { t, code, language, hasKey } from '../core/i18n.js';
 import { load, loadFaceplate } from '../core/data.js';
-import { bitRate, speed, number, duration } from '../core/format.js';
+import { bitRate, speed, number, duration, shortDate } from '../core/format.js';
 import { link } from '../core/router.js';
 import { icon, tileIcon, deviceSymbol } from '../core/icons.js';
 import { pref, setPref } from '../core/prefs.js';
@@ -237,7 +237,7 @@ function portRows(ports, freeDays) {
       <td class="nowrap" data-value="${up ? load : -1}">${up ? html`<span class="gauge"><i data-w="${load}" class="g-${load >= 90 ? 'critical' : load >= 70 ? 'warning' : 'ok'}"></i></span>${load} %` : ''}</td>
       <td>${native ? native.vlan : ''}</td>
       <td class="nowrap" title="${neighbourNames(p).join(', ')}">${neighbourNames(p).map((name, i) => html`${i ? html`<br>` : ''}${name}`)}</td>
-      <td>${p.devices.length ? html`${p.devices.slice(0, 2).map((d, i) => html`${i ? html`<br>` : ''}${deviceSymbol(d.type)} ${deviceName(d)}`)}${p.devices.length > 2 ? html`<br><span class="muted-text">+${p.devices.length - 2}</span>` : ''}` : p.mac_count || ''}</td>
+      <td>${p.devices.length ? html`${p.devices.slice(0, 2).map((d, i) => html`${i ? html`<br>` : ''}${d.present === false ? html`<span class="muted-text" title="${t('who.gone', { date: shortDate(d.last_seen) })}">${deviceSymbol(d.type)} ${deviceName(d)}</span>` : html`${deviceSymbol(d.type)} ${deviceName(d)}`}`)}${p.devices.length > 2 ? html`<br><span class="muted-text">+${p.devices.length - 2}</span>` : ''}` : p.mac_count || ''}</td>
       <td class="signals">${signals}</td></tr>`;
   });
 }

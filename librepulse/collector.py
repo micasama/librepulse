@@ -350,10 +350,8 @@ def _switches(
 ) -> tuple[list[dict[str, Any]], dict[int, int], tuple[dict, dict]]:
     """Reads and analyses each switch: ([{summary, faceplate, ports, membership}], {device_id: neighbour count},
     what the end devices of the network announce in LLDP: ({MAC: text}, {MAC: name}))."""
-    read_at: dict[int, int] = {}
-    for source in (lnms.discovery_times(), lnms.fdb_last_update()):
-        for dev, t in source.items():
-            read_at[dev] = max(read_at.get(dev, 0), t)
+    # the newest address says when the table was read; a discovery may have run without it
+    read_at = {**lnms.discovery_times(), **lnms.fdb_last_update()}
     switches, neighbour_counts, lldp_text, lldp_names = [], {}, {}, {}
     step = max(1, len(switch_ids) // PROGRESS_STEPS)
     for n, dev in enumerate(switch_ids, 1):

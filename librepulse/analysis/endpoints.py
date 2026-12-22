@@ -21,6 +21,7 @@ from .recognition import (
     vendor_of,
 )
 
+SAME_READING_SECONDS = 15 * 60  # LibreNMS dates the addresses one by one while it reads the table of a switch
 MAX_DETAILED_MACS = 30  # above, the port leads to other equipment: the port sheet only gives the number
 
 
@@ -35,6 +36,7 @@ def port_endpoints(
     access_point_macs: frozenset = frozenset(),
     lldp_names: dict[str, str] | None = None,
     shared: bool = False,
+    read_at: int | None = None,
 ) -> list[dict[str, Any]]:
     """Endpoints of one port, sorted for display.
 
@@ -42,7 +44,8 @@ def port_endpoints(
     dns_name(ip) -> reverse DNS name ('' if none); wifi: '' / 'proven' / 'located' when an access point hangs from this
     port (the other devices are its Wi-Fi clients); access_point_macs: bare MACs of the access points on the port;
     lldp_names: {bare MAC: name the device announces in LLDP}; shared: the port leads to other equipment, so a virtual
-    machine seen there says nothing of the other devices.
+    machine seen there says nothing of the other devices; read_at: when the MAC table of the switch was last read, None when
+    the port is down (nothing is there any more). `present`: seen by that last reading; None when LibreNMS keeps no date.
 
     Name of a device: fixed by hand, else reverse DNS of its address (from ARP), else the one it announces in LLDP; else
     none, and the interface shows its MAC address and vendor."""
@@ -82,12 +85,24 @@ def port_endpoints(
                 proof=dict(source=source, detail=detail),
                 wifi_client=bool(client),
                 last_seen=r.get('last_seen'),
+                present=_present(r.get('last_seen'), read_at),
             )
         )
     out.sort(
-        key=lambda a: (a['type'] in ('mobile', 'virtual_machine'), not a['name'], a['name'] or a['ip'] or a['mac'])
+        key=lambda a: (
+            a['present'] is False,
+            a['type'] in ('mobile', 'virtual_machine'),
+            not a['name'],
+            a['name'] or a['ip'] or a['mac'],
+        )
     )
     return out
+
+
+def _present(last_seen: int | None, read_at: int | None) -> bool | None:
+    if last_seen is None:
+        return None
+    return read_at is not None and last_seen >= read_at - SAME_READING_SECONDS
 
 
 def _address(addresses: list[str], dns_name: Callable[[str], str]) -> tuple[str, str]:

@@ -31,7 +31,7 @@ values of `settings.json` (ports chosen with « Surveiller », read by the colle
 Added in 1.2.0 (LibrePulse 3.0.4): `deduced` and `sources` of a link and the `doubts` list (`links.json`), the protocol
 `STP` of a neighbour (faceplate); `name_source` of a connected device; `access_points` of a switch and of a port,
 `access_point` of a neighbour, `port_devices` of a connected device and `random_addresses` (`endpoints.json`), and `access_point` as reason to watch a port. An access point is no longer a `network`
-neighbour: its cable is not a link between switches. `layout_recognised` of a switch, and the medium `sfp56`. New document `maintenance`. New document `firewalls`,
+neighbour: its cable is not a link between switches. `present` of a connected device (faceplate). `layout_recognised` of a switch, and the medium `sfp56`. New document `maintenance`. New document `firewalls`,
 where `ha` always says what is known of high availability (`on`, `deduced`, `off`, `unknown`).
 
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
@@ -111,7 +111,8 @@ missing; `fatal` no usable result.
 which rule decided (`manual`, `lldp`, `default_hostname`, `naming_pattern`, `vendor`...), `proof.detail` the value
 that matched. `wifi_client` is true for a device seen behind an access point. `name_source` says where the name comes
 from: `manual`, `dns` (reverse DNS of the address ARP gives for the MAC address), `lldp` (announced by the device), or
-`none`: the interface then shows the MAC address and the vendor, never an invented name.
+`none`: the interface then shows the MAC address and the vendor, never an invented name. `devices` holds every address of
+the last 7 days; `present` (1.2.0) tells the ones the last reading of the MAC table (`mac_table_read_at`) still saw.
 
 **Findings** (`switches.switches[].findings[]`) — the notable ports the home page tiles list, one object per port
 and reason, `kind` saying which: `errors`, `stale_errors`, `outages`, `unused`, `desk_switch`, `slow`.

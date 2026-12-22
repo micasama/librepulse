@@ -94,6 +94,10 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   de la vitesse du port est écarté. Les dates du graphique ne se chevauchent plus.
 - **Petits écrans** : les pages « Serveur » et « État de LibrePulse » tiennent dans la largeur d'un téléphone.
 - **Fenêtre Paramètres** : même taille, même place et même menu dans toutes les sections ; seule la page de droite défile.
+- **Fiche d'un port** : elle commence par ce qui est **sur le câble**, puis ce qui est **derrière** (clients d'une borne, PC
+  derrière un téléphone, appareils derrière un switch), chacun une seule fois. Seuls les appareils vus au dernier relevé
+  des adresses MAC sont dits présents ; ceux des 7 derniers jours sont repliés, avec leur date.
+- Une borne Wi-Fi suivie par LibreNMS mais muette en LLDP n'est plus prise pour un switch de bureau.
 - **Bouton Paramètres** : son nom et deux engrenages qui tournent ; survolé ou menu ouvert, il passe au violet avec un grand
   engrenage derrière. **« Retour vers LibreNMS »** : au survol, le logo de LibreNMS remplit le fond du bouton.
 - Paramètres › Sécurité HTTPS dit que LibreNMS n'est pas servi en HTTPS, au lieu de parler d'un fichier introuvable.

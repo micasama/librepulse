@@ -1003,13 +1003,10 @@
   "transceiver": "Transceiver",
   "medium": "Medium",
   "mac": "Port MAC",
-  "neighbour": "Neighbour",
-  "devices": "Connected devices",
   "devices_not_detailed": {
    "one": "{count} device seen: this is a link or an access point, it is not detailed.",
    "other": "{count} devices seen: this is a link or an access point, they are not detailed."
   },
-  "no_device": "no device seen over 7 days",
   "mac_count": {
    "one": "{count} address",
    "other": "{count} addresses"
@@ -1028,9 +1025,7 @@
   "last_change": "Last change",
   "native_vlan": "Native VLAN",
   "stp": "Spanning tree",
-  "behind": "Devices behind",
   "no_poe": "no PoE (or not read)",
-  "no_neighbour": "no LLDP/CDP neighbour",
   "devices_note": "DNS name, IP and vendor from LibreNMS. The type carries its level of proof; « Edit » corrects it (administrators).",
   "open_librenms": "Open the port in LibreNMS",
   "switch_sheet": "Switch page",
@@ -1043,10 +1038,6 @@
   "poe_delivering": "powers a device",
   "errors_short": "Errors",
   "kind": "Port type",
-  "neighbours_title": {
-   "one": "Neighbour",
-   "other": "Neighbours"
-  },
   "graphs": "Graphs",
   "graph_bits": "Traffic",
   "graph_packets": "Packets",
@@ -1065,7 +1056,10 @@
   "watch": "Watch",
   "watching": "Watched",
   "watch_help": "Add this port to the « Watched ports » widget of the home page",
-  "watch_help_on": "This port is in the « Watched ports » widget; click to remove it"
+  "watch_help_on": "This port is in the « Watched ports » widget; click to remove it",
+  "mac_seen": "{present} at the last reading · {count} in 7 days",
+  "macs": "MAC addresses",
+  "neighbour": "Neighbour"
  },
  "advice": {
   "title": "To check on site",
@@ -2067,7 +2061,7 @@
    "access_point": "Wi-Fi access point"
   },
   "desk_switch_level": {
-   "very_likely": "certain",
+   "very_likely": "almost certain",
    "likely": "very likely",
    "possible": "possible",
    "confirmed": "confirmed"
@@ -2883,5 +2877,61 @@
    "not_started": "The command could not start on the server.",
    "interrupted": "Interrupted: the server or the task stopped."
   }
+ },
+ "who": {
+  "cable": "On the cable",
+  "present": "present",
+  "gone": "gone · seen {date}",
+  "behind": {
+   "ap": "Behind the access point",
+   "phone": "Behind the phone",
+   "desk": "Behind this small switch",
+   "link": "Behind this switch",
+   "host": "On this host",
+   "one": "Also seen on this port",
+   "several": "On this port",
+   "none": "Seen on this port before"
+  },
+  "count": {
+   "one": "{count} device present",
+   "other": "{count} devices present"
+  },
+  "no_one": "no device present",
+  "clients": {
+   "one": "{count} Wi-Fi client present",
+   "other": "{count} Wi-Fi clients present"
+  },
+  "no_client": "no Wi-Fi client present",
+  "gone_others": {
+   "one": "{count} other seen in the last 7 days, gone at the last reading",
+   "other": "{count} others seen in the last 7 days, gone at the last reading"
+  },
+  "gone_list": {
+   "one": "{count} seen in the last 7 days, gone at the last reading",
+   "other": "{count} seen in the last 7 days, gone at the last reading"
+  },
+  "others": {
+   "one": "See the other one",
+   "other": "See the {count} others"
+  },
+  "desk": "Small unmanaged switch",
+  "desk_vendor": "Small {vendor} switch",
+  "desk_by_mac": "recognised by its MAC address",
+  "desk_by_count": "{count} addresses seen on this socket in 7 days",
+  "by_lldp": "announced by LLDP",
+  "by_lldp_librenms": "announced by LLDP and monitored by LibreNMS",
+  "by_librenms": "monitored by LibreNMS, found by its MAC address",
+  "by_protocol": "announced by {protocol}",
+  "by_stp": "deduced from spanning tree and MAC tables",
+  "its_port": "on its port {port}",
+  "nobody": "Nothing at the last reading.",
+  "down": "Nothing: the port has no link.",
+  "not_detailed": "{count} MAC addresses in 7 days: this is a link, they are not detailed.",
+  "link_note": "Seen through this switch, not plugged into this socket.",
+  "passing": {
+   "one": "{count} address of another access point seen in passing, not plugged in here.",
+   "other": "{count} addresses of other access points seen in passing, not plugged in here."
+  },
+  "read": "Last reading of the MAC addresses: {date}"
  }
 }

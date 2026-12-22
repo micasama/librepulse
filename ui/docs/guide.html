@@ -187,7 +187,7 @@ moteur (toutes les 5 minutes).</p>
 </tr>
 <tr>
 <td>Fiche d'un port</td>
-<td>clic sur un port : état, trafic, erreurs, PoE, VLAN, appareils branchés avec leur nom (DNS inverse, puis nom annoncé en LLDP), leur type et leur <strong>niveau de preuve</strong>, voisins, ce qu'il faut vérifier sur place, commandes à copier selon la marque ; bouton <strong>Surveiller</strong> pour mettre le port dans le widget « Ports surveillés »</td>
+<td>clic sur un port. En haut, <strong>Sur le câble</strong> : ce qui est relié à la prise (poste, téléphone, borne, switch) ; puis <strong>Derrière</strong> : ce qui passe à travers (clients Wi-Fi d'une borne, PC derrière un téléphone, appareils derrière un switch). « Présent » veut dire vu au dernier relevé des adresses MAC, dont l'heure est écrite ; les appareils des 7 derniers jours qui n'y sont plus sont repliés, avec leur date. Chaque appareil a son nom (DNS inverse, puis nom annoncé en LLDP), son type et, s'il n'est pas sûr, son <strong>niveau de preuve</strong>. Ensuite : état, trafic, erreurs, PoE, VLAN, ce qu'il faut vérifier sur place, commandes à copier selon la marque ; bouton <strong>Surveiller</strong> pour mettre le port dans le widget « Ports surveillés »</td>
 </tr>
 <tr>
 <td><strong>Carte</strong></td>
@@ -1158,6 +1158,10 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
   de la vitesse du port est écarté. Les dates du graphique ne se chevauchent plus.
 - <strong>Petits écrans</strong> : les pages « Serveur » et « État de LibrePulse » tiennent dans la largeur d'un téléphone.
 - <strong>Fenêtre Paramètres</strong> : même taille, même place et même menu dans toutes les sections ; seule la page de droite défile.
+- <strong>Fiche d'un port</strong> : elle commence par ce qui est <strong>sur le câble</strong>, puis ce qui est <strong>derrière</strong> (clients d'une borne, PC
+  derrière un téléphone, appareils derrière un switch), chacun une seule fois. Seuls les appareils vus au dernier relevé
+  des adresses MAC sont dits présents ; ceux des 7 derniers jours sont repliés, avec leur date.
+- Une borne Wi-Fi suivie par LibreNMS mais muette en LLDP n'est plus prise pour un switch de bureau.
 - <strong>Bouton Paramètres</strong> : son nom et deux engrenages qui tournent ; survolé ou menu ouvert, il passe au violet avec un grand
   engrenage derrière. <strong>« Retour vers LibreNMS »</strong> : au survol, le logo de LibreNMS remplit le fond du bouton.
 - Paramètres › Sécurité HTTPS dit que LibreNMS n'est pas servi en HTTPS, au lieu de parler d'un fichier introuvable.</p>

@@ -82,6 +82,7 @@
      },
      "wifi_client": false,
      "last_seen": 1796125800,
+     "present": true,
      "name_source": "dns"
     }
    ],

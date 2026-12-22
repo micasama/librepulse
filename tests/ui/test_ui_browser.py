@@ -1497,6 +1497,64 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.problems, [])
         page.context.close()
 
+    def test_who_is_on_a_port(self):
+        # 3.0.4: what is on the cable, then what is behind it, said once, and only what the last reading still saw
+        def device(mac, kind, present, **more):
+            seen = 1796125800 - (0 if present else 86400)
+            base = dict(mac=f'00:16:3a:00:01:{mac}', ip=None, name='', name_source='none', dns_name='', vendor='')
+            proof = dict(proof_level='certain', proof=dict(source='lldp', detail=''), wifi_client=kind == 'wifi_client')
+            return {**base, 'type': kind, **proof, 'last_seen': seen, 'present': present, **more}
+
+        def neighbour(name, port, **more):
+            base = dict(protocol='LLDP', device_id=None, platform='', network=False, access_point=False)
+            return {**base, 'name': name, 'port': port, **more}
+
+        point = device('01', 'access_point', True, name='AP Hall', ip='10.98.20.11')
+        phone = device('02', 'phone', True, name='Phone 12')
+        pc = device('03', 'workstation', True, name='pc-7')
+        gone = device('04', 'wifi_client', False)
+        passing = device('05', 'access_point', False)
+        announced = neighbour('AP Hall', point['mac'], access_point=True)
+        switch = neighbour('core-1', 'Gi1/0/9', device_id=1, network=True)
+        cases = {
+            'ap': (
+                dict(
+                    devices=[point, gone, passing],
+                    neighbours=[announced],
+                    access_points=[dict(name='AP Hall', ip='10.98.20.11', reachable=True)],
+                ),
+                'AP Hall',
+                ['Derrière la borne', 'aucun client Wi-Fi présent', "1 adresse d'une autre borne vue en passant"],
+            ),
+            'phone': (
+                dict(devices=[phone, pc], neighbours=[neighbour('Phone 12', phone['mac'])]),
+                'Phone 12',
+                ['Derrière le téléphone', '1 appareil présent', 'pc-7'],
+            ),
+            'link': (dict(devices=[pc], neighbours=[switch]), 'core-1', ['Derrière ce switch', 'pas branchés sur']),
+            'desk': (
+                dict(devices=[phone, pc], neighbours=[], desk_switch=dict(level='likely', hint='')),
+                'Petit switch non géré',
+                ['Derrière ce petit switch', '2 appareils présents'],
+            ),
+            'none': (dict(devices=[gone], neighbours=[]), 'Rien au dernier relevé.', ['Vu avant sur ce port']),
+        }
+        for name, (fields, cable, behind) in cases.items():
+            with self.subTest(case=name), self.edited('devices/2.json') as (fp, save):
+                port = next(p for p in fp['ports'] if p['port_id'] == 63)
+                port.update(dict(access_points=[], desk_switch=None, oper_status='up'), mac_count=3, **fields)
+                save()
+                page = self.page('fr-FR')
+                self.visit(page, '#/switch/2?port=63')
+                expect(page.locator('.who-card.main')).to_contain_text(cable)
+                text = page.locator('.who').text_content()
+                self.assertEqual(text.count(cable), 1)
+                for words in behind:
+                    self.assertIn(words, text)
+                self.assertEqual(page.locator('.who details[open]').count(), 0)  # what is gone is folded
+                self.assertEqual(page.problems, [])
+                page.context.close()
+
     def test_server_view_requests(self):
         page = self.page('fr-FR')
         self.visit(page, '#/server')
@@ -1963,8 +2021,9 @@ class Browser(unittest.TestCase):
             expect(page.locator('#port-rows tr:visible')).to_have_count(1)
             expect(page.locator('#port-rows tr:visible .chip-ap')).to_have_count(1)
             page.click('#port-rows tr:visible')
-            expect(page.locator('.panel')).to_contain_text('Surveillé : borne Wi-Fi (AP Hall)')
-            expect(page.locator('.panel .neighbour').first).to_contain_text('Hors ligne')
+            expect(page.locator('.panel-facts tr', has_text='Surveillé')).to_contain_text('borne Wi-Fi')
+            expect(page.locator('.who-card.main')).to_contain_text('AP Hall')
+            expect(page.locator('.who-card.main')).to_contain_text('Hors ligne')
             self.assertEqual(page.problems, [])
             page.context.close()
 
