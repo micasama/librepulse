@@ -19,7 +19,7 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **Retour arrière complet** : si une étape échoue ou si l'installation est interrompue, fichiers, compte de base,
   serveur web, plugin et tâches sont remis comme avant.
 - L'installateur n'écrit plus lui-même (root) dans le dossier des journaux, qui appartient à l'utilisateur de LibreNMS,
-  et refuse un nom de base de données inhabituel.
+  reprend les journaux créés par root jusqu'à la 3.0.3, et refuse un nom de base de données inhabituel.
 - La première collecte affiche son avancement et laisse le PoE et la plupart des noms DNS aux passages suivants.
 - **La page s'ouvre avec toutes les versions de LibreNMS depuis la 24.2** : à côté de LibreNMS, elle répondait comme
   si personne n'était connecté sur les versions essayées avant la 26.12. Le plugin s'installe aussi sur les versions

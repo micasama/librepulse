@@ -156,9 +156,9 @@ librenms_composer() {
     ${HTTPS_PROXY:+HTTPS_PROXY=$HTTPS_PROXY} ${HTTP_PROXY:+HTTP_PROXY=$HTTP_PROXY} "$@")
 }
 # the logs are in a folder of $RUN_USER: root never writes there itself (a link put in place of a log would lead it to
-# any file of the server)
-log_to() { as_user tee -a "$LOG_DIR/$1" >/dev/null; }
-last_lines() { as_user tail "-$2" "$LOG_DIR/$1" | sed 's/^/         /'; }
+# any file of the server). A log that cannot be written never stops the installation.
+log_to() { as_user tee -a "$LOG_DIR/$1" >/dev/null || true; }
+last_lines() { as_user tail "-$2" "$LOG_DIR/$1" | sed 's/^/         /' || true; }
 plugin_installed() { [ -d "$L/vendor/$PLUGIN" ] && grep -qs "\"$PLUGIN\"" "$L/composer.plugins.json"; }
 
 # ---------------------------------------------------------------------------------------------------
@@ -401,9 +401,10 @@ for d in data state requests backups; do install -d -m 750 -o "$RUN_USER" -g "$R
 install -d -m 755 -o root -g root "$VAR/root"
 install -d -m 750 -o "$RUN_USER" -g "$RUN_USER" "$LOG_DIR"
 # logs the scheduled tasks of $RUN_USER append to: created (or given back, 3.0.1 made them as root) in its name
-for f in collect.log tasks.log desk-map.log; do
-  [ ! -e "$LOG_DIR/$f" ] || chown -h "$RUN_USER:$RUN_USER" "$LOG_DIR/$f"
-  as_user touch "$LOG_DIR/$f"; as_user chmod 640 "$LOG_DIR/$f"
+# Those made by root (install.log and plugin.log until 3.0.3) are made again by $RUN_USER, who owns the folder.
+for f in collect.log tasks.log desk-map.log plugin.log install.log; do
+  # shellcheck disable=SC2016  # $1 is for the inner shell
+  as_user sh -c '[ ! -e "$1" ] || [ -w "$1" ] || { cat "$1" > "$1.new" 2>/dev/null || true; mv -f "$1.new" "$1"; }; touch "$1"; chmod 640 "$1"' sh "$LOG_DIR/$f"
 done
 ok "folders $VAR/{data,state,requests,backups,root}, logs $LOG_DIR"
 
