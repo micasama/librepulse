@@ -146,6 +146,12 @@ class Api(unittest.TestCase):
             self.assertNotIn(b'type="module"', body)
             self.assertIn("script-src 'self'", headers.get('Content-Security-Policy', ''))
 
+    def test_output_of_the_commands_is_for_administrators(self):
+        with open(os.path.join(self.dirs['data'], 'maintenance.json'), 'w', encoding='utf-8') as f:
+            f.write('{}')
+        self.assertEqual(self.call('data/maintenance.json', 'reader')[0], 403)
+        self.assertEqual(self.call('data/maintenance.json', 'admin')[0], 200)
+
     def test_no_path_out_of_the_data_folder(self):
         for path in (
             'data/../secret.json',
@@ -323,6 +329,7 @@ class Api(unittest.TestCase):
             ),
             ({'action': 'restart', 'unit': 'php8.4-fpm.service'}, {'unit': 'php8.4-fpm.service'}),
             ({'action': 'ssl_check', 'extra': 'ignored'}, {}),
+            ({'action': 'maintenance', 'command': 'ping', 'device_id': 3, 'x': 1}, {'command': 'ping', 'device_id': 3}),
         ]
         for body, args in ok:
             with self.subTest(body=body):
@@ -336,6 +343,10 @@ class Api(unittest.TestCase):
             {'action': 'mac_refresh', 'device_ids': list(range(1, 202))},
             {'action': 'dns_test', 'network': 'x'},
             {'action': 'delete_backup', 'file': '../librepulse.conf'},
+            {'action': 'maintenance', 'command': 'ping'},
+            {'action': 'maintenance', 'command': 'poll', 'device_id': '3; reboot'},
+            {'action': 'maintenance', 'command': 'device:remove', 'device_id': 3},
+            {'action': 'maintenance', 'command': ['ping'], 'device_id': 3},
             {'action': 'restart', 'unit': 'cron.service'},
             {'action': 'restart', 'unit': 'nginx.service; reboot'},
         ):

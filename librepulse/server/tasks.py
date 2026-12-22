@@ -14,6 +14,7 @@ checked in LibreNMS, commands with fixed arguments. Service restarts are not don
     backup         make today's backup now
     delete_backup  delete one backup archive
     ssl_check      check the HTTPS certificate now
+    maintenance    run one LibreNMS command of a closed list and keep its output (maintenance.py)
 
 micasama - GPL-3.0-or-later
 """
@@ -38,9 +39,9 @@ from ..librenms import settings as db_settings
 from ..outputs.documents import Writer
 from ..sources import dns, inputs
 from ..sources import memory as M
-from . import backup, certificate, files, status
+from . import backup, certificate, files, maintenance, status
 
-ACTIONS = ('collect', 'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check')
+ACTIONS = ('collect', 'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance')
 ROOT_ACTIONS = ('restart',)
 HISTORY, DNS_TESTS, CERTIFICATE, DESK_MAP = (
     'requests-history.json',
@@ -87,6 +88,9 @@ def run(ctx: Context) -> int:
         return 4
     try:
         history = _history(ctx.state(HISTORY))
+        runs = _maintenance_runs(ctx)
+        if maintenance.interrupted(runs, int(ctx.now())):
+            _write_maintenance(ctx, runs)
         done = 0
         for req in files.pending_requests(ctx.paths['REQUESTS_DIR']):
             if req['action'] in ROOT_ACTIONS:
@@ -113,7 +117,7 @@ def run(ctx: Context) -> int:
             _save_history(ctx, history)
             write_server_document(ctx, history)
             try:
-                state, target, message = HANDLERS[req['action']](ctx, req['args'])
+                state, target, message = HANDLERS[req['action']](ctx, {**req['args'], 'request': req['id']})
             except LibreNMSError as err:
                 state, target, message = 'failed', '', f'LibreNMS: {err}'
             entry.update(state=state, target=target, message=message[:300], finished_at=int(ctx.now()))
@@ -390,6 +394,67 @@ def _ssl_check(ctx: Context, args: dict) -> tuple[str, str, str]:
     return ('failed' if cert.get('error') else 'done'), url, cert.get('error') or f"{cert.get('days_left')} days left"
 
 
+def _maintenance_runs(ctx: Context) -> list[dict[str, Any]]:
+    return maintenance.last_runs(files.read_json(os.path.join(ctx.paths['DATA_DIR'], maintenance.FILE)))
+
+
+def _write_maintenance(ctx: Context, runs: list[dict[str, Any]]) -> None:
+    Writer(ctx.paths['DATA_DIR'], int(ctx.now()), AnomalyLog()).write('maintenance', maintenance.FILE, dict(runs=runs))
+
+
+def _maintenance(ctx: Context, args: dict) -> tuple[str, str, str]:
+    name, device_id = args.get('command'), args.get('device_id')
+    if name not in maintenance.COMMANDS:
+        return 'refused', '', 'unknown command'
+    if name not in maintenance.DEVICE_COMMANDS:
+        device_id = None
+    elif not isinstance(device_id, int) or isinstance(device_id, bool) or not 0 < device_id < 10**9:
+        return 'refused', name, 'invalid switch'
+    target = name if device_id is None else f'{name} {device_id}'
+    folder = ctx.paths['LIBRENMS_DIR']
+    cmd = maintenance.command(name, folder, device_id)
+    entry = dict(
+        id=str(args.get('request') or ''),
+        command=name,
+        device_id=device_id,
+        line=maintenance.shown(cmd),
+        started_at=int(ctx.now()),
+        finished_at=None,
+        state='running',
+        code='',
+        values={},
+        output='',
+        truncated=False,
+    )
+    runs = [entry] + [r for r in _maintenance_runs(ctx) if r['command'] != name]
+
+    def show(raw: bytes) -> str:
+        entry['output'], entry['truncated'] = maintenance.clean(raw)
+        _write_maintenance(ctx, runs)
+        return entry['output']
+
+    if device_id is not None and not _is_enabled_switch(ctx, device_id):
+        entry.update(state='failed', code='no_switch', finished_at=int(ctx.now()))
+        _write_maintenance(ctx, runs)
+        return 'refused', target, 'not an enabled switch'
+    show(b'')
+    exit_status, raw = maintenance.stream(cmd, folder, show)
+    text, _ = maintenance.clean(raw)
+    state, code, values = maintenance.judge(name, exit_status, text)
+    entry.update(state=state, code=code, values=values, finished_at=int(ctx.now()))
+    show(raw)
+    figures = ', '.join(f'{k} {v}' for k, v in values.items())
+    return ('failed' if state == 'failed' else 'done'), target, code + (f' ({figures})' if figures else '')
+
+
+def _is_enabled_switch(ctx: Context, device_id: int) -> bool:
+    lnms = _open_librenms(ctx)
+    try:
+        return bool(lnms.enabled_device_ids([device_id])) and any(r['device_id'] == device_id for r in lnms.switches())
+    finally:
+        lnms.db.close()
+
+
 HANDLERS = dict(
     collect=_collect,
     mac_refresh=_mac_refresh,
@@ -398,6 +463,7 @@ HANDLERS = dict(
     backup=_backup,
     delete_backup=_delete_backup,
     ssl_check=_ssl_check,
+    maintenance=_maintenance,
 )
 
 
@@ -470,6 +536,8 @@ def _target(req: dict[str, Any]) -> str:
     for key in ('unit', 'network', 'file'):
         if isinstance(a.get(key), str):
             return a[key][:80]
+    if isinstance(a.get('command'), str):
+        return f"{a['command']} {a.get('device_id') or ''}".strip()[:80]
     if isinstance(a.get('device_ids'), list):
         return ','.join(str(i) for i in a['device_ids'][:20] if isinstance(i, int))
     return ''

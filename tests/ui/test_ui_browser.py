@@ -81,6 +81,7 @@ VIEWS = [
     '#/tv?layout=wall',
     '#/settings/tv',
     '#/settings',
+    '#/settings/maintenance',
     '#/switch/999',
     '#/nowhere',
 ]
@@ -150,6 +151,14 @@ PNG = bytes.fromhex(
     '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489'
     '0000000b49444154789c63f80f040009fb03fdfb5e6b2b0000000049454e44ae426082'
 )
+
+
+def write(path, doc, age=0):
+    """Document changed; `age` in seconds, as the test server compares dates to the second."""
+    with open(path + '.tmp', 'w', encoding='utf-8') as f:
+        json.dump(doc, f)
+    os.utime(path + '.tmp', (time.time() - age,) * 2)
+    os.replace(path + '.tmp', path)
 
 
 class Server:
@@ -875,7 +884,7 @@ class Browser(unittest.TestCase):
         page.click('header [data-action="settings"]')
         dialog = page.locator('dialog.settings-dialog')
         dialog.wait_for()
-        self.assertEqual(dialog.locator('.settings-tabs button').count(), 11)
+        self.assertEqual(dialog.locator('.settings-tabs button').count(), 12)
         # 3.0.2: three groups, the page grouped in titled cards, arrows move between the tabs
         self.assertEqual(dialog.locator('.settings-group').count(), 3)
         expect(dialog.locator('#settings-page > .settings-card > h4')).to_have_count(4)
@@ -1393,6 +1402,46 @@ class Browser(unittest.TestCase):
         self.assertTrue(page.locator('.panel .graph-image').is_hidden())
         page.context.close()
 
+    def test_maintenance_commands(self):
+        path = os.path.join(self.data, 'maintenance.json')
+        with open(path, encoding='utf-8') as f:
+            before = f.read()
+        doc = json.loads(before)
+        run = doc['runs'][1]
+        run.update(id='20261213-120000-0123abcd', started_at=int(time.time()), finished_at=None)
+        run.update(state='running', code='', values={}, output='Starting ' + TRAP)
+        try:
+            os.remove(path)
+            page = self.page('fr-FR')
+            self.visit(page, '#/settings/maintenance')
+            expect(page.locator('[data-run]')).to_have_count(5)
+            expect(page.locator('[data-line="ping"]')).to_have_text('lnms device:ping 2')
+            before_posts = len(self.server.posts)
+            ping = page.locator('[data-run="ping"]')
+            ping.click()
+            self.assertEqual(len(self.server.posts), before_posts, 'nothing before the confirmation')
+            ping.click()
+            terminal = page.locator('[data-terminal="ping"] .terminal')
+            expect(terminal).to_contain_text('En attente')
+            self.assertEqual(self.server.posts[-1][2], {'action': 'maintenance', 'command': 'ping', 'device_id': 2})
+            expect(page.locator('[data-run]:not([disabled])')).to_have_count(0)
+            write(path, doc, age=60)
+            expect(terminal).to_contain_text('En cours', timeout=8000)
+            expect(terminal.locator('pre')).to_contain_text(TRAP)
+            run.update(state='failed', code='ping_none', values=dict(sent=3, received=0), finished_at=int(time.time()))
+            write(path, doc)
+            expect(terminal).to_contain_text('aucun des 3 pings', timeout=8000)
+            expect(page.locator('[data-run][disabled]')).to_have_count(0)
+            terminal.locator('[data-close]').click()
+            expect(terminal).to_have_count(0)
+            self.assertIsNone(page.evaluate('window.__xss'))
+            # the page asked for a document that does not exist yet: the browser reports the 404 by itself
+            self.assertEqual([p for p in page.problems if '404' not in p], [])
+            page.context.close()
+        finally:
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(before)
+
     def test_no_change_offered_to_a_user_who_is_not_administrator(self):
         self.server.admin = False
         try:
@@ -1407,6 +1456,7 @@ class Browser(unittest.TestCase):
                 ('#/settings/refresh', '#set-mac'),
                 ('#/?mode=mac', '#mode-bar.visible'),
                 ('#/settings/devices', '.settings-dialog [data-form]'),
+                ('#/settings/maintenance', '.settings-dialog [data-run]'),
                 ('#/settings/shared', '#set-server-save'),
                 ('#/settings/backup', '#set-backup-now'),
                 ('#/?show=device_workstation', '[data-modify]'),

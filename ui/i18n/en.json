@@ -1600,7 +1600,8 @@
    "https": "HTTPS security",
    "shared": "Saving",
    "backup": "Backup",
-   "tv": "TV mode"
+   "tv": "TV mode",
+   "maintenance": "LibreNMS maintenance"
   },
   "to_fix": {
    "one": "{count} point to fix",
@@ -1870,7 +1871,8 @@
    "check": "Published files",
    "https": "Server certificate",
    "shared": "Common settings",
-   "backup": "Server backups"
+   "backup": "Server backups",
+   "maintenance": "Good to know"
   }
  },
  "codes": {
@@ -2059,7 +2061,8 @@
    "delete_backup": "Backup deleted",
    "ssl_check": "Certificate check",
    "restart": "Service restart",
-   "invalid": "Invalid request"
+   "invalid": "Invalid request",
+   "maintenance": "LibreNMS command"
   },
   "request_state": {
    "pending": "waiting",
@@ -2704,5 +2707,84 @@
   "free": "free",
   "din_clip": "DIN rail clip",
   "fins": "cooling fins"
+ },
+ "maintenance": {
+  "help": "These buttons run a LibreNMS command on the server. They are for administrators. None removes a device or changes the configuration of a switch. The command starts within a minute, one at a time.",
+  "admin": "These commands are for LibreNMS administrators.",
+  "on_switch": "On a switch",
+  "on_librenms": "On LibreNMS",
+  "switch": "Switch",
+  "when": "When:",
+  "terminal": "Terminal · read only",
+  "output": "Output of the command",
+  "truncated": "… beginning of the output not kept",
+  "seconds": "{count} s",
+  "minutes": "{minutes} min {seconds} s",
+  "soon": "The command starts within a minute.",
+  "late": "Still waiting. Another request may be running, otherwise the LibrePulse tasks have stopped: see the Server page.",
+  "state": {
+   "waiting": "Waiting",
+   "running": "Running",
+   "done": "Succeeded",
+   "warning": "Partial answer",
+   "failed": "Failed"
+  },
+  "findings": {
+   "one": "Finished, {count} point to look at",
+   "other": "Finished, {count} points to look at"
+  },
+  "ping": {
+   "title": "Test whether it answers",
+   "what": "Sends a few pings to the switch from the LibreNMS server. Changes nothing.",
+   "when": "A switch is shown unreachable: does it answer now?",
+   "time": "a few seconds",
+   "button": "Test"
+  },
+  "poll": {
+   "title": "Poll now",
+   "what": "Reads the ports, the traffic and the sensors of the switch again, like the automatic run every 5 minutes.",
+   "when": "After plugging a cable or changing a port, instead of waiting.",
+   "time": "usually less than a minute",
+   "button": "Poll"
+  },
+  "discover": {
+   "title": "Run the discovery again",
+   "what": "Makes the inventory of the switch again: ports, modules, VLANs, neighbours, version. LibreNMS does it by itself every 6 hours.",
+   "when": "After a change of module, a new stack member or a firmware update.",
+   "time": "one to several minutes",
+   "button": "Discover"
+  },
+  "fetch_ouis": {
+   "title": "Update the list of vendors",
+   "what": "Downloads the list that links a MAC address to its vendor. Needs Internet (wireshark.org).",
+   "when": "Cameras, phones or other devices are left without a vendor.",
+   "time": "usually less than a minute",
+   "button": "Update"
+  },
+  "validate": {
+   "title": "Check the installation",
+   "what": "Checks the database, the rights, the programs and the polling of LibreNMS. Shows the problems, repairs nothing.",
+   "when": "After an update of LibreNMS, or when something looks wrong.",
+   "time": "about a minute",
+   "button": "Check"
+  },
+  "result": {
+   "ping_ok": "The switch answers: {received} pings received out of {sent}.",
+   "ping_partial": "The switch answers badly: {received} pings received out of {sent}. Busy or unstable link?",
+   "ping_none": "The switch answered none of the {sent} pings. Check its power supply and its uplink.",
+   "ping_unread": "LibreNMS gave no readable ping result.",
+   "poll_ok": "The switch was read again. LibrePulse will show the new values at its next collection.",
+   "discover_ok": "The inventory of the switch is done again. LibrePulse will show it at its next collection.",
+   "fetch_ouis_ok": "The list is up to date. Vendors will appear at the next collection of LibrePulse.",
+   "fetch_ouis_failed": "The list was not updated. Check that the server has access to the Internet (wireshark.org).",
+   "validate_ok": "LibreNMS found no problem.",
+   "validate_findings": "Problems: {failures}. Warnings: {warnings}. Nothing was changed: the [FIX] lines are only advice.",
+   "down": "LibreNMS could not reach the switch.",
+   "no_switch": "This switch is no longer followed by LibreNMS, or is disabled there.",
+   "exit": "The command stopped on an error (status {status}).",
+   "timeout": "Stopped after {minutes} minutes without finishing.",
+   "not_started": "The command could not start on the server.",
+   "interrupted": "Interrupted: the server or the task stopped."
+  }
  }
 }

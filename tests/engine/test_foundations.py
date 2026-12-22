@@ -151,12 +151,13 @@ class CodeRules(unittest.TestCase):
 
     def test_no_subprocess_sql(self):
         # the only command the engine runs is `lnms snmp:walk` (sources/snmp.py): never a database client. The server
-        # tasks (librepulse/server/) run fixed commands: systemctl, lnms device:discover, openssl, git, logger.
+        # tasks (librepulse/server/) run fixed commands: systemctl, the lnms commands of maintenance.py, openssl, git, logger.
         allowed = (
             os.path.join('librepulse', 'sources', 'snmp.py'),
             os.path.join('librepulse', 'server', 'status.py'),
             os.path.join('librepulse', 'server', 'certificate.py'),
             os.path.join('librepulse', 'server', 'tasks.py'),
+            os.path.join('librepulse', 'server', 'maintenance.py'),
         )
         for path, text in self.sources():
             self.assertNotIn("'mysql'", text, path)

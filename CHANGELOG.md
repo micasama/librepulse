@@ -70,9 +70,12 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **Mode TV** : le logo s'affiche aussi en plugin LibreNMS ; quatre affichages au choix dans Paramètres › Mode TV (Sobre, Salle de contrôle, Carte vivante, Mur de
   sites) ; `#/tv?layout=…` fixe celui d'un écran. Lors d'une grosse panne, les switchs hors ligne qui ne tiennent pas
   à l'écran sont comptés (« … +12 »).
+- **Maintenance LibreNMS** (Paramètres, administrateurs) : tester, réinterroger ou redécouvrir un switch, mettre à jour la
+  liste des constructeurs, vérifier l'installation de LibreNMS. Chaque bouton dit ce qu'il fait et quand s'en servir ; un
+  terminal en lecture seule montre la commande, son résultat et ce qu'il veut dire.
 - Petits écrans et tablettes : plus de débordement sur l'accueil et Réseaux et DNS.
 
-**Données** : contrat 1.2.0 (ajouts seulement), nouveau document `firewalls`. Durée de collecte
+**Données** : contrat 1.2.0 (ajouts seulement), nouveaux documents `firewalls` et `maintenance`. Durée de collecte
 inchangée (environ 8 s pour 94 switchs), avec tous les appareils comptés.
 
 ## 3.0.3 — 19/12/2026

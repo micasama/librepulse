@@ -692,7 +692,8 @@ function body(name, port, vlan, filter) {
   return sections.length ? html`${sections}` : html`<p class="dialog-note">${t('commands.no_match')}</p>`;
 }
 
-async function copy(text, button) {
+// Also used by the terminal of « Maintenance LibreNMS ».
+export async function copy(text, button) {
   const done = (ok) => {
     button.textContent = ok ? t('commands.copied') : t('commands.select');
     button.classList.toggle('ok', ok);
