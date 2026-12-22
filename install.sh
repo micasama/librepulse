@@ -594,6 +594,6 @@ case "$WEB" in
   plugin) remove_beside ;;
 esac
 echo
-echo "Installed. Page: <address of LibreNMS>/librepulse/ (signed-in LibreNMS users; administrators can change things)."
+echo "Installed. Page: <address of LibreNMS>/librepulse/ (LibreNMS administrators and global read accounts; administrators can change things)."
 echo "Check at any time: sudo $PREFIX/install.sh --check"
 log_to install.log < "$WORK/install.log"

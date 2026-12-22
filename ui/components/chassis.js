@@ -49,7 +49,8 @@ function light(kind, socket) {
 }
 
 const activity = (socket, x, y) => (socket.state === 'up' ? html`<rect class="led glow-led blink d-${(socket.index % 5) + 1}" x="${x}" y="${y}" width="5" height="3" rx="1" fill="#A3E635"/>` : '');
-const wrap = (socket, shape) => html`<g class="port socket-${socket.state}">${socket.title ? html`<title>${socket.title}</title>` : ''}${shape}</g>`;
+// `tip`: lines of the bubble shown over the socket (components/bubble.js), none on a drawing of the catalogue
+const wrap = (socket, shape) => html`<g class="port socket-${socket.state}"${socket.tip ? html` data-key="${socket.key}" data-tip="${socket.tip.join('\n')}"` : ''}>${shape}</g>`;
 
 function rj45(socket, x, y, w = 26, h = 22, below = false) {
   const [fill, glow] = light('rj45', socket);
@@ -379,8 +380,8 @@ function labels(marks, width) {
     ends[level] = x + w;
     const y = -14 - level * 21;
     const [fill, stroke] = LABEL_COLOURS[m.kind];
-    lines.push(html`<line class="flow" x1="${m.x}" y1="${m.y}" x2="${m.x}" y2="${y + 4}" stroke="${stroke}" stroke-width="1.5"/>`);
-    return html`<g class="label"><title>${m.text}</title><rect x="${x}" y="${y - 13}" width="${w}" height="18" rx="9" fill="${fill}" stroke="${stroke}"/><text x="${x + 9}" y="${y}" font-size="11" fill="#F8FAFC">${shown}</text></g>`;
+    lines.push(html`<line class="flow" data-label="${m.key}" x1="${m.x}" y1="${m.y}" x2="${m.x}" y2="${y + 4}" stroke="${stroke}" stroke-width="1.5"/>`);
+    return html`<g class="label" data-label="${m.key}"><rect x="${x}" y="${y - 13}" width="${w}" height="18" rx="9" fill="${fill}" stroke="${stroke}"/><text x="${x + 9}" y="${y}" font-size="11" fill="#F8FAFC">${shown}</text></g>`;
   });
   return html`${lines}${bubbles}`;
 }
@@ -388,8 +389,8 @@ function labels(marks, width) {
 let drawn = 0;
 
 // One side of a box. `sockets`: what socketsOf() (firewall-models.js) says of each numbered socket, in the order of the
-// box; `named`: of the management ones, by name; `labelled`: names over the ports.
-export function chassis(model, side, { sockets = [], named = {}, modules = [], label = '', powered = true, dead = [], deadSupplies = [], labelled = false } = {}) {
+// box; `named`: of the management ones, by name; `labelled`: names over the ports; `unread`: why a socket has no interface.
+export function chassis(model, side, { sockets = [], named = {}, modules = [], label = '', powered = true, dead = [], deadSupplies = [], labelled = false, unread = '' } = {}) {
   drawn += 1;
   const { body, accent, label: brand } = BODIES[model.brand];
   const front = side === 'front';
@@ -401,8 +402,8 @@ export function chassis(model, side, { sockets = [], named = {}, modules = [], l
     model, front, body, accent, brand, modules, powered, dead, deadSupplies, height, id: `fw${drawn}`, width: widthOf(model), mid: height / 2, pad: rack ? 34 : 14,
     ink: '#F1F5F9', soft: PALE, muted: '#94A3B8', label: label || model.name,
     draw: (...items) => shapes.push(...items),
-    named: (name) => named[name.toLowerCase()] || { state: powered && sockets.length ? 'down' : 'unknown', index: 0 },
-    mark: (socket, x, y) => { if (labelled && socket.note) marks.push({ x, y, text: socket.note, kind: socket.kind || 'link' }); },
+    named: (name) => ({ tip: unread && [name, unread], key: name, ...(named[name.toLowerCase()] || { state: powered && sockets.length ? 'down' : 'unknown', index: 0 }) }),
+    mark: (socket, x, y) => { if (labelled && socket.note) marks.push({ x, y, key: socket.key, text: socket.note, kind: socket.kind || 'link' }); },
   };
   // the sockets of the box are numbered over the front, then the rear
   let next = front ? 0 : socketCount(model.front, modules);
@@ -410,7 +411,8 @@ export function chassis(model, side, { sockets = [], named = {}, modules = [], l
     const index = next;
     next += 1;
     const known = sockets[index] || { state: 'unknown' };
-    return { ...known, index, label: name || String(index + 1) };
+    const shown = name || String(index + 1);
+    return { tip: unread && [`${t('common.port')} ${shown}`, unread], ...known, index, key: `n${index}`, label: shown };
   };
   c.x = c.pad + 6;
   const parts = model[side];

@@ -43,7 +43,7 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
 - **TV mode** for the monitoring screen, four layouts to choose from.
 - **Export** to Excel, CSV or PDF.
 - **Interface** in French and English.
-- **Security**: only users signed in to LibreNMS can open the page, and only its administrators can change things.
+- **Security**: only LibreNMS administrators and global read accounts can open the page, and only administrators can change things.
   The LibreNMS database is only read.
 
 ## Install

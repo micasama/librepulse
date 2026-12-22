@@ -10,7 +10,8 @@ pas arrêté. Le détail est dans le [guide](GUIDE.md) et dans [install.md](inst
   fiche d'un port sont à copier à la main.
 - Seule lecture sur le réseau : l'état PoE, demandé par LibreNMS lui-même en SNMP (`POE = no` dans les réglages la
   coupe), et le DNS inverse des adresses vues.
-- La page n'est ouverte qu'aux personnes connectées à LibreNMS. Seuls ses administrateurs peuvent changer un réglage.
+- La page n'est ouverte qu'aux administrateurs de LibreNMS et aux comptes en lecture globale (`global-read`), parce
+  qu'elle montre tout le réseau. Seuls les administrateurs peuvent changer un réglage.
 - Rien n'est envoyé à l'extérieur.
 
 ## Avant

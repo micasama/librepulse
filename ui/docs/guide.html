@@ -161,9 +161,10 @@ automatiquement. Avant de supprimer l'ancienne installation, exportez ce qui mé
 <p>Sur une installation déjà faite :
    <code>sudo librepulse import-settings /root/librepulse-settings.json --config /etc/librepulse/librepulse.conf</code>.</p>
 <h2 id="g-utiliser-la-page">Utiliser la page</h2>
-<p>La page est réservée aux personnes <strong>connectées à LibreNMS</strong> ; sans session, elle renvoie vers la connexion de
-LibreNMS. Tout utilisateur connecté peut consulter et demander un nouveau relevé ; les <strong>administrateurs de
-LibreNMS</strong> peuvent en plus corriger les appareils, régler les DNS, relancer un service, gérer les sauvegardes.</p>
+<p>La page montre tout le réseau : elle est réservée aux <strong>administrateurs de LibreNMS</strong> et aux comptes en <strong>lecture
+globale</strong> (rôle <code>global-read</code>, à donner aussi au compte de l'écran du mode TV). Un compte limité à quelques
+appareils n'y a pas accès ; sans session, elle renvoie vers la connexion de LibreNMS. Les comptes en lecture globale
+consultent et demandent un nouveau relevé ; les administrateurs peuvent en plus corriger les appareils, régler les DNS, relancer un service, gérer les sauvegardes.</p>
 <p>Chaque page a sa propre adresse, que l'on peut mettre en favori. La page se met à jour seule après chaque passage du
 moteur (toutes les 5 minutes).</p>
 <table>
@@ -558,8 +559,8 @@ Apache. Everything else (engine, settings, tasks, database account) is identical
 <li>the page asks for its data documents as <code>/librepulse/data?document=&lt;name&gt;.json</code>: under Apache, the <code>.htaccess</code>
   of LibreNMS never hands an address containing <code>.js</code> (so <code>.json</code>) to LibreNMS.</li>
 </ul>
-<p>The session, the rights and the answers are those of <code>api.php</code> (<code>server/core.php</code> is shared): signed-in users
-read, LibreNMS administrators change. Limits of the LibreNMS web server apply: with nginx, a logo and a background
+<p>The session, the rights and the answers are those of <code>api.php</code> (<code>server/core.php</code> is shared): global read
+accounts read, LibreNMS administrators change. Limits of the LibreNMS web server apply: with nginx, a logo and a background
 picture over 1 MiB together need <code>client_max_body_size</code> raised in the LibreNMS server block.</p>
 <p>Going from one way to the other: <code>sudo ./install.sh --plugin</code> takes away the nginx or Apache setting of LibrePulse;
 <code>sudo ./install.sh --web nginx</code> (or <code>apache</code>) removes the plugin (<code>lnms plugin:remove</code>).</p>
@@ -655,9 +656,10 @@ never under its <code>html/</code> folder, cannot be called directly) or by the 
 <p><code>api.php</code> asks LibreNMS itself whether the browser is signed in (it boots LibreNMS with the request cookies), so
 the page needs a LibreNMS session (second factor included, when LibreNMS asks for one) and nothing else: no <code>auth_request</code>, no password of its own.</p>
 <ul>
-<li>Signed-in user: reads the page, asks a new collection.</li>
+<li>Global read account (LibreNMS ability <code>global-read</code>): reads the page, asks a new collection.</li>
 <li>LibreNMS administrator: also corrections, DNS settings and tests, MAC refresh, backups, certificate check,
   service restarts.</li>
+<li>Any other signed-in user (limited to some devices): refused, since the page shows the whole network.</li>
 </ul>
 <h2 id="installation-settings-of-version-210">Settings of version 2.10</h2>
 <p>On the old server, before deleting it:</p>
@@ -684,6 +686,9 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
 <p><strong>À savoir avant de mettre à jour</strong>
 - LibrePulse ne fait plus que <strong>lire</strong> la base de LibreNMS par défaut. La carte « Switchs de bureau » dessinée dans
   LibreNMS s'active avec <code>install.sh --desk-map</code>. Une installation 3.0.3, où elle était toujours active, la garde.
+- <strong>Accès limité</strong> : la page montre tout le réseau, elle ne s'ouvre donc plus qu'aux administrateurs de LibreNMS et aux
+  comptes en lecture globale (<code>global-read</code>). Un compte limité à quelques appareils est refusé ; le compte d'un écran TV
+  doit avoir ce rôle.
 - Versions minimum : LibreNMS 24.2 et PHP 8.1 (24.10 et PHP 8.2 en plugin), MariaDB 10.6.</p>
 <p><strong>Installation</strong>
 - <strong><code>install.sh --precheck</code></strong> dit si le serveur est prêt, sans rien modifier : versions, serveur web, droits, place,
@@ -720,8 +725,11 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
   chargés » tient sans ascenseur ; « Rafraîchir les MAC » est dans Paramètres.
 - <strong>Page d'un switch</strong> : compteurs à zéro repliés dans « Rien à signaler », messages de santé identiques regroupés,
   boutons « Repérer » au-dessus de la façade, légende dessous.
-- <strong>Façade</strong> : les noms des voisins et des bornes ne se chevauchent plus, quel que soit leur nombre ; icône Wi-Fi plus
-  nette.
+- <strong>Façade</strong> : pastilles rondes au bord de chaque port, toutes dans le même style (borne Wi-Fi, PoE, liaison, switch de
+  bureau, port désactivé) ; le numéro et la couleur du port restent visibles.
+- <strong>Façade</strong> : les noms des voisins et des bornes ne se chevauchent plus, quel que soit leur nombre. Au
+  survol d'un nom, son port s'illumine (et l'inverse).
+- <strong>Pare-feux</strong> : bulle au survol de chaque port (interface, état, vitesse), ou la raison quand rien n'est connu.
 - <strong>Ports</strong> : colonne « État » en entier, adresse MAC mise en forme, ports libres écrits en plages.
 - <strong>VLAN</strong> : noms sans <code>***</code>, filtres et tri, VLAN sans poste actif estompés. <strong>Réseaux et DNS</strong> : part des noms en
   barre neutre, serveur par défaut écrit « par défaut ».

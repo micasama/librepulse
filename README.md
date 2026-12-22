@@ -44,8 +44,8 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
 - **Mode TV** pour l'écran de supervision, quatre affichages au choix.
 - **Export** Excel, CSV ou PDF.
 - **Interface** en français et en anglais.
-- **Sécurité** : seuls les utilisateurs connectés à LibreNMS ont accès à la page, et seuls ses administrateurs peuvent
-  modifier. La base de LibreNMS est seulement lue.
+- **Sécurité** : seuls les administrateurs de LibreNMS et les comptes en lecture globale ouvrent la page, et seuls les
+  administrateurs peuvent modifier. La base de LibreNMS est seulement lue.
 
 ## Installer
 

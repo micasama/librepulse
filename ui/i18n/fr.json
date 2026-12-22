@@ -880,6 +880,7 @@
    "poe": "alimenté en PoE",
    "ap": "Bornes Wi-Fi",
    "ap_mark": "borne Wi-Fi",
+   "ap_down": "borne hors ligne",
    "highlight": "Repérer",
    "read": "Lire la façade"
   },
@@ -2255,7 +2256,7 @@
    "errors": "erreurs",
    "outages": "coupures",
    "others": "autres alertes",
-   "free": "libre (≥ {days} jours) · ● voisin réseau · ⚡ PoE · ✕ désactivé"
+   "free": "libre (≥ {days} jours) · ⇄ voisin réseau · ⚡ PoE · ✕ désactivé"
   },
   "attention": "Points d'attention ({count})",
   "no_attention": "Aucun point d'attention.",
@@ -2630,6 +2631,8 @@
    "down": "sans lien",
    "disabled": "désactivé"
   },
+  "socket_unread": "Aucune interface lue ne correspond à cette prise.",
+  "socket_unknown": "Boîtier non supervisé par LibreNMS : l'état de ses ports est inconnu.",
   "proof": {
    "model": "Matériel lu",
    "system": "Système",

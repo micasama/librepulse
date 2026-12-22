@@ -11,7 +11,7 @@ import { slowShown, slowVerdict, deskToCheck } from '../core/choices.js';
 import { html } from '../core/html.js';
 import { t, code } from '../core/i18n.js';
 import { speed, bitRate } from '../core/format.js';
-import { deviceSymbol, icon } from '../core/icons.js';
+import { deviceSymbol, icon, badgePicture } from '../core/icons.js';
 import { deviceName } from './ui.js';
 
 // Chassis colours by family (vendor detection table of the engine: device.family); `name` in « Paramètres > Façades ».
@@ -83,33 +83,49 @@ function portClasses(p, selectedId, freeDays, deviceId) {
     slow === 10 ? 'slow10' : slow === 100 ? 'slow100' : '', slow && slowVerdict(deviceId, p.port_id) === 'check' ? 'slow-check' : ''].filter(Boolean).join(' ');
 }
 
-// Round Wi-Fi mark of a port where an access point is plugged, amber when one is offline; also in the legend.
-export function accessPointMark(cx, cy, down = false) {
-  const { fill, text } = apColours(down);
-  return html`<g class="port-ap" color="${text}"><circle cx="${cx}" cy="${cy}" r="8.5" fill="${fill}" stroke="${text}" stroke-width="1"/><g transform="translate(${cx - 6.5},${cy - 7.3})">${icon('wifi_small', 13)}</g></g>`;
+// Round badges on the edge of a port (3.0.4), all in one style, also drawn in the legend: [disc, picture, its colour].
+const BADGES = {
+  ap: ['#22D3EE', 'wifi', '#083344'],
+  ap_down: ['#FBBF24', 'wifi', '#451A03'],
+  poe: ['#FDE047', 'bolt', '#422006'],
+  poe_fault: ['#F87171', 'bolt', '#450A0A'],
+  link: ['#2563EB', 'link', '#FFFFFF'],
+  desk: ['#E2E8F0', 'switch', '#1E293B'],
+  desk_check: ['#FDBA74', 'switch', '#431407'],
+  disabled: ['#7F1D1D', 'cross', '#FECACA'],
+};
+export function portBadge(kind, cx, cy) {
+  const [disc, picture, colour] = BADGES[kind];
+  return html`<g class="badge badge-${kind}"><circle cx="${cx}" cy="${cy}" r="6.8" fill="${disc}" stroke="#0B1118" stroke-width="1.2"/><g transform="translate(${cx - 4.8},${cy - 4.8}) scale(.4)" fill="${colour}" color="${colour}">${badgePicture(picture)}</g></g>`;
 }
 
-// Marks on a port: Wi-Fi mark of an access point, activity light, load bar, neighbour dot, desk switch triangle, PoE bolt, disabled cross.
-function marks(p, x, y, w, h) {
-  const out = accessPoints(p).length ? [accessPointMark(x + w / 2, y + h / 2, accessPointDown(p))] : [];
+// What is at the end of the cable, one badge at most: disabled port, access point, link, desk switch.
+function endBadge(p) {
+  if (p.admin_status === 'down') return 'disabled';
+  if (accessPoints(p).length) return accessPointDown(p) ? 'ap_down' : 'ap';
+  if (networkNeighbour(p)) return 'link';
+  if (p.desk_switch) return deskToCheck(p) ? 'desk_check' : 'desk';
+  return p.neighbours.length ? 'link' : null;
+}
+
+// Marks on a port: activity light and load bar on the side of its number, badges on the other edge, where the two rows
+// face each other: power (PoE) on the left, what is plugged on the right.
+function marks(p, x, y, w, h, below) {
+  const out = [];
   const load = p.utilisation_percent || 0;
   if (p.oper_status === 'up') {
     // activity light: blinks faster when the port is busier (2.10.1: 1.4 s down to 0.12 s)
     const step = load > 0 ? Math.min(6, Math.max(1, Math.round((1.4 - Math.max(0.12, 1.4 - load / 70)) / 0.22) + 1)) : 0;
-    out.push(html`<rect class="led glow-led${step ? ` blink d-${step}` : ''}" x="${x + 3}" y="${y + 3}" width="5" height="3" rx="1" fill="#A3E635"/>`);
+    out.push(html`<rect class="led glow-led${step ? ` blink d-${step}` : ''}" x="${x + 3}" y="${below ? y + h - 6 : y + 3}" width="5" height="3" rx="1" fill="#A3E635"/>`);
     if (load > 0) {
       const colour = load >= 90 ? '#F87171' : load >= 70 ? '#FBBF24' : '#E2E8F0';
-      out.push(html`<rect x="${x + 2}" y="${y + h - 5}" width="${Math.max(2, ((w - 4) * Math.min(load, 100)) / 100)}" height="3" rx="1" fill="${colour}"/>`);
+      out.push(html`<rect x="${x + 2}" y="${below ? y + h - 11 : y + 8}" width="${Math.max(2, ((w - 4) * Math.min(load, 100)) / 100)}" height="3" rx="1" fill="${colour}"/>`);
     }
   }
-  if (p.neighbours.length) out.push(html`<circle cx="${x + w - 5}" cy="${y + 5}" r="2.6" fill="#F8FAFC"/>`);
-  if (p.desk_switch) out.push(html`<path d="M${x + 2} ${y + h - 3} L${x + 7} ${y + h - 11} L${x + 12} ${y + h - 3} Z" fill="${deskToCheck(p) ? '#FBBF24' : '#67E8F9'}" stroke="${deskToCheck(p) ? '#7C2D12' : '#155E75'}" stroke-width=".6"/>`);
-  if (p.poe === 'delivering' || p.poe === 'fault') {
-    out.push(html`<path class="poe" d="M${x + w - 5.5} ${y + h - 11} l-3 5.2 h2.4 l-1.4 4.3 l4-5.6 h-2.4 l1.6-3.9 z" fill="${p.poe === 'fault' ? '#F87171' : '#FDE047'}" stroke="#1F2937" stroke-width=".5"/>`);
-  }
-  if (p.admin_status === 'down') {
-    out.push(html`<path d="M${x + 7} ${y + 7} L${x + w - 7} ${y + h - 7} M${x + w - 7} ${y + 7} L${x + 7} ${y + h - 7}" stroke="#FCA5A5" stroke-width="1.8" stroke-linecap="round"/>`);
-  }
+  const edge = below ? y + 1.5 : y + h - 1.5;
+  if (p.poe === 'delivering' || p.poe === 'fault') out.push(portBadge(p.poe === 'fault' ? 'poe_fault' : 'poe', x + 5, edge));
+  const end = endBadge(p);
+  if (end) out.push(portBadge(end, x + w - 5, edge));
   return out;
 }
 
@@ -121,25 +137,25 @@ function rj45(p, x, y, w, h, below, options) {
   const [fill, speedName] = speedClass(p);
   const errors = hasErrors(p);
   const latchY = below ? y + h - 6 : y + 1;
-  return html`<g class="${portClasses(p, options.selectedId, options.freeDays, options.deviceId)}" data-port="${p.port_id}" tabindex="0" role="button" aria-label="${p.short_name || p.name}">
+  return html`<g class="${portClasses(p, options.selectedId, options.freeDays, options.deviceId)}" data-port="${p.port_id}" data-key="${p.port_id}" tabindex="0" role="button" aria-label="${p.short_name || p.name}">
     <rect class="frame${p.oper_status === 'up' ? ` glow ${speedName}` : ''}" x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${fill}"
       stroke="${errors ? '#F87171' : '#0B1118'}" stroke-width="${errors ? 2.4 : 1}"/>
-    <rect x="${x + w / 2 - 4}" y="${latchY}" width="8" height="5" fill="#0B1118"/>${marks(p, x, y, w, h)}${number(p, x, y, w, h, below)}</g>`;
+    <rect x="${x + w / 2 - 4}" y="${latchY}" width="8" height="5" fill="#0B1118"/>${marks(p, x, y, w, h, below)}${number(p, x, y, w, h, below)}</g>`;
 }
 
 function cage(p, x, y, w, h, below, id, options) {
   const [fill, speedName] = speedClass(p);
   const errors = hasErrors(p);
-  return html`<g class="${portClasses(p, options.selectedId, options.freeDays, options.deviceId)}" data-port="${p.port_id}" tabindex="0" role="button" aria-label="${p.short_name || p.name}">
+  return html`<g class="${portClasses(p, options.selectedId, options.freeDays, options.deviceId)}" data-port="${p.port_id}" data-key="${p.port_id}" tabindex="0" role="button" aria-label="${p.short_name || p.name}">
     <rect class="frame" x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="url(#c${id})" stroke="${errors ? '#F87171' : '#CBD5E1'}" stroke-width="${errors ? 2.4 : 1.5}"/>
     <rect class="${p.oper_status === 'up' ? `glow ${speedName}` : ''}" x="${x + 3}" y="${y + 6}" width="${w - 6}" height="${h - 12}" rx="1.5" fill="${fill}"/>
-    ${marks(p, x, y, w, h)}${number(p, x, y, w, h, below)}</g>`;
+    ${marks(p, x, y, w, h, below)}${number(p, x, y, w, h, below)}</g>`;
 }
 
 // Unused side of a mixed port (copper or cage): greyed, same port on click.
 function mixedUnused(p, x, y, w, h, below, isCage, options) {
   const letter = p.mixed_medium === 'fiber' ? 'F' : p.mixed_medium === 'copper' ? 'C' : '?';
-  return html`<g class="port mixed-unused${p.port_id === options.selectedId ? ' selected' : ''}" data-port="${p.port_id}">
+  return html`<g class="port mixed-unused${p.port_id === options.selectedId ? ' selected' : ''}" data-port="${p.port_id}" data-key="${p.port_id}">
     <rect class="frame" x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${isCage ? '#2A3441' : '#1E2733'}" stroke="#64748B" stroke-width="1"
       stroke-dasharray="${p.mixed_medium ? 'none' : '3 2'}" opacity=".75"/>
     <text x="${x + w / 2}" y="${y + h / 2 + 3.5}" text-anchor="middle" font-size="9" font-weight="700" fill="#94A3B8">${letter}</text>${number(p, x, y, w, h, below)}</g>`;
@@ -192,12 +208,12 @@ function labels(list, top, width, options) {
     if (level < 0) level = ends.length;
     ends[level] = gx + lw;
     const yy = top ? -16 - level * LEVEL : 176 + level * LEVEL;
-    lines.push(html`<line class="${p.oper_status === 'up' ? 'flow' : ''}" x1="${x}" y1="${y}" x2="${x}" y2="${top ? yy + 4 : yy - 13}" stroke="${p.oper_status === 'up' ? '#60A5FA' : '#64748B'}" stroke-width="1.5"/>`);
+    lines.push(html`<line data-label="${p.port_id}" class="${p.oper_status === 'up' ? 'flow' : ''}" x1="${x}" y1="${y}" x2="${x}" y2="${top ? yy + 4 : yy - 13}" stroke="${p.oper_status === 'up' ? '#60A5FA' : '#64748B'}" stroke-width="1.5"/>`);
     const colours = kind === 'ap' ? apColours(accessPointDown(p)) : LABEL_COLOURS[kind];
     const bubble = html`<rect x="${gx}" y="${yy - 13}" width="${lw}" height="18" rx="9" fill="${colours.fill}" stroke="${colours.stroke}"/>
       ${kind === 'ap' ? html`<g transform="translate(${gx + 7},${yy - 10.5})" color="${colours.text}">${icon('wifi_small', 12)}</g>` : ''}
       <text x="${gx + indent}" y="${yy}" font-size="11"${kind === 'ap' ? html` font-weight="700"` : ''} fill="${colours.text}">${shown}</text>`;
-    bubbles.push(html`<g class="label"><title>${text} (${t('common.port')} ${p.short_name || p.name})</title>${target ? html`<a href="${target}">${bubble}</a>` : bubble}</g>`);
+    bubbles.push(html`<g class="label" data-label="${p.port_id}">${target ? html`<a href="${target}">${bubble}</a>` : bubble}</g>`);
   });
   return { markup: html`${lines}${bubbles}`, height: 16 + ends.length * LEVEL };
 }

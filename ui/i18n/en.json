@@ -880,6 +880,7 @@
    "poe": "PoE powered",
    "ap": "Access points",
    "ap_mark": "Wi-Fi access point",
+   "ap_down": "access point offline",
    "highlight": "Highlight",
    "read": "Reading the faceplate"
   },
@@ -2255,7 +2256,7 @@
    "errors": "errors",
    "outages": "outages",
    "others": "other alerts",
-   "free": "free (≥ {days} days) · ● network neighbour · ⚡ PoE · ✕ disabled"
+   "free": "free (≥ {days} days) · ⇄ network neighbour · ⚡ PoE · ✕ disabled"
   },
   "attention": "Points of attention ({count})",
   "no_attention": "No point of attention.",
@@ -2630,6 +2631,8 @@
    "down": "no link",
    "disabled": "disabled"
   },
+  "socket_unread": "No interface read matches this socket.",
+  "socket_unknown": "Box not monitored by LibreNMS: the state of its ports is unknown.",
   "proof": {
    "model": "Hardware read",
    "system": "System",

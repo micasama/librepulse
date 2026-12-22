@@ -14,9 +14,10 @@ import { isIgnored, toggleIgnored, powerWanted, powerWantedForModel, wantedSwitc
 import { librenmsDevice } from '../core/settings.js';
 import { downloadCsv } from '../core/csv.js';
 import { accessPointChip, componentLabel, unit, chip, makeSortable, deviceName, ripple, applyWidths, deskButtonClicked, deskText } from '../components/ui.js';
+import { portBubble } from '../components/bubble.js';
 import { setHeader } from '../components/header.js';
 import { tile as pastelTile, countUp } from '../components/tiles.js';
-import { accessPointMark, accessPoints, faceplate, portSummary, isFree, ALERTS, outageWatchCount } from '../components/faceplate.js';
+import { accessPoints, faceplate, portBadge, portSummary, isFree, ALERTS, outageWatchCount } from '../components/faceplate.js';
 import { portSheet, bindSheet } from './port-sheet.js';
 import { family } from '../components/commands.js';
 import { printReport } from '../components/report.js';
@@ -174,13 +175,14 @@ function highlightBar(doc, mark, names, freeDays) {
 
 function readingKeys(doc) {
   const slow = doc.ports.some((p) => slowShown(doc.device.device_id, p));
+  const marks = [['link', t('switch.legend.neighbour')], ['desk_check', t('switch.legend.desk')]];
+  if (doc.ports.some((p) => p.poe)) marks.unshift(['poe', t('switch.legend.poe')]);
+  if (doc.ports.some((p) => accessPoints(p).length)) marks.unshift(['ap', t('switch.legend.ap_mark')], ['ap_down', t('switch.legend.ap_down')]);
   return html`<span class="legend-title">${t('switch.legend.read')}</span>
     ${[['s100', '10/100M'], ['s1g', '1G'], ['s10g', '10G'], ['s25g', t('switch.legend.25g')], ['off', t('switch.legend.off')], ['disabled', t('switch.legend.disabled')]]
     .map(([c, text]) => html`<span><i class="sw-${c}"></i>${text}</span>`)}
     ${slow ? html`<span><i class="sw-slow10"></i>10 Mb/s</span><span><i class="sw-slow100"></i>${t('switch.legend.slow100')}</span>` : ''}
-    <span><i class="sw-errors"></i>${t('switch.legend.errors')}</span><span>${t('switch.legend.activity')}</span><span>● ${t('switch.legend.neighbour')}</span>
-    ${doc.ports.some((p) => accessPoints(p).length) ? html`<span><svg class="ap-swatch" width="17" height="17">${accessPointMark(8.5, 8.5)}</svg>${t('switch.legend.ap_mark')}</span>` : ''}
-    <span>▲ ${t('switch.legend.desk')}</span>${doc.ports.some((p) => p.poe) ? html`<span><b class="bolt">⚡</b> ${t('switch.legend.poe')}</span>` : ''}`;
+    <span><i class="sw-errors"></i>${t('switch.legend.errors')}</span><span>${t('switch.legend.activity')}</span>${marks.map(([kind, text]) => html`<span><svg class="badge-swatch" width="16" height="16">${portBadge(kind, 8, 8)}</svg>${text}</span>`)}`;
 }
 
 const SPEED_SWATCH = (p) => (p.admin_status === 'down' ? 'disabled' : p.oper_status !== 'up' ? 'off'
@@ -360,10 +362,8 @@ export async function show(main, route) {
   const panel = document.createElement('aside');
   panel.className = 'panel';
   panel.setAttribute('aria-label', t('switch.port_sheet'));
-  const bubble = document.createElement('div');
-  bubble.className = 'bubble';
-  bubble.hidden = true;
-  document.body.append(veil, panel, bubble);
+  document.body.append(veil, panel);
+  const removeBubble = portBubble(main, (key) => portSummary(doc.ports.find((p) => p.port_id === Number(key))));
 
   const drawTiles = () => {
     const shown = tiles(doc, mark, freeDays);
@@ -473,19 +473,6 @@ export async function show(main, route) {
     if (target.dataset.mark) setMark(target.dataset.mark);
     else open(Number(target.dataset.port));
   });
-  main.addEventListener('mousemove', (event) => {
-    const g = event.target.closest('g[data-port]');
-    if (!g) {
-      bubble.hidden = true;
-      return;
-    }
-    const port = doc.ports.find((p) => p.port_id === Number(g.dataset.port));
-    render(bubble, portSummary(port));
-    bubble.hidden = false;
-    bubble.style.left = `${Math.min(event.clientX + 16, window.innerWidth - bubble.offsetWidth - 10)}px`;
-    bubble.style.top = `${Math.min(event.clientY + 16, window.innerHeight - bubble.offsetHeight - 10)}px`;
-  });
-  main.addEventListener('mouseleave', () => { bubble.hidden = true; });
   main.querySelector('#port-search').addEventListener('input', (event) => {
     event.target.parentElement.classList.toggle('filled', event.target.value.trim() !== '');
     applyFilters();
@@ -549,6 +536,6 @@ export async function show(main, route) {
     document.removeEventListener('keydown', escape);
     veil.remove();
     panel.remove();
-    bubble.remove();
+    removeBubble();
   };
 }

@@ -1,6 +1,6 @@
 <?php
 // Stand-in for LibreNMS (tests/server/test_api.py): just enough of Laravel for api.php. The cookie "stub_session"
-// says who is signed in: "admin", "user", "disabled" (LibreNMS refuses: 403), anything else or none: nobody.
+// says who is signed in: "admin", "reader" (global read), "user", "disabled" (LibreNMS refuses: 403), anything else or none: nobody.
 // micasama - GPL-3.0-or-later
 namespace Illuminate\Contracts\Http {
     interface Kernel {}
@@ -35,8 +35,9 @@ namespace App\Facades {
 }
 namespace StubLibreNMS {
     class User {
-        public function __construct(public string $username, private bool $admin) {}
-        public function hasRole(string $role): bool { return $role === 'admin' && $this->admin; }
+        public function __construct(public string $username, private string $role) {}
+        public function hasRole(string $role): bool { return $role === $this->role; }
+        public function can(string $ability): bool { return $ability === 'global-read' && $this->role !== 'user'; }
     }
     class Headers {
         public function getCookies(): array { return ['laravel_session=renewed; path=/; httponly']; }
@@ -56,8 +57,8 @@ namespace StubLibreNMS {
             if ($who === 'disabled') {
                 return new Response(403);
             }
-            if ($who === 'admin' || $who === 'user') {
-                $request->who = new User("stub-$who", $who === 'admin');
+            if (in_array($who, ['admin', 'reader', 'user'], true)) {
+                $request->who = new User("stub-$who", $who);
                 return new Response(200);
             }
             return new Response(401);

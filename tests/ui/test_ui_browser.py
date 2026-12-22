@@ -430,6 +430,33 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.problems, [])
         page.context.close()
 
+    def test_port_and_its_label_lit_together(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/switch/2')
+        label = page.locator('.faceplate .label').first
+        key = label.get_attribute('data-label')
+        port = page.locator(f'.faceplate g[data-port="{key}"]').first
+        label.hover()
+        expect(port).to_have_class(re.compile('pointed'))
+        expect(page.locator('.bubble')).to_be_visible()
+        self.assertEqual(page.locator('.faceplate g.port.pointed').count(), 1)
+        port.hover()
+        expect(label).to_have_class(re.compile('pointed'))
+        page.mouse.move(2, 2)
+        expect(page.locator('.faceplate .pointed')).to_have_count(0)
+        expect(page.locator('.bubble')).to_be_hidden()
+        self.visit(page, '#/firewalls')
+        self.assertEqual(page.locator('.bubble').count(), 1, 'the bubble of the page left is gone')
+        # a followed firewall: the interface of the socket; another one: why nothing is known
+        page.locator('.fw-member .socket-up').first.hover()
+        expect(page.locator('.bubble')).to_contain_text('actif')
+        self.visit(page, '#/firewalls/mac%3A00%3A16%3A3e%3A00%3A00%3A05')
+        page.click('.fw-thumb[data-model="fg60f"]')
+        page.locator('.fw-faces .socket-unknown').first.hover()
+        expect(page.locator('.bubble')).to_contain_text('non supervisé')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
     def test_nothing_wider_than_the_screen(self):
         page = self.tv_page()
         page.unroute_all()
@@ -1438,7 +1465,7 @@ class Browser(unittest.TestCase):
             expect(page.locator('.tile-link b')).to_have_text('1')
             expect(page.locator('.tile-wifi')).to_contain_text('borne Wi-Fi · 1 hors ligne')
             expect(page.locator('#faceplates .label', has_text='borne AP Hall')).to_have_count(1)
-            expect(page.locator('#faceplates .port .port-ap')).to_have_count(1)
+            expect(page.locator('#faceplates .port .badge-ap_down')).to_have_count(1)
             page.click('#legend [data-mark="ap"]')
             expect(page.locator('#faceplates.highlight-ap')).to_have_count(1)
             expect(page.locator('#port-rows tr:visible')).to_have_count(1)

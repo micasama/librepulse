@@ -89,8 +89,9 @@ Preferences of a user (language, theme, refresh, folded entities, layout of the 
   signed-in user from LibreNMS; the interface files are served from `/plugins/librepulse/`, and the page gets their
   address in `ui/index.html` (the modules find the rest from their own address: `UI_URL` of `core/settings.js`).
 
-Every request needs a LibreNMS session; administrator means the LibreNMS `admin` role. Without a session the page
-redirects to the LibreNMS sign-in page and the rest answers `401`.
+Every request needs a LibreNMS session; administrator means the LibreNMS `admin` role, reader the `global-read`
+ability (administrators have it). Without a session the page redirects to the LibreNMS sign-in page and the rest
+answers `401`; any other signed-in user gets `403` everywhere.
 
 `core/api.js` is the only module that talks to the endpoint. Each request is a `POST`, same origin, with the session
 cookie, `Content-Type: application/json` and the header `X-LibrePulse-Request: 1` (a cross-site form cannot send
@@ -98,8 +99,8 @@ it); a foreign `Origin` is refused. Body at most 256 KiB, `{"action": ..., ...}`
 
 | Action | Who | Effect |
 |---|---|---|
-| `whoami` | signed in | `{"user", "admin", "restart_enabled", "librenms_logo"}` (`librenms_logo`: custom logo of LibreNMS, its `title_image` setting, `""` when none), read at start: buttons of administrators are hidden otherwise |
-| `collect` | signed in | queues a collection now |
+| `whoami` | reader | `{"user", "admin", "restart_enabled", "librenms_logo"}` (`librenms_logo`: custom logo of LibreNMS, its `title_image` setting, `""` when none), read at start: buttons of administrators are hidden otherwise |
+| `collect` | reader | queues a collection now |
 | `set_device` `{mac, name, type}` / `remove_device` `{mac}` | admin | writes `corrections.json` |
 | `set_naming_pattern` `{pattern, type}` / `remove_naming_pattern` `{pattern}` | admin | writes `corrections.json` |
 | `set_dns` `{servers: [{ip, name, replicas}], networks: {cidr: server ip}}` | admin | writes `dns-settings.json` |

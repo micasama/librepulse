@@ -171,13 +171,31 @@ function check_method(string $kind, string $method): void
     }
 }
 
+/** Page shown to a signed-in user who may not see the whole network, in French or English like the interface. */
+function no_access(string $languages): never
+{
+    [$lang, $title, $text, $back] = str_starts_with(strtolower($languages), 'fr')
+        ? ['fr', 'Accès non autorisé', 'LibrePulse montre tout le réseau. Il est réservé aux administrateurs de LibreNMS et aux comptes en '
+            . 'lecture globale (« global-read »). Un administrateur de LibreNMS peut vous donner ce rôle.', 'Retour à LibreNMS']
+        : ['en', 'Access not allowed', 'LibrePulse shows the whole network. It is for LibreNMS administrators and global read accounts '
+            . '(“global-read”). A LibreNMS administrator can give you this role.', 'Back to LibreNMS'];
+    throw new Reply(403, ['Content-Type' => 'text/html; charset=utf-8', 'Cache-Control' => 'no-store', 'Vary' => 'Accept-Language',
+        'Content-Security-Policy' => CSP],
+        "<!DOCTYPE html>\n<html lang=\"$lang\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>LibrePulse</title>"
+        . "<h1>$title</h1><p>$text</p><p><a href=\"../\">$back</a></p></html>\n");
+}
+
 /**
- * Answers one request of a signed-in user (['name' => ..., 'admin' => bool]): never returns, always throws a Reply.
+ * Answers one request of a signed-in user (user_of()): never returns, always throws a Reply. The documents tell the
+ * whole network: only for those who see every device in LibreNMS (3.0.4).
  * $index: the page, already prepared by the caller. $server: the request headers ($_SERVER style).
  * $body: reads at most n bytes of the request body.
  */
 function handle(array $s, string $kind, string $rest, array $user, array $server, callable $body, callable $index): never
 {
+    if (!$user['reader']) {
+        $kind === 'index' ? no_access($server['HTTP_ACCEPT_LANGUAGE'] ?? '') : reply(403, ['error' => 'rights']);
+    }
     if ($kind === 'index') {
         $index();
     }
@@ -263,7 +281,10 @@ function librenms_logo(): string
     }
 }
 
-/** ['name' => ..., 'admin' => bool] of a LibreNMS user (App\Models\User). */
+/**
+ * ['name' => ..., 'admin' => bool, 'reader' => bool] of a LibreNMS user (App\Models\User). reader: sees every device in
+ * LibreNMS, by its own ability "global-read" (administrators and global read accounts). In doubt: no.
+ */
 function user_of(object $user): array
 {
     $admin = false;
@@ -274,10 +295,11 @@ function user_of(object $user): array
         if (!$admin && method_exists($user, 'isAdmin')) {
             $admin = (bool)$user->isAdmin();
         }
+        $reader = $admin || (method_exists($user, 'can') && $user->can('global-read'));
     } catch (\Throwable $e) {
-        $admin = false;
+        $admin = $reader = false;
     }
-    return ['name' => (string)($user->username ?? ''), 'admin' => $admin];
+    return ['name' => (string)($user->username ?? ''), 'admin' => $admin, 'reader' => $reader];
 }
 
 // ------------------------------------------------------------------------------------------------ validation

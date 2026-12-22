@@ -145,9 +145,10 @@ automatiquement. Avant de supprimer l'ancienne installation, exportez ce qui mé
 
 ## Utiliser la page
 
-La page est réservée aux personnes **connectées à LibreNMS** ; sans session, elle renvoie vers la connexion de
-LibreNMS. Tout utilisateur connecté peut consulter et demander un nouveau relevé ; les **administrateurs de
-LibreNMS** peuvent en plus corriger les appareils, régler les DNS, relancer un service, gérer les sauvegardes.
+La page montre tout le réseau : elle est réservée aux **administrateurs de LibreNMS** et aux comptes en **lecture
+globale** (rôle `global-read`, à donner aussi au compte de l'écran du mode TV). Un compte limité à quelques
+appareils n'y a pas accès ; sans session, elle renvoie vers la connexion de LibreNMS. Les comptes en lecture globale
+consultent et demandent un nouveau relevé ; les administrateurs peuvent en plus corriger les appareils, régler les DNS, relancer un service, gérer les sauvegardes.
 
 Chaque page a sa propre adresse, que l'on peut mettre en favori. La page se met à jour seule après chaque passage du
 moteur (toutes les 5 minutes).

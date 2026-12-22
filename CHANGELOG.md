@@ -8,6 +8,9 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 **À savoir avant de mettre à jour**
 - LibrePulse ne fait plus que **lire** la base de LibreNMS par défaut. La carte « Switchs de bureau » dessinée dans
   LibreNMS s'active avec `install.sh --desk-map`. Une installation 3.0.3, où elle était toujours active, la garde.
+- **Accès limité** : la page montre tout le réseau, elle ne s'ouvre donc plus qu'aux administrateurs de LibreNMS et aux
+  comptes en lecture globale (`global-read`). Un compte limité à quelques appareils est refusé ; le compte d'un écran TV
+  doit avoir ce rôle.
 - Versions minimum : LibreNMS 24.2 et PHP 8.1 (24.10 et PHP 8.2 en plugin), MariaDB 10.6.
 
 **Installation**
@@ -48,8 +51,11 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   chargés » tient sans ascenseur ; « Rafraîchir les MAC » est dans Paramètres.
 - **Page d'un switch** : compteurs à zéro repliés dans « Rien à signaler », messages de santé identiques regroupés,
   boutons « Repérer » au-dessus de la façade, légende dessous.
-- **Façade** : les noms des voisins et des bornes ne se chevauchent plus, quel que soit leur nombre ; icône Wi-Fi plus
-  nette.
+- **Façade** : pastilles rondes au bord de chaque port, toutes dans le même style (borne Wi-Fi, PoE, liaison, switch de
+  bureau, port désactivé) ; le numéro et la couleur du port restent visibles.
+- **Façade** : les noms des voisins et des bornes ne se chevauchent plus, quel que soit leur nombre. Au
+  survol d'un nom, son port s'illumine (et l'inverse).
+- **Pare-feux** : bulle au survol de chaque port (interface, état, vitesse), ou la raison quand rien n'est connu.
 - **Ports** : colonne « État » en entier, adresse MAC mise en forme, ports libres écrits en plages.
 - **VLAN** : noms sans `***`, filtres et tri, VLAN sans poste actif estompés. **Réseaux et DNS** : part des noms en
   barre neutre, serveur par défaut écrit « par défaut ».

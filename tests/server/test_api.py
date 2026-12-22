@@ -113,7 +113,7 @@ class Api(unittest.TestCase):
     def test_page_needs_a_session(self):
         status, headers, _ = self.call('')
         self.assertEqual((status, headers.get('Location')), (302, '/login'))
-        status, headers, body = self.call('', 'user')
+        status, headers, body = self.call('', 'reader')
         self.assertEqual(status, 200)
         self.assertIn(b'type="module"', body)
         self.assertIn("script-src 'self'", headers.get('Content-Security-Policy', ''))
@@ -122,9 +122,29 @@ class Api(unittest.TestCase):
     def test_data_needs_a_session(self):
         self.assertEqual(self.call('data/meta.json')[0], 401)
         self.assertEqual(self.call('data/meta.json', 'disabled')[0], 401)
-        status, headers, body = self.call('data/meta.json', 'user')
+        status, headers, body = self.call('data/meta.json', 'reader')
         self.assertEqual((status, body), (200, b'{"document": "meta"}'))
         self.assertTrue(headers['Content-Type'].startswith('application/json'))
+
+    def test_only_those_who_see_the_whole_network(self):
+        """3.0.4: a LibreNMS user limited to some devices reads nothing, and queues nothing."""
+        for path in ('data/meta.json', 'data/devices/1.json', 'backups/librepulse-backup-2026-12-01.tar.gz'):
+            with self.subTest(path=path):
+                status, _, body = self.call(path, 'user')
+                self.assertEqual((status, json.loads(body)['error']), (403, 'rights'))
+        for action in ('whoami', 'collect'):
+            self.assertEqual(self.api({'action': action}, 'user'), (403, {'error': 'rights', 'ok': False}))
+        self.assertEqual(self.queued(), [])
+        for language, words in (
+            ('fr-FR,fr;q=0.9', 'Accès non autorisé'),
+            ('en-GB', 'Access not allowed'),
+            ('', 'Access'),
+        ):
+            status, headers, body = self.call('', 'user', headers={'Accept-Language': language})
+            self.assertEqual(status, 403)
+            self.assertIn(words, body.decode())
+            self.assertNotIn(b'type="module"', body)
+            self.assertIn("script-src 'self'", headers.get('Content-Security-Policy', ''))
 
     def test_no_path_out_of_the_data_folder(self):
         for path in (
@@ -143,11 +163,11 @@ class Api(unittest.TestCase):
 
     def test_whoami(self):
         self.assertEqual(
-            self.api({'action': 'whoami'}, 'user'),
+            self.api({'action': 'whoami'}, 'reader'),
             (
                 200,
                 {
-                    'user': 'stub-user',
+                    'user': 'stub-reader',
                     'admin': False,
                     'restart_enabled': True,
                     'librenms_logo': 'images/custom-logo.svg',
@@ -166,16 +186,18 @@ class Api(unittest.TestCase):
             {'action': 'set_dns', 'servers': [], 'networks': {}},
         ):
             with self.subTest(body=body):
-                self.assertEqual(self.api(body, 'user'), (403, {'error': 'admin', 'ok': False}))
+                self.assertEqual(self.api(body, 'reader'), (403, {'error': 'admin', 'ok': False}))
         self.assertEqual(self.queued(), [])
 
-    def test_collection_now_for_every_user(self):
-        status, answer = self.api({'action': 'collect'}, 'user')
+    def test_collection_now_for_every_reader(self):
+        status, answer = self.api({'action': 'collect'}, 'reader')
         self.assertEqual(status, 200)
         q = self.queued()
-        self.assertEqual([(r['action'], r['user'], r['id']) for r in q], [('collect', 'stub-user', answer['request'])])
         self.assertEqual(
-            self.api({'action': 'collect'}, 'user')[1]['request'], answer['request'], 'same request waiting'
+            [(r['action'], r['user'], r['id']) for r in q], [('collect', 'stub-reader', answer['request'])]
+        )
+        self.assertEqual(
+            self.api({'action': 'collect'}, 'reader')[1]['request'], answer['request'], 'same request waiting'
         )
 
     def test_header_origin_method_and_content_type(self):
@@ -256,7 +278,7 @@ class Api(unittest.TestCase):
         ):
             with self.subTest(body=bad):
                 self.assertEqual(self.api(bad)[0], 400)
-        self.assertEqual(self.api({'action': 'set_settings', 'values': values}, who='user')[0], 403)
+        self.assertEqual(self.api({'action': 'set_settings', 'values': values}, who='reader')[0], 403)
         self.assertEqual(
             self.api({'action': 'set_settings', 'values': {'background': 'data:image/jpeg;base64,' + 'A' * 3200000}})[
                 0
@@ -321,7 +343,7 @@ class Api(unittest.TestCase):
                 self.assertEqual(self.api(body)[0], 400)
 
     def test_backup_download_for_administrators(self):
-        self.assertEqual(self.call('backups/librepulse-backup-2026-12-01.tar.gz', 'user')[0], 403)
+        self.assertEqual(self.call('backups/librepulse-backup-2026-12-01.tar.gz', 'reader')[0], 403)
         status, headers, body = self.call('backups/librepulse-backup-2026-12-01.tar.gz', 'admin')
         self.assertEqual((status, body), (200, b'archive'))
         self.assertIn('attachment', headers['Content-Disposition'])
