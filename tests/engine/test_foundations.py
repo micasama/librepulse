@@ -10,15 +10,17 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.dont_write_bytecode = True
 sys.path.insert(0, ROOT)
 
-from librepulse import CONTRACT_VERSION  # noqa: E402
+from librepulse import CONTRACT_VERSION, config  # noqa: E402
 from librepulse.anomalies import AnomalyLog, Severity  # noqa: E402
 from librepulse.librenms import ConfigurationError, settings  # noqa: E402
 from librepulse.librenms.schema import FEATURES, TABLES, SchemaReport, identifier  # noqa: E402
+from librepulse.sources import inputs, memory  # noqa: E402
 
 PACKAGE = os.path.join(ROOT, 'librepulse')
 CONTRACT = os.path.join(ROOT, 'contract')
@@ -45,6 +47,38 @@ class Anomalies(unittest.TestCase):
 
     def test_empty(self):
         self.assertIsNone(AnomalyLog().worst())
+
+
+class DamagedFiles(unittest.TestCase):
+    """A file of the wrong shape never stops the collection: its good entries are kept, the rest is ignored."""
+
+    def write(self, content):
+        with tempfile.NamedTemporaryFile(delete=False) as f:
+            f.write(content)
+        self.addCleanup(os.remove, f.name)
+        return f.name
+
+    def test_corrections(self):
+        for wrong in (5, 'x', [None], [], None):
+            path = self.write(json.dumps(dict(devices=wrong, naming_patterns={'cam-#': 'camera'})).encode())
+            self.assertEqual(inputs.corrections(path, AnomalyLog()), ({}, {'cam-#': 'camera'}), wrong)
+            path = self.write(json.dumps(dict(devices={}, naming_patterns=wrong)).encode())
+            self.assertEqual(inputs.corrections(path, AnomalyLog()), ({}, {}), wrong)
+
+    def test_traffic_memory(self):
+        for wrong in (5, 'x', None, {}):
+            folder, name = os.path.split(self.write(json.dumps(dict(points=wrong)).encode()))
+            with mock.patch.dict(memory.CLEAN, {name: memory.CLEAN[memory.TRAFFIC]}):
+                self.assertEqual(memory.Memory(folder, AnomalyLog()).load(name), {'points': []}, wrong)
+
+    def test_settings_not_saved_as_utf8(self):
+        text = 'ORGANISATION = Médiathèque\nUNUSED_DAYS = 90\n'
+        for encoding, codes in (('utf-8', []), ('utf-8-sig', []), ('cp1252', ['config.encoding'])):
+            log = AnomalyLog()
+            c = config.load(self.write(text.encode(encoding)), log)
+            self.assertEqual(c, config.parse(text, AnomalyLog()), encoding)
+            self.assertEqual([a.code for a in log], codes)
+        config.load(self.write(b'\xff\xfe\x00\x81'), AnomalyLog())  # not text at all: defaults, no crash
 
 
 class Settings(unittest.TestCase):
@@ -151,7 +185,7 @@ class CodeRules(unittest.TestCase):
 
     def test_no_subprocess_sql(self):
         # the only command the engine runs is `lnms snmp:walk` (sources/snmp.py): never a database client. The server
-        # tasks (librepulse/server/) run fixed commands: systemctl, lnms device:discover, openssl, git, logger.
+        # tasks (librepulse/server/) run fixed commands: systemctl, discovery of LibreNMS, openssl, git, logger.
         allowed = (
             os.path.join('librepulse', 'sources', 'snmp.py'),
             os.path.join('librepulse', 'server', 'status.py'),

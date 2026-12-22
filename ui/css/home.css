@@ -34,6 +34,7 @@ body.mode-org .organise-tile, body.mode-sel .organise-tile { display: none; }
 @media (max-width: 760px) { .group-row { flex-direction: column; } .organise-tile { width: auto; flex-direction: row; padding: 9px; } }
 .search-more { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; padding: 12px 16px; transition: border-color .2s, transform .2s; }
 .search-more:hover { border-color: rgba(79, 140, 255, .5); transform: translateX(3px); }
+.search-more > span:not(.arrow) { min-width: 0; overflow-wrap: anywhere; }
 .search-more .arrow { margin-left: auto; color: var(--accent2); }
 .muted-text { color: var(--muted); }
 

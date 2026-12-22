@@ -108,6 +108,8 @@ finish() {
   local code=$? u left=0
   trap - EXIT ERR INT TERM HUP
   set +e
+  # interrupted inside a command whose output is hidden: this function would be hidden too
+  if [ $CHANGING -eq 1 ]; then exec >&5 2>&5; fi
   if [ $code -ne 0 ] && [ -z "$STOPPED" ] && [ $CHECK -eq 0 ]; then
     echo; echo "   [x]   stopped before the end${UNEXPECTED:+ ($UNEXPECTED)}"
   fi
@@ -118,7 +120,9 @@ finish() {
     else echo "The lines above are to be done by hand (log: $FAILED_LOG)."; fi
   elif [ $code -ne 0 ] && [ $PROBLEMS -eq 0 ] && [ $CHECK -eq 0 ]; then echo; echo "Nothing was changed."; fi
   if [ $code -ne 0 ] && [ $CHANGING -eq 1 ]; then
-    exec >&3 2>&4; wait "$LOGGER" 2>/dev/null
+    exec >&3 2>&4 5>&-
+    # the end of the log; never waited for longer: bash may still hold the pipe for the interrupted command
+    for _ in $(seq 20); do kill -0 "$LOGGER" 2>/dev/null || break; sleep .05; done
     cp "$WORK/install.log" "$FAILED_LOG"; chmod 640 "$FAILED_LOG"
   fi
   rm -rf "$WORK"
@@ -343,8 +347,9 @@ if [ $PYMYSQL -eq 0 ]; then
 fi
 
 # ---------------------------------------------------------------------------------------------------
-exec 3>&1 4>&2 > >(tee -a "$WORK/install.log") 2>&1
+exec 3>&1 4>&2 5> >(tee -a "$WORK/install.log")
 LOGGER=$!
+exec >&5 2>&5
 CHANGING=1
 title "3. Software ($PREFIX, version $VERSION)"
 echo "   $(date '+%Y-%m-%d %H:%M') install.sh $VERSION on $(hostname), LibreNMS ${LIBRENMS_VERSION:-?}, page: $WEB"

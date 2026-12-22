@@ -17,7 +17,7 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **`install.sh --precheck`** dit si le serveur est prêt, sans rien modifier : versions, serveur web, droits, place,
   base de LibreNMS. Les mêmes contrôles passent avant toute installation.
 - **Retour arrière complet** : si une étape échoue ou si l'installation est interrompue, fichiers, compte de base,
-  serveur web, plugin et tâches sont remis comme avant.
+  serveur web, plugin et tâches sont remis comme avant, et l'installateur rend toujours la main.
 - L'installateur n'écrit plus lui-même (root) dans le dossier des journaux, qui appartient à l'utilisateur de LibreNMS,
   reprend les journaux créés par root jusqu'à la 3.0.3, et refuse un nom de base de données inhabituel.
 - La première collecte affiche son avancement et laisse le PoE et la plupart des noms DNS aux passages suivants.
@@ -60,6 +60,10 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **Appareils comptés en entier** : ceux qui sont derrière un port très fréquenté (switch non supervisé, autre site,
   borne chargée : plus de 30 appareils) manquaient dans les vignettes et la recherche. Ils y sont, une seule fois,
   avec la mention « N appareils derrière ce port ». La seconde adresse d'une borne n'est plus prise pour un client Wi-Fi.
+- **« Rafraîchir les MAC » marche avec toutes les versions de LibreNMS** : avant la 25.12, la commande utilisée n'existe
+  pas ; LibrePulse lance alors l'ancienne (`discovery.php`).
+- Un fichier abîmé (corrections, historique du trafic) ou des réglages enregistrés avec les accents de Windows
+  n'arrêtent plus la collecte. Un port retiré de LibreNMS n'est plus compté.
 - **VLAN** portés seulement par un agrégat listés ; **Réseaux et DNS** : chaque adresse comptée, même quand un appareil
   en a plusieurs ; une liste coupée à l'écran dit combien de lignes elle contient en tout.
 - **Pare-feux** : bulle au survol de chaque port (interface, état, vitesse), ou la raison quand rien n'est connu.

@@ -222,8 +222,8 @@ def load(path: str | None, log: AnomalyLog) -> EngineConfig:
     if not path:
         return EngineConfig()
     try:
-        with open(path, encoding='utf-8') as f:
-            text = f.read()
+        with open(path, 'rb') as f:
+            raw = f.read()
     except OSError as err:
         log.error(
             'config.unreadable',
@@ -232,4 +232,14 @@ def load(path: str | None, log: AnomalyLog) -> EngineConfig:
             subject=path,
         )
         return EngineConfig()
+    try:
+        text = raw.decode('utf-8-sig')
+    except UnicodeDecodeError:  # saved by an old Windows editor: only its accents differ
+        text = raw.decode('cp1252', 'replace')
+        log.warning(
+            'config.encoding',
+            f'{path} is not saved as UTF-8: read as Windows-1252, check its accents',
+            source='config',
+            subject=path,
+        )
     return parse(text, log, source=os.path.basename(path))

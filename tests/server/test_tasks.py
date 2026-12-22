@@ -20,7 +20,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, ROOT)
 from librepulse import collector, config  # noqa: E402
 from librepulse.anomalies import AnomalyLog  # noqa: E402
-from librepulse.server import backup, certificate, files, restarts, settings_import, status, tasks  # noqa: E402
+from librepulse.server import backup, certificate, files, lnms, restarts, settings_import, status, tasks  # noqa: E402
 
 NOW = 1797200000
 
@@ -490,6 +490,43 @@ class QuickRun(unittest.TestCase):
             collector._snmp(None, conf, memory, None, '', [], 10**9, False)
             snmp.assert_called_once()
         self.assertEqual(poe, {'1': {'2': 'on'}})
+
+
+class Discovery(Folders):
+    def test_mac_refresh_whatever_the_version(self):
+        """`lnms device:discover` appeared in LibreNMS 25.12; before, discovery.php does the same work."""
+        librenms = self.conf.paths['LIBRENMS_DIR']
+        database = mock.Mock()
+        database.switches.return_value = [dict(device_id=2)]
+        database.enabled_device_ids.return_value = [2]
+        database.arp_sources.return_value = [9]
+
+        def refresh(prefix):
+            run = Runner({prefix: (0, '')})
+            ctx = tasks.Context(self.conf, self.conf_file, run=run, now=lambda: NOW, collect=lambda: 0)
+            with mock.patch.object(tasks, '_open_librenms', return_value=database):
+                result = tasks._mac_refresh(ctx, dict(device_ids=[2]))
+            return result[0], run.calls
+
+        self.assertEqual(
+            refresh(f'{librenms}/discovery.php'),
+            (
+                'done',
+                [
+                    [f'{librenms}/discovery.php', '-h', '2', '-m', 'fdb-table', '-q'],
+                    [f'{librenms}/discovery.php', '-h', '9', '-m', 'arp-table', '-q'],
+                ],
+            ),
+        )
+        commands = os.path.join(librenms, 'app', 'Console', 'Commands')
+        os.makedirs(commands)
+        with open(os.path.join(commands, 'DeviceDiscover.php'), 'w'):
+            pass
+        state, calls = refresh(f'{librenms}/lnms device:discover')
+        self.assertEqual(
+            (state, calls[0]), ('done', [f'{librenms}/lnms', 'device:discover', '2', '-m', 'fdb-table', '-q'])
+        )
+        self.assertEqual(lnms.discovery_command('/x', 3), ['/x/discovery.php', '-h', '3'])
 
 
 if __name__ == '__main__':
