@@ -25,22 +25,32 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
 |---|---|
 | ![Firewalls](docs/captures/pare-feux.png) | ![Search](docs/captures/recherche.png) |
 
+| « Classic » TV mode | LibreNMS maintenance |
+|---|---|
+| ![Classic TV mode](docs/captures/mode-tv-classique.png) | ![LibreNMS maintenance](docs/captures/maintenance.png) |
+
 *(screenshots taken on fictitious data, French interface)*
 
 ## Features
 
 - **Home**: counters (alerts, outages, errors, free or slow ports…) and switches grouped by entity. Click a counter
   to list the ports behind it. Everything can be moved and resized.
-- **Faceplate** of every switch, stacks included, whatever the brand: built from the model and the port names. It shows
+- **Faceplate** of every switch, stacks included, whatever the brand: built from the model and the port names, as close as
+  possible to the real one for HPE, Aruba, Extreme, Cisco, Netgear, Dell, Juniper, Ubiquiti and Allied Telesis. It shows
   the state, speed, PoE and VLAN of each port.
 - **Port sheet**: connected devices, their name (reverse DNS, then LLDP) and type with a level of proof, neighbours,
   LibreNMS graphs, commands to copy for the brand of the switch. An intervention sheet can be printed.
 - **Link map**: LLDP/CDP, spanning tree, MAC and ARP tables are crossed. A link that nobody announces is drawn only when
   the spanning tree and the MAC tables agree.
-- **Firewalls** grouped by pair, with their high availability and their box (front and rear).
+- **Firewalls** grouped by pair, with their high availability (proven, deduced, off or unknown) and their box, front and
+  rear: Stormshield, Fortinet, Palo Alto, Sophos, Netgate, Deciso.
 - **Search** for a device by name, IP or MAC address.
 - **Views**: Wi-Fi access points, VLANs, IP networks and reverse DNS, traffic.
-- **TV mode** for the monitoring screen, four layouts to choose from.
+- **TV mode** for the monitoring screen, five layouts to choose from, « Classic » being the one of 2.10.
+- **Naming patterns**: a name shape once accepted (`pc-####`, `mitel ####`) gives their type to all the devices that
+  follow it.
+- **LibreNMS maintenance**: test, poll or rediscover a switch, update the vendor list and validate the installation, from
+  the page (administrators).
 - **Export** to Excel, CSV or PDF.
 - **Interface** in French and English.
 - **Security**: only LibreNMS administrators and global read accounts can open the page, and only administrators can change things.
@@ -86,6 +96,7 @@ time. Running `install.sh` again updates the software and keeps settings and dat
 - Technical documentation: [installation](docs/install.md), [engine](docs/engine.md),
   [data contract](docs/data-contract.md), [web interface](docs/web-interface.md).
 - [Short notice](docs/NOTICE.md), in French: the plugin on a LibreNMS already in service.
+- [Data sheet](docs/FICHE-TECHNIQUE.md), in French: versions, rights, network flows, devices, files, on one page.
 - User guide, in French: [docs/GUIDE.md](docs/GUIDE.md). [Release notes](CHANGELOG.md), in French.
 
 ## Contributing

@@ -24,7 +24,8 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **La page s'ouvre avec toutes les versions de LibreNMS depuis la 24.2** : à côté de LibreNMS, elle répondait comme
   si personne n'était connecté sur les versions essayées avant la 26.12. Le plugin s'installe aussi sur les versions
   antérieures (réglage de Composer refusé), et demande le second facteur quand LibreNMS l'exige.
-- Notice courte pour installer le plugin sur un LibreNMS en service (`docs/NOTICE.md`).
+- Notice courte pour installer le plugin sur un LibreNMS en service (`docs/NOTICE.md`), et fiche technique d'une page
+  (`docs/FICHE-TECHNIQUE.md`).
 
 **Liaisons et carte**
 - LLDP/CDP, spanning tree, tables MAC et ARP sont **croisés**. Une liaison que personne n'annonce est tracée en
@@ -75,9 +76,13 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **VLAN** : noms sans `***`, filtres et tri, VLAN sans poste actif estompés. **Réseaux et DNS** : part des noms en
   barre neutre, serveur par défaut écrit « par défaut ».
 - **Switchs de bureau** : un administrateur confirme ou rejette (faux positif), le choix est gardé partout.
-- **Mode TV** : le logo s'affiche aussi en plugin LibreNMS ; quatre affichages au choix dans Paramètres › Mode TV (Sobre, Salle de contrôle, Carte vivante, Mur de
-  sites) ; `#/tv?layout=…` fixe celui d'un écran. Lors d'une grosse panne, les switchs hors ligne qui ne tiennent pas
+- **Mode TV** : le logo s'affiche aussi en plugin LibreNMS ; cinq affichages au choix dans
+  Paramètres › Mode TV (Sobre, Salle de contrôle, Carte vivante, Mur de sites, Classique) ; `#/tv?layout=…` fixe celui d'un écran. Lors d'une grosse panne, les switchs hors ligne qui ne tiennent pas
   à l'écran sont comptés (« … +12 »).
+- **Mode TV « Classique »** : l'affichage de la 2.10 est de retour, avec ses compteurs, tous les switchs par entité, le
+  bandeau des coupures et la fenêtre d'alerte. En plus : avec beaucoup d'entités, elles passent sur plusieurs rangées ; un
+  switch en alerte est dit en haut de l'écran ; une nouvelle coupure d'un port alerte même si le total sur 24 h n'a pas
+  changé.
 - **Maintenance LibreNMS** (Paramètres, administrateurs) : tester, réinterroger ou redécouvrir un switch, mettre à jour la
   liste des constructeurs, vérifier l'installation de LibreNMS. Chaque bouton dit ce qu'il fait et quand s'en servir ; un
   terminal en lecture seule montre la commande, son résultat et ce qu'il veut dire.

@@ -35,11 +35,12 @@ ui/
                    chassis (SVG drawing of a firewall from a list of parts), firewall-models (their catalogue: add a model there),
                    commands (useful commands per switch family: dialog and port sheet lines, never run),
                    report (intervention sheet of a switch, printed from print/report.html),
-                   settings-dialog (the « Paramètres » dialog and its eleven tabs)
+                   settings-dialog (the « Paramètres » dialog and its twelve tabs), maintenance (its LibreNMS commands),
+                   tv-* (model, shared pieces and one module per layout of the TV mode, tv-alerts for « Classique »)
   views/           one module per page: home, switch (+ port-sheet), search, map, access-points, firewalls, vlans, networks,
                    traffic, status, tv, settings; findings (notable ports, shared)
   i18n/            fr.json, en.json
-  css/             base, home, faceplate, port-sheet, map, firewalls, chart, lists, tv, tv-layouts, settings
+  css/             base, home, faceplate, port-sheet, map, firewalls, chart, lists, tv, tv-layouts, tv-classic, settings
 ```
 
 ## Pages
@@ -57,7 +58,7 @@ ui/
 | `#/networks` | IP networks, share of named devices | networks |
 | `#/traffic` | traffic over 7 days, whole network or by entity | traffic |
 | `#/status` | last run, LibreNMS schema check, anomalies | meta, schema, anomalies |
-| `#/tv` | full-screen board for a wall screen, in the layout of the preference `tv_layout` or of the address (`?layout=sober`, `control`, `map`, `wall`) | switches, settings; access_points, links, traffic (according to the layout) |
+| `#/tv` | full-screen board for a wall screen, in the layout of the preference `tv_layout` or of the address (`?layout=sober`, `control`, `map`, `wall`, `classic`; `classic` has its own alert window, `&alerts=all` for every port) | switches, settings; access_points, links, traffic (according to the layout) |
 | `#/settings[/tab]` | the home page with the « Paramètres » dialog of 2.10.1 open (appearance, refresh, faceplates, entities, devices, DNS, files check, HTTPS, common settings, backups); the header button opens it on any page | switches, endpoints, corrections, server, settings |
 
 Every address can be bookmarked. The interface reads `meta.json` every minute (setting) and draws the current page
@@ -102,7 +103,7 @@ it); a foreign `Origin` is refused. Body at most 256 KiB, `{"action": ..., ...}`
 | `whoami` | reader | `{"user", "admin", "restart_enabled", "librenms_logo"}` (`librenms_logo`: custom logo of LibreNMS, its `title_image` setting, `""` when none), read at start: buttons of administrators are hidden otherwise |
 | `collect` | reader | queues a collection now |
 | `set_device` `{mac, name, type}` / `remove_device` `{mac}` | admin | writes `corrections.json` |
-| `set_naming_pattern` `{pattern, type}` / `remove_naming_pattern` `{pattern}` | admin | writes `corrections.json` |
+| `set_naming_pattern` `{pattern, type}` (2 to 40 characters, any but control ones) / `remove_naming_pattern` `{pattern}` | admin | writes `corrections.json` |
 | `set_dns` `{servers: [{ip, name, replicas}], networks: {cidr: server ip}}` | admin | writes `dns-settings.json` |
 | `set_settings` `{values: {...}}` / `remove_settings` | admin | writes the common settings `settings.json` (the previous one is kept as `settings.json.previous`); unknown names are left out and listed in `ignored`; body up to 3 MiB (logo and background pictures) |
 | `dns_test` `{network}` / `dns_check` | admin | queues a reverse DNS test of a network / of the servers |

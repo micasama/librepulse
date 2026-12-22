@@ -3,6 +3,7 @@
 Installer sur un LibreNMS déjà en service : la [notice courte](NOTICE.md) suffit. 
 Ce guide couvre le reste : installation, reprise des réglages de la 2.10, utilisation de la page, configuration,
 sauvegardes et dépannage.
+La [fiche technique](FICHE-TECHNIQUE.md) résume versions, droits, flux réseau et fichiers en une page.
 La référence technique (en anglais) est dans [install.md](install.md), [engine.md](engine.md),
 [data-contract.md](data-contract.md) et [web-interface.md](web-interface.md).
 
@@ -10,7 +11,7 @@ micasama — GPL-3.0-or-later
 
 **Sommaire** : [Avant de commencer](#avant-de-commencer) · [Installer](#installer) · [Vérifier](#vérifier) ·
 [Reprendre les réglages de la 2.10](#reprendre-les-réglages-de-la-210) · [Utiliser la page](#utiliser-la-page) ·
-[Configuration](#configuration) · [Carte « Switchs de bureau »](#carte--switchs-de-bureau-) ·
+[Maintenance LibreNMS](#maintenance-librenms) · [Configuration](#configuration) · [Carte « Switchs de bureau »](#carte--switchs-de-bureau-) ·
 [Sauvegardes](#sauvegardes) · [Réinstaller, désinstaller](#réinstaller-désinstaller) · [Dépannage](#dépannage) ·
 [Tests et contributions](#tests-et-contributions)
 
@@ -31,8 +32,9 @@ rien y changer :
 sudo ./install.sh --precheck            # ajouter --plugin pour la version plugin
 ```
 
-Le logiciel lit la base de LibreNMS toutes les 5 minutes, au rythme de ses relevés : il ne parle à aucun switch, sauf
-pour l'état PoE, demandé par LibreNMS lui-même (`lnms snmp:walk`, lecture seule, réglage `POE`).
+Le logiciel lit la base de LibreNMS toutes les 5 minutes, au rythme de ses relevés : il ne parle à aucun switch. Seul
+LibreNMS le fait : pour l'état PoE (`lnms snmp:walk`, lecture seule, réglage `POE`), et quand un administrateur le demande
+(« Rafraîchir les MAC », [Maintenance LibreNMS](#maintenance-librenms)).
 
 ## Installer
 
@@ -165,19 +167,20 @@ moteur (toutes les 5 minutes).
 | **Réseaux** | réseaux IP vus et part des appareils nommés dans le DNS inverse ; un administrateur choisit le serveur DNS de chaque réseau, le teste, ou lance **Tester tous les réseaux** (récapitulatif à la fin) ; filtre, tri et choix d'affichage sont gardés d'une visite à l'autre |
 | **Trafic** | trafic total sur 7 jours, de tout le réseau ou d'une entité |
 | Recherche (en haut) | switch, appareil (nom, IP, adresse MAC dans n'importe quel format, constructeur), description de port |
-| **Mode TV** | bouton en forme de petite TV en haut de la page ; plein écran pour un écran mural, seulement en ligne / hors ligne ; quatre affichages dans Paramètres › Mode TV (Sobre, Salle de contrôle, Carte vivante, Mur de sites), et `#/tv?layout=…` pour fixer celui d'un écran ; un switch qui vient de tomber met un bandeau rouge et arrête le roulement sur son site ; « Données figées » si la collecte ne passe plus |
+| **Mode TV** | bouton en forme de petite TV en haut de la page ; plein écran pour un écran mural ; cinq affichages, voir [plus bas](#mode-tv) ; « Données figées » si la collecte ne passe plus |
 | **État de LibrePulse** | dernier passage du moteur, contrôle de la base LibreNMS, anomalies rencontrées |
 | **Serveur** | services dont LibreNMS et LibrePulse ont besoin, relevés LibreNMS, certificat HTTPS, sauvegardes, demandes faites depuis la page |
 | **Retour vers LibreNMS** (en haut à droite) | revient à LibreNMS ; adresse et logo trouvés seuls (adresse `APP_URL` de LibreNMS, logo personnalisé de LibreNMS s'il y en a un, sinon son logo officiel) ; une autre adresse et un autre logo (officiel, image choisie, aucun) se règlent dans Paramètres › Apparence |
 | Tableau de bord (accueil) | widgets « Volume de données » (tout le réseau, une entité, un switch, un lien ou un port surveillé ; 24 h d'historique pour un switch, un lien ou un port), « Top 5 des liens chargés », « Ports surveillés » |
 | **Menu ⚙** (roue dentée, en haut) | mettre à jour maintenant, Paramètres, thème (auto, clair, sombre), langue ; à côté, la pastille d'état des données (détail au survol) |
-| **Paramètres** (menu ⚙) | menu à gauche en trois groupes (Affichage, Données, Serveur), réglages en cartes titrées : apparence (titre, description, logo — celui de LibrePulse par défaut, « Revenir au logo LibrePulse » après un logo personnalisé —, fond d'écran), actualisation, style des façades par modèle, icône des entités, conventions de nommage des appareils, réseaux et DNS, maintenance LibreNMS (administrateurs : tester, réinterroger ou redécouvrir un switch, mettre à jour la liste des constructeurs, vérifier l'installation ; résultat dans un terminal en lecture seule), vérification des fichiers publiés, contrôle HTTPS, enregistrement des réglages communs sur le serveur, sauvegardes |
+| **Paramètres** (menu ⚙) | menu à gauche en trois groupes (Affichage, Données, Serveur), réglages en cartes titrées : apparence (titre, description, logo — celui de LibrePulse par défaut, « Revenir au logo LibrePulse » après un logo personnalisé —, fond d'écran), actualisation, style des façades par modèle, icône des entités, conventions de nommage des appareils, réseaux et DNS, [maintenance LibreNMS](#maintenance-librenms), vérification des fichiers publiés, contrôle HTTPS, enregistrement des réglages communs sur le serveur, sauvegardes |
 
 **Niveau de preuve** : chaque appareil branché porte un type (poste, téléphone, imprimante, borne…) et la force de
 l'indice qui l'a donné : *manuel* (corrigé à la main), *certain*, *sûr*, *probable*, *à vérifier*, *inconnu*. Une
 correction faite depuis la fiche d'un port l'emporte toujours sur la reconnaissance automatique ; une convention de nommage
-validée dans **Paramètres > Appareils** (par exemple `pc-####` pour les postes) s'applique à tous les appareils qui la
-suivent.
+validée dans **Paramètres › Appareils** s'applique à tous les appareils qui la suivent. `#` remplace un chiffre :
+`pc-####` pour les postes, `mitel ####` pour les téléphones. Espaces, accents et autres signes sont acceptés, de 2 à
+40 caractères.
 
 **Switchs de bureau** : un petit switch repéré derrière une prise peut être confirmé ou rejeté (faux positif) par un
 administrateur ; le choix est gardé.
@@ -197,6 +200,42 @@ serveur dans la minute par les tâches planifiées ; leur résultat apparaît da
 | Bornes Wi-Fi | VLAN | État de LibrePulse |
 |---|---|---|
 | ![Bornes Wi-Fi](captures/bornes-wifi.png) | ![VLAN](captures/vlans.png) | ![État](captures/etat.png) |
+
+### Mode TV
+
+L'affichage se choisit dans **Paramètres › Mode TV**. L'adresse `#/tv?layout=…` fixe celui d'un écran, quel que soit ce
+réglage.
+
+| Affichage | Adresse | Ce qu'il montre |
+|---|---|---|
+| Sobre | `sober` | en ligne / hors ligne, un site après l'autre |
+| Salle de contrôle | `control` | trafic et événements sur 24 h, charge des liaisons |
+| Carte vivante (par défaut) | `map` | les sites reliés, le trafic qui circule |
+| Mur de sites | `wall` | une carte par site, tous à la fois |
+| Classique | `classic` | l'affichage de la 2.10 : cinq compteurs, une colonne par entité avec tous ses switchs, les coupures à surveiller sur 24 h |
+
+Un switch qui vient de tomber met un bandeau rouge. En **Classique**, une fenêtre d'alerte s'ouvre à la place, aussi pour la
+coupure d'un port à surveiller : elle se range seule après 5 minutes dans l'encart « Alertes », où elle se rouvre d'un
+clic ; la croix la supprime pour de bon. La touche **T** affiche une alerte d'essai, et `#/tv?layout=classic&alerts=all`
+alerte pour tous les ports.
+
+![Mode TV Classique](captures/mode-tv-classique.png)
+
+## Maintenance LibreNMS
+
+**Paramètres › Maintenance LibreNMS**, pour les administrateurs. Chaque bouton lance une commande de LibreNMS sur le serveur,
+dans la minute, une seule à la fois. Un terminal en lecture seule montre la commande, ce qu'elle répond et ce que cela veut
+dire. Aucune ne supprime d'appareil ni ne change la configuration d'un switch.
+
+| Bouton | Quand s'en servir |
+|---|---|
+| **Tester la joignabilité** | un switch est affiché injoignable : répond-il maintenant ? |
+| **Réinterroger maintenant** | après un branchement ou une modification de port, pour ne pas attendre 5 minutes |
+| **Relancer la découverte** | après un changement de module, un ajout dans une pile ou une mise à jour du switch |
+| **Mettre à jour la liste des constructeurs** | des appareils restent « non identifiés » ; le serveur doit joindre `wireshark.org` |
+| **Vérifier l'installation** | quelque chose ne va pas dans LibreNMS ; les corrections proposées ne sont pas appliquées |
+
+![Maintenance LibreNMS](captures/maintenance.png)
 
 ## Configuration
 
@@ -304,7 +343,7 @@ bash tests/run_tests.sh --quick        # tests rapides, quelques secondes, sans 
 bash tests/run_tests.sh                # et la page dans un navigateur (Playwright)
 ```
 
-Après une modification de `README.md`, `docs/GUIDE.md`, `docs/install.md` ou `CHANGELOG.md`, refaire les pages
+Après une modification de `README.md`, `CHANGELOG.md` ou d'un des guides de `docs/` (guide, fiche technique, notice, `install.md`), refaire les pages
 « Code source » et « Guide » liées depuis le pied de la page : `python3 tools/build-docs.py` (paquet Debian
 `python3-markdown`, jamais nécessaire sur le serveur).
 

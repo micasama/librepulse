@@ -141,7 +141,9 @@ the page needs a LibreNMS session (second factor included, when LibreNMS asks fo
 
 - Global read account (LibreNMS ability `global-read`): reads the page, asks a new collection.
 - LibreNMS administrator: also corrections, DNS settings and tests, MAC refresh, backups, certificate check,
-  service restarts.
+  service restarts, and the LibreNMS commands of « Paramètres > Maintenance LibreNMS »: a closed list (`device:ping`,
+  `device:poll`, `device:discover` or `discovery.php` before 25.12, `maintenance:fetch-ouis`, `validate.php`), run by the
+  LibreNMS user, one at a time. None changes the configuration of a device.
 - Any other signed-in user (limited to some devices): refused, since the page shows the whole network.
 
 ## Settings of version 2.10

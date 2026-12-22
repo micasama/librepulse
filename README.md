@@ -25,6 +25,10 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
 |---|---|
 | ![Pare-feux](docs/captures/pare-feux.png) | ![Recherche](docs/captures/recherche.png) |
 
+| Mode TV « Classique » | Maintenance LibreNMS |
+|---|---|
+| ![Mode TV Classique](docs/captures/mode-tv-classique.png) | ![Maintenance LibreNMS](docs/captures/maintenance.png) |
+
 *(captures réalisées sur des données fictives)*
 
 ## Fonctions
@@ -32,16 +36,22 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
 - **Accueil** : compteurs (alertes, coupures, erreurs, ports libres ou lents…) et switchs regroupés par entité.
   Un clic sur un compteur affiche la liste des ports concernés. Tout se réorganise et se redimensionne.
 - **Façade** de chaque switch, piles comprises, quelle que soit la marque : elle est construite à partir du modèle et des
-  noms de ports. Elle montre l'état, la vitesse, le PoE et le VLAN de chaque port.
+  noms de ports, au plus près du vrai switch pour HPE, Aruba, Extreme, Cisco, Netgear, Dell, Juniper, Ubiquiti et Allied
+  Telesis. Elle montre l'état, la vitesse, le PoE et le VLAN de chaque port.
 - **Fiche d'un port** : appareils branchés, leur nom (DNS inverse, puis LLDP) et leur type avec un niveau de preuve,
   voisins, graphes LibreNMS, commandes à copier pour la marque du switch. On peut aussi imprimer une fiche
   d'intervention.
 - **Carte des liaisons** : LLDP/CDP, spanning tree, tables MAC et ARP sont croisés. Une liaison que personne n'annonce
   n'est tracée que si le spanning tree et les tables MAC sont d'accord.
-- **Pare-feux** regroupés par paire, avec leur haute disponibilité et leur boîtier (avant et arrière).
+- **Pare-feux** regroupés par paire, avec leur haute disponibilité (prouvée, déduite, coupée ou inconnue) et leur boîtier,
+  avant et arrière : Stormshield, Fortinet, Palo Alto, Sophos, Netgate, Deciso.
 - **Recherche** d'un appareil par son nom, son IP ou son adresse MAC.
 - **Vues** : bornes Wi-Fi, VLAN, réseaux IP et DNS inverse, trafic.
-- **Mode TV** pour l'écran de supervision, quatre affichages au choix.
+- **Mode TV** pour l'écran de supervision, cinq affichages au choix, dont « Classique », celui de la 2.10.
+- **Conventions de nommage** : une forme de nom validée (`pc-####`, `mitel ####`) donne leur type à tous les appareils
+  qui la suivent.
+- **Maintenance LibreNMS** : tester, réinterroger ou redécouvrir un switch, mettre à jour la liste des constructeurs et
+  vérifier l'installation, depuis la page (administrateurs).
 - **Export** Excel, CSV ou PDF.
 - **Interface** en français et en anglais.
 - **Sécurité** : seuls les administrateurs de LibreNMS et les comptes en lecture globale ouvrent la page, et seuls les
@@ -86,6 +96,7 @@ le retirer : `sudo ./uninstall.sh`.
 ## Documentation
 
 - [Notice courte](docs/NOTICE.md) : installer le plugin sur un LibreNMS en service, vérifier, retirer.
+- [Fiche technique](docs/FICHE-TECHNIQUE.md) : versions, droits, flux réseau, équipements, fichiers, en une page.
 - [Guide](docs/GUIDE.md) : installation pas à pas, utilisation, réglages, dépannage (en français).
 - Documentation technique (en anglais) : [installation](docs/install.md), [moteur](docs/engine.md),
   [contrat de données](docs/data-contract.md), [interface](docs/web-interface.md).

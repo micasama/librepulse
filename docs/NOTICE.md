@@ -1,15 +1,17 @@
 # Notice : LibrePulse en plugin sur un LibreNMS en service
 
 Pour la personne qui installe LibrePulse sur un serveur LibreNMS déjà utilisé. LibreNMS n'est
-pas arrêté. Le détail est dans le [guide](GUIDE.md) et dans [install.md](install.md) (en anglais).
+pas arrêté. Résumé en une page : [fiche technique](FICHE-TECHNIQUE.md). Le détail est dans le [guide](GUIDE.md) et dans [install.md](install.md) (en anglais).
 
 ## Ce que LibrePulse fait, et ne fait pas
 
 - Il **lit** la base de LibreNMS toutes les 5 minutes, avec un compte qui n'a que le droit de lecture.
 - Il ne se connecte à aucun switch et ne change la configuration d'aucun équipement. Les commandes affichées dans la
   fiche d'un port sont à copier à la main.
-- Seule lecture sur le réseau : l'état PoE, demandé par LibreNMS lui-même en SNMP (`POE = no` dans les réglages la
+- Lectures sur le réseau : l'état PoE, demandé par LibreNMS lui-même en SNMP (`POE = no` dans les réglages la
   coupe), et le DNS inverse des adresses vues.
+- Sur demande d'un administrateur seulement, **Paramètres › Maintenance LibreNMS** fait tester, réinterroger ou redécouvrir
+  un switch par LibreNMS, comme en ligne de commande.
 - La page n'est ouverte qu'aux administrateurs de LibreNMS et aux comptes en lecture globale (`global-read`), parce
   qu'elle montre tout le réseau. Seuls les administrateurs peuvent changer un réglage.
 - Rien n'est envoyé à l'extérieur.
@@ -60,6 +62,14 @@ resteront « non identifiés ». LibreNMS la télécharge depuis Internet :
 ```sh
 sudo -u librenms /opt/librenms/lnms maintenance:fetch-ouis
 ```
+
+Le même téléchargement se lance depuis la page : **Paramètres › Maintenance LibreNMS**. Le serveur doit pouvoir joindre
+`wireshark.org`.
+
+## 4. Donner accès
+
+Les administrateurs de LibreNMS ont déjà accès. Aux autres personnes, et au compte d'un écran TV, donner le rôle **lecture
+globale** (`global-read`) dans LibreNMS ; un compte limité à quelques appareils est refusé.
 
 ## Couper ou retirer
 

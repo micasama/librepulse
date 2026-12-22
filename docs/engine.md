@@ -66,7 +66,7 @@ One `KEY = VALUE` per line, every key optional (details in `librepulse/config.py
 |---|---|---|
 | `ORGANISATION` | name shown by the interface | LibrePulse |
 | `ENTITY` (repeated) | `id ; regex on the switch name ; full name ; icon`, in display order | one group |
-| `NAMING_PATTERN` (repeated) | `shape : device type`, digits as `#` (`pc-#### : workstation`) | none |
+| `NAMING_PATTERN` (repeated) | `shape : device type`, digits as `#` (`pc-#### : workstation`); 2 to 40 characters, spaces and accents included (`mitel #### : phone`) | none |
 | `VENDOR_TYPE` (repeated) | `vendor : device type`, added to the vendors that make one kind of device | none |
 | `WATCH_KEYWORDS` | regex on port descriptions: an outage there deserves an alert | uplink, core, server... |
 | `END_DEVICE_NEIGHBOURS` | regex on LLDP/CDP names of end devices | `mitel\|axis\|snc-\|sep\|linux` |
