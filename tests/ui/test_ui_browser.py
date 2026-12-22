@@ -635,6 +635,8 @@ class Browser(unittest.TestCase):
     def test_tv_classic_shows_every_switch(self):
         """Many entities: several rows, nothing outside the screen; many switches: the list goes by itself."""
         page = self.tv_page(entities=[f'Site {i}' for i in range(14)])
+        # some browsers grant the full screen without a click, and a full screen cannot be resized
+        page.add_init_script('Element.prototype.requestFullscreen = () => Promise.reject(new Error())')
         self.visit(page, '#/tv?layout=classic')
         expect(page.locator('.tv-entity')).to_have_count(14)
         for width, height in ((1920, 1080), (1366, 768), (1024, 768)):
