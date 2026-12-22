@@ -27,6 +27,9 @@ import zipfile
 
 sys.dont_write_bytecode = True
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, ROOT)
+from librepulse.analysis.recognition import name_shape  # noqa: E402
+
 UI = os.path.join(ROOT, 'ui')
 EXAMPLES = os.path.join(ROOT, 'contract', 'examples')
 
@@ -1437,6 +1440,48 @@ class Browser(unittest.TestCase):
             self.assertIsNone(page.evaluate('window.__xss'))
             # the page asked for a document that does not exist yet: the browser reports the 404 by itself
             self.assertEqual([p for p in page.problems if '404' not in p], [])
+            page.context.close()
+        finally:
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(before)
+
+    def test_validate_a_name_shape(self):
+        path = os.path.join(self.data, 'endpoints.json')
+        with open(path, encoding='utf-8') as f:
+            before = f.read()
+        doc = json.loads(before)
+        model = next(d for d in doc['items'] if d['proof_level'] != 'manual')
+        names = [
+            'Mitel 6930w',
+            'Hall  2\t(RDC)',
+            "Médiathèque n°3 + l'étage",
+            'PC-0042.example.net',
+            '<b>"\\7',
+            'x' * 39 + ' 12',
+        ]
+        doc['items'] = [
+            dict(model, name=name, type='phone', wifi_client=False, mac=f'00:16:3a:02:{i:02x}:{j:02x}')
+            for i, name in enumerate(names)
+            for j in range(3)
+        ]
+        try:
+            write(path, doc)
+            page = self.page('fr-FR')
+            self.visit(page, '#/settings/devices')
+            offered = page.locator('[data-form]').evaluate_all('(l) => l.map((b) => b.dataset.form)')
+            shapes = {name_shape(n) for n in names if '#' in name_shape(n)}
+            self.assertLessEqual(shapes, set(offered), 'the page and the engine agree on the shape of a name')
+            for shape in shapes:
+                index = page.locator('[data-form]').evaluate_all(
+                    '(l, s) => l.findIndex((b) => b.dataset.form === s)', shape
+                )
+                with page.expect_response('**/api'):
+                    page.locator('[data-form]').nth(index).click()
+                self.assertEqual(
+                    self.server.posts[-1][2], {'action': 'set_naming_pattern', 'pattern': shape, 'type': 'phone'}
+                )
+                self.visit(page, '#/')
+                self.visit(page, '#/settings/devices')
             page.context.close()
         finally:
             with open(path, 'w', encoding='utf-8') as f:

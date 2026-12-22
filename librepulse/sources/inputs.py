@@ -12,7 +12,7 @@ import re
 from typing import Any
 
 from ..analysis.networks import ipv4, network
-from ..analysis.recognition import DEVICE_TYPES, bare_mac
+from ..analysis.recognition import DEVICE_TYPES, bare_mac, valid_shape
 from ..anomalies import AnomalyLog
 
 MAX_DNS_SERVERS, MAX_REPLICAS, MAX_DNS_NETWORKS = 20, 3, 2000
@@ -50,7 +50,7 @@ def corrections(path: str, log: AnomalyLog) -> tuple[dict[str, dict], dict[str, 
         else:
             bad += 1
     for shape, t in _object(data.get('naming_patterns')).items():
-        if t in DEVICE_TYPES and re.fullmatch(r'[a-z0-9#._-]{2,40}', str(shape).lower()):
+        if t in DEVICE_TYPES and valid_shape(str(shape).lower()):
             patterns[str(shape).lower()] = t
         else:
             bad += 1

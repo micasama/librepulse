@@ -41,7 +41,7 @@ import dataclasses
 import os
 import re
 
-from .analysis.recognition import DEVICE_TYPES, vendor_word_pattern
+from .analysis.recognition import DEVICE_TYPES, valid_shape, vendor_word_pattern
 from .anomalies import AnomalyLog
 
 DEFAULT_WATCH_KEYWORDS = (
@@ -160,7 +160,7 @@ def parse(text: str, log: AnomalyLog, source: str = 'configuration') -> EngineCo
         elif key == 'NAMING_PATTERN':
             shape, _, dtype = value.rpartition(':')
             shape, dtype = shape.strip().lower(), dtype.strip()
-            if dtype not in DEVICE_TYPES or not re.fullmatch(r'[a-z0-9#._-]{2,40}', shape):
+            if dtype not in DEVICE_TYPES or not valid_shape(shape):
                 bad(lineno, key, 'expected "shape : device type" with a known type')
                 continue
             conf.naming_patterns[shape] = dtype

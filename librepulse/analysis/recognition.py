@@ -441,10 +441,18 @@ def vendor_of(mac: str | None, ouis: dict[str, str]) -> str:
     return ''
 
 
+CONTROL = re.compile(r'[\x00-\x1f\x7f-\x9f]')
+
+
 def name_shape(name: str | None) -> str:
     """Shape of a host name: first label in lower case, digits as # (PC0042-B -> pc####-b); '' for numbers only."""
-    n = (name or '').split('.')[0].strip().lower()
-    return '' if not n or re.fullmatch(r'[\d-]+', n) else re.sub(r'\d', '#', n)[:40]
+    n = ' '.join(CONTROL.sub(' ', name or '').split('.')[0].split()).lower()
+    return '' if not n or re.fullmatch(r'[0-9-]+', n) else re.sub(r'[0-9]', '#', n)[:40].strip()
+
+
+def valid_shape(shape: str) -> bool:
+    """A shape name_shape() can give: names announced by LLDP or typed by people have spaces, accents, brackets..."""
+    return 2 <= len(shape) <= 40 and shape == shape.strip() and not CONTROL.search(shape)
 
 
 def type_from_vendor(vendor: str, extra: Iterable[tuple[str, re.Pattern]] = ()) -> tuple[str, str]:

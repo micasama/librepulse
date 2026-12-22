@@ -23,6 +23,8 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, ROOT)
 
 from librepulse import CONTRACT_VERSION  # noqa: E402
+from librepulse.anomalies import AnomalyLog  # noqa: E402
+from librepulse.sources import inputs  # noqa: E402
 
 
 def free_port():
@@ -243,7 +245,11 @@ class Api(unittest.TestCase):
             {'action': 'set_device', 'mac': 'aa:bb:cc:00:00:03', 'name': 'x', 'type': 'toaster'},
             {'action': 'set_device', 'mac': 'aa:bb:cc:00:00:03', 'name': ['x'], 'type': 'printer'},
             {'action': 'set_naming_pattern', 'pattern': 'pc-0001', 'type': 'workstation'},
-            {'action': 'set_naming_pattern', 'pattern': 'pc/####', 'type': 'workstation'},
+            {'action': 'set_naming_pattern', 'pattern': 'x' * 40 + '#', 'type': 'workstation'},
+            {'action': 'set_naming_pattern', 'pattern': 'pc-####\n', 'type': 'workstation'},
+            {'action': 'set_naming_pattern', 'pattern': 'pc\x00####', 'type': 'workstation'},
+            {'action': 'set_naming_pattern', 'pattern': ' pc-####', 'type': 'workstation'},
+            {'action': 'set_naming_pattern', 'pattern': ['pc-####'], 'type': 'workstation'},
         ):
             with self.subTest(body=bad):
                 self.assertEqual(self.api(bad)[0], 400)
@@ -253,6 +259,14 @@ class Api(unittest.TestCase):
             doc = json.load(f)
         self.assertEqual(list(doc['devices']), ['aa:bb:cc:00:00:02'])
         self.assertEqual(doc['naming_patterns'], {})
+        # every shape the page offers is accepted, and kept by the engine
+        shapes = {'mitel ####w': 'phone', "médiathèque n°# (l'étage)": 'camera', '<b>/"####': 'printer'}
+        for shape, kind in shapes.items():
+            self.assertEqual(self.api({'action': 'set_naming_pattern', 'pattern': shape, 'type': kind})[0], 200, shape)
+        kept = inputs.corrections(os.path.join(self.dirs['data'], 'corrections.json'), AnomalyLog())[1]
+        self.assertEqual(kept, shapes)
+        for shape in shapes:
+            self.assertEqual(self.api({'action': 'remove_naming_pattern', 'pattern': shape})[0], 200, shape)
 
     def test_common_settings(self):
         logo = 'data:image/png;base64,iVBORw0KGgo='

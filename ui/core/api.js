@@ -57,7 +57,7 @@ export function validDevice(mac, name, type) {
 }
 
 export function validPattern(pattern, type) {
-  return typeof pattern === 'string' && /^[A-Za-z0-9#._-]{2,40}$/.test(pattern) && pattern.includes('#')
+  return typeof pattern === 'string' && /^\P{Cc}{2,40}$/u.test(pattern) && pattern === pattern.trim() && pattern.includes('#')
     && DEVICE_TYPES.includes(type);
 }
 

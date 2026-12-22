@@ -397,7 +397,8 @@ function corrections(string $data, array $body): void
     }
     $pattern = is_string($body['pattern'] ?? null) ? strtolower($body['pattern']) : '';
     $type = $action === 'set_naming_pattern' ? ($body['type'] ?? '') : '';
-    if (!preg_match('/^[a-z0-9#._-]{2,40}$/', $pattern) || ($action === 'set_naming_pattern'
+    // the shapes the page offers, whatever the names of the devices hold: « mitel #### » (valid_shape() of the engine)
+    if (!preg_match('/^\P{Cc}{2,40}\z/u', $pattern) || $pattern !== trim($pattern) || ($action === 'set_naming_pattern'
             && (!str_contains($pattern, '#') || !in_array($type, DEVICE_TYPES, true)))) {
         reply(400, ['error' => 'invalid']);
     }

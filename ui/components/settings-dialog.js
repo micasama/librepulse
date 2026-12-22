@@ -467,9 +467,10 @@ async function entities(box, open = null) {
 // ------------------------------------------------------------------ Appareils
 // A name form (digits written #) carried by several devices nearly all of one type is probably a naming convention:
 // validated by an administrator, it becomes a proof for the engine (level « certain »), as in 2.10.1.
-const nameForm = (n) => {
-  const x = String(n || '').split('.')[0].trim().toLowerCase();
-  return !x || /^[\d-]+$/.test(x) ? '' : x.replace(/\d/g, '#').slice(0, 40);
+// The same as name_shape() of the engine (recognition.py): a shape validated here is one it looks for.
+export const nameForm = (n) => {
+  const x = String(n || '').replace(/\p{Cc}/gu, ' ').split('.')[0].replace(/\s+/g, ' ').trim().toLowerCase();
+  return !x || /^[\d-]+$/.test(x) ? '' : [...x.replace(/\d/g, '#')].slice(0, 40).join('').trim();
 };
 const LEVELS = ['manual', 'certain', 'high', 'probable', 'to_check', 'unknown'];
 

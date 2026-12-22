@@ -39,7 +39,7 @@
    "type": "object",
    "propertyNames": {
     "type": "string",
-    "pattern": "^[a-z0-9#._-]{2,40}$"
+    "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]{2,40}$"
    },
    "additionalProperties": {
     "$ref": "common.schema.json#/$defs/device_type"

@@ -27,6 +27,7 @@ from librepulse.analysis.recognition import (  # noqa: E402
     announced_type,
     classify,
     name_shape,
+    valid_shape,
     vendor_of,
 )
 from librepulse.anomalies import AnomalyLog  # noqa: E402
@@ -105,6 +106,19 @@ class Recognition(unittest.TestCase):
     def test_shape(self):
         self.assertEqual(name_shape('PC0042-B.example.net'), 'pc####-b')
         self.assertEqual(name_shape('10-98'), '')
+        # names announced by LLDP or typed by people: what the page offers is accepted, and recognised
+        for name, shape in (
+            ('Mitel 6930w', 'mitel ####w'),
+            (' Hall  2\t(RDC)', 'hall # (rdc)'),
+            ("Accueil/Médiathèque n°3 + l'étage", "accueil/médiathèque n°# + l'étage"),
+            ('x' * 39 + ' 12', 'x' * 39),
+        ):
+            self.assertEqual(name_shape(name), shape)
+            self.assertTrue(valid_shape(shape), shape)
+        r = classify('HP Inc.', 'Hall 12', '', '00163c000002', Context(naming_patterns={'hall ##': 'camera'}), '')
+        self.assertEqual((r.type, r.level, r.source), ('camera', 'certain', 'naming_pattern'))
+        for bad in ('', 'x', ' pc-#', 'pc\n#', '#' * 41):
+            self.assertFalse(valid_shape(bad), bad)
 
 
 class Ports(unittest.TestCase):

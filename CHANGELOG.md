@@ -64,6 +64,8 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   pas ; LibrePulse lance alors l'ancienne (`discovery.php`).
 - Un fichier abîmé (corrections, historique du trafic) ou des réglages enregistrés avec les accents de Windows
   n'arrêtent plus la collecte. Un port retiré de LibreNMS n'est plus compté.
+- **Conventions de nommage** : une forme de nom avec une espace, un accent ou un autre signe (« mitel #### ») se valide
+  aussi ; elle était refusée (« Valeur invalide »).
 - **VLAN** portés seulement par un agrégat listés ; **Réseaux et DNS** : chaque adresse comptée, même quand un appareil
   en a plusieurs ; une liste coupée à l'écran dit combien de lignes elle contient en tout.
 - **Pare-feux** : bulle au survol de chaque port (interface, état, vitesse), ou la raison quand rien n'est connu.
