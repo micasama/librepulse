@@ -1845,6 +1845,7 @@
   "https_page": "Page ouverte en HTTPS",
   "http_page": "Page ouverte en HTTP : les échanges circulent en clair",
   "http_page_help": "Ouvrir {url}",
+  "https_none": "Aucun certificat à contrôler : LibreNMS n'est pas servi en HTTPS",
   "https_missing": "Contrôle du serveur introuvable (server.json)",
   "https_missing_help": "Il est écrit chaque minute par la tâche librepulse tasks : vérifier la tâche planifiée.",
   "https_error": "Connexion HTTPS impossible côté serveur",

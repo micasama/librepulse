@@ -1845,6 +1845,7 @@
   "https_page": "Page opened in HTTPS",
   "http_page": "Page opened in HTTP: exchanges travel in clear",
   "http_page_help": "Open {url}",
+  "https_none": "No certificate to check: LibreNMS is not served over HTTPS",
   "https_missing": "Server check not found (server.json)",
   "https_missing_help": "It is written every minute by the librepulse tasks task: check the scheduled task.",
   "https_error": "HTTPS connection impossible from the server",

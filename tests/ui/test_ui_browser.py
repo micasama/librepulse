@@ -1268,6 +1268,18 @@ class Browser(unittest.TestCase):
             self.assertGreater(min(gaps), 4)
         page.context.close()
 
+    def test_https_check_when_librenms_has_none(self):
+        # 3.0.4: LibreNMS over HTTP was told as « server.json introuvable, vérifier la tâche planifiée »
+        page = self.page('fr-FR')
+        with open(os.path.join(EXAMPLES, 'server.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        doc['certificate'] = None
+        page.route(re.compile(r'/data/server\.json'), lambda route: route.fulfill(json=doc))
+        self.visit(page, '#/settings/https')
+        expect(page.locator('dialog[open]')).to_contain_text("LibreNMS n'est pas servi en HTTPS")
+        expect(page.locator('dialog[open]')).not_to_contain_text('introuvable')
+        page.context.close()
+
     def test_organise_moves_nothing(self):
         # 3.0.4: the « Organiser » tile left its room and the last tile of a full row jumped; every tile, entity and
         # widget now has the same place before, during and after, on the screen too

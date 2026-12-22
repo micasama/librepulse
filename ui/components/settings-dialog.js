@@ -648,7 +648,8 @@ async function https(box) {
   const secure = window.location.protocol === 'https:';
   lines.push([secure ? 'ok' : 'critical', secure ? t('settings.https_page') : t('settings.http_page'), secure ? '' : t('settings.http_page_help', { url: `https://${window.location.host}${window.location.pathname}` })]);
   const cert = doc ? doc.certificate : null;
-  if (!cert) lines.push(['critical', t('settings.https_missing'), t('settings.https_missing_help')]);
+  if (!doc) lines.push(['critical', t('settings.https_missing'), t('settings.https_missing_help')]);
+  else if (!cert) lines.push(['muted', t('settings.https_none')]);   // checked, and LibreNMS has no HTTPS
   else if (cert.error) lines.push(['critical', t('settings.https_error'), cert.error]);
   else {
     const days = cert.days_left;
