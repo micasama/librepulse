@@ -42,6 +42,13 @@ body.mode-org .tile-add:is(:hover, :focus-visible) { background: rgba(79, 140, 2
 .search-more .arrow { margin-left: auto; color: var(--accent2); }
 .muted-text { color: var(--muted); }
 
+/* outline of the logo behind the home page, at the bottom left, tilted as the pictures of the tiles (3.0.4); not over a
+   background picture chosen in the settings */
+body:not(.with-background, .tv-mode):has(#home-search)::after { content: ""; position: fixed; z-index: -1; pointer-events: none; left: -7vh; top: 25vh; width: 78vh; height: 78vh;
+  background: url("../img/logo-line.svg") center / contain no-repeat; opacity: .26; transform: rotate(-14deg);
+  -webkit-mask-image: linear-gradient(100deg, #000 35%, transparent 95%); mask-image: linear-gradient(100deg, #000 35%, transparent 95%); }
+@media print { body::after { display: none; } }
+
 /* tiles (« vignettes »): one bright pastel each, gradient of that colour, big tilted picture as a watermark */
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 18px; align-items: stretch; }
 .tile { --p: #a5b4fc; --c: var(--p); position: relative; overflow: hidden; border-radius: 16px; padding: 16px 18px; min-height: 96px;

@@ -979,6 +979,31 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.locator(names).all_inner_texts(), placed)
         page.context.close()
 
+    def test_logo_behind_the_home_page_only(self):
+        shown = "getComputedStyle(document.body, '::after').content !== 'none'"
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        page.wait_for_selector('#home-search')
+        self.assertTrue(page.evaluate(shown))
+        self.assertTrue(page.evaluate("fetch('img/logo-line.svg').then((r) => r.ok)"))
+        self.visit(page, '#/map')
+        page.wait_for_selector('#home-search', state='detached')
+        self.assertFalse(page.evaluate(shown))
+        # a background chosen by the user stays as it is
+        pixel = (
+            'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ'
+            'AAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+        )
+        page.evaluate(
+            "(p) => localStorage.setItem('librepulse.preferences.v1', JSON.stringify({ background: p }))", pixel
+        )
+        self.visit(page, '#/')
+        page.reload()
+        page.wait_for_selector('#home-search')
+        page.locator('#background-picture:not([hidden])').wait_for(state='attached')
+        self.assertFalse(page.evaluate(shown))
+        page.context.close()
+
     def test_widgets_resized_by_their_corner(self):
         page = self.page('fr-FR')
         page.add_init_script(
