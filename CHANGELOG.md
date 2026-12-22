@@ -30,6 +30,7 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 **Liaisons et carte**
 - LLDP/CDP, spanning tree, tables MAC et ARP sont **croisés**. Une liaison que personne n'annonce est tracée en
   pointillé, « déduite », seulement si le spanning tree et les tables MAC sont d'accord ; sinon elle est signalée.
+- Les ports d'une agrégation sont reconnus dans LibreNMS (`ports_stack` était lu à l'envers).
 - Les switchs ne se chevauchent plus. Au survol, le switch et ses voisins restent nets, le reste s'estompe, et un
   panneau liste les voisins.
 - **Bornes Wi-Fi** : pastille cyan (ambre si une borne est hors ligne) sur la carte, l'accueil, la façade et le tableau
@@ -57,7 +58,7 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **Accueil plus rapide à lire** : les entités tiennent sur une ligne, celle qui a un problème d'abord (sauf ordre
   choisi à la main) et dit lequel en toutes lettres ; chaque vignette a un titre et un détail courts, grise à zéro. Sur
   « Volume de données », un pic isolé n'écrase plus la courbe : il est noté « hors échelle ». Le tracé du logo apparaît
-  en fondu, un peu flou, derrière toutes les pages, sauf au Mode TV ou si un fond est choisi dans « Paramètres ».
+  très léger, derrière toutes les pages, sauf au Mode TV ou si un fond est choisi dans « Paramètres ».
 - **« Organiser » ne déplace plus rien** : chaque vignette, entité et widget garde sa place avant, pendant et après ;
   « Ajouter une vignette » prend la place de la tuile « Organiser ».
 - **Page d'un switch** : compteurs à zéro repliés dans « Rien à signaler », messages de santé identiques regroupés,

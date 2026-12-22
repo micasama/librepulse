@@ -24,7 +24,7 @@ body::before { content: ""; position: fixed; inset: -20%; z-index: -1; pointer-e
 /* outline of the logo behind every page, on the left, tilted as the pictures of the tiles (3.0.4); not in TV mode, nor
    over a background picture chosen in the settings */
 body:not(.with-background, .tv-mode)::after { content: ""; position: fixed; z-index: -1; pointer-events: none; left: -7vh; top: 15vh; width: 78vh; height: 78vh;
-  background: url("../img/logo-line.svg") center / contain no-repeat; opacity: .26; filter: blur(.4vh); transform: rotate(-14deg);
+  background: url("../img/logo-line.svg") center / contain no-repeat; opacity: .12; transform: rotate(-14deg);
   -webkit-mask-image: linear-gradient(100deg, #000 35%, transparent 95%); mask-image: linear-gradient(100deg, #000 35%, transparent 95%); }
 @media print { body::after { display: none; } }
 @keyframes drift { to { transform: translate3d(-3%, 2%, 0) rotate(3deg); } }

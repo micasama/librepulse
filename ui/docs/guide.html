@@ -1096,6 +1096,7 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
 <p><strong>Liaisons et carte</strong>
 - LLDP/CDP, spanning tree, tables MAC et ARP sont <strong>croisés</strong>. Une liaison que personne n'annonce est tracée en
   pointillé, « déduite », seulement si le spanning tree et les tables MAC sont d'accord ; sinon elle est signalée.
+- Les ports d'une agrégation sont reconnus dans LibreNMS (<code>ports_stack</code> était lu à l'envers).
 - Les switchs ne se chevauchent plus. Au survol, le switch et ses voisins restent nets, le reste s'estompe, et un
   panneau liste les voisins.
 - <strong>Bornes Wi-Fi</strong> : pastille cyan (ambre si une borne est hors ligne) sur la carte, l'accueil, la façade et le tableau
@@ -1121,7 +1122,7 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
 - <strong>Accueil plus rapide à lire</strong> : les entités tiennent sur une ligne, celle qui a un problème d'abord (sauf ordre
   choisi à la main) et dit lequel en toutes lettres ; chaque vignette a un titre et un détail courts, grise à zéro. Sur
   « Volume de données », un pic isolé n'écrase plus la courbe : il est noté « hors échelle ». Le tracé du logo apparaît
-  en fondu, un peu flou, derrière toutes les pages, sauf au Mode TV ou si un fond est choisi dans « Paramètres ».
+  très léger, derrière toutes les pages, sauf au Mode TV ou si un fond est choisi dans « Paramètres ».
 - <strong>« Organiser » ne déplace plus rien</strong> : chaque vignette, entité et widget garde sa place avant, pendant et après ;
   « Ajouter une vignette » prend la place de la tuile « Organiser ».
 - <strong>Page d'un switch</strong> : compteurs à zéro repliés dans « Rien à signaler », messages de santé identiques regroupés,

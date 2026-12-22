@@ -16,6 +16,7 @@ sys.path.insert(0, ROOT)
 
 from librepulse.analysis import cabling as C  # noqa: E402
 from librepulse.analysis import topology as T  # noqa: E402
+from librepulse.librenms.queries import LibreNMS  # noqa: E402
 
 CORE, LEAF, OTHER = 1, 2, 3
 BRIDGE = {CORE: '00163e000100', LEAF: '00163e000200', OTHER: '00163e000300'}
@@ -184,6 +185,29 @@ class Map(unittest.TestCase):
         wiring = T.Wiring(C.cross_check(evidence(neighbours={(LEAF, LEAF_PORT): {CORE}})))
         body = T.link_map([self.switch(CORE, 'core', CORE_PORT), self.switch(LEAF, 'leaf', LEAF_PORT, [lldp])], wiring)
         self.assertEqual([(x['deduced'], x['sources']) for x in body['links']], [(False, ['lldp', 'stp', 'mac'])])
+
+
+class Aggregates(unittest.TestCase):
+    def test_members_of_an_aggregate_whatever_the_side(self):
+        # LibreNMS keeps the upper layer (the aggregate) in low_port_id; it was read the other way round
+        lag, port, vlan = 'ieee8023adLag', 'ethernetCsmacd', 'l3ipvlan'
+        rows = [
+            dict(a=50, a_type=lag, b=1, b_type=port),
+            dict(a=50, a_type=lag, b=2, b_type=port),
+            dict(a=3, a_type=port, b=51, b_type=lag),
+            dict(a=90, a_type=vlan, b=50, b_type=lag),  # a VLAN interface carried by the aggregate: not a member
+        ]
+
+        class Fake:
+            def rows(self, *_):
+                return rows
+
+            def feature_on(self, *_):
+                return True
+
+            has = feature_on
+
+        self.assertEqual(LibreNMS(Fake(), Fake()).aggregate_members(), {1: 50, 2: 50, 3: 51})
 
 
 if __name__ == '__main__':

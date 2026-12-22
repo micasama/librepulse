@@ -327,6 +327,13 @@ a.wl-row:hover { background: color-mix(in srgb, var(--accent) 14%, transparent);
 .top-row:not(:has(> :empty)) { margin-bottom: 14px; }
 .top-row > :empty + .organise-tile { display: none; }
 .top-row:has(> .widgets > .collapsed:only-child) .organise-tile { gap: 3px; }   /* one folded line: the tile keeps its height */
+/* one « Organiser » tile for the top of the page and the tiles when they follow each other: theirs, as high as the two */
+.top-row:has(+ .blocks > .block:first-child[data-block="tiles"]) > .organise-tile { visibility: hidden; }
+.block:first-child[data-block="tiles"] .organise-tile { margin-top: calc(-1 * var(--top-room, 0px)); }
+@media (max-width: 760px) {
+  .top-row:has(+ .blocks > .block:first-child[data-block="tiles"]) > .organise-tile { display: none; }
+  .block:first-child[data-block="tiles"] .organise-tile { margin-top: 0; }
+}
 .widget-moving #widgets-top:empty { margin-bottom: 18px; min-height: 60px; border: 2px dashed var(--accent); border-radius: 18px; place-items: center;
   position: sticky; top: 78px; z-index: 5; background: var(--bg2); }   /* in reach wherever the page is scrolled */
 .widget-moving #widgets-top:empty::before { content: attr(data-hint); grid-column: 1 / -1; color: var(--muted); font-size: 13px; }

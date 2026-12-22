@@ -874,18 +874,24 @@ class Browser(unittest.TestCase):
         self.assertRegex(rows.nth(3).get_attribute('href'), r'#/switch/1\?port=7$')
         badge = widget.locator('.todo-badge.critical')
         expect(badge).to_have_text('4')
-        # every group of the page ends at the same place, at the same distance from its « Organiser » tile
-        edges = page.evaluate('''() => [...document.querySelectorAll('.group-row')].map((g) => {
+        # every group of the page ends at the same place, at the same distance from its « Organiser » tile; one tile
+        # for the top of the page and the tiles, as high as the two
+        where = '''() => [...document.querySelectorAll('.group-row')].map((g) => {
             const [a, b] = [g.children[0], g.querySelector('.organise-tile')].map((x) => x.getBoundingClientRect());
-            return [a.left, a.right, b.left, b.right].map(Math.round).join() + (a.bottom === b.bottom); })''')
-        self.assertEqual(len(edges), 4)
-        self.assertEqual(len(set(edges)), 1, edges)
+            return [a.left, a.right, b.left, b.right, a.top, a.bottom, b.top, b.bottom].map(Math.round); })'''
+        rows_of_page = page.evaluate(where)
+        self.assertEqual(len(rows_of_page), 4)
+        self.assertEqual(len({tuple(r[:4]) for r in rows_of_page}), 1, rows_of_page)
+        expect(page.locator('.top-row .organise-tile')).to_be_hidden()
+        self.assertEqual(rows_of_page[1][6:], [rows_of_page[0][4], rows_of_page[1][5]])
         # reduced to one line, the number stays; kept in this browser
         widget.get_by_role('button', name='Réduire').click()
         expect(rows.first).to_be_hidden()
         page.reload()
         expect(badge).to_be_visible()
         expect(rows.first).to_be_hidden()
+        rows_of_page = page.evaluate(where)  # the tile follows the height
+        self.assertEqual(rows_of_page[1][6:], [rows_of_page[0][4], rows_of_page[1][5]])
         widget.get_by_role('button', name='Agrandir').click()
         expect(rows.first).to_be_visible()
         rows_below = page.locator('#widgets [data-widget="w0"] .wl-row')
@@ -896,6 +902,8 @@ class Browser(unittest.TestCase):
         page.reload()
         expect(page.locator('#widgets [data-widget="w0"]')).to_be_visible()
         expect(page.locator('.top-row .organise-tile')).to_be_hidden()  # nothing at the top: no tile either
+        rows_of_page = page.evaluate(where)
+        self.assertEqual(rows_of_page[1][6:], rows_of_page[1][4:6])
         # made narrow by its corner, with a small height kept from before: every row is shown, without a scroll bar
         page.evaluate('''() => { const k = 'librepulse.preferences.v1', p = JSON.parse(localStorage.getItem(k));
             Object.assign(p.widgets.find((w) => w.id === 'w0'), { width: 'third', height: 120 });

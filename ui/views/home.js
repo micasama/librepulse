@@ -237,6 +237,9 @@ export async function show(main, route) {
     </div>
     ${topZone(organiseTile())}
     <div class="blocks" id="blocks">${blockOrder().map((id, index) => html`<section class="block" data-block="${id}">${blockBar(id, index)}${blocks[id]}</section>`)}</div>`);
+  // the « Organiser » tile of the tiles goes up to the top of « À traiter maintenant »: height of that row and the gap
+  const [top, groups] = ['.top-row', '#blocks'].map((x) => main.querySelector(x));
+  new ResizeObserver(() => groups.style.setProperty('--top-room', top.querySelector('.widget') ? `${groups.offsetTop - top.offsetTop}px` : '0px')).observe(top);
   const drawTodo = mountDashboard(main, { traffic, links, switches: doc.switches, entities: doc.entities }, entityOrder);
   if (firstDraw) countUp(main);
   applyWidths(main);
