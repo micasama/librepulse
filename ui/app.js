@@ -16,7 +16,7 @@ import { loadSession, canRequest, request, ApiError } from './core/api.js';
 import { setHeader, setHeaderDefaults, dataState, dataCompact } from './components/header.js';
 import { librenmsBase, UI_URL } from './core/settings.js';
 import { openSettings } from './components/settings-dialog.js';
-import { drawLibrenmsButton, firewallButton, tvButton } from './components/header-buttons.js';
+import { drawLibrenmsButton, firewallButton, settingsButton, tvButton } from './components/header-buttons.js';
 
 const VIEWS = {
   '': () => import('./views/home.js'),
@@ -62,7 +62,7 @@ function frame() {
         ${firewallButton()}
         ${tvButton()}
         <div class="header-menu-wrap">
-          <button type="button" class="round settings" data-action="menu" aria-haspopup="true" aria-expanded="false" title="${t('header.menu')}">${icon('settings', 17)}</button>
+          ${settingsButton()}
           <div class="header-menu" id="header-menu" role="menu" hidden>
             <button type="button" role="menuitem" data-action="collect" title="${t('header.collect')}">${icon('refresh', 15)}<span>${t('header.collect_short')}</span><em id="menu-polled"></em></button>
             <button type="button" role="menuitem" data-action="settings">${icon('settings', 15)}<span>${t('header.settings')}</span></button>

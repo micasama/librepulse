@@ -12,6 +12,7 @@ micasama - GPL-3.0-or-later
 """
 
 import contextlib
+import functools
 import http.server
 import json
 import os
@@ -1318,6 +1319,61 @@ class Browser(unittest.TestCase):
                     last = 'p => p.lastElementChild.getBoundingClientRect().bottom - p.getBoundingClientRect().bottom'
                     self.assertLessEqual(page.eval_on_selector('.settings-page', last), 1)
         page.context.close()
+
+    def test_settings_button(self):
+        # 3.0.4: gears and a name; violet, with a large gear behind, while hovered or while its menu is open
+        page = self.page('fr-FR')
+        page.set_viewport_size({'width': 1440, 'height': 900})
+        self.visit(page, '#/')
+        button = page.locator('.settings-button')
+        self.assertEqual(button.inner_text().strip(), 'Paramètres')
+        large = "() => Number(getComputedStyle(document.querySelector('.settings-button .gears-large')).opacity)"
+        self.assertEqual(page.evaluate(large), 0)
+        button.click()
+        page.mouse.move(5, 600)
+        self.assertEqual(button.get_attribute('aria-expanded'), 'true')
+        page.wait_for_timeout(900)  # end of the fade
+        self.assertGreater(page.evaluate(large), 0.1)
+        page.keyboard.press('Escape')
+        self.assertEqual(button.get_attribute('aria-expanded'), 'false')
+        # on a small screen the gears alone, still named for a screen reader
+        page.set_viewport_size({'width': 1280, 'height': 900})
+        self.assertFalse(page.locator('.settings-button > span').is_visible())
+        self.assertEqual(button.get_attribute('aria-label'), 'Paramètres')
+        page.emulate_media(reduced_motion='reduce')
+        self.assertEqual(page.eval_on_selector('.gear-one', 'g => getComputedStyle(g).animationName'), 'none')
+        page.context.close()
+
+    def test_large_logo_behind_the_librenms_button(self):
+        # 3.0.4: hovered or focused, the logo of LibreNMS fills the button; without a logo, nothing is drawn behind
+        logo = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><path d="M0 0h40v40H0z"/></svg>'
+
+        def serve_logo(answer, route):
+            route.fulfill(content_type='image/svg+xml', **answer)
+
+        for found in (True, False):
+            with self.subTest(logo=found):
+                page = self.page('fr-FR')
+                answer = {'status': 200, 'body': logo} if found else {'status': 404, 'body': ''}
+                page.route('**/librenms_logo_only*', functools.partial(serve_logo, answer))
+                page.add_init_script("""localStorage.setItem('librepulse.preferences.v1',
+                    JSON.stringify({ librenms_url: '/' }))""")
+                self.visit(page, '#/')
+                page.wait_for_selector(
+                    '.librenms-button.no-logo' if not found else '.librenms-button .librenms-back img', state='attached'
+                )
+                self.assertEqual(page.locator('.librenms-back').count(), 1 if found else 0)
+                if found:
+                    page.focus('.librenms-button')
+                    page.wait_for_timeout(1100)  # end of the fade
+                    faded = "() => Number(getComputedStyle(document.querySelector('.librenms-back')).opacity)"
+                    self.assertGreater(page.evaluate(faded), 0.3)
+                    gap = """() => { const [a, b] = ['.librenms-button', '.librenms-back img'].map(
+                        s => [...document.querySelectorAll(s)].find(e => e.getClientRects().length).getBoundingClientRect());
+                        return Math.max(Math.abs(a.x + a.width / 2 - b.x - b.width / 2),
+                                        Math.abs(a.y + a.height / 2 - b.y - b.height / 2)); }"""
+                    self.assertLessEqual(page.evaluate(gap), 20)  # centred, but for its slow slide
+                page.context.close()
 
     def test_settings_on_a_phone(self):
         # 3.0.4: the style of a faceplate, « Retirer » and the type of a name form were cut or hidden

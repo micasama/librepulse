@@ -175,6 +175,13 @@ export function tileIcon(name, size = 22) {
   return picture(TILE_PATHS[name] || TILE_PATHS.switch, size, 'icon', 2);
 }
 
+// Two gears of the « Settings » button (3.0.4, css/brand.css), and the large one that turns behind the whole button on hover.
+const GEARS = `<svg class="gears-large" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+  <path fill-rule="evenodd" d="M88.52 43.90L98.81 45.64L98.81 54.36L88.52 56.10L86.41 63.98L94.45 70.63L90.09 78.18L80.31 74.54L74.54 80.31L78.18 90.09L70.63 94.45L63.98 86.41L56.10 88.52L54.36 98.81L45.64 98.81L43.90 88.52L36.02 86.41L29.37 94.45L21.82 90.09L25.46 80.31L19.69 74.54L9.91 78.18L5.55 70.63L13.59 63.98L11.48 56.10L1.19 54.36L1.19 45.64L11.48 43.90L13.59 36.02L5.55 29.37L9.91 21.82L19.69 25.46L25.46 19.69L21.82 9.91L29.37 5.55L36.02 13.59L43.90 11.48L45.64 1.19L54.36 1.19L56.10 11.48L63.98 13.59L70.63 5.55L78.18 9.91L74.54 19.69L80.31 25.46L90.09 21.82L94.45 29.37L86.41 36.02ZM67 50a17 17 0 1 0 -34 0a17 17 0 1 0 34 0Z"/></svg>
+  <svg class="gears" width="29" height="24" viewBox="0 0 29 24" aria-hidden="true" focusable="false">
+  <path class="gear-one" fill-rule="evenodd" d="M17.54 11.50L20.03 11.86L20.03 14.14L17.54 14.50L16.86 16.38L18.53 18.26L17.07 20.00L14.93 18.67L13.20 19.68L13.27 22.19L11.04 22.59L10.25 20.20L8.28 19.85L6.72 21.82L4.75 20.69L5.68 18.35L4.39 16.82L1.93 17.33L1.15 15.19L3.37 14.00L3.37 12.00L1.15 10.81L1.93 8.67L4.39 9.18L5.68 7.65L4.75 5.31L6.72 4.18L8.28 6.15L10.25 5.80L11.04 3.41L13.27 3.81L13.20 6.32L14.93 7.33L17.07 6.00L18.53 7.74L16.86 9.62ZM13.4 13a2.9 2.9 0 1 0 -5.8 0a2.9 2.9 0 1 0 5.8 0Z"/>
+  <path class="gear-two" fill-rule="evenodd" d="M26.35 5.51L28.23 5.70L28.23 7.50L26.35 7.69L25.72 9.01L26.74 10.60L25.33 11.72L24.01 10.37L22.58 10.70L21.98 12.48L20.23 12.09L20.46 10.21L19.31 9.30L17.54 9.94L16.76 8.32L18.37 7.33L18.37 5.87L16.76 4.88L17.54 3.26L19.31 3.90L20.46 2.99L20.23 1.11L21.98 0.72L22.58 2.50L24.01 2.83L25.33 1.48L26.74 2.60L25.72 4.19ZM24.1 6.6a1.7 1.7 0 1 0 -3.4 0a1.7 1.7 0 1 0 3.4 0Z"/></svg>`;
+
 // Small TV of the « TV mode » button (3.0.2, css/brand.css): antenna, screen with a running pulse, and the large pulse
 // drawn behind the whole button. Same path length (pathLength = 1) and same animation for both pulses: they keep in step.
 const TV_SET = `<svg class="tv-wave" viewBox="0 0 44 38" preserveAspectRatio="none" aria-hidden="true" focusable="false">
@@ -196,6 +203,10 @@ const FIRE_WALL = `<svg class="fire-wall" width="26" height="24" viewBox="0 0 26
 
 export function fireWall() {
   return trustedMarkup(FIRE_WALL);
+}
+
+export function gears() {
+  return trustedMarkup(GEARS);
 }
 
 export function tvSet() {
