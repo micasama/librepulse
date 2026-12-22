@@ -2058,7 +2058,7 @@
    "control": "Trafic sur 24 h, événements, liaisons",
    "map": "Les sites reliés, le trafic qui circule",
    "wall": "Une carte par site, tous à la fois",
-   "classic": "L'affichage de la 2.10.1 : une colonne par entité, tous les switchs, coupures et alertes"
+   "classic": "Une colonne par entité, tous les switchs, coupures et alertes"
   },
   "guessed": {
    "one": "{count} modèle à la façade estimée",

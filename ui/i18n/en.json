@@ -2058,7 +2058,7 @@
    "control": "Traffic over 24 h, events, links",
    "map": "The sites linked, traffic running",
    "wall": "One card per site, all at once",
-   "classic": "The 2.10.1 display: one column per entity, every switch, outages and alerts"
+   "classic": "One column per entity, every switch, outages and alerts"
   },
   "guessed": {
    "one": "{count} model with an estimated faceplate",

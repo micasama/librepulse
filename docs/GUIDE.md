@@ -212,7 +212,7 @@ réglage.
 | Salle de contrôle | `control` | trafic et événements sur 24 h, charge des liaisons |
 | Carte vivante (par défaut) | `map` | les sites reliés, le trafic qui circule |
 | Mur de sites | `wall` | une carte par site, tous à la fois |
-| Classique | `classic` | l'affichage de la 2.10 : cinq compteurs, une colonne par entité avec tous ses switchs, les coupures à surveiller sur 24 h |
+| Classique | `classic` | cinq compteurs, une colonne par entité avec tous ses switchs, les coupures à surveiller sur 24 h |
 
 Un switch qui vient de tomber met un bandeau rouge. En **Classique**, une fenêtre d'alerte s'ouvre à la place, aussi pour la
 coupure d'un port à surveiller : elle se range seule après 5 minutes dans l'encart « Alertes », où elle se rouvre d'un
