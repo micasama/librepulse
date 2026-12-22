@@ -6,7 +6,6 @@
 import { html } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { DEVICE_TYPES } from '../core/api.js';
-import { icon } from '../core/icons.js';
 import { deskText } from '../components/ui.js';
 import { tile as pastelTile } from '../components/tiles.js';
 import { outageToWatch } from '../components/faceplate.js';
