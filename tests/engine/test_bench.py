@@ -172,6 +172,11 @@ class Bench(unittest.TestCase):
             f"VALUES (4, {port}, '{m}', NOW(), FROM_UNIXTIME({scenario.NOW_TS - 60}));"
             for m in macs
         )
+        # a port LibreNMS has already removed, not its addresses: nothing to show, nothing to count
+        damage += (
+            'SET FOREIGN_KEY_CHECKS=0; INSERT INTO ports_fdb (device_id, port_id, mac_address, created_at, updated_at) '
+            f"VALUES (4, 987654, 'accc8e00ff01', NOW(), FROM_UNIXTIME({scenario.NOW_TS - 60}));"
+        )
         out = os.path.join(self.tmp.name, 'behind')
         r = run(os.path.join(BENCH, 'run_engine.py'), '--out', out, '--damage', damage)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)

@@ -40,6 +40,7 @@ from ..outputs.documents import Writer
 from ..sources import dns, inputs
 from ..sources import memory as M
 from . import backup, certificate, files, maintenance, status
+from .lnms import discovery_command
 
 ACTIONS = ('collect', 'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance')
 ROOT_ACTIONS = ('restart',)
@@ -195,10 +196,9 @@ def _mac_refresh(ctx: Context, args: dict) -> tuple[str, str, str]:
         lnms.db.close()
     if not ids:
         return 'refused', '', 'no enabled switch among the ids'
-    lnms_cmd = os.path.join(ctx.paths['LIBRENMS_DIR'], 'lnms')
 
     def discover(dev: int, module: str) -> bool:
-        rc, _ = _run_long(ctx, [lnms_cmd, 'device:discover', str(dev), '-m', module, '-q'])
+        rc, _ = _run_long(ctx, discovery_command(ctx.paths['LIBRENMS_DIR'], dev, module) + ['-q'])
         return rc == 0
 
     with concurrent.futures.ThreadPoolExecutor(DISCOVERY_PARALLEL) as ex:

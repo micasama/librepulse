@@ -694,7 +694,7 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
 - <strong><code>install.sh --precheck</code></strong> dit si le serveur est prêt, sans rien modifier : versions, serveur web, droits, place,
   base de LibreNMS. Les mêmes contrôles passent avant toute installation.
 - <strong>Retour arrière complet</strong> : si une étape échoue ou si l'installation est interrompue, fichiers, compte de base,
-  serveur web, plugin et tâches sont remis comme avant.
+  serveur web, plugin et tâches sont remis comme avant, et l'installateur rend toujours la main.
 - L'installateur n'écrit plus lui-même (root) dans le dossier des journaux, qui appartient à l'utilisateur de LibreNMS,
   reprend les journaux créés par root jusqu'à la 3.0.3, et refuse un nom de base de données inhabituel.
 - La première collecte affiche son avancement et laisse le PoE et la plupart des noms DNS aux passages suivants.
@@ -734,6 +734,10 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
 - <strong>Appareils comptés en entier</strong> : ceux qui sont derrière un port très fréquenté (switch non supervisé, autre site,
   borne chargée : plus de 30 appareils) manquaient dans les vignettes et la recherche. Ils y sont, une seule fois,
   avec la mention « N appareils derrière ce port ». La seconde adresse d'une borne n'est plus prise pour un client Wi-Fi.
+- <strong>« Rafraîchir les MAC » marche avec toutes les versions de LibreNMS</strong> : avant la 25.12, la commande utilisée n'existe
+  pas ; LibrePulse lance alors l'ancienne (<code>discovery.php</code>).
+- Un fichier abîmé (corrections, historique du trafic) ou des réglages enregistrés avec les accents de Windows
+  n'arrêtent plus la collecte. Un port retiré de LibreNMS n'est plus compté.
 - <strong>VLAN</strong> portés seulement par un agrégat listés ; <strong>Réseaux et DNS</strong> : chaque adresse comptée, même quand un appareil
   en a plusieurs ; une liste coupée à l'écran dit combien de lignes elle contient en tout.
 - <strong>Pare-feux</strong> : bulle au survol de chaque port (interface, état, vitesse), ou la raison quand rien n'est connu.

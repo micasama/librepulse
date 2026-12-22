@@ -170,8 +170,11 @@ class Safety(unittest.TestCase):
             f'set -Eeuo pipefail\nCHECK=0\nFAILED_LOG="{folder}/failed.log"\n'
             'note() { echo "$*"; }\nwarn() { echo "$*"; }\n'
             f'{functions}\n'
-            'older() ' + re.search(r'^older\(\) (.*)$', source, re.M).group(1) + '\n'
-            'exec 3>&1 4>&2; LOGGER=1; : > "$WORK/install.log"\n' + body
+            'older() '
+            + re.search(r'^older\(\) (.*)$', source, re.M).group(1)
+            + '\n'
+            + source[source.index('exec 3>&1 4>&2') : source.index('CHANGING=1\ntitle')]
+            + body
         )
         return subprocess.run(['bash', '-c', text], cwd=folder, capture_output=True, text=True, timeout=20)
 
@@ -189,6 +192,16 @@ class Safety(unittest.TestCase):
                 self.assertEqual(sorted(os.listdir(folder)), ['failed.log', 'kept'])
                 with open(os.path.join(folder, 'kept'), encoding='utf-8') as f:
                     self.assertEqual(f.read(), 'old\n')
+
+    def test_interrupted_inside_a_hidden_command(self):
+        """The output of the interrupted command is hidden, not what the installer then says; and it always ends."""
+        with tempfile.TemporaryDirectory() as folder:
+            body = 'hidden() { kill -TERM $$; sleep 1; }\nhidden >/dev/null 2>&1\necho not reached'
+            r = self.script(folder, self.CHANGES + body)
+            self.assertEqual(r.returncode, 130, r.stdout + r.stderr)
+            self.assertIn('as it was before the installation', r.stdout)
+            with open(os.path.join(folder, 'failed.log'), encoding='utf-8') as f:
+                self.assertIn('as it was before the installation', f.read())
 
     def test_success_keeps_the_changes(self):
         with tempfile.TemporaryDirectory() as folder:

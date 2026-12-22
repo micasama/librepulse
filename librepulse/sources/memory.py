@@ -38,6 +38,10 @@ def _numbers(v: Any, n: int) -> bool:
     return isinstance(v, list) and len(v) == n and all(isinstance(x, (int, float)) for x in v)
 
 
+def _list(v: Any) -> list:
+    return v if isinstance(v, list) else []
+
+
 # validators: keep the entries that have the expected shape
 CLEAN: dict[str, Callable[[Any], Any]] = {
     ARP: lambda d: {
@@ -63,7 +67,7 @@ CLEAN: dict[str, Callable[[Any], Any]] = {
         if k in ('poe', 'combo') and isinstance(v, dict) and isinstance(v.get('switches'), dict)
     },
     TRAFFIC: lambda d: {
-        'points': [p for p in d.get('points', []) if isinstance(p, dict) and isinstance(p.get('t'), int)]
+        'points': [p for p in _list(d.get('points')) if isinstance(p, dict) and isinstance(p.get('t'), int)]
     },
 }
 

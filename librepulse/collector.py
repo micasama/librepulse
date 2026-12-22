@@ -490,7 +490,9 @@ def _behind_shared_ports(
                 rows.setdefault(r['port_id'], []).append(r)
         aggregates = lnms.ports_by_id(pid for pid in rows if pid not in faceplate)
         for pid, entries in rows.items():
-            p = faceplate.get(pid) or _aggregate_port(aggregates.get(pid) or {})
+            if pid not in faceplate and pid not in aggregates:  # LibreNMS removed the port, not yet its addresses
+                continue
+            p = faceplate.get(pid) or _aggregate_port(aggregates[pid])
             points = {bare_mac(n['port']) for n in p['neighbours'] if n['access_point']}
             points |= {
                 bare_mac(a['mac_address']) for a in entries if bare_mac(a['mac_address']) in net.access_point_macs
