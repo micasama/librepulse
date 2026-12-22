@@ -252,6 +252,14 @@ function when(seconds, now) {
   return `${d.toLocaleDateString(language(), { weekday: 'short' })} ${hour}`;
 }
 
+// Top of the scale: a short isolated peak (at most 1 % of the points) far above the rest does not flatten the line; it is
+// drawn up to the top and said in words. Otherwise the highest value.
+function scaleTop(list) {
+  const high = list[0].v.map((_, i) => Math.max(...list.map((s) => (s.v[i] ? s.v[i][1] : 0)))).sort((a, b) => b - a);
+  const rest = high[Math.max(1, Math.floor(high.length / 100))] || 0;
+  return rest > 0 && high[0] > 4 * rest ? rest : Math.max(1, high[0]);
+}
+
 // segments of a series, broken where points are missing
 function segments(v) {
   const out = [];
@@ -315,11 +323,12 @@ ${n ? t('home.widget.first_line') : t('home.widget.first_point')}${more}</span><
   const g = { l: 70, r: 12, t: 10, b: 24 };
   const t1 = end;
   const t0 = end - PERIODS[w.options.period];
-  const vmax = Math.max(1, ...list.flatMap((s) => s.v.map((p) => p[1])));
+  const vmax = scaleTop(list);
   const step = 10 ** Math.floor(Math.log10(vmax));
   const ymax = Math.ceil((vmax / step) * 1.1) * step;
   const X = (tt) => g.l + ((tt - t0) / (t1 - t0)) * (lw - g.l - g.r);
-  const Y = (v) => lh - g.b - (v / ymax) * (lh - g.t - g.b);
+  const Y = (v) => lh - g.b - (Math.min(v, ymax) / ymax) * (lh - g.t - g.b);
+  const off = list.some((s) => s.v.some((p) => p[1] > ymax));
   const hm = (tt) => new Date(tt * 1000).toLocaleString(language(), w.options.period === '7d' ? { weekday: 'short', hour: '2-digit', minute: '2-digit' } : { hour: '2-digit', minute: '2-digit' });
   const ticks = Math.max(2, Math.min(8, Math.floor((lw - g.l) / 110)));
   const gradient = (i) => `wg-${w.id}-${i}`;
@@ -330,7 +339,12 @@ ${n ? t('home.widget.first_line') : t('home.widget.first_point')}${more}</span><
     ${Array.from({ length: ticks + 1 }, (_, k) => html`<text x="${X(t0 + ((t1 - t0) * k) / ticks)}" y="${lh - 6}" text-anchor="${k === 0 ? 'start' : k === ticks ? 'end' : 'middle'}" class="widget-axis">${hm(t0 + ((t1 - t0) * k) / ticks)}</text>`)}
     ${list.map((s, i) => segments(s.v).map((sg) => html`${s.area ? html`<path d="${path(sg)}L${X(sg[sg.length - 1][0]).toFixed(1)},${Y(0)}L${X(sg[0][0]).toFixed(1)},${Y(0)}Z" fill="url(#${gradient(i)})"/>` : ''}<path d="${path(sg)}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`))}
     <line class="widget-cursor" y1="${g.t}" y2="${lh - g.b}" x1="-10" x2="-10"/>${list.map((s, i) => html`<circle class="widget-point" data-s="${i}" r="4" cx="-10" cy="-10" fill="${s.color}"/>`)}</svg>
-    <div class="widget-legend">${list.map((s) => html`<span><i data-color="${s.color}"></i>${s.name}</span>`)}</div><div class="widget-bubble"></div>`);
+    <div class="widget-legend">${list.map((s) => html`<span><i data-color="${s.color}"></i>${s.name}</span>`)}</div>${off ? html`<div class="widget-off">▲ ${t('home.widget.off_scale', { rate: bitRate(peak[1]), time: when(peak[0], end) })}</div>` : ''}<div class="widget-bubble"></div>`);
+  const said = body.querySelector('.widget-off');
+  if (said) {   // beside the peak, on the side that has room
+    const x = X(peak[0]);
+    said.style.left = `${x + 12 + said.offsetWidth < lw ? x + 12 : Math.max(0, x - 12 - said.offsetWidth)}px`;
+  }
   body.querySelectorAll('i[data-color]').forEach((i) => i.style.setProperty('background', i.dataset.color));
   const svg = body.querySelector('svg');
   const bubble = body.querySelector('.widget-bubble');

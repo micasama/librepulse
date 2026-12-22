@@ -111,10 +111,10 @@ function entityCards(doc, query, filters, opened) {
   if (orphans.length) groups.push({ e: { id: '', name: t('home.other_entity'), full_name: '', icon: 'site' }, list: orphans });
   const searching = query !== '' || filters.size > 0;
   const days = freeDays();
-  const cards = groups.filter((g) => g.list.length).map(({ e, list }, index) => {
+  const cards = groups.filter((g) => g.list.length).map(({ e, list }) => {
     const shown = list.filter((s) => (!query || [s.name, s.hostname, s.location, s.model].join(' ').toLowerCase().includes(query))
       && (!filters.has('alerts') || hasAlert(s)) && (!filters.has('unreachable') || unreachableAlert(s)));
-    if (!shown.length) return '';
+    if (!shown.length) return null;
     const sum = (fn) => list.reduce((n, sw) => n + fn(sw), 0);
     const down = list.filter(unreachableAlert).length;
     const broken = list.filter(healthDown).length;
@@ -127,27 +127,27 @@ function entityCards(doc, query, filters, opened) {
     const used = total ? Math.round((100 * up) / total) : 0;
     const state = down || broken || errors ? 'critical' : watch ? 'warning' : 'ok';
     const open = searching || opened.has(e.id) || mode === 'sel';
-    return html`<section class="entity state-${state}${open ? ' open' : ''}${firstDraw ? ' appear' : ''} delay-${Math.min(index, 9)}" data-entity="${e.id}"${mode === 'org' ? html` draggable="true"` : ''}>
-      <i class="entity-watermark" aria-hidden="true">${entityIcon(entityIconName(e), 26)}</i>
+    const facts = [down ? t('home.unreachable_count', { count: down }) : '', broken ? t('home.components_down', { count: broken }) : '',
+      errors ? t('home.ports_in_error', { count: errors }) : '', watch ? t('home.ports_to_watch', { count: watch }) : ''].filter(Boolean).join(', ');
+    const word = facts || t('home.all_good');
+    const card = (index) => html`<section class="entity state-${state}${open ? ' open' : ''}${firstDraw ? ' appear' : ''} delay-${Math.min(index, 9)}" data-entity="${e.id}"${mode === 'org' ? html` draggable="true"` : ''}>
       <div class="entity-head" tabindex="0" role="button" aria-expanded="${open}" title="${t('home.entity_toggle')}">
-        <div class="entity-icon ${state}">${entityIcon(entityIconName(e), 26)}</div>
-        <div class="entity-text"><h2>${e.name}${e.full_name && e.full_name.toLowerCase() !== e.name.toLowerCase() ? html` <span class="entity-name">${e.full_name}</span>` : ''}</h2>
-          <div class="entity-summary">${t('home.entity_summary', { count: list.length, percent: used })}</div>
-          <div class="mini"><i data-w="${used}"></i></div>
-          <div class="entity-state">${down ? chip('critical', t('home.unreachable_count', { count: down })) : ''}
-            ${broken ? chip('critical', t('home.components_down', { count: broken })) : ''}
-            ${errors ? chip('critical', t('home.in_error', { count: errors })) : ''}
-            ${watch ? chip('warning', t('home.ports_to_watch', { count: watch }), t('home.chip_help.watch', { count: outageWatchCount() }))
-    : outages ? chip('muted', t('home.outages', { count: outages }), t('home.chip_help.outages')) : ''}
-            ${!down && !errors && !watch && !broken ? chip('ok', t('home.all_good')) : ''}
-            ${free ? chip('free', t('home.free_ports', { count: free }), t('home.chip_help.free', { count: days })) : ''}</div></div>
+        <div class="entity-icon ${state}">${entityIcon(entityIconName(e), 20)}</div>
+        <div class="entity-text"><h2>${e.name}${e.full_name && e.full_name.toLowerCase() !== e.name.toLowerCase() ? html` <span class="entity-name" title="${e.full_name}">${e.full_name}</span>` : ''}</h2></div>
         <button type="button" class="mode-button secondary entity-all" title="${t('home.entity_all_help')}">${t('home.entity_all')}</button>
         <span class="chevron">${icon('chevron', 18)}</span>
+        <div class="entity-facts"><div class="entity-state"${watch ? html` title="${t('home.chip_help.watch', { count: outageWatchCount() })}"` : ''}><i></i><span>${word.charAt(0).toUpperCase() + word.slice(1)}</span></div>
+          <div class="mini"><i data-w="${used}"></i></div>
+          <div class="entity-summary"><span title="${t('home.entity_summary_help', { count: list.length, percent: used })}">${t('home.entity_summary', { count: list.length, percent: used })}</span>
+            <span>${free ? html`<span title="${t('home.chip_help.free', { count: days })}">${t('home.free_ports', { count: free })}</span>` : ''}${free && outages ? ' · ' : ''}${outages
+    ? html`<span title="${t('home.chip_help.outages')}">${t('home.outages', { count: outages })}</span>` : ''}</span></div></div>
       </div>
       <div class="entity-body"><div><div class="grid">${shown.map((sw) => switchCard(sw, days))}</div></div></div></section>`;
-  });
-  const any = cards.some((c) => c !== '');
-  return any ? html`<div class="entities">${cards}</div>` : query ? '' : html`<div class="card muted-text">${t('home.no_match')}</div>`;
+    return { rank: ['critical', 'warning', 'ok'].indexOf(state), card };
+  }).filter(Boolean);
+  // what needs someone comes first, unless the entities were placed by hand
+  if (!pref('entity_order').length) cards.sort((a, b) => a.rank - b.rank);
+  return cards.length ? html`<div class="entities">${cards.map((c, index) => c.card(index))}</div>` : query ? '' : html`<div class="card muted-text">${t('home.no_match')}</div>`;
 }
 
 function searchMore(query) {
@@ -505,8 +505,9 @@ export async function show(main, route) {
   const saveOrder = () => {
     if (dragged.dataset.tileId) {
       saveTiles([...main.querySelectorAll('#tiles [data-tile-id]')].map((x) => x.dataset.tileId));
-    } else {
+    } else if (dragged.classList.contains('entity')) {
       setPref('entity_order', [...main.querySelectorAll('#entities .entity')].map((x) => x.dataset.entity));
+    } else {
       const seen = [...main.querySelectorAll('#entities .sw[data-id]')].map((x) => Number(x.dataset.id));
       const rest = byOrder(doc.switches, (x) => x.device_id, pref('switch_order')).map((x) => x.device_id).filter((id) => !seen.includes(id));
       setPref('switch_order', [...seen, ...rest]);

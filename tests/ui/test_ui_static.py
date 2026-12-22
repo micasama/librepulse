@@ -201,6 +201,7 @@ DYNAMIC_KEYS = {
     'home.widget.kinds': ['todo', 'traffic', 'top_links', 'watched_ports'],
     'home.widget.places': ['top', 'dashboard'],
     'home.widget.target': ['network', 'entities', 'devices', 'links', 'ports'],
+    'home.tile.note': ['slow_10', 'slow_100'],
     'home.tile_dialog.category': ['all', 'ports', 'switches', 'wifi', 'devices'],
     'networks': ['all_good', 'all_change', 'all_silent', 'all_doubt', 'all_empty'],
     'home.widget.scope': ['access', 'all'],

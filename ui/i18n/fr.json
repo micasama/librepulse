@@ -157,43 +157,84 @@
     "one": "switch",
     "other": "switchs"
    },
-   "unreachable": "injoignables",
-   "ports": "des ports actifs ({up} / {total})",
    "errors": {
     "one": "port en erreur",
     "other": "ports en erreur"
    },
-   "outages": "ports qui coupent à surveiller (sur {total} coupures en 24 h)",
-   "free": "ports libres depuis {days} jours ou plus",
-   "health_down": {
+   "slow_10": "ports à 10 Mb/s",
+   "unreachable": {
+    "one": "injoignable",
+    "other": "injoignables"
+   },
+   "ports": "ports actifs",
+   "outages": {
+    "one": "port qui coupe",
+    "other": "ports qui coupent"
+   },
+   "free": {
+    "one": "port libre",
+    "other": "ports libres"
+   },
+   "health": {
     "one": "switch en panne",
     "other": "switchs en panne"
    },
-   "health_none": "panne sur {count} switchs",
-   "health_warning": "{count} à surveiller",
-   "health_info": {
-    "one": "{count} rappel",
-    "other": "{count} rappels"
-   },
-   "access_points_none": "borne Wi-Fi suivie",
-   "access_points_offline": {
-    "one": "borne Wi-Fi hors ligne sur {total}",
-    "other": "bornes Wi-Fi hors ligne sur {total}"
-   },
-   "access_points_online": "bornes Wi-Fi, toutes en ligne",
    "firmware": {
-    "one": "switch pas à la dernière version du parc ({versions} versions)",
-    "other": "switchs pas à la dernière version du parc ({versions} versions)"
+    "one": "firmware en retard",
+    "other": "firmwares en retard"
    },
-   "slow_10": "ports à 10 Mb/s",
-   "slow_100": "ports Gigabit à 100 Mb/s",
+   "slow_100": "ports à 100 Mb/s",
    "lost_neighbours": {
-    "one": "switch sans voisins LLDP depuis la dernière découverte",
-    "other": "switchs sans voisins LLDP depuis la dernière découverte"
+    "one": "switch sans voisin",
+    "other": "switchs sans voisin"
    },
-   "unreachable_ignored": {
-    "one": " (+ {count} ignoré)",
-    "other": " (+ {count} ignorés)"
+   "access_points": {
+    "one": "borne Wi-Fi",
+    "other": "bornes Wi-Fi"
+   },
+   "access_points_offline": {
+    "one": "borne hors ligne",
+    "other": "bornes hors ligne"
+   },
+   "note": {
+    "nothing": "rien à signaler",
+    "switches": "supervisés",
+    "of_switches": {
+     "one": "sur {count} switch",
+     "other": "sur {count} switchs"
+    },
+    "on_switches": {
+     "one": "sur {count} switch",
+     "other": "sur {count} switchs"
+    },
+    "ignored": {
+     "one": "{count} ignoré",
+     "other": "{count} ignorés"
+    },
+    "ports": "{up} sur {total}",
+    "outages": {
+     "one": "{count} coupure / 24 h",
+     "other": "{count} coupures / 24 h"
+    },
+    "free": "depuis {days} j ou +",
+    "health_warning": "{count} à surveiller",
+    "health_info": {
+     "one": "{count} rappel",
+     "other": "{count} rappels"
+    },
+    "firmware": {
+     "one": "{count} version en service",
+     "other": "{count} versions en service"
+    },
+    "slow_10": "câble ou carte à voir",
+    "slow_100": "prises Gigabit",
+    "lost_neighbours": "LLDP, dernière découverte",
+    "access_points_none": "aucune suivie",
+    "access_points_online": "toutes en ligne",
+    "of_access_points": {
+     "one": "sur {count}",
+     "other": "sur {count}"
+    }
    }
   },
   "detail": {
@@ -238,8 +279,8 @@
    "other": "{count} ports libres"
   },
   "entity_summary": {
-   "one": "{count} switch · {percent} % des ports actifs",
-   "other": "{count} switchs · {percent} % des ports actifs"
+   "one": "{count} switch · {percent} % actifs",
+   "other": "{count} switchs · {percent} % actifs"
   },
   "entity_toggle": "Cliquer pour afficher ou masquer les switchs",
   "no_match": "Aucun switch ne correspond.",
@@ -699,7 +740,8 @@
    "places": {
     "top": "En haut de la page",
     "dashboard": "Dans le tableau de bord"
-   }
+   },
+   "off_scale": "pic {time} : {rate}, hors échelle"
   },
   "ignored": "ignoré",
   "alert_again": "Alerter à nouveau",
@@ -736,6 +778,14 @@
    },
    "none": "rien à traiter",
    "foot": "du plus grave au moins grave · clic : le switch ou le port"
+  },
+  "entity_summary_help": {
+   "one": "{count} switch · {percent} % des ports actifs",
+   "other": "{count} switchs · {percent} % des ports actifs"
+  },
+  "ports_in_error": {
+   "one": "{count} port en erreur",
+   "other": "{count} ports en erreur"
   }
  },
  "findings": {

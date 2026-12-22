@@ -920,6 +920,65 @@ class Browser(unittest.TestCase):
         expect(page.locator('[data-widget="w0"]')).to_have_count(0)
         page.context.close()
 
+    def test_home_page_says_the_problem_first(self):
+        page = self.page('fr-FR')
+        page.set_viewport_size({'width': 1440, 'height': 1600})
+        with open(os.path.join(EXAMPLES, 'switches.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        base = {**doc['switches'][0], 'reachable': True, 'health_issues': [], 'findings': [], 'outages_24h': 0}
+        base['health'] = {**base['health'], 'state': 'ok', 'critical': 0, 'warning': 0, 'info': 0}
+        doc['entities'] = [{**doc['entities'][0], 'id': x, 'name': f'Site {x}', 'full_name': ''} for x in 'ABCDE']
+        doc['switches'] = [
+            {**base, 'device_id': i, 'name': f'sw-{x}{i}', 'entity': x, 'reachable': x != 'D'}
+            for i, x in enumerate('AABCDE', 1)
+        ]
+        # a steady line and one reading far above it
+        now = doc['generated_at']
+        flat = dict(access_in_bps=2e9, access_out_bps=1e9, all_in_bps=2e9, all_out_bps=1e9, by_entity={})
+        points = [{**flat, 't': now - 300 * i} for i in range(200, -1, -1)]
+        points[40] = {**points[40], 'access_in_bps': 3e11}
+        traffic = {
+            'contract_version': doc['contract_version'],
+            'document': 'traffic',
+            'generated_at': now,
+            'step_seconds': 300,
+            'points': points,
+        }
+        page.route(re.compile(r'/data/switches\.json'), lambda route: route.fulfill(json=doc))
+        page.route(re.compile(r'/data/traffic\.json'), lambda route: route.fulfill(json=traffic))
+        self.visit(page, '#/')
+        cards = page.locator('#entities .entity')
+        expect(cards).to_have_count(5)
+        names = '#entities .entity h2'
+        self.assertEqual(page.locator(names).all_inner_texts(), ['Site D', 'Site A', 'Site B', 'Site C', 'Site E'])
+        expect(cards.nth(0)).to_contain_text('1 injoignable')
+        expect(cards.nth(1)).to_contain_text('Tout va bien')
+        page.wait_for_timeout(1100)  # the arrival animation ends
+        self.assertEqual(len({round(cards.nth(i).bounding_box()['y']) for i in range(5)}), 1, 'one row')
+        # tiles: a title and a note, grey at zero
+        expect(page.locator('[data-tile-id="unreachable"] small')).to_have_text('sw-D5')
+        expect(page.locator('[data-tile-id="errors"].calm small')).to_have_text('rien à signaler')
+        expect(page.locator('[data-tile-id="unreachable"].calm')).to_have_count(0)
+        # the peak is said in words and the scale stays that of the rest
+        expect(page.locator('.widget-off')).to_contain_text('hors échelle')
+        expect(page.locator('.widget-axis', has_text='300 Gbit/s')).to_have_count(0)
+        # a switch moved by hand leaves the order of the entities free; an entity moved by hand sets it
+        page.click('[data-block="entities"] [data-mode="org"]')
+        page.click('#entities [data-entity="A"] .entity-head')
+        page.drag_and_drop('#entities .sw[data-id="1"]', '#entities .sw[data-id="2"]')
+        order = "JSON.parse(localStorage.getItem('librepulse.preferences.v1')).entity_order"
+        self.assertIsNone(page.evaluate(f'{order} || null'))
+        page.click('#entities [data-entity="A"] .entity-head')
+        page.wait_for_timeout(600)
+        page.drag_and_drop('#entities [data-entity="E"]', '#entities [data-entity="D"]')
+        page.click('[data-mode-action="done"]')
+        placed = page.locator(names).all_inner_texts()
+        self.assertNotEqual(placed[-1], 'Site E')
+        page.reload()
+        expect(cards).to_have_count(5)
+        self.assertEqual(page.locator(names).all_inner_texts(), placed)
+        page.context.close()
+
     def test_widgets_resized_by_their_corner(self):
         page = self.page('fr-FR')
         page.add_init_script(

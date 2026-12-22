@@ -129,7 +129,6 @@
 [data-theme="light"] .entity .chevron { color: #334155; }
 [data-theme="light"] .tile-picture { color: color-mix(in srgb, var(--c) 55%, #0f172a); opacity: .3; }
 [data-theme="light"] .tile:hover .tile-picture { opacity: .42; }
-[data-theme="light"] .entity-watermark { color: color-mix(in srgb, var(--e) 65%, #0f172a); opacity: .2; }
 [data-theme="light"] table.dns th.sort .arrow { opacity: .65; }
 [data-theme="light"] .block-move { color: #334155; }
 

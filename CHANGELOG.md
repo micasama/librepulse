@@ -53,6 +53,9 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **« À traiter maintenant »** : nouveau widget en haut de l'accueil. Un problème par ligne (switch, cause, entité),
   le plus grave d'abord ; la pastille donne leur nombre et « Réduire » le ramène à une ligne. Tout widget se glisse
   aussi en haut de la page.
+- **Accueil plus rapide à lire** : les entités tiennent sur une ligne, celle qui a un problème d'abord (sauf ordre choisi
+  à la main) et dit lequel en toutes lettres ; chaque vignette a un titre et un détail courts, grise à zéro. Sur
+  « Volume de données », un pic isolé n'écrase plus la courbe : il est noté « hors échelle ».
 - **« Organiser » ne déplace plus rien** : chaque vignette, entité et widget garde sa place avant, pendant et après ;
   « Ajouter une vignette » prend la place de la tuile « Organiser ».
 - **Page d'un switch** : compteurs à zéro repliés dans « Rien à signaler », messages de santé identiques regroupés,
