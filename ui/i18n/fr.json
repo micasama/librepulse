@@ -1582,7 +1582,93 @@
    "back": "switch revenu",
    "link_back": "port surveillé coupé puis rétabli"
   },
-  "under_one": "< 1 %"
+  "under_one": "< 1 %",
+  "classic": {
+   "online": "switchs en ligne",
+   "active": "ports actifs ({up} / {total})",
+   "errors": "ports en erreur",
+   "watch": "ports à surveiller · {count} coupures sur 24 h",
+   "unreachable": "injoignables",
+   "weather_unreachable": {
+    "one": "{count} switch injoignable",
+    "other": "{count} switchs injoignables"
+   },
+   "weather_outages": {
+    "one": "{count} coupure en cours",
+    "other": "{count} coupures en cours"
+   },
+   "weather_act": "Intervention à prévoir",
+   "weather_watch": "À surveiller",
+   "weather_alerts": {
+    "one": "{count} switch en alerte",
+    "other": "{count} switchs en alerte"
+   },
+   "weather_errors": {
+    "one": "{count} port en erreur",
+    "other": "{count} ports en erreur"
+   },
+   "weather_outage_ports": {
+    "one": "{count} port qui coupe (liaison ou à répétition)",
+    "other": "{count} ports qui coupent (liaison ou à répétition)"
+   },
+   "weather_ok": "Tout fonctionne",
+   "weather_ok_note": "Aucune anomalie sur le réseau",
+   "entity": {
+    "one": "{count} switch · {up}/{total} ports actifs",
+    "other": "{count} switchs · {up}/{total} ports actifs"
+   },
+   "entity_unreachable": {
+    "one": "{count} injoignable",
+    "other": "{count} injoignables"
+   },
+   "entity_errors": "{count} en erreur",
+   "entity_watch": "{count} à surveiller",
+   "ports": "{up}/{total} ports",
+   "outages_title": "Coupures sur 24 h",
+   "outage": {
+    "one": "{count} coupure",
+    "other": "{count} coupures"
+   },
+   "still_down": "TOUJOURS COUPÉ",
+   "back_up": "rétabli",
+   "yesterday": "hier {time}",
+   "no_outage": "Aucune coupure à surveiller sur les dernières 24 h",
+   "no_outage_desk": {
+    "one": "({count} port de poste éteint ou en veille : rien à faire)",
+    "other": "({count} ports de poste éteints ou en veille : rien à faire)"
+   },
+   "alarm": "ALERTE RÉSEAU",
+   "alarm_count": {
+    "one": "{count} alerte",
+    "other": "{count} alertes"
+   },
+   "shrink": "Réduire",
+   "alerts": "Alertes",
+   "reopen": "Rouvrir",
+   "others": {
+    "one": "+ {count} autre",
+    "other": "+ {count} autres"
+   },
+   "alert_switch": "Switch injoignable",
+   "alert_port": {
+    "one": "Coupure de port",
+    "other": "{count} coupures de port"
+   },
+   "alert_test": "Coupure de port (ESSAI)",
+   "alert_test_detail": "alerte d'essai (touche T)",
+   "running": "en cours",
+   "restored": "rétabli",
+   "port": "port",
+   "reason": "port signalé : {reason}",
+   "outages_day": {
+    "one": "{count} coupure sur 24 h",
+    "other": "{count} coupures sur 24 h"
+   },
+   "detected": "détectée à {time}",
+   "shrinks_in": "se range dans {left}",
+   "open_switch": "Ouvrir la façade",
+   "dismiss": "Fermer définitivement"
+  }
  },
  "settings": {
   "title": "Paramètres",
@@ -1834,20 +1920,22 @@
   "mac_help": "Relire tout de suite les adresses MAC des switchs choisis et les tables ARP, au lieu d'attendre la découverte LibreNMS (toutes les 6 heures).",
   "mac_choose": "Choisir les switchs",
   "tv_layout": "Affichage du Mode TV",
-  "tv_layout_help": "Le choix vaut pour ce navigateur ; « Enregistrement » le donne à tous les écrans. Les données, l'alerte rouge et l'écran grisé quand les données sont figées sont les mêmes partout.",
+  "tv_layout_help": "Le choix vaut pour ce navigateur ; « Enregistrement » le donne à tous les écrans. Les données, l'alerte et l'écran grisé quand elles sont figées sont les mêmes partout ; « Classique » ouvre ses alertes dans une fenêtre.",
   "tv_address": "Pour qu'un écran garde son propre affichage, quel que soit ce réglage :",
   "tv_applied": "Mode TV : {name}.",
   "tv": {
    "sober": "Sobre",
    "control": "Salle de contrôle",
    "map": "Carte vivante",
-   "wall": "Mur de sites"
+   "wall": "Mur de sites",
+   "classic": "Classique"
   },
   "tv_help": {
    "sober": "Un site après l'autre, sans mouvement",
    "control": "Trafic sur 24 h, événements, liaisons",
    "map": "Les sites reliés, le trafic qui circule",
-   "wall": "Une carte par site, tous à la fois"
+   "wall": "Une carte par site, tous à la fois",
+   "classic": "L'affichage de la 2.10.1 : une colonne par entité, tous les switchs, coupures et alertes"
   },
   "guessed": {
    "one": "{count} modèle à la façade estimée",

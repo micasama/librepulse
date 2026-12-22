@@ -5,7 +5,9 @@
 // micasama - GPL-3.0-or-later
 //
 // A layout is a function that fills the zone it receives and returns { documents, update(model, changed), tick, resized,
-// stop, alarmNote }: documents = what it reads besides switches.json; changed = new data since its last update.
+// stop, alarmNote, header }: documents = what it reads besides switches.json; changed = new data since its last update;
+// header(model) = its own state in the header, for a layout with its own alerts (no red banner then). It also receives
+// { redrawFrame, query }: draws the header again, address of the screen.
 
 import { html, render } from '../core/html.js';
 import { t, language } from '../core/i18n.js';
@@ -20,8 +22,9 @@ import { sober } from '../components/tv-sober.js';
 import { control } from '../components/tv-control.js';
 import { liveMap } from '../components/tv-map.js';
 import { wall } from '../components/tv-wall.js';
+import { classic } from '../components/tv-classic.js';
 
-const LAYOUTS = { sober, control, map: liveMap, wall };
+const LAYOUTS = { sober, control, map: liveMap, wall, classic };
 
 export async function show(main, route) {
   let docs = null;       // last documents read
@@ -53,7 +56,8 @@ export async function show(main, route) {
     zone.id = 'tv-zone';
     zone.className = `tv-zone tv-layout-${layoutName}`;
     $('tv-zone').replaceWith(zone);
-    layout = LAYOUTS[layoutName](zone);
+    $('tv').dataset.layout = layoutName;
+    layout = LAYOUTS[layoutName](zone, { redrawFrame: () => docs && drawFrame(model(docs)), query: route.query });
     drawn = null;
   };
 
@@ -62,11 +66,12 @@ export async function show(main, route) {
     const age = duration(m.age);
     $('tv').classList.toggle('frozen', frozen);
     $('tv-title').textContent = appTitle(doc.organisation);
+    const state = frozen ? { level: 'unknown', title: t('tv.unknown_state'), note: t('tv.no_reading_for', { duration: age }) }
+      : layout.header?.(m) || { level: m.down.length ? 'ko' : 'ok', title: t('tv.online_count', { up: m.up, total: doc.switches.length }),
+        note: m.down.length ? t('tv.offline_count', { count: m.down.length }) : t('tv.all_online') };
     const weather = $('tv-weather');
-    weather.className = `tv-weather ${frozen ? 'unknown' : m.down.length ? 'ko' : 'ok'}`;
-    render(weather, frozen
-      ? html`<div class="tv-weather-icon">?</div><div><b>${t('tv.unknown_state')}</b><span>${t('tv.no_reading_for', { duration: age })}</span></div>`
-      : html`<div class="tv-weather-icon">${m.down.length ? '!' : '✓'}</div><div><b>${t('tv.online_count', { up: m.up, total: doc.switches.length })}</b><span>${m.down.length ? t('tv.offline_count', { count: m.down.length }) : t('tv.all_online')}</span></div>`);
+    weather.className = `tv-weather ${state.level}`;
+    render(weather, html`<div class="tv-weather-icon">${{ ok: '✓', unknown: '?' }[state.level] || '!'}</div><div><b>${state.title}</b><span>${state.note}</span></div>`);
     $('tv-live').className = `tv-live${frozen ? ' frozen' : ''}`;
     $('tv-live').lastChild.textContent = frozen ? t('tv.frozen') : t('tv.live');
     $('tv-fresh').className = frozen ? 'stale' : '';
@@ -74,11 +79,11 @@ export async function show(main, route) {
 
     // banner: data frozen, else a switch that has just gone offline
     const banner = $('tv-banner');
-    banner.hidden = !frozen && !alarm;
+    banner.hidden = !frozen && (!alarm || Boolean(layout.header));
     banner.className = `tv-banner ${frozen ? 'unknown' : 'ko'}`;
     if (frozen) {
       render(banner, html`<div class="tv-banner-icon">?</div><div><b>${t('tv.frozen_title', { duration: age })}</b><span>${t('tv.frozen_text')}</span></div>`);
-    } else if (alarm) {
+    } else if (!banner.hidden) {
       const facts = [t('tv.alarm_text', { site: m.siteName(alarm), time: clock(since(alarm) * 1000), ago: ago(since(alarm)) }), layout.alarmNote?.()];
       render(banner, html`<div class="tv-banner-icon">!</div><div><b>${t('tv.alarm_title', { name: alarm.name })}</b><span>${facts.filter(Boolean).join(' · ')}</span></div>`);
     }

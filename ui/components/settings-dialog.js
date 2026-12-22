@@ -332,6 +332,7 @@ const SKETCHES = {
     <path d="M8 56 22 46 32 50 46 33 58 42 76 36" fill="none" stroke="#22d3ee" stroke-width="2"/><path d="M8 60 24 55 40 57 58 51 76 54" fill="none" stroke="#a855f7" stroke-width="2"/>`,
   map: () => html`${block(6, 8, 24, 24, '#ef4444')}${block(6, 36, 24, 27)}${block(92, 8, 22, 55)}${[[60, 13], [82, 30], [74, 57], [46, 57], [38, 30]].map(([x, y]) => html`<line x1="60" y1="36" x2="${x}" y2="${y}" stroke="#22d3ee" stroke-opacity=".6" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="5" fill="#10b981"/>`)}<circle cx="60" cy="36" r="8" fill="#3b82f6"/>`,
   wall: () => html`${[6, 34, 62, 90].map((x) => [8, 34].map((y) => html`${block(x, y, 24, 22, '#94a3b8', 0.2)}${block(x, y, 24, 2, '#a855f7', 1)}<path d="M${x + 2} ${y + 19}l6-5 6 3 8-7" fill="none" stroke="#22d3ee" stroke-width="1.5"/>`))}${block(6, 60, 108, 4)}`,
+  classic: () => html`${[6, 28, 50, 72, 94].map((x) => block(x, 6, 20, 9))}${[6, 42, 78].map((x) => html`${block(x, 19, 34, 38, '#94a3b8', 0.15)}${block(x + 3, 22, 7, 7, '#3b82f6', 1)}<circle cx="${x + 27}" cy="26" r="3.5" fill="none" stroke="#4f8cff" stroke-width="2"/>${[34, 42, 50].map((y) => [3, 18].map((dx) => block(x + dx, y, 13, 5, '#10b981', 0.7)))}`)}${block(6, 61, 108, 4, '#fbbf24', 0.6)}`,
 };
 
 function tv(box) {

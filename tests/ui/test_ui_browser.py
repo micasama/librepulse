@@ -373,19 +373,26 @@ class Browser(unittest.TestCase):
 
     def test_tv_layouts_with_faults(self):
         page = self.tv_page(faults=True)
-        for layout in ('sober', 'control', 'map', 'wall'):
+        for layout in ('sober', 'control', 'map', 'wall', 'classic'):
             with self.subTest(layout=layout):
                 self.visit(page, f'#/tv?layout={layout}')
                 zone = page.locator(f'#tv-zone.tv-layout-{layout}')
                 expect(zone).to_contain_text('sw-HQ-2')  # the switch offline is always named
-                expect(page.locator('#tv-banner')).to_contain_text('sw-HQ-2')
-                expect(page.locator('#tv-weather')).to_contain_text('3 / 4')
+                if layout == 'classic':
+                    expect(page.locator('#tv-weather')).to_contain_text('1 switch injoignable')
+                    expect(zone).to_contain_text('GE1/0/24 · 3 coupures')
+                    expect(page.locator('#tv-banner')).to_be_hidden()
+                else:
+                    expect(page.locator('#tv-banner')).to_contain_text('sw-HQ-2')
+                    expect(page.locator('#tv-weather')).to_contain_text('3 / 4')
                 self.assertNotIn('undefined', page.inner_text('#tv'))
                 self.assertNotIn('NaN', page.inner_html('#tv'))
                 # everything stays on the screen
                 self.assertLessEqual(
                     page.evaluate("document.querySelector('#tv-zone').getBoundingClientRect().bottom"), 900
                 )
+                if layout == 'classic':
+                    continue
                 if layout == 'sober':
                     expect(page.locator('#tv-banner')).to_contain_text('le roulement reste sur ce site')
                 else:
@@ -554,6 +561,89 @@ class Browser(unittest.TestCase):
         expect(page.locator('#tv-zone')).to_have_class('tv-zone tv-layout-sober')
         self.visit(page, '#/tv?layout=other')
         expect(page.locator('#tv-zone')).to_have_class('tv-zone tv-layout-wall')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_tv_classic_alerts(self):
+        """The layout of 2.10.1: counters, columns, band, alert window that shrinks after 5 minutes, cross for good."""
+        page = self.tv_page(faults=True)
+        doc = page.tv['switches']
+        doc['switches'][1].update(reachable=True)
+        for sw in doc['switches']:
+            sw['health'] = dict(sw['health'], state='ok', critical=0)
+        doc['switches'][3]['health'] = dict(doc['switches'][3]['health'], state='critical', critical=1)
+        outage = doc['switches'][2]['findings'].pop()
+        page.clock.install()
+        self.visit(page, '#/tv?layout=classic')
+        expect(page.locator('#tv-weather')).to_contain_text('1 switch en alerte')
+        expect(page.locator('.tv-kpi')).to_have_count(5)
+        expect(page.locator('.tv-entity')).to_have_count(2)
+        expect(page.locator('.tv-dot.ok')).to_have_count(3)
+        expect(page.locator('.tv-band')).to_contain_text('Aucune coupure à surveiller')
+        expect(page.locator('.tv-popup')).to_be_hidden()
+
+        doc['switches'][1].update(reachable=False)
+        doc['switches'][2]['findings'].append(outage)
+        doc['generated_at'] += 30
+        page.clock.run_for(31000)
+        expect(page.locator('.tv-popup .tv-alert')).to_have_count(2)
+        expect(page.locator('.tv-popup')).to_contain_text('sw-HQ-2')
+        expect(page.locator('.tv-popup')).to_contain_text('3 coupures de port')
+        expect(page.locator('#tv-banner')).to_be_hidden()  # the window takes its place
+        expect(page.locator('#tv-weather')).to_contain_text('1 switch injoignable')
+        expect(page.locator('.tv-dot.ko.blink').first).to_contain_text('sw-HQ-2')
+        expect(page.locator('.tv-band')).to_contain_text('GE1/0/24 · 3 coupures')
+
+        doc['generated_at'] += 300  # the data stays fresh
+        page.clock.run_for(5 * 60 * 1000)
+        expect(page.locator('.tv-popup')).to_be_hidden()
+        expect(page.locator('.tv-box .tv-chip')).to_have_count(2)
+        self.visit(page, '#/')
+        self.visit(page, '#/tv?layout=classic')  # kept by the browser
+        expect(page.locator('.tv-box .tv-chip')).to_have_count(2)
+        page.locator('.tv-chip', has_text='GE1/0/24').click()
+        expect(page.locator('.tv-popup .tv-alert')).to_have_count(1)
+        page.click('.tv-popup [data-dismiss]')
+        expect(page.locator('.tv-popup')).to_be_hidden()
+
+        # back online: said in the box; a later outage of the same port is a new alert, even with the same count
+        doc['switches'][1].update(reachable=True)
+        outage['last_outage_at'] += 60
+        doc['generated_at'] += 30
+        page.clock.run_for(31000)
+        expect(page.locator('.tv-chip.ok')).to_contain_text('sw-HQ-2')
+        expect(page.locator('.tv-popup .tv-alert')).to_contain_text('Coupure de port')
+        page.keyboard.press('t')
+        expect(page.locator('.tv-popup .tv-alert')).to_have_count(2)
+        expect(page.locator('.tv-popup')).to_contain_text('ESSAI')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_tv_classic_shows_every_switch(self):
+        """Many entities: several rows, nothing outside the screen; many switches: the list goes by itself."""
+        page = self.tv_page(entities=[f'Site {i}' for i in range(14)])
+        self.visit(page, '#/tv?layout=classic')
+        expect(page.locator('.tv-entity')).to_have_count(14)
+        for width, height in ((1920, 1080), (1366, 768), (1024, 768)):
+            with self.subTest(width=width):
+                page.set_viewport_size({'width': width, 'height': height})
+                page.wait_for_timeout(600)
+                outside = """[...document.querySelectorAll('.tv-entity, .tv-bottom')].filter((e) => {
+                    const r = e.getBoundingClientRect();
+                    return r.right > innerWidth || r.bottom > innerHeight || r.height < 30; }).length"""
+                self.assertEqual(page.evaluate(outside), 0)
+        doc = page.tv['switches']
+        doc['entities'] = doc['entities'][:1]
+        doc['switches'] = [
+            dict(doc['switches'][0], device_id=i, name=f'switch-{i}' + 'x' * (60 if i == 9 else 0))
+            for i in range(1, 200)
+        ]
+        self.visit(page, '#/')
+        self.visit(page, '#/tv?layout=classic')
+        dots = page.locator('.tv-dots.scroll')
+        expect(dots.locator('.tv-dot')).to_have_count(199)
+        page.wait_for_timeout(6000)
+        self.assertGreater(dots.evaluate('(box) => box.scrollTop'), 5)
         self.assertEqual(page.problems, [])
         page.context.close()
 

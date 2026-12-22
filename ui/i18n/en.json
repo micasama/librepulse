@@ -1582,7 +1582,93 @@
    "back": "switch back",
    "link_back": "watched port dropped, then back"
   },
-  "under_one": "< 1%"
+  "under_one": "< 1%",
+  "classic": {
+   "online": "switches online",
+   "active": "active ports ({up} / {total})",
+   "errors": "ports with errors",
+   "watch": "ports to watch · {count} outages in 24 h",
+   "unreachable": "unreachable",
+   "weather_unreachable": {
+    "one": "{count} switch unreachable",
+    "other": "{count} switches unreachable"
+   },
+   "weather_outages": {
+    "one": "{count} outage going on",
+    "other": "{count} outages going on"
+   },
+   "weather_act": "Action needed",
+   "weather_watch": "To watch",
+   "weather_alerts": {
+    "one": "{count} switch in alert",
+    "other": "{count} switches in alert"
+   },
+   "weather_errors": {
+    "one": "{count} port with errors",
+    "other": "{count} ports with errors"
+   },
+   "weather_outage_ports": {
+    "one": "{count} port going down (link or repeatedly)",
+    "other": "{count} ports going down (link or repeatedly)"
+   },
+   "weather_ok": "All is working",
+   "weather_ok_note": "No anomaly on the network",
+   "entity": {
+    "one": "{count} switch · {up}/{total} active ports",
+    "other": "{count} switches · {up}/{total} active ports"
+   },
+   "entity_unreachable": {
+    "one": "{count} unreachable",
+    "other": "{count} unreachable"
+   },
+   "entity_errors": "{count} with errors",
+   "entity_watch": "{count} to watch",
+   "ports": "{up}/{total} ports",
+   "outages_title": "Outages in 24 h",
+   "outage": {
+    "one": "{count} outage",
+    "other": "{count} outages"
+   },
+   "still_down": "STILL DOWN",
+   "back_up": "back up",
+   "yesterday": "yesterday {time}",
+   "no_outage": "No outage to watch over the last 24 h",
+   "no_outage_desk": {
+    "one": "({count} desk port switched off or asleep: nothing to do)",
+    "other": "({count} desk ports switched off or asleep: nothing to do)"
+   },
+   "alarm": "NETWORK ALERT",
+   "alarm_count": {
+    "one": "{count} alert",
+    "other": "{count} alerts"
+   },
+   "shrink": "Shrink",
+   "alerts": "Alerts",
+   "reopen": "Reopen",
+   "others": {
+    "one": "+ {count} more",
+    "other": "+ {count} more"
+   },
+   "alert_switch": "Switch unreachable",
+   "alert_port": {
+    "one": "Port outage",
+    "other": "{count} port outages"
+   },
+   "alert_test": "Port outage (TEST)",
+   "alert_test_detail": "test alert (key T)",
+   "running": "going on",
+   "restored": "back up",
+   "port": "port",
+   "reason": "flagged port: {reason}",
+   "outages_day": {
+    "one": "{count} outage in 24 h",
+    "other": "{count} outages in 24 h"
+   },
+   "detected": "detected at {time}",
+   "shrinks_in": "shrinks in {left}",
+   "open_switch": "Open the faceplate",
+   "dismiss": "Close for good"
+  }
  },
  "settings": {
   "title": "Settings",
@@ -1834,20 +1920,22 @@
   "mac_help": "Read the MAC addresses of the chosen switches and the ARP tables again now, instead of waiting for the LibreNMS discovery (every 6 hours).",
   "mac_choose": "Choose the switches",
   "tv_layout": "Layout of the TV mode",
-  "tv_layout_help": "The choice is for this browser; « Saving » gives it to every screen. The data, the red alert and the dimmed screen when the data is frozen are the same everywhere.",
+  "tv_layout_help": "The choice is for this browser; « Saving » gives it to every screen. The data, the alert and the dimmed screen when it is frozen are the same everywhere; « Classic » opens its alerts in a window.",
   "tv_address": "For a screen that keeps its own layout, whatever this setting:",
   "tv_applied": "TV mode: {name}.",
   "tv": {
    "sober": "Sober",
    "control": "Control room",
    "map": "Live map",
-   "wall": "Wall of sites"
+   "wall": "Wall of sites",
+   "classic": "Classic"
   },
   "tv_help": {
    "sober": "One site after the other, nothing moves",
    "control": "Traffic over 24 h, events, links",
    "map": "The sites linked, traffic running",
-   "wall": "One card per site, all at once"
+   "wall": "One card per site, all at once",
+   "classic": "The 2.10.1 display: one column per entity, every switch, outages and alerts"
   },
   "guessed": {
    "one": "{count} model with an estimated faceplate",
