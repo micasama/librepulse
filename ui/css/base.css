@@ -79,6 +79,8 @@ main:focus { outline: none; }
 .app-footer a:hover { transform: translateY(-2px); border-color: var(--accent); color: var(--accent2); }
 .app-footer a.text-link { display: inline; padding: 0; border: 0; background: none; color: var(--accent2); text-decoration: underline; text-underline-offset: 2px; }
 .app-footer a.text-link:hover { transform: none; }
+.app-footer .made { white-space: nowrap; }
+.app-footer .love { color: #ef4444; }
 .app-footer .version { padding: 1px 8px; border-radius: 999px; background: rgba(79, 140, 255, .15); color: var(--accent2); font-weight: 600; font-size: 11.5px; }
 
 /* cards and appearance */

@@ -138,10 +138,16 @@ function frame() {
   });
 }
 
+// « Fait avec ❤ et Claude »: the heart is drawn as text (not as an emoji), so that it takes its colour.
+function madeWith() {
+  const [before, after] = t('footer.made', { heart: '\n' }).split('\n');
+  return html`<span class="made">${before}<span class="love">❤\ufe0e</span>${after}</span>`;
+}
+
 function footer(version, level = 'muted') {
   const base = librenmsBase();
   const librenms = base ? html`<a class="text-link" href="${base.href}">LibreNMS</a>` : html`<b>LibreNMS</b>`;
-  return html`<div>© micasama · <b>${t('app.name')}</b> ${version ? html`<span class="version">${version}</span>` : ''} · ${t('footer.from')} ${librenms}</div>
+  return html`<div>© micasama · <b>${t('app.name')}</b> ${version ? html`<span class="version">${version}</span>` : ''} · ${t('footer.from')} ${librenms} · ${madeWith()}</div>
     <nav><a href="${new URL('docs/index.html', UI_URL).href}">${icon('code', 14)}${t('footer.source')}</a>
       <a href="${new URL('docs/guide.html', UI_URL).href}">${icon('book', 14)}${t('footer.guide')}</a>
       <a href="${link(['server'])}" data-nav="server">${icon('server', 14)}${t('nav.server')}</a>

@@ -1850,10 +1850,12 @@ class Browser(unittest.TestCase):
         # 3.0.3: theme and language in the menu ⚙; the state of LibrePulse only at the bottom, with its colour
         self.assertEqual(page.locator('header a[href="#/status"]').count(), 0)
         expect(page.locator('footer .status-link')).to_have_attribute('data-state', re.compile('ok|warning|critical'))
+        expect(page.locator('footer .made')).to_have_text('Made with ❤\ufe0e and Claude')
         page.click('header [data-action="menu"]')
         page.click('[data-lang-choice="fr"]')
         page.wait_for_selector('html[lang="fr"]', state='attached')
         page.wait_for_selector('main#view > :not(.loading)')
+        expect(page.locator('footer .made')).to_have_text('Fait avec ❤\ufe0e et Claude')
         self.assertIn('Tableau de bord', page.inner_text('main'))
         before = page.evaluate('document.documentElement.dataset.theme')
         page.click('header [data-action="menu"]')

@@ -47,6 +47,7 @@
   "contract": "contrat de données {version}",
   "no_data": "Pas encore de données : le moteur de collecte n'a pas écrit ses documents.",
   "from": "données issues de",
+  "made": "Fait avec {heart} et Claude",
   "source": "Code source",
   "guide": "Guide d'installation"
  },

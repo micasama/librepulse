@@ -47,6 +47,7 @@
   "contract": "data contract {version}",
   "no_data": "No data yet: the collection engine has not written its documents.",
   "from": "data from",
+  "made": "Made with {heart} and Claude",
   "source": "Source code",
   "guide": "Installation guide"
  },

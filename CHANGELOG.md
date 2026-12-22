@@ -66,6 +66,7 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   n'arrêtent plus la collecte. Un port retiré de LibreNMS n'est plus compté.
 - **Conventions de nommage** : une forme de nom avec une espace, un accent ou un autre signe (« mitel #### ») se valide
   aussi ; elle était refusée (« Valeur invalide »).
+- Bas de page : « Fait avec ❤ et Claude ».
 - Un espace sépare le bouton « Exporter (CSV) » de ce qui est dessous (Bornes Wi-Fi, recherche).
 - **VLAN** portés seulement par un agrégat listés ; **Réseaux et DNS** : chaque adresse comptée, même quand un appareil
   en a plusieurs ; une liste coupée à l'écran dit combien de lignes elle contient en tout.
