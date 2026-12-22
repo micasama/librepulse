@@ -37,7 +37,7 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
   Un clic sur un compteur affiche la liste des ports concernés. Tout se réorganise et se redimensionne.
 - **Façade** de chaque switch, piles comprises, quelle que soit la marque : elle est construite à partir du modèle et des
   noms de ports, au plus près du vrai switch pour HPE, Aruba, Extreme, Cisco, Netgear, Dell, Juniper, Ubiquiti et Allied
-  Telesis. Elle montre l'état, la vitesse, le PoE et le VLAN de chaque port, et le numéro de son agrégation.
+  Telesis. Elle montre l'état, la vitesse, le PoE et le VLAN de chaque port, et les ports agrégés.
 - **Fiche d'un port** : appareils branchés, leur nom (DNS inverse, puis LLDP) et leur type avec un niveau de preuve,
   voisins, graphes LibreNMS, commandes à copier pour la marque du switch. On peut aussi imprimer une fiche
   d'intervention.

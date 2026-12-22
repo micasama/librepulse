@@ -780,7 +780,7 @@ class Browser(unittest.TestCase):
         page.click('[data-wg-add]')
         page.click('[data-wg-kind="traffic"]')
         page.wait_for_selector('[data-widget="w2"]')
-        self.assertIn('2 widgets', page.inner_text('#widget-count'))
+        self.assertIn('3 widgets', page.inner_text('#widget-count'))
         # period and customisation apply at once
         page.click('[data-widget="w2"] [data-wg-period="7d"]')
         page.wait_for_selector('[data-widget="w2"] [data-wg-period="7d"].active')
@@ -799,7 +799,7 @@ class Browser(unittest.TestCase):
         self.assertTrue(page.is_visible('[data-widget="w1"]'))
         page.click('[data-widget="w1"] [data-wg-action="remove"]')
         page.wait_for_selector('[data-widget="w1"]', state='detached')
-        self.assertIn('1 widget', page.inner_text('#widget-count'))
+        self.assertIn('2 widgets', page.inner_text('#widget-count'))
         page.context.close()
 
     def test_export_dialog(self):
@@ -833,6 +833,21 @@ class Browser(unittest.TestCase):
         self.assertIn('Synthèse par entité', frame.locator('body').text_content())
         page.context.close()
 
+    def test_the_buttons_of_a_widget_stay_in_its_corner(self):
+        for width in (1500, 760, 390):
+            page = self.page('fr-FR')
+            page.set_viewport_size(dict(width=width, height=900))
+            self.visit(page, '#/')
+            page.wait_for_selector('#widgets [data-widget="w1"]')
+            gaps = page.locator('#widgets .widget').evaluate_all('''(all) => all.map((w) => {
+                const box = w.getBoundingClientRect();
+                const cross = w.querySelector('[data-wg-action="remove"]').getBoundingClientRect();
+                return [Math.round(cross.top - box.top), Math.round(box.right - cross.right)].join();
+            })''')
+            self.assertGreater(len(gaps), 1)
+            self.assertEqual(len(set(gaps)), 1, (width, gaps))
+            page.context.close()
+
     def test_what_is_to_handle_now(self):
         page = self.page('fr-FR')
         page.set_viewport_size({'width': 1300, 'height': 2000})
@@ -865,7 +880,7 @@ class Browser(unittest.TestCase):
         ]
         page.route(re.compile(r'/data/switches\.json'), lambda route: route.fulfill(json=doc))
         self.visit(page, '#/')
-        widget = page.locator('#widgets-top [data-widget="w0"]')
+        widget = page.locator('#widgets [data-widget="w0"]')
         rows = widget.locator('.wl-row')
         expect(rows).to_have_count(4)
         for row, texts in enumerate(
@@ -876,43 +891,37 @@ class Browser(unittest.TestCase):
         self.assertRegex(rows.nth(3).get_attribute('href'), r'#/switch/1\?port=7$')
         badge = widget.locator('.todo-badge.critical')
         expect(badge).to_have_text('4')
-        # every group of the page ends at the same place, at the same distance from its « Organiser » tile; one tile
-        # for the top of the page and the tiles, as high as the two
+        # among the widgets only, never above the tiles; every group ends at the same place, at the same distance from
+        # its « Organiser » tile
+        expect(page.locator('[data-widget]')).to_have_count(2)
         where = '''() => [...document.querySelectorAll('.group-row')].map((g) => {
             const [a, b] = [g.children[0], g.querySelector('.organise-tile')].map((x) => x.getBoundingClientRect());
             return [a.left, a.right, b.left, b.right, a.top, a.bottom, b.top, b.bottom].map(Math.round); })'''
         rows_of_page = page.evaluate(where)
-        self.assertEqual(len(rows_of_page), 4)
+        self.assertEqual(len(rows_of_page), 3)
         self.assertEqual(len({tuple(r[:4]) for r in rows_of_page}), 1, rows_of_page)
-        expect(page.locator('.top-row .organise-tile')).to_be_hidden()
-        self.assertEqual(rows_of_page[1][6:], [rows_of_page[0][4], rows_of_page[1][5]])
         # reduced to one line, the number stays; kept in this browser
         widget.get_by_role('button', name='Réduire').click()
         expect(rows.first).to_be_hidden()
         page.reload()
         expect(badge).to_be_visible()
         expect(rows.first).to_be_hidden()
-        rows_of_page = page.evaluate(where)  # the tile follows the height
-        self.assertEqual(rows_of_page[1][6:], [rows_of_page[0][4], rows_of_page[1][5]])
         widget.get_by_role('button', name='Agrandir').click()
         expect(rows.first).to_be_visible()
-        rows_below = page.locator('#widgets [data-widget="w0"] .wl-row')
-        # dragged to the dashboard, then back to the top of the page
+        # moved by its handle after the other widget, kept
         grip = page.locator('[data-widget="w0"] .widget-grip')
         grip.drag_to(page.locator('[data-widget="w1"] .widget-foot'))
-        expect(page.locator('#widgets [data-widget]')).to_have_count(2)
         page.reload()
-        expect(page.locator('#widgets [data-widget="w0"]')).to_be_visible()
-        expect(page.locator('.top-row .organise-tile')).to_be_hidden()  # nothing at the top: no tile either
-        rows_of_page = page.evaluate(where)
-        self.assertEqual(rows_of_page[1][6:], rows_of_page[1][4:6])
+        expect(rows).to_have_count(4)
+        order = page.locator('#widgets [data-widget]').evaluate_all('(all) => all.map((w) => w.dataset.widget)')
+        self.assertEqual(order, ['w1', 'w0'])
         # made narrow by its corner, with a small height kept from before: every row is shown, without a scroll bar
         page.evaluate('''() => { const k = 'librepulse.preferences.v1', p = JSON.parse(localStorage.getItem(k));
             Object.assign(p.widgets.find((w) => w.id === 'w0'), { width: 'third', height: 120 });
             localStorage.setItem(k, JSON.stringify(p)); }''')
         page.reload()
         body = page.locator('[data-widget="w0"] .widget-body')
-        expect(rows_below).to_have_count(4)
+        expect(rows).to_have_count(4)
         self.assertGreater(body.evaluate('b => b.clientHeight'), 200)
         self.assertEqual(body.evaluate('b => b.scrollHeight - b.clientHeight'), 0)
         # its width only is changed: the height is not
@@ -926,17 +935,6 @@ class Browser(unittest.TestCase):
         saved = "JSON.parse(localStorage.getItem('librepulse.preferences.v1')).widgets.find((w) => w.id === 'w0')"
         w = page.evaluate(saved)
         self.assertEqual((w['width'], w['height']), ('half', 120))
-        page.wait_for_timeout(600)
-        box = grip.bounding_box()
-        page.mouse.move(box['x'] + 5, box['y'] + 5)
-        page.mouse.down()
-        page.mouse.move(box['x'] + 12, box['y'] + 12, steps=3)
-        zone = page.locator('#widgets-top')
-        expect(zone).to_be_visible()
-        drop = zone.bounding_box()
-        page.mouse.move(drop['x'] + 200, drop['y'] + 30, steps=4)
-        page.mouse.up()
-        expect(page.locator('#widgets-top [data-widget="w0"]')).to_be_visible()
         # nothing wrong: one line that says so
         doc['switches'] = [switch(5)]
         page.reload()
@@ -957,6 +955,23 @@ class Browser(unittest.TestCase):
         page.reload()
         page.wait_for_selector('#widgets [data-widget="w1"]')
         expect(page.locator('[data-widget="w0"]')).to_have_count(0)
+        page.context.close()
+
+    def test_a_widget_left_at_the_top_by_a_test_version_joins_the_others(self):
+        page = self.page('fr-FR')
+        key = 'librepulse.preferences.v1'
+        saved = json.dumps(
+            {
+                'widgets': [
+                    {'id': 'w0', 'type': 'todo', 'place': 'top'},
+                    {'id': 'w1', 'type': 'traffic', 'place': 'dashboard'},
+                ]
+            }
+        )
+        page.add_init_script(f"localStorage.getItem('{key}') || localStorage.setItem('{key}', '{saved}')")
+        self.visit(page, '#/')
+        expect(page.locator('#widgets [data-widget="w0"]')).to_be_visible()
+        expect(page.locator('[data-widget]')).to_have_count(2)
         page.context.close()
 
     def test_home_page_says_the_problem_first(self):
@@ -2449,8 +2464,8 @@ class Browser(unittest.TestCase):
         page.context.close()
 
     def test_aggregates_on_the_switch_page(self):
-        """Same number on the ports of an aggregate, their state in the sheet and in the list; what LibreNMS does not say
-        is « probable »."""
+        """Pink outline of the ports of an aggregate, dashed when inactive, lit together under the mouse; their state in
+        the sheet and in the list; what LibreNMS does not say is « probable »."""
         with open(os.path.join(EXAMPLES, 'faceplate.json'), encoding='utf-8') as f:
             doc = json.load(f)
         first = next(p for p in doc['ports'] if p['port_id'] == 86)
@@ -2463,11 +2478,17 @@ class Browser(unittest.TestCase):
         page = self.page('en-GB')
         page.route(re.compile(r'/data/devices/2\.json'), lambda route: route.fulfill(json=doc))
         self.visit(page, '#/switch/2')
-        expect(page.locator('#faceplates .badge-lag')).to_have_text(['1', '1', '1'])
-        fills = page.locator('#faceplates .badge-lag rect').evaluate_all(
-            '(all) => all.map((r) => r.getAttribute("fill"))'
-        )
-        self.assertEqual(sorted(fills), ['#475569', '#7C3AED', '#7C3AED'])
+        rings = page.locator('#faceplates .lag-ring')
+        expect(rings).to_have_count(3)
+        dashes = rings.evaluate_all('(all) => all.map((r) => r.getAttribute("stroke-dasharray"))')
+        self.assertEqual(sorted(dashes), ['4 3', 'none', 'none'])
+        expect(
+            page.locator('#legend, .legend').filter(has_text='aggregate (ports bundled together)').first
+        ).to_be_visible()
+        page.locator('#faceplates [data-key="86"]').hover()
+        expect(page.locator('#faceplates .mate')).to_have_count(3)
+        page.mouse.move(2, 2)
+        expect(page.locator('#faceplates .mate')).to_have_count(0)
         row = page.locator('.lag-card tr')
         expect(row).to_have_count(1)
         expect(row).to_contain_text('GE1/0/24, GE1/0/25 + GE1/0/26 (probable)')
@@ -2482,6 +2503,36 @@ class Browser(unittest.TestCase):
         expect(facts).to_contain_text('forwarding (state of the aggregate)')
         page.locator('.panel [data-open-port="88"]').click()
         expect(page.locator('.panel h2')).to_have_text('GE1/0/26')
+        page.context.close()
+
+    def test_a_stack_cable_is_not_a_link_to_another_switch(self):
+        with open(os.path.join(EXAMPLES, 'faceplate.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        me = doc['device']
+        first = next(p for p in doc['ports'] if p['port_id'] == 86)
+        near = next(n for p in doc['ports'] for n in p['neighbours'] if n['network'])
+        for pid, member, number, end in ((901, 1, 51, '2/0/52'), (902, 2, 52, '1/0/51'), (903, 2, 40, '2/0/52')):
+            name = f'Ten-GigabitEthernet{member}/0/{number}'
+            own = dict(near, name=me['name'], device_id=me['device_id'], port=f'Ten-GigabitEthernet{end}', network=True)
+            port = dict(
+                first, port_id=pid, name=name, short_name=f'XGE{member}/0/{number}', number=number, member=member
+            )
+            doc['ports'].append(dict(port, aggregate=None, neighbours=[own]))
+        doc['members'] = [dict(member=1, copper_ports=24), dict(member=2, copper_ports=24)]
+        others = sum(1 for p in doc['ports'] if any(n['network'] for n in p['neighbours'])) - 3
+        page = self.page('en-GB')
+        page.route(re.compile(r'/data/devices/2\.json'), lambda route: route.fulfill(json=doc))
+        self.visit(page, '#/switch/2')
+        label = page.locator('#faceplates .label')
+        expect(label.and_(page.locator('[data-label="901"]'))).to_have_text('stack: member 2')
+        expect(label.and_(page.locator('[data-label="902"]'))).to_have_text('stack: member 1')
+        expect(label.and_(page.locator('[data-label="903"]'))).to_have_text('cabled to the same switch: XGE2/0/52')
+        expect(page.locator('#faceplates .badge-stack')).to_have_count(2)
+        links = page.locator('.tile', has_text=re.compile('network links?'))
+        if others:
+            expect(links).to_contain_text(str(others))
+        page.locator('#faceplates [data-key="901"]').click()
+        expect(page.locator('.panel .who')).to_contain_text('stack: member 2')
         page.context.close()
 
     def test_an_aggregate_is_one_line_on_the_map(self):

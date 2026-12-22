@@ -514,10 +514,6 @@
      "port_id": {
       "$ref": "common.schema.json#/$defs/port_id"
      },
-     "label": {
-      "type": "string",
-      "description": "what is written on its ports: its number"
-     },
      "name": {
       "type": "string"
      },
@@ -557,7 +553,7 @@
        "deduced",
        "unknown"
       ],
-      "description": "where its ports come from: ports_stack of LibreNMS, deduced (same description or VLANs, speeds that add up), or not known"
+      "description": "where its ports come from: ports_stack of LibreNMS, deduced (same description or VLANs, or same traffic towards the same neighbour), or not known"
      },
      "ports": {
       "type": "array",
@@ -576,7 +572,6 @@
     },
     "required": [
      "port_id",
-     "label",
      "name",
      "description",
      "speed_bps",

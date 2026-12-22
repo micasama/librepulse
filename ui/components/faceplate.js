@@ -13,7 +13,7 @@ import { t, code } from '../core/i18n.js';
 import { speed, bitRate } from '../core/format.js';
 import { deviceSymbol, icon, badgePicture } from '../core/icons.js';
 import { deviceName } from './ui.js';
-import { aggregateOf, aggregatesOf, aggregateText } from './aggregates.js';
+import { aggregateOf, aggregateText } from './aggregates.js';
 
 // Chassis colours by family (vendor detection table of the engine: device.family); `name` in « Paramètres > Façades ».
 export const FAMILIES = {
@@ -59,6 +59,14 @@ function speedClass(p) {
 
 const hasErrors = (p) => (p.errors_in_per_second || 0) + (p.errors_out_per_second || 0) > 0;
 const networkNeighbour = (p) => p.neighbours.find((n) => n.network);
+// Cable from the switch to itself: between two members of its stack, or a loop on one of them. null for any other port.
+export function ownCable(doc, p) {
+  const n = networkNeighbour(p);
+  if (!n || n.device_id !== doc.device.device_id) return null;
+  const end = doc.ports.find((x) => x.name === n.port || x.short_name === n.port);
+  return end && end.member !== p.member ? { stack: true, text: t('faceplate.stack', { member: end.member }) }
+    : { stack: false, text: t('faceplate.loop', { port: end ? end.short_name || end.name : n.port }) };
+}
 // Wi-Fi access points plugged into the port: never a link between switches (3.0.4).
 export const accessPoints = (p) => p.access_points || [];
 const accessPointDown = (p) => accessPoints(p).some((a) => a.reachable === false);
@@ -91,6 +99,7 @@ const BADGES = {
   poe: ['#FDE047', 'bolt', '#422006'],
   poe_fault: ['#F87171', 'bolt', '#450A0A'],
   link: ['#2563EB', 'link', '#FFFFFF'],
+  stack: ['#94A3B8', 'link', '#0F172A'],
   desk: ['#E2E8F0', 'switch', '#1E293B'],
   desk_check: ['#FDBA74', 'switch', '#431407'],
   disabled: ['#7F1D1D', 'cross', '#FECACA'],
@@ -100,24 +109,22 @@ export function portBadge(kind, cx, cy) {
   return html`<g class="badge badge-${kind}"><circle cx="${cx}" cy="${cy}" r="6.8" fill="${disc}" stroke="#0B1118" stroke-width="1.2"/><g transform="translate(${cx - 4.8},${cy - 4.8}) scale(.4)" fill="${colour}" color="${colour}">${badgePicture(picture)}</g></g>`;
 }
 
-// Number of the aggregate of a port, the same on all its ports; grey when nothing is up on the port.
-export function aggregateBadge(label, cx, cy, up = true) {
-  const w = Math.max(13.6, 5.4 + label.length * 5.6);
-  return html`<g class="badge badge-lag"><rect x="${cx - 6.8}" y="${cy - 6.8}" width="${w}" height="13.6" rx="6.8" fill="${up ? '#7C3AED' : '#475569'}" stroke="#0B1118" stroke-width="1.2"/>
-    <text x="${cx - 6.8 + w / 2}" y="${cy + 3.1}" text-anchor="middle" font-size="8.8" font-weight="700" fill="#FFFFFF">${label}</text></g>`;
-}
+// Pink outline of a port that belongs to an aggregate (3.0.4), also drawn in the legend; dashed when nothing is up on it.
+export const aggregateRing = (x, y, w, h, up = true) => html`<rect class="lag-ring" x="${x - 1.6}" y="${y - 1.6}" width="${w + 3.2}" height="${h + 3.2}" rx="4.4" fill="none" stroke="#D946EF" stroke-width="2.6" stroke-dasharray="${up ? 'none' : '4 3'}"/>`;
+const ring = (p, x, y, w, h) => (p.aggregate ? aggregateRing(x, y, w, h, p.oper_status === 'up') : '');
 
-// What is at the end of the cable, one badge at most: disabled port, access point, link, desk switch.
-function endBadge(p) {
+// What is at the end of the cable, one badge at most: disabled port, access point, stack cable, link, desk switch.
+function endBadge(p, options) {
   if (p.admin_status === 'down') return 'disabled';
   if (accessPoints(p).length) return accessPointDown(p) ? 'ap_down' : 'ap';
+  if (options.ownCable(p)?.stack) return 'stack';
   if (networkNeighbour(p)) return 'link';
   if (p.desk_switch) return deskToCheck(p) ? 'desk_check' : 'desk';
   return p.neighbours.length ? 'link' : null;
 }
 
 // Marks on a port: activity light and load bar on the side of its number, badges on the other edge, where the two rows
-// face each other: number of the aggregate or power (PoE) on the left, what is plugged on the right.
+// face each other: power (PoE) on the left, what is plugged on the right.
 function marks(p, x, y, w, h, below, options) {
   const out = [];
   const load = p.utilisation_percent || 0;
@@ -131,10 +138,8 @@ function marks(p, x, y, w, h, below, options) {
     }
   }
   const edge = below ? y + 1.5 : y + h - 1.5;
-  if (p.poe === 'delivering' || p.poe === 'fault') out.push(portBadge(p.poe === 'fault' ? 'poe_fault' : 'poe', p.aggregate ? x + w / 2 : x + 5, edge));
-  const label = options.aggregates.get(p.aggregate);
-  if (label) out.push(aggregateBadge(label, x + 5, edge, p.oper_status === 'up'));
-  const end = endBadge(p);
+  if (p.poe === 'delivering' || p.poe === 'fault') out.push(portBadge(p.poe === 'fault' ? 'poe_fault' : 'poe', x + 5, edge));
+  const end = endBadge(p, options);
   if (end) out.push(portBadge(end, x + w - 5, edge));
   return out;
 }
@@ -147,19 +152,19 @@ function rj45(p, x, y, w, h, below, options) {
   const [fill, speedName] = speedClass(p);
   const errors = hasErrors(p);
   const latchY = below ? y + h - 6 : y + 1;
-  return html`<g class="${portClasses(p, options.selectedId, options.freeDays, options.deviceId)}" data-port="${p.port_id}" data-key="${p.port_id}" tabindex="0" role="button" aria-label="${p.short_name || p.name}">
+  return html`<g class="${portClasses(p, options.selectedId, options.freeDays, options.deviceId)}" data-port="${p.port_id}" data-key="${p.port_id}"${p.aggregate ? html` data-group="${p.aggregate}"` : ''} tabindex="0" role="button" aria-label="${p.short_name || p.name}">
     <rect class="frame${p.oper_status === 'up' ? ` glow ${speedName}` : ''}" x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${fill}"
       stroke="${errors ? '#F87171' : '#0B1118'}" stroke-width="${errors ? 2.4 : 1}"/>
-    <rect x="${x + w / 2 - 4}" y="${latchY}" width="8" height="5" fill="#0B1118"/>${marks(p, x, y, w, h, below, options)}${number(p, x, y, w, h, below)}</g>`;
+    <rect x="${x + w / 2 - 4}" y="${latchY}" width="8" height="5" fill="#0B1118"/>${ring(p, x, y, w, h)}${marks(p, x, y, w, h, below, options)}${number(p, x, y, w, h, below)}</g>`;
 }
 
 function cage(p, x, y, w, h, below, id, options) {
   const [fill, speedName] = speedClass(p);
   const errors = hasErrors(p);
-  return html`<g class="${portClasses(p, options.selectedId, options.freeDays, options.deviceId)}" data-port="${p.port_id}" data-key="${p.port_id}" tabindex="0" role="button" aria-label="${p.short_name || p.name}">
+  return html`<g class="${portClasses(p, options.selectedId, options.freeDays, options.deviceId)}" data-port="${p.port_id}" data-key="${p.port_id}"${p.aggregate ? html` data-group="${p.aggregate}"` : ''} tabindex="0" role="button" aria-label="${p.short_name || p.name}">
     <rect class="frame" x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="url(#c${id})" stroke="${errors ? '#F87171' : '#CBD5E1'}" stroke-width="${errors ? 2.4 : 1.5}"/>
     <rect class="${p.oper_status === 'up' ? `glow ${speedName}` : ''}" x="${x + 3}" y="${y + 6}" width="${w - 6}" height="${h - 12}" rx="1.5" fill="${fill}"/>
-    ${marks(p, x, y, w, h, below, options)}${number(p, x, y, w, h, below)}</g>`;
+    ${ring(p, x, y, w, h)}${marks(p, x, y, w, h, below, options)}${number(p, x, y, w, h, below)}</g>`;
 }
 
 // Unused side of a mixed port (copper or cage): greyed, same port on click.
@@ -198,7 +203,11 @@ function labels(list, top, width, options) {
     let text;
     let kind;
     let target = null;
-    if (network) {
+    const own = options.ownCable(p);
+    if (own) {
+      text = own.text;
+      kind = 'network';
+    } else if (network) {
       text = network.name;
       kind = network.device_id ? 'switch' : 'network';
       target = network.device_id ? options.switchLink(network.device_id) : null;
@@ -341,7 +350,7 @@ export function faceplate(doc, options = {}) {
   const members = doc.members.length ? doc.members : [{ member: 1, copper_ports: 0 }];
   const stacked = members.length > 1;
   const settings = { selectedId: null, names: false, freeDays: 30, switchLink: () => null, ...options, deviceId: doc.device.device_id, stacked,
-    aggregates: new Map(aggregatesOf(doc).map((g) => [g.port_id, g.label])) };
+    ownCable: (p) => ownCable(doc, p) };
   return html`${members.map((m, index) => {
     const own = ports.filter((p) => (stacked ? p.member === m.member : true));
     return own.length || !stacked ? memberDrawing(doc, m, own, { ...settings, index }) : '';
@@ -357,7 +366,7 @@ export function portSummary(p, doc) {
   return html`<b>${p.short_name || p.name}</b>${p.description ? ` · ${p.description}` : ''}<br>${state}
     ${p.oper_status === 'up' ? html`<br>↓ ${bitRate(p.traffic_in_bps)} · ↑ ${bitRate(p.traffic_out_bps)}` : ''}
     ${accessPoints(p).map((a) => html`<br>${t('faceplate.access_point', { name: a.name })}${a.reachable === false ? ` · ${t('access_points.offline')}` : ''}`)}
-    ${network ? html`<br>${t('port.neighbour')} : ${network.name}${network.port ? ` (${network.port})` : ''}`
+    ${network ? html`<br>${ownCable(doc, p) ? `${ownCable(doc, p).text} (${network.port})` : `${t('port.neighbour')} : ${network.name}${network.port ? ` (${network.port})` : ''}`}`
       : p.devices.length && !accessPoints(p).length ? html`<br>${deviceSymbol(p.devices[0].type)} ${deviceName(p.devices[0])}${p.devices.length > 1 ? ` +${p.devices.length - 1}` : ''}` : ''}
     ${aggregate ? html`<br>${t('aggregates.one')} : ${aggregateText(doc, aggregate)}` : ''}
     ${p.poe ? html`<br>${p.poe === 'delivering' ? '⚡ ' : ''}PoE : ${code('poe', p.poe)}` : ''}

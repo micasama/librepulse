@@ -17,7 +17,7 @@ import { accessPointChip, componentLabel, unit, chip, makeSortable, deviceName, 
 import { portBubble } from '../components/bubble.js';
 import { setHeader } from '../components/header.js';
 import { tile as pastelTile, countUp } from '../components/tiles.js';
-import { accessPoints, faceplate, aggregateBadge, portBadge, portSummary, isFree, ALERTS, outageWatchCount } from '../components/faceplate.js';
+import { accessPoints, faceplate, aggregateRing, ownCable, portBadge, portSummary, isFree, ALERTS, outageWatchCount } from '../components/faceplate.js';
 import { aggregateOf, aggregatesCard } from '../components/aggregates.js';
 import { portSheet, bindSheet } from './port-sheet.js';
 import { family } from '../components/commands.js';
@@ -35,7 +35,7 @@ function tile(id, value, text, picture, { level = '', clickable = false, mark = 
 function tiles(doc, mark, freeDays) {
   const P = doc.ports.filter((p) => p.medium !== 'management');
   const up = P.filter((p) => p.oper_status === 'up').length;
-  const links = P.filter((p) => p.neighbours.some((n) => n.network)).length;
+  const links = P.filter((p) => p.neighbours.some((n) => n.network) && !ownCable(doc, p)).length;
   const points = P.flatMap(accessPoints);
   const pointsOffline = points.filter((a) => a.reachable === false).length;
   const pointsState = pointsOffline ? ` · ${t('switch.tile.ap_offline', { count: pointsOffline })}`
@@ -178,6 +178,7 @@ function highlightBar(doc, mark, names, freeDays) {
 function readingKeys(doc) {
   const slow = doc.ports.some((p) => slowShown(doc.device.device_id, p));
   const marks = [['link', t('switch.legend.neighbour')], ['desk_check', t('switch.legend.desk')]];
+  if (doc.ports.some((p) => ownCable(doc, p)?.stack)) marks.splice(1, 0, ['stack', t('switch.legend.stack')]);
   if (doc.ports.some((p) => p.poe)) marks.unshift(['poe', t('switch.legend.poe')]);
   if (doc.ports.some((p) => accessPoints(p).length)) marks.unshift(['ap', t('switch.legend.ap_mark')], ['ap_down', t('switch.legend.ap_down')]);
   return html`<span class="legend-title">${t('switch.legend.read')}</span>
@@ -185,7 +186,8 @@ function readingKeys(doc) {
     .map(([c, text]) => html`<span><i class="sw-${c}"></i>${text}</span>`)}
     ${slow ? html`<span><i class="sw-slow10"></i>10 Mb/s</span><span><i class="sw-slow100"></i>${t('switch.legend.slow100')}</span>` : ''}
     <span><i class="sw-errors"></i>${t('switch.legend.errors')}</span><span>${t('switch.legend.activity')}</span>${marks.map(([kind, text]) => html`<span><svg class="badge-swatch" width="16" height="16">${portBadge(kind, 8, 8)}</svg>${text}</span>`)}
-    ${doc.ports.some((p) => p.aggregate) ? html`<span><svg class="badge-swatch" width="16" height="16">${aggregateBadge('1', 8, 8)}</svg>${t('switch.legend.lag_mark')}</span>` : ''}`;
+    ${[true, false].filter((on) => doc.ports.some((p) => p.aggregate && (p.oper_status === 'up') === on))
+    .map((on) => html`<span><svg class="badge-swatch" width="18" height="18">${aggregateRing(3, 3, 12, 12, on)}</svg>${t(on ? 'switch.legend.lag_mark' : 'switch.legend.lag_off')}</span>`)}`;
 }
 
 const SPEED_SWATCH = (p) => (p.admin_status === 'down' ? 'disabled' : p.oper_status !== 'up' ? 'off'
@@ -217,7 +219,7 @@ export function stateChip(p, freeDays) {
 }
 
 // Neighbours of a port, an access point under the name it has in « Bornes Wi-Fi ».
-const neighbourNames = (p) => [...accessPoints(p), ...p.neighbours.filter((n) => !n.access_point)].map((x) => x.name);
+const neighbourNames = (doc, p) => [...accessPoints(p), ...p.neighbours.filter((n) => !n.access_point)].map((x) => (x.device_id === doc.device.device_id ? ownCable(doc, p)?.text : '') || x.name);
 
 function portRows(doc, ports, freeDays) {
   return ports.map((p) => {
@@ -239,7 +241,7 @@ function portRows(doc, ports, freeDays) {
       <td class="nowrap" data-value="${up ? p.traffic_out_bps || 0 : 0}">${up ? bitRate(p.traffic_out_bps) : ''}</td>
       <td class="nowrap" data-value="${up ? load : -1}">${up ? html`<span class="gauge"><i data-w="${load}" class="g-${load >= 90 ? 'critical' : load >= 70 ? 'warning' : 'ok'}"></i></span>${load} %` : ''}</td>
       <td>${native ? native.vlan : ''}</td>
-      <td class="nowrap" title="${neighbourNames(p).join(', ')}">${neighbourNames(p).map((name, i) => html`${i ? html`<br>` : ''}${name}`)}</td>
+      <td class="nowrap" title="${neighbourNames(doc, p).join(', ')}">${neighbourNames(doc, p).map((name, i) => html`${i ? html`<br>` : ''}${name}`)}</td>
       <td>${p.devices.length ? html`${p.devices.slice(0, 2).map((d, i) => html`${i ? html`<br>` : ''}${d.present === false ? html`<span class="muted-text" title="${t('who.gone', { date: shortDate(d.last_seen) })}">${deviceSymbol(d.type)} ${deviceName(d)}</span>` : html`${deviceSymbol(d.type)} ${deviceName(d)}`}`)}${p.devices.length > 2 ? html`<br><span class="muted-text">+${p.devices.length - 2}</span>` : ''}` : p.mac_count || ''}</td>
       <td class="signals">${signals}</td></tr>`;
   });
@@ -252,7 +254,7 @@ function exportPorts(doc) {
   for (const p of doc.ports) {
     const base = [p.short_name || p.name, code('oper_status', p.oper_status), p.description, p.vlans.map((v) => v.vlan).join(' '),
       p.oper_status === 'up' ? speed(p.speed_bps) : '', p.poe ? code('poe', p.poe) : '', p.outages_24h, aggregateOf(doc, p)?.name || ''];
-    if (!p.devices.length) rows.push([...base, neighbourNames(p).join(' '), '', '', '']);
+    if (!p.devices.length) rows.push([...base, neighbourNames(doc, p).join(' '), '', '', '']);
     p.devices.forEach((d) => rows.push([...base, deviceName(d), d.ip || '', d.mac, code('device_type', d.type)]));
   }
   downloadCsv(`${doc.device.name}-ports.csv`, header, rows);

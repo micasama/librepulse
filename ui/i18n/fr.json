@@ -653,8 +653,7 @@
     "theme": "(thème)",
     "opacity": "Opacité du fond",
     "reset": "Couleurs par défaut",
-    "done": "Terminé",
-    "place": "Emplacement"
+    "done": "Terminé"
    },
    "widths": {
     "third": "Un tiers",
@@ -736,11 +735,6 @@
    "height_px": "Sur mesure ({px} px)",
    "expand": "Agrandir",
    "collapse": "Réduire",
-   "drop_top": "Déposer ici : en haut de la page",
-   "places": {
-    "top": "En haut de la page",
-    "dashboard": "Dans le tableau de bord"
-   },
    "off_scale": "pic {time} : {rate}, hors échelle"
   },
   "ignored": "ignoré",
@@ -899,7 +893,7 @@
    "l10": "port actif à 10 Mb/s : câble abîmé, négociation ratée ou appareil ancien (repère, pas une alerte)",
    "l100": "port Gigabit actif à 100 Mb/s : souvent un câble à 2 paires ou abîmé (repère, pas une alerte)",
    "ap": "Fait ressortir les ports où une borne Wi-Fi est branchée",
-   "lag": "Fait ressortir les ports agrégés : un même numéro violet pour les ports d'une même agrégation"
+   "lag": "Fait ressortir les ports agrégés, entourés de rose ; survoler un port allume les autres de la même agrégation"
   },
   "health": {
    "title": "Santé du switch",
@@ -965,7 +959,9 @@
    "highlight": "Repérer",
    "read": "Lire la façade",
    "lag": "Agrégations",
-   "lag_mark": "numéro d'agrégation"
+   "lag_mark": "agrégation (ports reliés ensemble)",
+   "lag_off": "agrégation, port inactif",
+   "stack": "câble de pile"
   },
   "never_up": "jamais actif",
   "idle_days": {
@@ -1062,7 +1058,9 @@
   "summary_disabled": "Désactivé (shutdown)",
   "summary_up": "Actif",
   "summary_down": "Inactif : rien de branché ou câble débranché",
-  "access_point": "borne {name}"
+  "access_point": "borne {name}",
+  "stack": "pile : membre {member}",
+  "loop": "relié au même switch : {port}"
  },
  "port": {
   "status": "État",
@@ -1332,7 +1330,7 @@
   "unknown": "ports non connus",
   "unknown_help": "LibreNMS ne donne pas les ports de cette agrégation (sur les switchs HPE Comware, il ne donne que ceux qui sont actifs), et rien ne permet de les déduire avec certitude",
   "deduced": "déduit",
-  "deduced_help": "LibreNMS ne donne pas les ports de cette agrégation : LibrePulse les a retrouvés, car ils ont la même description ou les mêmes VLAN, et leurs débits s'additionnent exactement",
+  "deduced_help": "LibreNMS ne donne pas les ports de cette agrégation : LibrePulse les a retrouvés, car ils ont la même description ou les mêmes VLAN et leurs débits s'additionnent exactement, ou parce qu'ils vont au même équipement et portent ensemble le même trafic que l'agrégation",
   "probable": "probable",
   "probable_help": "Port inactif qui a la même description que l'agrégation : sans doute un de ses câbles. LibreNMS ne le confirme pas, à vérifier dans la configuration du switch",
   "stp": "état de l'agrégation"

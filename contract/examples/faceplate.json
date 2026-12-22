@@ -177,7 +177,6 @@
  "aggregates": [
   {
    "port_id": 700,
-   "label": "1",
    "name": "Bridge-Aggregation1",
    "description": "to core-1",
    "speed_bps": 1000000000,

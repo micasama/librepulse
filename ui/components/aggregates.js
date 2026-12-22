@@ -1,5 +1,5 @@
-// aggregates.js - aggregated links of a switch (LACP, Bridge-Aggregation, Trk, Port-channel): the violet number also
-// drawn on their ports, the row of the port sheet, the list of the switch page. An aggregate whose ports were deduced,
+// aggregates.js - aggregated links of a switch (LACP, Bridge-Aggregation, Trk, Port-channel): their mark (a port with
+// the pink outline of the faceplate), the row of the port sheet, the list of the switch page. An aggregate whose ports were deduced,
 // or are unknown, always says so. micasama - GPL-3.0-or-later
 
 import { html } from '../core/html.js';
@@ -9,7 +9,7 @@ import { chip } from './ui.js';
 
 export const aggregatesOf = (doc) => doc.aggregates || [];
 export const aggregateOf = (doc, p) => (p.aggregate ? aggregatesOf(doc).find((g) => g.port_id === p.aggregate) : undefined);
-export const aggregatePill = (g, up = true) => html`<span class="lag-pill${up ? '' : ' off'}">${g.label}</span>`;
+export const aggregateMark = (up = true) => html`<i class="lag-mark${up ? '' : ' off'}"></i>`;
 
 const isUp = (p) => p.oper_status === 'up';
 const find = (doc, ids) => (ids || []).map((id) => doc.ports.find((p) => p.port_id === id)).filter(Boolean);
@@ -47,7 +47,7 @@ export function aggregateFacts(doc, p) {
     probable.some((x) => x !== p) ? html`${t('aggregates.off')} ${listOf(probable.filter((x) => x !== p))}${note('probable')}` : '',
   ].filter(Boolean);
   const short = g.oper_status === 'up' && (up.length === 1 || down.length + probable.length > 0);
-  return html`${aggregatePill(g, on)} <b>${g.name}</b>${g.oper_status === 'up' ? ` · ${speed(g.speed_bps)}` : ` · ${state(doc, g)[1]}`}
+  return html`${aggregateMark(on)} <b>${g.name}</b>${g.oper_status === 'up' ? ` · ${speed(g.speed_bps)}` : ` · ${state(doc, g)[1]}`}
     ${probable.includes(p) ? note('probable') : g.source === 'deduced' ? note('deduced') : ''}
     <div><small${short ? html` class="warning-text"` : ''}>${parts.map((x, i) => html`${i ? ' · ' : ''}${x}`)}</small></div>`;
 }
@@ -67,7 +67,7 @@ export function aggregatesCard(doc) {
     const { up, down, probable } = cables(doc, g);
     const [level, text] = state(doc, g);
     const ports = [...up, ...down];
-    return html`<tr data-aggregate="${g.port_id}"><td>${aggregatePill(g, g.oper_status === 'up')}</td><td class="nowrap"><b>${g.name}</b></td><td>${g.description}</td>
+    return html`<tr data-aggregate="${g.port_id}"><td>${aggregateMark(g.oper_status === 'up')}</td><td class="nowrap"><b>${g.name}</b></td><td>${g.description}</td>
       <td>${ports.length ? html`${listOf(ports)}${g.source === 'deduced' ? note('deduced') : ''}` : ''}${probable.length ? html`${ports.length ? ' + ' : ''}${listOf(probable)}${note('probable')}` : ''}
         ${ports.length || probable.length ? '' : g.source === 'unknown' ? note('unknown') : t('aggregates.empty')}</td>
       <td class="nowrap">${g.oper_status === 'up' ? speed(g.speed_bps) : ''}</td><td class="nowrap">${chip(level, text)}</td></tr>`;

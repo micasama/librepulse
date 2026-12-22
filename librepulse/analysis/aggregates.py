@@ -1,8 +1,9 @@
 """aggregates.py - aggregates of a switch (LACP, Bridge-Aggregation, Trk, Port-channel) and the ports they are made of.
 
 LibreNMS gives the members in ports_stack. When it has nothing there for a switch, they are deduced, strictly: same
-description or same VLANs as the aggregate, and the speeds of the active ones must add up to the speed of the
-aggregate. A deduction is always marked as such, and an aggregate whose members are unknown says so.
+description or same VLANs as the aggregate, with speeds that add up to its own; or cables that lead to the same switch and
+carry together the traffic of the aggregate. A deduction is always marked as such, and an aggregate whose members are
+unknown says so.
 
 HPE Comware only reports the active members: a cable that is down or disabled is no longer in ports_stack. The ports
 that are down and carry the description (and VLANs) of the aggregate are kept apart in `inactive_ports`: probable, never
@@ -20,16 +21,9 @@ from typing import Any
 
 from . import ports as P
 
-LAST_NUMBER = re.compile(r'(\d+)$')
 ACTIVE_MEMBERS_ONLY = ('comware',)  # `os` of LibreNMS
-
-
-def _labels(names: dict[int, str]) -> dict[int, str]:
-    """{port_id: what is written on the ports}: the number of the aggregate, with the first letter of its name when two
-    aggregates of the switch have the same number (Bridge-Aggregation1 and Route-Aggregation1)."""
-    numbers = {pid: m.group(1) if (m := LAST_NUMBER.search(name)) else name[:3] for pid, name in names.items()}
-    count = Counter(numbers.values())
-    return {pid: n if count[n] == 1 else names[pid][:1].upper() + n for pid, n in numbers.items()}
+MIN_RATE = 1000  # bytes per second, both ways together: less traffic proves nothing
+SAME_TRAFFIC = 0.05  # difference allowed between an aggregate and its cables, read a few seconds apart
 
 
 def _text(value: str) -> str:
@@ -50,13 +44,55 @@ def _active(rows: list) -> list[int]:
     return [r['port_id'] for r in rows if r.get('ifOperStatus') == 'up']
 
 
+def _rates(row: dict) -> tuple[float, float]:
+    return P.number(row.get('ifInOctets_rate')), P.number(row.get('ifOutOctets_rate'))
+
+
+def _same_traffic(aggregate: dict, ports: list) -> bool:
+    """Whether these ports carry together, in and out, what the aggregate does."""
+    whole = _rates(aggregate)
+    parts = [sum(way) for way in zip(*map(_rates, ports))]
+    allowed = max(sum(whole) * SAME_TRAFFIC / 10, 1)
+    return sum(whole) >= MIN_RATE and all(abs(a - b) <= max(a * SAME_TRAFFIC, allowed) for a, b in zip(whole, parts))
+
+
 def _alone(found: dict[int, list[int]]) -> dict[int, list[int]]:
     """Without the aggregates that claim the same port."""
     claims = Counter(pid for ports in found.values() for pid in ports)
     return {a: ports for a, ports in found.items() if ports and all(claims[pid] == 1 for pid in ports)}
 
 
-def _deduced(aggregates: list, ports: list, vlans: dict[int, frozenset]) -> dict[int, list[int]]:
+def _by_traffic(aggregates: list, ports: list, bundles: Iterable[Iterable[int]], taken: set[int]) -> dict[int, list]:
+    """{aggregate port_id: the ports of same speed, active and to the same neighbour, that carry its traffic}."""
+    by_id = {r['port_id']: r for r in ports if r.get('ifOperStatus') == 'up' and r['port_id'] not in taken}
+    groups = set()
+    for bundle in bundles:
+        same_speed: dict[float, list[int]] = {}
+        for pid in bundle:
+            if pid in by_id:
+                same_speed.setdefault(P.number(by_id[pid].get('ifSpeed')), []).append(pid)
+        groups.update(tuple(g) for g in same_speed.values())
+    found = {}
+    for a in aggregates:
+        if a.get('ifOperStatus') != 'up':
+            continue
+        speed = P.number(a.get('ifSpeed'))
+        matches = [
+            list(g)
+            for g in groups
+            if len(g) > 1
+            and sum(P.number(by_id[pid].get('ifSpeed')) for pid in g)
+            <= speed  # ProCurve also counts the cables that are down
+            and _same_traffic(a, [by_id[pid] for pid in g])
+        ]
+        if len(matches) == 1:
+            found[a['port_id']] = matches[0]
+    return _alone(found)
+
+
+def _deduced(
+    aggregates: list, ports: list, vlans: dict[int, frozenset], bundles: Iterable[Iterable[int]]
+) -> dict[int, list[int]]:
     """{aggregate port_id: active member port_ids} for the aggregates whose members leave no doubt."""
     found = {}
     shared = Counter(vlans[a['port_id']] for a in aggregates)
@@ -71,7 +107,9 @@ def _deduced(aggregates: list, ports: list, vlans: dict[int, frozenset]) -> dict
             if candidates and sum(speeds[pid] for pid in candidates) == speed:
                 found[a['port_id']] = candidates
                 break
-    return _alone(found)
+    found = _alone(found)
+    left = [a for a in aggregates if a['port_id'] not in found]
+    return found | _by_traffic(left, ports, bundles, {pid for members in found.values() for pid in members})
 
 
 def _probable(aggregates: list, ports: list, vlans: dict[int, frozenset], taken: set[int]) -> dict[int, list[int]]:
@@ -87,9 +125,11 @@ def aggregates_of(
     vlans: dict[int, list],
     stp: dict[int, str],
     os: str = '',
+    bundles: Iterable[Iterable[int]] = (),
 ) -> list[dict[str, Any]]:
     """`aggregates` of a faceplate document. rows: LibreNMS.ports(); faceplate: port_id of the drawn ports, in their
-    order; member_of: LibreNMS.aggregate_members(); vlans: vlans.membership(); os: `os` of the switch in LibreNMS."""
+    order; member_of: LibreNMS.aggregate_members(); vlans: vlans.membership(); os: `os` of the switch in LibreNMS; bundles:
+    port_ids that lead to the same neighbour, a group each."""
     aggregates = [r for r in rows if P.is_aggregate(r.get('ifType'), r.get('ifName'))]
     if not aggregates:
         return []
@@ -105,11 +145,10 @@ def aggregates_of(
             if r['port_id'] in member_of:
                 members.setdefault(member_of[r['port_id']], []).append(r['port_id'])
     else:
-        members = _deduced(aggregates, ports, vlan_sets)
+        members = _deduced(aggregates, ports, vlan_sets, bundles)
     probable = {}
     if active_only or not read:
         probable = _probable(aggregates, ports, vlan_sets, {pid for found in members.values() for pid in found})
-    labels = _labels({r['port_id']: P.short_name(r['ifName'] or '') for r in aggregates})
 
     def source(pid):
         if read and (pid in members or not active_only):
@@ -119,7 +158,6 @@ def aggregates_of(
     return [
         dict(
             port_id=pid,
-            label=labels[pid],
             name=r['ifName'] or '',
             description=P.description(r),
             speed_bps=P.number(r.get('ifSpeed')) or None,

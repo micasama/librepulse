@@ -87,7 +87,7 @@ rect.glow:not(.frame).s10g { filter: drop-shadow(0 0 4px #3b82f6); } rect.glow:n
 .faceplates.highlight-au .port:not(.a-au), .faceplates.highlight-ap .port:not(.ap), .faceplates.highlight-lag .port:not(.lag), .faceplates.highlight-l10 .port:not(.slow10), .faceplates.highlight-l100 .port:not(.slow100) { opacity: .22; }
 .faceplates.highlight-free .port.free .frame { stroke: var(--accent2); stroke-width: 2.4; stroke-dasharray: 3 2; filter: drop-shadow(0 0 4px rgba(34, 211, 238, .7)); }
 .faceplates.highlight-ap .port.ap .frame { stroke: #22d3ee; stroke-width: 2.6; filter: drop-shadow(0 0 5px #22d3ee); }
-.faceplates.highlight-lag .port.lag .frame { stroke: #a78bfa; stroke-width: 2.6; filter: drop-shadow(0 0 5px #7c3aed); }
+.faceplates.highlight-lag .port.lag .lag-ring { stroke-width: 3.4; filter: drop-shadow(0 0 5px #d946ef); }
 .faceplates.highlight-cp { --mark: #f59e0b; } .faceplates.highlight-er { --mark: #f87171; } .faceplates.highlight-au { --mark: #fde047; }
 .faceplates.highlight-cp .port.a-cp .frame, .faceplates.highlight-er .port.a-er .frame, .faceplates.highlight-au .port.a-au .frame {
   stroke: var(--mark); stroke-width: 2.6; filter: drop-shadow(0 0 5px var(--mark)); animation: watch-blink 1.6s ease-in-out infinite; }
@@ -125,9 +125,13 @@ rect.glow:not(.frame).s10g { filter: drop-shadow(0 0 4px #3b82f6); } rect.glow:n
 [data-theme="light"] .offline-tag { color: #b91c1c; }
 @media (max-width: 760px) { .offline-banner { flex-wrap: wrap; } .offline-actions { margin-left: 0; } }
 
-/* aggregates: violet number (faceplate, port sheet, list), list of the switch page */
-.lag-pill { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #7c3aed; color: #fff; font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.lag-pill.off { background: #475569; }
+/* aggregates: pink outline of the ports (the whole aggregate stands out under the mouse), port sheet, list of the page */
+.faceplate .lag-ring { transition: stroke-width .15s; }
+.faceplate .mate .lag-ring, .faceplate .pointed .lag-ring { stroke: #f0abfc; stroke-width: 4; filter: drop-shadow(0 0 7px #d946ef); }
+.lag-mark { display: inline-block; width: 13px; height: 13px; box-sizing: border-box; border: 2.4px solid #d946ef; border-radius: 4px; vertical-align: -2px; }
+.lag-mark.off { border-style: dashed; border-width: 2px; }
+
+.lag-pill { padding: 1px 7px; border-radius: 999px; background: #7c3aed; color: #fff; font-size: 11.5px; font-weight: 700; }
 .lag-port { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
 .lag-port.off { color: var(--muted); text-decoration: line-through; }
 .lag-card h2 small { font-size: 13px; font-weight: 500; color: var(--muted); }

@@ -10,7 +10,7 @@ import { icon } from '../core/icons.js';
 import { canWrite } from '../core/api.js';
 import { chip, proofLevel, deviceBadge, deskButtons, normaliseMac } from './ui.js';
 import { deskToCheck } from '../core/choices.js';
-import { accessPoints } from './faceplate.js';
+import { accessPoints, ownCable } from './faceplate.js';
 
 const SHOWN = 6;  // devices shown before « see the others »
 const HOSTS = ['virtual_host', 'server'];
@@ -100,9 +100,10 @@ function cableCard(c, kind, doc, p, switchLink) {
     return html`${deviceCard(d, { state, title: known })}<div class="who-proof">✓ ${t(n ? (reachable === null ? 'who.by_lldp' : 'who.by_lldp_librenms') : 'who.by_librenms')}</div>`;
   }
   if (n && n.network) {
-    const to = n.device_id && switchLink(n.device_id);
+    const own = ownCable(doc, p);
+    const to = !own && n.device_id && switchLink(n.device_id);
     const host = kind === 'host';
-    return html`<div class="who-device">${host ? deviceBadge(c.device.type, c.device.vendor) : plate('switch')}<div class="neighbour-text"><b>${to ? html`<a href="${to}">${n.name}</a>` : n.name}</b>
+    return html`<div class="who-device">${host ? deviceBadge(c.device.type, c.device.vendor) : plate('switch')}<div class="neighbour-text"><b>${to ? html`<a href="${to}">${n.name}</a>` : own ? own.text : n.name}</b>
       <span class="muted-small">${host ? code('device_type', c.device.type) : ''}</span>
       ${facts([n.port && t('who.its_port', { port: n.port }), n.protocol === 'STP' ? t('who.by_stp') : t('who.by_protocol', { protocol: n.protocol }), c.device && c.device.ip])}
       ${n.platform ? html`<div class="muted-tiny">${n.platform}</div>` : ''}</div></div>`;

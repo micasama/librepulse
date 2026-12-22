@@ -51,9 +51,8 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **Accueil** : la recherche s'élargit quand on l'utilise ; une tuile « Organiser » termine chaque groupe et remplace le
   bouton de la barre ; tous les widgets se redimensionnent par leur coin (souris ou clavier) ; le « Top 5 des liens
   chargés » tient sans ascenseur ; « Rafraîchir les MAC » est dans Paramètres.
-- **« À traiter maintenant »** : nouveau widget en haut de l'accueil. Un problème par ligne (switch, cause, entité), le
-  plus grave d'abord ; la pastille donne leur nombre et « Réduire » le ramène à une ligne. Tout widget se glisse aussi
-  en haut de la page. Les listes montrent toutes leurs lignes, sans ascenseur tant que l'écran le permet. Tous les
+- **« À traiter maintenant »** : nouveau widget du tableau de bord. Un problème par ligne (switch, cause, entité), le
+  plus grave d'abord ; la pastille donne leur nombre et « Réduire » le ramène à une ligne. Les listes montrent toutes leurs lignes, sans ascenseur tant que l'écran le permet. Tous les
   groupes ont la même largeur et les mêmes écarts, et une entité seule garde une largeur de carte normale.
 - **Accueil plus rapide à lire** : les entités tiennent sur une ligne, celle qui a un problème d'abord (sauf ordre
   choisi à la main) et dit lequel en toutes lettres ; chaque vignette a un titre et un détail courts, grise à zéro. Sur
@@ -83,10 +82,12 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **VLAN** portés seulement par un agrégat listés ; **Réseaux et DNS** : chaque adresse comptée, même quand un appareil
   en a plusieurs ; une liste coupée à l'écran dit combien de lignes elle contient en tout.
 - **Pare-feux** : bulle au survol de chaque port (interface, état, vitesse), ou la raison quand rien n'est connu.
-- **Agrégations de ports** (LACP, Bridge-Aggregation, Trk, Port-channel) : même numéro violet sur les ports d'une même
-  agrégation, bouton « Agrégations » pour les repérer, ligne dans la fiche du port, liste sur la page du switch avec les
+- **Agrégations de ports** (LACP, Bridge-Aggregation, Trk, Port-channel) : contour rose autour des ports agrégés, avec
+  sa légende ; survoler un port allume les autres de la même agrégation. Bouton « Agrégations » pour les repérer, ligne dans la fiche du port, liste sur la page du switch avec les
   câbles actifs et inactifs, un seul trait « ×2 » sur la carte. Le spanning tree d'un port agrégé est celui de
   l'agrégation. Ce que LibreNMS ne dit pas est marqué « déduit » ou « probable ».
+- **Câbles de pile** : un câble entre deux membres d'une pile est écrit « pile : membre 2 » (et plus le nom du switch
+  lui-même), avec sa pastille grise ; il n'est plus compté dans les liaisons réseau.
 - **Ports** : colonne « État » en entier, adresse MAC mise en forme, ports libres écrits en plages.
 - **VLAN** : noms sans `***`, filtres et tri, VLAN sans poste actif estompés. **Réseaux et DNS** : part des noms en
   barre neutre, serveur par défaut écrit « par défaut ».

@@ -653,8 +653,7 @@
     "theme": "(theme)",
     "opacity": "Background opacity",
     "reset": "Default colours",
-    "done": "Done",
-    "place": "Place"
+    "done": "Done"
    },
    "widths": {
     "third": "One third",
@@ -736,11 +735,6 @@
    "height_px": "Custom ({px} px)",
    "expand": "Expand",
    "collapse": "Collapse",
-   "drop_top": "Drop here: at the top of the page",
-   "places": {
-    "top": "At the top of the page",
-    "dashboard": "In the dashboard"
-   },
    "off_scale": "peak {time}: {rate}, off the scale"
   },
   "ignored": "ignored",
@@ -899,7 +893,7 @@
    "l10": "port up at 10 Mb/s: damaged cable, failed negotiation or old device (a mark, not an alert)",
    "l100": "Gigabit port up at 100 Mb/s: often a 2-pair or damaged cable (a mark, not an alert)",
    "ap": "Highlights the ports with a Wi-Fi access point",
-   "lag": "Shows the aggregated ports: the same violet number on the ports of one aggregate"
+   "lag": "Shows the aggregated ports, with a pink outline; pointing at a port lights up the others of its aggregate"
   },
   "health": {
    "title": "Switch health",
@@ -965,7 +959,9 @@
    "highlight": "Highlight",
    "read": "Reading the faceplate",
    "lag": "Aggregates",
-   "lag_mark": "aggregate number"
+   "lag_mark": "aggregate (ports bundled together)",
+   "lag_off": "aggregate, inactive port",
+   "stack": "stack cable"
   },
   "never_up": "never up",
   "idle_days": {
@@ -1062,7 +1058,9 @@
   "summary_disabled": "Disabled (shutdown)",
   "summary_up": "Up",
   "summary_down": "Down: nothing plugged in or cable unplugged",
-  "access_point": "AP {name}"
+  "access_point": "AP {name}",
+  "stack": "stack: member {member}",
+  "loop": "cabled to the same switch: {port}"
  },
  "port": {
   "status": "Status",
@@ -1332,7 +1330,7 @@
   "unknown": "ports not known",
   "unknown_help": "LibreNMS does not give the ports of this aggregate (on HPE Comware switches it only gives the active ones), and nothing allows to deduce them for sure",
   "deduced": "deduced",
-  "deduced_help": "LibreNMS does not give the ports of this aggregate: LibrePulse found them, as they have the same description or the same VLANs, and their speeds add up exactly",
+  "deduced_help": "LibreNMS does not give the ports of this aggregate: LibrePulse found them, as they have the same description or the same VLANs and their speeds add up exactly, or as they lead to the same equipment and carry together the traffic of the aggregate",
   "probable": "probable",
   "probable_help": "Inactive port with the same description as the aggregate: most likely one of its cables. LibreNMS does not confirm it, check the configuration of the switch",
   "stp": "state of the aggregate"

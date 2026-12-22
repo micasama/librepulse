@@ -20,7 +20,7 @@ import { tiles, detail, describeTile, CATALOGUE, chosenTiles, isTile, needsEndpo
 import { openTileDialog } from '../components/tile-dialog.js';
 import { freeDays } from './home-details.js';
 import { isIgnored, unreachableAlert, toggleIgnored, setPowerWanted, setSlowVerdict } from '../core/choices.js';
-import { dashboardBlock, mountDashboard, topZone } from './home-widgets.js';
+import { dashboardBlock, mountDashboard } from './home-widgets.js';
 import { entityIconName, appSubtitle, appTitle } from '../core/appearance.js';
 import { openDeviceDialog } from '../components/device-dialog.js';
 
@@ -235,11 +235,7 @@ export async function show(main, route) {
         <button type="button" class="button" data-action="export-all" title="${t('home.button_help.export')}">${icon('download', 15)}<span class="label">${t('home.export')}</span></button>
       </span>
     </div>
-    ${topZone(organiseTile())}
     <div class="blocks" id="blocks">${blockOrder().map((id, index) => html`<section class="block" data-block="${id}">${blockBar(id, index)}${blocks[id]}</section>`)}</div>`);
-  // the « Organiser » tile of the tiles goes up to the top of « À traiter maintenant »: height of that row and the gap
-  const [top, groups] = ['.top-row', '#blocks'].map((x) => main.querySelector(x));
-  new ResizeObserver(() => groups.style.setProperty('--top-room', top.querySelector('.widget') ? `${groups.offsetTop - top.offsetTop}px` : '0px')).observe(top);
   const drawTodo = mountDashboard(main, { traffic, links, switches: doc.switches, entities: doc.entities }, entityOrder);
   if (firstDraw) countUp(main);
   applyWidths(main);

@@ -2,7 +2,7 @@
 // customised (data, size, colours down to the frame), resized by their corner (3.0.4), kept in this browser. 3.0.3: « Top 5 des liens chargés »,
 // « Ports surveillés » (home-widget-lists.js) and the perimeter of « Volume de données » (network, entity, switch,
 // link or port: the traffic by switch and by port is kept 24 h by the collector, traffic.json by_device / by_port).
-// 3.0.4: « À traiter maintenant » (home-todo.js), and a second place for any widget, at the top of the page.
+// 3.0.4: « À traiter maintenant » (home-todo.js).
 // micasama - GPL-3.0-or-later
 
 import { html, render } from '../core/html.js';
@@ -19,7 +19,7 @@ const OPTIONS = { period: '24h', scope: 'access', entity: '', mode: 'direction',
 const KINDS = {
   todo: {
     picture: 'error',
-    defaults: () => ({ place: 'top', width: 'full', height: 'm', title: '', options: { ...OPTIONS }, colors: {}, opacity: 100 }),
+    defaults: () => ({ width: 'full', height: 'm', title: '', options: { ...OPTIONS }, colors: {}, opacity: 100 }),
   },
   traffic: {
     picture: 'load',
@@ -36,7 +36,6 @@ const KINDS = {
 };
 // perimeter of « Volume de données »: '' (network), entity:<name>, device:<id>, link:<device|port>, port:<device|port>
 const TARGET = /^(entity:.{1,60}|device:[0-9]{1,9}|(link|port):[0-9]{1,9}\|[0-9]{1,12})$/u;
-const PLACES = { top: 'widgets-top', dashboard: 'widgets' };   // id of the zone
 const WIDTHS = ['third', 'half', 'two_thirds', 'full'];
 const SPANS = { third: 1 / 3, half: 1 / 2, two_thirds: 2 / 3, full: 1 };
 const HEIGHTS = { s: 170, m: 260, l: 400 };   // or a number of pixels, when resized by the corner
@@ -73,7 +72,7 @@ function safeWidget(w, i) {
   return {
     id: /^w[0-9a-z]{1,12}$/.test(w.id) ? w.id : `w${i + 1}`,
     type: w.type,
-    place: PLACES[w.place] ? w.place : d.place || 'dashboard',
+    since: '3.0.4',   // saved by this version: « À traiter maintenant » missing from the list was taken away on purpose
     collapsed: w.collapsed === true,
     width: WIDTHS.includes(w.width) ? w.width : d.width,
     height: validHeight(w.height) ? w.height : d.height,
@@ -93,10 +92,10 @@ function safeWidget(w, i) {
 export function widgetList() {
   const saved = pref('widgets');
   const todo = { id: 'w0', type: 'todo' };
-  // by default: what is to be handled, at the top, and the data volume
+  // by default: what is to be handled, then the data volume
   const list = Array.isArray(saved) ? saved.slice(0, MAX_WIDGETS) : [todo, { id: 'w1', type: 'traffic' }];
-  // a list saved before 3.0.4 has no places: « À traiter maintenant » joins it once
-  if (list.length && !list.some((w) => w && w.place) && !list.some((w) => w && w.type === 'todo')) list.unshift(todo);
+  // « À traiter maintenant » joins once a list saved before 3.0.4 (`place`: written by its test versions)
+  if (list.length && !list.some((w) => w && (w.since || w.place)) && !list.some((w) => w && w.type === 'todo')) list.unshift(todo);
   const ids = new Set();
   return list.map(safeWidget).filter((w) => w && !ids.has(w.id) && ids.add(w.id));
 }
@@ -139,8 +138,8 @@ function frame(w, ctx, order) {
     <div class="widget-head"><span class="widget-grip" title="${t('home.widget.grip')}">${grip()}</span>
       <span class="widget-icon">${tileIcon(KINDS[w.type].picture, 16)}</span><h3>${w.title || kindName(w.type)}</h3><div class="widget-figures"></div>${target}
       ${periods.length ? html`<div class="widget-periods">${periods}</div>` : html`<span class="push"></span>`}${fold}
-      <button type="button" class="widget-button" data-wg-action="custom" title="${t('home.widget.custom')}" aria-label="${t('home.widget.custom')}">${tileIcon('tuning', 15)}</button>
-      <button type="button" class="widget-button" data-wg-action="remove" title="${t('home.widget.remove')}" aria-label="${t('home.widget.remove')}">×</button></div>
+      <div class="widget-tools"><button type="button" class="widget-button" data-wg-action="custom" title="${t('home.widget.custom')}" aria-label="${t('home.widget.custom')}">${tileIcon('tuning', 15)}</button>
+      <button type="button" class="widget-button" data-wg-action="remove" title="${t('home.widget.remove')}" aria-label="${t('home.widget.remove')}">×</button></div></div>
     <div class="widget-body"></div><div class="widget-foot"></div>
     <button type="button" class="widget-resize" title="${t('home.widget.resize')}" aria-label="${t('home.widget.resize')}">${icon('resize', 14)}</button></article>`;
 }
@@ -395,7 +394,6 @@ function customDialog(w, ctx, order) {
     <p class="dialog-note">${t('home.widget.dialog.note')}</p>
     <div class="widget-form">
       <label>${t('home.widget.dialog.name')}<input id="wg-title" maxlength="60" autocomplete="off" value="${w.title}" placeholder="${kindName(w.type)}"></label>
-      <label>${t('home.widget.dialog.place')}${select('wg-place', Object.keys(PLACES), w.place, (v) => t(`home.widget.places.${v}`))}</label>
       <label>${t('home.widget.dialog.width')}${select('wg-width', WIDTHS, w.width, (v) => t(`home.widget.widths.${v}`))}</label>
       <label>${t('home.widget.dialog.height')}${select('wg-height', HEIGHTS[w.height] ? Object.keys(HEIGHTS) : [w.height, ...Object.keys(HEIGHTS)], w.height, (v) => (HEIGHTS[v] ? t(`home.widget.heights.${v}`) : t('home.widget.height_px', { px: v })))}</label>
       ${traffic ? html`<label>${t('home.widget.dialog.period')}${select('wg-period', Object.keys(PERIODS), w.options.period, (v) => t(`home.widget.periods.${v}`))}</label>
@@ -413,14 +411,11 @@ function customDialog(w, ctx, order) {
 
 // ---- drawing and events
 
-// Zone at the top of the page, above the groups: empty, it only shows while a widget is moved.
-export const topZone = (organise) => html`<div class="group-row top-row"><div class="widgets" id="${PLACES.top}" data-hint="${t('home.widget.drop_top')}"></div>${organise}</div>`;
-
-// Draws the widgets in their zones (top of the page, dashboard group) and handles them; root: the home page;
+// Draws the widgets in the dashboard group and handles them; root: the home page;
 // ctx = {traffic, links, switches, entities} (documents of the run); order(names) puts entity names in the order of the
 // page. Returns the function that draws « À traiter maintenant » again, after a choice on an alert.
 export function mountDashboard(root, ctx, order) {
-  const zones = Object.fromEntries(Object.entries(PLACES).map(([place, id]) => [place, root.querySelector(`#${id}`)]));
+  const zone = root.querySelector('#widgets');
   const find = (id) => root.querySelector(`[data-widget="${id}"]`);
   const menu = root.querySelector('#widget-menu');
   let dragged = null;
@@ -428,10 +423,8 @@ export function mountDashboard(root, ctx, order) {
 
   const draw = () => {
     const list = widgetList();
-    const here = list.filter((w) => w.place === 'dashboard');
-    root.querySelector('#widget-count').textContent = here.length ? t('home.widgets', { count: here.length }) : '';
-    render(zones.top, html`${list.filter((w) => w.place === 'top').map((w) => frame(w, ctx, order))}`);
-    render(zones.dashboard, here.length ? html`${here.map((w) => frame(w, ctx, order))}` : html`<div class="widget-none">${t('home.widget.none')}</div>`);
+    root.querySelector('#widget-count').textContent = list.length ? t('home.widgets', { count: list.length }) : '';
+    render(zone, list.length ? html`${list.map((w) => frame(w, ctx, order))}` : html`<div class="widget-none">${t('home.widget.none')}</div>`);
     list.forEach((w) => {
       const article = find(w.id);
       paint(article, w);
@@ -467,8 +460,6 @@ export function mountDashboard(root, ctx, order) {
     render(dialog, customDialog(w, ctx, order));
     const on = (selector, type, apply) => dialog.querySelector(selector)?.addEventListener(type, (event) => change(id, (x) => apply(x, event.target.value)));
     on('#wg-title', 'input', (x, v) => (x.title = safeText(v, 60)));
-    on('#wg-place', 'change', (x, v) => (x.place = v));
-    dialog.querySelector('#wg-place').addEventListener('change', draw);
     on('#wg-width', 'change', (x, v) => (x.width = v));
     on('#wg-height', 'change', (x, v) => (x.height = HEIGHTS[v] ? v : Number(v)));
     on('#wg-period', 'change', (x, v) => (x.options.period = v));
@@ -589,7 +580,6 @@ export function mountDashboard(root, ctx, order) {
     if (!handle || event.button !== 0) return;
     event.preventDefault();
     const article = handle.closest('[data-widget]');
-    const zone = article.parentElement;
     const w = widgetList().find((x) => x.id === article.dataset.widget);
     const start = { x: event.clientX, y: event.clientY, width: article.offsetWidth, height: article.querySelector('.widget-body').offsetHeight };
     let size = null;
@@ -628,7 +618,7 @@ export function mountDashboard(root, ctx, order) {
     find(id).querySelector('.widget-resize').focus();
   });
 
-  // moved by their handle, in their zone or to the other one (the rest of the frame keeps text selection)
+  // moved by their handle (the rest of the frame keeps text selection)
   root.addEventListener('dragstart', (event) => {
     const article = event.target.closest && event.target.closest('[data-widget]');
     if (!article) return;
@@ -639,17 +629,10 @@ export function mountDashboard(root, ctx, order) {
     dragged = article;
     event.dataTransfer.effectAllowed = 'move';
     event.dataTransfer.setData('text/plain', '');
-    // the zone at the top opens: the page scrolls by as much, so the widget stays under the pointer
-    setTimeout(() => {
-      const top = article.getBoundingClientRect().top;
-      article.classList.add('dragging');
-      root.classList.add('widget-moving');
-      window.scrollBy({ top: article.getBoundingClientRect().top - top, behavior: 'instant' });
-    }, 0);
+    setTimeout(() => article.classList.add('dragging'), 0);
   });
   root.addEventListener('dragover', (event) => {
-    const zone = dragged && event.target.closest('.widgets');
-    if (!zone) return;
+    if (!dragged || !event.target.closest('#widgets')) return;
     event.preventDefault();
     let target = event.target.closest('[data-widget]');
     if (!target) {   // between two frames: the nearest one
@@ -663,7 +646,6 @@ export function mountDashboard(root, ctx, order) {
         }
       });
     }
-    if (!target) zone.append(dragged);
     if (!target || target === dragged) return;
     const r = target.getBoundingClientRect();
     const after = event.clientY > r.bottom - r.height / 4 || (event.clientY > r.top + r.height / 4 && event.clientX > r.left + r.width / 2);
@@ -672,11 +654,9 @@ export function mountDashboard(root, ctx, order) {
   const drop = () => {
     if (!dragged) return;
     dragged.classList.remove('dragging');
-    root.classList.remove('widget-moving');
     dragged = null;
     const list = widgetList();
-    saveWidgets(Object.entries(zones).flatMap(([place, zone]) => [...zone.querySelectorAll('[data-widget]')]
-      .map((a) => ({ ...list.find((w) => w.id === a.dataset.widget), place }))));
+    saveWidgets([...zone.querySelectorAll('[data-widget]')].map((a) => list.find((w) => w.id === a.dataset.widget)));
     draw();
   };
   root.addEventListener('drop', (event) => {
@@ -689,17 +669,17 @@ export function mountDashboard(root, ctx, order) {
 
   // width changed: charts drawn again at the right size
   if (window.ResizeObserver) {
-    let width = zones.dashboard.clientWidth;
+    let width = zone.clientWidth;
     let timer = null;
     new ResizeObserver(() => {
-      if (Math.abs(zones.dashboard.clientWidth - width) < 8) return;
-      width = zones.dashboard.clientWidth;
+      if (Math.abs(zone.clientWidth - width) < 8) return;
+      width = zone.clientWidth;
       clearTimeout(timer);
       timer = setTimeout(() => widgetList().forEach((w) => {
         const article = find(w.id);
         if (article) fill(article, w, ctx, order);
       }), 150);
-    }).observe(zones.dashboard);
+    }).observe(zone);
   }
   draw();
   return () => widgetList().filter((w) => w.type === 'todo').forEach((w) => fill(find(w.id), w, ctx, order));

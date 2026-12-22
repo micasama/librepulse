@@ -27,16 +27,16 @@ def trunk(*vlans):
     return [(v, False) for v in vlans]
 
 
-def read(rows, member_of=None, vlans=None, stp=None, os=''):
+def read(rows, member_of=None, vlans=None, stp=None, os='', bundles=()):
     drawn = [r['port_id'] for r in rows if r['ifType'] == 'ethernetCsmacd']
-    return aggregates_of(rows, drawn, member_of or {}, vlans or {}, stp or {}, os)
+    return aggregates_of(rows, drawn, member_of or {}, vlans or {}, stp or {}, os, bundles)
 
 
 class FromLibreNMS(unittest.TestCase):
     def test_members_in_the_order_of_the_ports(self):
         rows = [port(1, 'GE1/0/1'), port(2, 'GE1/0/2', state='down'), lag(50, 'Bridge-Aggregation12', 'to core')]
         (found,) = read(rows, {2: 50, 1: 50}, stp={50: 'forwarding', 1: 'blocking'})
-        self.assertEqual((found['source'], found['ports'], found['label']), ('librenms', [1, 2], '12'))
+        self.assertEqual((found['source'], found['ports']), ('librenms', [1, 2]))
         self.assertEqual((found['description'], found['stp_state']), ('to core', 'forwarding'))
         self.assertEqual(summary(found, {1})['ports_up'], 1)
 
@@ -61,10 +61,6 @@ class FromLibreNMS(unittest.TestCase):
         self.assertEqual((summary(first, {1})['ports'], summary(first, {1})['ports_up']), (2, 1))
         # elsewhere every member is reported: a port with the same description is not one
         self.assertEqual(read(rows, {1: 50}, vlans, os='procurve')[0]['inactive_ports'], [])
-
-    def test_two_aggregates_with_the_same_number_are_told_apart(self):
-        found = read([lag(50, 'Bridge-Aggregation1'), lag(51, 'Route-Aggregation1'), lag(52, 'Bridge-Aggregation2')])
-        self.assertEqual([a['label'] for a in found], ['B1', 'R1', '2'])
 
     def test_port_channel_of_cisco_ios(self):
         rows = [port(1, 'Gi0/1'), port(50, 'Po1', kind='propVirtual'), port(51, 'Vlan1', kind='propVirtual')]
@@ -100,6 +96,32 @@ class Deduced(unittest.TestCase):
         rows = [port(n, f'GE1/0/{n}', 'core') for n in (1, 2)]
         found = read([*rows, lag(50, 'Bridge-Aggregation1', 'core'), lag(51, 'Bridge-Aggregation2', 'core')])
         self.assertEqual([a['source'] for a in found], ['unknown', 'unknown'])
+
+    def test_cables_to_the_same_switch_that_carry_the_traffic_of_the_aggregate(self):
+        def rate(way_in, way_out):
+            return dict(ifInOctets_rate=way_in, ifOutOctets_rate=way_out)
+
+        rows = [
+            port(1, '45', **rate(60_000, 5_000)),
+            port(2, '46', **rate(41_000, 4_900)),
+            port(3, '47', **rate(100_000, 10_000)),
+            port(4, '48', **rate(0, 0)),
+        ]
+        whole = lag(50, 'Trk1', **rate(100_000, 10_000))
+
+        def ports(aggregate, *bundles):
+            return read([*rows, aggregate], bundles=bundles)[0]['ports']
+
+        self.assertEqual(ports(whole, [1, 2]), [1, 2])
+        self.assertEqual(ports(whole, [1, 2, 3]), [])  # one of the cables is something else
+        self.assertEqual(ports(whole, [3]), [])  # one cable is no aggregate, and no proof
+        self.assertEqual(ports(whole, [1, 2], [3, 4]), [])  # two answers: none
+        self.assertEqual(ports(whole), [])
+        self.assertEqual(ports(lag(50, 'Trk1', **rate(300, 100)), [1, 2]), [])
+        self.assertEqual(ports(lag(50, 'Trk1', **rate(10_000, 100_000)), [1, 2]), [])  # the other way round
+        self.assertEqual(ports(lag(50, 'Trk1', speed=GIGABIT, **rate(100_000, 10_000)), [1, 2]), [])
+        rows[2]['ifSpeed'] = 10 * GIGABIT  # another link to the same switch, at another speed
+        self.assertEqual(ports(whole, [1, 2, 3]), [1, 2])
 
     def test_an_aggregate_that_is_down_has_unknown_ports(self):
         rows = [port(1, 'GE1/0/1', 'core', state='down'), lag(50, 'Trk1', 'core', 0, 'down')]

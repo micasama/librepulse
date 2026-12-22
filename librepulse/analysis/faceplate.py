@@ -146,6 +146,15 @@ def _neighbours(
     return out
 
 
+def _bundles(ports: list[dict[str, Any]], dev_id: int) -> list[list[int]]:
+    """Ports that lead to the same equipment, by neighbour; not the cables of the switch to itself (stack)."""
+    groups: dict[Any, list[int]] = {}
+    for p in ports:
+        for key in {n['device_id'] or n['name'] for n in p['neighbours']} - {dev_id}:
+            groups.setdefault(key, []).append(p['port_id'])
+    return list(groups.values())
+
+
 def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
     """(faceplate body, switches entry, extras for the network-wide documents) of one switch."""
     conf, now, d = net.config, net.now, sw.device
@@ -294,7 +303,9 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
     ports.sort(key=lambda x: (x['member'], x['slot'], x['medium'] != 'rj45', x['number']))
 
     drawn = [p['port_id'] for p in ports]
-    aggregates = A.aggregates_of(sw.ports, drawn, net.aggregate_of, members_by_port, sw.stp, d.get('os') or '')
+    aggregates = A.aggregates_of(
+        sw.ports, drawn, net.aggregate_of, members_by_port, sw.stp, d.get('os') or '', _bundles(ports, dev_id)
+    )
     aggregate_of = {pid: a['port_id'] for a in aggregates for pid in (*a['ports'], *a['inactive_ports'])}
     for p in ports:
         p['aggregate'] = aggregate_of.get(p['port_id'])

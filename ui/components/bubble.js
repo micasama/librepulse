@@ -1,5 +1,6 @@
 // bubble.js - bubble that follows the mouse over the ports of a drawing (switch faceplate, firewall), and the port and
-// its label lit together: a port carries data-key, the label joined to it data-label with the same value.
+// its label lit together: a port carries data-key, the label joined to it data-label with the same value;
+// the ports that go together (aggregate) carry the same data-group and light up together.
 // micasama - GPL-3.0-or-later
 
 import { render } from '../core/html.js';
@@ -18,8 +19,13 @@ export function portBubble(root, contentOf) {
   const point = (part) => {
     if (part === current) return;
     root.querySelectorAll('.pointed').forEach((e) => e.classList.remove('pointed'));
+    root.querySelectorAll('.mate').forEach((e) => e.classList.remove('mate'));
     current = part;
-    if (part) same(part.closest('svg'), part.dataset.key || part.dataset.label).forEach((e) => e.classList.add('pointed'));
+    if (!part) return;
+    const lit = same(part.closest('svg'), part.dataset.key || part.dataset.label);
+    lit.forEach((e) => e.classList.add('pointed'));
+    const { group } = (lit.find((e) => e.dataset.group) || part).dataset;
+    if (group) root.querySelectorAll(`[data-group="${group}"]`).forEach((e) => e.classList.add('mate'));
   };
   const leave = () => {
     point(null);
