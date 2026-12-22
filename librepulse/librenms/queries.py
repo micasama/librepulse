@@ -463,6 +463,18 @@ class LibreNMS:
             r['last_seen'] = unix(r['last_seen'])
         return rows
 
+    def mac_table(self, max_age_days: int = MAC_MAX_AGE_DAYS) -> list[tuple[int, int, str]]:
+        """(device_id, port_id, MAC address), once each, of every device seen in the last `max_age_days` days."""
+        if not self.schema.feature_on('mac_tables'):
+            return []
+        age, params = self._fdb_age('', max_age_days)
+        return [
+            (r['device_id'], r['port_id'], r['mac_address'])
+            for r in self.db.rows(
+                f'SELECT DISTINCT device_id, port_id, mac_address FROM ports_fdb WHERE port_id > 0{age}', params
+            )
+        ]
+
     def mac_places(self, macs: Iterable[str], max_age_days: int = MAC_MAX_AGE_DAYS) -> dict[tuple[int, str], int]:
         """{(device_id, MAC): port_id} where each device last saw these addresses."""
         macs = sorted(set(macs))

@@ -98,7 +98,7 @@
    "slow_10": "Ports up negotiated at 10 Mb/s: damaged cable or socket, failed negotiation, or very old device. A marker, not an alert.",
    "slow_100": "Gigabit-capable ports negotiated at 100 Mb/s: often a cable that only carries 2 pairs out of 4. Ports that are 10/100 by design are not listed.",
    "lost_neighbours": "At the last discovery, LibreNMS read no LLDP/CDP neighbour for these switches although it knew some at the previous pass: most often the SNMP read timed out (busy switch, many ports). Their links are missing from the map until the next discovery (6 h). If it happens again, raise the SNMP timeout of the switch in LibreNMS (Device settings › SNMP). Run it now: sudo -u librenms /opt/librenms/lnms device:discover <switch> -m discovery-protocols",
-   "device": "Devices seen on access ports (MAC and ARP tables read by LibreNMS, name from DNS), once each, on their access port. Under each name, the proof level of the type: certain (LibreNMS, LLDP, name, naming pattern), high (vendor that only makes this type), probable (vendor with several trades). « Modify » corrects the type or the name (administrators); the correction always wins.",
+   "device": "Devices seen by the switches in the last 7 days (MAC and ARP tables read by LibreNMS, name from DNS), once each, on their access port. Under each name, the proof level of the type: certain (LibreNMS, LLDP, name, naming pattern), high (vendor that only makes this type), probable (vendor with several trades). « Modify » corrects the type or the name (administrators); the correction always wins.",
    "click_row": "Click a row to open the faceplate."
   },
   "nothing": "Nothing to report.",
@@ -343,8 +343,8 @@
    "wifi_client": "Wi-Fi clients",
    "unknown": "Unidentified devices"
   },
-  "device_tile_desc": "{name} seen on ports",
-  "device_tile_desc_wifi_client": "Devices seen behind access points (phones, laptops on Wi-Fi)",
+  "device_tile_desc": "{name} seen by the switches in the last 7 days",
+  "device_tile_desc_wifi_client": "Devices seen behind access points in the last 7 days (phones, laptops on Wi-Fi)",
   "device_tile_desc_unknown": "Devices whose type could not be established: to correct by hand",
   "device_tile_desc_end": ": click to see where, with the proof level of the type",
   "lost_neighbours_chip": "{count} neighbours → 0",
@@ -364,6 +364,7 @@
    "older": "older",
    "models_count": "{count} models"
   },
+  "first_rows": "First {shown} rows of {count}.",
   "devices": {
    "none": "No device of this type seen on the ports.",
    "levels": "type {levels}",
@@ -1081,6 +1082,7 @@
   "stale_errors": "The error rate shown is frozen from the last time the port was up: no action unless it comes back."
  },
  "device": {
+  "behind_port": "{count} devices behind this port: exact socket unknown",
   "name": "Name",
   "address": "Address",
   "type": "Type",

@@ -474,6 +474,10 @@ class Browser(unittest.TestCase):
             doc = json.load(f)
         for item in doc['items']:
             item['vendor'] = ''
+        model = next(i for i in doc['items'] if i['type'] == 'workstation')
+        doc['items'] += [
+            dict(model, name='', mac=f'00:16:3a:01:{i // 256:02x}:{i % 256:02x}', port_devices=900) for i in range(900)
+        ]
         page.route(re.compile(r'/data/endpoints\.json'), lambda route: route.fulfill(json=doc))
         page.evaluate(
             "localStorage.setItem('librepulse.preferences.v1', JSON.stringify({home_tiles: ['device_workstation']}))"
@@ -481,6 +485,8 @@ class Browser(unittest.TestCase):
         page.reload()
         page.click('[data-tile="device_workstation"]')
         expect(page.locator('main')).to_contain_text('maintenance:fetch-ouis')
+        expect(page.locator('main')).to_contain_text('900 appareils derrière ce port')
+        expect(page.locator('main')).to_contain_text('800 premières lignes sur 9')  # a list cut short says so
         page.context.close()
 
     def test_nothing_wider_than_the_screen(self):

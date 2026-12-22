@@ -68,6 +68,10 @@
   {"correction": "1.2.0", "file": "endpoints.json", "path": "^\\$\\.items\\[(\\d+\\]\\.name_source|123\\]\\.name)$",
    "why": "where the name of a device comes from; same phone, named by LLDP"},
   {"correction": "1.2.0", "file": "switches.json", "path": "^\\$\\.switches\\[\\d+\\]\\.(access_points|layout_recognised|findings\\[\\d+\\]\\.connected_to)$",
-   "why": "access points of each switch; a device without name is shown by its MAC address and vendor"}
+   "why": "access points of each switch; a device without name is shown by its MAC address and vendor"},
+  {"correction": "1.2.0", "file": "endpoints.json", "path": "^\\$\\.(items\\[\\d+\\]\\.port_devices|random_addresses)$",
+   "why": "how many devices share the port, when it leads to other equipment; random addresses not counted"},
+  {"correction": 7, "file": "endpoints.json", "path": "^\\$\\.items\\[\\d+\\]$",
+   "check": "behind_shared_port", "why": "devices behind a port with more than 30 of them are counted too"}
  ]
 }

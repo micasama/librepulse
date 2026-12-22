@@ -14,19 +14,21 @@ import dataclasses
 import fcntl
 import os
 import time
+from collections import Counter
 from collections.abc import Callable
 from typing import Any
 
 from . import GENERATOR, VERSION
 from . import config as configuration
 from .analysis import cabling as C
+from .analysis import endpoints as E
 from .analysis import faceplate as F
 from .analysis import firewalls as W
 from .analysis import networks as N
+from .analysis import ports as P
 from .analysis import topology as T
 from .analysis import vlans as V
 from .analysis.chassis import has_combo_ports
-from .analysis.endpoints import search_index
 from .analysis.recognition import LIBRENMS_TYPES, Context, bare_mac
 from .anomalies import AnomalyLog
 from .librenms import LibreNMS, LibreNMSError, open_librenms
@@ -177,9 +179,11 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
         deduced=wiring.neighbours(),
         now=now,
     )
-    switches, neighbour_counts = _switches(
+    switches, neighbour_counts, lldp = _switches(
         lnms, net, log, [r['device_id'] for r in switch_rows], poe, combo, opt.progress
     )
+
+    behind, random_addresses = _behind_shared_ports(lnms, net, switches, lldp)
 
     opt.progress('names of the devices (DNS)')
     dns_stats = dns.resolve_pending(min(opt.dns_budget, QUICK_DNS_SECONDS) if opt.quick else opt.dns_budget)
@@ -244,6 +248,7 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
                 name=sw['summary']['name'],
                 ports=sw['ports'],
                 membership=sw['membership'],
+                aggregates=sw['aggregates'],
             )
             for sw in by_processing
         ],
@@ -252,9 +257,10 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
     )
     writer.write('vlans', 'vlans.json', dict(vlans=vlans, switches=vlan_switches))
 
-    writer.write('endpoints', 'endpoints.json', _endpoints(by_processing))
+    writer.write('endpoints', 'endpoints.json', _endpoints(by_processing, behind, random_addresses))
 
-    addresses = N.seen_addresses(e[0] for e in arp.values())
+    # every address, not one per MAC address: a gateway or a server has one in several networks
+    addresses = N.seen_addresses([e[0] for e in arp.values()] + [r['ipv4_address'] for r in lnms.arp_entries()])
     names = {ip: e[0] for ip, e in dns.cache.items()}
     writer.write(
         'networks',
@@ -341,13 +347,14 @@ def _wiring(lnms: LibreNMS, switch_ids: list[int], ip_to_mac: dict[str, str]) ->
 
 def _switches(
     lnms: LibreNMS, net: F.Network, log: AnomalyLog, switch_ids: list[int], poe: dict, combo: dict, progress: Callable
-) -> tuple[list[dict[str, Any]], dict[int, int]]:
-    """Reads and analyses each switch: ([{summary, faceplate, ports, membership}], {device_id: neighbour count})."""
+) -> tuple[list[dict[str, Any]], dict[int, int], tuple[dict, dict]]:
+    """Reads and analyses each switch: ([{summary, faceplate, ports, membership}], {device_id: neighbour count},
+    what the end devices of the network announce in LLDP: ({MAC: text}, {MAC: name}))."""
     read_at: dict[int, int] = {}
     for source in (lnms.discovery_times(), lnms.fdb_last_update()):
         for dev, t in source.items():
             read_at[dev] = max(read_at.get(dev, 0), t)
-    switches, neighbour_counts = [], {}
+    switches, neighbour_counts, lldp_text, lldp_names = [], {}, {}, {}
     step = max(1, len(switch_ids) // PROGRESS_STEPS)
     for n, dev in enumerate(switch_ids, 1):
         if n % step == 0 or n == len(switch_ids):
@@ -364,8 +371,18 @@ def _switches(
         data.mac_table_read_at = read_at.get(dev)
         body, summary, extra = F.analyse(data, net)
         neighbour_counts[dev] = extra['neighbour_count']
-        switches.append(dict(summary=summary, faceplate=body, ports=body['ports'], membership=extra['membership']))
-    return switches, neighbour_counts
+        switches.append(
+            dict(
+                summary=summary,
+                faceplate=body,
+                ports=body['ports'],
+                membership=extra['membership'],
+                aggregates=extra['aggregates'],
+            )
+        )
+        lldp_text.update(extra['lldp'][0])
+        lldp_names.update(extra['lldp'][1])
+    return switches, neighbour_counts, (lldp_text, lldp_names)
 
 
 def _firewalls(lnms: LibreNMS, switches: list, net: F.Network) -> list[dict[str, Any]]:
@@ -449,8 +466,85 @@ def _snmp(
     return (poe['switches'] if conf.poe else {}), (combo['switches'] if conf.poe else {})
 
 
-def _endpoints(switches: list[dict[str, Any]]) -> dict[str, Any]:
-    """Search index: every device seen on a port (once, on its access port), and the ports with a description."""
+def _behind_shared_ports(
+    lnms: LibreNMS, net: F.Network, switches: list[dict[str, Any]], lldp: tuple[dict, dict]
+) -> tuple[list[dict[str, Any]], int]:
+    """Devices only seen on ports that lead to other equipment (more than MAX_DETAILED_MACS addresses, or an aggregate):
+    behind a switch LibreNMS does not follow, on another site, or clients of a busy access point. The port sheet does not
+    detail them, but they are on the network: they are counted and found by the search. Returns (candidates of the search
+    index, number of random addresses only seen on links, which are not devices that can be counted)."""
+    by_id = {sw['summary']['device_id']: sw for sw in switches}
+    faceplate = {p['port_id']: p for sw in switches for p in sw['ports']}
+    table = [(dev, port, mac) for dev, port, mac in lnms.mac_table() if dev in by_id]
+    links = {port for _, port, _ in table if port not in faceplate}
+    links |= {pid for pid, p in faceplate.items() if any(n['network'] for n in p['neighbours'])}
+    own = {bare_mac(r['ifPhysAddress']) for r in lnms.interface_macs() if r['device_id'] in by_id}
+    seen = Counter(port for _, port, _ in table)
+    ctx = dataclasses.replace(net.recognition, lldp=lldp[0])
+    out, random_addresses = [], 0
+    for dev, ports in E.best_places(table, links).items():
+        shared = {pid: macs for pid, macs in ports.items() if pid not in faceplate or seen[pid] > E.MAX_DETAILED_MACS}
+        rows: dict[int, list] = {}
+        for r in lnms.fdb_entries(dev, shared):
+            if r['mac_address'] in shared[r['port_id']] and bare_mac(r['mac_address']) not in own:
+                rows.setdefault(r['port_id'], []).append(r)
+        aggregates = lnms.ports_by_id(pid for pid in rows if pid not in faceplate)
+        for pid, entries in rows.items():
+            p = faceplate.get(pid) or _aggregate_port(aggregates.get(pid) or {})
+            points = {bare_mac(n['port']) for n in p['neighbours'] if n['access_point']}
+            points |= {
+                bare_mac(a['mac_address']) for a in entries if bare_mac(a['mac_address']) in net.access_point_macs
+            }
+            devices = E.port_endpoints(
+                entries,
+                ouis=net.ouis,
+                arp_ip=net.arp_ip,
+                dns_name=net.dns_name,
+                ctx=ctx,
+                wifi='proven' if any(n['access_point'] for n in p['neighbours']) else '',
+                access_point_macs=frozenset(points),
+                lldp_names=lldp[1],
+                shared=True,
+            )
+            known = [d for d in devices if d['proof']['source'] != 'random_mac']
+            random_addresses += len(devices) - len(known)
+            out += [_candidate(by_id[dev], p, d, link=pid in links, macs=seen[pid], shared=True) for d in known]
+    return out, random_addresses
+
+
+def _aggregate_port(row: dict[str, Any]) -> dict[str, Any]:
+    return dict(
+        port_id=row.get('port_id'),
+        short_name=P.short_name(row.get('ifName') or ''),
+        description=P.description(row),
+        neighbours=[],
+    )
+
+
+def _candidate(sw: dict, p: dict, d: dict, *, link: bool, macs: int, shared: bool = False) -> dict[str, Any]:
+    return dict(
+        mac=d['mac'],
+        ip=d['ip'],
+        name=d['name'],
+        name_source=d['name_source'],
+        vendor=d['vendor'],
+        type=d['type'],
+        proof_level=d['proof_level'],
+        proof=d['proof'],
+        wifi_client=d['wifi_client'],
+        switch=dict(device_id=sw['summary']['device_id'], name=sw['summary']['name']),
+        port_id=p['port_id'],
+        port=p['short_name'],
+        port_description=p['description'],
+        port_devices=macs if shared else None,
+        _link=link,
+        _macs=macs,
+    )
+
+
+def _endpoints(switches: list[dict[str, Any]], behind: list[dict[str, Any]], random_addresses: int) -> dict[str, Any]:
+    """Search index: every device of the network (once, on its access port when it is known), and the ports with a
+    description."""
     candidates, descriptions = [], []
     for sw in switches:
         ref = dict(device_id=sw['summary']['device_id'], name=sw['summary']['name'])
@@ -466,24 +560,6 @@ def _endpoints(switches: list[dict[str, Any]]) -> dict[str, Any]:
                     )
                 )
             link = any(n['network'] for n in p['neighbours'])
-            for d in p['devices']:
-                candidates.append(
-                    dict(
-                        mac=d['mac'],
-                        ip=d['ip'],
-                        name=d['name'],
-                        name_source=d['name_source'],
-                        vendor=d['vendor'],
-                        type=d['type'],
-                        proof_level=d['proof_level'],
-                        proof=d['proof'],
-                        wifi_client=d['wifi_client'],
-                        switch=ref,
-                        port_id=p['port_id'],
-                        port=p['short_name'],
-                        port_description=p['description'],
-                        _link=link,
-                        _macs=p['mac_count'] or 0,
-                    )
-                )
-    return dict(items=search_index(candidates), port_descriptions=descriptions)
+            candidates += [_candidate(sw, p, d, link=link, macs=p['mac_count'] or 0) for d in p['devices']]
+    items = E.without_second_addresses(E.search_index(candidates + behind))
+    return dict(items=items, port_descriptions=descriptions, random_addresses=random_addresses)

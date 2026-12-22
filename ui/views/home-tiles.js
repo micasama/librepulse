@@ -109,7 +109,7 @@ function make(id, doc, { endpoints, firewalls }, open, organising) {
       const down = all.filter((s) => s.health.state === 'critical').length;
       const warn = all.filter((s) => s.health.state === 'warning').length;
       const info = all.filter(powerReminder).length;   // reminders count even on a failing switch, as in 2.10.1; not when wanted
-      const text = [down ? t('home.tile.health_down', { count: down }) : t('home.tile.health_none', { count: all.filter((s) => s.health.state !== 'unknown').length }),
+      const text = [down ? t('home.tile.health_down', { count: down }) : t('home.tile.health_none', { count: all.filter((s) => s.health.state).length }),
         warn ? t('home.tile.health_warning', { count: warn }) : '', info ? t('home.tile.health_info', { count: info }) : ''].filter(Boolean).join(' · ');
       return tile(id, down, text, options({ level: down ? 'alert' : warn ? 'warning' : '', clickable: down + warn + info > 0 }));
     }

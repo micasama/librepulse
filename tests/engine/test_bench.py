@@ -162,6 +162,27 @@ class Bench(unittest.TestCase):
             self.assertEqual([d['reason'] for d in doc['doubts']], ['stp_only'] * doubts)
         run_legacy.create_database(scenario.build())
 
+    def test_devices_behind_an_unsupervised_switch(self):
+        """40 devices on one port: the port sheet gives the number only, but each is counted and found by the search.
+        A random address only seen there cannot be counted."""
+        port = "(SELECT port_id FROM ports WHERE device_id = 4 AND ifName = 'GigabitEthernet0/2')"
+        macs = [f'accc8e0000{i:02x}' for i in range(40)] + ['02accc000001']
+        damage = "INSERT IGNORE INTO vendor_ouis (oui, vendor) VALUES ('accc8e', 'Axis Communications AB');" + ''.join(
+            'INSERT INTO ports_fdb (device_id, port_id, mac_address, created_at, updated_at) '
+            f"VALUES (4, {port}, '{m}', NOW(), FROM_UNIXTIME({scenario.NOW_TS - 60}));"
+            for m in macs
+        )
+        out = os.path.join(self.tmp.name, 'behind')
+        r = run(os.path.join(BENCH, 'run_engine.py'), '--out', out, '--damage', damage)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        run_legacy.create_database(scenario.build())
+        docs = self.documents(out)
+        self.check_contract(docs)
+        found = [d for d in docs['endpoints.json']['items'] if d['mac'].startswith('ac:cc:8e')]
+        self.assertEqual((len(found), {d['type'] for d in found}), (40, {'camera'}))
+        self.assertTrue(all(d['port_devices'] >= 41 and d['switch']['device_id'] == 4 for d in found))
+        self.assertEqual(docs['endpoints.json']['random_addresses'], 1)
+
     def test_other_brands(self):
         """The campus network (Extreme, Aruba CX and one switch of each other brand): faceplates, map, end devices."""
         out = os.path.join(self.tmp.name, 'campus')

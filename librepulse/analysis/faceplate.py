@@ -237,7 +237,7 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
             number=num,
             medium=medium,
             mixed_medium=None,
-            description=(alias or '').strip('* ') if alias not in (None, name, f'{name} Interface') else '',
+            description=P.description(r),
             oper_status=r.get('ifOperStatus') or 'unknown',
             admin_status=r.get('ifAdminStatus') or 'unknown',
             status_changed_at=now - in_state if in_state is not None else None,
@@ -314,6 +314,22 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
         ports=ports,
         health=hl,
     )
+    aggregates = [
+        dict(
+            port_id=r['port_id'],
+            port=P.short_name(r['ifName'] or ''),
+            state='admin_down'
+            if r.get('ifAdminStatus') == 'down'
+            else 'up'
+            if r.get('ifOperStatus') == 'up'
+            else 'down',
+            description=P.description(r),
+            neighbour='',
+            devices=0,
+        )
+        for r in sw.ports
+        if r.get('ifType') == 'ieee8023adLag' and r['port_id'] in members_by_port
+    ]
     summary_health, issues = health.health_summary(hl)
     count = sum(1 for p in ports for n in p['neighbours'] if n['protocol'] != P.DEDUCED)
     before = net.previous_neighbours.get(dev_id)
@@ -345,7 +361,11 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
         if before and before >= LOST_NEIGHBOURS_MIN and not count and body['device']['reachable']
         else 0,
     )
-    return body, summary, dict(neighbour_count=count, membership=members_by_port)
+    return (
+        body,
+        summary,
+        dict(neighbour_count=count, membership=members_by_port, lldp=(lldp_text, lldp_names), aggregates=aggregates),
+    )
 
 
 def findings(ports: list[dict[str, Any]], unused_days: int) -> list[dict[str, Any]]:

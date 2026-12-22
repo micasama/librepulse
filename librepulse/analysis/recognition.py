@@ -509,6 +509,8 @@ def classify(vendor: str, name: str, ip: str, mac: str, ctx: Context, wifi_clien
         return Verdict(t_name, 'certain', source, detail)
     if m[:6] in VM_PREFIXES:
         return Verdict('virtual_machine', 'certain', 'vendor_main_product', 'virtualisation MAC prefix')
+    if wifi_client and (t_vendor, l_vendor) == ('access_point', 'high'):  # the access point's own second address
+        return Verdict('access_point', 'high', 'vendor_main_product', vendor)
     if wifi_client:
         return Verdict('wifi_client', 'certain' if wifi_client == 'proven' else 'high', 'wifi_client')
     if l_vendor == 'high':

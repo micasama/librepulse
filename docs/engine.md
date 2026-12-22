@@ -19,7 +19,7 @@ librepulse/
     ports          faceplate ports, names of every brand, speed, errors, idle time, watch reason, slow ports
     chassis        sockets of a switch (copper, SFP, QSFP cages) from its model and port names, any brand
     health         components of a switch (processor, memory, sensors)
-    endpoints      devices of a port, search index
+    endpoints      devices of a port, the one place where each device is counted, search index
     desk_switches  unmanaged switches suspected behind an access port
     vlans          VLANs of the ports, network-wide view per VLAN
     networks       IP networks seen, reverse DNS coverage, DNS server per network

@@ -281,6 +281,47 @@ class Endpoints(unittest.TestCase):
         b = dict(mac='m', port='access', _link=False, _macs=1)
         self.assertEqual(endpoints.search_index([a, b]), [dict(mac='m', port='access')])
 
+    def test_each_address_counted_at_its_nearest_port(self):
+        far, busy, access = 90, 20, 5  # an uplink, a port with an unsupervised switch behind, an access port
+        crowd = [(2, busy, f'c{i}') for i in range(40)]
+        sightings = [*crowd, (2, access, 'pc'), (1, far, 'pc'), (1, far, 'c0'), (1, far, 'only-there')]
+        places = endpoints.best_places(sightings, {far})
+        self.assertEqual(places[2][access], {'pc'})
+        self.assertEqual(len(places[2][busy]), 40)  # rather than the uplink, although it has fewer addresses
+        self.assertEqual(places[1], {far: {'only-there'}})
+
+    def test_devices_behind_a_shared_port(self):
+        ouis = {'00163c': 'Axis Communications AB', '00163f': 'Ruckus Wireless', '001640': 'HP Inc.'}
+        macs = ('00163c000001', '00163f000001', '00163f000002', '001640000001', '005056000001')
+
+        def types(points, shared=True):
+            found = endpoints.port_endpoints(
+                [dict(mac_address=m, ipv4=[], last_seen=NOW) for m in macs],
+                ouis=ouis,
+                arp_ip=lambda m: '',
+                dns_name=lambda ip: '',
+                ctx=Context(),
+                wifi='proven',
+                access_point_macs=frozenset(points),
+                shared=shared,
+            )
+            return {d['mac'].replace(':', ''): d['type'] for d in found}
+
+        one = types(['00163f000001'])
+        self.assertEqual(one['00163f000002'], 'access_point')  # its second address, not a client
+        self.assertEqual(one['00163c000001'], 'wifi_client')
+        several = types(['00163f000001', '00163f000009'])  # a switch is behind the port
+        self.assertEqual((several['00163c000001'], several['001640000001']), ('camera', 'wifi_client'))
+        self.assertEqual(types([])['001640000001'], 'wifi_client')  # not the host of the virtual machine seen there
+
+    def test_second_address_of_an_access_point(self):
+        def item(port_id, ip=None, name='', port_devices=None, kind='access_point'):
+            return dict(type=kind, port_id=port_id, ip=ip, name=name, port_devices=port_devices)
+
+        kept = [item(1, ip='10.98.1.1'), item(3), item(1, kind='camera')]
+        dropped = [item(1), item(4, port_devices=60)]
+        self.assertEqual(endpoints.without_second_addresses(kept + dropped), kept)
+
 
 class Vlans(unittest.TestCase):
     def port(self, **kw):
@@ -309,6 +350,19 @@ class Vlans(unittest.TestCase):
     def test_no_rows_no_vlan(self):
         v, s = vlans.vlan_view([dict(device_id=1, name='sw', ports=[self.port()], membership={})], {}, lambda n: 'X')
         self.assertEqual((v, s[0]['ports']), ([], []))
+
+    def test_vlan_only_on_an_aggregate(self):
+        aggregate = dict(port_id=9, port='Trk1', state='up', description='', neighbour='', devices=0)
+        sw = dict(
+            device_id=1,
+            name='sw',
+            ports=[self.port()],
+            aggregates=[aggregate],
+            membership={1: [(10, True)], 9: [(10, False), (62, False)]},
+        )
+        v, s = vlans.vlan_view([sw], {}, lambda n: 'X')
+        self.assertEqual([(x['vlan'], x['switches'][0]['trunk_ports']) for x in v], [(10, []), (62, [9])])
+        self.assertEqual([p['port_id'] for p in s[0]['ports']], [1, 9])
 
 
 class Health(unittest.TestCase):

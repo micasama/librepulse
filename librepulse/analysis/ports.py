@@ -302,6 +302,12 @@ def traffic_and_errors(row: dict[str, Any], speed_bps: float | None) -> dict[str
     )
 
 
+def description(row: dict[str, Any]) -> str:
+    """Description someone gave to the port ('' for the one the switch makes up from its name)."""
+    alias, name = row.get('ifAlias'), row.get('ifName')
+    return (alias or '').strip('* ') if alias not in (None, name, f'{name} Interface') else ''
+
+
 def seconds_in_state(if_last_change: Any, uptime: int) -> int | None:
     """Seconds since the port took its state: ifLastChange (hundredths of a second since boot) against the uptime."""
     last_change = int(number(if_last_change) / 100)

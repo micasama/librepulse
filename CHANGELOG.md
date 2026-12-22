@@ -57,6 +57,11 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   survol d'un nom, son port s'illumine (et l'inverse).
 - **Vignettes d'appareils** : des téléphones qui annoncent tous le nom de leur modèle (« Mitel 6920w ») sont comptés un
   par un. Si la liste des constructeurs est vide dans LibreNMS, la page et l'installateur le disent, avec la commande.
+- **Appareils comptés en entier** : ceux qui sont derrière un port très fréquenté (switch non supervisé, autre site,
+  borne chargée : plus de 30 appareils) manquaient dans les vignettes et la recherche. Ils y sont, une seule fois,
+  avec la mention « N appareils derrière ce port ». La seconde adresse d'une borne n'est plus prise pour un client Wi-Fi.
+- **VLAN** portés seulement par un agrégat listés ; **Réseaux et DNS** : chaque adresse comptée, même quand un appareil
+  en a plusieurs ; une liste coupée à l'écran dit combien de lignes elle contient en tout.
 - **Pare-feux** : bulle au survol de chaque port (interface, état, vitesse), ou la raison quand rien n'est connu.
 - **Ports** : colonne « État » en entier, adresse MAC mise en forme, ports libres écrits en plages.
 - **VLAN** : noms sans `***`, filtres et tri, VLAN sans poste actif estompés. **Réseaux et DNS** : part des noms en
@@ -67,8 +72,8 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   à l'écran sont comptés (« … +12 »).
 - Petits écrans et tablettes : plus de débordement sur l'accueil et Réseaux et DNS.
 
-**Données** : contrat 1.2.0 (ajouts seulement), nouveau document `firewalls`. Collecte environ 20 % plus rapide sur un
-réseau de 94 switchs.
+**Données** : contrat 1.2.0 (ajouts seulement), nouveau document `firewalls`. Durée de collecte
+inchangée (environ 8 s pour 94 switchs), avec tous les appareils comptés.
 
 ## 3.0.3 — 19/12/2026
 
