@@ -1445,6 +1445,29 @@ class Browser(unittest.TestCase):
             with open(path, 'w', encoding='utf-8') as f:
                 f.write(before)
 
+    def test_space_under_the_buttons_of_a_page(self):
+        for width in (1280, 390):
+            page = self.page('fr-FR')
+            page.set_viewport_size({'width': width, 'height': 900})
+            for view in (
+                'access-points',
+                'search?q=sw',
+                'search?q=a',
+                'firewalls',
+                'firewalls?view=boxes',
+                'server',
+                'traffic',
+            ):
+                self.visit(page, f'#/{view}')
+                gaps = page.evaluate(
+                    "[...document.querySelectorAll('main .page-actions')].filter((e) => e.nextElementSibling)"
+                    '.map((e) => e.nextElementSibling.getBoundingClientRect().top - e.getBoundingClientRect().bottom)'
+                )
+                self.assertTrue(all(10 <= g <= 24 for g in gaps), f'{view} at {width} px: {gaps}')
+                if view in ('access-points', 'firewalls'):
+                    self.assertTrue(gaps, view)
+            page.context.close()
+
     def test_validate_a_name_shape(self):
         path = os.path.join(self.data, 'endpoints.json')
         with open(path, encoding='utf-8') as f:

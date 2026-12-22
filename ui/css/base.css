@@ -89,7 +89,7 @@ main:focus { outline: none; }
 .appear { animation: rise .55s var(--ease) both; }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 .subtitle { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; }
-.page-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.page-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
 .back { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); text-decoration: none; font-size: 12.5px; margin-bottom: 6px; }
 .back:hover { color: var(--text); }
 .card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 8px; }
