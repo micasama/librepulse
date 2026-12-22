@@ -65,6 +65,8 @@ function blockBar(id, index) {
 
 // See-through tile at the end of each group (3.0.4): it starts « Organiser ».
 const organiseTile = () => html`<button type="button" class="organise-tile" data-mode="org" title="${t('home.button_help.organise')}">${icon('organise', 22)}<span>${t('home.organise')}</span></button>`;
+// While organising, « Ajouter une vignette » takes its place in the first group: no tile moves.
+const addTileButton = () => html`<button type="button" class="tile-add" title="${t('home.tile_add')}">${icon('plus', 22)}<span>${t('home.tile_add')}</span></button>`;
 
 function switchCard(sw, days) {
   const used = sw.ports_total ? Math.round((100 * sw.ports_up) / sw.ports_total) : 0;
@@ -213,7 +215,7 @@ export async function show(main, route) {
   const filterChip = (id) => html`<button type="button" class="filter${filters.has(id) ? ' on' : ''}" data-filter="${id}">${t(`home.filter.${id}`)}</button>`;
   const remember = () => replaceQuery({ show: open, q: query, filter: [...filters].join(',') });
   const blocks = {
-    tiles: html`<div class="group-row"><div class="tiles" id="tiles">${tiles(doc, { endpoints, firewalls }, chosen, open, mode === 'org')}</div>${organiseTile()}</div>
+    tiles: html`<div class="group-row"><div class="tiles" id="tiles">${tiles(doc, { endpoints, firewalls }, chosen, open, mode === 'org')}</div>${organiseTile()}${addTileButton()}</div>
       <div class="tile-detail${open ? ' open' : ''}" id="tile-detail"><div id="tile-detail-in">${detail(doc, endpoints, open, entityOrder)}</div></div>`,
     entities: html`<div id="search-more">${searchMore(query)}</div><div class="group-row"><div id="entities">${entityCards(doc, query, filters, opened)}</div>${organiseTile()}</div>`,
     dashboard: html`<div id="dashboard">${dashboardBlock(organiseTile())}</div>`,
@@ -254,6 +256,7 @@ export async function show(main, route) {
 
   const drawTiles = () => {
     render(main.querySelector('#tiles'), tiles(doc, { endpoints, firewalls }, chosen, open, mode === 'org'));
+    main.querySelectorAll('#tiles .appear').forEach((x) => x.classList.remove('appear'));   // they arrive once, with the page
     const box = main.querySelector('#tile-detail');
     if (open) render(main.querySelector('#tile-detail-in'), detail(doc, endpoints, open, entityOrder));
     box.classList.toggle('open', open !== '');
@@ -263,7 +266,15 @@ export async function show(main, route) {
     render(main.querySelector('#search-more'), html`${searchMore(query)}`);
     applyWidths(main.querySelector('#entities'));
   };
-  const setMode = (next) => {
+  // The names of the groups appear above them: the page scrolls by as much, so the tiles stay under the eyes.
+  const keepInPlace = (change) => {
+    const rows = [...main.querySelectorAll('.group-row')];
+    const row = rows.find((r) => r.getBoundingClientRect().bottom > 0) || rows[0];
+    const top = row.getBoundingClientRect().top;
+    change();
+    window.scrollBy({ top: row.getBoundingClientRect().top - top, behavior: 'instant' });
+  };
+  const setMode = (next) => keepInPlace(() => {
     mode = mode === next ? '' : next;
     if (mode === 'org') {
       query = '';
@@ -277,7 +288,7 @@ export async function show(main, route) {
     applyMode();
     drawTiles();
     drawEntities();
-  };
+  });
   const saveTiles = (list) => {
     chosen = chosenTiles(list);
     setPref('home_tiles', chosen);
@@ -468,15 +479,14 @@ export async function show(main, route) {
       window.location.hash = event.target.dataset.href;
       return;
     }
-    const target = event.target.closest('[data-tile], .entity-head, .tile-add');
+    const target = event.target.closest('[data-tile], .entity-head');
     if (!target) {
       if (event.key === 'Enter' && event.target.id === 'home-search' && query) window.location.hash = link(['search'], { q: query });
       return;
     }
     if (event.target.closest('#tile-menu')) return;
     event.preventDefault();
-    if (target.classList.contains('tile-add')) target.click();
-    else if (target.dataset.tile) openTile(target.dataset.tile);
+    if (target.dataset.tile) openTile(target.dataset.tile);
     else toggleEntity(target.closest('.entity'), event);
   });
   main.addEventListener('input', (event) => {

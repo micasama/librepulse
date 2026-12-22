@@ -144,10 +144,8 @@ function make(id, doc, { endpoints, firewalls }, open, organising) {
   }
 }
 
-// The tiles, then (« Organiser ») the tile that adds one from the catalogue.
 export function tiles(doc, sources, chosen, open, organising) {
-  return html`${chosen.map((id) => make(id, doc, sources, open, organising))}
-    <div class="tile tile-add" role="button" tabindex="0" title="${t('home.tile_add')}">${icon('plus', 22)}<span>${t('home.tile_add')}</span></div>`;
+  return html`${chosen.map((id) => make(id, doc, sources, open, organising))}`;
 }
 
 // what the « Ajouter une vignette » dialog shows of a tile

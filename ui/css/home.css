@@ -24,14 +24,18 @@
 /* see-through « Organiser » tile at the end of each group (3.0.4) */
 .group-row { display: flex; gap: 14px; align-items: stretch; }
 .group-row > :first-child { flex: 1 1 auto; min-width: 0; }
-.organise-tile { flex: none; width: 78px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
+.organise-tile, .tile-add { flex: none; width: 78px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
   border-radius: 18px; border: 1px dashed color-mix(in srgb, var(--muted) 45%, transparent); background: none;
   color: var(--muted); font: inherit; font-size: 11.5px; font-weight: 500; opacity: .48; transition: opacity .25s, background .25s, border-color .25s, color .25s; }
 .organise-tile:hover, .organise-tile:focus-visible { opacity: 1; color: var(--accent2); border-style: solid; background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
 [data-theme="light"] .organise-tile { opacity: .55; }
 [data-theme="light"] .organise-tile:is(:hover, :focus-visible) { opacity: 1; color: #0e7490; }
-body.mode-org .organise-tile, body.mode-sel .organise-tile { display: none; }
-@media (max-width: 760px) { .group-row { flex-direction: column; } .organise-tile { width: auto; flex-direction: row; padding: 9px; } }
+/* a mode never moves a tile: the « Organiser » tile keeps its room, and « Ajouter une vignette » takes it in the first group */
+body.mode-org .organise-tile, body.mode-sel .organise-tile { visibility: hidden; }
+.tile-add, body.mode-org .organise-tile:has(+ .tile-add) { display: none; }
+body.mode-org .tile-add { display: flex; border: 2px dashed rgba(79, 140, 255, .45); color: var(--accent2); font-weight: 650; opacity: 1; }
+body.mode-org .tile-add:is(:hover, :focus-visible) { background: rgba(79, 140, 255, .1); border-color: var(--accent2); }
+@media (max-width: 760px) { .group-row { flex-direction: column; } .organise-tile, .tile-add { width: auto; flex-direction: row; padding: 9px; } }
 .search-more { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; padding: 12px 16px; transition: border-color .2s, transform .2s; }
 .search-more:hover { border-color: rgba(79, 140, 255, .5); transform: translateX(3px); }
 .search-more > span:not(.arrow) { min-width: 0; overflow-wrap: anywhere; }
@@ -343,16 +347,11 @@ body.mode-org .block-bar { display: flex; }
 .block-move:disabled { opacity: .3; cursor: default; }
 #tiles { position: relative; z-index: 5; }
 
-/* tiles: × takes one away, the last tile adds one from the catalogue */
+/* tiles: × takes one away */
 .tile-remove { display: none; position: absolute; top: 8px; right: 8px; z-index: 3; width: 24px; height: 24px; border-radius: 50%; border: 0; cursor: pointer;
   background: #dc2626; color: #fff; font-size: 15px; line-height: 1; box-shadow: 0 4px 12px rgba(220, 38, 38, .4); }
 body.mode-org .tile-remove { display: grid; place-items: center; }
 body.mode-org #tiles .tile[data-tile-id] { cursor: grab; border-style: dashed; }
-.tile.tile-add { display: none; }
-body.mode-org .tile.tile-add { display: flex; flex-direction: row; align-items: center; gap: 10px; justify-content: center; padding: 14px 16px;
-  border: 2px dashed rgba(79, 140, 255, .45); color: var(--accent2); cursor: pointer; overflow: visible; background: transparent; box-shadow: none; }
-.tile.tile-add:hover { background: rgba(79, 140, 255, .08); transform: none; }
-.tile.tile-add > span { color: var(--accent2); font-weight: 650; font-size: 13px; }
 .add-menu { position: absolute; left: 0; top: calc(100% + 6px); z-index: 40; width: min(420px, 92vw); padding: 8px; border-radius: 16px;
   background: var(--card-solid); border: 1px solid var(--border); box-shadow: 0 20px 50px rgba(0, 0, 0, .45); animation: rise .25s both; cursor: default; }
 .add-choice { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px; border: 0; border-radius: 12px; background: none;

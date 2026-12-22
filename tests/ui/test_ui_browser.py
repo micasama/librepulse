@@ -1226,6 +1226,55 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.locator('[data-tile-id="device_workstation"]').count(), 0)
         page.context.close()
 
+    def test_organise_moves_nothing(self):
+        # 3.0.4: the « Organiser » tile left its room and the last tile of a full row jumped; every tile, entity and
+        # widget now has the same place before, during and after, on the screen too
+        where = """() => Object.fromEntries([...document.querySelectorAll(
+            '#tiles [data-tile-id], #entities .entity, #widgets > *')].map((x, i) => {
+              const r = x.getBoundingClientRect();
+              return [`${i} ${x.dataset.tileId || x.dataset.entity || 'widget'}`, [r.left, r.top, r.width]];
+            }))"""
+        every_tile = ['switches', 'unreachable', 'ports', 'errors', 'free', 'health', 'firmware', 'access_points']
+        for width, chosen in ((1920, 8), (1540, 8), (1280, 5), (1280, 2), (390, 4)):
+            for block in ('tiles', 'entities', 'dashboard'):
+                with self.subTest(width=width, tiles=chosen, block=block):
+                    page = self.page('fr-FR')
+                    page.set_viewport_size({'width': width, 'height': 900})
+                    self.visit(page, '#/')
+                    page.wait_for_selector('#tiles [data-tile-id]')
+                    page.evaluate(
+                        """list => { const k = 'librepulse.preferences.v1';
+                        const p = JSON.parse(localStorage.getItem(k) || '{}');
+                        localStorage.setItem(k, JSON.stringify({ ...p, home_tiles: list })); }""",
+                        every_tile[:chosen],
+                    )
+                    page.reload()
+                    page.wait_for_selector('#widgets > *')
+                    button = page.locator(f'[data-block="{block}"] [data-mode="org"]')
+                    button.scroll_into_view_if_needed()
+                    page.evaluate("""() => Promise.all(document.getAnimations()  // the arrival animations end
+                        .filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished))""")
+                    self.assertEqual(page.locator('#tiles [data-tile-id]').count(), chosen)
+                    row = f'[data-block="{block}"] .group-row'
+                    top = 'x => x.getBoundingClientRect().top'
+                    before, seen = page.evaluate(where), page.eval_on_selector(row, top)
+                    button.click()
+                    page.wait_for_selector('#mode-bar.visible')
+                    page.wait_for_timeout(100)
+                    during = page.evaluate(where)
+                    for name, (left, _, wide) in before.items():
+                        self.assertAlmostEqual(during[name][0], left, delta=1, msg=name)
+                        self.assertAlmostEqual(during[name][2], wide, delta=1, msg=name)
+                    if block == 'tiles':
+                        self.assertAlmostEqual(page.eval_on_selector(row, top), seen, delta=1)
+                    page.click('[data-mode-action="done"]')
+                    page.wait_for_timeout(100)
+                    after = page.evaluate(where)
+                    for name, place in before.items():
+                        for a, b in zip(place, after[name], strict=True):
+                            self.assertAlmostEqual(a, b, delta=1, msg=name)
+                    page.context.close()
+
     def test_mac_refresh_of_chosen_switches(self):
         page = self.page('fr-FR')
         # 3.0.4: started from « Paramètres > Actualisation »
