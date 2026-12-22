@@ -49,7 +49,7 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
   avant et arrière : Stormshield, Fortinet, Palo Alto, Sophos, Netgate, Deciso.
 - **Recherche** d'un appareil par son nom, son IP ou son adresse MAC.
 - **Vues** : bornes Wi-Fi, VLAN, réseaux IP et DNS inverse, trafic.
-- **Mode TV** pour l'écran de supervision, cinq affichages au choix, dont « Classique », celui de la 2.10.
+- **Mode TV** pour l'écran de supervision, cinq affichages au choix.
 - **Conventions de nommage** : une forme de nom validée (`pc-####`, `mitel ####`) donne leur type à tous les appareils
   qui la suivent.
 - **Maintenance LibreNMS** : tester, réinterroger ou redécouvrir un switch, mettre à jour la liste des constructeurs et

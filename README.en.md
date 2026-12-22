@@ -47,7 +47,7 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
   rear: Stormshield, Fortinet, Palo Alto, Sophos, Netgate, Deciso.
 - **Search** for a device by name, IP or MAC address.
 - **Views**: Wi-Fi access points, VLANs, IP networks and reverse DNS, traffic.
-- **TV mode** for the monitoring screen, five layouts to choose from, « Classic » being the one of 2.10.
+- **TV mode** for the monitoring screen, five layouts to choose from.
 - **Naming patterns**: a name shape once accepted (`pc-####`, `mitel ####`) gives their type to all the devices that
   follow it.
 - **LibreNMS maintenance**: test, poll or rediscover a switch, update the vendor list and validate the installation, from
