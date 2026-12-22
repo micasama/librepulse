@@ -1523,6 +1523,10 @@
    "one": "{count} offline",
    "other": "{count} offline"
   },
+  "ignored_count": {
+   "one": "{count} ignored",
+   "other": "{count} ignored"
+  },
   "all_online": "all of them answer",
   "all_online_site": "all online",
   "frozen_title": "Data frozen for {duration}",

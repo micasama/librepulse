@@ -179,6 +179,13 @@ class Ports(unittest.TestCase):
         self.assertEqual((t['errors_in_per_second'], t['utilisation_percent']), (4321, 1.0))
         self.assertEqual(t['error_ratio_percent'], round(4321 / 5321 * 100, 3))
 
+    def test_impossible_rate_is_no_traffic(self):
+        # a counter that started again from 0: LibreNMS wrote 240 Gbit/s on a gigabit port, a spike in the traffic
+        row = dict(ifOperStatus='up', ifInOctets_rate=3e10, ifOutOctets_rate=1.25e7)
+        t = P.traffic_and_errors(row, 1e9)
+        self.assertEqual((t['traffic_in_bps'], t['traffic_out_bps'], t['utilisation_percent']), (0, 1e8, 10.0))
+        self.assertEqual(P.traffic_and_errors(row, None)['traffic_in_bps'], 2.4e11)  # speed unknown: kept as is
+
     def test_inactivity(self):
         self.assertEqual(P.inactivity(None, True, 100, 1000, None, NOW), (0, False, [NOW, NOW - 1000, NOW]))
         idle, never, entry = P.inactivity(

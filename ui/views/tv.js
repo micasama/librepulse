@@ -17,7 +17,7 @@ import { duration } from '../core/format.js';
 import { link } from '../core/router.js';
 import { appTitle, applyAppearance, DEFAULT_LOGO } from '../core/appearance.js';
 import { ago, model, noteReturns, since } from '../components/tv-model.js';
-import { clock } from '../components/tv-parts.js';
+import { clock, stateText } from '../components/tv-parts.js';
 import { sober } from '../components/tv-sober.js';
 import { control } from '../components/tv-control.js';
 import { liveMap } from '../components/tv-map.js';
@@ -68,7 +68,7 @@ export async function show(main, route) {
     $('tv-title').textContent = appTitle(doc.organisation);
     const state = frozen ? { level: 'unknown', title: t('tv.unknown_state'), note: t('tv.no_reading_for', { duration: age }) }
       : layout.header?.(m) || { level: m.down.length ? 'ko' : 'ok', title: t('tv.online_count', { up: m.up, total: doc.switches.length }),
-        note: m.down.length ? t('tv.offline_count', { count: m.down.length }) : t('tv.all_online') };
+        note: stateText(m, t('tv.all_online')) };
     const weather = $('tv-weather');
     weather.className = `tv-weather ${state.level}`;
     render(weather, html`<div class="tv-weather-icon">${{ ok: '✓', unknown: '?' }[state.level] || '!'}</div><div><b>${state.title}</b><span>${state.note}</span></div>`);

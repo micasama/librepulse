@@ -60,7 +60,8 @@ export const FIREWALL_TILE = 'device_firewall';
 const devicesOf = (endpoints, type) => (endpoints ? endpoints.items.filter((d) => d.type === type) : []);
 
 // One tile: value, text, picture; clickable (data-tile) when it has something to show, as in 2.10.1.
-function tile(id, value, text, { level = '', suffix = '', open = '', clickable = false, organising = false } = {}) {
+function tile(id, value, text, { level = '', suffix = '', open = '', clickable: something = false, organising = false } = {}) {
+  const clickable = something || open === id;   // open with nothing left to show: a click still closes it
   const attributes = html`${clickable ? html` data-tile="${id}" tabindex="0" role="button" aria-expanded="${String(open === id)}"` : ''} data-tile-id="${id}"${organising ? html` draggable="true"` : ''}`;
   const classes = [clickable ? 'click' : '', open === id ? 'open' : '', id === 'slow_100' ? 'tile-slow-100' : ''].filter(Boolean).join(' ');
   return pastelTile(value, text, picture(id), { level, suffix, attributes, classes,

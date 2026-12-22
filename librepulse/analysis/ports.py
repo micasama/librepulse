@@ -282,11 +282,22 @@ def number(value: Any) -> float:
         return 0.0
 
 
+# LibreNMS divides what a counter gained by the time between two polls: when a counter starts again from 0 (switch or
+# card restarted), it can write hundreds of Gbit/s. Above this share of the speed of the port, the figure is no traffic.
+IMPOSSIBLE_RATE = 1.5
+
+
+def bit_rate(octets: Any, speed_bps: float | None) -> float:
+    """Bits per second of a port, 0 when the port could not have carried them."""
+    bits = number(octets) * 8
+    return 0.0 if speed_bps and bits > speed_bps * IMPOSSIBLE_RATE else bits
+
+
 def traffic_and_errors(row: dict[str, Any], speed_bps: float | None) -> dict[str, Any]:
     """Traffic, utilisation and errors of a port row. Errors count only on a port that is up: on a port that is down,
     LibreNMS keeps the rate of its last active poll (frozen, sometimes huge), kept apart as stale errors."""
     up = row.get('ifOperStatus') == 'up'
-    bits_in, bits_out = number(row.get('ifInOctets_rate')) * 8, number(row.get('ifOutOctets_rate')) * 8
+    bits_in, bits_out = (bit_rate(row.get(f'if{way}Octets_rate'), speed_bps) for way in ('In', 'Out'))
     e_in, e_out = number(row.get('ifInErrors_rate')), number(row.get('ifOutErrors_rate'))
     packets = number(row.get('ifInUcastPkts_rate')) + number(row.get('ifOutUcastPkts_rate'))
     return dict(

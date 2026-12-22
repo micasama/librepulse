@@ -1523,6 +1523,10 @@
    "one": "{count} hors ligne",
    "other": "{count} hors ligne"
   },
+  "ignored_count": {
+   "one": "{count} ignoré",
+   "other": "{count} ignorés"
+  },
   "all_online": "tous répondent",
   "all_online_site": "tout en ligne",
   "frozen_title": "Données figées depuis {duration}",

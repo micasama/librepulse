@@ -408,6 +408,19 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.problems, [])
         page.context.close()
 
+    def test_tv_with_an_ignored_switch(self):
+        # 3.0.4: « 3 / 4 en ligne » was followed by « tous répondent » when the switch offline is ignored
+        page = self.tv_page(faults=True)
+        page.add_init_script("""localStorage.setItem('librepulse.preferences.v1', '{"ignored_switches": [2]}')""")
+        for layout in ('sober', 'control', 'map', 'wall'):
+            with self.subTest(layout=layout):
+                self.visit(page, f'#/tv?layout={layout}')
+                page.reload()
+                expect(page.locator('#tv-weather.ok')).to_contain_text('1 ignoré')
+                expect(page.locator('#tv')).not_to_contain_text(re.compile('tous répondent|Tous les switchs', re.I))
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
     def test_tv_counts_the_switches_offline_that_do_not_fit(self):
         page = self.tv_page(entities=('HQ', 'Core', 'Sites', 'Labs', 'Annex', 'Depot'))
         for s in page.tv['switches']['switches']:
@@ -642,7 +655,10 @@ class Browser(unittest.TestCase):
         self.visit(page, '#/tv?layout=classic')
         dots = page.locator('.tv-dots.scroll')
         expect(dots.locator('.tv-dot')).to_have_count(199)
-        page.wait_for_timeout(6000)
+        for _ in range(40):  # the list waits for a few seconds, then goes by itself
+            page.wait_for_timeout(500)
+            if dots.evaluate('(box) => box.scrollTop') > 5:
+                break
         self.assertGreater(dots.evaluate('(box) => box.scrollTop'), 5)
         self.assertEqual(page.problems, [])
         page.context.close()
@@ -1224,6 +1240,32 @@ class Browser(unittest.TestCase):
         order = page.eval_on_selector_all('#blocks > .block', 'b => b.map(x => x.dataset.block)')
         self.assertEqual(order, ['tiles', 'entities', 'dashboard'])
         self.assertEqual(page.locator('[data-tile-id="device_workstation"]').count(), 0)
+        page.context.close()
+
+    def test_open_tile_with_nothing_to_show(self):
+        # 3.0.4: reached by an address, or emptied while open: the « × » lay under the text and closed nothing
+        page = self.tv_page()
+        self.visit(page, '#/?show=errors')
+        page.click('[data-tile-id="errors"].open')
+        expect(page.locator('#tile-detail.open')).to_have_count(0)
+        expect(page.locator('[data-tile-id="errors"].click')).to_have_count(0)
+        page.context.close()
+
+    def test_dates_of_the_traffic_chart_do_not_overlap(self):
+        page = self.tv_page()
+        now = page.tv['traffic']['points'][-1]['t']
+        for hours in (1, 5, 11, 17, 23):  # wherever midnight falls before the last point
+            page.tv['traffic']['points'] = [
+                dict(t=now - 3600 * i - 3600 * hours, access_in_bps=1e6, access_out_bps=5e5, by_entity={})
+                for i in range(160, -1, -1)
+            ]
+            self.visit(page, '#/')
+            self.visit(page, '#/traffic')
+            page.wait_for_selector('svg.chart .day')
+            gaps = page.evaluate("""() => { const [last, ...days] = [...document.querySelectorAll('svg.chart text.axis')]
+                .filter(e => e.getAttribute('text-anchor') === 'end' || e.classList.contains('day')).reverse()
+                .map(e => e.getBoundingClientRect()); return days.map(d => last.left - d.right); }""")
+            self.assertGreater(min(gaps), 4)
         page.context.close()
 
     def test_organise_moves_nothing(self):

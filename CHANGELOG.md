@@ -89,6 +89,9 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   liste des constructeurs, vérifier l'installation de LibreNMS. Chaque bouton dit ce qu'il fait et quand s'en servir ; un
   terminal en lecture seule montre la commande, son résultat et ce qu'il veut dire.
 - Petits écrans et tablettes : plus de débordement sur l'accueil et Réseaux et DNS.
+- Un switch **ignoré** est écrit « 1 ignoré » au Mode TV, au lieu de « tous répondent ».
+- **Trafic** : un compteur reparti de zéro (switch redémarré) ne dessine plus un pic impossible ; un débit très au-dessus
+  de la vitesse du port est écarté. Les dates du graphique ne se chevauchent plus.
 
 **Données** : contrat 1.2.0 (ajouts seulement), nouveaux documents `firewalls` et `maintenance`. Durée de collecte
 inchangée (environ 8 s pour 94 switchs), avec tous les appareils comptés.

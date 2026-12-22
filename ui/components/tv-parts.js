@@ -5,7 +5,7 @@ import { html, render } from '../core/html.js';
 import { t, language } from '../core/i18n.js';
 import { bitRate, percent, shortDate } from '../core/format.js';
 import { link } from '../core/router.js';
-import { ago, since } from './tv-model.js';
+import { ago, ignoredCount, since } from './tv-model.js';
 
 export const clock = (ms, seconds = false) => new Intl.DateTimeFormat(language(), { hour: '2-digit', minute: '2-digit', ...(seconds ? { second: '2-digit' } : {}) }).format(new Date(ms));
 // « since 10:31 », with its date beyond a day.
@@ -87,12 +87,18 @@ export function rates(points) {
   return last ? html`<span class="tv-rates"><span class="in">↓ <b>${bitRate(last.in)}</b></span><span class="out">↑ <b>${bitRate(last.out)}</b></span></span>` : '';
 }
 
+// Words under a figure: « 2 hors ligne », « 1 ignoré », or what to say when everything answers.
+export function stateText(group, allOnline) {
+  const ignored = ignoredCount(group);
+  return group.down.length ? t('tv.offline_count', { count: group.down.length }) : ignored ? t('tv.ignored_count', { count: ignored }) : allOnline;
+}
+
 export function offlinePanel(m, help = '') {
   return html`<div class="tv-panel-head"><h2>${t('tv.offline_title')}</h2><span>${help}</span>${m.down.length ? html`<em class="tv-count">${m.down.length}</em>` : ''}</div>
     ${m.down.length ? html`<div class="tv-offline-list">${m.down.map((sw) => html`<a class="tv-down" href="${link(['switch', sw.device_id])}" target="_blank" rel="noopener">
       <span class="tv-down-icon">!</span><div class="tv-down-name"><b>${sw.name}</b><span>${m.siteName(sw)}</span></div>
       <div class="tv-down-time">${since(sw) ? html`<b>${ago(since(sw))}</b><span>${t('tv.since', { time: sinceText(since(sw)) })}</span>` : html`<b>${t('tv.offline_short')}</b>`}</div></a>`)}</div>`
-    : html`<div class="tv-all-ok"><span>✓</span>${t('tv.nothing_offline')}</div>`}`;
+    : html`<div class="tv-all-ok"><span>✓</span>${stateText(m, t('tv.nothing_offline'))}</div>`}`;
 }
 
 // Nobody scrolls a wall screen: the lines that do not fit are counted on the last one (« … +12 »).

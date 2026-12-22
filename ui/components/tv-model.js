@@ -16,6 +16,8 @@ const COLOURS = ['#3b82f6', '#a855f7', '#22d3ee', '#ec4899', '#f97316', '#6366f1
 
 const now = () => Date.now() / 1000;
 export const offline = (sw) => !sw.reachable && !isIgnored(sw);
+// { total, up, down } of the network or of a site → switches that do not answer and that nobody waits for
+export const ignoredCount = (group) => group.total - group.up - group.down.length;
 export const since = (sw) => sw.last_polled_at || null;   // last successful reading: the switch went offline after it
 export const ago = (unix) => duration(Math.max(60, Math.round(now() - unix)));
 
@@ -128,6 +130,7 @@ export function model({ doc, links, traffic, accessPoints }) {
     doc, sites, traffic, down, frozen, age,
     siteName: (sw) => siteNames.get(sw.device_id) || '',
     up: doc.switches.filter((sw) => sw.reachable).length,
+    total: doc.switches.length,
     // the newest switch offline for less than an hour
     alarm: frozen ? null : down.find((sw) => since(sw) && now() - since(sw) < NEW_OFFLINE_S) || null,
     ports: { up: doc.switches.reduce((n, sw) => n + sw.ports_up, 0), total: doc.switches.reduce((n, sw) => n + sw.ports_total, 0) },

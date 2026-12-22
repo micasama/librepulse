@@ -5,7 +5,7 @@ import { html, render } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { bitRate } from '../core/format.js';
 import { ago, offline, since, trafficOf } from './tv-model.js';
-import { fitLines, clock, drawCurves, eventLevel, eventText, ring, still, OK, KO } from './tv-parts.js';
+import { fitLines, clock, drawCurves, eventLevel, eventText, ring, stateText, still, OK, KO } from './tv-parts.js';
 
 const MAX_EVENTS = 12;
 const MAX_NAMES = 3;     // switches offline named in a card
@@ -53,7 +53,7 @@ export function wall(zone) {
         const points = trafficOf(m.traffic, s.id);
         const now = points[points.length - 1];
         return html`<section class="tv-panel tv-card${s.down.length ? ' ko' : ''}" data-colour="${s.colour}"><div class="tv-card-head"><svg viewBox="0 0 80 80">${ring(40, 40, 32, 9, s.up / s.total, s.down.length ? KO : OK)}<text x="40" y="48" text-anchor="middle" font-size="22" font-weight="800" fill="#fff">${s.up}</text></svg>
-            <div><h2>${s.name}</h2><span>${s.down.length ? t('tv.offline_count', { count: s.down.length }) : t('tv.all_online_site')} · ${s.up}/${s.total}</span></div></div>
+            <div><h2>${s.name}</h2><span>${stateText(s, t('tv.all_online_site'))} · ${s.up}/${s.total}</span></div></div>
           <div class="tv-squares">${s.switches.map((sw) => html`<i class="${offline(sw) ? 'ko' : sw.reachable ? 'ok' : 'ignored'}" title="${sw.name}"></i>`)}</div>
           ${s.down.slice(0, MAX_NAMES).map((sw) => html`<div class="tv-card-down"><b>${sw.name}</b><span>${since(sw) ? ago(since(sw)) : t('tv.offline_short')}</span></div>`)}
           ${now ? html`<div class="tv-card-foot"><small class="tv-label">${t('tv.traffic')}</small><b>${bitRate(now.in)}</b></div><svg class="tv-spark" id="tv-spark-${i}" data-site="${i}"></svg>` : ''}</section>`;
