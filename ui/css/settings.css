@@ -206,3 +206,17 @@ dialog.tile-dialog { width: min(980px, 96vw); }
 .terminal pre .critical, .terminal-state.critical { color: #f87171; } .terminal pre .dim { color: #7387a6; }
 .terminal p { margin: 0; padding: 9px 12px; border-top: 1px solid #22304a; font-size: 12.5px; line-height: 1.45; }
 @media (max-width: 760px) { .maintenance-row { flex-direction: column; align-items: stretch; gap: 8px; } }
+
+/* the lists of the home page lose their third column on a narrow screen; here it is the type to choose */
+@media (max-width: 900px) { .settings-dialog .detail-table :is(th, td):nth-child(3) { display: table-cell; } }
+/* a phone: the choice or the buttons of a line go under its text instead of outside the window */
+@media (max-width: 760px) {
+  .style-line, .backup-line { flex-wrap: wrap; }
+  .style-text, .backup-day { flex: 1 1 60%; }
+  .style-line .style-select { width: 100%; }
+  .settings-page select, .settings-field { max-width: 100%; min-width: 0; }
+  .settings-dialog .detail-table thead { display: none; }
+  .settings-dialog .detail-table tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 10px; }
+  .settings-dialog .detail-table td, .settings-dialog .detail-table td:first-child { display: block; padding: 0; border: 0; background: none; }
+  .settings-dialog .detail-table td:last-child { margin-left: auto; }
+}

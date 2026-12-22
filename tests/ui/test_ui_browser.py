@@ -1292,6 +1292,22 @@ class Browser(unittest.TestCase):
                     self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
         page.context.close()
 
+    def test_settings_on_a_phone(self):
+        # 3.0.4: the style of a faceplate, « Retirer » and the type of a name form were cut or hidden
+        page = self.page('fr-FR')
+        page.set_viewport_size({'width': 390, 'height': 844})
+        outside = """() => { const box = document.querySelector('dialog[open] .settings-page');
+            const right = box.getBoundingClientRect().right + 1;
+            return [...box.querySelectorAll('button, select, input, a, td')]
+                .filter(e => e.getBoundingClientRect().right > right).map(e => e.outerHTML.slice(0, 80)); }"""
+        for name in ('appearance', 'tv', 'faceplates', 'entities', 'devices', 'dns', 'maintenance', 'shared', 'backup'):
+            with self.subTest(settings=name):
+                self.visit(page, f'#/settings/{name}')
+                page.wait_for_selector('dialog[open] .settings-card')
+                page.wait_for_timeout(300)
+                self.assertEqual(page.evaluate(outside), [])
+        page.context.close()
+
     def test_https_check_when_librenms_has_none(self):
         # 3.0.4: LibreNMS over HTTP was told as « server.json introuvable, vérifier la tâche planifiée »
         page = self.page('fr-FR')
