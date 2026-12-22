@@ -61,9 +61,9 @@ export const FIREWALL_TILE = 'device_firewall';
 const devicesOf = (endpoints, type) => (endpoints ? endpoints.items.filter((d) => d.type === type) : []);
 
 // One tile: value, title, short note under it, picture; grey at zero (nothing to look at); clickable (data-tile) when it has something to show, as in 2.10.1.
-function tile(id, value, text, { note = '', level = '', suffix = '', open = '', clickable: something = false, organising = false } = {}) {
+function tile(id, value, text, { note = '', level = '', suffix = '', open = '', clickable: something = false } = {}) {
   const clickable = something || open === id;   // open with nothing left to show: a click still closes it
-  const attributes = html`${clickable ? html` data-tile="${id}" tabindex="0" role="button" aria-expanded="${String(open === id)}"` : ''} data-tile-id="${id}"${organising ? html` draggable="true"` : ''}`;
+  const attributes = html`${clickable ? html` data-tile="${id}" tabindex="0" role="button" aria-expanded="${String(open === id)}"` : ''} data-tile-id="${id}"`;
   const classes = [clickable ? 'click' : '', open === id ? 'open' : '', id === 'slow_100' ? 'tile-slow-100' : '', value || level ? '' : 'calm'].filter(Boolean).join(' ');
   return pastelTile(value, text, picture(id), { note, level, suffix, attributes, classes,
     extra: html`<button type="button" class="tile-remove" data-remove="${id}" title="${t('home.tile_remove')}" aria-label="${t('home.tile_remove_short')}">×</button>` });
@@ -71,10 +71,10 @@ function tile(id, value, text, { note = '', level = '', suffix = '', open = '', 
 
 const nothing = () => t('home.tile.note.nothing');
 
-function make(id, doc, { endpoints, firewalls }, open, organising) {
+function make(id, doc, { endpoints, firewalls }, open) {
   const all = doc.switches;
   const sum = (fn) => all.reduce((n, sw) => n + fn(sw), 0);
-  const options = (more = {}) => ({ open, organising, ...more });
+  const options = (more = {}) => ({ open, ...more });
   const type = deviceTypeOf(id);
   if (type) {
     const n = id === FIREWALL_TILE && firewalls ? firewalls.firewalls.flatMap((f) => f.members).length : countDevices(devicesOf(endpoints, type));
@@ -148,8 +148,8 @@ function make(id, doc, { endpoints, firewalls }, open, organising) {
   }
 }
 
-export function tiles(doc, sources, chosen, open, organising) {
-  return html`${chosen.map((id) => make(id, doc, sources, open, organising))}`;
+export function tiles(doc, sources, chosen, open) {
+  return html`${chosen.map((id) => make(id, doc, sources, open))}`;
 }
 
 // what the « Ajouter une vignette » dialog shows of a tile

@@ -285,7 +285,6 @@
   "entity_toggle": "Cliquer pour afficher ou masquer les switchs",
   "no_match": "Aucun switch ne correspond.",
   "search_more": "Chercher « {q} » dans les appareils, les adresses MAC et les descriptions de ports",
-  "dashboard": "Tableau de bord",
   "widgets": {
    "one": "{count} widget",
    "other": "{count} widgets"
@@ -417,8 +416,8 @@
    "open_port": "Ouvrir la fiche du port"
   },
   "blocks": {
-   "tiles": "Vignettes",
-   "entities": "Entités",
+   "tiles": "Vue d'ensemble",
+   "entities": "Switchs",
    "dashboard": "Tableau de bord"
   },
   "block_up": "Monter ce groupe",
@@ -780,6 +779,18 @@
   "ports_in_error": {
    "one": "{count} port en erreur",
    "other": "{count} ports en erreur"
+  },
+  "tiles_count": {
+   "one": "{count} vignette",
+   "other": "{count} vignettes"
+  },
+  "switches_count": {
+   "one": "{count} switch",
+   "other": "{count} switchs"
+  },
+  "entities_count": {
+   "one": "{count} entité",
+   "other": "{count} entités"
   }
  },
  "findings": {

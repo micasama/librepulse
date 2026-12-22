@@ -162,6 +162,11 @@ body.mode-org .tile-add:is(:hover, :focus-visible) { background: rgba(79, 140, 2
 .entity.delay-4 { animation-delay: .24s; } .entity.delay-5 { animation-delay: .3s; } .entity.delay-6 { animation-delay: .36s; }
 .entity.delay-7 { animation-delay: .42s; } .entity.delay-8 { animation-delay: .48s; } .entity.delay-9 { animation-delay: .54s; }
 .entity-head, .entity-body { position: relative; z-index: 1; }
+.entity-picture { position: absolute; right: -12px; top: 56px; width: 122px; height: 122px; color: var(--e); opacity: .17; transform: rotate(-14deg); pointer-events: none;
+  display: block; transition: transform .6s var(--ease), opacity .35s; }
+.entity-picture svg { width: 100%; height: 100%; stroke-width: 1.3; }
+.entity:hover .entity-picture { transform: rotate(-4deg) scale(1.08); opacity: .32; }
+.entity.open .entity-picture { opacity: .1; }
 .entity-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 11px; padding: 14px; cursor: pointer; user-select: none; outline: none; }
 .entity-text { flex: 1; min-width: 0; }
 .entity-facts { flex: 1 0 100%; min-width: 0; }
@@ -214,11 +219,7 @@ body.mode-org .tile-add:is(:hover, :focus-visible) { background: rgba(79, 140, 2
 .sw .bottom { display: flex; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--muted); align-items: center; margin-top: auto; padding-top: 7px; }
 
 /* dashboard (2.10.1): widgets added from a menu, moved by their handle, customised down to the frame */
-.dashboard { margin-top: 26px; }
-.dashboard-head { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
-.dashboard-head h2 { margin: 0; font-size: 19px; letter-spacing: -.2px; }
-.dashboard-head small { color: var(--muted); }
-.dashboard-add { position: relative; margin-left: auto; }
+.dashboard-add { position: relative; margin: -4px 0 -4px auto; }   /* the button does not make its title higher than the others */
 .dashboard-add .widget-menu { left: auto; right: 0; top: calc(100% + 8px); }
 .add-word { margin-left: auto; flex: none; font-size: 12px; font-weight: 650; color: var(--accent2); }
 .widgets { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
@@ -229,7 +230,6 @@ body.mode-org .tile-add:is(:hover, :focus-visible) { background: rgba(79, 140, 2
 .widget.widget-third { grid-column: span 2; }
 .widget.widget-half { grid-column: span 3; }
 .widget.widget-two_thirds { grid-column: span 4; }
-.widget.dragging { opacity: .45; border-color: var(--accent); }
 .widget.pop { animation: pop .5s var(--ease); }
 @media (max-width: 1000px) { .widget.widget-third, .widget.widget-half, .widget.widget-two_thirds { grid-column: span 6; } }
 .widget-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; position: relative; padding-right: 72px; }
@@ -240,7 +240,7 @@ body.mode-org .tile-add:is(:hover, :focus-visible) { background: rgba(79, 140, 2
 .widget-head h3 { margin: 0; font-size: 15px; color: var(--widget-title); }
 .widget-icon { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; flex: none; color: #fff;
   background: linear-gradient(135deg, var(--accent), var(--accent2)); }
-.widget-grip { cursor: grab; color: var(--widget-text); opacity: .6; display: grid; place-items: center; }
+.widget-grip { touch-action: none; padding: 6px 4px; margin: -6px -2px -6px -4px; cursor: grab; color: var(--widget-text); opacity: .6; display: grid; place-items: center; }
 .widget-grip:hover { opacity: 1; }
 .widget-figures { display: flex; gap: 16px; margin-left: 12px; flex-wrap: wrap; }
 .widget-figures span { display: flex; flex-direction: column; line-height: 1.15; }
@@ -258,7 +258,7 @@ body.mode-org .tile-add:is(:hover, :focus-visible) { background: rgba(79, 140, 2
 .widget-resize { position: absolute; right: 4px; bottom: 4px; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--widget-text);
   opacity: .65; cursor: nwse-resize; display: grid; place-items: center; touch-action: none; }
 .widget-resize:hover, .widget-resize:focus-visible, .widget.resizing .widget-resize { opacity: 1; color: var(--accent2); }
-.widget.resizing { border-color: var(--accent); user-select: none; }
+.widget.resizing { border-color: var(--accent); user-select: none; z-index: 30; box-shadow: 0 22px 50px rgba(0, 0, 0, .4); }
 .widget-svg { display: block; }
 .widget-grid { stroke: var(--widget-grid); stroke-width: 1; }
 .widget-axis { fill: var(--widget-text); font-size: 11px; font-family: inherit; }
@@ -360,17 +360,18 @@ a.wl-row:hover { background: color-mix(in srgb, var(--accent) 14%, transparent);
 
 /* « Organiser » and « Rafraîchir les MAC » (2.10.1): three groups put in order with arrows, tiles added, taken away
    and dragged, entities and switches dragged, switches ticked; a bar at the bottom says what to do */
-.blocks { display: flex; flex-direction: column; gap: 14px; }   /* as between two tiles, and as before an « Organiser » tile */
+.blocks { display: flex; flex-direction: column; gap: 28px; }
+/* title of a group; its right end is the one of the cards below, before the « Organiser » tile */
+.group-head { display: flex; align-items: center; gap: 10px; min-height: 30px; margin: 0 0 10px; padding-right: 92px; }
+.group-head h2 { margin: 0; font-size: 19px; letter-spacing: -.2px; }
+.group-head small { color: var(--muted); }
+@media (max-width: 760px) { .group-head { padding-right: 0; } }
 .block { position: relative; }
 .block .tiles { margin-bottom: 0; }
-.block .entities, .block .dashboard { margin-top: 0; }
+.block .entities { margin-top: 0; }
 .block .tile-detail.open { margin: 16px 0 0; }
-.block.moved { animation: block-moved .45s var(--ease); }
-@keyframes block-moved { from { opacity: .3; transform: translateY(12px); } }
-.block-bar { display: none; align-items: center; gap: 6px; margin: 0 0 8px; padding: 6px 8px 6px 14px; border-radius: 12px;
-  background: rgba(79, 140, 255, .08); border: 1px dashed rgba(79, 140, 255, .45); }
-body.mode-org .block-bar { display: flex; }
-.block-name { font-weight: 650; font-size: 13px; color: var(--accent2); margin-right: auto; letter-spacing: .2px; }
+.block-moves { display: flex; gap: 6px; visibility: hidden; }   /* their room is kept: « Organiser » moves nothing */
+body.mode-org .block-moves { visibility: visible; }
 .block-move { width: 32px; height: 28px; border-radius: 9px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer;
   display: grid; place-items: center; transition: transform .2s, background .2s, border-color .2s; }
 .block-move .icon { stroke-width: 2.4; }
@@ -397,14 +398,21 @@ body.mode-org #tiles .tile[data-tile-id] { cursor: grab; border-style: dashed; }
 .add-icon { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; flex: none; color: #fff;
   background: linear-gradient(135deg, var(--accent), var(--accent2)); }
 
-/* entities and switches dragged; switches ticked */
+/* card held (motion.js): lifted, over the others, its future place dashed */
+.held { position: relative; z-index: 60; scale: 1.02; rotate: .6deg; pointer-events: none; background-color: var(--card-solid) !important; animation: none !important;
+  box-shadow: 0 28px 60px rgba(0, 0, 0, .45) !important; border-color: var(--accent) !important; transition: scale .2s, rotate .2s, box-shadow .2s; }
+.growing { overflow: hidden; }
+#landing { position: absolute; z-index: 1; pointer-events: none; box-sizing: border-box; border-radius: 18px; border: 2px dashed rgba(79, 140, 255, .6); background: rgba(79, 140, 255, .09); }
+body.holding { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+
+/* entities and switches put in order; switches ticked */
 .sw .grip { display: none; color: var(--muted); flex: none; }
 body.mode-org .sw .grip { display: block; }
 body.mode-org .sw, body.mode-org .entity-head { cursor: grab; }
 body.mode-org .sw:hover { transform: none; }
 body.mode-org .sw { border-style: dashed; }
 body.mode-org .entity { outline: 1px dashed rgba(79, 140, 255, .45); outline-offset: 3px; }
-.dragged { opacity: .45; transform: scale(.97) !important; }
+body.mode-org .entity.open .sw { animation: none; }
 .sw .check { display: none; width: 20px; height: 20px; border-radius: 7px; border: 2px solid var(--muted); flex: none; place-items: center; transition: all .15s; }
 body.mode-sel .sw .check { display: grid; }
 body.mode-sel .sw .arrow, body.mode-org .sw .arrow { display: none; }

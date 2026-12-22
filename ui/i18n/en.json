@@ -285,7 +285,6 @@
   "entity_toggle": "Click to show or hide the switches",
   "no_match": "No switch matches.",
   "search_more": "Search « {q} » in devices, MAC addresses and port descriptions",
-  "dashboard": "Dashboard",
   "widgets": {
    "one": "{count} widget",
    "other": "{count} widgets"
@@ -417,8 +416,8 @@
    "open_port": "Open the port sheet"
   },
   "blocks": {
-   "tiles": "Tiles",
-   "entities": "Entities",
+   "tiles": "Overview",
+   "entities": "Switches",
    "dashboard": "Dashboard"
   },
   "block_up": "Move this group up",
@@ -780,6 +779,18 @@
   "ports_in_error": {
    "one": "{count} port with errors",
    "other": "{count} ports with errors"
+  },
+  "tiles_count": {
+   "one": "{count} tile",
+   "other": "{count} tiles"
+  },
+  "switches_count": {
+   "one": "{count} switch",
+   "other": "{count} switches"
+  },
+  "entities_count": {
+   "one": "{count} entity",
+   "other": "{count} entities"
   }
  },
  "findings": {

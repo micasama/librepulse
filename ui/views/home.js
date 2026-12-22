@@ -20,7 +20,8 @@ import { tiles, detail, describeTile, CATALOGUE, chosenTiles, isTile, needsEndpo
 import { openTileDialog } from '../components/tile-dialog.js';
 import { freeDays } from './home-details.js';
 import { isIgnored, unreachableAlert, toggleIgnored, setPowerWanted, setSlowVerdict } from '../core/choices.js';
-import { dashboardBlock, mountDashboard } from './home-widgets.js';
+import { addWidget, mountDashboard } from './home-widgets.js';
+import { glide, sortable } from '../core/motion.js';
 import { entityIconName, appSubtitle, appTitle } from '../core/appearance.js';
 import { openDeviceDialog } from '../components/device-dialog.js';
 
@@ -57,11 +58,15 @@ function byOrder(list, key, saved) {
 }
 const entityOrder = (ids) => byOrder(ids, (id) => id, pref('entity_order'));
 
-function blockBar(id, index) {
-  return html`<div class="block-bar"><span class="block-name">${t(`home.blocks.${id}`)}</span>
-    <button type="button" class="block-move" data-move="-1" title="${t('home.block_up')}" aria-label="${t('home.block_up')}"${index === 0 ? ' disabled' : ''}>${icon('chevron_up', 15)}</button>
-    <button type="button" class="block-move" data-move="1" title="${t('home.block_down')}" aria-label="${t('home.block_down')}"${index === BLOCKS.length - 1 ? ' disabled' : ''}>${icon('chevron', 15)}</button></div>`;
+// Title of a group, with what it holds and, while organising, the arrows that move the group; they keep their room.
+function groupHead(id, index, count, action = '') {
+  return html`<div class="group-head"><h2>${t(`home.blocks.${id}`)}</h2><small${id === 'dashboard' ? html` id="widget-count"` : ''}>${count}</small>
+    <span class="block-moves"><button type="button" class="block-move" data-move="-1" title="${t('home.block_up')}" aria-label="${t('home.block_up')}"${index === 0 ? ' disabled' : ''}>${icon('chevron_up', 15)}</button>
+    <button type="button" class="block-move" data-move="1" title="${t('home.block_down')}" aria-label="${t('home.block_down')}"${index === BLOCKS.length - 1 ? ' disabled' : ''}>${icon('chevron', 15)}</button></span>${action}</div>`;
 }
+// Entities that have a card: those with a switch, and « others » once for the switches without one.
+const entityCount = (doc) => new Set(doc.switches.map((s) => (doc.entities.some((e) => e.id === s.entity) ? s.entity : ''))).size;
+const tilesCount = (list) => t('home.tiles_count', { count: list.length });
 
 // See-through tile at the end of each group (3.0.4): it starts « Organiser ».
 const organiseTile = () => html`<button type="button" class="organise-tile" data-mode="org" title="${t('home.button_help.organise')}">${icon('organise', 22)}<span>${t('home.organise')}</span></button>`;
@@ -79,7 +84,7 @@ function switchCard(sw, days) {
   const offline = !sw.reachable && !isIgnored(sw);
   if (offline) {
     const ago = sw.last_polled_at ? duration(Math.max(60, Math.round(Date.now() / 1000 - sw.last_polled_at))) : '';
-    return html`<a class="sw offline${picked.has(sw.device_id) ? ' chosen' : ''}" href="${link(['switch', sw.device_id])}" data-id="${sw.device_id}"${mode === 'org' ? html` draggable="true"` : ''} data-search="${[sw.name, sw.hostname, sw.location, sw.model].join(' ').toLowerCase()}">
+    return html`<a class="sw offline${picked.has(sw.device_id) ? ' chosen' : ''}" href="${link(['switch', sw.device_id])}" data-id="${sw.device_id}" data-search="${[sw.name, sw.hostname, sw.location, sw.model].join(' ').toLowerCase()}">
     <div class="sw-head">${grip()}<span class="dot ignored"></span><span class="name">${sw.name}</span><span class="offline-badge">${t('home.offline_badge')}</span><i class="check"></i></div>
     <div class="info">${sw.model || ' '}</div><div class="info">${sw.hostname}${sw.location ? ` · ${sw.location}` : ''}</div>
     <div class="mini"><i data-w="${used}"></i></div>
@@ -87,7 +92,7 @@ function switchCard(sw, days) {
       ${ago ? chip('muted', t('home.offline_since', { ago }), t('home.unreachable_short')) : ''}
       ${free ? chip('muted', t('home.free', { count: free }), t('home.chip_help.free', { count: days })) : ''}</div></a>`;
   }
-  return html`<a class="sw${picked.has(sw.device_id) ? ' chosen' : ''}" href="${link(['switch', sw.device_id])}" data-id="${sw.device_id}"${mode === 'org' ? html` draggable="true"` : ''} data-search="${[sw.name, sw.hostname, sw.location, sw.model].join(' ').toLowerCase()}">
+  return html`<a class="sw${picked.has(sw.device_id) ? ' chosen' : ''}" href="${link(['switch', sw.device_id])}" data-id="${sw.device_id}" data-search="${[sw.name, sw.hostname, sw.location, sw.model].join(' ').toLowerCase()}">
     <div class="sw-head">${grip()}<span class="dot ${sw.reachable ? 'ok' : isIgnored(sw) ? 'ignored' : 'down'}"></span><span class="name">${sw.name}</span><span class="arrow">→</span><i class="check"></i></div>
     <div class="info">${sw.model || ' '}</div><div class="info">${sw.hostname}${sw.location ? ` · ${sw.location}` : ''}</div>
     <div class="mini"><i data-w="${used}"></i></div>
@@ -130,7 +135,8 @@ function entityCards(doc, query, filters, opened) {
     const facts = [down ? t('home.unreachable_count', { count: down }) : '', broken ? t('home.components_down', { count: broken }) : '',
       errors ? t('home.ports_in_error', { count: errors }) : '', watch ? t('home.ports_to_watch', { count: watch }) : ''].filter(Boolean).join(', ');
     const word = facts || t('home.all_good');
-    const card = (index) => html`<section class="entity state-${state}${open ? ' open' : ''}${firstDraw ? ' appear' : ''} delay-${Math.min(index, 9)}" data-entity="${e.id}"${mode === 'org' ? html` draggable="true"` : ''}>
+    const card = (index) => html`<section class="entity state-${state}${open ? ' open' : ''}${firstDraw ? ' appear' : ''} delay-${Math.min(index, 9)}" data-entity="${e.id}">
+      <i class="entity-picture" aria-hidden="true">${entityIcon(entityIconName(e), 26)}</i>
       <div class="entity-head" tabindex="0" role="button" aria-expanded="${open}" title="${t('home.entity_toggle')}">
         <div class="entity-icon ${state}">${entityIcon(entityIconName(e), 20)}</div>
         <div class="entity-text"><h2>${e.name}${e.full_name && e.full_name.toLowerCase() !== e.name.toLowerCase() ? html` <span class="entity-name" title="${e.full_name}">${e.full_name}</span>` : ''}</h2></div>
@@ -215,10 +221,16 @@ export async function show(main, route) {
   const filterChip = (id) => html`<button type="button" class="filter${filters.has(id) ? ' on' : ''}" data-filter="${id}">${t(`home.filter.${id}`)}</button>`;
   const remember = () => replaceQuery({ show: open, q: query, filter: [...filters].join(',') });
   const blocks = {
-    tiles: html`<div class="group-row"><div class="tiles" id="tiles">${tiles(doc, { endpoints, firewalls }, chosen, open, mode === 'org')}</div>${organiseTile()}${addTileButton()}</div>
+    tiles: html`<div class="group-row"><div class="tiles" id="tiles">${tiles(doc, { endpoints, firewalls }, chosen, open)}</div>${organiseTile()}${addTileButton()}</div>
       <div class="tile-detail${open ? ' open' : ''}" id="tile-detail"><div id="tile-detail-in">${detail(doc, endpoints, open, entityOrder)}</div></div>`,
     entities: html`<div id="search-more">${searchMore(query)}</div><div class="group-row"><div id="entities">${entityCards(doc, query, filters, opened)}</div>${organiseTile()}</div>`,
-    dashboard: html`<div id="dashboard">${dashboardBlock(organiseTile())}</div>`,
+    dashboard: html`<div class="group-row"><div class="widgets" id="widgets"></div>${organiseTile()}</div>`,
+  };
+
+  const heads = {
+    tiles: [tilesCount(chosen)],
+    entities: [`${t('home.switches_count', { count: doc.switches.length })} · ${t('home.entities_count', { count: entityCount(doc) })}`],
+    dashboard: ['', addWidget()],
   };
 
   render(main, html`${warning}
@@ -235,7 +247,7 @@ export async function show(main, route) {
         <button type="button" class="button" data-action="export-all" title="${t('home.button_help.export')}">${icon('download', 15)}<span class="label">${t('home.export')}</span></button>
       </span>
     </div>
-    <div class="blocks" id="blocks">${blockOrder().map((id, index) => html`<section class="block" data-block="${id}">${blockBar(id, index)}${blocks[id]}</section>`)}</div>`);
+    <div class="blocks" id="blocks">${blockOrder().map((id, index) => html`<section class="block" data-block="${id}">${groupHead(id, index, ...heads[id])}${blocks[id]}</section>`)}</div>`);
   const drawTodo = mountDashboard(main, { traffic, links, switches: doc.switches, entities: doc.entities }, entityOrder);
   if (firstDraw) countUp(main);
   applyWidths(main);
@@ -255,7 +267,8 @@ export async function show(main, route) {
   };
 
   const drawTiles = () => {
-    render(main.querySelector('#tiles'), tiles(doc, { endpoints, firewalls }, chosen, open, mode === 'org'));
+    main.querySelector('[data-block="tiles"] .group-head small').textContent = tilesCount(chosen);
+    render(main.querySelector('#tiles'), tiles(doc, { endpoints, firewalls }, chosen, open));
     main.querySelectorAll('#tiles .appear').forEach((x) => x.classList.remove('appear'));   // they arrive once, with the page
     const box = main.querySelector('#tile-detail');
     if (open) render(main.querySelector('#tile-detail-in'), detail(doc, endpoints, open, entityOrder));
@@ -266,15 +279,7 @@ export async function show(main, route) {
     render(main.querySelector('#search-more'), html`${searchMore(query)}`);
     applyWidths(main.querySelector('#entities'));
   };
-  // The names of the groups appear above them: the page scrolls by as much, so the tiles stay under the eyes.
-  const keepInPlace = (change) => {
-    const rows = [...main.querySelectorAll('#blocks .group-row')];
-    const row = rows.find((r) => r.getBoundingClientRect().bottom > 0) || rows[0];
-    const top = row.getBoundingClientRect().top;
-    change();
-    window.scrollBy({ top: row.getBoundingClientRect().top - top, behavior: 'instant' });
-  };
-  const setMode = (next) => keepInPlace(() => {
+  const setMode = (next) => {
     mode = mode === next ? '' : next;
     if (mode === 'org') {
       query = '';
@@ -288,7 +293,7 @@ export async function show(main, route) {
     applyMode();
     drawTiles();
     drawEntities();
-  });
+  };
   const saveTiles = (list) => {
     chosen = chosenTiles(list);
     setPref('home_tiles', chosen);
@@ -326,6 +331,13 @@ export async function show(main, route) {
     main.querySelectorAll('.sw[data-id]').forEach((a) => a.classList.toggle('chosen', picked.has(Number(a.dataset.id))));
     modeBar(bar);
   };
+  const placeBlocks = (order) => glide(() => main.querySelectorAll('#blocks > .block'), () => order.forEach((b, k) => {
+    const section = main.querySelector(`[data-block="${b}"]`);
+    section.parentNode.append(section);
+    section.querySelector('[data-move="-1"]').disabled = k === 0;
+    section.querySelector('[data-move="1"]').disabled = k === order.length - 1;
+  }));
+  const glideTiles = () => glide(() => main.querySelectorAll('#tiles [data-tile-id]'), drawTiles, { key: (x) => x.dataset.tileId });
   const moveBlock = (button) => {
     const order = [...blockOrder()];
     const id = button.closest('.block').dataset.block;
@@ -334,23 +346,13 @@ export async function show(main, route) {
     if (j < 0 || j >= order.length) return;
     [order[i], order[j]] = [order[j], order[i]];
     setPref('home_blocks', order);
-    const zone = main.querySelector('#blocks');
-    order.forEach((b, k) => {
-      const section = zone.querySelector(`[data-block="${b}"]`);
-      zone.append(section);
-      section.querySelector('[data-move="-1"]').disabled = k === 0;
-      section.querySelector('[data-move="1"]').disabled = k === order.length - 1;
-    });
-    const moved = zone.querySelector(`[data-block="${id}"]`);
-    moved.classList.remove('moved');
-    void moved.offsetWidth;   // restarts the animation
-    moved.classList.add('moved');
+    placeBlocks(order);
     modeBar(bar);
   };
   const addTile = async (id) => {
     saveTiles([...chosen, id]);
     if (!endpoints && needsEndpoints([id])) endpoints = await loadOptional('endpoints');
-    drawTiles();
+    glideTiles();
     modeBar(bar);
   };
 
@@ -359,7 +361,7 @@ export async function show(main, route) {
     if (remove) {
       event.stopPropagation();
       saveTiles(chosen.filter((id) => id !== remove.dataset.remove));
-      drawTiles();
+      glideTiles();
       modeBar(bar);
       return;
     }
@@ -500,49 +502,28 @@ export async function show(main, route) {
   });
 
   // « Organiser »: tiles, entities and switches are dragged into place (a switch stays in its entity), as in 2.10.1.
-  let dragged = null;
-  const saveOrder = () => {
-    if (dragged.dataset.tileId) {
-      saveTiles([...main.querySelectorAll('#tiles [data-tile-id]')].map((x) => x.dataset.tileId));
-    } else if (dragged.classList.contains('entity')) {
-      setPref('entity_order', [...main.querySelectorAll('#entities .entity')].map((x) => x.dataset.entity));
-    } else {
-      const seen = [...main.querySelectorAll('#entities .sw[data-id]')].map((x) => Number(x.dataset.id));
-      const rest = byOrder(doc.switches, (x) => x.device_id, pref('switch_order')).map((x) => x.device_id).filter((id) => !seen.includes(id));
-      setPref('switch_order', [...seen, ...rest]);
-    }
-  };
-  main.addEventListener('dragstart', (event) => {
-    if (mode !== 'org') return;
-    dragged = event.target.closest('[data-tile-id], .sw, .entity');
-    if (!dragged) return;
-    event.dataTransfer.effectAllowed = 'move';
-    event.dataTransfer.setData('text/plain', '');
-    setTimeout(() => dragged && dragged.classList.add('dragged'), 0);
+  sortable(main, {
+    pick: (event) => {
+      if (mode !== 'org' || event.target.closest('button')) return null;
+      return event.target.closest('[data-tile-id], .sw') || event.target.closest('.entity-head')?.parentNode;
+    },
+    group: (card) => card.parentNode.querySelectorAll(card.dataset.tileId ? '[data-tile-id]' : card.classList.contains('sw') ? '.sw' : '.entity'),
+    dropped: (card) => {
+      if (card.dataset.tileId) {
+        saveTiles([...main.querySelectorAll('#tiles [data-tile-id]')].map((x) => x.dataset.tileId));
+      } else if (card.classList.contains('entity')) {
+        setPref('entity_order', [...main.querySelectorAll('#entities .entity')].map((x) => x.dataset.entity));
+      } else {
+        const seen = [...main.querySelectorAll('#entities .sw[data-id]')].map((x) => Number(x.dataset.id));
+        const rest = byOrder(doc.switches, (x) => x.device_id, pref('switch_order')).map((x) => x.device_id).filter((id) => !seen.includes(id));
+        setPref('switch_order', [...seen, ...rest]);
+      }
+      modeBar(bar);
+    },
   });
-  main.addEventListener('dragover', (event) => {
-    if (!dragged) return;
-    event.preventDefault();
-    const selector = dragged.dataset.tileId ? '[data-tile-id]' : dragged.classList.contains('sw') ? '.sw' : '.entity';
-    const target = event.target.closest(selector);
-    if (!target || target === dragged || target.parentNode !== dragged.parentNode) return;
-    const r = target.getBoundingClientRect();
-    const after = dragged.dataset.tileId ? event.clientX > r.left + r.width / 2
-      : event.clientY > r.bottom - r.height / 4 || (event.clientY > r.top + r.height / 4 && event.clientX > r.left + r.width / 2);
-    target.parentNode.insertBefore(dragged, after ? target.nextSibling : target);
+  main.addEventListener('dragstart', (event) => {   // a switch card is a link: the browser would drag its address
+    if (mode === 'org') event.preventDefault();
   });
-  const dropped = () => {
-    if (!dragged) return;
-    dragged.classList.remove('dragged');
-    saveOrder();
-    dragged = null;
-    modeBar(bar);
-  };
-  main.addEventListener('drop', (event) => {
-    if (dragged) event.preventDefault();
-    dropped();
-  });
-  main.addEventListener('dragend', dropped);
 
   bar.onclick = async (event) => {
     const button = event.target.closest('[data-mode-action]');
@@ -559,14 +540,8 @@ export async function show(main, route) {
     } else if (action === 'reset') {
       ['home_blocks', 'home_tiles', 'entity_order', 'switch_order'].forEach(resetPref);
       chosen = chosenTiles(pref('home_tiles'));
-      const zone = main.querySelector('#blocks');
-      BLOCKS.forEach((b, k) => {
-        const section = zone.querySelector(`[data-block="${b}"]`);
-        zone.append(section);
-        section.querySelector('[data-move="-1"]').disabled = k === 0;
-        section.querySelector('[data-move="1"]').disabled = k === BLOCKS.length - 1;
-      });
-      drawTiles();
+      placeBlocks(BLOCKS);
+      glideTiles();
       drawEntities();
       modeBar(bar);
     } else if (action === 'go') {

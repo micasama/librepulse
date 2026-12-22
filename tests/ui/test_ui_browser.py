@@ -775,7 +775,7 @@ class Browser(unittest.TestCase):
         page = self.page('fr-FR')
         self.visit(page, '#/')
         page.wait_for_selector('#widgets [data-widget="w1"]')
-        self.assertIn('Volume de données', page.inner_text('#dashboard'))
+        self.assertIn('Volume de données', page.inner_text('#widgets'))
         # « Ajouter un widget »: a second one, kept in this browser
         page.click('[data-wg-add]')
         page.click('[data-wg-kind="traffic"]')
@@ -1022,6 +1022,8 @@ class Browser(unittest.TestCase):
         doc['entities'], doc['switches'] = everything, before
         page.reload()
         expect(cards).to_have_count(5)
+        # the picture of the entity, faded behind its card
+        expect(page.locator('#entities .entity-picture svg')).to_have_count(5)
         # tiles: a title and a note, grey at zero
         expect(page.locator('[data-tile-id="unreachable"] small')).to_have_text('sw-D5')
         expect(page.locator('[data-tile-id="errors"].calm small')).to_have_text('rien à signaler')
@@ -1073,6 +1075,68 @@ class Browser(unittest.TestCase):
         page.wait_for_selector('#home-search')
         page.locator('#background-picture:not([hidden])').wait_for(state='attached')
         self.assertFalse(page.evaluate(shown))
+        page.context.close()
+
+    def test_cards_follow_the_pointer_and_the_others_make_room(self):
+        page = self.page('fr-FR')
+        page.add_init_script(
+            "localStorage.getItem('librepulse.preferences.v1') || localStorage.setItem('librepulse.preferences.v1', "
+            "JSON.stringify({widgets: [{id: 'w0', type: 'todo'}, {id: 'w1', type: 'traffic', width: 'half'},"
+            "{id: 'w2', type: 'top_links', width: 'half'}, {id: 'w3', type: 'traffic', width: 'full'}]}))"
+        )
+        self.visit(page, '#/')
+        ids = "(all) => all.map((w) => w.dataset.widget).join(' ')"
+        widgets = page.locator('#widgets [data-widget]')
+        grip = page.locator('[data-widget="w1"] .widget-grip')
+        grip.scroll_into_view_if_needed()
+        page.wait_for_timeout(700)
+
+        def hold(dx, dy):
+            box = grip.bounding_box()
+            x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+            page.mouse.move(x, y)
+            page.mouse.down()
+            page.mouse.move(x + dx, y + dy, steps=6)
+            page.wait_for_timeout(100)
+
+        zone = page.locator('#widgets').bounding_box()
+        # held: the card is under the pointer, its future place is shown, the others have already moved
+        before = page.locator('[data-widget="w1"]').bounding_box()
+        hold(zone['width'] / 2, 6)
+        held = page.locator('[data-widget="w1"].held').bounding_box()
+        self.assertAlmostEqual(
+            held['x'] + held['width'] / 2, before['x'] + before['width'] / 2 + zone['width'] / 2, delta=6
+        )
+        expect(page.locator('#landing')).to_have_count(1)
+        self.assertEqual(widgets.evaluate_all(ids), 'w0 w2 w1 w3')
+        # Escape puts it back
+        page.keyboard.press('Escape')
+        self.assertEqual(widgets.evaluate_all(ids), 'w0 w1 w2 w3')
+        expect(page.locator('#landing, .held, body.holding')).to_have_count(0)
+        page.mouse.up()
+        page.wait_for_timeout(500)
+        hold(zone['width'] / 2, 6)
+        page.mouse.up()
+        page.reload()
+        expect(widgets).to_have_count(4)
+        self.assertEqual(widgets.evaluate_all(ids), 'w0 w2 w1 w3')
+        # a press that does not move is no drag
+        grip.click()
+        expect(page.locator('.held')).to_have_count(0)
+        # the corner: the frame has the width of the pointer, then the nearest width of the grid
+        page.wait_for_timeout(700)
+        corner = page.locator('[data-widget="w1"] .widget-resize')
+        box, wide = corner.bounding_box(), page.locator('[data-widget="w1"]').bounding_box()['width']
+        page.mouse.move(box['x'] + 8, box['y'] + 8)
+        page.mouse.down()
+        page.mouse.move(box['x'] - 52, box['y'] + 8, steps=4)
+        page.wait_for_timeout(100)
+        self.assertAlmostEqual(page.locator('[data-widget="w1"]').bounding_box()['width'], wide - 60, delta=2)
+        page.mouse.up()
+        page.wait_for_timeout(500)
+        self.assertAlmostEqual(page.locator('[data-widget="w1"]').bounding_box()['width'], wide, delta=2)
+        expect(page.locator('#landing')).to_have_count(0)
+        self.assertEqual(page.problems, [])
         page.context.close()
 
     def test_widgets_resized_by_their_corner(self):
@@ -1433,7 +1497,17 @@ class Browser(unittest.TestCase):
         page = self.page('fr-FR')
         self.visit(page, '#/')
         page.wait_for_selector('#tiles [data-tile-id="health"]')
-        self.assertFalse(page.is_visible('.block-bar'))
+        # every group has its title, with what it holds; organising shows the arrows without moving anything
+        heads = page.locator('.group-head')
+        expect(heads.locator('h2')).to_have_text(["Vue d'ensemble", 'Switchs', 'Tableau de bord'])
+        expect(heads.nth(0).locator('small')).to_have_text(re.compile(r'^\d+ vignettes$'))
+        expect(heads.nth(1).locator('small')).to_have_text(re.compile(r'^\d+ switchs? · \d+ entités?$'))
+        cards = page.locator('#entities .entity').count()
+        expect(heads.nth(1).locator('small')).to_contain_text(re.compile(rf'· {cards} entités?$'))
+        self.assertFalse(page.is_visible('.block-move >> nth=0'))
+        # « Ajouter un widget » ends where the widgets do
+        right = 'b => Math.round(b.getBoundingClientRect().right)'
+        self.assertEqual(page.eval_on_selector('[data-wg-add]', right), page.eval_on_selector('#widgets', right))
         # 3.0.4: a see-through tile at the end of each group, instead of a button in the tool bar
         self.assertEqual(page.locator('.toolbar [data-mode]').count(), 0)
         for block in ('tiles', 'entities', 'dashboard'):

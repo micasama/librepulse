@@ -58,6 +58,11 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   choisi à la main) et dit lequel en toutes lettres ; chaque vignette a un titre et un détail courts, grise à zéro. Sur
   « Volume de données », un pic isolé n'écrase plus la courbe : il est noté « hors échelle ». Le tracé du logo apparaît
   très léger, derrière toutes les pages, sauf au Mode TV ou si un fond est choisi dans « Paramètres ».
+- **Trois groupes titrés** sur l'accueil : « Vue d'ensemble », « Switchs » et « Tableau de bord », avec ce que chacun
+  contient.
+- **Déplacements souples** : une vignette, une entité, un switch ou un widget suit la souris (ou le doigt, pour un widget),
+  les autres glissent pour lui faire place et un cadre pointillé montre où il se posera ; Échap annule. La taille d'un
+  widget suit aussi la souris.
 - **« Organiser » ne déplace plus rien** : chaque vignette, entité et widget garde sa place avant, pendant et après ;
   « Ajouter une vignette » prend la place de la tuile « Organiser ».
 - **Page d'un switch** : compteurs à zéro repliés dans « Rien à signaler », messages de santé identiques regroupés,

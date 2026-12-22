@@ -13,6 +13,7 @@ import { icon, tileIcon, grip } from '../core/icons.js';
 import { linkRows, linkName, fillTopLinks, fillWatchedPorts, watchedList } from './home-widget-lists.js';
 import { toggleWatched, saveCommon } from '../core/choices.js';
 import { fillTodo } from './home-todo.js';
+import { glide, grow, landing, sortable } from '../core/motion.js';
 
 // Kinds of widget.
 const OPTIONS = { period: '24h', scope: 'access', entity: '', mode: 'direction', target: '' };
@@ -105,14 +106,9 @@ const kindName = (type) => t(`home.widget.kinds.${type}.name`);
 
 // ---- the group of the home page
 
-// organise: the tile that starts « Organiser », at the end of the group as in the others.
-export function dashboardBlock(organise) {
-  return html`<section class="dashboard">
-    <div class="dashboard-head"><h2>${t('home.dashboard')}</h2><small id="widget-count"></small>
-      <span class="dashboard-add push"><button type="button" class="button" data-wg-add>${icon('plus', 15)}${t('home.widget.add')}</button>
-        <div class="add-menu widget-menu" id="widget-menu" hidden></div></span></div>
-    <div class="group-row"><div class="widgets" id="widgets"></div>${organise}</div></section>`;
-}
+// « Ajouter un widget », in the title of the group.
+export const addWidget = () => html`<span class="dashboard-add"><button type="button" class="button" data-wg-add>${icon('plus', 15)}${t('home.widget.add')}</button>
+    <div class="add-menu widget-menu" id="widget-menu" hidden></div></span>`;
 
 // Choices of the perimeter of « Volume de données »: network, entities, switches, links, ports followed.
 function targetOptions(w, ctx, order) {
@@ -134,7 +130,7 @@ function frame(w, ctx, order) {
       <button type="button" class="widget-fold" data-wg-action="fold" aria-expanded="${!w.collapsed}">${icon(w.collapsed ? 'chevron' : 'chevron_up', 14)}${word}</button>` : '';
   const periods = w.type !== 'traffic' ? [] : Object.keys(PERIODS).map((p) => html`<button type="button" class="${w.options.period === p ? 'active' : ''}" data-wg-period="${p}">${t(`home.period.${p}`)}</button>`);
   const target = w.type === 'traffic' ? html`<label class="widget-target" title="${t('home.widget.target.help')}">${tileIcon('link', 14)}<select data-wg-target aria-label="${t('home.widget.target.label')}">${targetOptions(w, ctx, order)}</select></label>` : '';
-  return html`<article class="widget widget-${w.width}${w.collapsed ? ' collapsed' : ''}" data-widget="${w.id}" draggable="true">
+  return html`<article class="widget widget-${w.width}${w.collapsed ? ' collapsed' : ''}" data-widget="${w.id}">
     <div class="widget-head"><span class="widget-grip" title="${t('home.widget.grip')}">${grip()}</span>
       <span class="widget-icon">${tileIcon(KINDS[w.type].picture, 16)}</span><h3>${w.title || kindName(w.type)}</h3><div class="widget-figures"></div>${target}
       ${periods.length ? html`<div class="widget-periods">${periods}</div>` : html`<span class="push"></span>`}${fold}
@@ -418,8 +414,6 @@ export function mountDashboard(root, ctx, order) {
   const zone = root.querySelector('#widgets');
   const find = (id) => root.querySelector(`[data-widget="${id}"]`);
   const menu = root.querySelector('#widget-menu');
-  let dragged = null;
-  let byHandle = false;
 
   const draw = () => {
     const list = widgetList();
@@ -443,9 +437,13 @@ export function mountDashboard(root, ctx, order) {
     const holder = document.createElement('div');
     render(holder, frame(fresh, ctx, order));
     const next = holder.firstElementChild;
-    article.replaceWith(next);
-    paint(next, fresh);
-    fill(next, fresh, ctx, order);
+    const from = { width: article.offsetWidth, height: article.offsetHeight };
+    glide(() => zone.querySelectorAll('[data-widget]'), () => {
+      article.replaceWith(next);
+      paint(next, fresh);
+      fill(next, fresh, ctx, order);
+    }, { key: (x) => x.dataset.widget });
+    grow(next, from);
   };
   const customise = (id) => {
     const w = widgetList().find((x) => x.id === id);
@@ -497,9 +495,6 @@ export function mountDashboard(root, ctx, order) {
     menu.hidden = false;
   };
 
-  root.addEventListener('pointerdown', (event) => {
-    byHandle = Boolean(event.target.closest('.widget-grip'));
-  }, true);
   root.addEventListener('change', (event) => {
     const select = event.target.closest('[data-wg-target]');
     if (!select) return;
@@ -563,39 +558,59 @@ export function mountDashboard(root, ctx, order) {
       }, 3500);
     } else {
       saveWidgets(widgetList().filter((w) => w.id !== id));
-      draw();
+      glide(() => zone.querySelectorAll('[data-widget]'), draw, { key: (x) => x.dataset.widget });
     }
   });
   document.addEventListener('click', (event) => {
     if (!menu.hidden && !event.target.closest('#widget-menu')) menu.hidden = true;
   });
 
-  // resized by the corner: the width follows the four widths of the grid, the height moves by 10 px; arrows on the keyboard
-  const resize = (article, width, height) => {
-    WIDTHS.forEach((name) => article.classList.toggle(`widget-${name}`, name === width));
-    article.style.setProperty('--widget-height', `${height}px`);
-  };
+  // resized by the corner: the frame follows the pointer while the others make room, then settles in the nearest of the four
+  // widths of the grid (dashed frame), the height by steps of 10 px; arrows on the keyboard
   root.addEventListener('pointerdown', (event) => {
     const handle = event.target.closest('.widget-resize');
     if (!handle || event.button !== 0) return;
     event.preventDefault();
     const article = handle.closest('[data-widget]');
+    const body = article.querySelector('.widget-body');
     const w = widgetList().find((x) => x.id === article.dataset.widget);
-    const start = { x: event.clientX, y: event.clientY, width: article.offsetWidth, height: article.querySelector('.widget-body').offsetHeight };
+    const start = { x: event.clientX, y: event.clientY, width: article.offsetWidth, height: body.offsetHeight };
+    const narrow = start.width >= zone.clientWidth - 1 && w.width !== 'full';   // small screen: one column, the width stays
+    const pointer = { x: start.x, y: start.y };
     let size = null;
-    const move = (e) => {
-      const share = (start.width + e.clientX - start.x) / zone.clientWidth;
-      const narrow = article.offsetWidth >= zone.clientWidth - 1 && w.width !== 'full';   // small screen: one column, the width stays
+    let frameId = 0;
+    const follow = () => {
+      frameId = 0;
+      const [across, down] = [pointer.x - start.x, pointer.y - start.y];
+      const share = (start.width + across) / zone.clientWidth;
       const width = narrow ? w.width : WIDTHS.reduce((a, b) => (Math.abs(SPANS[b] - share) < Math.abs(SPANS[a] - share) ? b : a));
       // moved sideways only: the height chosen before stays (a list shows its rows, its frame may be higher or lower)
-      const down = e.clientY - start.y;
-      size = { width, height: Math.abs(down) < HEIGHT_STEP ? w.height : roundHeight(start.height + down) };
-      resize(article, size.width, heightOf(size));
+      const height = Math.abs(down) < HEIGHT_STEP ? w.height : roundHeight(start.height + down);
+      if (!size || size.width !== width) {
+        glide(() => zone.querySelectorAll('[data-widget]'), () => WIDTHS.forEach((name) => article.classList.toggle(`widget-${name}`, name === width)), { except: article });
+      }
+      size = { width, height };
+      article.style.removeProperty('width');
+      article.style.setProperty('--widget-height', `${heightOf(size)}px`);
+      const r = article.getBoundingClientRect();
+      landing({ x: r.left + r.width / 2, y: r.top + r.height / 2, width: r.width, height: r.height });
+      if (Math.abs(down) >= HEIGHT_STEP) article.style.setProperty('--widget-height', `${Math.max(HEIGHT_MIN, Math.min(HEIGHT_MAX, start.height + down))}px`);
+      if (!narrow) article.style.setProperty('width', `${Math.max(zone.clientWidth / 4, Math.min(zone.clientWidth, start.width + across))}px`);
+      if (w.type === 'traffic' && !w.collapsed) fill(article, { ...w, height: body.offsetHeight }, ctx, order);
+    };
+    const move = (e) => {
+      Object.assign(pointer, { x: e.clientX, y: e.clientY });
+      if (!frameId) frameId = requestAnimationFrame(follow);
     };
     const end = () => {
       handle.removeEventListener('pointermove', move);
       handle.removeEventListener('pointerup', end);
       handle.removeEventListener('pointercancel', end);
+      if (frameId) {
+        cancelAnimationFrame(frameId);
+        follow();
+      }
+      landing(null);
       article.classList.remove('resizing');
       if (size) change(w.id, (x) => Object.assign(x, size));
     };
@@ -619,53 +634,14 @@ export function mountDashboard(root, ctx, order) {
   });
 
   // moved by their handle (the rest of the frame keeps text selection)
-  root.addEventListener('dragstart', (event) => {
-    const article = event.target.closest && event.target.closest('[data-widget]');
-    if (!article) return;
-    if (!byHandle) {
-      event.preventDefault();
-      return;
-    }
-    dragged = article;
-    event.dataTransfer.effectAllowed = 'move';
-    event.dataTransfer.setData('text/plain', '');
-    setTimeout(() => article.classList.add('dragging'), 0);
+  sortable(zone, {
+    pick: (event) => (event.target.closest('.widget-grip') ? event.target.closest('[data-widget]') : null),
+    group: () => zone.querySelectorAll('[data-widget]'),
+    dropped: () => {
+      const list = widgetList();
+      saveWidgets([...zone.querySelectorAll('[data-widget]')].map((a) => list.find((w) => w.id === a.dataset.widget)));
+    },
   });
-  root.addEventListener('dragover', (event) => {
-    if (!dragged || !event.target.closest('#widgets')) return;
-    event.preventDefault();
-    let target = event.target.closest('[data-widget]');
-    if (!target) {   // between two frames: the nearest one
-      let best = Infinity;
-      zone.querySelectorAll('[data-widget]').forEach((x) => {
-        const r = x.getBoundingClientRect();
-        const d = Math.max(r.left - event.clientX, 0, event.clientX - r.right) + Math.max(r.top - event.clientY, 0, event.clientY - r.bottom);
-        if (d < best) {
-          best = d;
-          target = x;
-        }
-      });
-    }
-    if (!target || target === dragged) return;
-    const r = target.getBoundingClientRect();
-    const after = event.clientY > r.bottom - r.height / 4 || (event.clientY > r.top + r.height / 4 && event.clientX > r.left + r.width / 2);
-    zone.insertBefore(dragged, after ? target.nextSibling : target);
-  });
-  const drop = () => {
-    if (!dragged) return;
-    dragged.classList.remove('dragging');
-    dragged = null;
-    const list = widgetList();
-    saveWidgets([...zone.querySelectorAll('[data-widget]')].map((a) => list.find((w) => w.id === a.dataset.widget)));
-    draw();
-  };
-  root.addEventListener('drop', (event) => {
-    if (dragged) {
-      event.preventDefault();
-      drop();
-    }
-  });
-  root.addEventListener('dragend', drop);
 
   // width changed: charts drawn again at the right size
   if (window.ResizeObserver) {
