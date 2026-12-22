@@ -457,6 +457,32 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.problems, [])
         page.context.close()
 
+    def test_devices_that_share_the_name_of_their_model(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        counts = page.evaluate("""async () => {
+          const { countDevices } = await import('./views/home-details.js');
+          const cards = (n, name, name_source, type) => Array.from({ length: n }, (_, i) => (
+            { mac: `${name}${i}`, name, name_source, type }));
+          return [
+            cards(87, 'Mitel 6920w', 'lldp', 'phone'), cards(3, 'SIP-T46', 'lldp', 'phone'), cards(30, 'IPCAM', 'lldp', 'camera'),
+            cards(3, 'backup', 'lldp', 'server'), cards(6, 'kis.example.org', 'dns', 'server'), cards(5, '', 'none', 'unknown'),
+          ].map(countDevices);
+        }""")
+        self.assertEqual(counts, [87, 3, 30, 1, 1, 5])
+        with open(os.path.join(self.data, 'endpoints.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        for item in doc['items']:
+            item['vendor'] = ''
+        page.route(re.compile(r'/data/endpoints\.json'), lambda route: route.fulfill(json=doc))
+        page.evaluate(
+            "localStorage.setItem('librepulse.preferences.v1', JSON.stringify({home_tiles: ['device_workstation']}))"
+        )
+        page.reload()
+        page.click('[data-tile="device_workstation"]')
+        expect(page.locator('main')).to_contain_text('maintenance:fetch-ouis')
+        page.context.close()
+
     def test_nothing_wider_than_the_screen(self):
         page = self.tv_page()
         page.unroute_all()

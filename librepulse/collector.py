@@ -150,6 +150,14 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
     wiring = _wiring(lnms, [r['device_id'] for r in switch_rows], ip_to_mac)
 
     types, ap_ids, ap_macs = _known_devices(lnms, ip_to_mac)
+    ouis = lnms.vendor_ouis()
+    if not ouis and lnms.schema.feature_on('vendors'):
+        log.warning(
+            'librenms.no_vendors',
+            'vendor_ouis is empty, most devices cannot be recognised: lnms maintenance:fetch-ouis (user librenms)',
+            source='librenms.db',
+            subject='vendor_ouis',
+        )
     activity = mem.load(M.ACTIVITY)
     net = F.Network(
         config=conf,
@@ -159,7 +167,7 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
             naming_patterns={**conf.naming_patterns, **patterns},
             vendor_types=tuple(conf.vendor_types),
         ),
-        ouis=lnms.vendor_ouis(),
+        ouis=ouis,
         arp_ip=lambda m: (arp.get(m) or [''])[0],
         dns_name=dns.name,
         access_point_macs=ap_macs,

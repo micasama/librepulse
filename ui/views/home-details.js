@@ -346,8 +346,27 @@ function firmwareBody(doc) {
 
 // ---- connected devices of one type
 
-const deviceKey = (d) => (d.name ? `n:${d.name.toLowerCase()}` : `m:${d.mac}`);
-export const countDevices = (list) => new Set(list.map(deviceKey)).size;
+// Network cards that carry the same name are one device (a server, a laptop with its dock), unless the name names a model:
+// many phones announce « Mitel 6920w » in LLDP, all the same. Not a name of its own: one with a space, one announced in
+// LLDP by more than a few cards, and any name of a phone, which has a single card.
+const CARDS_MAX = 4;
+export function countDevices(list) {
+  const named = new Map();
+  let count = 0;
+  for (const d of list) {
+    if (!d.name || d.type === 'phone' || /\s/.test(d.name.trim())) count += 1;
+    else {
+      const key = d.name.trim().toLowerCase();
+      named.set(key, [...(named.get(key) || []), d]);
+    }
+  }
+  for (const cards of named.values()) {
+    count += cards.length > CARDS_MAX && cards.every((d) => d.name_source === 'lldp') ? cards.length : 1;
+  }
+  return count;
+}
+// LibreNMS has not downloaded the list of the makers of network cards: most devices cannot be told apart.
+const noVendors = (endpoints) => endpoints.items.length > 0 && !endpoints.items.some((d) => d.vendor);
 const proofText = (p) => `${code('proof_source', p.source)}${p.detail && p.source !== 'default_hostname' ? ` ${p.detail}` : ''}`;
 
 function devicesBody(doc, endpoints, type, name, entityOrder) {
@@ -382,7 +401,7 @@ function devicesBody(doc, endpoints, type, name, entityOrder) {
     count: devices,
     body: html`${summaryLine(entityOrder([...byEntity.keys()]).map((e) => chip('muted', `${names.get(e) || t('home.other_entity')} : ${byEntity.get(e)}`)),
       `${t('home.devices.levels', { levels })}${list.length !== devices ? ` — ${t('home.devices.cards', { cards: list.length, devices })}` : ''}`)}
-      ${table(head, rows)}`,
+      ${noVendors(endpoints) ? html`<p class="note">${t('home.devices.no_vendors')}</p>` : ''}${table(head, rows)}`,
   };
 }
 

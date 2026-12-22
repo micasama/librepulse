@@ -368,6 +368,7 @@
    "none": "Aucun appareil de ce type vu sur les ports.",
    "levels": "type {levels}",
    "cards": "{cards} cartes réseau pour {devices} appareils",
+   "no_vendors": "La liste des constructeurs de cartes réseau est vide dans LibreNMS : beaucoup d'appareils restent non identifiés. Pour la remplir, sur le serveur, avec l'utilisateur librenms : lnms maintenance:fetch-ouis",
    "ip_mac": "Adresse IP · MAC",
    "vendor_proof": "Constructeur · preuve",
    "open_port": "Ouvrir la fiche du port"

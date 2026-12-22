@@ -55,6 +55,8 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   bureau, port désactivé) ; le numéro et la couleur du port restent visibles.
 - **Façade** : les noms des voisins et des bornes ne se chevauchent plus, quel que soit leur nombre. Au
   survol d'un nom, son port s'illumine (et l'inverse).
+- **Vignettes d'appareils** : des téléphones qui annoncent tous le nom de leur modèle (« Mitel 6920w ») sont comptés un
+  par un. Si la liste des constructeurs est vide dans LibreNMS, la page et l'installateur le disent, avec la commande.
 - **Pare-feux** : bulle au survol de chaque port (interface, état, vitesse), ou la raison quand rien n'est connu.
 - **Ports** : colonne « État » en entier, adresse MAC mise en forme, ports libres écrits en plages.
 - **VLAN** : noms sans `***`, filtres et tri, VLAN sans poste actif estompés. **Réseaux et DNS** : part des noms en

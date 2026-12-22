@@ -54,6 +54,13 @@ sudo ./install.sh --check
 
 La dernière ligne doit être `Installation in order.` Ouvrir ensuite LibreNMS, menu **Plugins › LibrePulse**.
 
+Si l'installation signale que la liste des constructeurs est vide, beaucoup d'appareils (téléphones, imprimantes…)
+resteront « non identifiés ». LibreNMS la télécharge depuis Internet :
+
+```sh
+sudo -u librenms /opt/librenms/lnms maintenance:fetch-ouis
+```
+
 ## Couper ou retirer
 
 - Couper sans retirer : LibreNMS, **Plugin Admin**, désactiver LibrePulse.

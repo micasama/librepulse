@@ -368,6 +368,7 @@
    "none": "No device of this type seen on the ports.",
    "levels": "type {levels}",
    "cards": "{cards} network cards for {devices} devices",
+   "no_vendors": "The list of network card vendors is empty in LibreNMS: many devices stay unidentified. To fill it, on the server, as the librenms user: lnms maintenance:fetch-ouis",
    "ip_mac": "IP address · MAC",
    "vendor_proof": "Vendor · proof",
    "open_port": "Open the port sheet"

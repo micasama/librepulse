@@ -475,6 +475,10 @@ case $code in
   4) ok "a collection was already running" ;;
   *) tail -5 "$WORK/collect.log" | sed 's/^/         /'; fail "the first collection failed" ;;
 esac
+if as_user grep -qs '"librenms.no_vendors"' "$VAR/data/anomalies.json"; then
+  warn "LibreNMS has no list of network card vendors: many devices will stay unidentified. To fill it:"
+  note "sudo -u $RUN_USER $L/lnms maintenance:fetch-ouis"
+fi
 if as_user "$BIN" tasks --config "$CONF" 2>&1 | log_to tasks.log; then ok "state of the server written"
 else warn "tasks: see $LOG_DIR/tasks.log"; fi
 
