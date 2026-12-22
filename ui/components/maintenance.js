@@ -23,10 +23,11 @@ const TONES = [[/^\[OK\]|^Success|^>>>/, 'ok'], [/^\[WARN\]/, 'warning'], [/^\[F
 const seconds = () => Date.now() / 1000;
 const tone = (text) => (TONES.find(([pattern]) => pattern.test(text)) || [null, ''])[1];
 
-// `lnms device:discover` came with LibreNMS 25.12 (librepulse/server/lnms.py does the same choice).
+// `lnms device:discover` came with LibreNMS 25.12 (librepulse/server/lnms.py does the same choice). Version not read
+// (LibreNMS without its git): the present name; the terminal shows the command that really ran.
 function commandLine(name, deviceId, version) {
   const [major, minor] = String(version).split('.').map(Number);
-  if (name === 'discover' && (major < 25 || (major === 25 && minor < 12))) return `./discovery.php -h ${deviceId}`;
+  if (name === 'discover' && major > 0 && (major < 25 || (major === 25 && minor < 12))) return `./discovery.php -h ${deviceId}`;
   return name in ON_SWITCH ? `${ON_SWITCH[name]} ${deviceId}` : ON_LIBRENMS[name];
 }
 

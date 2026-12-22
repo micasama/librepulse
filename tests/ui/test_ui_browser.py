@@ -1442,6 +1442,32 @@ class Browser(unittest.TestCase):
             with open(path, 'w', encoding='utf-8') as f:
                 f.write(before)
 
+    def test_maintenance_discovery_command_of_each_version(self):
+        path = os.path.join(self.data, 'server.json')
+        with open(path, encoding='utf-8') as f:
+            before = f.read()
+        doc = json.loads(before)
+        others = [c for c in doc['checks'] if c['id'] != 'librenms_version']
+        old, new = './discovery.php -h 2', 'lnms device:discover 2'
+        try:
+            for version, line in (
+                ('24.10.1', old),
+                ('25.11.0', old),
+                ('25.12.0', new),
+                ('26.12.1-3', new),
+                (None, new),
+            ):
+                check = dict(id='librenms_version', group='librenms', state='ok', code='version', restartable=False)
+                doc['checks'] = others + ([check | dict(values=dict(version=version))] if version else [])
+                write(path, doc)
+                page = self.page('fr-FR')
+                self.visit(page, '#/settings/maintenance')
+                expect(page.locator('[data-line="discover"]')).to_have_text(line)
+                page.context.close()
+        finally:
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(before)
+
     def test_no_change_offered_to_a_user_who_is_not_administrator(self):
         self.server.admin = False
         try:
