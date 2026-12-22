@@ -30,9 +30,10 @@ values of `settings.json` (ports chosen with « Surveiller », read by the colle
 
 Added in 1.2.0 (LibrePulse 3.0.4): `deduced` and `sources` of a link and the `doubts` list (`links.json`), the protocol
 `STP` of a neighbour (faceplate); `name_source` of a connected device; `access_points` of a switch and of a port,
-`access_point` of a neighbour, and `access_point` as reason to watch a port. An access point is no longer a `network`
-neighbour: its cable is not a link between switches. `layout_recognised` of a switch, and the medium `sfp56`. New document `firewalls`,
-where `ha` always says what is known of high availability (`on`, `deduced`, `off`, `unknown`).
+`access_point` of a neighbour, `port_devices` of a connected device and `random_addresses` (`endpoints.json`), and `access_point` as reason to watch a port. An access point is no longer a `network`
+neighbour: its cable is not a link between switches. `present` of a connected device (faceplate). `layout_recognised` of a switch, and the medium `sfp56`. New document `maintenance`. New document `firewalls`,
+where `ha` always says what is known of high availability (`on`, `deduced`, `off`, `unknown`). `aggregates` of a switch and `aggregate` of a port (faceplate) and of the ends of a
+link (`links.json`): `source` says where the ports come from, `inactive_ports` are only probable.
 
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.
@@ -63,7 +64,7 @@ Paths are relative to the data folder the engine writes and the interface reads.
 | `faceplate` | `devices/<device_id>.json` | one switch: device, stack members, ports, connected devices, neighbours, health |
 | `links` | `links.json` | network devices and the links between them (map) |
 | `access_points` | `access-points.json` | access points monitored by ping, with the switch port they hang from |
-| `endpoints` | `endpoints.json` | every device seen on an access port, for the search box |
+| `endpoints` | `endpoints.json` | every device seen in the MAC tables in the last 7 days, once, at its nearest port. `port_devices`: that port leads to other equipment and shows this many devices, the exact socket is unknown |
 | `vlans` | `vlans.json` | per VLAN and switch: access, voice and trunk ports |
 | `networks` | `networks.json` | IP networks seen, reverse DNS coverage |
 | `traffic` | `traffic.json` | total traffic, one point per run, 7 days (by switch and by port: 24 hours) |
@@ -71,6 +72,7 @@ Paths are relative to the data folder the engine writes and the interface reads.
 | `dns_settings` | `dns-settings.json` | **input**: DNS servers (with their replicas) and the server of each network, written by the interface |
 | `settings` | `settings.json` | **input**: common settings of the page (appearance, refresh, home page and alert choices), saved by an administrator from « Paramètres > Enregistrement »; each browser can change them for itself. The engine reads `watched_ports` (traffic history) and `desk_verdicts` (LibreNMS map « Desk switches ») |
 | `server` | `server.json` | written by `librepulse tasks`: state of the services, of LibreNMS and of LibrePulse, certificate, backups, last requests of the page and their results, DNS tests |
+| `maintenance` | `maintenance.json` | written by `librepulse tasks` while a command runs: last run of each LibreNMS command of « Paramètres > Maintenance LibreNMS », its output and what it means (`code`, `values`). Served to administrators only, missing until a command has run |
 
 Each document is written to a temporary file then renamed: a reader never sees half a document.
 
@@ -110,7 +112,8 @@ missing; `fatal` no usable result.
 which rule decided (`manual`, `lldp`, `default_hostname`, `naming_pattern`, `vendor`...), `proof.detail` the value
 that matched. `wifi_client` is true for a device seen behind an access point. `name_source` says where the name comes
 from: `manual`, `dns` (reverse DNS of the address ARP gives for the MAC address), `lldp` (announced by the device), or
-`none`: the interface then shows the MAC address and the vendor, never an invented name.
+`none`: the interface then shows the MAC address and the vendor, never an invented name. `devices` holds every address of
+the last 7 days; `present` (1.2.0) tells the ones the last reading of the MAC table (`mac_table_read_at`) still saw.
 
 **Findings** (`switches.switches[].findings[]`) — the notable ports the home page tiles list, one object per port
 and reason, `kind` saying which: `errors`, `stale_errors`, `outages`, `unused`, `desk_switch`, `slow`.
@@ -139,6 +142,8 @@ The regression bench (`bench/`, reference 2.10.1) shows these as expected differ
    voice VLAN, not a link.
 6. No fallback to `ifVlan` for ports without VLAN rows: their VLAN is unknown (empty list), instead of every port of
    the switch, down ones included, showing in the native VLAN.
+7. The devices only seen on a port with more than 30 of them (unsupervised switch, other site, busy access point) are
+   in `endpoints`, once, with `port_devices`; 2.10.1 left them out of its search and of its counts.
 
 Also:
 - all times are Unix seconds (2.10.1 mixed ISO text, `dd/mm HH:MM` text and Unix seconds);

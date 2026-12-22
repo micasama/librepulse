@@ -24,6 +24,7 @@ export const DOCUMENTS = {
   corrections: 'corrections.json',
   dns_settings: 'dns-settings.json',
   server: 'server.json',
+  maintenance: 'maintenance.json',
   settings: 'settings.json',
 };
 

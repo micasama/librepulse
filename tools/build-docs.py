@@ -2,7 +2,8 @@
 """build-docs.py - LibrePulse - writes the « Code source » and « Guide » pages linked from the page footer
 (ui/docs/index.html, ui/docs/guide.html) from the Markdown files, as docs/construire.py did in 2.10.1.
 
-For maintainers, after a change of README.md, docs/GUIDE.md, docs/install.md or CHANGELOG.md:
+For maintainers, after a change of README.md, docs/GUIDE.md, docs/FICHE-TECHNIQUE.md, docs/NOTICE.md,
+docs/install.md or CHANGELOG.md:
     python3 tools/build-docs.py        (Debian package python3-markdown; never needed on the server)
 The pages load nothing from the Internet and hold no inline script or style (same policy as the page, style in
 ui/docs/docs.css, one script ui/docs/back.js for « Retour à LibrePulse »). Screenshots: install.sh copies docs/captures/
@@ -55,7 +56,13 @@ def anchors(body, prefix):
     """Unique anchors per section, and table of contents (titles h1-h3)."""
     ids = set(re.findall(r'<h[1-6] id="([^"]+)">', body))
     body = re.sub(r'<h([1-6]) id="([^"]+)">', lambda m: f'<h{m[1]} id="{prefix}-{m[2]}">', body)
-    body = re.sub(r'href="#([^"]+)"', lambda m: f'href="#{prefix}-{m[1]}"' if m[1] in ids else m[0], body)
+
+    # GitHub keeps the double hyphens and the last one of « Carte « Switchs de bureau » », this converter does not
+    def target(m):
+        name = next((n for n in (m[1], re.sub('-+', '-', m[1]).strip('-')) if n in ids), None)
+        return f'href="#{prefix}-{name}"' if name else m[0]
+
+    body = re.sub(r'href="#([^"]+)"', target, body)
     toc = [
         (int(n), i, re.sub(r'<[^>]+>', '', t)) for n, i, t in re.findall(r'<h([123]) id="([^"]+)">(.*?)</h\1>', body)
     ]
@@ -105,6 +112,9 @@ def repository(path):
 
 # links of the Markdown files: guide sections stay on the guide page, other files open in the repository
 GUIDE_LINKS = [
+    (r'\]\(GUIDE\.md\)', '](#guide)'),
+    (r'\]\(NOTICE\.md\)', '](#notice)'),
+    (r'\]\(FICHE-TECHNIQUE\.md\)', '](#fiche)'),
     (r'\]\(install\.md#([^)]+)\)', r'](#installation-\1)'),
     (r'\]\(install\.md\)', '](#installation)'),
     (r'\]\(\.\./([^)#]+)\)', lambda m: f']({repository(m[1])})'),
@@ -112,12 +122,20 @@ GUIDE_LINKS = [
 ]
 os.makedirs(OUT, exist_ok=True)
 guide, guide_toc = anchors(md('docs/GUIDE.md', GUIDE_LINKS), 'g')
+notice, notice_toc = anchors(md('docs/NOTICE.md', GUIDE_LINKS), 'n')
+sheet, sheet_toc = anchors(md('docs/FICHE-TECHNIQUE.md', GUIDE_LINKS), 'f')
 install, install_toc = anchors(md('docs/install.md', GUIDE_LINKS), 'installation')
 history, history_toc = anchors(md('CHANGELOG.md', []), 'h')
 page(
     'Guide',
     f'Installation, utilisation, configuration, sécurité · version {VERSION}',
-    [('guide', (guide, guide_toc)), ('installation', (install, install_toc)), ('historique', (history, history_toc))],
+    [
+        ('guide', (guide, guide_toc)),
+        ('fiche', (sheet, sheet_toc)),
+        ('notice', (notice, notice_toc)),
+        ('installation', (install, install_toc)),
+        ('historique', (history, history_toc)),
+    ],
     'guide.html',
 )
 
@@ -166,6 +184,8 @@ README_LINKS = [
     (r'\]\(docs/captures/', '](captures/'),
     (r'\]\(docs/GUIDE\.md#([^)]+)\)', r'](guide.html#g-\1)'),
     (r'\]\(docs/GUIDE\.md\)', '](guide.html#guide)'),
+    (r'\]\(docs/NOTICE\.md\)', '](guide.html#notice)'),
+    (r'\]\(docs/FICHE-TECHNIQUE\.md\)', '](guide.html#fiche)'),
     (r'\]\(docs/install\.md\)', '](guide.html#installation)'),
     (r'\]\(CHANGELOG\.md\)', '](guide.html#historique)'),
     (r'\]\(((?:docs/)?[\w./-]+\.md|LICENCE)\)', lambda m: f']({repository(m[1])})'),

@@ -27,7 +27,7 @@ function bytes(n) {
 // Words of one check, from its code and figures (the server never sends sentences).
 function detail(c) {
   const v = c.values || {};
-  const params = { ...v };
+  const params = { ...v, count: v.count ?? v.late ?? v.stale };
   if (v.at) params.ago = relative(v.at);
   if (v.since) params.since = dateTime(v.since);
   if (v.free_bytes !== undefined) params.free = bytes(v.free_bytes);

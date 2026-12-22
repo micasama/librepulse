@@ -7,7 +7,7 @@
  *
  *   GET  <base>                 the interface (ui/index.html), for a user signed in to LibreNMS; otherwise the
  *                               LibreNMS sign-in page
- *   GET  <base>data/<document>  a document of the data contract (DATA_DIR), signed-in users
+ *   GET  <base>data/<document>  a document of the data contract (DATA_DIR), signed-in users (maintenance.json: administrators)
  *   GET  <base>backups/<file>   a backup archive, administrators
  *   POST <base>api              a JSON request {"action": ...}, header X-LibrePulse-Request: 1 (a cross-site form
  *                               cannot send it), same origin. See docs/web-interface.md for the actions.
@@ -39,8 +39,10 @@ const DEVICE_TYPES = [
 ];
 const USER_ACTIONS = ['whoami', 'collect'];
 const ADMIN_ACTIONS = ['set_device', 'remove_device', 'set_naming_pattern', 'remove_naming_pattern', 'set_dns', 'set_settings', 'remove_settings',
-    'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'restart'];
-const QUEUED = ['collect', 'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'restart'];
+    'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart'];
+const QUEUED = ['collect', 'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart'];
+// LibreNMS commands an administrator may run (librepulse/server/maintenance.py): name => takes a switch
+const MAINTENANCE = ['ping' => true, 'poll' => true, 'discover' => true, 'fetch_ouis' => false, 'validate' => false];
 const RESTARTABLE = '/^(nginx|apache2|httpd|php[0-9.]*-fpm|mariadb|mysql|mysqld|rrdcached|redis-server|redis|snmpd|librenms)\.service$|^librenms-scheduler\.timer$/';
 const MAX_BODY = 3145728;          // 3 MiB: the common settings may carry a logo and a background picture
 // Common settings of every browser (« Paramètres > Enregistrement »): name => type. The page checks them again.
@@ -171,19 +173,40 @@ function check_method(string $kind, string $method): void
     }
 }
 
+/** Page shown to a signed-in user who may not see the whole network, in French or English like the interface. */
+function no_access(string $languages): never
+{
+    [$lang, $title, $text, $back] = str_starts_with(strtolower($languages), 'fr')
+        ? ['fr', 'Accès non autorisé', 'LibrePulse montre tout le réseau. Il est réservé aux administrateurs de LibreNMS et aux comptes en '
+            . 'lecture globale (« global-read »). Un administrateur de LibreNMS peut vous donner ce rôle.', 'Retour à LibreNMS']
+        : ['en', 'Access not allowed', 'LibrePulse shows the whole network. It is for LibreNMS administrators and global read accounts '
+            . '(“global-read”). A LibreNMS administrator can give you this role.', 'Back to LibreNMS'];
+    throw new Reply(403, ['Content-Type' => 'text/html; charset=utf-8', 'Cache-Control' => 'no-store', 'Vary' => 'Accept-Language',
+        'Content-Security-Policy' => CSP],
+        "<!DOCTYPE html>\n<html lang=\"$lang\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>LibrePulse</title>"
+        . "<h1>$title</h1><p>$text</p><p><a href=\"../\">$back</a></p></html>\n");
+}
+
 /**
- * Answers one request of a signed-in user (['name' => ..., 'admin' => bool]): never returns, always throws a Reply.
+ * Answers one request of a signed-in user (user_of()): never returns, always throws a Reply. The documents tell the
+ * whole network: only for those who see every device in LibreNMS (3.0.4).
  * $index: the page, already prepared by the caller. $server: the request headers ($_SERVER style).
  * $body: reads at most n bytes of the request body.
  */
 function handle(array $s, string $kind, string $rest, array $user, array $server, callable $body, callable $index): never
 {
+    if (!$user['reader']) {
+        $kind === 'index' ? no_access($server['HTTP_ACCEPT_LANGUAGE'] ?? '') : reply(403, ['error' => 'rights']);
+    }
     if ($kind === 'index') {
         $index();
     }
     if ($kind === 'data') {
         if (!preg_match('#^(?:[a-z][a-z-]{1,30}|devices/\d{1,9})\.json$#', $rest)) {
             reply(404, ['error' => 'missing']);
+        }
+        if ($rest === 'maintenance.json' && !$user['admin']) {   // output of commands run on the server
+            reply(403, ['error' => 'admin']);
         }
         send_file($s['DATA_DIR'] . '/' . $rest, 'application/json; charset=utf-8');
     }
@@ -263,7 +286,10 @@ function librenms_logo(): string
     }
 }
 
-/** ['name' => ..., 'admin' => bool] of a LibreNMS user (App\Models\User). */
+/**
+ * ['name' => ..., 'admin' => bool, 'reader' => bool] of a LibreNMS user (App\Models\User). reader: sees every device in
+ * LibreNMS, by its own ability "global-read" (administrators and global read accounts). In doubt: no.
+ */
 function user_of(object $user): array
 {
     $admin = false;
@@ -274,10 +300,11 @@ function user_of(object $user): array
         if (!$admin && method_exists($user, 'isAdmin')) {
             $admin = (bool)$user->isAdmin();
         }
+        $reader = $admin || (method_exists($user, 'can') && $user->can('global-read'));
     } catch (\Throwable $e) {
-        $admin = false;
+        $admin = $reader = false;
     }
-    return ['name' => (string)($user->username ?? ''), 'admin' => $admin];
+    return ['name' => (string)($user->username ?? ''), 'admin' => $admin, 'reader' => $reader];
 }
 
 // ------------------------------------------------------------------------------------------------ validation
@@ -370,7 +397,8 @@ function corrections(string $data, array $body): void
     }
     $pattern = is_string($body['pattern'] ?? null) ? strtolower($body['pattern']) : '';
     $type = $action === 'set_naming_pattern' ? ($body['type'] ?? '') : '';
-    if (!preg_match('/^[a-z0-9#._-]{2,40}$/', $pattern) || ($action === 'set_naming_pattern'
+    // the shapes the page offers, whatever the names of the devices hold: « mitel #### » (valid_shape() of the engine)
+    if (!preg_match('/^\P{Cc}{2,40}\z/u', $pattern) || $pattern !== trim($pattern) || ($action === 'set_naming_pattern'
             && (!str_contains($pattern, '#') || !in_array($type, DEVICE_TYPES, true)))) {
         reply(400, ['error' => 'invalid']);
     }
@@ -514,6 +542,16 @@ function queued_args(array $s, array $body): array
             $f = $body['file'] ?? null;
             return is_string($f) && preg_match('/^librepulse-backup-\d{4}-\d\d-\d\d\.tar\.gz$/', $f)
                 ? ['file' => $f] : reply(400, ['error' => 'invalid']);
+        case 'maintenance':
+            $c = $body['command'] ?? null;
+            if (!is_string($c) || !isset(MAINTENANCE[$c])) {
+                reply(400, ['error' => 'invalid']);
+            }
+            if (!MAINTENANCE[$c]) {
+                return ['command' => $c];
+            }
+            $i = $body['device_id'] ?? null;
+            return is_int($i) && $i > 0 && $i < 1000000000 ? ['command' => $c, 'device_id' => $i] : reply(400, ['error' => 'invalid']);
         case 'restart':
             if (!in_array($s['RESTART_SERVICES'], ['yes', 'true', '1', 'on'], true)) {
                 reply(403, ['error' => 'restarts_off']);

@@ -225,6 +225,12 @@ export function layout(nodes, links, entities, saved = {}) {
   return { positions, zones: drawn };
 }
 
+// Middle of a path of linkPath(), where the number of cables of an aggregate is written.
+export function linkMiddle(d) {
+  const n = d.match(/-?[\d.]+/g).map(Number);
+  return [0, 1].map((i) => (n[i] + 3 * n[i + 2] + 3 * n[i + 4] + n[i + 6]) / 8);
+}
+
 // Curve between two boxes: from side to side when they are in different columns, else from top to bottom. `shift` keeps
 // parallel links (aggregates) apart.
 export function linkPath(A, B, widthA, widthB, shift) {

@@ -3,27 +3,34 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
-## 3.0.4 — à paraître
+## 3.0.4 — 22/12/2026
 
 **À savoir avant de mettre à jour**
 - LibrePulse ne fait plus que **lire** la base de LibreNMS par défaut. La carte « Switchs de bureau » dessinée dans
   LibreNMS s'active avec `install.sh --desk-map`. Une installation 3.0.3, où elle était toujours active, la garde.
+- **Accès limité** : la page montre tout le réseau, elle ne s'ouvre donc plus qu'aux administrateurs de LibreNMS et aux
+  comptes en lecture globale (`global-read`). Un compte limité à quelques appareils est refusé ; le compte d'un écran TV
+  doit avoir ce rôle.
 - Versions minimum : LibreNMS 24.2 et PHP 8.1 (24.10 et PHP 8.2 en plugin), MariaDB 10.6.
 
 **Installation**
 - **`install.sh --precheck`** dit si le serveur est prêt, sans rien modifier : versions, serveur web, droits, place,
   base de LibreNMS. Les mêmes contrôles passent avant toute installation.
 - **Retour arrière complet** : si une étape échoue ou si l'installation est interrompue, fichiers, compte de base,
-  serveur web, plugin et tâches sont remis comme avant.
+  serveur web, plugin et tâches sont remis comme avant, et l'installateur rend toujours la main.
+- L'installateur n'écrit plus lui-même (root) dans le dossier des journaux, qui appartient à l'utilisateur de LibreNMS,
+  reprend les journaux créés par root jusqu'à la 3.0.3, et refuse un nom de base de données inhabituel.
 - La première collecte affiche son avancement et laisse le PoE et la plupart des noms DNS aux passages suivants.
 - **La page s'ouvre avec toutes les versions de LibreNMS depuis la 24.2** : à côté de LibreNMS, elle répondait comme
   si personne n'était connecté sur les versions essayées avant la 26.12. Le plugin s'installe aussi sur les versions
   antérieures (réglage de Composer refusé), et demande le second facteur quand LibreNMS l'exige.
-- Notice courte pour installer le plugin sur un LibreNMS en service (`docs/NOTICE.md`).
+- Notice courte pour installer le plugin sur un LibreNMS en service (`docs/NOTICE.md`), et fiche technique d'une page
+  (`docs/FICHE-TECHNIQUE.md`).
 
 **Liaisons et carte**
 - LLDP/CDP, spanning tree, tables MAC et ARP sont **croisés**. Une liaison que personne n'annonce est tracée en
   pointillé, « déduite », seulement si le spanning tree et les tables MAC sont d'accord ; sinon elle est signalée.
+- Les ports d'une agrégation sont reconnus dans LibreNMS (`ports_stack` était lu à l'envers).
 - Les switchs ne se chevauchent plus. Au survol, le switch et ses voisins restent nets, le reste s'estompe, et un
   panneau liste les voisins.
 - **Bornes Wi-Fi** : pastille cyan (ambre si une borne est hors ligne) sur la carte, l'accueil, la façade et le tableau
@@ -44,17 +51,78 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **Accueil** : la recherche s'élargit quand on l'utilise ; une tuile « Organiser » termine chaque groupe et remplace le
   bouton de la barre ; tous les widgets se redimensionnent par leur coin (souris ou clavier) ; le « Top 5 des liens
   chargés » tient sans ascenseur ; « Rafraîchir les MAC » est dans Paramètres.
+- **« À traiter maintenant »** : nouveau widget du tableau de bord. Un problème par ligne (switch, cause, entité), le
+  plus grave d'abord ; la pastille donne leur nombre et « Réduire » le ramène à une ligne. Les listes montrent toutes leurs lignes, sans ascenseur tant que l'écran le permet. Tous les
+  groupes ont la même largeur et les mêmes écarts, et une entité seule garde une largeur de carte normale.
+- **Accueil plus rapide à lire** : les entités tiennent sur une ligne, celle qui a un problème d'abord (sauf ordre
+  choisi à la main) et dit lequel en toutes lettres ; chaque vignette a un titre et un détail courts, grise à zéro. Sur
+  « Volume de données », un pic isolé n'écrase plus la courbe : il est noté « hors échelle ». Le tracé du logo apparaît
+  très léger, derrière toutes les pages, sauf au Mode TV ou si un fond est choisi dans « Paramètres ».
+- **Trois groupes titrés** sur l'accueil : « Vue d'ensemble », « Switchs » et « Tableau de bord », avec ce que chacun
+  contient.
+- **Déplacements souples** : une vignette, une entité, un switch ou un widget suit la souris (ou le doigt, pour un widget),
+  les autres glissent pour lui faire place et un cadre pointillé montre où il se posera ; Échap annule. La taille d'un
+  widget suit aussi la souris.
+- **« Organiser » ne déplace plus rien** : chaque vignette, entité et widget garde sa place avant, pendant et après ;
+  « Ajouter une vignette » prend la place de la tuile « Organiser ».
 - **Page d'un switch** : compteurs à zéro repliés dans « Rien à signaler », messages de santé identiques regroupés,
   boutons « Repérer » au-dessus de la façade, légende dessous.
+- **Façade** : pastilles rondes au bord de chaque port, toutes dans le même style (borne Wi-Fi, PoE, liaison, switch de
+  bureau, port désactivé) ; le numéro et la couleur du port restent visibles.
+- **Façade** : les noms des voisins et des bornes ne se chevauchent plus, quel que soit leur nombre. Au
+  survol d'un nom, son port s'illumine (et l'inverse).
+- **Vignettes d'appareils** : des téléphones qui annoncent tous le nom de leur modèle (« Mitel 6920w ») sont comptés un
+  par un. Si la liste des constructeurs est vide dans LibreNMS, la page et l'installateur le disent, avec la commande.
+- **Appareils comptés en entier** : ceux qui sont derrière un port très fréquenté (switch non supervisé, autre site,
+  borne chargée : plus de 30 appareils) manquaient dans les vignettes et la recherche. Ils y sont, une seule fois,
+  avec la mention « N appareils derrière ce port ». La seconde adresse d'une borne n'est plus prise pour un client Wi-Fi.
+- **« Rafraîchir les MAC » marche avec toutes les versions de LibreNMS** : avant la 25.12, la commande utilisée n'existe
+  pas ; LibrePulse lance alors l'ancienne (`discovery.php`).
+- Un fichier abîmé (corrections, historique du trafic) ou des réglages enregistrés avec les accents de Windows
+  n'arrêtent plus la collecte. Un port retiré de LibreNMS n'est plus compté.
+- **Conventions de nommage** : une forme de nom avec une espace, un accent ou un autre signe (« mitel #### ») se valide
+  aussi ; elle était refusée (« Valeur invalide »).
+- Bas de page : « Fait avec ❤ et Claude ».
+- Un espace sépare le bouton « Exporter (CSV) » de ce qui est dessous (Bornes Wi-Fi, recherche).
+- **VLAN** portés seulement par un agrégat listés ; **Réseaux et DNS** : chaque adresse comptée, même quand un appareil
+  en a plusieurs ; une liste coupée à l'écran dit combien de lignes elle contient en tout.
+- **Pare-feux** : bulle au survol de chaque port (interface, état, vitesse), ou la raison quand rien n'est connu.
+- **Agrégations de ports** (LACP, Bridge-Aggregation, Trk, Port-channel) : contour rose autour des ports agrégés, avec
+  sa légende ; survoler un port allume les autres de la même agrégation. Bouton « Agrégations » pour les repérer, ligne dans la fiche du port, liste sur la page du switch avec les
+  câbles actifs et inactifs, un seul trait « ×2 » sur la carte. Le spanning tree d'un port agrégé est celui de
+  l'agrégation. Ce que LibreNMS ne dit pas est marqué « déduit » ou « probable ».
+- **Câbles de pile** : un câble entre deux membres d'une pile est écrit « pile : membre 2 » (et plus le nom du switch
+  lui-même), avec sa pastille grise ; il n'est plus compté dans les liaisons réseau.
 - **Ports** : colonne « État » en entier, adresse MAC mise en forme, ports libres écrits en plages.
 - **VLAN** : noms sans `***`, filtres et tri, VLAN sans poste actif estompés. **Réseaux et DNS** : part des noms en
   barre neutre, serveur par défaut écrit « par défaut ».
 - **Switchs de bureau** : un administrateur confirme ou rejette (faux positif), le choix est gardé partout.
-- **Mode TV** : le logo s'affiche aussi en plugin LibreNMS ; quatre affichages au choix dans Paramètres › Mode TV (Sobre, Salle de contrôle, Carte vivante, Mur de
-  sites) ; `#/tv?layout=…` fixe celui d'un écran.
+- **Mode TV** : le logo s'affiche aussi en plugin LibreNMS ; cinq affichages au choix dans
+  Paramètres › Mode TV (Sobre, Salle de contrôle, Carte vivante, Mur de sites, Classique) ; `#/tv?layout=…` fixe celui d'un écran. Lors d'une grosse panne, les switchs hors ligne qui ne tiennent pas
+  à l'écran sont comptés (« … +12 »).
+- **Mode TV « Classique »** : l'affichage de la 2.10 est de retour, avec ses compteurs, tous les switchs par entité, le
+  bandeau des coupures et la fenêtre d'alerte. En plus : avec beaucoup d'entités, elles passent sur plusieurs rangées ; un
+  switch en alerte est dit en haut de l'écran ; une nouvelle coupure d'un port alerte même si le total sur 24 h n'a pas
+  changé.
+- **Maintenance LibreNMS** (Paramètres, administrateurs) : tester, réinterroger ou redécouvrir un switch, mettre à jour la
+  liste des constructeurs, vérifier l'installation de LibreNMS. Chaque bouton dit ce qu'il fait et quand s'en servir ; un
+  terminal en lecture seule montre la commande, son résultat et ce qu'il veut dire.
+- Petits écrans et tablettes : plus de débordement sur l'accueil et Réseaux et DNS.
+- Un switch **ignoré** est écrit « 1 ignoré » au Mode TV, au lieu de « tous répondent ».
+- **Trafic** : un compteur reparti de zéro (switch redémarré) ne dessine plus un pic impossible ; un débit très au-dessus
+  de la vitesse du port est écarté. Les dates du graphique ne se chevauchent plus.
+- **Petits écrans** : les pages « Serveur » et « État de LibrePulse » tiennent dans la largeur d'un téléphone.
+- **Fenêtre Paramètres** : même taille, même place et même menu dans toutes les sections ; seule la page de droite défile.
+- **Fiche d'un port** : elle commence par ce qui est **sur le câble**, puis ce qui est **derrière** (clients d'une borne, PC
+  derrière un téléphone, appareils derrière un switch), chacun une seule fois. Seuls les appareils vus au dernier relevé
+  des adresses MAC sont dits présents ; ceux des 7 derniers jours sont repliés, avec leur date.
+- Une borne Wi-Fi suivie par LibreNMS mais muette en LLDP n'est plus prise pour un switch de bureau.
+- **Bouton Paramètres** : son nom et deux engrenages qui tournent ; survolé ou menu ouvert, il passe au violet avec un grand
+  engrenage derrière. **« Retour vers LibreNMS »** : au survol, le logo de LibreNMS remplit le fond du bouton.
+- Paramètres › Sécurité HTTPS dit que LibreNMS n'est pas servi en HTTPS, au lieu de parler d'un fichier introuvable.
 
-**Données** : contrat 1.2.0 (ajouts seulement), nouveau document `firewalls`. Collecte environ 20 % plus rapide sur un
-réseau de 94 switchs.
+**Données** : contrat 1.2.0 (ajouts seulement), nouveaux documents `firewalls` et `maintenance`. Durée de collecte
+inchangée (environ 8 s pour 94 switchs), avec tous les appareils comptés.
 
 ## 3.0.3 — 19/12/2026
 

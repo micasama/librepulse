@@ -59,11 +59,18 @@
   {
    "a": {
     "node": "device:1",
-    "port": "GE1/0/23"
+    "port": "GE1/0/23",
+    "aggregate": null
    },
    "b": {
     "node": "device:2",
-    "port": "GE1/0/24"
+    "port": "GE1/0/24",
+    "aggregate": {
+     "port_id": 700,
+     "name": "Bridge-Aggregation1",
+     "ports": 1,
+     "ports_up": 1
+    }
    },
    "speed_bps": 1000000000.0,
    "oper_status": "up",
@@ -80,11 +87,13 @@
   {
    "a": {
     "node": "device:1",
-    "port": "XGE1/0/1"
+    "port": "XGE1/0/1",
+    "aggregate": null
    },
    "b": {
     "node": "external:11",
-    "port": "port1"
+    "port": "port1",
+    "aggregate": null
    },
    "speed_bps": 10000000000.0,
    "oper_status": "up",
@@ -102,12 +111,14 @@
    "a": {
     "node": "device:3",
     "port": "24",
-    "port_id": 301
+    "port_id": 301,
+    "aggregate": null
    },
    "b": {
     "node": "device:1",
     "port": "GE1/0/22",
-    "port_id": 122
+    "port_id": 122,
+    "aggregate": null
    },
    "speed_bps": 1000000000.0,
    "oper_status": "up",

@@ -21,6 +21,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from ..analysis.networks import ipv4
+from ..analysis.ports import is_aggregate, is_virtual
 from ..anomalies import AnomalyLog
 from .database import Database, placeholders, unix
 from .errors import SchemaError
@@ -387,17 +388,26 @@ class LibreNMS:
         return self.db.rows("SELECT DISTINCT device_id, bridgeAddress FROM stp WHERE bridgeAddress <> ''")
 
     def aggregate_members(self) -> dict[int, int]:
-        """{port_id: port_id of the aggregate it belongs to} (ifStackTable). Only the aggregates: a VLAN interface is
-        stacked on ports too."""
+        """{port_id: port_id of the aggregate it belongs to} (ifStackTable). Only the aggregates and their physical
+        ports: a VLAN interface is stacked on ports and on aggregates too. LibreNMS keeps the upper layer, the aggregate,
+        in low_port_id; the types say it whatever the side."""
         if not self.schema.feature_on('aggregates') or not self._has('ports', 'ifType'):
             return {}
-        return {
-            r['low_port_id']: r['high_port_id']
-            for r in self.db.rows(
-                'SELECT s.low_port_id, s.high_port_id FROM ports_stack s JOIN ports p ON p.port_id = s.high_port_id '
-                "WHERE p.ifType = 'ieee8023adLag' AND s.low_port_id IS NOT NULL ORDER BY s.low_port_id"
-            )
-        }
+        members = {}
+        for r in self.db.rows(
+            'SELECT a.port_id AS a, a.ifType AS a_type, a.ifName AS a_name, b.port_id AS b, b.ifType AS b_type, '
+            'b.ifName AS b_name FROM ports_stack s '
+            'JOIN ports a ON a.port_id = s.low_port_id JOIN ports b ON b.port_id = s.high_port_id '
+            "WHERE a.ifType IN ('ieee8023adLag', 'propVirtual') OR b.ifType IN ('ieee8023adLag', 'propVirtual') "
+            'ORDER BY s.id'
+        ):
+            for aggregate, kind, name, port, other in (
+                (r['a'], r['a_type'], r['a_name'], r['b'], r['b_type']),
+                (r['b'], r['b_type'], r['b_name'], r['a'], r['a_type']),
+            ):
+                if is_aggregate(kind, name) and not is_virtual(other):
+                    members[port] = aggregate
+        return members
 
     def transceivers(self, device_id: int) -> list[dict[str, Any]]:
         """Optical modules: [{port_id, vendor, model}]."""
@@ -462,6 +472,18 @@ class LibreNMS:
             r['ipv4'] = [x for x in (r['ipv4'] or '').split(',') if x]
             r['last_seen'] = unix(r['last_seen'])
         return rows
+
+    def mac_table(self, max_age_days: int = MAC_MAX_AGE_DAYS) -> list[tuple[int, int, str]]:
+        """(device_id, port_id, MAC address), once each, of every device seen in the last `max_age_days` days."""
+        if not self.schema.feature_on('mac_tables'):
+            return []
+        age, params = self._fdb_age('', max_age_days)
+        return [
+            (r['device_id'], r['port_id'], r['mac_address'])
+            for r in self.db.rows(
+                f'SELECT DISTINCT device_id, port_id, mac_address FROM ports_fdb WHERE port_id > 0{age}', params
+            )
+        ]
 
     def mac_places(self, macs: Iterable[str], max_age_days: int = MAC_MAX_AGE_DAYS) -> dict[tuple[int, str], int]:
         """{(device_id, MAC): port_id} where each device last saw these addresses."""

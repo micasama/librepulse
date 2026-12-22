@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>LibrePulse</title>
+  <defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="512" y2="512"><stop offset="0" stop-color="#4f8cff"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+  <g fill="none" stroke="url(#g)" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="502" height="502" rx="110" stroke-width="10"/><rect x="92" y="300" width="328" height="96" rx="22" stroke-width="9"/><path d="M72 216 H178 L208 156 L250 276 L290 116 L322 216 H440" stroke-width="30"/></g>
+  <g fill="url(#g)"><rect x="122" y="326" width="44" height="44" rx="9"/><rect x="182" y="326" width="44" height="44" rx="9"/><rect x="242" y="326" width="44" height="44" rx="9" opacity=".5"/><rect x="302" y="326" width="44" height="44" rx="9"/><circle cx="378" cy="348" r="10"/></g>
+</svg>

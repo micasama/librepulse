@@ -1,10 +1,10 @@
 // header-buttons.js - buttons of the header added in 3.0.2: « Back to LibreNMS » with the logo of LibreNMS (read
-// from the LibreNMS server itself, never copied here), « Firewalls » and « TV mode », drawn as a small animated wall and TV.
+// from the LibreNMS server itself, never copied here), « Firewalls », « TV mode » and « Settings », drawn as a small animated wall, TV and gears.
 // micasama - GPL-3.0-or-later
 
 import { currentSession } from '../core/api.js';
 import { html, render } from '../core/html.js';
-import { fireWall, tvSet } from '../core/icons.js';
+import { fireWall, gears, tvSet } from '../core/icons.js';
 import { t } from '../core/i18n.js';
 import { pref } from '../core/prefs.js';
 import { link } from '../core/router.js';
@@ -52,8 +52,22 @@ export function drawLibrenmsButton(header) {
 function watchLibrenmsLogos(slot, base) {
   const button = slot.querySelector('.librenms-button');
   if (!button) return;
+  // the same logo, large and see-through, behind the text of the hovered button
   const done = () => {
-    if (!button.querySelector('img.librenms-logo')) button.classList.add('no-logo');
+    const logos = [...button.querySelectorAll('img.librenms-logo')];
+    button.classList.toggle('no-logo', !logos.length);
+    button.querySelector('.librenms-back')?.remove();
+    if (!logos.length) return;
+    const back = document.createElement('i');
+    back.className = 'librenms-back';
+    back.append(...logos.map((logo) => {
+      const large = document.createElement('img');
+      large.className = ['light', 'dark'].find((variant) => logo.classList.contains(variant)) || '';
+      large.alt = '';
+      large.src = logo.src;
+      return large;
+    }));
+    button.prepend(back);
   };
   const fail = (img) => {
     if (img.dataset.fallback === 'official') {
@@ -82,6 +96,11 @@ function watchLibrenmsLogos(slot, base) {
 // « Pare-feux »: a small wall of bricks under a flame, same shape and same beat as the « TV mode » button beside it.
 export function firewallButton() {
   return html`<a class="firewall-button" href="${link(['firewalls'])}" data-nav="firewalls" title="${t('header.firewalls')}"><i class="firewall-bricks"></i>${fireWall()}<span>${t('nav.firewalls')}</span></a>`;
+}
+
+// « Paramètres »: two gears that turn, same shape as its neighbours; it opens the menu (update, settings, theme, language).
+export function settingsButton() {
+  return html`<button type="button" class="settings-button" data-action="menu" aria-haspopup="true" aria-expanded="false" aria-label="${t('nav.settings')}" title="${t('header.menu')}">${gears()}<span>${t('nav.settings')}</span></button>`;
 }
 
 export function tvButton() {

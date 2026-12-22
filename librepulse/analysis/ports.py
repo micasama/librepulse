@@ -131,6 +131,12 @@ def is_virtual(if_type: Any) -> bool:
     return NUMERIC_IF_TYPES.get(t, t) in VIRTUAL_IF_TYPES
 
 
+def is_aggregate(if_type: Any, name: Any) -> bool:
+    """Aggregated link. Cisco IOS gives its Port-channel the type of any virtual interface: its name says it."""
+    t = str(if_type or '').strip().lower()
+    return t in ('ieee8023adlag', '161') or (t in ('propvirtual', '53') and bool(PORT_CHANNEL.match(name or '')))
+
+
 def medium_from_name(name: str) -> str:
     """Physical kind of a port from its name: rj45, sfp, sfp+, sfp28, qsfp, qsfp28 or management."""
     t = name.lower()
@@ -193,6 +199,7 @@ def split_name(name: str, fast_ethernet_switch: bool) -> tuple[int, int, int, st
     return _member_number(member), int(slot), number, medium
 
 
+PORT_CHANNEL = re.compile(r'^(port-channel|po) ?\d+$', re.I)
 LINK_AGGREGATE = re.compile(r'^link aggregate', re.I)
 # Netgear, Dell N-Series and EdgeSwitch say the speed a port is made for: "Slot: 0 Port: 25 10G - Level"
 MADE_FOR = re.compile(r'port: *\d+ +(\d+)G - level', re.I)
@@ -282,11 +289,22 @@ def number(value: Any) -> float:
         return 0.0
 
 
+# LibreNMS divides what a counter gained by the time between two polls: when a counter starts again from 0 (switch or
+# card restarted), it can write hundreds of Gbit/s. Above this share of the speed of the port, the figure is no traffic.
+IMPOSSIBLE_RATE = 1.5
+
+
+def bit_rate(octets: Any, speed_bps: float | None) -> float:
+    """Bits per second of a port, 0 when the port could not have carried them."""
+    bits = number(octets) * 8
+    return 0.0 if speed_bps and bits > speed_bps * IMPOSSIBLE_RATE else bits
+
+
 def traffic_and_errors(row: dict[str, Any], speed_bps: float | None) -> dict[str, Any]:
     """Traffic, utilisation and errors of a port row. Errors count only on a port that is up: on a port that is down,
     LibreNMS keeps the rate of its last active poll (frozen, sometimes huge), kept apart as stale errors."""
     up = row.get('ifOperStatus') == 'up'
-    bits_in, bits_out = number(row.get('ifInOctets_rate')) * 8, number(row.get('ifOutOctets_rate')) * 8
+    bits_in, bits_out = (bit_rate(row.get(f'if{way}Octets_rate'), speed_bps) for way in ('In', 'Out'))
     e_in, e_out = number(row.get('ifInErrors_rate')), number(row.get('ifOutErrors_rate'))
     packets = number(row.get('ifInUcastPkts_rate')) + number(row.get('ifOutUcastPkts_rate'))
     return dict(
@@ -300,6 +318,12 @@ def traffic_and_errors(row: dict[str, Any], speed_bps: float | None) -> dict[str
         else None,
         stale_errors_per_second=0 if up else round(e_in + e_out, 2),
     )
+
+
+def description(row: dict[str, Any]) -> str:
+    """Description someone gave to the port ('' for the one the switch makes up from its name)."""
+    alias, name = row.get('ifAlias'), row.get('ifName')
+    return (alias or '').strip('* ') if alias not in (None, name, f'{name} Interface') else ''
 
 
 def seconds_in_state(if_last_change: Any, uptime: int) -> int | None:

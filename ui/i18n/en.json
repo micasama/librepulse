@@ -47,6 +47,7 @@
   "contract": "data contract {version}",
   "no_data": "No data yet: the collection engine has not written its documents.",
   "from": "data from",
+  "made": "Made with {heart} and Claude",
   "source": "Source code",
   "guide": "Installation guide"
  },
@@ -97,8 +98,8 @@
    "firmware": "Software version of each switch, grouped by model. A switch is « to update » when another switch of the same model has a newer version.",
    "slow_10": "Ports up negotiated at 10 Mb/s: damaged cable or socket, failed negotiation, or very old device. A marker, not an alert.",
    "slow_100": "Gigabit-capable ports negotiated at 100 Mb/s: often a cable that only carries 2 pairs out of 4. Ports that are 10/100 by design are not listed.",
-   "lost_neighbours": "At the last discovery, LibreNMS read no LLDP/CDP neighbour for these switches although it knew some at the previous pass: most often the SNMP read timed out (busy switch, many ports). Their links are missing from the map until the next discovery (6 h). If it happens again, raise the SNMP timeout of the switch in LibreNMS (Device settings › SNMP). Run it now: sudo -u librenms /opt/librenms/lnms device:discover <switch> -m discovery-protocols",
-   "device": "Devices seen on access ports (MAC and ARP tables read by LibreNMS, name from DNS), once each, on their access port. Under each name, the proof level of the type: certain (LibreNMS, LLDP, name, naming pattern), high (vendor that only makes this type), probable (vendor with several trades). « Modify » corrects the type or the name (administrators); the correction always wins.",
+   "lost_neighbours": "At the last discovery, LibreNMS read no LLDP/CDP neighbour for these switches although it knew some at the previous pass: most often the SNMP read timed out (busy switch, many ports). Their links are missing from the map until the next discovery (6 h). If it happens again, raise the SNMP timeout of the switch in LibreNMS (Device settings › SNMP). Run it now: sudo -u librenms /opt/librenms/lnms device:discover <switch> -m discovery-protocols (before LibreNMS 25.12: /opt/librenms/discovery.php -h <switch> -m discovery-protocols)",
+   "device": "Devices seen by the switches in the last 7 days (MAC and ARP tables read by LibreNMS, name from DNS), once each, on their access port. Under each name, the proof level of the type: certain (LibreNMS, LLDP, name, naming pattern), high (vendor that only makes this type), probable (vendor with several trades). « Modify » corrects the type or the name (administrators); the correction always wins.",
    "click_row": "Click a row to open the faceplate."
   },
   "nothing": "Nothing to report.",
@@ -156,43 +157,84 @@
     "one": "switch",
     "other": "switches"
    },
-   "unreachable": "unreachable",
-   "ports": "of the ports up ({up} / {total})",
    "errors": {
     "one": "port with errors",
     "other": "ports with errors"
    },
-   "outages": "flapping ports to watch (out of {total} outages in 24 h)",
-   "free": "ports free for {days} days or more",
-   "health_down": {
+   "slow_10": "ports at 10 Mb/s",
+   "unreachable": {
+    "one": "unreachable",
+    "other": "unreachable"
+   },
+   "ports": "ports up",
+   "outages": {
+    "one": "flapping port",
+    "other": "flapping ports"
+   },
+   "free": {
+    "one": "free port",
+    "other": "free ports"
+   },
+   "health": {
     "one": "switch with a failure",
     "other": "switches with a failure"
    },
-   "health_none": "failures on {count} switches",
-   "health_warning": "{count} to watch",
-   "health_info": {
-    "one": "{count} reminder",
-    "other": "{count} reminders"
-   },
-   "access_points_none": "Wi-Fi access point monitored",
-   "access_points_offline": {
-    "one": "Wi-Fi access point offline out of {total}",
-    "other": "Wi-Fi access points offline out of {total}"
-   },
-   "access_points_online": "Wi-Fi access points, all online",
    "firmware": {
-    "one": "switch not on the newest version of the network ({versions} versions)",
-    "other": "switches not on the newest version of the network ({versions} versions)"
+    "one": "late firmware",
+    "other": "late firmwares"
    },
-   "slow_10": "ports at 10 Mb/s",
-   "slow_100": "Gigabit ports at 100 Mb/s",
+   "slow_100": "ports at 100 Mb/s",
    "lost_neighbours": {
-    "one": "switch without LLDP neighbours since the last discovery",
-    "other": "switches without LLDP neighbours since the last discovery"
+    "one": "switch without neighbour",
+    "other": "switches without neighbour"
    },
-   "unreachable_ignored": {
-    "one": " (+ {count} ignored)",
-    "other": " (+ {count} ignored)"
+   "access_points": {
+    "one": "Wi-Fi access point",
+    "other": "Wi-Fi access points"
+   },
+   "access_points_offline": {
+    "one": "access point offline",
+    "other": "access points offline"
+   },
+   "note": {
+    "nothing": "nothing to report",
+    "switches": "monitored",
+    "of_switches": {
+     "one": "out of {count} switch",
+     "other": "out of {count} switches"
+    },
+    "on_switches": {
+     "one": "on {count} switch",
+     "other": "on {count} switches"
+    },
+    "ignored": {
+     "one": "{count} ignored",
+     "other": "{count} ignored"
+    },
+    "ports": "{up} of {total}",
+    "outages": {
+     "one": "{count} outage / 24 h",
+     "other": "{count} outages / 24 h"
+    },
+    "free": "for {days} d or more",
+    "health_warning": "{count} to watch",
+    "health_info": {
+     "one": "{count} reminder",
+     "other": "{count} reminders"
+    },
+    "firmware": {
+     "one": "{count} version in use",
+     "other": "{count} versions in use"
+    },
+    "slow_10": "cable or card to check",
+    "slow_100": "Gigabit sockets",
+    "lost_neighbours": "LLDP, last discovery",
+    "access_points_none": "none monitored",
+    "access_points_online": "all online",
+    "of_access_points": {
+     "one": "out of {count}",
+     "other": "out of {count}"
+    }
    }
   },
   "detail": {
@@ -237,13 +279,12 @@
    "other": "{count} free ports"
   },
   "entity_summary": {
-   "one": "{count} switch · {percent} % of the ports up",
-   "other": "{count} switches · {percent} % of the ports up"
+   "one": "{count} switch · {percent} % up",
+   "other": "{count} switches · {percent} % up"
   },
   "entity_toggle": "Click to show or hide the switches",
   "no_match": "No switch matches.",
   "search_more": "Search « {q} » in devices, MAC addresses and port descriptions",
-  "dashboard": "Dashboard",
   "widgets": {
    "one": "{count} widget",
    "other": "{count} widgets"
@@ -343,8 +384,8 @@
    "wifi_client": "Wi-Fi clients",
    "unknown": "Unidentified devices"
   },
-  "device_tile_desc": "{name} seen on ports",
-  "device_tile_desc_wifi_client": "Devices seen behind access points (phones, laptops on Wi-Fi)",
+  "device_tile_desc": "{name} seen by the switches in the last 7 days",
+  "device_tile_desc_wifi_client": "Devices seen behind access points in the last 7 days (phones, laptops on Wi-Fi)",
   "device_tile_desc_unknown": "Devices whose type could not be established: to correct by hand",
   "device_tile_desc_end": ": click to see where, with the proof level of the type",
   "lost_neighbours_chip": "{count} neighbours → 0",
@@ -364,17 +405,19 @@
    "older": "older",
    "models_count": "{count} models"
   },
+  "first_rows": "First {shown} rows of {count}.",
   "devices": {
    "none": "No device of this type seen on the ports.",
    "levels": "type {levels}",
    "cards": "{cards} network cards for {devices} devices",
+   "no_vendors": "The list of network card vendors is empty in LibreNMS: many devices stay unidentified. To fill it, on the server, as the librenms user: lnms maintenance:fetch-ouis",
    "ip_mac": "IP address · MAC",
    "vendor_proof": "Vendor · proof",
    "open_port": "Open the port sheet"
   },
   "blocks": {
-   "tiles": "Tiles",
-   "entities": "Entities",
+   "tiles": "Overview",
+   "entities": "Switches",
    "dashboard": "Dashboard"
   },
   "block_up": "Move this group up",
@@ -555,6 +598,10 @@
    "add": "Add a widget",
    "add_word": "Add",
    "kinds": {
+    "todo": {
+     "name": "To handle now",
+     "help": "What is wrong at the last reading, one line per problem: unreachable switch, component down, port in error, outages to watch."
+    },
     "traffic": {
      "name": "Data volume",
      "help": "Total rate going through the switches: live, over 6 h, 24 h or 7 days, with the peak and the volume moved."
@@ -684,7 +731,10 @@
     "down_since": "down since {time}"
    },
    "resize": "Drag to resize the widget (or use the arrow keys)",
-   "height_px": "Custom ({px} px)"
+   "height_px": "Custom ({px} px)",
+   "expand": "Expand",
+   "collapse": "Collapse",
+   "off_scale": "peak {time}: {rate}, off the scale"
   },
   "ignored": "ignored",
   "alert_again": "Alert again",
@@ -707,7 +757,41 @@
    "none": "No tile matches the search.",
    "full": "{count} tiles at most: remove a tile to add another one."
   },
-  "free_never": "never seen up:"
+  "free_never": "never seen up:",
+  "todo": {
+   "unreachable_since": "unreachable for {ago}",
+   "errors": "{port}: {rate} errors/s",
+   "outages": {
+    "one": "{port}: {count} outage in 24 h",
+    "other": "{port}: {count} outages in 24 h"
+   },
+   "count": {
+    "one": "{count} thing to handle",
+    "other": "{count} things to handle"
+   },
+   "none": "nothing to handle",
+   "foot": "most serious first · click: the switch or the port"
+  },
+  "entity_summary_help": {
+   "one": "{count} switch · {percent} % of the ports up",
+   "other": "{count} switches · {percent} % of the ports up"
+  },
+  "ports_in_error": {
+   "one": "{count} port with errors",
+   "other": "{count} ports with errors"
+  },
+  "tiles_count": {
+   "one": "{count} tile",
+   "other": "{count} tiles"
+  },
+  "switches_count": {
+   "one": "{count} switch",
+   "other": "{count} switches"
+  },
+  "entities_count": {
+   "one": "{count} entity",
+   "other": "{count} entities"
+  }
  },
  "findings": {
   "kind": "Kind",
@@ -776,7 +860,8 @@
    "cp": "Outages",
    "er": "Errors",
    "au": "Other alerts",
-   "ap": "Access points"
+   "ap": "Access points",
+   "lag": "Aggregates"
   },
   "mac_refresh": "Read MAC table again",
   "mac_refresh_help": "Read the MAC addresses of this switch and the ARP tables (firewalls, cores) right now, instead of waiting for the LibreNMS discovery (every 6 hours)",
@@ -818,7 +903,8 @@
    "free": "Brings out the ports down since the chosen threshold",
    "l10": "port up at 10 Mb/s: damaged cable, failed negotiation or old device (a mark, not an alert)",
    "l100": "Gigabit port up at 100 Mb/s: often a 2-pair or damaged cable (a mark, not an alert)",
-   "ap": "Highlights the ports with a Wi-Fi access point"
+   "ap": "Highlights the ports with a Wi-Fi access point",
+   "lag": "Shows the aggregated ports, with a pink outline; pointing at a port lights up the others of its aggregate"
   },
   "health": {
    "title": "Switch health",
@@ -880,8 +966,13 @@
    "poe": "PoE powered",
    "ap": "Access points",
    "ap_mark": "Wi-Fi access point",
+   "ap_down": "access point offline",
    "highlight": "Highlight",
-   "read": "Reading the faceplate"
+   "read": "Reading the faceplate",
+   "lag": "Aggregates",
+   "lag_mark": "aggregate (ports bundled together)",
+   "lag_off": "aggregate, inactive port",
+   "stack": "stack cable"
   },
   "never_up": "never up",
   "idle_days": {
@@ -931,7 +1022,8 @@
    "au": "Load ≥ 70 %, suspected desk switch, PoE fault",
    "free": "Ports free since the chosen threshold",
    "poe": "Ports powering a PoE device",
-   "ap": "Ports with a Wi-Fi access point"
+   "ap": "Ports with a Wi-Fi access point",
+   "lag": "Ports that belong to an aggregate"
   },
   "tile_help": {
    "cp": "Click to spot the ports that drop on the faceplate",
@@ -977,7 +1069,9 @@
   "summary_disabled": "Disabled (shutdown)",
   "summary_up": "Up",
   "summary_down": "Down: nothing plugged in or cable unplugged",
-  "access_point": "AP {name}"
+  "access_point": "AP {name}",
+  "stack": "stack: member {member}",
+  "loop": "cabled to the same switch: {port}"
  },
  "port": {
   "status": "Status",
@@ -999,13 +1093,10 @@
   "transceiver": "Transceiver",
   "medium": "Medium",
   "mac": "Port MAC",
-  "neighbour": "Neighbour",
-  "devices": "Connected devices",
   "devices_not_detailed": {
    "one": "{count} device seen: this is a link or an access point, it is not detailed.",
    "other": "{count} devices seen: this is a link or an access point, they are not detailed."
   },
-  "no_device": "no device seen over 7 days",
   "mac_count": {
    "one": "{count} address",
    "other": "{count} addresses"
@@ -1024,9 +1115,7 @@
   "last_change": "Last change",
   "native_vlan": "Native VLAN",
   "stp": "Spanning tree",
-  "behind": "Devices behind",
   "no_poe": "no PoE (or not read)",
-  "no_neighbour": "no LLDP/CDP neighbour",
   "devices_note": "DNS name, IP and vendor from LibreNMS. The type carries its level of proof; « Edit » corrects it (administrators).",
   "open_librenms": "Open the port in LibreNMS",
   "switch_sheet": "Switch page",
@@ -1039,10 +1128,6 @@
   "poe_delivering": "powers a device",
   "errors_short": "Errors",
   "kind": "Port type",
-  "neighbours_title": {
-   "one": "Neighbour",
-   "other": "Neighbours"
-  },
   "graphs": "Graphs",
   "graph_bits": "Traffic",
   "graph_packets": "Packets",
@@ -1061,7 +1146,10 @@
   "watch": "Watch",
   "watching": "Watched",
   "watch_help": "Add this port to the « Watched ports » widget of the home page",
-  "watch_help_on": "This port is in the « Watched ports » widget; click to remove it"
+  "watch_help_on": "This port is in the « Watched ports » widget; click to remove it",
+  "mac_seen": "{present} at the last reading · {count} in 7 days",
+  "macs": "MAC addresses",
+  "neighbour": "Neighbour"
  },
  "advice": {
   "title": "To check on site",
@@ -1079,6 +1167,7 @@
   "stale_errors": "The error rate shown is frozen from the last time the port was up: no action unless it comes back."
  },
  "device": {
+  "behind_port": "{count} devices behind this port: exact socket unknown",
   "name": "Name",
   "address": "Address",
   "type": "Type",
@@ -1221,7 +1310,41 @@
   },
   "firewall_pair": "Pair of firewalls",
   "firewall_alone": "Firewall",
-  "legend_firewall": "firewall (double frame: pair)"
+  "legend_firewall": "firewall (double frame: pair)",
+  "stat_aggregates": {
+   "one": "{count} aggregate",
+   "other": "{count} aggregates"
+  },
+  "stat_aggregates_help": "Several cables that work as one: a single thick line, with the number of cables",
+  "legend_aggregate": "aggregate: one line, number of cables",
+  "most_loaded": "busiest cable: {value} %"
+ },
+ "aggregates": {
+  "title": "Aggregates",
+  "one": "Aggregate",
+  "active": {
+   "one": "{count} active cable",
+   "other": "{count} active cables"
+  },
+  "inactive": {
+   "one": "{count} inactive",
+   "other": "{count} inactive"
+  },
+  "with": "with",
+  "off": "inactive:",
+  "alone": "only one active cable, no spare",
+  "on_one": {
+   "one": "{count} on a single active cable",
+   "other": "{count} on a single active cable"
+  },
+  "empty": "no port",
+  "unknown": "ports not known",
+  "unknown_help": "LibreNMS does not give the ports of this aggregate (on HPE Comware switches it only gives the active ones), and nothing allows to deduce them for sure",
+  "deduced": "deduced",
+  "deduced_help": "LibreNMS does not give the ports of this aggregate: LibrePulse found them, as they have the same description or the same VLANs and their speeds add up exactly, or as they lead to the same equipment and carry together the traffic of the aggregate",
+  "probable": "probable",
+  "probable_help": "Inactive port with the same description as the aggregate: most likely one of its cables. LibreNMS does not confirm it, check the configuration of the switch",
+  "stp": "state of the aggregate"
  },
  "access_points": {
   "title": "Access points",
@@ -1518,6 +1641,10 @@
    "one": "{count} offline",
    "other": "{count} offline"
   },
+  "ignored_count": {
+   "one": "{count} ignored",
+   "other": "{count} ignored"
+  },
   "all_online": "all of them answer",
   "all_online_site": "all online",
   "frozen_title": "Data frozen for {duration}",
@@ -1527,6 +1654,7 @@
   "offline_title": "Offline",
   "offline_help": "always shown, whatever the site on screen",
   "since": "since {time}",
+  "more": "… +{count}",
   "offline_short": "offline",
   "nothing_offline": "Every switch answers",
   "detail_title": "In detail: {site}",
@@ -1576,7 +1704,93 @@
    "back": "switch back",
    "link_back": "watched port dropped, then back"
   },
-  "under_one": "< 1%"
+  "under_one": "< 1%",
+  "classic": {
+   "online": "switches online",
+   "active": "active ports ({up} / {total})",
+   "errors": "ports with errors",
+   "watch": "ports to watch · {count} outages in 24 h",
+   "unreachable": "unreachable",
+   "weather_unreachable": {
+    "one": "{count} switch unreachable",
+    "other": "{count} switches unreachable"
+   },
+   "weather_outages": {
+    "one": "{count} outage going on",
+    "other": "{count} outages going on"
+   },
+   "weather_act": "Action needed",
+   "weather_watch": "To watch",
+   "weather_alerts": {
+    "one": "{count} switch in alert",
+    "other": "{count} switches in alert"
+   },
+   "weather_errors": {
+    "one": "{count} port with errors",
+    "other": "{count} ports with errors"
+   },
+   "weather_outage_ports": {
+    "one": "{count} port going down (link or repeatedly)",
+    "other": "{count} ports going down (link or repeatedly)"
+   },
+   "weather_ok": "All is working",
+   "weather_ok_note": "No anomaly on the network",
+   "entity": {
+    "one": "{count} switch · {up}/{total} active ports",
+    "other": "{count} switches · {up}/{total} active ports"
+   },
+   "entity_unreachable": {
+    "one": "{count} unreachable",
+    "other": "{count} unreachable"
+   },
+   "entity_errors": "{count} with errors",
+   "entity_watch": "{count} to watch",
+   "ports": "{up}/{total} ports",
+   "outages_title": "Outages in 24 h",
+   "outage": {
+    "one": "{count} outage",
+    "other": "{count} outages"
+   },
+   "still_down": "STILL DOWN",
+   "back_up": "back up",
+   "yesterday": "yesterday {time}",
+   "no_outage": "No outage to watch over the last 24 h",
+   "no_outage_desk": {
+    "one": "({count} desk port switched off or asleep: nothing to do)",
+    "other": "({count} desk ports switched off or asleep: nothing to do)"
+   },
+   "alarm": "NETWORK ALERT",
+   "alarm_count": {
+    "one": "{count} alert",
+    "other": "{count} alerts"
+   },
+   "shrink": "Shrink",
+   "alerts": "Alerts",
+   "reopen": "Reopen",
+   "others": {
+    "one": "+ {count} more",
+    "other": "+ {count} more"
+   },
+   "alert_switch": "Switch unreachable",
+   "alert_port": {
+    "one": "Port outage",
+    "other": "{count} port outages"
+   },
+   "alert_test": "Port outage (TEST)",
+   "alert_test_detail": "test alert (key T)",
+   "running": "going on",
+   "restored": "back up",
+   "port": "port",
+   "reason": "flagged port: {reason}",
+   "outages_day": {
+    "one": "{count} outage in 24 h",
+    "other": "{count} outages in 24 h"
+   },
+   "detected": "detected at {time}",
+   "shrinks_in": "shrinks in {left}",
+   "open_switch": "Open the faceplate",
+   "dismiss": "Close for good"
+  }
  },
  "settings": {
   "title": "Settings",
@@ -1595,7 +1809,8 @@
    "https": "HTTPS security",
    "shared": "Saving",
    "backup": "Backup",
-   "tv": "TV mode"
+   "tv": "TV mode",
+   "maintenance": "LibreNMS maintenance"
   },
   "to_fix": {
    "one": "{count} point to fix",
@@ -1748,6 +1963,7 @@
   "https_page": "Page opened in HTTPS",
   "http_page": "Page opened in HTTP: exchanges travel in clear",
   "http_page_help": "Open {url}",
+  "https_none": "No certificate to check: LibreNMS is not served over HTTPS",
   "https_missing": "Server check not found (server.json)",
   "https_missing_help": "It is written every minute by the librepulse tasks task: check the scheduled task.",
   "https_error": "HTTPS connection impossible from the server",
@@ -1827,20 +2043,22 @@
   "mac_help": "Read the MAC addresses of the chosen switches and the ARP tables again now, instead of waiting for the LibreNMS discovery (every 6 hours).",
   "mac_choose": "Choose the switches",
   "tv_layout": "Layout of the TV mode",
-  "tv_layout_help": "The choice is for this browser; « Saving » gives it to every screen. The data, the red alert and the dimmed screen when the data is frozen are the same everywhere.",
+  "tv_layout_help": "The choice is for this browser; « Saving » gives it to every screen. The data, the alert and the dimmed screen when it is frozen are the same everywhere; « Classic » opens its alerts in a window.",
   "tv_address": "For a screen that keeps its own layout, whatever this setting:",
   "tv_applied": "TV mode: {name}.",
   "tv": {
    "sober": "Sober",
    "control": "Control room",
    "map": "Live map",
-   "wall": "Wall of sites"
+   "wall": "Wall of sites",
+   "classic": "Classic"
   },
   "tv_help": {
    "sober": "One site after the other, nothing moves",
    "control": "Traffic over 24 h, events, links",
    "map": "The sites linked, traffic running",
-   "wall": "One card per site, all at once"
+   "wall": "One card per site, all at once",
+   "classic": "The 2.10.1 display: one column per entity, every switch, outages and alerts"
   },
   "guessed": {
    "one": "{count} model with an estimated faceplate",
@@ -1865,7 +2083,8 @@
    "check": "Published files",
    "https": "Server certificate",
    "shared": "Common settings",
-   "backup": "Server backups"
+   "backup": "Server backups",
+   "maintenance": "Good to know"
   }
  },
  "codes": {
@@ -1966,7 +2185,7 @@
    "access_point": "Wi-Fi access point"
   },
   "desk_switch_level": {
-   "very_likely": "certain",
+   "very_likely": "almost certain",
    "likely": "very likely",
    "possible": "possible",
    "confirmed": "confirmed"
@@ -2054,7 +2273,8 @@
    "delete_backup": "Backup deleted",
    "ssl_check": "Certificate check",
    "restart": "Service restart",
-   "invalid": "Invalid request"
+   "invalid": "Invalid request",
+   "maintenance": "LibreNMS command"
   },
   "request_state": {
    "pending": "waiting",
@@ -2147,7 +2367,10 @@
     "one": "{late} device of {reachable} late by more than 15 minutes",
     "other": "{late} devices of {reachable} late by more than 15 minutes"
    },
-   "stale": "{stale} devices not discovered for 26 hours",
+   "stale": {
+    "one": "{stale} device not discovered for 26 hours",
+    "other": "{stale} devices not discovered for 26 hours"
+   },
    "active": "{active} of {total} active",
    "version": "{version}",
    "present": "in place",
@@ -2254,7 +2477,7 @@
    "errors": "errors",
    "outages": "outages",
    "others": "other alerts",
-   "free": "free (≥ {days} days) · ● network neighbour · ⚡ PoE · ✕ disabled"
+   "free": "free (≥ {days} days) · ⇄ network neighbour · ⚡ PoE · ✕ disabled"
   },
   "attention": "Points of attention ({count})",
   "no_attention": "No point of attention.",
@@ -2414,7 +2637,8 @@
    "free": "Free",
    "free_days": "Free ≥ {days} d",
    "vlan_devices": "Devices",
-   "vlan_port_name": "VLAN name"
+   "vlan_port_name": "VLAN name",
+   "aggregate": "Aggregate"
   },
   "sheet": {
    "summary": "Summary by entity",
@@ -2629,6 +2853,8 @@
    "down": "no link",
    "disabled": "disabled"
   },
+  "socket_unread": "No interface read matches this socket.",
+  "socket_unknown": "Box not monitored by LibreNMS: the state of its ports is unknown.",
   "proof": {
    "model": "Hardware read",
    "system": "System",
@@ -2697,5 +2923,140 @@
   "free": "free",
   "din_clip": "DIN rail clip",
   "fins": "cooling fins"
+ },
+ "maintenance": {
+  "help": "These buttons run a LibreNMS command on the server. They are for administrators. None removes a device or changes the configuration of a switch. The command starts within a minute, one at a time.",
+  "admin": "These commands are for LibreNMS administrators.",
+  "on_switch": "On a switch",
+  "on_librenms": "On LibreNMS",
+  "switch": "Switch",
+  "when": "When:",
+  "terminal": "Terminal · read only",
+  "output": "Output of the command",
+  "truncated": "… beginning of the output not kept",
+  "seconds": "{count} s",
+  "minutes": "{minutes} min {seconds} s",
+  "soon": "The command starts within a minute.",
+  "late": "Still waiting. Another request may be running, otherwise the LibrePulse tasks have stopped: see the Server page.",
+  "state": {
+   "waiting": "Waiting",
+   "running": "Running",
+   "done": "Succeeded",
+   "warning": "Partial answer",
+   "failed": "Failed"
+  },
+  "findings": {
+   "one": "Finished, {count} point to look at",
+   "other": "Finished, {count} points to look at"
+  },
+  "ping": {
+   "title": "Test whether it answers",
+   "what": "Sends a few pings to the switch from the LibreNMS server. Changes nothing.",
+   "when": "A switch is shown unreachable: does it answer now?",
+   "time": "a few seconds",
+   "button": "Test"
+  },
+  "poll": {
+   "title": "Poll now",
+   "what": "Reads the ports, the traffic and the sensors of the switch again, like the automatic run every 5 minutes.",
+   "when": "After plugging a cable or changing a port, instead of waiting.",
+   "time": "usually less than a minute",
+   "button": "Poll"
+  },
+  "discover": {
+   "title": "Run the discovery again",
+   "what": "Makes the inventory of the switch again: ports, modules, VLANs, neighbours, version. LibreNMS does it by itself every 6 hours.",
+   "when": "After a change of module, a new stack member or a firmware update.",
+   "time": "one to several minutes",
+   "button": "Discover"
+  },
+  "fetch_ouis": {
+   "title": "Update the list of vendors",
+   "what": "Downloads the list that links a MAC address to its vendor. Needs Internet (wireshark.org).",
+   "when": "Cameras, phones or other devices are left without a vendor.",
+   "time": "usually less than a minute",
+   "button": "Update"
+  },
+  "validate": {
+   "title": "Check the installation",
+   "what": "Checks the database, the rights, the programs and the polling of LibreNMS. Shows the problems, repairs nothing.",
+   "when": "After an update of LibreNMS, or when something looks wrong.",
+   "time": "about a minute",
+   "button": "Check"
+  },
+  "result": {
+   "ping_ok": "The switch answers: {received} pings received out of {sent}.",
+   "ping_partial": "The switch answers badly: {received} pings received out of {sent}. Busy or unstable link?",
+   "ping_none": "The switch answered none of the {sent} pings. Check its power supply and its uplink.",
+   "ping_unread": "LibreNMS gave no readable ping result.",
+   "poll_ok": "The switch was read again. LibrePulse will show the new values at its next collection.",
+   "discover_ok": "The inventory of the switch is done again. LibrePulse will show it at its next collection.",
+   "fetch_ouis_ok": "The list is up to date. Vendors will appear at the next collection of LibrePulse.",
+   "fetch_ouis_failed": "The list was not updated. Check that the server has access to the Internet (wireshark.org).",
+   "validate_ok": "LibreNMS found no problem.",
+   "validate_findings": "Problems: {failures}. Warnings: {warnings}. Nothing was changed: the [FIX] lines are only advice.",
+   "down": "LibreNMS could not reach the switch.",
+   "no_switch": "This switch is no longer followed by LibreNMS, or is disabled there.",
+   "exit": "The command stopped on an error (status {status}).",
+   "timeout": "Stopped after {minutes} minutes without finishing.",
+   "not_started": "The command could not start on the server.",
+   "interrupted": "Interrupted: the server or the task stopped."
+  }
+ },
+ "who": {
+  "cable": "On the cable",
+  "present": "present",
+  "gone": "gone · seen {date}",
+  "behind": {
+   "ap": "Behind the access point",
+   "phone": "Behind the phone",
+   "desk": "Behind this small switch",
+   "link": "Behind this switch",
+   "host": "On this host",
+   "one": "Also seen on this port",
+   "several": "On this port",
+   "none": "Seen on this port before"
+  },
+  "count": {
+   "one": "{count} device present",
+   "other": "{count} devices present"
+  },
+  "no_one": "no device present",
+  "clients": {
+   "one": "{count} Wi-Fi client present",
+   "other": "{count} Wi-Fi clients present"
+  },
+  "no_client": "no Wi-Fi client present",
+  "gone_others": {
+   "one": "{count} other seen in the last 7 days, gone at the last reading",
+   "other": "{count} others seen in the last 7 days, gone at the last reading"
+  },
+  "gone_list": {
+   "one": "{count} seen in the last 7 days, gone at the last reading",
+   "other": "{count} seen in the last 7 days, gone at the last reading"
+  },
+  "others": {
+   "one": "See the other one",
+   "other": "See the {count} others"
+  },
+  "desk": "Small unmanaged switch",
+  "desk_vendor": "Small {vendor} switch",
+  "desk_by_mac": "recognised by its MAC address",
+  "desk_by_count": "{count} addresses seen on this socket in 7 days",
+  "by_lldp": "announced by LLDP",
+  "by_lldp_librenms": "announced by LLDP and monitored by LibreNMS",
+  "by_librenms": "monitored by LibreNMS, found by its MAC address",
+  "by_protocol": "announced by {protocol}",
+  "by_stp": "deduced from spanning tree and MAC tables",
+  "its_port": "on its port {port}",
+  "nobody": "Nothing at the last reading.",
+  "down": "Nothing: the port has no link.",
+  "not_detailed": "{count} MAC addresses in 7 days: this is a link, they are not detailed.",
+  "link_note": "Seen through this switch, not plugged into this socket.",
+  "passing": {
+   "one": "{count} address of another access point seen in passing, not plugged in here.",
+   "other": "{count} addresses of other access points seen in passing, not plugged in here."
+  },
+  "read": "Last reading of the MAC addresses: {date}"
  }
 }

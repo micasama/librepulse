@@ -47,6 +47,7 @@
   "contract": "contrat de données {version}",
   "no_data": "Pas encore de données : le moteur de collecte n'a pas écrit ses documents.",
   "from": "données issues de",
+  "made": "Fait avec {heart} et Claude",
   "source": "Code source",
   "guide": "Guide d'installation"
  },
@@ -97,8 +98,8 @@
    "firmware": "Version logicielle de chaque switch, regroupée par modèle. Un switch est « à mettre à jour » quand un autre switch du même modèle a une version plus récente.",
    "slow_10": "Ports actifs négociés à 10 Mb/s : câble ou prise abîmé, négociation ratée, ou appareil très ancien. Un repère, pas une alerte.",
    "slow_100": "Ports capables du Gigabit mais négociés à 100 Mb/s : souvent un câble qui ne fait passer que 2 paires sur 4. Les ports 10/100 par construction ne sont pas listés.",
-   "lost_neighbours": "À la dernière découverte, LibreNMS n'a relu aucun voisin LLDP/CDP pour ces switchs alors qu'il en connaissait au passage précédent : le plus souvent, la lecture SNMP a expiré (switch chargé, beaucoup de ports). Leurs liaisons manquent sur la carte jusqu'à la découverte suivante (6 h). Si cela se répète, augmenter le délai SNMP du switch dans LibreNMS (Paramètres de l'équipement › SNMP). Relancer tout de suite : sudo -u librenms /opt/librenms/lnms device:discover <switch> -m discovery-protocols",
-   "device": "Appareils vus sur les ports d'accès (tables MAC et ARP relevées par LibreNMS, nom par le DNS), une fois chacun, sur leur port d'accès. Sous chaque nom, le niveau de preuve du type : certain (LibreNMS, LLDP, nom, motif de nommage), sûr (constructeur qui ne fait que ce type), probable (constructeur à plusieurs métiers). « Modifier » corrige le type ou le nom (administrateurs) ; la correction prime toujours.",
+   "lost_neighbours": "À la dernière découverte, LibreNMS n'a relu aucun voisin LLDP/CDP pour ces switchs alors qu'il en connaissait au passage précédent : le plus souvent, la lecture SNMP a expiré (switch chargé, beaucoup de ports). Leurs liaisons manquent sur la carte jusqu'à la découverte suivante (6 h). Si cela se répète, augmenter le délai SNMP du switch dans LibreNMS (Paramètres de l'équipement › SNMP). Relancer tout de suite : sudo -u librenms /opt/librenms/lnms device:discover <switch> -m discovery-protocols (avant LibreNMS 25.12 : /opt/librenms/discovery.php -h <switch> -m discovery-protocols)",
+   "device": "Appareils vus par les switchs ces 7 derniers jours (tables MAC et ARP relevées par LibreNMS, nom par le DNS), une fois chacun, sur leur port d'accès, ou sur le port qui mène à eux quand un équipement non supervisé est entre les deux. Sous chaque nom, le niveau de preuve du type : certain (LibreNMS, LLDP, nom, motif de nommage), sûr (constructeur qui ne fait que ce type), probable (constructeur à plusieurs métiers). « Modifier » corrige le type ou le nom (administrateurs) ; la correction prime toujours.",
    "click_row": "Cliquer sur une ligne pour ouvrir la façade."
   },
   "nothing": "Rien à signaler.",
@@ -156,43 +157,84 @@
     "one": "switch",
     "other": "switchs"
    },
-   "unreachable": "injoignables",
-   "ports": "des ports actifs ({up} / {total})",
    "errors": {
     "one": "port en erreur",
     "other": "ports en erreur"
    },
-   "outages": "ports qui coupent à surveiller (sur {total} coupures en 24 h)",
-   "free": "ports libres depuis {days} jours ou plus",
-   "health_down": {
+   "slow_10": "ports à 10 Mb/s",
+   "unreachable": {
+    "one": "injoignable",
+    "other": "injoignables"
+   },
+   "ports": "ports actifs",
+   "outages": {
+    "one": "port qui coupe",
+    "other": "ports qui coupent"
+   },
+   "free": {
+    "one": "port libre",
+    "other": "ports libres"
+   },
+   "health": {
     "one": "switch en panne",
     "other": "switchs en panne"
    },
-   "health_none": "panne sur {count} switchs",
-   "health_warning": "{count} à surveiller",
-   "health_info": {
-    "one": "{count} rappel",
-    "other": "{count} rappels"
-   },
-   "access_points_none": "borne Wi-Fi suivie",
-   "access_points_offline": {
-    "one": "borne Wi-Fi hors ligne sur {total}",
-    "other": "bornes Wi-Fi hors ligne sur {total}"
-   },
-   "access_points_online": "bornes Wi-Fi, toutes en ligne",
    "firmware": {
-    "one": "switch pas à la dernière version du parc ({versions} versions)",
-    "other": "switchs pas à la dernière version du parc ({versions} versions)"
+    "one": "firmware en retard",
+    "other": "firmwares en retard"
    },
-   "slow_10": "ports à 10 Mb/s",
-   "slow_100": "ports Gigabit à 100 Mb/s",
+   "slow_100": "ports à 100 Mb/s",
    "lost_neighbours": {
-    "one": "switch sans voisins LLDP depuis la dernière découverte",
-    "other": "switchs sans voisins LLDP depuis la dernière découverte"
+    "one": "switch sans voisin",
+    "other": "switchs sans voisin"
    },
-   "unreachable_ignored": {
-    "one": " (+ {count} ignoré)",
-    "other": " (+ {count} ignorés)"
+   "access_points": {
+    "one": "borne Wi-Fi",
+    "other": "bornes Wi-Fi"
+   },
+   "access_points_offline": {
+    "one": "borne hors ligne",
+    "other": "bornes hors ligne"
+   },
+   "note": {
+    "nothing": "rien à signaler",
+    "switches": "supervisés",
+    "of_switches": {
+     "one": "sur {count} switch",
+     "other": "sur {count} switchs"
+    },
+    "on_switches": {
+     "one": "sur {count} switch",
+     "other": "sur {count} switchs"
+    },
+    "ignored": {
+     "one": "{count} ignoré",
+     "other": "{count} ignorés"
+    },
+    "ports": "{up} sur {total}",
+    "outages": {
+     "one": "{count} coupure / 24 h",
+     "other": "{count} coupures / 24 h"
+    },
+    "free": "depuis {days} j ou +",
+    "health_warning": "{count} à surveiller",
+    "health_info": {
+     "one": "{count} rappel",
+     "other": "{count} rappels"
+    },
+    "firmware": {
+     "one": "{count} version en service",
+     "other": "{count} versions en service"
+    },
+    "slow_10": "câble ou carte à voir",
+    "slow_100": "prises Gigabit",
+    "lost_neighbours": "LLDP, dernière découverte",
+    "access_points_none": "aucune suivie",
+    "access_points_online": "toutes en ligne",
+    "of_access_points": {
+     "one": "sur {count}",
+     "other": "sur {count}"
+    }
    }
   },
   "detail": {
@@ -237,13 +279,12 @@
    "other": "{count} ports libres"
   },
   "entity_summary": {
-   "one": "{count} switch · {percent} % des ports actifs",
-   "other": "{count} switchs · {percent} % des ports actifs"
+   "one": "{count} switch · {percent} % actifs",
+   "other": "{count} switchs · {percent} % actifs"
   },
   "entity_toggle": "Cliquer pour afficher ou masquer les switchs",
   "no_match": "Aucun switch ne correspond.",
   "search_more": "Chercher « {q} » dans les appareils, les adresses MAC et les descriptions de ports",
-  "dashboard": "Tableau de bord",
   "widgets": {
    "one": "{count} widget",
    "other": "{count} widgets"
@@ -343,8 +384,8 @@
    "wifi_client": "Clients Wi-Fi",
    "unknown": "Appareils non identifiés"
   },
-  "device_tile_desc": "{name} vus sur les ports",
-  "device_tile_desc_wifi_client": "Appareils vus derrière les bornes (téléphones, portables en Wi-Fi)",
+  "device_tile_desc": "{name} vus par les switchs ces 7 derniers jours",
+  "device_tile_desc_wifi_client": "Appareils vus derrière les bornes ces 7 derniers jours (téléphones, portables en Wi-Fi)",
   "device_tile_desc_unknown": "Appareils dont le type n'a pas pu être établi : à corriger à la main",
   "device_tile_desc_end": " : cliquer pour voir où, avec le niveau de preuve du type",
   "lost_neighbours_chip": "{count} voisins → 0",
@@ -364,17 +405,19 @@
    "older": "plus ancienne",
    "models_count": "{count} modèles"
   },
+  "first_rows": "{shown} premières lignes sur {count}.",
   "devices": {
    "none": "Aucun appareil de ce type vu sur les ports.",
    "levels": "type {levels}",
    "cards": "{cards} cartes réseau pour {devices} appareils",
+   "no_vendors": "La liste des constructeurs de cartes réseau est vide dans LibreNMS : beaucoup d'appareils restent non identifiés. Pour la remplir, sur le serveur, avec l'utilisateur librenms : lnms maintenance:fetch-ouis",
    "ip_mac": "Adresse IP · MAC",
    "vendor_proof": "Constructeur · preuve",
    "open_port": "Ouvrir la fiche du port"
   },
   "blocks": {
-   "tiles": "Vignettes",
-   "entities": "Entités",
+   "tiles": "Vue d'ensemble",
+   "entities": "Switchs",
    "dashboard": "Tableau de bord"
   },
   "block_up": "Monter ce groupe",
@@ -555,6 +598,10 @@
    "add": "Ajouter un widget",
    "add_word": "Ajouter",
    "kinds": {
+    "todo": {
+     "name": "À traiter maintenant",
+     "help": "Ce qui ne va pas au dernier relevé, une ligne par problème : switch injoignable, composant en panne, port en erreur, coupures à surveiller."
+    },
     "traffic": {
      "name": "Volume de données",
      "help": "Débit total qui transite sur les switchs : en direct, sur 6 h, 24 h ou 7 jours, avec le pic et le volume transféré."
@@ -684,7 +731,10 @@
     "down_since": "coupé depuis {time}"
    },
    "resize": "Glisser pour changer la taille du widget (ou flèches du clavier)",
-   "height_px": "Sur mesure ({px} px)"
+   "height_px": "Sur mesure ({px} px)",
+   "expand": "Agrandir",
+   "collapse": "Réduire",
+   "off_scale": "pic {time} : {rate}, hors échelle"
   },
   "ignored": "ignoré",
   "alert_again": "Alerter à nouveau",
@@ -707,7 +757,41 @@
    "none": "Aucune vignette ne correspond à la recherche.",
    "full": "{count} vignettes au plus : retirer une vignette pour en ajouter une autre."
   },
-  "free_never": "jamais vus actifs :"
+  "free_never": "jamais vus actifs :",
+  "todo": {
+   "unreachable_since": "injoignable depuis {ago}",
+   "errors": "{port} : {rate} erreurs/s",
+   "outages": {
+    "one": "{port} : {count} coupure en 24 h",
+    "other": "{port} : {count} coupures en 24 h"
+   },
+   "count": {
+    "one": "{count} point à traiter",
+    "other": "{count} points à traiter"
+   },
+   "none": "rien à traiter",
+   "foot": "du plus grave au moins grave · clic : le switch ou le port"
+  },
+  "entity_summary_help": {
+   "one": "{count} switch · {percent} % des ports actifs",
+   "other": "{count} switchs · {percent} % des ports actifs"
+  },
+  "ports_in_error": {
+   "one": "{count} port en erreur",
+   "other": "{count} ports en erreur"
+  },
+  "tiles_count": {
+   "one": "{count} vignette",
+   "other": "{count} vignettes"
+  },
+  "switches_count": {
+   "one": "{count} switch",
+   "other": "{count} switchs"
+  },
+  "entities_count": {
+   "one": "{count} entité",
+   "other": "{count} entités"
+  }
  },
  "findings": {
   "kind": "Type",
@@ -776,7 +860,8 @@
    "cp": "Coupures",
    "er": "Erreurs",
    "au": "Autres alertes",
-   "ap": "Bornes Wi-Fi"
+   "ap": "Bornes Wi-Fi",
+   "lag": "Agrégations"
   },
   "mac_refresh": "Relire les adresses MAC",
   "mac_refresh_help": "Relire tout de suite les adresses MAC de ce switch et les tables ARP (pare-feu, cœurs), au lieu d'attendre la découverte LibreNMS (toutes les 6 heures)",
@@ -818,7 +903,8 @@
    "free": "Fait ressortir les ports inactifs depuis le seuil choisi",
    "l10": "port actif à 10 Mb/s : câble abîmé, négociation ratée ou appareil ancien (repère, pas une alerte)",
    "l100": "port Gigabit actif à 100 Mb/s : souvent un câble à 2 paires ou abîmé (repère, pas une alerte)",
-   "ap": "Fait ressortir les ports où une borne Wi-Fi est branchée"
+   "ap": "Fait ressortir les ports où une borne Wi-Fi est branchée",
+   "lag": "Fait ressortir les ports agrégés, entourés de rose ; survoler un port allume les autres de la même agrégation"
   },
   "health": {
    "title": "Santé du switch",
@@ -880,8 +966,13 @@
    "poe": "alimenté en PoE",
    "ap": "Bornes Wi-Fi",
    "ap_mark": "borne Wi-Fi",
+   "ap_down": "borne hors ligne",
    "highlight": "Repérer",
-   "read": "Lire la façade"
+   "read": "Lire la façade",
+   "lag": "Agrégations",
+   "lag_mark": "agrégation (ports reliés ensemble)",
+   "lag_off": "agrégation, port inactif",
+   "stack": "câble de pile"
   },
   "never_up": "jamais actif",
   "idle_days": {
@@ -931,7 +1022,8 @@
    "au": "Charge ≥ 70 %, switch de bureau suspecté, PoE en défaut",
    "free": "Ports libres depuis le seuil choisi",
    "poe": "Ports qui alimentent un appareil en PoE",
-   "ap": "Ports où une borne Wi-Fi est branchée"
+   "ap": "Ports où une borne Wi-Fi est branchée",
+   "lag": "Ports qui font partie d'une agrégation"
   },
   "tile_help": {
    "cp": "Cliquer pour repérer les ports qui coupent sur la façade",
@@ -977,7 +1069,9 @@
   "summary_disabled": "Désactivé (shutdown)",
   "summary_up": "Actif",
   "summary_down": "Inactif : rien de branché ou câble débranché",
-  "access_point": "borne {name}"
+  "access_point": "borne {name}",
+  "stack": "pile : membre {member}",
+  "loop": "relié au même switch : {port}"
  },
  "port": {
   "status": "État",
@@ -999,13 +1093,10 @@
   "transceiver": "Module",
   "medium": "Support",
   "mac": "MAC du port",
-  "neighbour": "Voisin",
-  "devices": "Appareils branchés",
   "devices_not_detailed": {
    "one": "{count} appareil vu : c'est une liaison ou une borne, il n'est pas détaillé.",
    "other": "{count} appareils vus : c'est une liaison ou une borne, ils ne sont pas détaillés."
   },
-  "no_device": "aucun appareil vu sur 7 jours",
   "mac_count": {
    "one": "{count} adresse",
    "other": "{count} adresses"
@@ -1024,9 +1115,7 @@
   "last_change": "Dernier changement",
   "native_vlan": "VLAN natif",
   "stp": "Spanning-tree",
-  "behind": "Appareils derrière",
   "no_poe": "sans PoE (ou non relevé)",
-  "no_neighbour": "aucun voisin LLDP/CDP",
   "devices_note": "Nom DNS, IP et constructeur d'après LibreNMS. Le type porte son niveau de preuve ; « Modifier » le corrige (administrateurs).",
   "open_librenms": "Ouvrir le port dans LibreNMS",
   "switch_sheet": "Fiche du switch",
@@ -1039,10 +1128,6 @@
   "poe_delivering": "alimente un appareil",
   "errors_short": "Erreurs",
   "kind": "Type de port",
-  "neighbours_title": {
-   "one": "Voisin",
-   "other": "Voisins"
-  },
   "graphs": "Graphes",
   "graph_bits": "Trafic",
   "graph_packets": "Paquets",
@@ -1061,7 +1146,10 @@
   "watch": "Surveiller",
   "watching": "Surveillé",
   "watch_help": "Ajouter ce port au widget « Ports surveillés » de l'accueil",
-  "watch_help_on": "Ce port est dans le widget « Ports surveillés » ; cliquer pour l'en retirer"
+  "watch_help_on": "Ce port est dans le widget « Ports surveillés » ; cliquer pour l'en retirer",
+  "mac_seen": "{present} au dernier relevé · {count} sur 7 jours",
+  "macs": "Adresses MAC",
+  "neighbour": "Voisin"
  },
  "advice": {
   "title": "À vérifier sur place",
@@ -1079,6 +1167,7 @@
   "stale_errors": "Le taux d'erreurs affiché est figé depuis la dernière fois où le port était actif : rien à faire s'il ne revient pas."
  },
  "device": {
+  "behind_port": "{count} appareils derrière ce port : prise exacte inconnue",
   "name": "Nom",
   "address": "Adresse",
   "type": "Type",
@@ -1221,7 +1310,41 @@
   },
   "firewall_pair": "Paire de pare-feux",
   "firewall_alone": "Pare-feu",
-  "legend_firewall": "pare-feu (double cadre : paire)"
+  "legend_firewall": "pare-feu (double cadre : paire)",
+  "stat_aggregates": {
+   "one": "{count} agrégation",
+   "other": "{count} agrégations"
+  },
+  "stat_aggregates_help": "Plusieurs câbles qui n'en font qu'un : un seul trait épais, avec le nombre de câbles",
+  "legend_aggregate": "agrégation : un trait, nombre de câbles",
+  "most_loaded": "câble le plus chargé : {value} %"
+ },
+ "aggregates": {
+  "title": "Agrégations",
+  "one": "Agrégation",
+  "active": {
+   "one": "{count} câble actif",
+   "other": "{count} câbles actifs"
+  },
+  "inactive": {
+   "one": "{count} inactif",
+   "other": "{count} inactifs"
+  },
+  "with": "avec",
+  "off": "inactif :",
+  "alone": "un seul câble actif, pas de secours",
+  "on_one": {
+   "one": "{count} sur un seul câble actif",
+   "other": "{count} sur un seul câble actif"
+  },
+  "empty": "aucun port",
+  "unknown": "ports non connus",
+  "unknown_help": "LibreNMS ne donne pas les ports de cette agrégation (sur les switchs HPE Comware, il ne donne que ceux qui sont actifs), et rien ne permet de les déduire avec certitude",
+  "deduced": "déduit",
+  "deduced_help": "LibreNMS ne donne pas les ports de cette agrégation : LibrePulse les a retrouvés, car ils ont la même description ou les mêmes VLAN et leurs débits s'additionnent exactement, ou parce qu'ils vont au même équipement et portent ensemble le même trafic que l'agrégation",
+  "probable": "probable",
+  "probable_help": "Port inactif qui a la même description que l'agrégation : sans doute un de ses câbles. LibreNMS ne le confirme pas, à vérifier dans la configuration du switch",
+  "stp": "état de l'agrégation"
  },
  "access_points": {
   "title": "Bornes Wi-Fi",
@@ -1518,6 +1641,10 @@
    "one": "{count} hors ligne",
    "other": "{count} hors ligne"
   },
+  "ignored_count": {
+   "one": "{count} ignoré",
+   "other": "{count} ignorés"
+  },
   "all_online": "tous répondent",
   "all_online_site": "tout en ligne",
   "frozen_title": "Données figées depuis {duration}",
@@ -1527,6 +1654,7 @@
   "offline_title": "Hors ligne",
   "offline_help": "toujours affiché, quel que soit le site à l'écran",
   "since": "depuis {time}",
+  "more": "… +{count}",
   "offline_short": "hors ligne",
   "nothing_offline": "Tous les switchs répondent",
   "detail_title": "En détail : {site}",
@@ -1576,7 +1704,93 @@
    "back": "switch revenu",
    "link_back": "port surveillé coupé puis rétabli"
   },
-  "under_one": "< 1 %"
+  "under_one": "< 1 %",
+  "classic": {
+   "online": "switchs en ligne",
+   "active": "ports actifs ({up} / {total})",
+   "errors": "ports en erreur",
+   "watch": "ports à surveiller · {count} coupures sur 24 h",
+   "unreachable": "injoignables",
+   "weather_unreachable": {
+    "one": "{count} switch injoignable",
+    "other": "{count} switchs injoignables"
+   },
+   "weather_outages": {
+    "one": "{count} coupure en cours",
+    "other": "{count} coupures en cours"
+   },
+   "weather_act": "Intervention à prévoir",
+   "weather_watch": "À surveiller",
+   "weather_alerts": {
+    "one": "{count} switch en alerte",
+    "other": "{count} switchs en alerte"
+   },
+   "weather_errors": {
+    "one": "{count} port en erreur",
+    "other": "{count} ports en erreur"
+   },
+   "weather_outage_ports": {
+    "one": "{count} port qui coupe (liaison ou à répétition)",
+    "other": "{count} ports qui coupent (liaison ou à répétition)"
+   },
+   "weather_ok": "Tout fonctionne",
+   "weather_ok_note": "Aucune anomalie sur le réseau",
+   "entity": {
+    "one": "{count} switch · {up}/{total} ports actifs",
+    "other": "{count} switchs · {up}/{total} ports actifs"
+   },
+   "entity_unreachable": {
+    "one": "{count} injoignable",
+    "other": "{count} injoignables"
+   },
+   "entity_errors": "{count} en erreur",
+   "entity_watch": "{count} à surveiller",
+   "ports": "{up}/{total} ports",
+   "outages_title": "Coupures sur 24 h",
+   "outage": {
+    "one": "{count} coupure",
+    "other": "{count} coupures"
+   },
+   "still_down": "TOUJOURS COUPÉ",
+   "back_up": "rétabli",
+   "yesterday": "hier {time}",
+   "no_outage": "Aucune coupure à surveiller sur les dernières 24 h",
+   "no_outage_desk": {
+    "one": "({count} port de poste éteint ou en veille : rien à faire)",
+    "other": "({count} ports de poste éteints ou en veille : rien à faire)"
+   },
+   "alarm": "ALERTE RÉSEAU",
+   "alarm_count": {
+    "one": "{count} alerte",
+    "other": "{count} alertes"
+   },
+   "shrink": "Réduire",
+   "alerts": "Alertes",
+   "reopen": "Rouvrir",
+   "others": {
+    "one": "+ {count} autre",
+    "other": "+ {count} autres"
+   },
+   "alert_switch": "Switch injoignable",
+   "alert_port": {
+    "one": "Coupure de port",
+    "other": "{count} coupures de port"
+   },
+   "alert_test": "Coupure de port (ESSAI)",
+   "alert_test_detail": "alerte d'essai (touche T)",
+   "running": "en cours",
+   "restored": "rétabli",
+   "port": "port",
+   "reason": "port signalé : {reason}",
+   "outages_day": {
+    "one": "{count} coupure sur 24 h",
+    "other": "{count} coupures sur 24 h"
+   },
+   "detected": "détectée à {time}",
+   "shrinks_in": "se range dans {left}",
+   "open_switch": "Ouvrir la façade",
+   "dismiss": "Fermer définitivement"
+  }
  },
  "settings": {
   "title": "Paramètres",
@@ -1595,7 +1809,8 @@
    "https": "Sécurité HTTPS",
    "shared": "Enregistrement",
    "backup": "Sauvegarde",
-   "tv": "Mode TV"
+   "tv": "Mode TV",
+   "maintenance": "Maintenance LibreNMS"
   },
   "to_fix": {
    "one": "{count} point à corriger",
@@ -1748,6 +1963,7 @@
   "https_page": "Page ouverte en HTTPS",
   "http_page": "Page ouverte en HTTP : les échanges circulent en clair",
   "http_page_help": "Ouvrir {url}",
+  "https_none": "Aucun certificat à contrôler : LibreNMS n'est pas servi en HTTPS",
   "https_missing": "Contrôle du serveur introuvable (server.json)",
   "https_missing_help": "Il est écrit chaque minute par la tâche librepulse tasks : vérifier la tâche planifiée.",
   "https_error": "Connexion HTTPS impossible côté serveur",
@@ -1827,20 +2043,22 @@
   "mac_help": "Relire tout de suite les adresses MAC des switchs choisis et les tables ARP, au lieu d'attendre la découverte LibreNMS (toutes les 6 heures).",
   "mac_choose": "Choisir les switchs",
   "tv_layout": "Affichage du Mode TV",
-  "tv_layout_help": "Le choix vaut pour ce navigateur ; « Enregistrement » le donne à tous les écrans. Les données, l'alerte rouge et l'écran grisé quand les données sont figées sont les mêmes partout.",
+  "tv_layout_help": "Le choix vaut pour ce navigateur ; « Enregistrement » le donne à tous les écrans. Les données, l'alerte et l'écran grisé quand elles sont figées sont les mêmes partout ; « Classique » ouvre ses alertes dans une fenêtre.",
   "tv_address": "Pour qu'un écran garde son propre affichage, quel que soit ce réglage :",
   "tv_applied": "Mode TV : {name}.",
   "tv": {
    "sober": "Sobre",
    "control": "Salle de contrôle",
    "map": "Carte vivante",
-   "wall": "Mur de sites"
+   "wall": "Mur de sites",
+   "classic": "Classique"
   },
   "tv_help": {
    "sober": "Un site après l'autre, sans mouvement",
    "control": "Trafic sur 24 h, événements, liaisons",
    "map": "Les sites reliés, le trafic qui circule",
-   "wall": "Une carte par site, tous à la fois"
+   "wall": "Une carte par site, tous à la fois",
+   "classic": "L'affichage de la 2.10.1 : une colonne par entité, tous les switchs, coupures et alertes"
   },
   "guessed": {
    "one": "{count} modèle à la façade estimée",
@@ -1865,7 +2083,8 @@
    "check": "Fichiers publiés",
    "https": "Certificat du serveur",
    "shared": "Réglages communs",
-   "backup": "Sauvegardes du serveur"
+   "backup": "Sauvegardes du serveur",
+   "maintenance": "À savoir"
   }
  },
  "codes": {
@@ -1966,7 +2185,7 @@
    "access_point": "borne Wi-Fi"
   },
   "desk_switch_level": {
-   "very_likely": "certain",
+   "very_likely": "presque certain",
    "likely": "très probable",
    "possible": "possible",
    "confirmed": "confirmé"
@@ -2054,7 +2273,8 @@
    "delete_backup": "Sauvegarde supprimée",
    "ssl_check": "Contrôle du certificat",
    "restart": "Relance d’un service",
-   "invalid": "Demande invalide"
+   "invalid": "Demande invalide",
+   "maintenance": "Commande LibreNMS"
   },
   "request_state": {
    "pending": "en attente",
@@ -2147,7 +2367,10 @@
     "one": "{late} équipement sur {reachable} en retard de plus de 15 minutes",
     "other": "{late} équipements sur {reachable} en retard de plus de 15 minutes"
    },
-   "stale": "{stale} équipements non redécouverts depuis 26 heures",
+   "stale": {
+    "one": "{stale} équipement non redécouvert depuis 26 heures",
+    "other": "{stale} équipements non redécouverts depuis 26 heures"
+   },
    "active": "{active} sur {total} actifs",
    "version": "{version}",
    "present": "en place",
@@ -2254,7 +2477,7 @@
    "errors": "erreurs",
    "outages": "coupures",
    "others": "autres alertes",
-   "free": "libre (≥ {days} jours) · ● voisin réseau · ⚡ PoE · ✕ désactivé"
+   "free": "libre (≥ {days} jours) · ⇄ voisin réseau · ⚡ PoE · ✕ désactivé"
   },
   "attention": "Points d'attention ({count})",
   "no_attention": "Aucun point d'attention.",
@@ -2414,7 +2637,8 @@
    "free": "Libres",
    "free_days": "Libres ≥ {days} j",
    "vlan_devices": "Appareils",
-   "vlan_port_name": "Nom du VLAN"
+   "vlan_port_name": "Nom du VLAN",
+   "aggregate": "Agrégation"
   },
   "sheet": {
    "summary": "Synthèse par entité",
@@ -2629,6 +2853,8 @@
    "down": "sans lien",
    "disabled": "désactivé"
   },
+  "socket_unread": "Aucune interface lue ne correspond à cette prise.",
+  "socket_unknown": "Boîtier non supervisé par LibreNMS : l'état de ses ports est inconnu.",
   "proof": {
    "model": "Matériel lu",
    "system": "Système",
@@ -2697,5 +2923,140 @@
   "free": "libre",
   "din_clip": "fixation sur rail DIN",
   "fins": "ailettes de refroidissement"
+ },
+ "maintenance": {
+  "help": "Ces boutons lancent une commande de LibreNMS sur le serveur. Ils sont réservés aux administrateurs. Aucun ne supprime d'appareil ni ne change la configuration d'un switch. La commande démarre dans la minute, une seule à la fois.",
+  "admin": "Ces commandes sont réservées aux administrateurs LibreNMS.",
+  "on_switch": "Sur un switch",
+  "on_librenms": "Sur LibreNMS",
+  "switch": "Switch",
+  "when": "Quand :",
+  "terminal": "Terminal · lecture seule",
+  "output": "Résultat de la commande",
+  "truncated": "… début du résultat non gardé",
+  "seconds": "{count} s",
+  "minutes": "{minutes} min {seconds} s",
+  "soon": "La commande démarre dans la minute.",
+  "late": "Toujours en attente. Une autre demande est peut-être en cours, sinon les tâches de LibrePulse ne passent plus : voir la page Serveur.",
+  "state": {
+   "waiting": "En attente",
+   "running": "En cours",
+   "done": "Réussi",
+   "warning": "Réponse partielle",
+   "failed": "Échec"
+  },
+  "findings": {
+   "one": "Terminé, {count} point à regarder",
+   "other": "Terminé, {count} points à regarder"
+  },
+  "ping": {
+   "title": "Tester la joignabilité",
+   "what": "Envoie quelques pings au switch depuis le serveur LibreNMS. Ne modifie rien.",
+   "when": "Un switch est affiché injoignable : répond-il maintenant ?",
+   "time": "quelques secondes",
+   "button": "Tester"
+  },
+  "poll": {
+   "title": "Réinterroger maintenant",
+   "what": "Relit l'état des ports, le trafic et les sondes du switch, comme le passage automatique de toutes les 5 minutes.",
+   "when": "Après un branchement ou une modification de port, pour ne pas attendre.",
+   "time": "moins d'une minute en général",
+   "button": "Réinterroger"
+  },
+  "discover": {
+   "title": "Relancer la découverte",
+   "what": "Refait l'inventaire du switch : ports, modules, VLAN, voisins, version. LibreNMS le fait seul toutes les 6 heures.",
+   "when": "Après un changement de module, un ajout dans une pile ou une mise à jour de firmware.",
+   "time": "une à plusieurs minutes",
+   "button": "Découvrir"
+  },
+  "fetch_ouis": {
+   "title": "Mettre à jour la liste des constructeurs",
+   "what": "Télécharge la liste qui relie une adresse MAC à son fabricant. Internet requis (wireshark.org).",
+   "when": "Des caméras, téléphones ou autres appareils restent sans fabricant.",
+   "time": "moins d'une minute en général",
+   "button": "Mettre à jour"
+  },
+  "validate": {
+   "title": "Vérifier l'installation",
+   "what": "Contrôle la base, les droits, les programmes et la collecte de LibreNMS. Affiche les problèmes, sans rien corriger.",
+   "when": "Après une mise à jour de LibreNMS, ou quand quelque chose paraît anormal.",
+   "time": "une minute environ",
+   "button": "Vérifier"
+  },
+  "result": {
+   "ping_ok": "Le switch répond : {received} pings reçus sur {sent}.",
+   "ping_partial": "Le switch répond mal : {received} pings reçus sur {sent}. Liaison chargée ou instable ?",
+   "ping_none": "Le switch n'a répondu à aucun des {sent} pings. Vérifier son alimentation et sa liaison montante.",
+   "ping_unread": "LibreNMS n'a pas donné de résultat de ping lisible.",
+   "poll_ok": "Le switch a été relu. LibrePulse affichera les nouvelles valeurs à sa prochaine collecte.",
+   "discover_ok": "L'inventaire du switch est refait. LibrePulse l'affichera à sa prochaine collecte.",
+   "fetch_ouis_ok": "La liste est à jour. Les fabricants apparaîtront à la prochaine collecte de LibrePulse.",
+   "fetch_ouis_failed": "La liste n'a pas été mise à jour. Vérifier que le serveur a accès à Internet (wireshark.org).",
+   "validate_ok": "LibreNMS n'a trouvé aucun problème.",
+   "validate_findings": "Problèmes : {failures}. Avertissements : {warnings}. Rien n'a été modifié : les lignes [FIX] sont seulement des conseils.",
+   "down": "LibreNMS n'a pas pu joindre le switch.",
+   "no_switch": "Ce switch n'est plus suivi par LibreNMS, ou il y est désactivé.",
+   "exit": "La commande s'est arrêtée sur une erreur (code {status}).",
+   "timeout": "Arrêtée après {minutes} minutes sans avoir fini.",
+   "not_started": "La commande n'a pas pu démarrer sur le serveur.",
+   "interrupted": "Interrompue : le serveur ou la tâche s'est arrêté."
+  }
+ },
+ "who": {
+  "cable": "Sur le câble",
+  "present": "présent",
+  "gone": "absent · vu le {date}",
+  "behind": {
+   "ap": "Derrière la borne",
+   "phone": "Derrière le téléphone",
+   "desk": "Derrière ce petit switch",
+   "link": "Derrière ce switch",
+   "host": "Sur cet hôte",
+   "one": "Aussi vu sur ce port",
+   "several": "Sur ce port",
+   "none": "Vu avant sur ce port"
+  },
+  "count": {
+   "one": "{count} appareil présent",
+   "other": "{count} appareils présents"
+  },
+  "no_one": "aucun appareil présent",
+  "clients": {
+   "one": "{count} client Wi-Fi présent",
+   "other": "{count} clients Wi-Fi présents"
+  },
+  "no_client": "aucun client Wi-Fi présent",
+  "gone_others": {
+   "one": "{count} autre vu ces 7 derniers jours, absent au dernier relevé",
+   "other": "{count} autres vus ces 7 derniers jours, absents au dernier relevé"
+  },
+  "gone_list": {
+   "one": "{count} vu ces 7 derniers jours, absent au dernier relevé",
+   "other": "{count} vus ces 7 derniers jours, absents au dernier relevé"
+  },
+  "others": {
+   "one": "Voir l'autre",
+   "other": "Voir les {count} autres"
+  },
+  "desk": "Petit switch non géré",
+  "desk_vendor": "Petit switch {vendor}",
+  "desk_by_mac": "reconnu par son adresse MAC",
+  "desk_by_count": "{count} adresses vues sur cette prise en 7 jours",
+  "by_lldp": "annoncée par LLDP",
+  "by_lldp_librenms": "annoncée par LLDP et suivie par LibreNMS",
+  "by_librenms": "suivie par LibreNMS, trouvée par son adresse MAC",
+  "by_protocol": "annoncé par {protocol}",
+  "by_stp": "déduit du spanning-tree et des tables MAC",
+  "its_port": "sur son port {port}",
+  "nobody": "Rien au dernier relevé.",
+  "down": "Rien : le port n'a pas de lien.",
+  "not_detailed": "{count} adresses MAC sur 7 jours : c'est une liaison, elles ne sont pas détaillées.",
+  "link_note": "Vus à travers ce switch, pas branchés sur cette prise.",
+  "passing": {
+   "one": "{count} adresse d'une autre borne vue en passant, pas branchée ici.",
+   "other": "{count} adresses d'autres bornes vues en passant, pas branchées ici."
+  },
+  "read": "Dernier relevé des adresses MAC : {date}"
  }
 }

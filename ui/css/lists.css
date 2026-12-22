@@ -18,7 +18,7 @@ details > table { margin: 6px 0 12px; }
   transition: transform .2s, border-color .2s; }
 .vlan-card:hover { transform: translateY(-2px); border-color: var(--accent); }
 .vlan-card b { font-size: 17px; }
-.vlan-name { color: var(--accent2); font-weight: 650; margin-left: 6px; }
+.vlan-name { color: var(--accent2); font-weight: 650; margin-left: 6px; overflow-wrap: anywhere; }
 [data-theme="light"] .vlan-name { color: #0e7490; }
 .vlan-card small { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; }
 .vlan-card.idle { opacity: .5; } .vlan-card.idle:hover, .vlan-card.idle:focus-visible { opacity: 1; }
@@ -104,6 +104,7 @@ table.dns select.dns-default { border-color: transparent; background-color: tran
 .answer-real { color: var(--ok); }
 .answer-fabricated { color: var(--warning); }
 .answer-none, .answer-silent { color: var(--muted); }
+@media (max-width: 1060px) { table.dns { display: block; overflow-x: auto; } }   /* never wider than its card */
 @media (max-width: 760px) {   /* small screen: one column per switch, its VLAN ports on one line that scrolls */
   .vlan-switch { grid-template-columns: minmax(0, 1fr); }
   .vlan-ports { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 3px; scrollbar-width: none; }

@@ -20,6 +20,8 @@ sys.dont_write_bytecode = True
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 UI = os.path.join(ROOT, 'ui')
 SCHEMAS = os.path.join(ROOT, 'contract', 'schemas')
+with open(os.path.join(SCHEMAS, 'maintenance.schema.json'), encoding='utf-8') as _f:
+    MAINTENANCE = json.load(_f)['properties']['runs']['items']['properties']
 PLURAL = {'zero', 'one', 'two', 'few', 'many', 'other'}
 
 # Keys built at run time (t(`prefix.${value}`)): every value the code can give.
@@ -53,6 +55,8 @@ DEVICE_TYPES = [
     'unknown',
 ]
 DYNAMIC_KEYS = {
+    'aggregates': ['deduced', 'deduced_help', 'probable', 'probable_help', 'unknown', 'unknown_help'],
+    'who.behind': ['ap', 'desk', 'host', 'link', 'none', 'one', 'phone', 'several'],
     'firewalls.stat': ['alerts', 'alone', 'boxes', 'pairs', 'to_confirm', 'unfollowed'],
     'firewalls.col': [
         'address',
@@ -94,8 +98,18 @@ DYNAMIC_KEYS = {
     'firewalls.source': ['drawn', 'listed'],
     'chassis': ['reset', 'default', 'alarm'],
     'firewalls': ['front', 'rear', 'cpu', 'memory', 'cpu_help', 'memory_help'],
-    'settings.tv': ['sober', 'control', 'map', 'wall'],
-    'settings.tv_help': ['sober', 'control', 'map', 'wall'],
+    'settings.tv': ['sober', 'control', 'map', 'wall', 'classic'],
+    'settings.tv_help': ['sober', 'control', 'map', 'wall', 'classic'],
+    'tv.classic': [
+        'entity_unreachable',
+        'entity_errors',
+        'entity_watch',
+        'weather_alerts',
+        'weather_errors',
+        'weather_outage_ports',
+        'back_up',
+        'still_down',
+    ],
     'tv.event': ['down', 'back', 'link_down', 'link_back', 'ap_down'],
     'tv.key': ['down', 'back', 'link_back'],
     'desk.button': ['confirmed', 'rejected'],
@@ -126,6 +140,7 @@ DYNAMIC_KEYS = {
         'outages',
         'since',
         'stp',
+        'aggregate',
         'idle_days',
         'free_port',
         'poe',
@@ -185,8 +200,9 @@ DYNAMIC_KEYS = {
         'outages',
         'desk_switch',
     ],
-    'home.widget.kinds': ['traffic', 'top_links', 'watched_ports'],
+    'home.widget.kinds': ['todo', 'traffic', 'top_links', 'watched_ports'],
     'home.widget.target': ['network', 'entities', 'devices', 'links', 'ports'],
+    'home.tile.note': ['slow_10', 'slow_100'],
     'home.tile_dialog.category': ['all', 'ports', 'switches', 'wifi', 'devices'],
     'networks': ['all_good', 'all_change', 'all_silent', 'all_doubt', 'all_empty'],
     'home.widget.scope': ['access', 'all'],
@@ -231,10 +247,10 @@ DYNAMIC_KEYS = {
     'home.errors': ['strong', 'medium', 'weak', 'strong_word', 'medium_word', 'weak_word'],
     'home.period': ['6h', '24h', '7d'],
     'vlans.state': ['up', 'admin', 'down'],
-    'switch.mark_help': ['cp', 'er', 'au', 'free', 'l10', 'l100'],
+    'switch.mark_help': ['cp', 'lag', 'er', 'au', 'free', 'l10', 'l100'],
     'switch.tile_help': ['cp', 'er', 'au', 'free'],
     'switch.legend': ['cp', 'er', 'au'],
-    'switch.filter_help': ['up', 'neighbours', 'cp', 'er', 'au', 'free', 'poe'],
+    'switch.filter_help': ['up', 'lag', 'neighbours', 'cp', 'er', 'au', 'free', 'poe'],
     'switch.health.advice': ['power_supply', 'fan', 'temperature', 'processor', 'processor_warning', 'memory', 'other'],
     'access_points.filter': ['all', 'offline', 'unlocated', 'outages'],
     'api': ['read_only', 'invalid', 'refused', 'busy', 'network', 'server'],
@@ -269,7 +285,17 @@ DYNAMIC_KEYS = {
     'home.marks': ['outages', 'errors', 'desk_switch', 'slow'],
     'settings': ['lang_fr', 'lang_en'],
     'settings_panel.group': ['display', 'data', 'server'],
-    'settings_panel.card': ['faceplates', 'entities', 'devices', 'dns', 'check', 'https', 'shared', 'backup'],
+    'settings_panel.card': [
+        'faceplates',
+        'entities',
+        'devices',
+        'dns',
+        'maintenance',
+        'check',
+        'https',
+        'shared',
+        'backup',
+    ],
     'settings.tab': [
         'appearance',
         'refresh',
@@ -278,17 +304,26 @@ DYNAMIC_KEYS = {
         'entities',
         'devices',
         'dns',
+        'maintenance',
         'check',
         'https',
         'shared',
         'backup',
     ],
+    # « Maintenance LibreNMS »: the commands, their states and what their result means (contract: maintenance)
+    'maintenance': [
+        f'{command}.{text}'
+        for command in MAINTENANCE['command']['enum']
+        for text in ('title', 'what', 'when', 'time', 'button')
+    ],
+    'maintenance.state': ['waiting', *MAINTENANCE['state']['enum']],
+    'maintenance.result': [code for code in MAINTENANCE['code']['enum'] if code],
     'settings.where': ['all', 'page', 'tv'],
     'settings.backup_part': ['config', 'data', 'state'],
     'settings.backup_files': ['config', 'data', 'state'],
     'entity_icon': ['i_mairie', 'site'],
     'status': ['schema_ok', 'schema_degraded', 'schema_blocking'],
-    'switch.filter': ['up', 'neighbours', 'cp', 'er', 'au', 'free', 'poe'],
+    'switch.filter': ['up', 'lag', 'neighbours', 'cp', 'er', 'au', 'free', 'poe'],
     'traffic.scope': ['access', 'all'],
     # server document (librepulse/server/status.py): check ids, groups, states and finding codes
     'server.check': [
@@ -484,6 +519,7 @@ class Markup(unittest.TestCase):
             'home-details.js',
             'home-widgets.js',
             'home-widget-lists.js',
+            'home-todo.js',
         }
         for path in glob.glob(os.path.join(UI, 'views', '*.js')):
             name = os.path.basename(path)

@@ -77,6 +77,8 @@ body.tv-mode .app-header, body.tv-mode .app-footer { display: none; }
 .tv-down { display: flex; align-items: center; gap: 1em; padding: .8em 1em; border-radius: .7em; text-decoration: none; color: inherit;
   background: rgba(127, 29, 29, .35); border: 1px solid rgba(248, 113, 113, .45); }
 .tv-down-icon { width: 2.4em; height: 2.4em; border-radius: .6em; display: grid; place-items: center; flex: none; background: #ef4444; color: #fff; font-weight: 800; }
+.tv-down, .tv-card-down { flex: none; }
+.tv-more { flex: none; text-align: center; color: #fca5a5; font-weight: 700; }
 .tv-down-name { flex: 1; min-width: 0; }
 .tv-down-name b { display: block; font-size: 1.4em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tv-down-name span, .tv-down-time span { color: #d4b8c0; font-size: .92em; }

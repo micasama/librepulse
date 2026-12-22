@@ -21,7 +21,7 @@ sys.path.insert(0, ROOT)
 from librepulse import config  # noqa: E402
 from librepulse.analysis.recognition import DEVICE_TYPES  # noqa: E402
 from librepulse.anomalies import AnomalyLog  # noqa: E402
-from librepulse.server import status, tasks  # noqa: E402
+from librepulse.server import maintenance, status, tasks  # noqa: E402
 
 PLACEHOLDERS = {'PREFIX', 'CONF_DIR', 'LOG_DIR', 'BIN', 'USER', 'LANG', 'PHP_FPM', 'PHP_HANDLER', 'PYTHON'}
 
@@ -117,10 +117,23 @@ class Installer(unittest.TestCase):
         self.assertEqual(sorted(logs), ['collect.log', 'desk-map.log', 'tasks.log'])
         install = read('install.sh')
         made = re.search(
-            r'^for f in ([^;]+); do\n\s+touch "\$LOG_DIR/\$f"; chown "\$RUN_USER:\$RUN_USER"', install, re.M
+            r'^for f in ([^;]+); do\n(?:\s+#.*\n)?(\s+as_user (sh -c .*) sh "\$LOG_DIR/\$f")\ndone', install, re.M
         )
         self.assertIsNotNone(made, 'install.sh does not give the logs to $RUN_USER')
-        self.assertEqual(sorted(made.group(1).split()), sorted(logs))
+        # and every log install.sh itself writes in its name: those of 3.0.3 were made by root, the update stopped there
+        own = re.findall(r'\blog_to (\S+\.log)', install)
+        self.assertEqual(sorted(made.group(1).split()), sorted({*logs, *own}))
+        with tempfile.TemporaryDirectory() as folder:
+            log = os.path.join(folder, 'plugin.log')
+            with open(log, 'w') as f:
+                f.write('before\n')
+            os.chmod(log, 0o444)
+            for _ in range(2):  # a log to take back, then one already right
+                subprocess.run(['bash', '-c', f'{made.group(3)} sh "$0"', log], check=True)
+                self.assertEqual(os.listdir(folder), ['plugin.log'])
+                self.assertEqual(os.stat(log).st_mode & 0o777, 0o640)
+                with open(log) as f:
+                    self.assertEqual(f.read(), 'before\n')
         checked = re.search(r'^\s+for f in ([^;]+); do\n\s+check "log .*as_user test -w', install, re.M)
         self.assertIsNotNone(checked, 'install.sh --check does not try the logs')
         self.assertEqual(sorted(checked.group(1).split()), sorted(logs))
@@ -157,8 +170,11 @@ class Safety(unittest.TestCase):
             f'set -Eeuo pipefail\nCHECK=0\nFAILED_LOG="{folder}/failed.log"\n'
             'note() { echo "$*"; }\nwarn() { echo "$*"; }\n'
             f'{functions}\n'
-            'older() ' + re.search(r'^older\(\) (.*)$', source, re.M).group(1) + '\n'
-            'exec 3>&1 4>&2; LOGGER=1; : > "$WORK/install.log"\n' + body
+            'older() '
+            + re.search(r'^older\(\) (.*)$', source, re.M).group(1)
+            + '\n'
+            + source[source.index('exec 3>&1 4>&2') : source.index('CHANGING=1\ntitle')]
+            + body
         )
         return subprocess.run(['bash', '-c', text], cwd=folder, capture_output=True, text=True, timeout=20)
 
@@ -177,6 +193,16 @@ class Safety(unittest.TestCase):
                 with open(os.path.join(folder, 'kept'), encoding='utf-8') as f:
                     self.assertEqual(f.read(), 'old\n')
 
+    def test_interrupted_inside_a_hidden_command(self):
+        """The output of the interrupted command is hidden, not what the installer then says; and it always ends."""
+        with tempfile.TemporaryDirectory() as folder:
+            body = 'hidden() { kill -TERM $$; sleep 1; }\nhidden >/dev/null 2>&1\necho not reached'
+            r = self.script(folder, self.CHANGES + body)
+            self.assertEqual(r.returncode, 130, r.stdout + r.stderr)
+            self.assertIn('as it was before the installation', r.stdout)
+            with open(os.path.join(folder, 'failed.log'), encoding='utf-8') as f:
+                self.assertIn('as it was before the installation', f.read())
+
     def test_success_keeps_the_changes(self):
         with tempfile.TemporaryDirectory() as folder:
             r = self.script(folder, self.CHANGES + 'CHANGING=0')
@@ -187,6 +213,23 @@ class Safety(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             body = 'older 24.2.0 24.10.1; older 3.9 3.10; ! older 8.10 8.2; ! older 8.2 8.2; echo right'
             self.assertIn('right', self.script(folder, body).stdout)
+
+    def test_root_never_writes_in_the_folder_of_the_logs(self):
+        """The LibreNMS user owns this folder: a link in place of a log would lead root to any file of the server."""
+        install = read('install.sh')
+        self.assertEqual(re.findall(r'^.*>\s*"\$LOG_DIR.*$', install, re.M), [])
+        for line in re.findall(r'^.*(?:tee|touch|chmod|chown)\b.*\$LOG_DIR/.*$', install, re.M):
+            self.assertRegex(line, r'as_user (tee|touch|chmod|sh -c)', line)
+
+    def test_a_log_that_cannot_be_written_stops_nothing(self):
+        helpers = re.search(r'^log_to\(\).*\nlast_lines\(\).*$', read('install.sh'), re.M).group(0)
+        script = f'''set -euo pipefail; LOG_DIR=/proc/none; as_user() {{ "$@"; }}
+{helpers}
+echo text | log_to x.log || exit 3
+last_lines x.log 5
+if sh -c 'exit 7' | log_to x.log; then exit 4; fi'''
+        r = subprocess.run(['bash', '-c', script], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_nothing_is_changed_before_the_checks(self):
         """--precheck leaves the script before the first change."""
@@ -223,6 +266,11 @@ class SameLists(unittest.TestCase):
         self.assertEqual(sorted(php_list(api, 'QUEUED')), sorted(tasks.ACTIONS + tasks.ROOT_ACTIONS))
         js = re.search(r'export const REQUESTS = \[(.*?)\];', read('ui', 'core', 'api.js'), re.S).group(1)
         self.assertEqual(sorted(re.findall(r"'([a-z_]+)'", js)), sorted(tasks.ACTIONS + tasks.ROOT_ACTIONS))
+        php = re.search(r'const MAINTENANCE = \[(.*?)\];', api).group(1)
+        self.assertEqual(
+            {name: device == 'true' for name, device in re.findall(r"'(\w+)' => (true|false)", php)},
+            {c: c in maintenance.DEVICE_COMMANDS for c in maintenance.COMMANDS},
+        )
         schema = json.loads(read('contract', 'schemas', 'server.schema.json'))
         enum = schema['properties']['requests']['items']['properties']['action']['enum']
         self.assertEqual(sorted(enum), sorted(tasks.ACTIONS + tasks.ROOT_ACTIONS + ('invalid',)))

@@ -10,6 +10,7 @@ import re
 from collections.abc import Callable
 from typing import Any
 
+from . import aggregates as A
 from . import chassis, desk_switches, health
 from . import ports as P
 from . import vlans as V
@@ -113,6 +114,7 @@ class Network:
     activity: dict  # port memory {str(port_id): [seen up, since, updated]}, updated in place
     previous_neighbours: dict  # {device_id: LLDP/CDP neighbours at the previous run}
     deduced: dict  # {port_id: neighbours LLDP/CDP does not report}, topology.Wiring.neighbours()
+    aggregate_of: dict  # {port_id: port_id of its aggregate}, LibreNMS.aggregate_members()
     now: int
 
 
@@ -142,6 +144,15 @@ def _neighbours(
         n['network'] = not n['access_point'] and P.is_network_neighbour(n, end_devices)
         out.setdefault(link['local_port_id'], []).append(n)
     return out
+
+
+def _bundles(ports: list[dict[str, Any]], dev_id: int) -> list[list[int]]:
+    """Ports that lead to the same equipment, by neighbour; not the cables of the switch to itself (stack)."""
+    groups: dict[Any, list[int]] = {}
+    for p in ports:
+        for key in {n['device_id'] or n['name'] for n in p['neighbours']} - {dev_id}:
+            groups.setdefault(key, []).append(p['port_id'])
+    return list(groups.values())
 
 
 def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
@@ -222,6 +233,7 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
                 wifi=wifi,
                 access_point_macs=frozenset(ap_here),
                 lldp_names=lldp_names,
+                read_at=sw.mac_table_read_at if up else None,
             )
             if mac_count is not None and mac_count <= MAX_DETAILED_MACS
             else []
@@ -237,7 +249,7 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
             number=num,
             medium=medium,
             mixed_medium=None,
-            description=(alias or '').strip('* ') if alias not in (None, name, f'{name} Interface') else '',
+            description=P.description(r),
             oper_status=r.get('ifOperStatus') or 'unknown',
             admin_status=r.get('ifAdminStatus') or 'unknown',
             status_changed_at=now - in_state if in_state is not None else None,
@@ -258,6 +270,7 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
             neighbours=port_neighbours,
             access_points=[],  # topology.attach_access_points(), once every switch is read
             stp_state=sw.stp.get(pid),
+            aggregate=None,
             optical_dbm=next(
                 (o['value'] for o in sw.optical if name in (o['descr'] or '') or short in (o['descr'] or '')), None
             ),
@@ -278,7 +291,7 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
             port['optical_dbm'] = float(port['optical_dbm'])
         if mac_count is not None and desk_switches.MIN_MACS <= mac_count <= desk_switches.MAX_MACS:
             macs = [(x['mac_address'], vendor_of(x['mac_address'], net.ouis)) for x in fdb_by_port.get(pid, [])]
-            port['desk_switch'] = desk_switches.suspect(name, alias or '', macs, port_neighbours)
+            port['desk_switch'] = desk_switches.suspect(name, alias or '', macs, port_neighbours, bool(ap_here))
         ports.append(port)
 
     brand_name, family = brand(d)
@@ -288,6 +301,14 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
         p['watch'] = P.watch_reason(p, conf.watch_keywords)
         p['slow_speed_mbps'] = P.slow_speed(p, hw)
     ports.sort(key=lambda x: (x['member'], x['slot'], x['medium'] != 'rj45', x['number']))
+
+    drawn = [p['port_id'] for p in ports]
+    aggregates = A.aggregates_of(
+        sw.ports, drawn, net.aggregate_of, members_by_port, sw.stp, d.get('os') or '', _bundles(ports, dev_id)
+    )
+    aggregate_of = {pid: a['port_id'] for a in aggregates for pid in (*a['ports'], *a['inactive_ports'])}
+    for p in ports:
+        p['aggregate'] = aggregate_of.get(p['port_id'])
 
     name = d.get('sysName') or d.get('hostname') or str(dev_id)
     location = sw.location if sw.location != PLACEHOLDER_LOCATION else ''
@@ -312,8 +333,21 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
         ),
         members=[dict(member=m, copper_ports=n) for m, n in sorted(layout.members.items())],
         ports=ports,
+        aggregates=aggregates,
         health=hl,
     )
+    trunks = [
+        dict(
+            port_id=a['port_id'],
+            port=P.short_name(a['name']),
+            state='admin_down' if a['admin_status'] == 'down' else 'up' if a['oper_status'] == 'up' else 'down',
+            description=a['description'],
+            neighbour='',
+            devices=0,
+        )
+        for a in aggregates
+        if a['port_id'] in members_by_port
+    ]
     summary_health, issues = health.health_summary(hl)
     count = sum(1 for p in ports for n in p['neighbours'] if n['protocol'] != P.DEDUCED)
     before = net.previous_neighbours.get(dev_id)
@@ -345,7 +379,11 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
         if before and before >= LOST_NEIGHBOURS_MIN and not count and body['device']['reachable']
         else 0,
     )
-    return body, summary, dict(neighbour_count=count, membership=members_by_port)
+    return (
+        body,
+        summary,
+        dict(neighbour_count=count, membership=members_by_port, lldp=(lldp_text, lldp_names), trunks=trunks),
+    )
 
 
 def findings(ports: list[dict[str, Any]], unused_days: int) -> list[dict[str, Any]]:

@@ -16,7 +16,7 @@ import { loadSession, canRequest, request, ApiError } from './core/api.js';
 import { setHeader, setHeaderDefaults, dataState, dataCompact } from './components/header.js';
 import { librenmsBase, UI_URL } from './core/settings.js';
 import { openSettings } from './components/settings-dialog.js';
-import { drawLibrenmsButton, firewallButton, tvButton } from './components/header-buttons.js';
+import { drawLibrenmsButton, firewallButton, settingsButton, tvButton } from './components/header-buttons.js';
 
 const VIEWS = {
   '': () => import('./views/home.js'),
@@ -62,7 +62,7 @@ function frame() {
         ${firewallButton()}
         ${tvButton()}
         <div class="header-menu-wrap">
-          <button type="button" class="round settings" data-action="menu" aria-haspopup="true" aria-expanded="false" title="${t('header.menu')}">${icon('settings', 17)}</button>
+          ${settingsButton()}
           <div class="header-menu" id="header-menu" role="menu" hidden>
             <button type="button" role="menuitem" data-action="collect" title="${t('header.collect')}">${icon('refresh', 15)}<span>${t('header.collect_short')}</span><em id="menu-polled"></em></button>
             <button type="button" role="menuitem" data-action="settings">${icon('settings', 15)}<span>${t('header.settings')}</span></button>
@@ -138,10 +138,16 @@ function frame() {
   });
 }
 
+// « Fait avec ❤ et Claude »: the heart is drawn as text (not as an emoji), so that it takes its colour.
+function madeWith() {
+  const [before, after] = t('footer.made', { heart: '\n' }).split('\n');
+  return html`<span class="made">${before}<span class="love">❤\ufe0e</span>${after}</span>`;
+}
+
 function footer(version, level = 'muted') {
   const base = librenmsBase();
   const librenms = base ? html`<a class="text-link" href="${base.href}">LibreNMS</a>` : html`<b>LibreNMS</b>`;
-  return html`<div>© micasama · <b>${t('app.name')}</b> ${version ? html`<span class="version">${version}</span>` : ''} · ${t('footer.from')} ${librenms}</div>
+  return html`<div>© micasama · <b>${t('app.name')}</b> ${version ? html`<span class="version">${version}</span>` : ''} · ${t('footer.from')} ${librenms} · ${madeWith()}</div>
     <nav><a href="${new URL('docs/index.html', UI_URL).href}">${icon('code', 14)}${t('footer.source')}</a>
       <a href="${new URL('docs/guide.html', UI_URL).href}">${icon('book', 14)}${t('footer.guide')}</a>
       <a href="${link(['server'])}" data-nav="server">${icon('server', 14)}${t('nav.server')}</a>

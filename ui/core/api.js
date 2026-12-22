@@ -1,6 +1,6 @@
 // api.js - the only module that talks to the server side (server/api.php): who the user is, manual corrections of
 // connected devices (corrections.json), DNS settings (dns-settings.json), and requests done within a minute by the
-// server (collection now, MAC tables read again, DNS tests, backups, service restarts). The endpoint is given by
+// server (collection now, MAC tables read again, DNS tests, backups, LibreNMS commands, service restarts). The endpoint is given by
 // data-api-url (see settings.js); without it the interface is read-only. Changes are for LibreNMS administrators;
 // the server checks it again. Protocol: docs/web-interface.md.
 // micasama - GPL-3.0-or-later
@@ -57,7 +57,7 @@ export function validDevice(mac, name, type) {
 }
 
 export function validPattern(pattern, type) {
-  return typeof pattern === 'string' && /^[A-Za-z0-9#._-]{2,40}$/.test(pattern) && pattern.includes('#')
+  return typeof pattern === 'string' && /^\P{Cc}{2,40}$/u.test(pattern) && pattern === pattern.trim() && pattern.includes('#')
     && DEVICE_TYPES.includes(type);
 }
 
@@ -127,7 +127,7 @@ export function setDns(servers, networks) {
 }
 
 // A request done by the server within a minute; resolves to its id (followed in the server document).
-export const REQUESTS = ['collect', 'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'restart'];
+export const REQUESTS = ['collect', 'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart'];
 
 export async function request(action, args = {}) {
   if (!REQUESTS.includes(action)) throw new ApiError('invalid');

@@ -13,17 +13,18 @@
 <div class="topbar"><a class="back-to-page" href="../">← Retour à LibrePulse</a></div>
 <header><div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 12h.01M10 12h.01M14 12h.01M18 12h.01"/></svg></div><div><h1>Guide</h1><p>Installation, utilisation, configuration, sécurité · version 3.0.4</p></div></header>
 <div class="layout">
-<nav><a class="n2" href="#g-guide-de-librepulse">Guide de LibrePulse</a><a class="n2" href="#g-avant-de-commencer">Avant de commencer</a><a class="n2" href="#g-installer">Installer</a><a class="n3" href="#g-ou-en-plugin-librenms">Ou en plugin LibreNMS</a><a class="n2" href="#g-vérifier">Vérifier</a><a class="n2" href="#g-reprendre-les-réglages-de-la-210">Reprendre les réglages de la 2.10</a><a class="n2" href="#g-utiliser-la-page">Utiliser la page</a><a class="n2" href="#g-configuration">Configuration</a><a class="n2" href="#g-carte-switchs-de-bureau">Carte « Switchs de bureau »</a><a class="n2" href="#g-sauvegardes">Sauvegardes</a><a class="n2" href="#g-réinstaller-désinstaller">Réinstaller, désinstaller</a><a class="n2" href="#g-dépannage">Dépannage</a><a class="n2" href="#g-tests-et-contributions">Tests et contributions</a><a class="n2" href="#installation-installation">Installation</a><a class="n2" href="#installation-minimum-versions">Minimum versions</a><a class="n2" href="#installation-install">Install</a><a class="n2" href="#installation-as-a-librenms-plugin">As a LibreNMS plugin</a><a class="n2" href="#installation-where-things-go">Where things go</a><a class="n2" href="#installation-what-changes-in-librenms">What changes in LibreNMS</a><a class="n2" href="#installation-access">Access</a><a class="n2" href="#installation-settings-of-version-210">Settings of version 2.10</a><a class="n2" href="#installation-uninstall">Uninstall</a><a class="n2" href="#installation-lab">Lab</a><a class="n2" href="#h-historique-des-versions">Historique des versions</a><a class="n2" href="#h-304-à-paraître">3.0.4 — à paraître</a><a class="n2" href="#h-303-19122026">3.0.3 — 19/12/2026</a><a class="n2" href="#h-302-19122026">3.0.2 — 19/12/2026</a><a class="n2" href="#h-301-18122026">3.0.1 — 18/12/2026</a><a class="n2" href="#h-300-18122026">3.0.0 — 18/12/2026</a><a class="n2" href="#h-2101-13122026">2.10.1 — 13/12/2026</a><a class="n2" href="#h-2100-12122026">2.10.0 — 12/12/2026</a><a class="n2" href="#h-292-12122026">2.9.2 — 12/12/2026</a><a class="n2" href="#h-291-12122026">2.9.1 — 12/12/2026</a><a class="n2" href="#h-290-12122026">2.9.0 — 12/12/2026</a><a class="n2" href="#h-283-12122026">2.8.3 — 12/12/2026</a><a class="n2" href="#h-282-11122026">2.8.2 — 11/12/2026</a><a class="n2" href="#h-281-11122026">2.8.1 — 11/12/2026</a><a class="n2" href="#h-280-11122026">2.8.0 — 11/12/2026</a><a class="n2" href="#h-271-11122026">2.7.1 — 11/12/2026</a><a class="n2" href="#h-270-11122026">2.7.0 — 11/12/2026</a><a class="n2" href="#h-266-11122026">2.6.6 — 11/12/2026</a><a class="n2" href="#h-265-11122026">2.6.5 — 11/12/2026</a><a class="n2" href="#h-264-11122026">2.6.4 — 11/12/2026</a><a class="n2" href="#h-263-11122026">2.6.3 — 11/12/2026</a><a class="n2" href="#h-262-11122026">2.6.2 — 11/12/2026</a><a class="n2" href="#h-261-11122026">2.6.1 — 11/12/2026</a><a class="n2" href="#h-260-11122026">2.6.0 — 11/12/2026</a><a class="n2" href="#h-251-11122026">2.5.1 — 11/12/2026</a><a class="n2" href="#h-250-11122026">2.5.0 — 11/12/2026</a><a class="n2" href="#h-248-11122026">2.4.8 — 11/12/2026</a><a class="n2" href="#h-247-11122026">2.4.7 — 11/12/2026</a><a class="n2" href="#h-246-11122026">2.4.6 — 11/12/2026</a><a class="n2" href="#h-245-11122026">2.4.5 — 11/12/2026</a><a class="n2" href="#h-244-11122026">2.4.4 — 11/12/2026</a><a class="n2" href="#h-243-11122026">2.4.3 — 11/12/2026</a><a class="n2" href="#h-242-10122026">2.4.2 — 10/12/2026</a><a class="n2" href="#h-241-10122026">2.4.1 — 10/12/2026</a><a class="n2" href="#h-240-10122026">2.4.0 — 10/12/2026</a><a class="n2" href="#h-232-10122026">2.3.2 — 10/12/2026</a><a class="n2" href="#h-231-10122026">2.3.1 — 10/12/2026</a><a class="n2" href="#h-230-10122026">2.3.0 — 10/12/2026</a><a class="n2" href="#h-221-10122026">2.2.1 — 10/12/2026</a><a class="n2" href="#h-220-10122026">2.2.0 — 10/12/2026</a><a class="n2" href="#h-211-10122026">2.1.1 — 10/12/2026</a><a class="n2" href="#h-210-10122026">2.1.0 — 10/12/2026</a><a class="n2" href="#h-200-10122026">2.0.0 — 10/12/2026</a><a class="n2" href="#h-1x-décembre-2026-version-interne">1.x — décembre 2026 (version interne)</a></nav>
+<nav><a class="n2" href="#g-guide-de-librepulse">Guide de LibrePulse</a><a class="n2" href="#g-avant-de-commencer">Avant de commencer</a><a class="n2" href="#g-installer">Installer</a><a class="n3" href="#g-ou-en-plugin-librenms">Ou en plugin LibreNMS</a><a class="n2" href="#g-vérifier">Vérifier</a><a class="n2" href="#g-reprendre-les-réglages-de-la-210">Reprendre les réglages de la 2.10</a><a class="n2" href="#g-utiliser-la-page">Utiliser la page</a><a class="n3" href="#g-mode-tv">Mode TV</a><a class="n2" href="#g-maintenance-librenms">Maintenance LibreNMS</a><a class="n2" href="#g-configuration">Configuration</a><a class="n2" href="#g-carte-switchs-de-bureau">Carte « Switchs de bureau »</a><a class="n2" href="#g-sauvegardes">Sauvegardes</a><a class="n2" href="#g-réinstaller-désinstaller">Réinstaller, désinstaller</a><a class="n2" href="#g-dépannage">Dépannage</a><a class="n2" href="#g-tests-et-contributions">Tests et contributions</a><a class="n2" href="#f-fiche-technique">Fiche technique</a><a class="n2" href="#f-versions-minimum">Versions minimum</a><a class="n2" href="#f-qui-peut-faire-quoi">Qui peut faire quoi</a><a class="n2" href="#f-ce-quil-lit-ce-quil-écrit">Ce qu&#x27;il lit, ce qu&#x27;il écrit</a><a class="n2" href="#f-flux-réseau">Flux réseau</a><a class="n2" href="#f-équipements-reconnus">Équipements reconnus</a><a class="n2" href="#f-maintenance-librenms">Maintenance LibreNMS</a><a class="n2" href="#f-sur-le-serveur">Sur le serveur</a><a class="n2" href="#n-notice-librepulse-en-plugin-sur-un-librenms-en-service">Notice : LibrePulse en plugin sur un LibreNMS en service</a><a class="n2" href="#n-ce-que-librepulse-fait-et-ne-fait-pas">Ce que LibrePulse fait, et ne fait pas</a><a class="n2" href="#n-avant">Avant</a><a class="n2" href="#n-1-vérifier-sans-rien-installer">1. Vérifier sans rien installer</a><a class="n2" href="#n-2-installer">2. Installer</a><a class="n2" href="#n-3-contrôler">3. Contrôler</a><a class="n2" href="#n-4-donner-accès">4. Donner accès</a><a class="n2" href="#n-mettre-à-jour-une-version-déjà-installée">Mettre à jour une version déjà installée</a><a class="n2" href="#n-couper-ou-retirer">Couper ou retirer</a><a class="n2" href="#n-si-un-modèle-de-switch-est-mal-dessiné">Si un modèle de switch est mal dessiné</a><a class="n2" href="#installation-installation">Installation</a><a class="n2" href="#installation-minimum-versions">Minimum versions</a><a class="n2" href="#installation-install">Install</a><a class="n2" href="#installation-as-a-librenms-plugin">As a LibreNMS plugin</a><a class="n2" href="#installation-where-things-go">Where things go</a><a class="n2" href="#installation-what-changes-in-librenms">What changes in LibreNMS</a><a class="n2" href="#installation-access">Access</a><a class="n2" href="#installation-settings-of-version-210">Settings of version 2.10</a><a class="n2" href="#installation-uninstall">Uninstall</a><a class="n2" href="#installation-lab">Lab</a><a class="n2" href="#h-historique-des-versions">Historique des versions</a><a class="n2" href="#h-304-22122026">3.0.4 — 22/12/2026</a><a class="n2" href="#h-303-19122026">3.0.3 — 19/12/2026</a><a class="n2" href="#h-302-19122026">3.0.2 — 19/12/2026</a><a class="n2" href="#h-301-18122026">3.0.1 — 18/12/2026</a><a class="n2" href="#h-300-18122026">3.0.0 — 18/12/2026</a><a class="n2" href="#h-2101-13122026">2.10.1 — 13/12/2026</a><a class="n2" href="#h-2100-12122026">2.10.0 — 12/12/2026</a><a class="n2" href="#h-292-12122026">2.9.2 — 12/12/2026</a><a class="n2" href="#h-291-12122026">2.9.1 — 12/12/2026</a><a class="n2" href="#h-290-12122026">2.9.0 — 12/12/2026</a><a class="n2" href="#h-283-12122026">2.8.3 — 12/12/2026</a><a class="n2" href="#h-282-11122026">2.8.2 — 11/12/2026</a><a class="n2" href="#h-281-11122026">2.8.1 — 11/12/2026</a><a class="n2" href="#h-280-11122026">2.8.0 — 11/12/2026</a><a class="n2" href="#h-271-11122026">2.7.1 — 11/12/2026</a><a class="n2" href="#h-270-11122026">2.7.0 — 11/12/2026</a><a class="n2" href="#h-266-11122026">2.6.6 — 11/12/2026</a><a class="n2" href="#h-265-11122026">2.6.5 — 11/12/2026</a><a class="n2" href="#h-264-11122026">2.6.4 — 11/12/2026</a><a class="n2" href="#h-263-11122026">2.6.3 — 11/12/2026</a><a class="n2" href="#h-262-11122026">2.6.2 — 11/12/2026</a><a class="n2" href="#h-261-11122026">2.6.1 — 11/12/2026</a><a class="n2" href="#h-260-11122026">2.6.0 — 11/12/2026</a><a class="n2" href="#h-251-11122026">2.5.1 — 11/12/2026</a><a class="n2" href="#h-250-11122026">2.5.0 — 11/12/2026</a><a class="n2" href="#h-248-11122026">2.4.8 — 11/12/2026</a><a class="n2" href="#h-247-11122026">2.4.7 — 11/12/2026</a><a class="n2" href="#h-246-11122026">2.4.6 — 11/12/2026</a><a class="n2" href="#h-245-11122026">2.4.5 — 11/12/2026</a><a class="n2" href="#h-244-11122026">2.4.4 — 11/12/2026</a><a class="n2" href="#h-243-11122026">2.4.3 — 11/12/2026</a><a class="n2" href="#h-242-10122026">2.4.2 — 10/12/2026</a><a class="n2" href="#h-241-10122026">2.4.1 — 10/12/2026</a><a class="n2" href="#h-240-10122026">2.4.0 — 10/12/2026</a><a class="n2" href="#h-232-10122026">2.3.2 — 10/12/2026</a><a class="n2" href="#h-231-10122026">2.3.1 — 10/12/2026</a><a class="n2" href="#h-230-10122026">2.3.0 — 10/12/2026</a><a class="n2" href="#h-221-10122026">2.2.1 — 10/12/2026</a><a class="n2" href="#h-220-10122026">2.2.0 — 10/12/2026</a><a class="n2" href="#h-211-10122026">2.1.1 — 10/12/2026</a><a class="n2" href="#h-210-10122026">2.1.0 — 10/12/2026</a><a class="n2" href="#h-200-10122026">2.0.0 — 10/12/2026</a><a class="n2" href="#h-1x-décembre-2026-version-interne">1.x — décembre 2026 (version interne)</a></nav>
 <main><section id="guide"><h1 id="g-guide-de-librepulse">Guide de LibrePulse</h1>
-<p>Installer sur un LibreNMS déjà en service : la <a href="NOTICE.md">notice courte</a> suffit. 
+<p>Installer sur un LibreNMS déjà en service : la <a href="#notice">notice courte</a> suffit. 
 Ce guide couvre le reste : installation, reprise des réglages de la 2.10, utilisation de la page, configuration,
 sauvegardes et dépannage.
+La <a href="#fiche">fiche technique</a> résume versions, droits, flux réseau et fichiers en une page.
 La référence technique (en anglais) est dans <a href="#installation">install.md</a>, <a href="https://github.com/micasama/librepulse/blob/main/docs/engine.md">engine.md</a>,
 <a href="https://github.com/micasama/librepulse/blob/main/docs/data-contract.md">data-contract.md</a> et <a href="https://github.com/micasama/librepulse/blob/main/docs/web-interface.md">web-interface.md</a>.</p>
 <p>micasama — GPL-3.0-or-later</p>
 <p><strong>Sommaire</strong> : <a href="#g-avant-de-commencer">Avant de commencer</a> · <a href="#g-installer">Installer</a> · <a href="#g-vérifier">Vérifier</a> ·
 <a href="#g-reprendre-les-réglages-de-la-210">Reprendre les réglages de la 2.10</a> · <a href="#g-utiliser-la-page">Utiliser la page</a> ·
-<a href="#g-configuration">Configuration</a> · <a href="#carte--switchs-de-bureau-">Carte « Switchs de bureau »</a> ·
+<a href="#g-maintenance-librenms">Maintenance LibreNMS</a> · <a href="#g-configuration">Configuration</a> · <a href="#g-carte-switchs-de-bureau">Carte « Switchs de bureau »</a> ·
 <a href="#g-sauvegardes">Sauvegardes</a> · <a href="#g-réinstaller-désinstaller">Réinstaller, désinstaller</a> · <a href="#g-dépannage">Dépannage</a> ·
 <a href="#g-tests-et-contributions">Tests et contributions</a></p>
 <h2 id="g-avant-de-commencer">Avant de commencer</h2>
@@ -39,8 +40,9 @@ La référence technique (en anglais) est dans <a href="#installation">install.m
 rien y changer :</p>
 <pre><code class="language-sh">sudo ./install.sh --precheck            # ajouter --plugin pour la version plugin
 </code></pre>
-<p>Le logiciel lit la base de LibreNMS toutes les 5 minutes, au rythme de ses relevés : il ne parle à aucun switch, sauf
-pour l'état PoE, demandé par LibreNMS lui-même (<code>lnms snmp:walk</code>, lecture seule, réglage <code>POE</code>).</p>
+<p>Le logiciel lit la base de LibreNMS toutes les 5 minutes, au rythme de ses relevés : il ne parle à aucun switch. Seul
+LibreNMS le fait : pour l'état PoE (<code>lnms snmp:walk</code>, lecture seule, réglage <code>POE</code>), et quand un administrateur le demande
+(« Rafraîchir les MAC », <a href="#g-maintenance-librenms">Maintenance LibreNMS</a>).</p>
 <h2 id="g-installer">Installer</h2>
 <p>En root, depuis le dossier du logiciel (dépôt cloné ou archive extraite) :</p>
 <pre><code class="language-sh">sudo ./install.sh
@@ -161,9 +163,10 @@ automatiquement. Avant de supprimer l'ancienne installation, exportez ce qui mé
 <p>Sur une installation déjà faite :
    <code>sudo librepulse import-settings /root/librepulse-settings.json --config /etc/librepulse/librepulse.conf</code>.</p>
 <h2 id="g-utiliser-la-page">Utiliser la page</h2>
-<p>La page est réservée aux personnes <strong>connectées à LibreNMS</strong> ; sans session, elle renvoie vers la connexion de
-LibreNMS. Tout utilisateur connecté peut consulter et demander un nouveau relevé ; les <strong>administrateurs de
-LibreNMS</strong> peuvent en plus corriger les appareils, régler les DNS, relancer un service, gérer les sauvegardes.</p>
+<p>La page montre tout le réseau : elle est réservée aux <strong>administrateurs de LibreNMS</strong> et aux comptes en <strong>lecture
+globale</strong> (rôle <code>global-read</code>, à donner aussi au compte de l'écran du mode TV). Un compte limité à quelques
+appareils n'y a pas accès ; sans session, elle renvoie vers la connexion de LibreNMS. Les comptes en lecture globale
+consultent et demandent un nouveau relevé ; les administrateurs peuvent en plus corriger les appareils, régler les DNS, relancer un service, gérer les sauvegardes.</p>
 <p>Chaque page a sa propre adresse, que l'on peut mettre en favori. La page se met à jour seule après chaque passage du
 moteur (toutes les 5 minutes).</p>
 <table>
@@ -176,19 +179,19 @@ moteur (toutes les 5 minutes).</p>
 <tbody>
 <tr>
 <td><strong>Switchs</strong> (accueil)</td>
-<td>recherche qui s'élargit quand on l'utilise ; compteurs ; la tuile « Organiser » au bout de chaque groupe permet de déplacer, retirer ou redimensionner ; un clic sur un compteur liste les ports concernés (coupures, erreurs, switchs de bureau, ports lents, inutilisés…) ; « Ajouter une vignette » ouvre une fenêtre par catégories avec recherche ; switchs par entité, filtre par nom ; un switch injoignable a sa carte grisée avec un badge HORS LIGNE</td>
+<td>recherche qui s'élargit quand on l'utilise ; trois groupes titrés, « Vue d'ensemble » (compteurs), « Switchs » (par entité) et « Tableau de bord » (widgets) ; la tuile « Organiser » au bout de chaque groupe permet de déplacer, retirer ou redimensionner ; un clic sur un compteur liste les ports concernés (coupures, erreurs, switchs de bureau, ports lents, inutilisés…) ; « Ajouter une vignette » ouvre une fenêtre par catégories avec recherche ; switchs par entité, filtre par nom ; un switch injoignable a sa carte grisée avec un badge HORS LIGNE</td>
 </tr>
 <tr>
 <td>Façade d'un switch</td>
-<td>clic sur un switch : santé (CPU, mémoire, températures, alimentations ; messages identiques regroupés), compteurs à zéro repliés dans « Rien à signaler », boutons « Repérer », bornes Wi-Fi comptées à part des liaisons, façade de chaque membre de la pile (ajustée à la largeur de l'écran), tableau des ports filtrable à colonnes fixes, export CSV ; état d'un port : <em>actif</em> (vert), <em>inactif</em> (rouge, tombé depuis moins de 30 jours), <em>libre</em> (cyan, sans lien depuis 30 jours ou plus, ou au moins depuis le redémarrage du switch), <em>désactivé</em> (gris) ; un switch injoignable affiche un bandeau rouge « Hors ligne depuis … » et ses données du dernier relevé estompées</td>
+<td>clic sur un switch : santé (CPU, mémoire, températures, alimentations ; messages identiques regroupés), compteurs à zéro repliés dans « Rien à signaler », boutons « Repérer », bornes Wi-Fi comptées à part des liaisons, façade de chaque membre de la pile (ajustée à la largeur de l'écran), tableau des ports filtrable à colonnes fixes, export CSV ; état d'un port : <em>actif</em> (vert), <em>inactif</em> (rouge, tombé depuis moins de 30 jours), <em>libre</em> (cyan, sans lien depuis 30 jours ou plus, ou au moins depuis le redémarrage du switch), <em>désactivé</em> (gris) ; un <strong>contour rose</strong> entoure les ports d'une agrégation (LACP, Bridge-Aggregation, Trk, Port-channel) ; survoler l'un d'eux allume les autres de la même agrégation ; la liste « Agrégations » dit combien de câbles sont actifs. Contour en pointillé : port inactif. « Probable » : port inactif qui a la même description, que LibreNMS ne confirme pas (sur HPE Comware, il ne donne que les câbles actifs). « Déduit » : LibreNMS ne donne pas les ports, LibrePulse les a retrouvés. Une pastille grise et « pile : membre 2 » marquent un câble de pile, qui n'est ni une liaison ni une agrégation ; un switch injoignable affiche un bandeau rouge « Hors ligne depuis … » et ses données du dernier relevé estompées</td>
 </tr>
 <tr>
 <td>Fiche d'un port</td>
-<td>clic sur un port : état, trafic, erreurs, PoE, VLAN, appareils branchés avec leur nom (DNS inverse, puis nom annoncé en LLDP), leur type et leur <strong>niveau de preuve</strong>, voisins, ce qu'il faut vérifier sur place, commandes à copier selon la marque ; bouton <strong>Surveiller</strong> pour mettre le port dans le widget « Ports surveillés »</td>
+<td>clic sur un port. En haut, <strong>Sur le câble</strong> : ce qui est relié à la prise (poste, téléphone, borne, switch) ; puis <strong>Derrière</strong> : ce qui passe à travers (clients Wi-Fi d'une borne, PC derrière un téléphone, appareils derrière un switch). « Présent » veut dire vu au dernier relevé des adresses MAC, dont l'heure est écrite ; les appareils des 7 derniers jours qui n'y sont plus sont repliés, avec leur date. Chaque appareil a son nom (DNS inverse, puis nom annoncé en LLDP), son type et, s'il n'est pas sûr, son <strong>niveau de preuve</strong>. Ensuite : état, trafic, erreurs, PoE, VLAN, ce qu'il faut vérifier sur place, commandes à copier selon la marque ; bouton <strong>Surveiller</strong> pour mettre le port dans le widget « Ports surveillés »</td>
 </tr>
 <tr>
 <td><strong>Carte</strong></td>
-<td>liaisons entre équipements réseau, couleur selon la vitesse ; survoler un switch garde nets ses voisins et les liste ; molette pour zoomer. LLDP/CDP, spanning tree, tables MAC et ARP sont croisés : une liaison que personne n'annonce est tracée en pointillé (« déduite ») seulement si le spanning tree et les tables MAC sont d'accord ; s'ils ne le sont pas, elle est signalée, pas tracée</td>
+<td>liaisons entre équipements réseau, couleur selon la vitesse ; survoler un switch garde nets ses voisins et les liste ; molette pour zoomer. LLDP/CDP, spanning tree, tables MAC et ARP sont croisés : une liaison que personne n'annonce est tracée en pointillé (« déduite ») seulement si le spanning tree et les tables MAC sont d'accord ; s'ils ne le sont pas, elle est signalée, pas tracée. Une agrégation est un seul trait épais, avec son nombre de câbles (×2) ; la bulle donne chaque câble</td>
 </tr>
 <tr>
 <td><strong>Pare-feux</strong> (bouton rouge en haut)</td>
@@ -216,7 +219,7 @@ moteur (toutes les 5 minutes).</p>
 </tr>
 <tr>
 <td><strong>Mode TV</strong></td>
-<td>bouton en forme de petite TV en haut de la page ; plein écran pour un écran mural, seulement en ligne / hors ligne ; quatre affichages dans Paramètres › Mode TV (Sobre, Salle de contrôle, Carte vivante, Mur de sites), et <code>#/tv?layout=…</code> pour fixer celui d'un écran ; un switch qui vient de tomber met un bandeau rouge et arrête le roulement sur son site ; « Données figées » si la collecte ne passe plus</td>
+<td>bouton en forme de petite TV en haut de la page ; plein écran pour un écran mural ; cinq affichages, voir <a href="#g-mode-tv">plus bas</a> ; « Données figées » si la collecte ne passe plus</td>
 </tr>
 <tr>
 <td><strong>État de LibrePulse</strong></td>
@@ -232,23 +235,24 @@ moteur (toutes les 5 minutes).</p>
 </tr>
 <tr>
 <td>Tableau de bord (accueil)</td>
-<td>widgets « Volume de données » (tout le réseau, une entité, un switch, un lien ou un port surveillé ; 24 h d'historique pour un switch, un lien ou un port), « Top 5 des liens chargés », « Ports surveillés »</td>
+<td>widgets « À traiter maintenant » (un problème par ligne, le plus grave d'abord, pastille rouge avec le nombre, bouton « Réduire »), « Volume de données » (tout le réseau, une entité, un switch, un lien ou un port surveillé ; 24 h d'historique pour un switch, un lien ou un port), « Top 5 des liens chargés », « Ports surveillés ». Chaque widget se glisse par sa poignée et change de taille par son coin ; les autres glissent pour lui faire place, Échap annule. « Ajouter un widget » est à droite du titre</td>
 </tr>
 <tr>
-<td><strong>Menu ⚙</strong> (roue dentée, en haut)</td>
-<td>mettre à jour maintenant, Paramètres, thème (auto, clair, sombre), langue ; à côté, la pastille d'état des données (détail au survol)</td>
+<td><strong>Bouton Paramètres</strong> (engrenages, en haut)</td>
+<td>ouvre un menu : mettre à jour maintenant, Paramètres, thème (auto, clair, sombre), langue ; à côté, la pastille d'état des données (détail au survol)</td>
 </tr>
 <tr>
-<td><strong>Paramètres</strong> (menu ⚙)</td>
-<td>menu à gauche en trois groupes (Affichage, Données, Serveur), réglages en cartes titrées : apparence (titre, description, logo — celui de LibrePulse par défaut, « Revenir au logo LibrePulse » après un logo personnalisé —, fond d'écran), actualisation, style des façades par modèle, icône des entités, conventions de nommage des appareils, réseaux et DNS, vérification des fichiers publiés, contrôle HTTPS, enregistrement des réglages communs sur le serveur, sauvegardes</td>
+<td><strong>Fenêtre Paramètres</strong> (bouton Paramètres, puis « Paramètres… »)</td>
+<td>menu à gauche en trois groupes (Affichage, Données, Serveur), réglages en cartes titrées : apparence (titre, description, logo — celui de LibrePulse par défaut, « Revenir au logo LibrePulse » après un logo personnalisé —, fond d'écran), actualisation, style des façades par modèle, icône des entités, conventions de nommage des appareils, réseaux et DNS, <a href="#g-maintenance-librenms">maintenance LibreNMS</a>, vérification des fichiers publiés, contrôle HTTPS, enregistrement des réglages communs sur le serveur, sauvegardes</td>
 </tr>
 </tbody>
 </table>
 <p><strong>Niveau de preuve</strong> : chaque appareil branché porte un type (poste, téléphone, imprimante, borne…) et la force de
 l'indice qui l'a donné : <em>manuel</em> (corrigé à la main), <em>certain</em>, <em>sûr</em>, <em>probable</em>, <em>à vérifier</em>, <em>inconnu</em>. Une
 correction faite depuis la fiche d'un port l'emporte toujours sur la reconnaissance automatique ; une convention de nommage
-validée dans <strong>Paramètres &gt; Appareils</strong> (par exemple <code>pc-####</code> pour les postes) s'applique à tous les appareils qui la
-suivent.</p>
+validée dans <strong>Paramètres › Appareils</strong> s'applique à tous les appareils qui la suivent. <code>#</code> remplace un chiffre :
+<code>pc-####</code> pour les postes, <code>mitel ####</code> pour les téléphones. Espaces, accents et autres signes sont acceptés, de 2 à
+40 caractères.</p>
 <p><strong>Switchs de bureau</strong> : un petit switch repéré derrière une prise peut être confirmé ou rejeté (faux positif) par un
 administrateur ; le choix est gardé.</p>
 <p><strong>Façade d'un modèle inconnu</strong> : elle est construite à partir du modèle et des noms de ports. Si elle ne ressemble pas au
@@ -275,6 +279,85 @@ serveur dans la minute par les tâches planifiées ; leur résultat apparaît da
 </tr>
 </tbody>
 </table>
+<h3 id="g-mode-tv">Mode TV</h3>
+<p>L'affichage se choisit dans <strong>Paramètres › Mode TV</strong>. L'adresse <code>#/tv?layout=…</code> fixe celui d'un écran, quel que soit ce
+réglage.</p>
+<table>
+<thead>
+<tr>
+<th>Affichage</th>
+<th>Adresse</th>
+<th>Ce qu'il montre</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sobre</td>
+<td><code>sober</code></td>
+<td>en ligne / hors ligne, un site après l'autre</td>
+</tr>
+<tr>
+<td>Salle de contrôle</td>
+<td><code>control</code></td>
+<td>trafic et événements sur 24 h, charge des liaisons</td>
+</tr>
+<tr>
+<td>Carte vivante (par défaut)</td>
+<td><code>map</code></td>
+<td>les sites reliés, le trafic qui circule</td>
+</tr>
+<tr>
+<td>Mur de sites</td>
+<td><code>wall</code></td>
+<td>une carte par site, tous à la fois</td>
+</tr>
+<tr>
+<td>Classique</td>
+<td><code>classic</code></td>
+<td>l'affichage de la 2.10 : cinq compteurs, une colonne par entité avec tous ses switchs, les coupures à surveiller sur 24 h</td>
+</tr>
+</tbody>
+</table>
+<p>Un switch qui vient de tomber met un bandeau rouge. En <strong>Classique</strong>, une fenêtre d'alerte s'ouvre à la place, aussi pour la
+coupure d'un port à surveiller : elle se range seule après 5 minutes dans l'encart « Alertes », où elle se rouvre d'un
+clic ; la croix la supprime pour de bon. La touche <strong>T</strong> affiche une alerte d'essai, et <code>#/tv?layout=classic&amp;alerts=all</code>
+alerte pour tous les ports.</p>
+<p><img alt="Mode TV Classique" src="captures/mode-tv-classique.png"></p>
+<h2 id="g-maintenance-librenms">Maintenance LibreNMS</h2>
+<p><strong>Paramètres › Maintenance LibreNMS</strong>, pour les administrateurs. Chaque bouton lance une commande de LibreNMS sur le serveur,
+dans la minute, une seule à la fois. Un terminal en lecture seule montre la commande, ce qu'elle répond et ce que cela veut
+dire. Aucune ne supprime d'appareil ni ne change la configuration d'un switch.</p>
+<table>
+<thead>
+<tr>
+<th>Bouton</th>
+<th>Quand s'en servir</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Tester la joignabilité</strong></td>
+<td>un switch est affiché injoignable : répond-il maintenant ?</td>
+</tr>
+<tr>
+<td><strong>Réinterroger maintenant</strong></td>
+<td>après un branchement ou une modification de port, pour ne pas attendre 5 minutes</td>
+</tr>
+<tr>
+<td><strong>Relancer la découverte</strong></td>
+<td>après un changement de module, un ajout dans une pile ou une mise à jour du switch</td>
+</tr>
+<tr>
+<td><strong>Mettre à jour la liste des constructeurs</strong></td>
+<td>des appareils restent « non identifiés » ; le serveur doit joindre <code>wireshark.org</code></td>
+</tr>
+<tr>
+<td><strong>Vérifier l'installation</strong></td>
+<td>quelque chose ne va pas dans LibreNMS ; les corrections proposées ne sont pas appliquées</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="Maintenance LibreNMS" src="captures/maintenance.png"></p>
 <h2 id="g-configuration">Configuration</h2>
 <p>Tout ce qui est propre à votre organisation est dans <strong><code>/etc/librepulse/librepulse.conf</code></strong> (ou se règle depuis la
 page), jamais dans le code. Le fichier est commenté ; chaque outil le relit à son passage suivant, il n'y a rien à
@@ -423,7 +506,7 @@ bash tests/lint.sh                     # ruff (dont l'interdiction de « except 
 bash tests/run_tests.sh --quick        # tests rapides, quelques secondes, sans base ni réseau
 bash tests/run_tests.sh                # et la page dans un navigateur (Playwright)
 </code></pre>
-<p>Après une modification de <code>README.md</code>, <code>docs/GUIDE.md</code>, <code>docs/install.md</code> ou <code>CHANGELOG.md</code>, refaire les pages
+<p>Après une modification de <code>README.md</code>, <code>CHANGELOG.md</code> ou d'un des guides de <code>docs/</code> (guide, fiche technique, notice, <code>install.md</code>), refaire les pages
 « Code source » et « Guide » liées depuis le pied de la page : <code>python3 tools/build-docs.py</code> (paquet Debian
 <code>python3-markdown</code>, jamais nécessaire sur le serveur).</p>
 <p>Le banc de non-régression (fausse base LibreNMS riche, résultats de la 2.10.1 comme référence) a besoin d'une MariaDB
@@ -432,7 +515,321 @@ jamais sur un serveur de production.</p>
 <p>La CI GitHub Actions (<code>.github/workflows/tests.yml</code>) lance à chaque proposition les linters, les tests rapides, le banc
 sur MariaDB sous Debian 13 (Python 3.13, PHP 8.4) et les tests de la page dans Chromium.</p>
 <p>Aucune donnée réelle dans le dépôt : adresses et noms fictifs seulement (le test <code>tests/test_privacy.py</code> le vérifie, avec
-en plus la liste privée <code>tests/mots_interdits.local</code> si elle est présente, jamais publiée).</p></section><section id="installation"><h1 id="installation-installation">Installation</h1>
+en plus la liste privée <code>tests/mots_interdits.local</code> si elle est présente, jamais publiée).</p></section><section id="fiche"><h1 id="f-fiche-technique">Fiche technique</h1>
+<p>LibrePulse 3.0.4 en une page. Installation : <a href="#notice">notice courte</a> ou <a href="#guide">guide</a>.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Rôle</strong></td>
+<td>montrer les switchs suivis par LibreNMS comme dans la baie : façades, ports, appareils branchés, liaisons, pare-feux, bornes Wi-Fi</td>
+</tr>
+<tr>
+<td><strong>Où</strong></td>
+<td>sur le serveur LibreNMS, à côté de lui ou en plugin ; page <code>https://&lt;LibreNMS&gt;/librepulse/</code></td>
+</tr>
+<tr>
+<td><strong>Licence</strong></td>
+<td>GPL-3.0-or-later, sans garantie</td>
+</tr>
+<tr>
+<td><strong>Langues</strong></td>
+<td>français, anglais</td>
+</tr>
+</tbody>
+</table>
+<h2 id="f-versions-minimum">Versions minimum</h2>
+<table>
+<thead>
+<tr>
+<th>Logiciel</th>
+<th>À côté de LibreNMS</th>
+<th>En plugin</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LibreNMS</td>
+<td>24.2</td>
+<td>24.10</td>
+</tr>
+<tr>
+<td>PHP</td>
+<td>8.1</td>
+<td>8.2</td>
+</tr>
+<tr>
+<td>Python, PyMySQL</td>
+<td>3.9, 1.0.2</td>
+<td>3.9, 1.0.2</td>
+</tr>
+<tr>
+<td>MariaDB</td>
+<td>10.6</td>
+<td>10.6</td>
+</tr>
+<tr>
+<td>Serveur web</td>
+<td>nginx 1.18 ou Apache 2.4, avec PHP-FPM</td>
+<td>celui de LibreNMS</td>
+</tr>
+<tr>
+<td>Système</td>
+<td>Ubuntu 22.04</td>
+<td>Ubuntu 24.04</td>
+</tr>
+</tbody>
+</table>
+<p>Essayé jusqu'à LibreNMS 26.12, PHP 8.4 et Ubuntu 25.10. Debian 12 et 13 fournissent les versions voulues, mais
+l'installation n'y a pas été essayée. MySQL n'a pas été essayé non plus. Aucun paquet pip, aucune compilation.</p>
+<h2 id="f-qui-peut-faire-quoi">Qui peut faire quoi</h2>
+<table>
+<thead>
+<tr>
+<th>Compte LibreNMS</th>
+<th>Droits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Administrateur (<code>admin</code>)</td>
+<td>tout voir ; corriger un appareil, régler les DNS, enregistrer les réglages communs, sauvegardes, maintenance LibreNMS</td>
+</tr>
+<tr>
+<td>Lecture globale (<code>global-read</code>)</td>
+<td>tout voir, demander un nouveau relevé ; à donner au compte d'un écran TV</td>
+</tr>
+<tr>
+<td>Autre compte, ou limité à quelques appareils</td>
+<td>refusé (403)</td>
+</tr>
+<tr>
+<td>Sans session</td>
+<td>renvoyé vers la connexion de LibreNMS, second facteur compris</td>
+</tr>
+</tbody>
+</table>
+<h2 id="f-ce-quil-lit-ce-quil-écrit">Ce qu'il lit, ce qu'il écrit</h2>
+<ul>
+<li><strong>Base de LibreNMS</strong> : lue toutes les 5 minutes par un compte qui n'a que <code>SELECT</code>. Seule exception, coupée par défaut :
+  la carte « Switchs de bureau » (<code>--desk-map</code>), écrite dans les tables <code>custom_map*</code>.</li>
+<li><strong>Équipements</strong> : aucune configuration n'est changée, aucun mot de passe n'est demandé. Les commandes de port sont à
+  copier à la main.</li>
+<li><strong>Croisement des sources</strong> : LLDP/CDP, spanning tree, tables MAC et ARP. Une liaison que personne n'annonce n'est tracée
+  que si le spanning tree et les tables MAC sont d'accord.</li>
+<li><strong>Agrégations de ports</strong> : lues dans <code>ports_stack</code> de LibreNMS. Sur HPE Comware, LibreNMS n'y met que les câbles actifs :
+  un port inactif de même description est montré comme « probable ». Sans cette table, les ports sont déduits (même
+  description ou mêmes VLAN, débits qui s'additionnent exactement) et marqués « déduit ».</li>
+<li><strong>Noms des appareils</strong> : DNS inverse, puis LLDP, sinon adresse MAC et constructeur.</li>
+</ul>
+<h2 id="f-flux-réseau">Flux réseau</h2>
+<table>
+<thead>
+<tr>
+<th>Vers</th>
+<th>Pourquoi</th>
+<th>Quand</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base de LibreNMS</td>
+<td>collecte</td>
+<td>toutes les 5 minutes</td>
+</tr>
+<tr>
+<td>Serveurs DNS</td>
+<td>noms des adresses vues</td>
+<td>à la collecte</td>
+</tr>
+<tr>
+<td>Switchs, en SNMP, par LibreNMS lui-même</td>
+<td>état PoE (<code>POE = no</code> pour couper)</td>
+<td>au plus une fois par <code>POE_MINUTES</code></td>
+</tr>
+<tr>
+<td>Switchs, par LibreNMS lui-même</td>
+<td>rafraîchir les MAC, tester, réinterroger, redécouvrir</td>
+<td>sur demande d'un administrateur</td>
+</tr>
+<tr>
+<td>Internet</td>
+<td>Composer (installation en plugin) ; liste des constructeurs (<code>wireshark.org</code>)</td>
+<td>à l'installation ; sur demande d'un administrateur</td>
+</tr>
+</tbody>
+</table>
+<p>Rien d'autre ne sort du serveur, et la page ne charge rien depuis Internet.</p>
+<h2 id="f-équipements-reconnus">Équipements reconnus</h2>
+<ul>
+<li><strong>Switchs</strong> : tous ceux que LibreNMS suit. La façade est construite avec le modèle et les noms de ports ; elle est plus
+  proche du vrai switch pour HPE (Comware, ProCurve), Aruba (dont CX), Extreme, Cisco, Netgear, Dell, Juniper, Ubiquiti et Allied Telesis.
+  Les façades des autres marques que HPE sont faites d'après la documentation des fabricants, sans vrai switch à côté.</li>
+<li><strong>Pare-feux</strong> : Stormshield, Fortinet, Palo Alto, Sophos, Netgate (pfSense), Deciso (OPNsense), avant et arrière. Ils sont
+  regroupés par paire, et leur haute disponibilité est dite prouvée, déduite, coupée ou inconnue.</li>
+<li><strong>Appareils branchés</strong> : type donné avec son niveau de preuve ; conventions de nommage (<code>pc-####</code>, <code>mitel ####</code>…) au
+  choix.</li>
+</ul>
+<h2 id="f-maintenance-librenms">Maintenance LibreNMS</h2>
+<p>Paramètres › Maintenance LibreNMS, pour les administrateurs. Une liste fermée de commandes, lancées par l'utilisateur de
+LibreNMS, une à la fois, avec leur résultat à l'écran :</p>
+<table>
+<thead>
+<tr>
+<th>Bouton</th>
+<th>Commande</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tester la joignabilité</td>
+<td><code>lnms device:ping</code></td>
+</tr>
+<tr>
+<td>Réinterroger maintenant</td>
+<td><code>lnms device:poll</code></td>
+</tr>
+<tr>
+<td>Relancer la découverte</td>
+<td><code>lnms device:discover</code>, ou <code>discovery.php</code> avant LibreNMS 25.12</td>
+</tr>
+<tr>
+<td>Mettre à jour la liste des constructeurs</td>
+<td><code>lnms maintenance:fetch-ouis</code></td>
+</tr>
+<tr>
+<td>Vérifier l'installation</td>
+<td><code>validate.php</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="f-sur-le-serveur">Sur le serveur</h2>
+<table>
+<thead>
+<tr>
+<th>Quoi</th>
+<th>Où</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Logiciel (lecture seule)</td>
+<td><code>/opt/librepulse</code></td>
+</tr>
+<tr>
+<td>Réglages</td>
+<td><code>/etc/librepulse/librepulse.conf</code></td>
+</tr>
+<tr>
+<td>Compte de base, mot de passe tiré au hasard</td>
+<td><code>/etc/librepulse/db-account.env</code></td>
+</tr>
+<tr>
+<td>Données, sauvegardes</td>
+<td><code>/var/lib/librepulse/</code></td>
+</tr>
+<tr>
+<td>Journaux</td>
+<td><code>/var/log/librepulse/</code></td>
+</tr>
+<tr>
+<td>Tâches</td>
+<td><code>/etc/cron.d/librepulse</code> : collecte toutes les 5 minutes, demandes de la page chaque minute</td>
+</tr>
+</tbody>
+</table>
+<p>Une collecte prend environ 8 secondes pour 94 switchs. Une installation qui échoue est entièrement annulée ;
+<code>uninstall.sh --purge</code> retire tout.</p></section><section id="notice"><h1 id="n-notice-librepulse-en-plugin-sur-un-librenms-en-service">Notice : LibrePulse en plugin sur un LibreNMS en service</h1>
+<p>Pour la personne qui installe LibrePulse sur un serveur LibreNMS déjà utilisé. LibreNMS n'est
+pas arrêté. Résumé en une page : <a href="#fiche">fiche technique</a>. Le détail est dans le <a href="#guide">guide</a> et dans <a href="#installation">install.md</a> (en anglais).</p>
+<h2 id="n-ce-que-librepulse-fait-et-ne-fait-pas">Ce que LibrePulse fait, et ne fait pas</h2>
+<ul>
+<li>Il <strong>lit</strong> la base de LibreNMS toutes les 5 minutes, avec un compte qui n'a que le droit de lecture.</li>
+<li>Il ne se connecte à aucun switch et ne change la configuration d'aucun équipement. Les commandes affichées dans la
+  fiche d'un port sont à copier à la main.</li>
+<li>Lectures sur le réseau : l'état PoE, demandé par LibreNMS lui-même en SNMP (<code>POE = no</code> dans les réglages la
+  coupe), et le DNS inverse des adresses vues.</li>
+<li>Sur demande d'un administrateur seulement, <strong>Paramètres › Maintenance LibreNMS</strong> fait tester, réinterroger ou redécouvrir
+  un switch par LibreNMS, comme en ligne de commande.</li>
+<li>La page n'est ouverte qu'aux administrateurs de LibreNMS et aux comptes en lecture globale (<code>global-read</code>), parce
+  qu'elle montre tout le réseau. Seuls les administrateurs peuvent changer un réglage.</li>
+<li>Rien n'est envoyé à l'extérieur.</li>
+</ul>
+<h2 id="n-avant">Avant</h2>
+<table>
+<thead>
+<tr>
+<th>Il faut au moins</th>
+<th>Version</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LibreNMS</td>
+<td>24.10</td>
+</tr>
+<tr>
+<td>PHP</td>
+<td>8.2 (8.4 à partir de LibreNMS 26.11)</td>
+</tr>
+<tr>
+<td>Python</td>
+<td>3.9, avec le paquet <code>python3-pymysql</code></td>
+</tr>
+<tr>
+<td>MariaDB</td>
+<td>10.6</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Un accès root au serveur, et une sauvegarde ou un instantané de la machine, comme avant toute intervention.</li>
+<li>Un accès à Internet pour Composer (<code>repo.packagist.org</code>). Derrière un proxy, ajouter son adresse au début de la
+  commande d'installation : <code>sudo HTTPS_PROXY=http://proxy:3128 ./install.sh --plugin</code>.</li>
+</ul>
+<h2 id="n-1-vérifier-sans-rien-installer">1. Vérifier sans rien installer</h2>
+<p>Décompresser l'archive, entrer dans son dossier, puis :</p>
+<pre><code class="language-sh">sudo ./install.sh --precheck --plugin
+</code></pre>
+<p>Chaque point est affiché : <code>[ok]</code>, <code>[!]</code> à savoir, <code>[x]</code> à régler avant d'installer. Rien n'est écrit sur le serveur.</p>
+<h2 id="n-2-installer">2. Installer</h2>
+<pre><code class="language-sh">sudo ./install.sh --plugin
+</code></pre>
+<p>L'avancement de la première collecte s'affiche. Si une étape échoue, ou si l'installation est interrompue (Ctrl + C),
+tout ce qui a été changé est remis comme avant ; le détail est gardé dans <code>/var/log/librepulse-install-failed.log</code>.</p>
+<h2 id="n-3-contrôler">3. Contrôler</h2>
+<pre><code class="language-sh">sudo ./install.sh --check
+</code></pre>
+<p>La dernière ligne doit être <code>Installation in order.</code> Ouvrir ensuite LibreNMS, menu <strong>Plugins › LibrePulse</strong>.</p>
+<p>Si l'installation signale que la liste des constructeurs est vide, beaucoup d'appareils (téléphones, imprimantes…)
+resteront « non identifiés ». LibreNMS la télécharge depuis Internet :</p>
+<pre><code class="language-sh">sudo -u librenms /opt/librenms/lnms maintenance:fetch-ouis
+</code></pre>
+<p>Le même téléchargement se lance depuis la page : <strong>Paramètres › Maintenance LibreNMS</strong>. Le serveur doit pouvoir joindre
+<code>wireshark.org</code>.</p>
+<h2 id="n-4-donner-accès">4. Donner accès</h2>
+<p>Les administrateurs de LibreNMS ont déjà accès. Aux autres personnes, et au compte d'un écran TV, donner le rôle <strong>lecture
+globale</strong> (<code>global-read</code>) dans LibreNMS ; un compte limité à quelques appareils est refusé.</p>
+<h2 id="n-mettre-à-jour-une-version-déjà-installée">Mettre à jour une version déjà installée</h2>
+<p>Depuis le dossier de la nouvelle archive, les mêmes commandes : <code>sudo ./install.sh --precheck</code>, <code>sudo ./install.sh</code>, puis
+<code>sudo ./install.sh --check</code>. Les réglages, les données et la façon d'afficher la page (plugin ou à côté de LibreNMS) sont
+gardés. Depuis la 3.0.3, la page n'est plus ouverte qu'aux administrateurs et à la lecture globale : penser au compte de
+l'écran TV.</p>
+<h2 id="n-couper-ou-retirer">Couper ou retirer</h2>
+<ul>
+<li>Couper sans retirer : LibreNMS, <strong>Plugin Admin</strong>, désactiver LibrePulse.</li>
+<li>Retirer : <code>sudo /opt/librepulse/uninstall.sh</code> (garde les réglages et les données), ou
+  <code>sudo /opt/librepulse/uninstall.sh --purge</code> (retire tout, compte de base de données compris).</li>
+</ul>
+<h2 id="n-si-un-modèle-de-switch-est-mal-dessiné">Si un modèle de switch est mal dessiné</h2>
+<p>La façade est construite à partir du modèle et des noms de ports. Dans <strong>Paramètres › Façades</strong>, le bouton de rapport
+télécharge un fichier avec les modèles non reconnus : il ne contient ni nom d'équipement, ni adresse, et peut être joint à
+une <a href="https://github.com/micasama/librepulse/issues">demande</a>.</p></section><section id="installation"><h1 id="installation-installation">Installation</h1>
 <p>LibrePulse runs beside LibreNMS, on the same server. One command installs it, or installs it again over
 itself while keeping its settings and data. The page is served in one of two ways, chosen at installation:
 beside LibreNMS by its web server (nginx or Apache, the default), or as a LibreNMS plugin (<code>--plugin</code>, below). The 2.x scripts (<code>installer.sh</code>, <code>outils/</code>, <code>web/</code>, <code>securite/</code>,
@@ -519,8 +916,8 @@ beside LibreNMS by its web server (nginx or Apache, the default), or as a LibreN
 </tbody>
 </table>
 <p>LibreNMS asks for PHP 8.4 since 26.11. Two features depend on its version: optical levels need the <code>transceivers</code> table
-and the members of the aggregated links need the newer <code>ports_stack</code> columns; both are off on 24.2.0, and the page
-« État de LibrePulse » says so.</p>
+and the members of the aggregated links need the newer <code>ports_stack</code> columns. On 24.2.0 the first are off and the second
+are deduced from the ports; the page « État de LibrePulse » says so.</p>
 <h2 id="installation-install">Install</h2>
 <p>As root, from the folder of the software (extracted archive or cloned repository):</p>
 <pre><code class="language-sh">sudo ./install.sh --precheck          # is this server ready? changes nothing
@@ -558,8 +955,8 @@ Apache. Everything else (engine, settings, tasks, database account) is identical
 <li>the page asks for its data documents as <code>/librepulse/data?document=&lt;name&gt;.json</code>: under Apache, the <code>.htaccess</code>
   of LibreNMS never hands an address containing <code>.js</code> (so <code>.json</code>) to LibreNMS.</li>
 </ul>
-<p>The session, the rights and the answers are those of <code>api.php</code> (<code>server/core.php</code> is shared): signed-in users
-read, LibreNMS administrators change. Limits of the LibreNMS web server apply: with nginx, a logo and a background
+<p>The session, the rights and the answers are those of <code>api.php</code> (<code>server/core.php</code> is shared): global read
+accounts read, LibreNMS administrators change. Limits of the LibreNMS web server apply: with nginx, a logo and a background
 picture over 1 MiB together need <code>client_max_body_size</code> raised in the LibreNMS server block.</p>
 <p>Going from one way to the other: <code>sudo ./install.sh --plugin</code> takes away the nginx or Apache setting of LibrePulse;
 <code>sudo ./install.sh --web nginx</code> (or <code>apache</code>) removes the plugin (<code>lnms plugin:remove</code>).</p>
@@ -655,9 +1052,12 @@ never under its <code>html/</code> folder, cannot be called directly) or by the 
 <p><code>api.php</code> asks LibreNMS itself whether the browser is signed in (it boots LibreNMS with the request cookies), so
 the page needs a LibreNMS session (second factor included, when LibreNMS asks for one) and nothing else: no <code>auth_request</code>, no password of its own.</p>
 <ul>
-<li>Signed-in user: reads the page, asks a new collection.</li>
+<li>Global read account (LibreNMS ability <code>global-read</code>): reads the page, asks a new collection.</li>
 <li>LibreNMS administrator: also corrections, DNS settings and tests, MAC refresh, backups, certificate check,
-  service restarts.</li>
+  service restarts, and the LibreNMS commands of « Paramètres &gt; Maintenance LibreNMS »: a closed list (<code>device:ping</code>,
+  <code>device:poll</code>, <code>device:discover</code> or <code>discovery.php</code> before 25.12, <code>maintenance:fetch-ouis</code>, <code>validate.php</code>), run by the
+  LibreNMS user, one at a time. None changes the configuration of a device.</li>
+<li>Any other signed-in user (limited to some devices): refused, since the page shows the whole network.</li>
 </ul>
 <h2 id="installation-settings-of-version-210">Settings of version 2.10</h2>
 <p>On the old server, before deleting it:</p>
@@ -680,24 +1080,31 @@ step (database rights, schema, first collection, nginx, Apache, Composer, tasks,
 over a 3.0.3: each time, files, web server settings and database rights were those of before.</p></section><section id="historique"><h1 id="h-historique-des-versions">Historique des versions</h1>
 <p>Numérotation : <code>majeure.mineure.correctif</code>. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 <code>librepulse/__init__.py</code> (la page le lit dans les données ; le contrat de données a son propre numéro).</p>
-<h2 id="h-304-à-paraître">3.0.4 — à paraître</h2>
+<h2 id="h-304-22122026">3.0.4 — 22/12/2026</h2>
 <p><strong>À savoir avant de mettre à jour</strong>
 - LibrePulse ne fait plus que <strong>lire</strong> la base de LibreNMS par défaut. La carte « Switchs de bureau » dessinée dans
   LibreNMS s'active avec <code>install.sh --desk-map</code>. Une installation 3.0.3, où elle était toujours active, la garde.
+- <strong>Accès limité</strong> : la page montre tout le réseau, elle ne s'ouvre donc plus qu'aux administrateurs de LibreNMS et aux
+  comptes en lecture globale (<code>global-read</code>). Un compte limité à quelques appareils est refusé ; le compte d'un écran TV
+  doit avoir ce rôle.
 - Versions minimum : LibreNMS 24.2 et PHP 8.1 (24.10 et PHP 8.2 en plugin), MariaDB 10.6.</p>
 <p><strong>Installation</strong>
 - <strong><code>install.sh --precheck</code></strong> dit si le serveur est prêt, sans rien modifier : versions, serveur web, droits, place,
   base de LibreNMS. Les mêmes contrôles passent avant toute installation.
 - <strong>Retour arrière complet</strong> : si une étape échoue ou si l'installation est interrompue, fichiers, compte de base,
-  serveur web, plugin et tâches sont remis comme avant.
+  serveur web, plugin et tâches sont remis comme avant, et l'installateur rend toujours la main.
+- L'installateur n'écrit plus lui-même (root) dans le dossier des journaux, qui appartient à l'utilisateur de LibreNMS,
+  reprend les journaux créés par root jusqu'à la 3.0.3, et refuse un nom de base de données inhabituel.
 - La première collecte affiche son avancement et laisse le PoE et la plupart des noms DNS aux passages suivants.
 - <strong>La page s'ouvre avec toutes les versions de LibreNMS depuis la 24.2</strong> : à côté de LibreNMS, elle répondait comme
   si personne n'était connecté sur les versions essayées avant la 26.12. Le plugin s'installe aussi sur les versions
   antérieures (réglage de Composer refusé), et demande le second facteur quand LibreNMS l'exige.
-- Notice courte pour installer le plugin sur un LibreNMS en service (<code>docs/NOTICE.md</code>).</p>
+- Notice courte pour installer le plugin sur un LibreNMS en service (<code>docs/NOTICE.md</code>), et fiche technique d'une page
+  (<code>docs/FICHE-TECHNIQUE.md</code>).</p>
 <p><strong>Liaisons et carte</strong>
 - LLDP/CDP, spanning tree, tables MAC et ARP sont <strong>croisés</strong>. Une liaison que personne n'annonce est tracée en
   pointillé, « déduite », seulement si le spanning tree et les tables MAC sont d'accord ; sinon elle est signalée.
+- Les ports d'une agrégation sont reconnus dans LibreNMS (<code>ports_stack</code> était lu à l'envers).
 - Les switchs ne se chevauchent plus. Au survol, le switch et ses voisins restent nets, le reste s'estompe, et un
   panneau liste les voisins.
 - <strong>Bornes Wi-Fi</strong> : pastille cyan (ambre si une borne est hors ligne) sur la carte, l'accueil, la façade et le tableau
@@ -716,16 +1123,77 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
 - <strong>Accueil</strong> : la recherche s'élargit quand on l'utilise ; une tuile « Organiser » termine chaque groupe et remplace le
   bouton de la barre ; tous les widgets se redimensionnent par leur coin (souris ou clavier) ; le « Top 5 des liens
   chargés » tient sans ascenseur ; « Rafraîchir les MAC » est dans Paramètres.
+- <strong>« À traiter maintenant »</strong> : nouveau widget du tableau de bord. Un problème par ligne (switch, cause, entité), le
+  plus grave d'abord ; la pastille donne leur nombre et « Réduire » le ramène à une ligne. Les listes montrent toutes leurs lignes, sans ascenseur tant que l'écran le permet. Tous les
+  groupes ont la même largeur et les mêmes écarts, et une entité seule garde une largeur de carte normale.
+- <strong>Accueil plus rapide à lire</strong> : les entités tiennent sur une ligne, celle qui a un problème d'abord (sauf ordre
+  choisi à la main) et dit lequel en toutes lettres ; chaque vignette a un titre et un détail courts, grise à zéro. Sur
+  « Volume de données », un pic isolé n'écrase plus la courbe : il est noté « hors échelle ». Le tracé du logo apparaît
+  très léger, derrière toutes les pages, sauf au Mode TV ou si un fond est choisi dans « Paramètres ».
+- <strong>Trois groupes titrés</strong> sur l'accueil : « Vue d'ensemble », « Switchs » et « Tableau de bord », avec ce que chacun
+  contient.
+- <strong>Déplacements souples</strong> : une vignette, une entité, un switch ou un widget suit la souris (ou le doigt, pour un widget),
+  les autres glissent pour lui faire place et un cadre pointillé montre où il se posera ; Échap annule. La taille d'un
+  widget suit aussi la souris.
+- <strong>« Organiser » ne déplace plus rien</strong> : chaque vignette, entité et widget garde sa place avant, pendant et après ;
+  « Ajouter une vignette » prend la place de la tuile « Organiser ».
 - <strong>Page d'un switch</strong> : compteurs à zéro repliés dans « Rien à signaler », messages de santé identiques regroupés,
   boutons « Repérer » au-dessus de la façade, légende dessous.
+- <strong>Façade</strong> : pastilles rondes au bord de chaque port, toutes dans le même style (borne Wi-Fi, PoE, liaison, switch de
+  bureau, port désactivé) ; le numéro et la couleur du port restent visibles.
+- <strong>Façade</strong> : les noms des voisins et des bornes ne se chevauchent plus, quel que soit leur nombre. Au
+  survol d'un nom, son port s'illumine (et l'inverse).
+- <strong>Vignettes d'appareils</strong> : des téléphones qui annoncent tous le nom de leur modèle (« Mitel 6920w ») sont comptés un
+  par un. Si la liste des constructeurs est vide dans LibreNMS, la page et l'installateur le disent, avec la commande.
+- <strong>Appareils comptés en entier</strong> : ceux qui sont derrière un port très fréquenté (switch non supervisé, autre site,
+  borne chargée : plus de 30 appareils) manquaient dans les vignettes et la recherche. Ils y sont, une seule fois,
+  avec la mention « N appareils derrière ce port ». La seconde adresse d'une borne n'est plus prise pour un client Wi-Fi.
+- <strong>« Rafraîchir les MAC » marche avec toutes les versions de LibreNMS</strong> : avant la 25.12, la commande utilisée n'existe
+  pas ; LibrePulse lance alors l'ancienne (<code>discovery.php</code>).
+- Un fichier abîmé (corrections, historique du trafic) ou des réglages enregistrés avec les accents de Windows
+  n'arrêtent plus la collecte. Un port retiré de LibreNMS n'est plus compté.
+- <strong>Conventions de nommage</strong> : une forme de nom avec une espace, un accent ou un autre signe (« mitel #### ») se valide
+  aussi ; elle était refusée (« Valeur invalide »).
+- Bas de page : « Fait avec ❤ et Claude ».
+- Un espace sépare le bouton « Exporter (CSV) » de ce qui est dessous (Bornes Wi-Fi, recherche).
+- <strong>VLAN</strong> portés seulement par un agrégat listés ; <strong>Réseaux et DNS</strong> : chaque adresse comptée, même quand un appareil
+  en a plusieurs ; une liste coupée à l'écran dit combien de lignes elle contient en tout.
+- <strong>Pare-feux</strong> : bulle au survol de chaque port (interface, état, vitesse), ou la raison quand rien n'est connu.
+- <strong>Agrégations de ports</strong> (LACP, Bridge-Aggregation, Trk, Port-channel) : contour rose autour des ports agrégés, avec
+  sa légende ; survoler un port allume les autres de la même agrégation. Bouton « Agrégations » pour les repérer, ligne dans la fiche du port, liste sur la page du switch avec les
+  câbles actifs et inactifs, un seul trait « ×2 » sur la carte. Le spanning tree d'un port agrégé est celui de
+  l'agrégation. Ce que LibreNMS ne dit pas est marqué « déduit » ou « probable ».
+- <strong>Câbles de pile</strong> : un câble entre deux membres d'une pile est écrit « pile : membre 2 » (et plus le nom du switch
+  lui-même), avec sa pastille grise ; il n'est plus compté dans les liaisons réseau.
 - <strong>Ports</strong> : colonne « État » en entier, adresse MAC mise en forme, ports libres écrits en plages.
 - <strong>VLAN</strong> : noms sans <code>***</code>, filtres et tri, VLAN sans poste actif estompés. <strong>Réseaux et DNS</strong> : part des noms en
   barre neutre, serveur par défaut écrit « par défaut ».
 - <strong>Switchs de bureau</strong> : un administrateur confirme ou rejette (faux positif), le choix est gardé partout.
-- <strong>Mode TV</strong> : le logo s'affiche aussi en plugin LibreNMS ; quatre affichages au choix dans Paramètres › Mode TV (Sobre, Salle de contrôle, Carte vivante, Mur de
-  sites) ; <code>#/tv?layout=…</code> fixe celui d'un écran.</p>
-<p><strong>Données</strong> : contrat 1.2.0 (ajouts seulement), nouveau document <code>firewalls</code>. Collecte environ 20 % plus rapide sur un
-réseau de 94 switchs.</p>
+- <strong>Mode TV</strong> : le logo s'affiche aussi en plugin LibreNMS ; cinq affichages au choix dans
+  Paramètres › Mode TV (Sobre, Salle de contrôle, Carte vivante, Mur de sites, Classique) ; <code>#/tv?layout=…</code> fixe celui d'un écran. Lors d'une grosse panne, les switchs hors ligne qui ne tiennent pas
+  à l'écran sont comptés (« … +12 »).
+- <strong>Mode TV « Classique »</strong> : l'affichage de la 2.10 est de retour, avec ses compteurs, tous les switchs par entité, le
+  bandeau des coupures et la fenêtre d'alerte. En plus : avec beaucoup d'entités, elles passent sur plusieurs rangées ; un
+  switch en alerte est dit en haut de l'écran ; une nouvelle coupure d'un port alerte même si le total sur 24 h n'a pas
+  changé.
+- <strong>Maintenance LibreNMS</strong> (Paramètres, administrateurs) : tester, réinterroger ou redécouvrir un switch, mettre à jour la
+  liste des constructeurs, vérifier l'installation de LibreNMS. Chaque bouton dit ce qu'il fait et quand s'en servir ; un
+  terminal en lecture seule montre la commande, son résultat et ce qu'il veut dire.
+- Petits écrans et tablettes : plus de débordement sur l'accueil et Réseaux et DNS.
+- Un switch <strong>ignoré</strong> est écrit « 1 ignoré » au Mode TV, au lieu de « tous répondent ».
+- <strong>Trafic</strong> : un compteur reparti de zéro (switch redémarré) ne dessine plus un pic impossible ; un débit très au-dessus
+  de la vitesse du port est écarté. Les dates du graphique ne se chevauchent plus.
+- <strong>Petits écrans</strong> : les pages « Serveur » et « État de LibrePulse » tiennent dans la largeur d'un téléphone.
+- <strong>Fenêtre Paramètres</strong> : même taille, même place et même menu dans toutes les sections ; seule la page de droite défile.
+- <strong>Fiche d'un port</strong> : elle commence par ce qui est <strong>sur le câble</strong>, puis ce qui est <strong>derrière</strong> (clients d'une borne, PC
+  derrière un téléphone, appareils derrière un switch), chacun une seule fois. Seuls les appareils vus au dernier relevé
+  des adresses MAC sont dits présents ; ceux des 7 derniers jours sont repliés, avec leur date.
+- Une borne Wi-Fi suivie par LibreNMS mais muette en LLDP n'est plus prise pour un switch de bureau.
+- <strong>Bouton Paramètres</strong> : son nom et deux engrenages qui tournent ; survolé ou menu ouvert, il passe au violet avec un grand
+  engrenage derrière. <strong>« Retour vers LibreNMS »</strong> : au survol, le logo de LibreNMS remplit le fond du bouton.
+- Paramètres › Sécurité HTTPS dit que LibreNMS n'est pas servi en HTTPS, au lieu de parler d'un fichier introuvable.</p>
+<p><strong>Données</strong> : contrat 1.2.0 (ajouts seulement), nouveaux documents <code>firewalls</code> et <code>maintenance</code>. Durée de collecte
+inchangée (environ 8 s pour 94 switchs), avec tous les appareils comptés.</p>
 <h2 id="h-303-19122026">3.0.3 — 19/12/2026</h2>
 <p><strong>Corrections</strong>
 - Pages « Code source » et « Guide » : bouton <strong>« ← Retour à LibrePulse »</strong> en haut (et en bas) qui mène à la page,

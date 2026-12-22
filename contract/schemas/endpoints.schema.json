@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "https://micasama.github.io/librepulse/contract/v1/endpoints.schema.json",
  "title": "Connected devices (search index)",
- "description": "Every device seen on an access port, with its place: what the search box of the home page looks into.",
+ "description": "Every device seen in the MAC tables, once, with its place: what the search box and the device tiles of the home page look into.",
  "type": "object",
  "additionalProperties": false,
  "properties": {
@@ -75,6 +75,14 @@
      },
      "port_description": {
       "type": "string"
+     },
+     "port_devices": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 1,
+      "description": "since 1.2.0: the port leads to other equipment (unsupervised switch, other site, busy access point): number of devices seen on it, the exact socket of this one is not known. null: access port"
      }
     },
     "required": [
@@ -124,6 +132,11 @@
     ]
    },
    "description": "ports with a description, for the search box"
+  },
+  "random_addresses": {
+   "type": "integer",
+   "minimum": 0,
+   "description": "since 1.2.0: random MAC addresses (phones that change it) only seen on links, left out of items: they are not devices that can be counted"
   }
  },
  "required": [

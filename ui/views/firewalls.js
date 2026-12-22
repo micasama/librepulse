@@ -14,6 +14,7 @@ import { firewallChoice, setFirewallChoice } from '../core/choices.js';
 import { librenmsBase, librenmsDevice } from '../core/settings.js';
 import { downloadCsv } from '../core/csv.js';
 import { applyWidths, chip, empty, makeSortable, pageHeader } from '../components/ui.js';
+import { portBubble } from '../components/bubble.js';
 import { openDeviceDialog } from '../components/device-dialog.js';
 import { MODULES, bayCount, face, likelyModules, modelById, modelNamed, modelsOf, portSide, socketsOf } from '../components/firewall-models.js';
 
@@ -262,15 +263,23 @@ function boxPage(main, firewall, box) {
   draw();
 }
 
+// Bubble of a socket: its interface, or why nothing is known of it.
+function tipOf(key, socket) {
+  const [name, ...lines] = socket.dataset.tip.split('\n');
+  return html`<b>${name}</b>${lines.map((line) => html`<br>${line}`)}`;
+}
+
 export async function show(main, route) {
   const doc = await loadOptional('firewalls');
   const firewalls = doc ? doc.firewalls : [];
   const id = route.parts[1];
+  const removeBubble = portBubble(main, tipOf);
   if (!id) {
     list(main, firewalls, route.query.get('view') === 'boxes');
-    return;
+    return removeBubble;
   }
   const firewall = firewalls.find((f) => f.members.some((m) => m.id === id));
   if (firewall) boxPage(main, firewall, firewall.members.find((m) => m.id === id));
   else render(main, html`${pageHeader(t('nav.firewalls'))}<section class="card">${empty(t('firewalls.gone'))}<a href="${link(['firewalls'])}">${t('nav.firewalls')}</a></section>`);
+  return removeBubble;
 }

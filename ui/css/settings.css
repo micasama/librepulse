@@ -37,6 +37,13 @@ dialog.settings-dialog { width: min(1120px, 96vw); }
 .settings-crumb h3 { margin: 2px 0 0; font-size: 16px; font-weight: 700; color: var(--text); }
 .settings-page, .settings-message { grid-column: 2; min-width: 0; }
 .settings-page { min-height: 480px; }
+/* The window keeps its size and its place in every section: only the page on the right scrolls, and the room of its
+   scroll bar is always kept. */
+dialog.settings-dialog:not(.tile-dialog) { height: min(820px, 92vh); max-height: none; overflow: hidden; }
+.settings-dialog:not(.tile-dialog) form { box-sizing: border-box; height: 100%; }
+.settings-dialog:not(.tile-dialog) .settings-tabs { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.settings-dialog:not(.tile-dialog) .settings-page { min-height: 0; overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin; padding-right: 6px; }
+.settings-dialog:not(.tile-dialog) .settings-list { max-height: none; overflow: visible; }
 .settings-card { margin: 0 0 12px; padding: 12px 16px 14px; border: 1px solid var(--border); border-left: 3px solid var(--card-line, var(--accent)); border-radius: 12px; background: var(--card); }
 .settings-card:nth-child(3n+2) { --card-line: #22c3b0; } .settings-card:nth-child(3n) { --card-line: #8b7bff; }
 .settings-card > h4 { margin: 0 0 8px; font-size: 13.5px; font-weight: 700; color: var(--text); }
@@ -46,6 +53,7 @@ dialog.settings-dialog { width: min(1120px, 96vw); }
 /* small screens: the menu goes above the page and scrolls sideways */
 @media (max-width: 760px) {
   .settings-dialog form { grid-template-columns: minmax(0, 1fr); }
+  .settings-dialog:not(.tile-dialog) form { grid-template-rows: auto auto auto minmax(0, 1fr) auto; }
   .settings-tabs { grid-column: 1; grid-row: auto; flex-direction: row; gap: 4px; overflow-x: auto; padding: 0 0 8px; margin-bottom: 12px; border-right: 0; border-bottom: 1px solid var(--border);
     scrollbar-width: thin; }
   .settings-group { flex-direction: row; gap: 4px; flex: none; }
@@ -87,7 +95,7 @@ dialog.settings-dialog { width: min(1120px, 96vw); }
 .settings-text-foot small { color: var(--muted); font-size: 12px; } .settings-text-foot code { color: var(--accent2); }
 .settings-text-preview { grid-column: 1 / -1; padding: 10px 14px; border-radius: 12px; border: 1px dashed var(--border); background: rgba(148, 163, 184, .05); }
 .settings-text-preview b { display: block; font-size: 18px; } .settings-text-preview small { color: var(--muted); font-size: 12.5px; }
-@media (max-width: 700px) { .settings-texts { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .settings-texts { grid-template-columns: minmax(0, 1fr); } }
 .settings-row { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
 .settings-logo-frame { width: 300px; height: 96px; border-radius: 12px; display: grid; place-items: center; background: #0B1220; border: 1px dashed var(--border); flex: none; }
 .settings-logo-frame img { height: var(--logo-h, 54px); max-width: 280px; object-fit: contain; transition: height .2s; }
@@ -184,3 +192,39 @@ dialog.tile-dialog { width: min(980px, 96vw); }
 .tile-card.added { opacity: .7; }
 .tile-card .dialog-button { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 @media (max-width: 760px) { .tile-dialog form { grid-template-columns: 1fr; } .tile-dialog .settings-tabs { grid-row: auto; flex-direction: row; overflow-x: auto; border-right: 0; } }
+
+/* « Maintenance LibreNMS » (3.0.4): commands explained, read-only terminal (dark in both themes) */
+.maintenance-switch { margin: 0 0 12px; } .maintenance-switch select { flex: 0 1 280px; min-width: 0; }
+.maintenance-row { display: flex; gap: 18px; align-items: center; padding: 12px 0; border-top: 1px solid var(--border); }
+.maintenance-text { flex: 1; min-width: 0; } .maintenance-text b { font-size: 13.5px; }
+.maintenance-text p { margin: 3px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); } .maintenance-text p strong { color: var(--text); font-weight: 600; }
+.maintenance-text small { display: block; margin-top: 5px; font-size: 11.5px; color: var(--muted); } .maintenance-text code { font-size: 11.5px; color: var(--accent2); }
+[data-theme="light"] .maintenance-text code { color: #0e7490; }
+.maintenance-row .dialog-button { flex: none; min-width: 124px; }
+.terminal { margin: 0 0 14px; border: 1px solid #22304a; border-radius: 10px; overflow: hidden; background: #0a101c; color: #d5deec; }
+.terminal-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 7px 10px; background: #131c2e; font-size: 12px; color: #93a4bf; }
+.terminal-state { margin-left: auto; font-style: normal; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
+.terminal-state.ok { background: rgba(16, 185, 129, .16); } .terminal-state.warning { background: rgba(245, 158, 11, .16); }
+.terminal-state.critical { background: rgba(239, 68, 68, .16); } .terminal-state.info { color: #7cb0ff; background: rgba(79, 140, 255, .18); }
+.terminal-bar button { border: 1px solid #2b3a57; border-radius: 7px; background: none; color: #c3cfe2; font: inherit; padding: 2px 9px; cursor: pointer; }
+.terminal-bar button:hover { background: rgba(148, 163, 184, .12); }
+.terminal pre { margin: 0; padding: 10px 12px; max-height: 330px; overflow: auto; font: 12px/1.55 ui-monospace, Consolas, "DejaVu Sans Mono", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.terminal pre:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.terminal pre .ok, .terminal-state.ok { color: #34d399; } .terminal pre .warning, .terminal-state.warning { color: #fbbf24; }
+.terminal pre .critical, .terminal-state.critical { color: #f87171; } .terminal pre .dim { color: #7387a6; }
+.terminal p { margin: 0; padding: 9px 12px; border-top: 1px solid #22304a; font-size: 12.5px; line-height: 1.45; }
+@media (max-width: 760px) { .maintenance-row { flex-direction: column; align-items: stretch; gap: 8px; } }
+
+/* the lists of the home page lose their third column on a narrow screen; here it is the type to choose */
+@media (max-width: 900px) { .settings-dialog .detail-table :is(th, td):nth-child(3) { display: table-cell; } }
+/* a phone: the choice or the buttons of a line go under its text instead of outside the window */
+@media (max-width: 760px) {
+  .style-line, .backup-line { flex-wrap: wrap; }
+  .style-text, .backup-day { flex: 1 1 60%; }
+  .style-line .style-select { width: 100%; }
+  .settings-page :is(select, input), .settings-field { max-width: 100%; min-width: 0; }
+  .settings-dialog .detail-table thead { display: none; }
+  .settings-dialog .detail-table tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 10px; }
+  .settings-dialog .detail-table td, .settings-dialog .detail-table td:first-child { display: block; padding: 0; border: 0; background: none; }
+  .settings-dialog .detail-table td:last-child { margin-left: auto; }
+}

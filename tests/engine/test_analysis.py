@@ -27,6 +27,7 @@ from librepulse.analysis.recognition import (  # noqa: E402
     announced_type,
     classify,
     name_shape,
+    valid_shape,
     vendor_of,
 )
 from librepulse.anomalies import AnomalyLog  # noqa: E402
@@ -105,6 +106,19 @@ class Recognition(unittest.TestCase):
     def test_shape(self):
         self.assertEqual(name_shape('PC0042-B.example.net'), 'pc####-b')
         self.assertEqual(name_shape('10-98'), '')
+        # names announced by LLDP or typed by people: what the page offers is accepted, and recognised
+        for name, shape in (
+            ('Mitel 6930w', 'mitel ####w'),
+            (' Hall  2\t(RDC)', 'hall # (rdc)'),
+            ("Accueil/Médiathèque n°3 + l'étage", "accueil/médiathèque n°# + l'étage"),
+            ('x' * 39 + ' 12', 'x' * 39),
+        ):
+            self.assertEqual(name_shape(name), shape)
+            self.assertTrue(valid_shape(shape), shape)
+        r = classify('HP Inc.', 'Hall 12', '', '00163c000002', Context(naming_patterns={'hall ##': 'camera'}), '')
+        self.assertEqual((r.type, r.level, r.source), ('camera', 'certain', 'naming_pattern'))
+        for bad in ('', 'x', ' pc-#', 'pc\n#', '#' * 41):
+            self.assertFalse(valid_shape(bad), bad)
 
 
 class Ports(unittest.TestCase):
@@ -164,6 +178,13 @@ class Ports(unittest.TestCase):
         t = P.traffic_and_errors(row, 1e9)
         self.assertEqual((t['errors_in_per_second'], t['utilisation_percent']), (4321, 1.0))
         self.assertEqual(t['error_ratio_percent'], round(4321 / 5321 * 100, 3))
+
+    def test_impossible_rate_is_no_traffic(self):
+        # a counter that started again from 0: LibreNMS wrote 240 Gbit/s on a gigabit port, a spike in the traffic
+        row = dict(ifOperStatus='up', ifInOctets_rate=3e10, ifOutOctets_rate=1.25e7)
+        t = P.traffic_and_errors(row, 1e9)
+        self.assertEqual((t['traffic_in_bps'], t['traffic_out_bps'], t['utilisation_percent']), (0, 1e8, 10.0))
+        self.assertEqual(P.traffic_and_errors(row, None)['traffic_in_bps'], 2.4e11)  # speed unknown: kept as is
 
     def test_inactivity(self):
         self.assertEqual(P.inactivity(None, True, 100, 1000, None, NOW), (0, False, [NOW, NOW - 1000, NOW]))
@@ -259,6 +280,7 @@ class DeskSwitches(unittest.TestCase):
         two = [('00163c000001', 'HP Inc.'), ('00aa00000001', ''), ('00163c000003', 'HP Inc.')]
         self.assertEqual(desk_switches.suspect('Gi1/0/7', '', two, []), dict(level='possible', hint='2 vendors'))
         self.assertIsNone(desk_switches.suspect('Gi1/0/7', 'uplink', two, []))
+        self.assertIsNone(desk_switches.suspect('Gi1/0/7', '', two, [], access_point=True))  # its Wi-Fi clients
         self.assertIsNone(desk_switches.suspect('Gi1/0/7', '', two, [dict(name='core', port='x', device_id=3)]))
 
     def test_virtual_machine_host_is_not_a_desk_switch(self):
@@ -276,10 +298,65 @@ class Endpoints(unittest.TestCase):
         self.assertEqual([(e['type'], e['name']) for e in out], [('virtual_host', ''), ('virtual_machine', 'vm-01')])
         self.assertEqual(out[0]['mac'], '00:16:44:00:00:02')
 
+    def test_present_at_the_last_reading(self):
+        rows = [dict(mac_address=f'00164400000{i}', ipv4=[], last_seen=t) for i, t in ((1, NOW - 86400), (2, NOW - 60))]
+
+        def present(read_at, entries=rows):
+            found = endpoints.port_endpoints(
+                entries, ouis={}, arp_ip=lambda m: '', dns_name=lambda ip: '', ctx=Context(), read_at=read_at
+            )
+            return [(d['mac'][-1], d['present']) for d in found]
+
+        self.assertEqual(present(NOW), [('2', True), ('1', False)])  # the ones still there come first
+        self.assertEqual(present(None), [('1', False), ('2', False)])  # port down: nothing is there any more
+        undated = [dict(mac_address='001644000001', ipv4=[], last_seen=None)]
+        self.assertEqual(present(NOW, undated), [('1', None)])  # LibreNMS without date: not said to be gone
+
     def test_search_index_keeps_the_access_port(self):
         a = dict(mac='m', port='uplink', _link=True, _macs=40)
         b = dict(mac='m', port='access', _link=False, _macs=1)
         self.assertEqual(endpoints.search_index([a, b]), [dict(mac='m', port='access')])
+
+    def test_each_address_counted_at_its_nearest_port(self):
+        far, busy, access = 90, 20, 5  # an uplink, a port with an unsupervised switch behind, an access port
+        crowd = [(2, busy, f'c{i}') for i in range(40)]
+        sightings = [*crowd, (2, access, 'pc'), (1, far, 'pc'), (1, far, 'c0'), (1, far, 'only-there')]
+        places = endpoints.best_places(sightings, {far})
+        self.assertEqual(places[2][access], {'pc'})
+        self.assertEqual(len(places[2][busy]), 40)  # rather than the uplink, although it has fewer addresses
+        self.assertEqual(places[1], {far: {'only-there'}})
+
+    def test_devices_behind_a_shared_port(self):
+        ouis = {'00163c': 'Axis Communications AB', '00163f': 'Ruckus Wireless', '001640': 'HP Inc.'}
+        macs = ('00163c000001', '00163f000001', '00163f000002', '001640000001', '005056000001')
+
+        def types(points, shared=True):
+            found = endpoints.port_endpoints(
+                [dict(mac_address=m, ipv4=[], last_seen=NOW) for m in macs],
+                ouis=ouis,
+                arp_ip=lambda m: '',
+                dns_name=lambda ip: '',
+                ctx=Context(),
+                wifi='proven',
+                access_point_macs=frozenset(points),
+                shared=shared,
+            )
+            return {d['mac'].replace(':', ''): d['type'] for d in found}
+
+        one = types(['00163f000001'])
+        self.assertEqual(one['00163f000002'], 'access_point')  # its second address, not a client
+        self.assertEqual(one['00163c000001'], 'wifi_client')
+        several = types(['00163f000001', '00163f000009'])  # a switch is behind the port
+        self.assertEqual((several['00163c000001'], several['001640000001']), ('camera', 'wifi_client'))
+        self.assertEqual(types([])['001640000001'], 'wifi_client')  # not the host of the virtual machine seen there
+
+    def test_second_address_of_an_access_point(self):
+        def item(port_id, ip=None, name='', port_devices=None, kind='access_point'):
+            return dict(type=kind, port_id=port_id, ip=ip, name=name, port_devices=port_devices)
+
+        kept = [item(1, ip='10.98.1.1'), item(3), item(1, kind='camera')]
+        dropped = [item(1), item(4, port_devices=60)]
+        self.assertEqual(endpoints.without_second_addresses(kept + dropped), kept)
 
 
 class Vlans(unittest.TestCase):
@@ -309,6 +386,19 @@ class Vlans(unittest.TestCase):
     def test_no_rows_no_vlan(self):
         v, s = vlans.vlan_view([dict(device_id=1, name='sw', ports=[self.port()], membership={})], {}, lambda n: 'X')
         self.assertEqual((v, s[0]['ports']), ([], []))
+
+    def test_vlan_only_on_an_aggregate(self):
+        aggregate = dict(port_id=9, port='Trk1', state='up', description='', neighbour='', devices=0)
+        sw = dict(
+            device_id=1,
+            name='sw',
+            ports=[self.port()],
+            aggregates=[aggregate],
+            membership={1: [(10, True)], 9: [(10, False), (62, False)]},
+        )
+        v, s = vlans.vlan_view([sw], {}, lambda n: 'X')
+        self.assertEqual([(x['vlan'], x['switches'][0]['trunk_ports']) for x in v], [(10, []), (62, [9])])
+        self.assertEqual([p['port_id'] for p in s[0]['ports']], [1, 9])
 
 
 class Health(unittest.TestCase):

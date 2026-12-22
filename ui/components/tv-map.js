@@ -6,7 +6,7 @@ import { html, render } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { number } from '../core/format.js';
 import { HOT, trafficOf } from './tv-model.js';
-import { drawCurves, eventLines, gauge, loadText, offlinePanel, rates, ring, still, OK, KO } from './tv-parts.js';
+import { drawCurves, eventLines, fitOffline, gauge, loadText, offlinePanel, rates, ring, still, OK, KO } from './tv-parts.js';
 
 const MAX_DOTS = 70;   // on the whole map: a small TV computer keeps up
 const MAX_EVENTS = 8;
@@ -102,8 +102,13 @@ export function liveMap(zone) {
       render($('.tv-now'), html`${rates(trafficOf(m.traffic))}`);
       render($('.tv-totals'), html`${ap ? gauge(t('tv.kpi.access_points'), (ap.total - ap.offline) / ap.total, ap.offline ? '#f59e0b' : '#22d3ee', `${ap.total - ap.offline} / ${ap.total}`, ap.offline ? t('tv.offline_count', { count: ap.offline }) : t('tv.all_online_site')) : ''}
         ${gauge(t('tv.kpi.ports'), m.ports.total ? m.ports.up / m.ports.total : 0, '#3b82f6', number(m.ports.up), t('tv.of', { total: number(m.ports.total) }))}`);
+      requestAnimationFrame(() => fitOffline(zone));
       if (changed) requestAnimationFrame(heavy);   // the dots do not start again when nothing changed
     },
-    resized: () => m && heavy(),
+    resized() {
+      if (!m) return;
+      heavy();
+      fitOffline(zone);
+    },
   };
 }

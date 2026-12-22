@@ -10,7 +10,8 @@ import { html, render } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { load, loadOptional } from '../core/data.js';
 import { dateTime } from '../core/format.js';
-import { boxWidth, layout, linkPath } from '../core/map-layout.js';
+import { boxWidth, layout, linkMiddle, linkPath } from '../core/map-layout.js';
+import { bundles } from '../core/map-bundles.js';
 import { withFirewalls } from '../core/map-firewalls.js';
 import { link } from '../core/router.js';
 import { pref, setPref } from '../core/prefs.js';
@@ -23,11 +24,25 @@ const PALETTE_SIZE = 10;   // entity colours: classes pal-0 ... pal-9 of map.css
 
 const linkColour = (l) => (l.oper_status !== 'up' ? '#94A3B8' : (l.utilisation_percent || 0) >= 70 || l.has_errors ? '#FB7185'
   : l.speed_bps >= 25e9 ? '#C084FC' : l.speed_bps >= 1e10 ? '#60A5FA' : l.speed_bps >= 1e9 ? '#4ADE80' : '#FB923C');
-const linkWidth = (l) => (l.speed_bps >= 25e9 ? 4.2 : l.speed_bps >= 1e10 ? 3.2 : l.speed_bps >= 1e9 ? 2 : 1.4);
+const linkWidth = (l) => (l.cables > 1 ? 5.2 : l.speed_bps >= 25e9 ? 4.2 : l.speed_bps >= 1e10 ? 3.2 : l.speed_bps >= 1e9 ? 2 : 1.4);
+const end = (l, node) => (l.a.node === node ? l.a : l.b);
 const speedText = (v) => (!v ? '?' : v >= 1e9 ? `${v / 1e9} Gb/s` : `${v / 1e6} Mb/s`);
 
 const PANEL_ROWS = 16;
-const PARALLEL_GAP = 7;   // between the links of an aggregate, drawn side by side
+const PARALLEL_GAP = 7;   // between two links of the same two switches, drawn side by side
+
+// Number of active cables of an aggregate, in the middle of its line; amber when one of them is down.
+function cablesPill(l, index, d) {
+  if (l.cables < 2) return '';
+  const [x, y] = linkMiddle(d);
+  const text = l.cables_up < l.cables ? `${l.cables_up}/${l.cables}` : `×${l.cables}`;
+  const w = 10 + text.length * 6.4;
+  return html`<g class="map-lag${l.cables_up < l.cables ? ' short' : ''}" data-link="${index}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
+    <rect x="${(-w / 2).toFixed(1)}" y="-8" width="${w.toFixed(1)}" height="16" rx="8"/><text y="4">${text}</text></g>`;
+}
+
+// « Bridge-Aggregation1 ↔ Bridge-Aggregation2 »: what is known at each end.
+const aggregateNames = (l) => [l.a, l.b].map((end) => end.aggregate).filter(Boolean).map((g) => g.name).join(' ↔ ');
 
 // Access points hanging from a switch: a badge under its corner, amber as soon as one is offline.
 function accessPointBadge(ap, width) {
@@ -55,7 +70,7 @@ export async function show(main) {
   // a faceplate opens only for a followed switch (links.json and switches.json may be from two different runs)
   const followed = (deviceId) => Boolean(deviceId) && (!switches || switches.switches.some((s) => s.device_id === deviceId));
 
-  setHeader({ title: t('map.title'), subtitle: t('map.subtitle', { switches: doc.nodes.filter(isSwitch).length, links: doc.links.length, date: dateTime(doc.generated_at) }), status: '', back: true });
+  setHeader({ title: t('map.title'), subtitle: t('map.subtitle', { switches: doc.nodes.filter(isSwitch).length, links: bundles(doc.links.filter((l) => !nodeOf(l.a.node).external && !nodeOf(l.b.node).external)).length, date: dateTime(doc.generated_at) }), status: '', back: true });
   if (!doc.nodes.length) {
     render(main, empty(t('map.empty')));
     return undefined;
@@ -73,6 +88,7 @@ export async function show(main) {
     <div class="map-legend"><span><i class="l-1g"></i>1 Gb/s</span><span><i class="l-10g"></i>10 Gb/s</span><span><i class="l-25g"></i>${t('map.legend_25g')}</span>
       <span><i class="l-slow"></i>${t('map.legend_slow')}</span><span><i class="l-down"></i>${t('map.down')}</span><span><i class="l-alarm"></i>${t('map.alarm')}</span>
       <span><i class="l-deduced"></i>${t('map.legend_deduced')}</span>
+      ${doc.links.some((l) => l.a.aggregate || l.b.aggregate) ? html`<span><b class="lag-pill">×2</b> ${t('map.legend_aggregate')}</span>` : ''}
       ${doc.nodes.some((n) => n.firewall) ? html`<span class="l-firewall">${fireWall()} ${t('map.legend_firewall')}</span>` : ''}
       <span>${accessPointChip({ total: 4, offline: 0 }, '4')} ${t('map.legend_ap')}</span><span>${t('map.help')}</span></div>`);
 
@@ -89,17 +105,21 @@ export async function show(main) {
     return { N: N.filter((n) => !n.external || linked.has(n.id)), L };
   };
   const applyView = () => view.setAttribute('transform', `translate(${state.view.x},${state.view.y}) scale(${state.view.k})`);
+  let shown = [];   // lines on the map: one per link, one for all the cables of an aggregate
   const draw = () => {
     const { N, L } = visible();
     const pairs = {};
-    const lines = L.map((l) => {
+    const pills = [];
+    shown = bundles(L);
+    const lines = shown.map((l) => {
       const key = [l.a.node, l.b.node].sort().join('§');
       pairs[key] = (pairs[key] || 0) + 1;
       return { l, rank: pairs[key] - 1, key };
-    }).map(({ l, rank, key }) => {
+    }).map(({ l, rank, key }, index) => {
       const shift = (rank - (pairs[key] - 1) / 2) * PARALLEL_GAP;
       const d = linkPath(positions[l.a.node], positions[l.b.node], boxWidth(nodeOf(l.a.node)), boxWidth(nodeOf(l.b.node)), shift);
-      return html`<path class="map-link${l.oper_status !== 'up' ? ' down' : l.deduced ? ' deduced' : l.indirect ? ' indirect' : ''}" data-link="${doc.links.indexOf(l)}"
+      pills.push(cablesPill(l, index, d));
+      return html`<path class="map-link${l.oper_status !== 'up' ? ' down' : l.deduced ? ' deduced' : l.indirect ? ' indirect' : ''}" data-link="${index}"
         d="${d}" stroke="${linkColour(l)}" stroke-width="${linkWidth(l)}" fill="none"/>`;
     });
     const areas = zones.filter((z) => z.entity && (!state.filters.size || state.filters.has(z.entity))).map((z) => html`<g class="map-zone ${palette(z.entity)}">
@@ -117,7 +137,8 @@ export async function show(main) {
         <text x="${-w / 2 + (n.firewall ? 43 : 21)}" y="4">${n.name}</text>
         ${ap && ap.total ? accessPointBadge(ap, w) : ''}</g>`;
     });
-    render(view, html`<g>${areas}</g><g>${lines}</g><g>${boxes}</g>`);
+    render(view, html`<g>${areas}</g><g>${lines}</g><g>${pills}</g><g>${boxes}</g>`);
+    const whole = shown.filter((l) => l.a.aggregate || l.b.aggregate).length;
     const cut = L.filter((l) => l.oper_status !== 'up').length;
     const loaded = L.filter((l) => l.oper_status === 'up' && ((l.utilisation_percent || 0) >= 70 || l.has_errors)).length;
     const lost = N.filter((n) => n.lost_neighbours);
@@ -125,7 +146,8 @@ export async function show(main) {
     const doubts = doc.doubts || [];
     const ap = N.reduce((sum, n) => ({ total: sum.total + (n.access_points?.total || 0), offline: sum.offline + (n.access_points?.offline || 0) }), { total: 0, offline: 0 });
     render(main.querySelector('#map-stats'), html`${chip('muted', t('map.stat_switches', { count: N.filter(isSwitch).length }))}
-      ${chip('muted', t('map.stat_links', { count: L.length }))}
+      ${chip('muted', t('map.stat_links', { count: shown.length }))}
+      ${whole ? chip('muted', t('map.stat_aggregates', { count: whole }), t('map.stat_aggregates_help')) : ''}
       ${N.some((n) => n.firewall) ? chip('muted', t('map.stat_firewalls', { count: N.filter((n) => n.firewall).reduce((sum, n) => sum + n.firewall.members.length, 0) })) : ''}
       ${cut ? chip('critical', t('map.stat_cut', { count: cut })) : chip('ok', t('map.stat_none_cut'))}
       ${loaded ? chip('warning', t('map.stat_loaded', { count: loaded })) : ''}
@@ -163,7 +185,10 @@ export async function show(main) {
     const mine = id ? doc.links.filter((l) => l.a.node === id || l.b.node === id) : [];
     const near = new Set([id, ...mine.flatMap((l) => [l.a.node, l.b.node])]);
     svg.querySelectorAll('.map-node').forEach((g) => g.classList.toggle('near', near.has(g.dataset.node)));
-    svg.querySelectorAll('.map-link').forEach((p) => p.classList.toggle('near', mine.includes(doc.links[Number(p.dataset.link)])));
+    svg.querySelectorAll('.map-link, .map-lag').forEach((p) => {
+      const l = shown[Number(p.dataset.link)];
+      p.classList.toggle('near', l.a.node === id || l.b.node === id);
+    });
     panel.hidden = !id;
     if (!id) return;
     const n = nodeOf(id);
@@ -193,13 +218,17 @@ export async function show(main) {
   });
   svg.addEventListener('pointermove', (event) => {
     if (!grip) {
-      const line = event.target.closest('.map-link');
+      const line = event.target.closest('.map-link, .map-lag');
       const node = event.target.closest('.map-node');
       if (line) {
-        const l = doc.links[Number(line.dataset.link)];
-        render(bubble, html`<b>${nodeOf(l.a.node).name}</b> ${l.a.port} ↔ <b>${nodeOf(l.b.node).name}</b> ${l.b.port || '?'}<br>${l.firewall ? `${l.ports.length} × ` : ''}${speedText(l.speed_bps)} ·
-          ${l.oper_status === 'up' ? t('map.up') : html`<b class="pink">${t('map.cut')}</b>`}${l.oper_status === 'up' && !l.firewall ? ` · ${t('map.load', { value: Math.round(l.utilisation_percent || 0) })}` : ''}
+        const l = shown[Number(line.dataset.link)];
+        const many = l.links.length > 1;
+        const whole = l.a.aggregate || l.b.aggregate;
+        render(bubble, html`<b>${nodeOf(l.a.node).name}</b> ${many ? '' : l.a.port} ↔ <b>${nodeOf(l.b.node).name}</b> ${many ? '' : l.b.port || '?'}<br>
+          ${whole ? html`${t('aggregates.one')} ${aggregateNames(l)}${many || !whole.ports ? '' : ` · ${t('aggregates.active', { count: whole.ports_up })}${whole.ports > whole.ports_up ? `, ${t('aggregates.inactive', { count: whole.ports - whole.ports_up })}` : ''}`}<br>` : ''}${l.firewall ? `${l.ports.length} × ` : ''}${speedText(l.speed_bps)} ·
+          ${l.oper_status === 'up' ? t('map.up') : html`<b class="pink">${t('map.cut')}</b>`}${l.oper_status === 'up' && !l.firewall ? ` · ${t(many ? 'map.most_loaded' : 'map.load', { value: Math.round(l.utilisation_percent || 0) })}` : ''}
           ${l.has_errors ? html` · <b class="pink">${t('map.errors')}</b>` : ''}${l.outages_24h ? ` · ${t('map.outages', { count: l.outages_24h })}` : ''}
+          ${many ? l.links.map((x) => html`<br>${end(x, l.a.node).port} ↔ ${end(x, l.b.node).port || '?'} · ${x.oper_status === 'up' ? speedText(x.speed_bps) : html`<b class="pink">${t('map.cut')}</b>`}`) : ''}
           ${l.indirect ? html`<br>${t('firewalls.through')}` : ''}${l.sources ? html`<br>${t(l.deduced ? 'map.deduced_from' : 'map.seen_by', { sources: l.sources.map((x) => t(`map.source.${x}`)).join(', ') })}` : ''}`);
         focus(null);
       } else {

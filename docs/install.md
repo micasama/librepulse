@@ -28,8 +28,8 @@ Tried from the installation to a signed-in page, on real copies of LibreNMS with
 | 26.12.0 | 8.4 | Ubuntu 25.10, MariaDB 11.8 | Apache, plugin |
 
 LibreNMS asks for PHP 8.4 since 26.11. Two features depend on its version: optical levels need the `transceivers` table
-and the members of the aggregated links need the newer `ports_stack` columns; both are off on 24.2.0, and the page
-« État de LibrePulse » says so.
+and the members of the aggregated links need the newer `ports_stack` columns. On 24.2.0 the first are off and the second
+are deduced from the ports; the page « État de LibrePulse » says so.
 
 ## Install
 
@@ -79,8 +79,8 @@ How it is put in place, the LibreNMS way:
 - the page asks for its data documents as `/librepulse/data?document=<name>.json`: under Apache, the `.htaccess`
   of LibreNMS never hands an address containing `.js` (so `.json`) to LibreNMS.
 
-The session, the rights and the answers are those of `api.php` (`server/core.php` is shared): signed-in users
-read, LibreNMS administrators change. Limits of the LibreNMS web server apply: with nginx, a logo and a background
+The session, the rights and the answers are those of `api.php` (`server/core.php` is shared): global read
+accounts read, LibreNMS administrators change. Limits of the LibreNMS web server apply: with nginx, a logo and a background
 picture over 1 MiB together need `client_max_body_size` raised in the LibreNMS server block.
 
 Going from one way to the other: `sudo ./install.sh --plugin` takes away the nginx or Apache setting of LibrePulse;
@@ -139,9 +139,12 @@ never under its `html/` folder, cannot be called directly) or by the plugin.
 `api.php` asks LibreNMS itself whether the browser is signed in (it boots LibreNMS with the request cookies), so
 the page needs a LibreNMS session (second factor included, when LibreNMS asks for one) and nothing else: no `auth_request`, no password of its own.
 
-- Signed-in user: reads the page, asks a new collection.
+- Global read account (LibreNMS ability `global-read`): reads the page, asks a new collection.
 - LibreNMS administrator: also corrections, DNS settings and tests, MAC refresh, backups, certificate check,
-  service restarts.
+  service restarts, and the LibreNMS commands of « Paramètres > Maintenance LibreNMS »: a closed list (`device:ping`,
+  `device:poll`, `device:discover` or `discovery.php` before 25.12, `maintenance:fetch-ouis`, `validate.php`), run by the
+  LibreNMS user, one at a time. None changes the configuration of a device.
+- Any other signed-in user (limited to some devices): refused, since the page shows the whole network.
 
 ## Settings of version 2.10
 

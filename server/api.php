@@ -22,7 +22,7 @@ require __DIR__ . '/core.php';
 const SESSION_ROUTE = '/librepulse-session';
 
 /**
- * The LibreNMS user of this request: ['name' => ..., 'admin' => bool], or null when not signed in.
+ * The LibreNMS user of this request (user_of()), or null when not signed in.
  * Cookies LibreNMS sets on the way (session renewed) are passed on, so an open page keeps its session.
  */
 function librenms_user(string $librenms): ?array

@@ -30,16 +30,17 @@ ui/
   app.js           preferences, language, header and footer, views by address, new runs of the engine
   core/            html (escaping), i18n, format, data (documents, version check, new runs), router, prefs,
                    settings (attributes of the page), api (corrections), csv, icons, appearance (title, logo,
-                   background and entity icons chosen in « Paramètres »)
+                   background and entity icons chosen in « Paramètres »), motion (smooth dragging and resizing)
   components/      ui (chips, bars, sortable tables...), faceplate (SVG drawing of a switch), chart (SVG lines),
                    chassis (SVG drawing of a firewall from a list of parts), firewall-models (their catalogue: add a model there),
                    commands (useful commands per switch family: dialog and port sheet lines, never run),
                    report (intervention sheet of a switch, printed from print/report.html),
-                   settings-dialog (the « Paramètres » dialog and its eleven tabs)
+                   settings-dialog (the « Paramètres » dialog and its twelve tabs), maintenance (its LibreNMS commands),
+                   tv-* (model, shared pieces and one module per layout of the TV mode, tv-alerts for « Classique »)
   views/           one module per page: home, switch (+ port-sheet), search, map, access-points, firewalls, vlans, networks,
                    traffic, status, tv, settings; findings (notable ports, shared)
   i18n/            fr.json, en.json
-  css/             base, home, faceplate, port-sheet, map, firewalls, chart, lists, tv, tv-layouts, settings
+  css/             base, home, faceplate, port-sheet, map, firewalls, chart, lists, tv, tv-layouts, tv-classic, settings
 ```
 
 ## Pages
@@ -57,7 +58,7 @@ ui/
 | `#/networks` | IP networks, share of named devices | networks |
 | `#/traffic` | traffic over 7 days, whole network or by entity | traffic |
 | `#/status` | last run, LibreNMS schema check, anomalies | meta, schema, anomalies |
-| `#/tv` | full-screen board for a wall screen, in the layout of the preference `tv_layout` or of the address (`?layout=sober`, `control`, `map`, `wall`) | switches, settings; access_points, links, traffic (according to the layout) |
+| `#/tv` | full-screen board for a wall screen, in the layout of the preference `tv_layout` or of the address (`?layout=sober`, `control`, `map`, `wall`, `classic`; `classic` has its own alert window, `&alerts=all` for every port) | switches, settings; access_points, links, traffic (according to the layout) |
 | `#/settings[/tab]` | the home page with the « Paramètres » dialog of 2.10.1 open (appearance, refresh, faceplates, entities, devices, DNS, files check, HTTPS, common settings, backups); the header button opens it on any page | switches, endpoints, corrections, server, settings |
 
 Every address can be bookmarked. The interface reads `meta.json` every minute (setting) and draws the current page
@@ -89,8 +90,9 @@ Preferences of a user (language, theme, refresh, folded entities, layout of the 
   signed-in user from LibreNMS; the interface files are served from `/plugins/librepulse/`, and the page gets their
   address in `ui/index.html` (the modules find the rest from their own address: `UI_URL` of `core/settings.js`).
 
-Every request needs a LibreNMS session; administrator means the LibreNMS `admin` role. Without a session the page
-redirects to the LibreNMS sign-in page and the rest answers `401`.
+Every request needs a LibreNMS session; administrator means the LibreNMS `admin` role, reader the `global-read`
+ability (administrators have it). Without a session the page redirects to the LibreNMS sign-in page and the rest
+answers `401`; any other signed-in user gets `403` everywhere.
 
 `core/api.js` is the only module that talks to the endpoint. Each request is a `POST`, same origin, with the session
 cookie, `Content-Type: application/json` and the header `X-LibrePulse-Request: 1` (a cross-site form cannot send
@@ -98,15 +100,16 @@ it); a foreign `Origin` is refused. Body at most 256 KiB, `{"action": ..., ...}`
 
 | Action | Who | Effect |
 |---|---|---|
-| `whoami` | signed in | `{"user", "admin", "restart_enabled", "librenms_logo"}` (`librenms_logo`: custom logo of LibreNMS, its `title_image` setting, `""` when none), read at start: buttons of administrators are hidden otherwise |
-| `collect` | signed in | queues a collection now |
+| `whoami` | reader | `{"user", "admin", "restart_enabled", "librenms_logo"}` (`librenms_logo`: custom logo of LibreNMS, its `title_image` setting, `""` when none), read at start: buttons of administrators are hidden otherwise |
+| `collect` | reader | queues a collection now |
 | `set_device` `{mac, name, type}` / `remove_device` `{mac}` | admin | writes `corrections.json` |
-| `set_naming_pattern` `{pattern, type}` / `remove_naming_pattern` `{pattern}` | admin | writes `corrections.json` |
+| `set_naming_pattern` `{pattern, type}` (2 to 40 characters, any but control ones) / `remove_naming_pattern` `{pattern}` | admin | writes `corrections.json` |
 | `set_dns` `{servers: [{ip, name, replicas}], networks: {cidr: server ip}}` | admin | writes `dns-settings.json` |
 | `set_settings` `{values: {...}}` / `remove_settings` | admin | writes the common settings `settings.json` (the previous one is kept as `settings.json.previous`); unknown names are left out and listed in `ignored`; body up to 3 MiB (logo and background pictures) |
 | `dns_test` `{network}` / `dns_check` | admin | queues a reverse DNS test of a network / of the servers |
 | `mac_refresh` `{device_ids}` | admin | queues a forced re-read of the MAC tables by LibreNMS |
 | `backup` / `delete_backup` `{file}` / `ssl_check` | admin | queues a backup, its deletion, a certificate check |
+| `maintenance` `{command, device_id}` | admin | queues one LibreNMS command of a closed list: `ping`, `poll`, `discover` (with a switch), `fetch_ouis`, `validate`; its output lands in the `maintenance` document while it runs |
 | `restart` `{unit}` | admin | queues a service restart (only when `RESTART_SERVICES = yes`, only listed units, never cron) |
 
 `type` is a device type of the contract (`""` keeps the recognised type). Documents are changed under a lock and

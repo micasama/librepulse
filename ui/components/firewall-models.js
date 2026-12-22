@@ -17,6 +17,7 @@
 
 import { chassis, socketKinds } from './chassis.js';
 import { t } from '../core/i18n.js';
+import { speed } from '../core/format.js';
 
 const range = (prefix, from, to) => Array.from({ length: to - from + 1 }, (_, i) => `${prefix}${from + i}`);
 const numbers = (from, to) => range('', from, to);
@@ -275,7 +276,7 @@ function socket(i) {
   const state = i.admin_status === 'down' ? 'disabled' : i.oper_status === 'up' ? 'up' : 'down';
   const words = `${i.name} ${i.description}`;
   return {
-    state, speed: i.speed_bps, title: `${i.name}${i.description ? ` · ${i.description}` : ''} · ${t(`firewalls.socket.${state}`)}`,
+    state, speed: i.speed_bps, tip: [i.name, i.description, [t(`firewalls.socket.${state}`), state === 'up' && i.speed_bps ? speed(i.speed_bps) : ''].filter(Boolean).join(' · ')].filter(Boolean),
     note: state === 'up' ? i.description : '', kind: HA.test(words) ? 'ha' : WAN.test(words) ? 'wan' : 'link',
   };
 }
@@ -314,6 +315,7 @@ export function face(model, side, { member = null, modules = [], labelled = fals
   const dead = member ? deadSupplies(member) : [];
   return chassis(model, side, {
     sockets, named, modules, labelled, label: member && member.model ? member.model : model.name,
+    unread: member ? t(member.interfaces.length ? 'firewalls.socket_unread' : 'firewalls.socket_unknown') : '',
     powered: !member || member.reachable === true, deadSupplies: dead, dead: dead.map((n) => `Pwr ${n + 1}`),
   });
 }

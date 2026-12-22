@@ -3,6 +3,15 @@
 
 import { trustedMarkup } from './html.js';
 
+// Solid pictures of the badges on the ports of a faceplate: read at 10 px, where lines run into each other.
+const BADGE_PICTURES = {
+  wifi: '<path d="M1.6 8.5a15.5 15.5 0 0 1 20.8 0M5.2 12.4a10.2 10.2 0 0 1 13.6 0" fill="none" stroke="currentColor" stroke-width="3.2"/><path d="M12 20.5 8 15.9a5.8 5.8 0 0 1 8 0z"/>',
+  bolt: '<path d="M14 2.5 5 13.6h5.7L9.6 21.5 19 10h-5.9z"/>',
+  link: '<path d="M1.5 12 8 5.5v4.2h8V5.5l6.5 6.5-6.5 6.5v-4.2H8v4.2z"/>',
+  switch: '<path fill-rule="evenodd" d="M3 7.5h18A1.5 1.5 0 0 1 22.5 9v6a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 15V9A1.5 1.5 0 0 1 3 7.5zm2 2.8v3.4h3.2v-3.4zm5.4 0v3.4h3.2v-3.4zm5.4 0v3.4H19v-3.4z"/>',
+  cross: '<path d="M6.2 3.4 12 9.2l5.8-5.8 2.8 2.8-5.8 5.8 5.8 5.8-2.8 2.8-5.8-5.8-5.8 5.8-2.8-2.8L9.2 12 3.4 6.2z"/>',
+};
+
 const PATHS = {
   // tabs of the « Paramètres » dialog (2.10.1)
   tab_appearance: '<circle cx="13.5" cy="6.5" r="1.3"/><circle cx="17.5" cy="10.5" r="1.3"/><circle cx="8.5" cy="7.5" r="1.3"/><circle cx="6.5" cy="12.5" r="1.3"/><path d="M12 2a10 10 0 0 0 0 20c1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7H16a6 6 0 0 0 6-6C22 6 17.5 2 12 2z"/>',
@@ -19,6 +28,8 @@ const PATHS = {
   home: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',
   map: '<circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M7.5 6h9M6.3 8.2l4.4 7.6M17.7 8.2l-4.4 7.6"/>',
   wifi: '<path d="M2 9a15 15 0 0 1 20 0"/><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M12 19.5h.01"/>',
+  // the same, solid, under 16 px
+  wifi_small: `<g fill="currentColor" stroke="none">${BADGE_PICTURES.wifi}</g>`,
   vlan: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="10" cy="18" r="1.6"/>',
   network: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M6.5 10v4.5h11V14M17.5 10V6.5H10"/>',
   traffic: '<path d="M3 17l5-6 4 4 8-9"/><path d="M15 6h5v5"/>',
@@ -56,6 +67,7 @@ const PATHS = {
   resize: '<path d="M20 8 8 20M20 15l-5 5"/>',
   refresh: '<path d="M21 12a9 9 0 0 1-15.5 6.2L3 15.5"/><path d="M3 21v-5.5h5.5"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8.5"/><path d="M21 3v5.5h-5.5"/>',
 };
+export const badgePicture = (name) => trustedMarkup(BADGE_PICTURES[name]);
 
 export function icon(name, size = 16) {
   const paths = PATHS[name] || PATHS.status;
@@ -163,6 +175,13 @@ export function tileIcon(name, size = 22) {
   return picture(TILE_PATHS[name] || TILE_PATHS.switch, size, 'icon', 2);
 }
 
+// Two gears of the « Settings » button (3.0.4, css/brand.css), and the large one that turns behind the whole button on hover.
+const GEARS = `<svg class="gears-large" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+  <path fill-rule="evenodd" d="M88.52 43.90L98.81 45.64L98.81 54.36L88.52 56.10L86.41 63.98L94.45 70.63L90.09 78.18L80.31 74.54L74.54 80.31L78.18 90.09L70.63 94.45L63.98 86.41L56.10 88.52L54.36 98.81L45.64 98.81L43.90 88.52L36.02 86.41L29.37 94.45L21.82 90.09L25.46 80.31L19.69 74.54L9.91 78.18L5.55 70.63L13.59 63.98L11.48 56.10L1.19 54.36L1.19 45.64L11.48 43.90L13.59 36.02L5.55 29.37L9.91 21.82L19.69 25.46L25.46 19.69L21.82 9.91L29.37 5.55L36.02 13.59L43.90 11.48L45.64 1.19L54.36 1.19L56.10 11.48L63.98 13.59L70.63 5.55L78.18 9.91L74.54 19.69L80.31 25.46L90.09 21.82L94.45 29.37L86.41 36.02ZM67 50a17 17 0 1 0 -34 0a17 17 0 1 0 34 0Z"/></svg>
+  <svg class="gears" width="29" height="24" viewBox="0 0 29 24" aria-hidden="true" focusable="false">
+  <path class="gear-one" fill-rule="evenodd" d="M17.54 11.50L20.03 11.86L20.03 14.14L17.54 14.50L16.86 16.38L18.53 18.26L17.07 20.00L14.93 18.67L13.20 19.68L13.27 22.19L11.04 22.59L10.25 20.20L8.28 19.85L6.72 21.82L4.75 20.69L5.68 18.35L4.39 16.82L1.93 17.33L1.15 15.19L3.37 14.00L3.37 12.00L1.15 10.81L1.93 8.67L4.39 9.18L5.68 7.65L4.75 5.31L6.72 4.18L8.28 6.15L10.25 5.80L11.04 3.41L13.27 3.81L13.20 6.32L14.93 7.33L17.07 6.00L18.53 7.74L16.86 9.62ZM13.4 13a2.9 2.9 0 1 0 -5.8 0a2.9 2.9 0 1 0 5.8 0Z"/>
+  <path class="gear-two" fill-rule="evenodd" d="M26.35 5.51L28.23 5.70L28.23 7.50L26.35 7.69L25.72 9.01L26.74 10.60L25.33 11.72L24.01 10.37L22.58 10.70L21.98 12.48L20.23 12.09L20.46 10.21L19.31 9.30L17.54 9.94L16.76 8.32L18.37 7.33L18.37 5.87L16.76 4.88L17.54 3.26L19.31 3.90L20.46 2.99L20.23 1.11L21.98 0.72L22.58 2.50L24.01 2.83L25.33 1.48L26.74 2.60L25.72 4.19ZM24.1 6.6a1.7 1.7 0 1 0 -3.4 0a1.7 1.7 0 1 0 3.4 0Z"/></svg>`;
+
 // Small TV of the « TV mode » button (3.0.2, css/brand.css): antenna, screen with a running pulse, and the large pulse
 // drawn behind the whole button. Same path length (pathLength = 1) and same animation for both pulses: they keep in step.
 const TV_SET = `<svg class="tv-wave" viewBox="0 0 44 38" preserveAspectRatio="none" aria-hidden="true" focusable="false">
@@ -184,6 +203,10 @@ const FIRE_WALL = `<svg class="fire-wall" width="26" height="24" viewBox="0 0 26
 
 export function fireWall() {
   return trustedMarkup(FIRE_WALL);
+}
+
+export function gears() {
+  return trustedMarkup(GEARS);
 }
 
 export function tvSet() {

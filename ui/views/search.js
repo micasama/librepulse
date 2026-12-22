@@ -49,7 +49,7 @@ export async function show(main, route) {
         <td><code>${d.ip || ''}</code></td><td><code>${d.mac}</code></td><td>${d.vendor}</td><td>${proofLevel(d.proof_level)}</td>
         <td>${d.switch ? html`<a href="${link(['switch', d.switch.device_id])}">${d.switch.name}</a>` : ''}</td>
         <td>${d.switch && d.port_id !== null ? html`<a href="${link(['switch', d.switch.device_id], { port: d.port_id })}">${d.port}</a>` : d.port || ''}
-          ${d.port_description ? html`<br><small>${d.port_description}</small>` : ''}</td></tr>`)}</tbody></table></div></section>` : ''}
+          ${d.port_description ? html`<br><small>${d.port_description}</small>` : ''}${d.port_devices ? html`<br><small>${t('device.behind_port', { count: d.port_devices })}</small>` : ''}</td></tr>`)}</tbody></table></div></section>` : ''}
     ${ports.length ? html`<section class="card"><h2>${t('search.ports', { count: ports.length })}</h2><ul class="result-list">
       ${ports.slice(0, LIMIT).map((p) => html`<li><a href="${link(['switch', p.switch.device_id], { port: p.port_id })}">${p.switch.name} · ${p.port}</a>
         <small>${p.description} · ${code('oper_status', p.oper_status)}</small></li>`)}</ul></section>` : ''}`);

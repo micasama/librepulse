@@ -12,7 +12,7 @@ import re
 from typing import Any
 
 from ..analysis.networks import ipv4, network
-from ..analysis.recognition import DEVICE_TYPES, bare_mac
+from ..analysis.recognition import DEVICE_TYPES, bare_mac, valid_shape
 from ..anomalies import AnomalyLog
 
 MAX_DNS_SERVERS, MAX_REPLICAS, MAX_DNS_NETWORKS = 20, 3, 2000
@@ -29,6 +29,10 @@ def _read(path: str, log: AnomalyLog, code: str) -> Any:
         return None
 
 
+def _object(v: Any) -> dict:
+    return v if isinstance(v, dict) else {}
+
+
 def corrections(path: str, log: AnomalyLog) -> tuple[dict[str, dict], dict[str, str]]:
     """({bare MAC: {name, type}}, {naming pattern: type}) from the corrections document; entries with an unknown type
     are ignored (and counted as an anomaly)."""
@@ -36,7 +40,7 @@ def corrections(path: str, log: AnomalyLog) -> tuple[dict[str, dict], dict[str, 
     if not isinstance(data, dict):
         return {}, {}
     devices, patterns, bad = {}, {}, 0
-    for mac, v in (data.get('devices') or {}).items():
+    for mac, v in _object(data.get('devices')).items():
         if (
             isinstance(v, dict)
             and len(bare_mac(mac)) == 12
@@ -45,8 +49,8 @@ def corrections(path: str, log: AnomalyLog) -> tuple[dict[str, dict], dict[str, 
             devices[bare_mac(mac)] = dict(name=str(v.get('name') or '')[:80], type=v.get('type'))
         else:
             bad += 1
-    for shape, t in (data.get('naming_patterns') or {}).items():
-        if t in DEVICE_TYPES and re.fullmatch(r'[a-z0-9#._-]{2,40}', str(shape).lower()):
+    for shape, t in _object(data.get('naming_patterns')).items():
+        if t in DEVICE_TYPES and valid_shape(str(shape).lower()):
             patterns[str(shape).lower()] = t
         else:
             bad += 1

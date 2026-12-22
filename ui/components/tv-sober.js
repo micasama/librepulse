@@ -5,7 +5,7 @@
 import { html, render } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { ago, offline, since } from './tv-model.js';
-import { offlinePanel } from './tv-parts.js';
+import { fitOffline, offlinePanel, stateText } from './tv-parts.js';
 
 const ROTATE_MS = 12 * 1000;          // each site stays this long on screen
 const SMALLEST = 0.6;                 // smallest text scale of the switches before scrolling
@@ -23,6 +23,7 @@ export function sober(zone) {
   // The switches of a site: smaller text (more columns) until everything fits; otherwise a slow scroll.
   const fit = () => {
     clearInterval(scroller);
+    fitOffline(zone);
     const box = zone.querySelector('.tv-switches');
     if (!box) return;
     box.classList.remove('scroll');
@@ -76,7 +77,7 @@ export function sober(zone) {
     render(tiles, html`${m.sites.map((s, i) => html`<div class="tv-site ${s.down.length ? 'ko' : 'ok'}${i === current ? ' current' : ''}" data-site="${i}" role="button" tabindex="0">
       <b class="tv-site-name">${s.name}</b><div class="tv-site-count"><strong>${s.up}</strong><small>/ ${s.total}</small></div>
       <div class="tv-site-bar"><i data-share="${Math.round((100 * s.up) / s.total)}"></i></div>
-      <span>${s.down.length ? t('tv.offline_count', { count: s.down.length }) : t('tv.all_online_site')}</span></div>`)}`);
+      <span>${stateText(s, t('tv.all_online_site'))}</span></div>`)}`);
     tiles.querySelectorAll('.tv-site-bar i').forEach((bar) => { bar.style.width = `${bar.dataset.share}%`; });
     render(left, offlinePanel(m, t('tv.offline_help')));
     left.classList.toggle('quiet', !m.down.length);

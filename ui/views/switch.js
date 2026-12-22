@@ -6,7 +6,7 @@
 import { html, render } from '../core/html.js';
 import { t, code, language, hasKey } from '../core/i18n.js';
 import { load, loadFaceplate } from '../core/data.js';
-import { bitRate, speed, number, duration } from '../core/format.js';
+import { bitRate, speed, number, duration, shortDate } from '../core/format.js';
 import { link } from '../core/router.js';
 import { icon, tileIcon, deviceSymbol } from '../core/icons.js';
 import { pref, setPref } from '../core/prefs.js';
@@ -14,15 +14,17 @@ import { isIgnored, toggleIgnored, powerWanted, powerWantedForModel, wantedSwitc
 import { librenmsDevice } from '../core/settings.js';
 import { downloadCsv } from '../core/csv.js';
 import { accessPointChip, componentLabel, unit, chip, makeSortable, deviceName, ripple, applyWidths, deskButtonClicked, deskText } from '../components/ui.js';
+import { portBubble } from '../components/bubble.js';
 import { setHeader } from '../components/header.js';
 import { tile as pastelTile, countUp } from '../components/tiles.js';
-import { accessPointMark, accessPoints, faceplate, portSummary, isFree, ALERTS, outageWatchCount } from '../components/faceplate.js';
+import { accessPoints, faceplate, aggregateRing, ownCable, portBadge, portSummary, isFree, ALERTS, outageWatchCount } from '../components/faceplate.js';
+import { aggregateOf, aggregatesCard } from '../components/aggregates.js';
 import { portSheet, bindSheet } from './port-sheet.js';
 import { family } from '../components/commands.js';
 import { printReport } from '../components/report.js';
 import { canWrite, request, ApiError } from '../core/api.js';
 
-const MARKS = ['free', 'ap', 'cp', 'er', 'au', 'l10', 'l100'];   // highlights of the faceplate, also filters of the table
+const MARKS = ['free', 'ap', 'lag', 'cp', 'er', 'au', 'l10', 'l100'];   // highlights of the faceplate, also filters of the table
 let firstDraw = true;
 
 function tile(id, value, text, picture, { level = '', clickable = false, mark = '' } = {}) {
@@ -33,7 +35,7 @@ function tile(id, value, text, picture, { level = '', clickable = false, mark = 
 function tiles(doc, mark, freeDays) {
   const P = doc.ports.filter((p) => p.medium !== 'management');
   const up = P.filter((p) => p.oper_status === 'up').length;
-  const links = P.filter((p) => p.neighbours.some((n) => n.network)).length;
+  const links = P.filter((p) => p.neighbours.some((n) => n.network) && !ownCable(doc, p)).length;
   const points = P.flatMap(accessPoints);
   const pointsOffline = points.filter((a) => a.reachable === false).length;
   const pointsState = pointsOffline ? ` · ${t('switch.tile.ap_offline', { count: pointsOffline })}`
@@ -166,6 +168,7 @@ function highlightBar(doc, mark, names, freeDays) {
   return html`<span class="legend-title">${t('switch.legend.highlight')}</span>
     ${['cp', 'er', 'au'].filter((k) => counts[k]).map((k) => button(k, t(`switch.legend.${k}`), counts[k]))}
     ${P.some((p) => accessPoints(p).length) ? button('ap', t('switch.legend.ap'), P.flatMap(accessPoints).length) : ''}
+    ${P.some((p) => p.aggregate) ? button('lag', t('switch.legend.lag'), new Set(P.map((p) => p.aggregate).filter(Boolean)).size) : ''}
     ${button('free', t('switch.legend.free'))}
     <span class="threshold" title="${t('switch.legend.threshold')}">${[30, 90].map((d) => html`<button type="button" class="${freeDays === d ? 'on' : ''}" data-days="${d}">${t('switch.legend.days', { count: d })}</button>`)}</span>
     ${slow10 ? button('l10', t('switch.legend.l10'), slow10) : ''}${slow100 ? button('l100', t('switch.legend.l100'), slow100) : ''}
@@ -174,20 +177,24 @@ function highlightBar(doc, mark, names, freeDays) {
 
 function readingKeys(doc) {
   const slow = doc.ports.some((p) => slowShown(doc.device.device_id, p));
+  const marks = [['link', t('switch.legend.neighbour')], ['desk_check', t('switch.legend.desk')]];
+  if (doc.ports.some((p) => ownCable(doc, p)?.stack)) marks.splice(1, 0, ['stack', t('switch.legend.stack')]);
+  if (doc.ports.some((p) => p.poe)) marks.unshift(['poe', t('switch.legend.poe')]);
+  if (doc.ports.some((p) => accessPoints(p).length)) marks.unshift(['ap', t('switch.legend.ap_mark')], ['ap_down', t('switch.legend.ap_down')]);
   return html`<span class="legend-title">${t('switch.legend.read')}</span>
     ${[['s100', '10/100M'], ['s1g', '1G'], ['s10g', '10G'], ['s25g', t('switch.legend.25g')], ['off', t('switch.legend.off')], ['disabled', t('switch.legend.disabled')]]
     .map(([c, text]) => html`<span><i class="sw-${c}"></i>${text}</span>`)}
     ${slow ? html`<span><i class="sw-slow10"></i>10 Mb/s</span><span><i class="sw-slow100"></i>${t('switch.legend.slow100')}</span>` : ''}
-    <span><i class="sw-errors"></i>${t('switch.legend.errors')}</span><span>${t('switch.legend.activity')}</span><span>● ${t('switch.legend.neighbour')}</span>
-    ${doc.ports.some((p) => accessPoints(p).length) ? html`<span><svg class="ap-swatch" width="17" height="17">${accessPointMark(8.5, 8.5)}</svg>${t('switch.legend.ap_mark')}</span>` : ''}
-    <span>▲ ${t('switch.legend.desk')}</span>${doc.ports.some((p) => p.poe) ? html`<span><b class="bolt">⚡</b> ${t('switch.legend.poe')}</span>` : ''}`;
+    <span><i class="sw-errors"></i>${t('switch.legend.errors')}</span><span>${t('switch.legend.activity')}</span>${marks.map(([kind, text]) => html`<span><svg class="badge-swatch" width="16" height="16">${portBadge(kind, 8, 8)}</svg>${text}</span>`)}
+    ${[true, false].filter((on) => doc.ports.some((p) => p.aggregate && (p.oper_status === 'up') === on))
+    .map((on) => html`<span><svg class="badge-swatch" width="18" height="18">${aggregateRing(3, 3, 12, 12, on)}</svg>${t(on ? 'switch.legend.lag_mark' : 'switch.legend.lag_off')}</span>`)}`;
 }
 
 const SPEED_SWATCH = (p) => (p.admin_status === 'down' ? 'disabled' : p.oper_status !== 'up' ? 'off'
   : ({ 10: 's100', 100: 's100', 1000: 's1g', 10000: 's10g' }[Math.round((p.speed_bps || 0) / 1e6)] || ((p.speed_bps || 0) > 1e10 ? 's25g' : (p.speed_bps || 0) >= 1e9 ? 's1g' : 's100')));
 
-function searchText(p) {
-  return [p.name, p.short_name, p.description, ...p.vlans.map((v) => v.vlan), ...p.neighbours.map((n) => n.name), ...accessPoints(p).map((a) => a.name),
+function searchText(p, aggregate) {
+  return [p.name, p.short_name, p.description, aggregate ? aggregate.name : '', ...p.vlans.map((v) => v.vlan), ...p.neighbours.map((n) => n.name), ...accessPoints(p).map((a) => a.name),
     ...p.devices.flatMap((d) => [d.name, d.ip, d.mac, d.dns_name, d.vendor, code('device_type', d.type)])].join(' ').toLowerCase();
 }
 
@@ -212,9 +219,9 @@ export function stateChip(p, freeDays) {
 }
 
 // Neighbours of a port, an access point under the name it has in « Bornes Wi-Fi ».
-const neighbourNames = (p) => [...accessPoints(p), ...p.neighbours.filter((n) => !n.access_point)].map((x) => x.name);
+const neighbourNames = (doc, p) => [...accessPoints(p), ...p.neighbours.filter((n) => !n.access_point)].map((x) => (x.device_id === doc.device.device_id ? ownCable(doc, p)?.text : '') || x.name);
 
-function portRows(ports, freeDays) {
+function portRows(doc, ports, freeDays) {
   return ports.map((p) => {
     const up = p.oper_status === 'up';
     const load = Math.min(100, Math.round(p.utilisation_percent || 0));
@@ -225,7 +232,7 @@ function portRows(ports, freeDays) {
       ALERTS.er(p) ? chip('critical', t('switch.signal.errors')) : '', p.outages_24h ? chip('warning', t('switch.signal.outages', { count: p.outages_24h })) : '',
       load >= 70 ? chip('warning', t('switch.signal.busy')) : '', p.desk_switch ? (deskToCheck(p) ? chip('warning', t('switch.signal.desk')) : chip('info', t('switch.signal.desk_confirmed'))) : '',
       p.poe === 'delivering' ? chip('warning', '⚡ PoE', t('switch.poe_help')) : p.poe === 'fault' ? chip('critical', t('switch.signal.poe_fault')) : ''];
-    return html`<tr data-port="${p.port_id}" data-search="${searchText(p)}">
+    return html`<tr data-port="${p.port_id}" data-search="${searchText(p, aggregateOf(doc, p))}">
       <td class="nowrap" data-value="${p.member * 10000 + (p.number || 0)}" title="${p.name}"><span class="port-swatch sw-${SPEED_SWATCH(p)}"></span><b>${p.short_name || p.name}</b></td>
       <td class="nowrap" title="${p.description}">${p.description}</td>
       <td>${stateChip(p, freeDays)}</td>
@@ -234,20 +241,20 @@ function portRows(ports, freeDays) {
       <td class="nowrap" data-value="${up ? p.traffic_out_bps || 0 : 0}">${up ? bitRate(p.traffic_out_bps) : ''}</td>
       <td class="nowrap" data-value="${up ? load : -1}">${up ? html`<span class="gauge"><i data-w="${load}" class="g-${load >= 90 ? 'critical' : load >= 70 ? 'warning' : 'ok'}"></i></span>${load} %` : ''}</td>
       <td>${native ? native.vlan : ''}</td>
-      <td class="nowrap" title="${neighbourNames(p).join(', ')}">${neighbourNames(p).map((name, i) => html`${i ? html`<br>` : ''}${name}`)}</td>
-      <td>${p.devices.length ? html`${p.devices.slice(0, 2).map((d, i) => html`${i ? html`<br>` : ''}${deviceSymbol(d.type)} ${deviceName(d)}`)}${p.devices.length > 2 ? html`<br><span class="muted-text">+${p.devices.length - 2}</span>` : ''}` : p.mac_count || ''}</td>
+      <td class="nowrap" title="${neighbourNames(doc, p).join(', ')}">${neighbourNames(doc, p).map((name, i) => html`${i ? html`<br>` : ''}${name}`)}</td>
+      <td>${p.devices.length ? html`${p.devices.slice(0, 2).map((d, i) => html`${i ? html`<br>` : ''}${d.present === false ? html`<span class="muted-text" title="${t('who.gone', { date: shortDate(d.last_seen) })}">${deviceSymbol(d.type)} ${deviceName(d)}</span>` : html`${deviceSymbol(d.type)} ${deviceName(d)}`}`)}${p.devices.length > 2 ? html`<br><span class="muted-text">+${p.devices.length - 2}</span>` : ''}` : p.mac_count || ''}</td>
       <td class="signals">${signals}</td></tr>`;
   });
 }
 
 function exportPorts(doc) {
-  const header = [t('common.port'), t('port.status'), t('common.description'), t('port.vlans'), t('port.speed'), 'PoE', t('port.outages'),
+  const header = [t('common.port'), t('port.status'), t('common.description'), t('port.vlans'), t('port.speed'), 'PoE', t('port.outages'), t('aggregates.one'),
     t('device.name'), t('device.address'), 'MAC', t('device.type')];
   const rows = [];
   for (const p of doc.ports) {
     const base = [p.short_name || p.name, code('oper_status', p.oper_status), p.description, p.vlans.map((v) => v.vlan).join(' '),
-      p.oper_status === 'up' ? speed(p.speed_bps) : '', p.poe ? code('poe', p.poe) : '', p.outages_24h];
-    if (!p.devices.length) rows.push([...base, neighbourNames(p).join(' '), '', '', '']);
+      p.oper_status === 'up' ? speed(p.speed_bps) : '', p.poe ? code('poe', p.poe) : '', p.outages_24h, aggregateOf(doc, p)?.name || ''];
+    if (!p.devices.length) rows.push([...base, neighbourNames(doc, p).join(' '), '', '', '']);
     p.devices.forEach((d) => rows.push([...base, deviceName(d), d.ip || '', d.mac, code('device_type', d.type)]));
   }
   downloadCsv(`${doc.device.name}-ports.csv`, header, rows);
@@ -325,6 +332,7 @@ export async function show(main, route) {
     up: (p) => p.oper_status === 'up',
     neighbours: (p) => p.neighbours.length > 0,
     ap: (p) => accessPoints(p).length > 0,
+    lag: (p) => Boolean(p.aggregate),
     cp: ALERTS.cp, er: ALERTS.er, au: ALERTS.au,
     free: (p) => isFree(p, freeDays),
     poe: (p) => p.poe === 'delivering',
@@ -343,9 +351,10 @@ export async function show(main, route) {
       ${offline ? html`<div class="offline-tag">${t('switch.offline.last_state', { time: lastKnown || '—' })}</div>` : ''}<div class="faceplates" id="faceplates"></div>
       <div class="legend legend-keys">${readingKeys(doc)}</div>
       <div class="note">${t('switch.faceplate_help')}</div></section>
+    ${aggregatesCard(doc)}
     <section class="card appear delay-table">
       <div class="toolbar"><div class="field">${icon('search', 14)}<input type="search" id="port-search" autocomplete="off" placeholder="${t('switch.port_search')}" aria-label="${t('switch.port_search')}"></div>
-        <span id="port-filters">${['up', 'neighbours', ...(doc.ports.some((p) => accessPoints(p).length) ? ['ap'] : []), 'cp', 'er', 'au', 'free', 'poe'].map((f) => html`<button type="button" class="filter" data-filter="${f}" title="${t(`switch.filter_help.${f}`)}">${t(`switch.filter.${f}`)}</button>`)}</span></div>
+        <span id="port-filters">${['up', 'neighbours', ...(doc.ports.some((p) => accessPoints(p).length) ? ['ap'] : []), ...(doc.ports.some((p) => p.aggregate) ? ['lag'] : []), 'cp', 'er', 'au', 'free', 'poe'].map((f) => html`<button type="button" class="filter" data-filter="${f}" title="${t(`switch.filter_help.${f}`)}">${t(`switch.filter.${f}`)}</button>`)}</span></div>
       <div class="table-wrap"><table class="data ports" id="ports">
         <colgroup><col class="c-port"><col class="c-desc"><col class="c-state"><col class="c-speed"><col class="c-rate"><col class="c-rate"><col class="c-use"><col class="c-vlan"><col class="c-neighbour"><col class="c-devices"><col class="c-signals"></colgroup><thead><tr>
         <th data-sort="number">${t('common.port')}</th><th data-sort="text">${t('common.description')}</th><th data-sort="text">${t('port.status')}</th>
@@ -360,10 +369,8 @@ export async function show(main, route) {
   const panel = document.createElement('aside');
   panel.className = 'panel';
   panel.setAttribute('aria-label', t('switch.port_sheet'));
-  const bubble = document.createElement('div');
-  bubble.className = 'bubble';
-  bubble.hidden = true;
-  document.body.append(veil, panel, bubble);
+  document.body.append(veil, panel);
+  const removeBubble = portBubble(main, (key) => portSummary(doc.ports.find((p) => p.port_id === Number(key)), doc));
 
   const drawTiles = () => {
     const shown = tiles(doc, mark, freeDays);
@@ -380,7 +387,7 @@ export async function show(main, route) {
   };
   const drawLegend = () => render(main.querySelector('#legend'), highlightBar(doc, mark, names, freeDays));
   const drawRows = () => {
-    render(main.querySelector('#port-rows'), html`${portRows(doc.ports.filter((p) => p.medium !== 'management'), freeDays)}`);
+    render(main.querySelector('#port-rows'), html`${portRows(doc, doc.ports.filter((p) => p.medium !== 'management'), freeDays)}`);
     applyWidths(main.querySelector('#port-rows'));
     applyFilters();
   };
@@ -428,6 +435,11 @@ export async function show(main, route) {
       setMark(markButton.dataset.mark);
       return;
     }
+    const member = event.target.closest('[data-open-port]');
+    if (member) {
+      open(Number(member.dataset.openPort));
+      return;
+    }
     const port = event.target.closest('g[data-port], tr[data-port]');
     if (port) {
       open(Number(port.dataset.port));
@@ -473,19 +485,6 @@ export async function show(main, route) {
     if (target.dataset.mark) setMark(target.dataset.mark);
     else open(Number(target.dataset.port));
   });
-  main.addEventListener('mousemove', (event) => {
-    const g = event.target.closest('g[data-port]');
-    if (!g) {
-      bubble.hidden = true;
-      return;
-    }
-    const port = doc.ports.find((p) => p.port_id === Number(g.dataset.port));
-    render(bubble, portSummary(port));
-    bubble.hidden = false;
-    bubble.style.left = `${Math.min(event.clientX + 16, window.innerWidth - bubble.offsetWidth - 10)}px`;
-    bubble.style.top = `${Math.min(event.clientY + 16, window.innerHeight - bubble.offsetHeight - 10)}px`;
-  });
-  main.addEventListener('mouseleave', () => { bubble.hidden = true; });
   main.querySelector('#port-search').addEventListener('input', (event) => {
     event.target.parentElement.classList.toggle('filled', event.target.value.trim() !== '');
     applyFilters();
@@ -528,6 +527,10 @@ export async function show(main, route) {
   document.addEventListener('keydown', escape);
   veil.addEventListener('click', close);
   bindSheet(panel, () => doc.ports.find((p) => p.port_id === selected), close);
+  panel.addEventListener('click', (event) => {
+    const member = event.target.closest('[data-open-port]');   // another port of the same aggregate
+    if (member) open(Number(member.dataset.openPort));
+  });
   panel.addEventListener('click', (event) => {   // verdict on a slow port (2.10.1) or a desk switch (3.0.4): faceplate, legend and sheet follow
     const verdict = event.target.closest('[data-slow], [data-desk]');
     if (!verdict) return;
@@ -549,6 +552,6 @@ export async function show(main, route) {
     document.removeEventListener('keydown', escape);
     veil.remove();
     panel.remove();
-    bubble.remove();
+    removeBubble();
   };
 }

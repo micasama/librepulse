@@ -253,6 +253,13 @@
     },
     "last_seen": {
      "$ref": "common.schema.json#/$defs/unix_time_or_null"
+    },
+    "present": {
+     "type": [
+      "boolean",
+      "null"
+     ],
+     "description": "seen by the last reading of the MAC table of the switch (mac_table_read_at), on a port that is up; null when LibreNMS keeps no date"
     }
    },
    "required": [

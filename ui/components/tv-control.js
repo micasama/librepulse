@@ -5,7 +5,7 @@ import { html, render } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { number } from '../core/format.js';
 import { HOT, trafficOf } from './tv-model.js';
-import { drawCurves, eventLevel, eventText, clock, gauge, loadText, offlinePanel, rates, OK, KO } from './tv-parts.js';
+import { fitLines, fitOffline, drawCurves, eventLevel, eventText, clock, gauge, loadText, offlinePanel, rates, stateText, OK, KO } from './tv-parts.js';
 
 const EVENT_COLOUR = { ko: KO, ok: OK, av: '#f59e0b' };
 const MAX_LINKS = 8;
@@ -33,6 +33,11 @@ export function control(zone) {
     line();
   };
 
+  const fit = () => {
+    fitOffline(zone);
+    fitLines($('.tv-links'), '.tv-load');
+  };
+
   return {
     documents: ['links', 'traffic', 'access_points'],
     update(next, changed) {
@@ -42,7 +47,7 @@ export function control(zone) {
       const busiest = pairs.filter((p) => !p.cut)[0];
       const ap = m.accessPoints;
       const total = m.doc.switches.length;
-      render($('.tv-gauges'), html`${gauge(t('tv.kpi.switches'), total ? m.up / total : 0, m.down.length ? KO : OK, `${m.up} / ${total}`, m.down.length ? t('tv.offline_count', { count: m.down.length }) : t('tv.all_online'))}
+      render($('.tv-gauges'), html`${gauge(t('tv.kpi.switches'), total ? m.up / total : 0, m.down.length ? KO : OK, `${m.up} / ${total}`, stateText(m, t('tv.all_online')))}
         ${ap ? gauge(t('tv.kpi.access_points'), (ap.total - ap.offline) / ap.total, ap.offline ? '#f59e0b' : '#22d3ee', `${ap.total - ap.offline} / ${ap.total}`, ap.offline ? t('tv.offline_count', { count: ap.offline }) : t('tv.all_online_site')) : ''}
         ${gauge(t('tv.kpi.ports'), m.ports.total ? m.ports.up / m.ports.total : 0, '#3b82f6', number(m.ports.up), t('tv.of', { total: number(m.ports.total) }))}
         ${busiest ? gauge(t('tv.kpi.busiest'), Math.min(1, busiest.load / 100), busiest.load >= HOT ? '#f59e0b' : '#a855f7', loadText(busiest.load), `${names.get(busiest.a)} ↔ ${names.get(busiest.b)}`, loadText(busiest.load)) : ''}`);
@@ -53,8 +58,13 @@ export function control(zone) {
         ${pairs.length ? pairs.slice(0, MAX_LINKS).map((p) => html`<div class="tv-load${p.cut ? ' ko' : p.load >= HOT ? ' av' : ''}"><span>${names.get(p.a)} ↔ ${names.get(p.b)}</span><div><i data-share="${p.cut ? 100 : Math.min(100, Math.round(p.load))}"></i></div><b>${p.cut ? t('tv.cut') : loadText(p.load)}</b></div>`)
     : html`<div class="tv-quiet">${t('tv.no_link')}</div>`}`);
       zone.querySelectorAll('.tv-load i').forEach((bar) => { bar.style.width = `${bar.dataset.share}%`; });
+      requestAnimationFrame(fit);
       if (changed) requestAnimationFrame(curves);
     },
-    resized: () => m && curves(),
+    resized() {
+      if (!m) return;
+      curves();
+      fit();
+    },
   };
 }
