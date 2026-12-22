@@ -33,11 +33,12 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
 
 ## Features
 
-- **Home**: counters (alerts, outages, errors, free or slow ports…) and switches grouped by entity. Click a counter
-  to list the ports behind it. Everything can be moved and resized.
+- **Home** in three groups: overview (alerts, outages, errors, free or slow ports…), switches by entity, and a dashboard
+  with « To handle now », one problem per line. Click a counter to list the ports behind it. Everything can be moved and
+  resized with the mouse.
 - **Faceplate** of every switch, stacks included, whatever the brand: built from the model and the port names, as close as
   possible to the real one for HPE, Aruba, Extreme, Cisco, Netgear, Dell, Juniper, Ubiquiti and Allied Telesis. It shows
-  the state, speed, PoE and VLAN of each port.
+  the state, speed, PoE and VLAN of each port, and the aggregated ports.
 - **Port sheet**: connected devices, their name (reverse DNS, then LLDP) and type with a level of proof, neighbours,
   LibreNMS graphs, commands to copy for the brand of the switch. An intervention sheet can be printed.
 - **Link map**: LLDP/CDP, spanning tree, MAC and ARP tables are crossed. A link that nobody announces is drawn only when

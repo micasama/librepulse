@@ -28,8 +28,8 @@ Tried from the installation to a signed-in page, on real copies of LibreNMS with
 | 26.12.0 | 8.4 | Ubuntu 25.10, MariaDB 11.8 | Apache, plugin |
 
 LibreNMS asks for PHP 8.4 since 26.11. Two features depend on its version: optical levels need the `transceivers` table
-and the members of the aggregated links need the newer `ports_stack` columns; both are off on 24.2.0, and the page
-« État de LibrePulse » says so.
+and the members of the aggregated links need the newer `ports_stack` columns. On 24.2.0 the first are off and the second
+are deduced from the ports; the page « État de LibrePulse » says so.
 
 ## Install
 

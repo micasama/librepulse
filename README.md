@@ -33,8 +33,9 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
 
 ## Fonctions
 
-- **Accueil** : compteurs (alertes, coupures, erreurs, ports libres ou lents…) et switchs regroupés par entité.
-  Un clic sur un compteur affiche la liste des ports concernés. Tout se réorganise et se redimensionne.
+- **Accueil** en trois groupes : vue d'ensemble (alertes, coupures, erreurs, ports libres ou lents…), switchs par entité
+  et tableau de bord, dont « À traiter maintenant », un problème par ligne. Un clic sur un compteur affiche la liste des
+  ports concernés. Tout se déplace et se redimensionne à la souris.
 - **Façade** de chaque switch, piles comprises, quelle que soit la marque : elle est construite à partir du modèle et des
   noms de ports, au plus près du vrai switch pour HPE, Aruba, Extreme, Cisco, Netgear, Dell, Juniper, Ubiquiti et Allied
   Telesis. Elle montre l'état, la vitesse, le PoE et le VLAN de chaque port, et les ports agrégés.

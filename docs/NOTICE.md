@@ -71,6 +71,13 @@ Le même téléchargement se lance depuis la page : **Paramètres › Maintenanc
 Les administrateurs de LibreNMS ont déjà accès. Aux autres personnes, et au compte d'un écran TV, donner le rôle **lecture
 globale** (`global-read`) dans LibreNMS ; un compte limité à quelques appareils est refusé.
 
+## Mettre à jour une version déjà installée
+
+Depuis le dossier de la nouvelle archive, les mêmes commandes : `sudo ./install.sh --precheck`, `sudo ./install.sh`, puis
+`sudo ./install.sh --check`. Les réglages, les données et la façon d'afficher la page (plugin ou à côté de LibreNMS) sont
+gardés. Depuis la 3.0.3, la page n'est plus ouverte qu'aux administrateurs et à la lecture globale : penser au compte de
+l'écran TV.
+
 ## Couper ou retirer
 
 - Couper sans retirer : LibreNMS, **Plugin Admin**, désactiver LibrePulse.

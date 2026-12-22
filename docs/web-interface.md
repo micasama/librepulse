@@ -30,7 +30,7 @@ ui/
   app.js           preferences, language, header and footer, views by address, new runs of the engine
   core/            html (escaping), i18n, format, data (documents, version check, new runs), router, prefs,
                    settings (attributes of the page), api (corrections), csv, icons, appearance (title, logo,
-                   background and entity icons chosen in « Paramètres »)
+                   background and entity icons chosen in « Paramètres »), motion (smooth dragging and resizing)
   components/      ui (chips, bars, sortable tables...), faceplate (SVG drawing of a switch), chart (SVG lines),
                    chassis (SVG drawing of a firewall from a list of parts), firewall-models (their catalogue: add a model there),
                    commands (useful commands per switch family: dialog and port sheet lines, never run),

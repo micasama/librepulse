@@ -3,7 +3,7 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
-## 3.0.4 — à paraître
+## 3.0.4 — 22/12/2026
 
 **À savoir avant de mettre à jour**
 - LibrePulse ne fait plus que **lire** la base de LibreNMS par défaut. La carte « Switchs de bureau » dessinée dans
