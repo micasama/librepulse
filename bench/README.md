@@ -32,6 +32,17 @@ pre-filled cache, SNMP answered by the fake `lnms`, no network access.
 
 Not recorded, because they depend on the machine and not on the data: `services.json`, `ssl.json`, the daily backup.
 
+## LibreNMS commands of the page, at each LibreNMS release
+
+« Paramètres > Maintenance LibreNMS » and « Rafraîchir les MAC » run commands of LibreNMS. Before LibrePulse is said
+to work with a new LibreNMS, on the laboratory server and as its LibreNMS user (runs nothing on a switch but reads):
+
+```sh
+python3 bench/check_maintenance.py --librenms /opt/librenms --device <id of a switch that answers>
+```
+
+A line `FAILED` means that a command disappeared or changed: adapt or remove its button.
+
 ## Regenerating the reference
 
 Only when a change of behaviour is intended and understood:

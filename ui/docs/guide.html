@@ -241,7 +241,7 @@ moteur (toutes les 5 minutes).</p>
 </tr>
 <tr>
 <td><strong>Paramètres</strong> (menu ⚙)</td>
-<td>menu à gauche en trois groupes (Affichage, Données, Serveur), réglages en cartes titrées : apparence (titre, description, logo — celui de LibrePulse par défaut, « Revenir au logo LibrePulse » après un logo personnalisé —, fond d'écran), actualisation, style des façades par modèle, icône des entités, conventions de nommage des appareils, réseaux et DNS, vérification des fichiers publiés, contrôle HTTPS, enregistrement des réglages communs sur le serveur, sauvegardes</td>
+<td>menu à gauche en trois groupes (Affichage, Données, Serveur), réglages en cartes titrées : apparence (titre, description, logo — celui de LibrePulse par défaut, « Revenir au logo LibrePulse » après un logo personnalisé —, fond d'écran), actualisation, style des façades par modèle, icône des entités, conventions de nommage des appareils, réseaux et DNS, maintenance LibreNMS (administrateurs : tester, réinterroger ou redécouvrir un switch, mettre à jour la liste des constructeurs, vérifier l'installation ; résultat dans un terminal en lecture seule), vérification des fichiers publiés, contrôle HTTPS, enregistrement des réglages communs sur le serveur, sauvegardes</td>
 </tr>
 </tbody>
 </table>
@@ -748,8 +748,11 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
 - <strong>Mode TV</strong> : le logo s'affiche aussi en plugin LibreNMS ; quatre affichages au choix dans Paramètres › Mode TV (Sobre, Salle de contrôle, Carte vivante, Mur de
   sites) ; <code>#/tv?layout=…</code> fixe celui d'un écran. Lors d'une grosse panne, les switchs hors ligne qui ne tiennent pas
   à l'écran sont comptés (« … +12 »).
+- <strong>Maintenance LibreNMS</strong> (Paramètres, administrateurs) : tester, réinterroger ou redécouvrir un switch, mettre à jour la
+  liste des constructeurs, vérifier l'installation de LibreNMS. Chaque bouton dit ce qu'il fait et quand s'en servir ; un
+  terminal en lecture seule montre la commande, son résultat et ce qu'il veut dire.
 - Petits écrans et tablettes : plus de débordement sur l'accueil et Réseaux et DNS.</p>
-<p><strong>Données</strong> : contrat 1.2.0 (ajouts seulement), nouveau document <code>firewalls</code>. Durée de collecte
+<p><strong>Données</strong> : contrat 1.2.0 (ajouts seulement), nouveaux documents <code>firewalls</code> et <code>maintenance</code>. Durée de collecte
 inchangée (environ 8 s pour 94 switchs), avec tous les appareils comptés.</p>
 <h2 id="h-303-19122026">3.0.3 — 19/12/2026</h2>
 <p><strong>Corrections</strong>

@@ -1,0 +1,40 @@
+{
+ "contract_version": "1.2.0",
+ "document": "maintenance",
+ "generated_at": 1797200060,
+ "runs": [
+  {
+   "id": "20261213-100002-00000002",
+   "command": "validate",
+   "device_id": null,
+   "line": "./validate.php",
+   "started_at": 1797200000,
+   "finished_at": 1797200038,
+   "state": "warning",
+   "code": "validate_findings",
+   "values": {
+    "count": 1,
+    "failures": 0,
+    "warnings": 1
+   },
+   "output": "[OK]        Database Connected\n[WARN]      Your install is over 24 hours out of date\n\t[FIX]: \n\t./daily.sh\n",
+   "truncated": false
+  },
+  {
+   "id": "20261213-100001-00000001",
+   "command": "ping",
+   "device_id": 2,
+   "line": "lnms device:ping 2",
+   "started_at": 1797200000,
+   "finished_at": 1797200004,
+   "state": "failed",
+   "code": "ping_none",
+   "values": {
+    "sent": 3,
+    "received": 0
+   },
+   "output": "sw-hq-1 : 10.98.0.12 : xmt/rcv/%loss = 3/0/100%\n",
+   "truncated": false
+  }
+ ]
+}

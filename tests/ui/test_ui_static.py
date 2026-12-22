@@ -20,6 +20,8 @@ sys.dont_write_bytecode = True
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 UI = os.path.join(ROOT, 'ui')
 SCHEMAS = os.path.join(ROOT, 'contract', 'schemas')
+with open(os.path.join(SCHEMAS, 'maintenance.schema.json'), encoding='utf-8') as _f:
+    MAINTENANCE = json.load(_f)['properties']['runs']['items']['properties']
 PLURAL = {'zero', 'one', 'two', 'few', 'many', 'other'}
 
 # Keys built at run time (t(`prefix.${value}`)): every value the code can give.
@@ -269,7 +271,17 @@ DYNAMIC_KEYS = {
     'home.marks': ['outages', 'errors', 'desk_switch', 'slow'],
     'settings': ['lang_fr', 'lang_en'],
     'settings_panel.group': ['display', 'data', 'server'],
-    'settings_panel.card': ['faceplates', 'entities', 'devices', 'dns', 'check', 'https', 'shared', 'backup'],
+    'settings_panel.card': [
+        'faceplates',
+        'entities',
+        'devices',
+        'dns',
+        'maintenance',
+        'check',
+        'https',
+        'shared',
+        'backup',
+    ],
     'settings.tab': [
         'appearance',
         'refresh',
@@ -278,11 +290,20 @@ DYNAMIC_KEYS = {
         'entities',
         'devices',
         'dns',
+        'maintenance',
         'check',
         'https',
         'shared',
         'backup',
     ],
+    # « Maintenance LibreNMS »: the commands, their states and what their result means (contract: maintenance)
+    'maintenance': [
+        f'{command}.{text}'
+        for command in MAINTENANCE['command']['enum']
+        for text in ('title', 'what', 'when', 'time', 'button')
+    ],
+    'maintenance.state': ['waiting', *MAINTENANCE['state']['enum']],
+    'maintenance.result': [code for code in MAINTENANCE['code']['enum'] if code],
     'settings.where': ['all', 'page', 'tv'],
     'settings.backup_part': ['config', 'data', 'state'],
     'settings.backup_files': ['config', 'data', 'state'],

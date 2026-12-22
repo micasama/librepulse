@@ -108,6 +108,7 @@ it); a foreign `Origin` is refused. Body at most 256 KiB, `{"action": ..., ...}`
 | `dns_test` `{network}` / `dns_check` | admin | queues a reverse DNS test of a network / of the servers |
 | `mac_refresh` `{device_ids}` | admin | queues a forced re-read of the MAC tables by LibreNMS |
 | `backup` / `delete_backup` `{file}` / `ssl_check` | admin | queues a backup, its deletion, a certificate check |
+| `maintenance` `{command, device_id}` | admin | queues one LibreNMS command of a closed list: `ping`, `poll`, `discover` (with a switch), `fetch_ouis`, `validate`; its output lands in the `maintenance` document while it runs |
 | `restart` `{unit}` | admin | queues a service restart (only when `RESTART_SERVICES = yes`, only listed units, never cron) |
 
 `type` is a device type of the contract (`""` keeps the recognised type). Documents are changed under a lock and

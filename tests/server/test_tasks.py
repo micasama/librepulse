@@ -20,7 +20,17 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, ROOT)
 from librepulse import collector, config  # noqa: E402
 from librepulse.anomalies import AnomalyLog  # noqa: E402
-from librepulse.server import backup, certificate, files, lnms, restarts, settings_import, status, tasks  # noqa: E402
+from librepulse.server import (  # noqa: E402
+    backup,
+    certificate,
+    files,
+    lnms,
+    maintenance,
+    restarts,
+    settings_import,
+    status,
+    tasks,
+)
 
 NOW = 1797200000
 
@@ -317,6 +327,106 @@ class Tasks(Folders):
         with open(os.path.join(self.conf.paths['STATE_DIR'], 'tasks.lock'), 'a') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             self.assertEqual(tasks.run(self.context()), 4)
+
+
+class Maintenance(Folders):
+    """The LibreNMS commands of « Paramètres > Maintenance LibreNMS », with small scripts in place of LibreNMS."""
+
+    def program(self, name, script):
+        path = os.path.join(self.conf.paths['LIBRENMS_DIR'], name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write('#!/bin/sh\n' + script)
+        os.chmod(path, 0o755)
+
+    def ask(self, command, device_id=None):
+        args = {'command': command} | ({} if device_id is None else {'device_id': device_id})
+        self.request('20261213-100000-00000001', 'maintenance', args)
+        ctx = Tasks.context(self)
+        with mock.patch.object(tasks, '_is_enabled_switch', lambda ctx, i: i == 2):
+            self.assertEqual(tasks.run(ctx), 0)
+        history = files.read_json(os.path.join(self.conf.paths['STATE_DIR'], tasks.HISTORY))
+        doc = files.read_json(os.path.join(self.conf.paths['DATA_DIR'], maintenance.FILE))
+        return history[0], (doc or {'runs': [None]})['runs'][0]
+
+    def test_output_and_meaning(self):
+        self.program('lnms', 'echo "sw-1 : 10.98.0.12 : xmt/rcv/%loss = 3/0/100%"; echo "$@"')
+        request, run = self.ask('ping', 2)
+        self.assertEqual((request['state'], request['target']), ('failed', 'ping 2'))
+        self.assertEqual((run['id'], run['line'], run['state']), (request['id'], 'lnms device:ping 2', 'failed'))
+        self.assertEqual((run['code'], run['values']), ('ping_none', dict(sent=3, received=0)))
+        self.assertIn('device:ping 2\n', run['output'])
+
+    def test_validate_repairs_nothing(self):
+        self.program(
+            'validate.php',
+            "printf '\\033[32m[OK]\\033[0m   Database\\n[WARN]   Old\\n'\n"
+            'printf "Attempt to fix this issue (y or n)?:"; if read a; then echo "answered $a"; fi\n'
+            "printf '\\n[FAIL]   Rights\\n'; exit 1\n",
+        )
+        request, run = self.ask('validate')
+        self.assertEqual((request['state'], run['state'], run['code']), ('done', 'warning', 'validate_findings'))
+        self.assertEqual(run['values'], dict(count=2, failures=1, warnings=1))
+        self.assertEqual(run['output'], '[OK]   Database\n[WARN]   Old\n\n[FAIL]   Rights\n')
+
+    def test_refused(self):
+        self.program('lnms', 'touch ran')
+        self.assertEqual(self.ask('device:remove', 2)[0]['state'], 'refused')
+        self.assertEqual(self.ask('poll')[0]['state'], 'refused')
+        self.assertEqual(self.ask('poll', '2; reboot')[0]['state'], 'refused')
+        request, run = self.ask('poll', 3)
+        self.assertEqual((request['state'], run['code']), ('refused', 'no_switch'))
+        self.assertFalse(os.path.exists(os.path.join(self.conf.paths['LIBRENMS_DIR'], 'ran')))
+
+    def test_discovery_of_each_version(self):
+        self.program('discovery.php', 'echo old; exit 5')
+        self.program('lnms', 'echo new')
+        _, run = self.ask('discover', 2)
+        self.assertEqual((run['line'], run['code']), ('./discovery.php -h 2', 'down'))
+        self.program('app/Console/Commands/DeviceDiscover.php', '')
+        _, run = self.ask('discover', 2)
+        self.assertEqual((run['line'], run['code']), ('lnms device:discover 2', 'discover_ok'))
+
+    def test_judged(self):
+        ping = '10.98.0.12 : xmt/rcv/%loss = {}, min/avg/max = 1/2/3'
+        for name, status_, text, expected in (
+            ('ping', 0, ping.format('3/3/0%'), ('done', 'ping_ok')),
+            ('ping', 0, ping.format('3/2/33%'), ('warning', 'ping_partial')),
+            ('ping', 0, 'sw-1 : skipped', ('failed', 'ping_unread')),
+            ('poll', 0, '', ('done', 'poll_ok')),
+            ('poll', 6, '', ('failed', 'down')),
+            ('poll', 1, '', ('failed', 'exit')),
+            ('fetch_ouis', 1, '', ('failed', 'fetch_ouis_failed')),
+            ('validate', 0, '[OK]  x', ('done', 'validate_ok')),
+            ('validate', 255, 'PHP Fatal error', ('failed', 'exit')),
+            ('validate', None, '', ('failed', 'not_started')),
+        ):
+            with self.subTest(name=name, status=status_, text=text):
+                self.assertEqual(maintenance.judge(name, status_, text)[:2], expected)
+
+    def test_shown_while_it_runs_then_stopped(self):
+        self.program('slow', 'echo first; sleep 1.2; echo second; sleep 60 & sleep 60')
+        seen = []
+        path = os.path.join(self.conf.paths['LIBRENMS_DIR'], 'slow')
+        with mock.patch.object(maintenance, 'WRITE_EVERY', 0.2):
+            code, out = maintenance.stream([path], self.tmp, seen.append, timeout=2)
+        self.assertEqual((code, out, seen[0]), (-1, b'first\nsecond\n', b'first\n'))
+        self.assertEqual(maintenance.stream([path + '-gone'], self.tmp, seen.append)[0], None)
+
+    def test_call_traces_are_left_out(self):
+        raw = b'Error: no network\nStack trace:\n#0 /opt/x.php(1): f()\n#1 {main}\n#### Load poller module core ####\n'
+        self.assertEqual(maintenance.clean(raw)[0], 'Error: no network\n#### Load poller module core ####\n')
+
+    def test_long_output_keeps_its_end(self):
+        text, cut = maintenance.clean(b'line\n' * 40000 + b'end\n')
+        self.assertTrue(cut and len(text) <= maintenance.KEPT and text.startswith('line') and text.endswith('end\n'))
+
+    def test_run_left_by_a_stop_of_the_server(self):
+        path = os.path.join(self.conf.paths['DATA_DIR'], maintenance.FILE)
+        files.write_json(path, dict(runs=[dict(command='poll', state='running', finished_at=None)]))
+        tasks.run(Tasks.context(self))
+        run = files.read_json(path)['runs'][0]
+        self.assertEqual((run['state'], run['code'], run['finished_at']), ('failed', 'interrupted', NOW))
 
 
 class Restarts(Folders):

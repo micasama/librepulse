@@ -21,7 +21,7 @@ sys.path.insert(0, ROOT)
 from librepulse import config  # noqa: E402
 from librepulse.analysis.recognition import DEVICE_TYPES  # noqa: E402
 from librepulse.anomalies import AnomalyLog  # noqa: E402
-from librepulse.server import status, tasks  # noqa: E402
+from librepulse.server import maintenance, status, tasks  # noqa: E402
 
 PLACEHOLDERS = {'PREFIX', 'CONF_DIR', 'LOG_DIR', 'BIN', 'USER', 'LANG', 'PHP_FPM', 'PHP_HANDLER', 'PYTHON'}
 
@@ -266,6 +266,11 @@ class SameLists(unittest.TestCase):
         self.assertEqual(sorted(php_list(api, 'QUEUED')), sorted(tasks.ACTIONS + tasks.ROOT_ACTIONS))
         js = re.search(r'export const REQUESTS = \[(.*?)\];', read('ui', 'core', 'api.js'), re.S).group(1)
         self.assertEqual(sorted(re.findall(r"'([a-z_]+)'", js)), sorted(tasks.ACTIONS + tasks.ROOT_ACTIONS))
+        php = re.search(r'const MAINTENANCE = \[(.*?)\];', api).group(1)
+        self.assertEqual(
+            {name: device == 'true' for name, device in re.findall(r"'(\w+)' => (true|false)", php)},
+            {c: c in maintenance.DEVICE_COMMANDS for c in maintenance.COMMANDS},
+        )
         schema = json.loads(read('contract', 'schemas', 'server.schema.json'))
         enum = schema['properties']['requests']['items']['properties']['action']['enum']
         self.assertEqual(sorted(enum), sorted(tasks.ACTIONS + tasks.ROOT_ACTIONS + ('invalid',)))

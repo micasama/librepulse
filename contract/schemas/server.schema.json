@@ -185,6 +185,7 @@
        "backup",
        "delete_backup",
        "ssl_check",
+       "maintenance",
        "restart",
        "invalid"
       ]

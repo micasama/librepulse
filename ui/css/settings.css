@@ -184,3 +184,25 @@ dialog.tile-dialog { width: min(980px, 96vw); }
 .tile-card.added { opacity: .7; }
 .tile-card .dialog-button { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 @media (max-width: 760px) { .tile-dialog form { grid-template-columns: 1fr; } .tile-dialog .settings-tabs { grid-row: auto; flex-direction: row; overflow-x: auto; border-right: 0; } }
+
+/* « Maintenance LibreNMS » (3.0.4): commands explained, read-only terminal (dark in both themes) */
+.maintenance-switch { margin: 0 0 12px; } .maintenance-switch select { flex: 0 1 280px; min-width: 0; }
+.maintenance-row { display: flex; gap: 18px; align-items: center; padding: 12px 0; border-top: 1px solid var(--border); }
+.maintenance-text { flex: 1; min-width: 0; } .maintenance-text b { font-size: 13.5px; }
+.maintenance-text p { margin: 3px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); } .maintenance-text p strong { color: var(--text); font-weight: 600; }
+.maintenance-text small { display: block; margin-top: 5px; font-size: 11.5px; color: var(--muted); } .maintenance-text code { font-size: 11.5px; color: var(--accent2); }
+[data-theme="light"] .maintenance-text code { color: #0e7490; }
+.maintenance-row .dialog-button { flex: none; min-width: 124px; }
+.terminal { margin: 0 0 14px; border: 1px solid #22304a; border-radius: 10px; overflow: hidden; background: #0a101c; color: #d5deec; }
+.terminal-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 7px 10px; background: #131c2e; font-size: 12px; color: #93a4bf; }
+.terminal-state { margin-left: auto; font-style: normal; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
+.terminal-state.ok { background: rgba(16, 185, 129, .16); } .terminal-state.warning { background: rgba(245, 158, 11, .16); }
+.terminal-state.critical { background: rgba(239, 68, 68, .16); } .terminal-state.info { color: #7cb0ff; background: rgba(79, 140, 255, .18); }
+.terminal-bar button { border: 1px solid #2b3a57; border-radius: 7px; background: none; color: #c3cfe2; font: inherit; padding: 2px 9px; cursor: pointer; }
+.terminal-bar button:hover { background: rgba(148, 163, 184, .12); }
+.terminal pre { margin: 0; padding: 10px 12px; max-height: 330px; overflow: auto; font: 12px/1.55 ui-monospace, Consolas, "DejaVu Sans Mono", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.terminal pre:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.terminal pre .ok, .terminal-state.ok { color: #34d399; } .terminal pre .warning, .terminal-state.warning { color: #fbbf24; }
+.terminal pre .critical, .terminal-state.critical { color: #f87171; } .terminal pre .dim { color: #7387a6; }
+.terminal p { margin: 0; padding: 9px 12px; border-top: 1px solid #22304a; font-size: 12.5px; line-height: 1.45; }
+@media (max-width: 760px) { .maintenance-row { flex-direction: column; align-items: stretch; gap: 8px; } }

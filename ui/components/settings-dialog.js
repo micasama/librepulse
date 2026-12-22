@@ -18,15 +18,16 @@ import { dateTime, number } from '../core/format.js';
 import { downloadJson } from '../core/download.js';
 import { FAMILIES, familyName } from './faceplate.js';
 import { deviceType } from './ui.js';
+import { maintenance } from './maintenance.js';
 
-// the menu of 3.0.2: the ten tabs in three groups (name of the tab, then its icon)
+// the menu of 3.0.2: the tabs in three groups (name of the tab, then its icon)
 const GROUPS = [
   ['display', [['appearance', 'tab_appearance'], ['refresh', 'tab_refresh'], ['tv', 'tab_tv'], ['faceplates', 'tab_faceplates']]],
   ['data', [['entities', 'tab_entities'], ['devices', 'tab_devices'], ['dns', 'tab_dns']]],
-  ['server', [['check', 'tab_check'], ['https', 'tab_https'], ['shared', 'tab_shared'], ['backup', 'tab_backup']]],
+  ['server', [['maintenance', 'code'], ['check', 'tab_check'], ['https', 'tab_https'], ['shared', 'tab_shared'], ['backup', 'tab_backup']]],
 ];
 const GROUP_OF = Object.fromEntries(GROUPS.flatMap(([group, tabs]) => tabs.map(([name]) => [name, group])));
-const LEAD_TITLES = ['faceplates', 'entities', 'devices', 'dns', 'check', 'https', 'shared', 'backup'];   // settings_panel.card.<tab>
+const LEAD_TITLES = ['faceplates', 'entities', 'devices', 'dns', 'maintenance', 'check', 'https', 'shared', 'backup'];   // settings_panel.card.<tab>
 const MARK = { ok: '✓', critical: '✕', warning: '!', muted: 'i' };
 const FRESH_MINUTES = 15;   // the engine runs every 5 minutes
 
@@ -822,7 +823,7 @@ sudo install -o librenms -g librenms /tmp/restore/state/*.json /var/lib/librepul
   }));
 }
 
-const PAGES = { appearance, refresh, tv, faceplates, entities, devices, dns, check, https, shared, backup };
+const PAGES = { appearance, refresh, tv, faceplates, entities, devices, dns, maintenance: (box) => maintenance(box, { confirmed, apiFailed }), check, https, shared, backup };
 
 // Groups a page into titled cards (3.0.2): every top-level « settings-label » opens a card named after it (« Title (where) »
 // gives the title and a smaller note), what comes before the first one goes into a card named after the tab. The pages keep

@@ -1600,7 +1600,8 @@
    "https": "Sécurité HTTPS",
    "shared": "Enregistrement",
    "backup": "Sauvegarde",
-   "tv": "Mode TV"
+   "tv": "Mode TV",
+   "maintenance": "Maintenance LibreNMS"
   },
   "to_fix": {
    "one": "{count} point à corriger",
@@ -1870,7 +1871,8 @@
    "check": "Fichiers publiés",
    "https": "Certificat du serveur",
    "shared": "Réglages communs",
-   "backup": "Sauvegardes du serveur"
+   "backup": "Sauvegardes du serveur",
+   "maintenance": "À savoir"
   }
  },
  "codes": {
@@ -2059,7 +2061,8 @@
    "delete_backup": "Sauvegarde supprimée",
    "ssl_check": "Contrôle du certificat",
    "restart": "Relance d’un service",
-   "invalid": "Demande invalide"
+   "invalid": "Demande invalide",
+   "maintenance": "Commande LibreNMS"
   },
   "request_state": {
    "pending": "en attente",
@@ -2704,5 +2707,84 @@
   "free": "libre",
   "din_clip": "fixation sur rail DIN",
   "fins": "ailettes de refroidissement"
+ },
+ "maintenance": {
+  "help": "Ces boutons lancent une commande de LibreNMS sur le serveur. Ils sont réservés aux administrateurs. Aucun ne supprime d'appareil ni ne change la configuration d'un switch. La commande démarre dans la minute, une seule à la fois.",
+  "admin": "Ces commandes sont réservées aux administrateurs LibreNMS.",
+  "on_switch": "Sur un switch",
+  "on_librenms": "Sur LibreNMS",
+  "switch": "Switch",
+  "when": "Quand :",
+  "terminal": "Terminal · lecture seule",
+  "output": "Résultat de la commande",
+  "truncated": "… début du résultat non gardé",
+  "seconds": "{count} s",
+  "minutes": "{minutes} min {seconds} s",
+  "soon": "La commande démarre dans la minute.",
+  "late": "Toujours en attente. Une autre demande est peut-être en cours, sinon les tâches de LibrePulse ne passent plus : voir la page Serveur.",
+  "state": {
+   "waiting": "En attente",
+   "running": "En cours",
+   "done": "Réussi",
+   "warning": "Réponse partielle",
+   "failed": "Échec"
+  },
+  "findings": {
+   "one": "Terminé, {count} point à regarder",
+   "other": "Terminé, {count} points à regarder"
+  },
+  "ping": {
+   "title": "Tester la joignabilité",
+   "what": "Envoie quelques pings au switch depuis le serveur LibreNMS. Ne modifie rien.",
+   "when": "Un switch est affiché injoignable : répond-il maintenant ?",
+   "time": "quelques secondes",
+   "button": "Tester"
+  },
+  "poll": {
+   "title": "Réinterroger maintenant",
+   "what": "Relit l'état des ports, le trafic et les sondes du switch, comme le passage automatique de toutes les 5 minutes.",
+   "when": "Après un branchement ou une modification de port, pour ne pas attendre.",
+   "time": "moins d'une minute en général",
+   "button": "Réinterroger"
+  },
+  "discover": {
+   "title": "Relancer la découverte",
+   "what": "Refait l'inventaire du switch : ports, modules, VLAN, voisins, version. LibreNMS le fait seul toutes les 6 heures.",
+   "when": "Après un changement de module, un ajout dans une pile ou une mise à jour de firmware.",
+   "time": "une à plusieurs minutes",
+   "button": "Découvrir"
+  },
+  "fetch_ouis": {
+   "title": "Mettre à jour la liste des constructeurs",
+   "what": "Télécharge la liste qui relie une adresse MAC à son fabricant. Internet requis (wireshark.org).",
+   "when": "Des caméras, téléphones ou autres appareils restent sans fabricant.",
+   "time": "moins d'une minute en général",
+   "button": "Mettre à jour"
+  },
+  "validate": {
+   "title": "Vérifier l'installation",
+   "what": "Contrôle la base, les droits, les programmes et la collecte de LibreNMS. Affiche les problèmes, sans rien corriger.",
+   "when": "Après une mise à jour de LibreNMS, ou quand quelque chose paraît anormal.",
+   "time": "une minute environ",
+   "button": "Vérifier"
+  },
+  "result": {
+   "ping_ok": "Le switch répond : {received} pings reçus sur {sent}.",
+   "ping_partial": "Le switch répond mal : {received} pings reçus sur {sent}. Liaison chargée ou instable ?",
+   "ping_none": "Le switch n'a répondu à aucun des {sent} pings. Vérifier son alimentation et sa liaison montante.",
+   "ping_unread": "LibreNMS n'a pas donné de résultat de ping lisible.",
+   "poll_ok": "Le switch a été relu. LibrePulse affichera les nouvelles valeurs à sa prochaine collecte.",
+   "discover_ok": "L'inventaire du switch est refait. LibrePulse l'affichera à sa prochaine collecte.",
+   "fetch_ouis_ok": "La liste est à jour. Les fabricants apparaîtront à la prochaine collecte de LibrePulse.",
+   "fetch_ouis_failed": "La liste n'a pas été mise à jour. Vérifier que le serveur a accès à Internet (wireshark.org).",
+   "validate_ok": "LibreNMS n'a trouvé aucun problème.",
+   "validate_findings": "Problèmes : {failures}. Avertissements : {warnings}. Rien n'a été modifié : les lignes [FIX] sont seulement des conseils.",
+   "down": "LibreNMS n'a pas pu joindre le switch.",
+   "no_switch": "Ce switch n'est plus suivi par LibreNMS, ou il y est désactivé.",
+   "exit": "La commande s'est arrêtée sur une erreur (code {status}).",
+   "timeout": "Arrêtée après {minutes} minutes sans avoir fini.",
+   "not_started": "La commande n'a pas pu démarrer sur le serveur.",
+   "interrupted": "Interrompue : le serveur ou la tâche s'est arrêté."
+  }
  }
 }
