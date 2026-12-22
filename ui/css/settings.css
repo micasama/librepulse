@@ -37,6 +37,13 @@ dialog.settings-dialog { width: min(1120px, 96vw); }
 .settings-crumb h3 { margin: 2px 0 0; font-size: 16px; font-weight: 700; color: var(--text); }
 .settings-page, .settings-message { grid-column: 2; min-width: 0; }
 .settings-page { min-height: 480px; }
+/* The window keeps its size and its place in every section: only the page on the right scrolls, and the room of its
+   scroll bar is always kept. */
+dialog.settings-dialog:not(.tile-dialog) { height: min(820px, 92vh); max-height: none; overflow: hidden; }
+.settings-dialog:not(.tile-dialog) form { box-sizing: border-box; height: 100%; }
+.settings-dialog:not(.tile-dialog) .settings-tabs { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.settings-dialog:not(.tile-dialog) .settings-page { min-height: 0; overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin; padding-right: 6px; }
+.settings-dialog:not(.tile-dialog) .settings-list { max-height: none; overflow: visible; }
 .settings-card { margin: 0 0 12px; padding: 12px 16px 14px; border: 1px solid var(--border); border-left: 3px solid var(--card-line, var(--accent)); border-radius: 12px; background: var(--card); }
 .settings-card:nth-child(3n+2) { --card-line: #22c3b0; } .settings-card:nth-child(3n) { --card-line: #8b7bff; }
 .settings-card > h4 { margin: 0 0 8px; font-size: 13.5px; font-weight: 700; color: var(--text); }
@@ -46,6 +53,7 @@ dialog.settings-dialog { width: min(1120px, 96vw); }
 /* small screens: the menu goes above the page and scrolls sideways */
 @media (max-width: 760px) {
   .settings-dialog form { grid-template-columns: minmax(0, 1fr); }
+  .settings-dialog:not(.tile-dialog) form { grid-template-rows: auto auto auto minmax(0, 1fr) auto; }
   .settings-tabs { grid-column: 1; grid-row: auto; flex-direction: row; gap: 4px; overflow-x: auto; padding: 0 0 8px; margin-bottom: 12px; border-right: 0; border-bottom: 1px solid var(--border);
     scrollbar-width: thin; }
   .settings-group { flex-direction: row; gap: 4px; flex: none; }

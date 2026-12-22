@@ -1294,6 +1294,31 @@ class Browser(unittest.TestCase):
                     self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
         page.context.close()
 
+    def test_settings_window_stays_still(self):
+        # 3.0.4: its height, so its place too, followed the content of each section
+        page = self.page('fr-FR')
+        boxes = """() => ['dialog[open]', '.settings-tabs', '#settings-heading', '.settings-page'].map((s) => {
+            const r = document.querySelector(s).getBoundingClientRect();
+            return [s === '#settings-heading' ? 0 : r.width, r.left, r.top, r.bottom].map(Math.round); })"""
+        for width, height in ((1440, 900), (1280, 640), (390, 844)):
+            page.set_viewport_size({'width': width, 'height': height})
+            self.visit(page, '#/settings/appearance')
+            page.wait_for_selector('dialog[open] .settings-card')
+            page.wait_for_timeout(500)  # end of the opening animation
+            first = page.evaluate(boxes)
+            names = page.eval_on_selector_all('.settings-tabs [data-tab]', 'tabs => tabs.map(t => t.dataset.tab)')
+            self.assertGreaterEqual(len(names), 12)
+            for name in names:
+                with self.subTest(width=width, settings=name):
+                    page.click(f'.settings-tabs [data-tab="{name}"]')
+                    page.wait_for_timeout(150)
+                    self.assertEqual(page.evaluate(boxes), first)
+                    # what does not fit scrolls in the page, down to its last line
+                    page.eval_on_selector('.settings-page', 'p => p.scrollTo(0, p.scrollHeight)')
+                    last = 'p => p.lastElementChild.getBoundingClientRect().bottom - p.getBoundingClientRect().bottom'
+                    self.assertLessEqual(page.eval_on_selector('.settings-page', last), 1)
+        page.context.close()
+
     def test_settings_on_a_phone(self):
         # 3.0.4: the style of a faceplate, « Retirer » and the type of a name form were cut or hidden
         page = self.page('fr-FR')
