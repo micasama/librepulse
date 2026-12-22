@@ -92,6 +92,8 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - Un switch **ignoré** est écrit « 1 ignoré » au Mode TV, au lieu de « tous répondent ».
 - **Trafic** : un compteur reparti de zéro (switch redémarré) ne dessine plus un pic impossible ; un débit très au-dessus
   de la vitesse du port est écarté. Les dates du graphique ne se chevauchent plus.
+- **Petits écrans** : les pages « Serveur » et « État de LibrePulse » tiennent dans la largeur d'un téléphone.
+- Paramètres › Sécurité HTTPS dit que LibreNMS n'est pas servi en HTTPS, au lieu de parler d'un fichier introuvable.
 
 **Données** : contrat 1.2.0 (ajouts seulement), nouveaux documents `firewalls` et `maintenance`. Durée de collecte
 inchangée (environ 8 s pour 94 switchs), avec tous les appareils comptés.

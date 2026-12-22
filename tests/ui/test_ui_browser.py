@@ -1268,6 +1268,30 @@ class Browser(unittest.TestCase):
             self.assertGreater(min(gaps), 4)
         page.context.close()
 
+    def test_server_and_status_pages_on_a_phone(self):
+        # 3.0.4: names of lines on one row and long words pushed the page outside a small screen
+        page = self.page('fr-FR')
+        late = {'state': 'critical', 'group': 'librenms', 'value': 398, 'total': 398}
+        for name in ('server', 'meta'):
+            with open(os.path.join(EXAMPLES, name + '.json'), encoding='utf-8') as f:
+                doc = json.load(f)
+            if name == 'server':
+                doc['checks'] = [dict(c, **(late if c['group'] == 'librenms' else {})) for c in doc['checks']]
+                doc['backups'] = [
+                    {'file': 'librepulse-backup-2026-12-22.tar.gz', 'created_at': 1797940000, 'size_bytes': 104857}
+                ]
+            else:
+                doc['librenms']['librenms_migration'] = '2026_12_10_015412_add_view_permission_to_roles_that_update'
+            page.route(re.compile(rf'/data/{name}\\.json'), lambda route, _, doc=doc: route.fulfill(json=doc))
+        for width in (360, 390, 700):
+            page.set_viewport_size({'width': width, 'height': 844})
+            for path in ('#/server', '#/status'):
+                with self.subTest(width=width, path=path):
+                    self.visit(page, path)
+                    page.wait_for_selector('main table')
+                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+        page.context.close()
+
     def test_https_check_when_librenms_has_none(self):
         # 3.0.4: LibreNMS over HTTP was told as « server.json introuvable, vérifier la tâche planifiée »
         page = self.page('fr-FR')

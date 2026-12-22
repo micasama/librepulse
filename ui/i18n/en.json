@@ -2249,7 +2249,10 @@
     "one": "{late} device of {reachable} late by more than 15 minutes",
     "other": "{late} devices of {reachable} late by more than 15 minutes"
    },
-   "stale": "{stale} devices not discovered for 26 hours",
+   "stale": {
+    "one": "{stale} device not discovered for 26 hours",
+    "other": "{stale} devices not discovered for 26 hours"
+   },
    "active": "{active} of {total} active",
    "version": "{version}",
    "present": "in place",

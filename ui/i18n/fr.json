@@ -2249,7 +2249,10 @@
     "one": "{late} équipement sur {reachable} en retard de plus de 15 minutes",
     "other": "{late} équipements sur {reachable} en retard de plus de 15 minutes"
    },
-   "stale": "{stale} équipements non redécouverts depuis 26 heures",
+   "stale": {
+    "one": "{stale} équipement non redécouvert depuis 26 heures",
+    "other": "{stale} équipements non redécouverts depuis 26 heures"
+   },
    "active": "{active} sur {total} actifs",
    "version": "{version}",
    "present": "en place",
