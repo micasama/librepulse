@@ -558,6 +558,10 @@
    "add": "Add a widget",
    "add_word": "Add",
    "kinds": {
+    "todo": {
+     "name": "To handle now",
+     "help": "What is wrong at the last reading, one line per problem: unreachable switch, component down, port in error, outages to watch."
+    },
     "traffic": {
      "name": "Data volume",
      "help": "Total rate going through the switches: live, over 6 h, 24 h or 7 days, with the peak and the volume moved."
@@ -608,7 +612,8 @@
     "theme": "(theme)",
     "opacity": "Background opacity",
     "reset": "Default colours",
-    "done": "Done"
+    "done": "Done",
+    "place": "Place"
    },
    "widths": {
     "third": "One third",
@@ -687,7 +692,14 @@
     "down_since": "down since {time}"
    },
    "resize": "Drag to resize the widget (or use the arrow keys)",
-   "height_px": "Custom ({px} px)"
+   "height_px": "Custom ({px} px)",
+   "expand": "Expand",
+   "collapse": "Collapse",
+   "drop_top": "Drop here: at the top of the page",
+   "places": {
+    "top": "At the top of the page",
+    "dashboard": "In the dashboard"
+   }
   },
   "ignored": "ignored",
   "alert_again": "Alert again",
@@ -710,7 +722,21 @@
    "none": "No tile matches the search.",
    "full": "{count} tiles at most: remove a tile to add another one."
   },
-  "free_never": "never seen up:"
+  "free_never": "never seen up:",
+  "todo": {
+   "unreachable_since": "unreachable for {ago}",
+   "errors": "{port}: {rate} errors/s",
+   "outages": {
+    "one": "{port}: {count} outage in 24 h",
+    "other": "{port}: {count} outages in 24 h"
+   },
+   "count": {
+    "one": "{count} thing to handle",
+    "other": "{count} things to handle"
+   },
+   "none": "nothing to handle",
+   "foot": "most serious first · click: the switch or the port"
+  }
  },
  "findings": {
   "kind": "Kind",

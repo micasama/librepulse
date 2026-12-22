@@ -790,8 +790,8 @@ class Browser(unittest.TestCase):
         self.assertIn('Trafic du site', page.inner_text('[data-widget="w2"] h3'))
         page.click('#widget-dialog button[value="close"].button')
         saved = page.evaluate("JSON.parse(localStorage.getItem('librepulse.preferences.v1')).widgets")
-        self.assertEqual(['w1', 'w2'], [w['id'] for w in saved])
-        self.assertEqual(('7d', 'half'), (saved[1]['options']['period'], saved[1]['width']))
+        self.assertEqual(['w0', 'w1', 'w2'], [w['id'] for w in saved])
+        self.assertEqual(('7d', 'half'), (saved[2]['options']['period'], saved[2]['width']))
         # removal takes two clicks
         page.click('[data-widget="w1"] [data-wg-action="remove"]')
         self.assertTrue(page.is_visible('[data-widget="w1"]'))
@@ -831,6 +831,95 @@ class Browser(unittest.TestCase):
         self.assertIn('Synthèse par entité', frame.locator('body').text_content())
         page.context.close()
 
+    def test_what_is_to_handle_now(self):
+        page = self.page('fr-FR')
+        page.set_viewport_size({'width': 1300, 'height': 2000})
+        with open(os.path.join(EXAMPLES, 'switches.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        base = {**doc['switches'][0], 'reachable': True, 'health_issues': [], 'findings': [], 'outages_24h': 0}
+        base['health'] = {**base['health'], 'state': 'ok', 'critical': 0, 'warning': 0, 'info': 0}
+
+        def switch(number, **changes):
+            return {**base, 'device_id': number, 'name': f'sw-{number}', **changes}
+
+        def finding(kind, port, **changes):
+            return {'kind': kind, 'port': port, 'port_id': 7, 'connected_to': 'PC', 'description': '', **changes}
+
+        def outages(port, count):
+            return finding('outages', port, outages_24h=count, watch=None, oper_status='up', medium='rj45')
+
+        def fan(name):
+            return dict(category='fan', critical=True, name=name, state='critical', text='', unit='', value=None)
+
+        doc['switches'] = [
+            switch(1, findings=[outages('GE1', 12), outages('GE2', 3)]),
+            switch(2, findings=[finding('errors', 'GE3', errors_per_second=200, error_ratio_percent=None)]),
+            switch(
+                3, health={**base['health'], 'state': 'critical', 'critical': 2}, health_issues=[fan('F1'), fan('F2')]
+            ),
+            # its last reading is old: the switch is said unreachable, nothing of its ports
+            switch(4, reachable=False, findings=[outages('GE4', 40)]),
+            switch(5),
+        ]
+        page.route(re.compile(r'/data/switches\.json'), lambda route: route.fulfill(json=doc))
+        self.visit(page, '#/')
+        widget = page.locator('#widgets-top [data-widget="w0"]')
+        rows = widget.locator('.wl-row')
+        expect(rows).to_have_count(4)
+        for row, texts in enumerate(
+            (['sw-4', 'injoignable'], ['sw-3', 'F1, F2'], ['sw-2', 'GE3'], ['sw-1', 'GE1', '12'])
+        ):
+            for text in texts:
+                expect(rows.nth(row)).to_contain_text(text)
+        self.assertRegex(rows.nth(3).get_attribute('href'), r'#/switch/1\?port=7$')
+        badge = widget.locator('.todo-badge.critical')
+        expect(badge).to_have_text('4')
+        # reduced to one line, the number stays; kept in this browser
+        widget.get_by_role('button', name='Réduire').click()
+        expect(rows.first).to_be_hidden()
+        page.reload()
+        expect(badge).to_be_visible()
+        expect(rows.first).to_be_hidden()
+        widget.get_by_role('button', name='Agrandir').click()
+        expect(rows.first).to_be_visible()
+        # dragged to the dashboard, then back to the top of the page
+        grip = page.locator('[data-widget="w0"] .widget-grip')
+        grip.drag_to(page.locator('[data-widget="w1"] .widget-foot'))
+        expect(page.locator('#widgets [data-widget]')).to_have_count(2)
+        page.reload()
+        expect(page.locator('#widgets [data-widget="w0"]')).to_be_visible()
+        box = grip.bounding_box()
+        page.mouse.move(box['x'] + 5, box['y'] + 5)
+        page.mouse.down()
+        page.mouse.move(box['x'] + 12, box['y'] + 12, steps=3)
+        zone = page.locator('#widgets-top')
+        expect(zone).to_be_visible()
+        drop = zone.bounding_box()
+        page.mouse.move(drop['x'] + 200, drop['y'] + 30, steps=4)
+        page.mouse.up()
+        expect(page.locator('#widgets-top [data-widget="w0"]')).to_be_visible()
+        # nothing wrong: one line that says so
+        doc['switches'] = [switch(5)]
+        page.reload()
+        expect(widget).to_contain_text('rien à traiter')
+        expect(widget.locator('.widget-fold')).to_be_hidden()
+        page.context.close()
+
+    def test_a_dashboard_saved_before_gets_the_new_widget_once(self):
+        page = self.page('fr-FR')
+        key = 'librepulse.preferences.v1'
+        saved = json.dumps({'widgets': [{'id': 'w1', 'type': 'traffic'}]})
+        page.add_init_script(f"localStorage.getItem('{key}') || localStorage.setItem('{key}', '{saved}')")
+        self.visit(page, '#/')
+        remove = page.locator('[data-widget="w0"] [data-wg-action="remove"]')
+        remove.click()
+        remove.click()
+        expect(page.locator('[data-widget="w0"]')).to_have_count(0)
+        page.reload()
+        page.wait_for_selector('#widgets [data-widget="w1"]')
+        expect(page.locator('[data-widget="w0"]')).to_have_count(0)
+        page.context.close()
+
     def test_widgets_resized_by_their_corner(self):
         page = self.page('fr-FR')
         page.add_init_script(
@@ -839,7 +928,7 @@ class Browser(unittest.TestCase):
             "{id: 'w2', type: 'top_links', width: 'third', height: 120}, {id: 'w3', type: 'traffic', height: 99999}]}))"
         )
         self.visit(page, '#/')
-        saved = "JSON.parse(localStorage.getItem('librepulse.preferences.v1')).widgets"
+        saved = "JSON.parse(localStorage.getItem('librepulse.preferences.v1')).widgets.find((w) => w.id === 'w1')"
         # five links always fit: no scroll bar, whatever the height asked
         body = page.locator('[data-widget="w2"] .widget-body')
         self.assertGreaterEqual(body.evaluate('b => b.clientHeight'), body.evaluate('b => b.scrollHeight'))
@@ -855,14 +944,14 @@ class Browser(unittest.TestCase):
         page.mouse.down()
         page.mouse.move(x + zone['width'] / 6, y + 60, steps=4)
         page.mouse.up()
-        w = page.evaluate(saved)[0]
+        w = page.evaluate(saved)
         self.assertEqual((w['width'], w['height']), ('two_thirds', 320))
         self.assertEqual(page.locator('[data-widget="w1"] .widget-body').evaluate('b => b.offsetHeight'), 320)
         # same thing with the keyboard
         handle.press('ArrowRight')
         expect(handle).to_be_focused()
         handle.press('ArrowUp')
-        w = page.evaluate(saved)[0]
+        w = page.evaluate(saved)
         self.assertEqual((w['width'], w['height']), ('full', 300))
         self.assertEqual(page.problems, [])
         page.context.close()

@@ -558,6 +558,10 @@
    "add": "Ajouter un widget",
    "add_word": "Ajouter",
    "kinds": {
+    "todo": {
+     "name": "À traiter maintenant",
+     "help": "Ce qui ne va pas au dernier relevé, une ligne par problème : switch injoignable, composant en panne, port en erreur, coupures à surveiller."
+    },
     "traffic": {
      "name": "Volume de données",
      "help": "Débit total qui transite sur les switchs : en direct, sur 6 h, 24 h ou 7 jours, avec le pic et le volume transféré."
@@ -608,7 +612,8 @@
     "theme": "(thème)",
     "opacity": "Opacité du fond",
     "reset": "Couleurs par défaut",
-    "done": "Terminé"
+    "done": "Terminé",
+    "place": "Emplacement"
    },
    "widths": {
     "third": "Un tiers",
@@ -687,7 +692,14 @@
     "down_since": "coupé depuis {time}"
    },
    "resize": "Glisser pour changer la taille du widget (ou flèches du clavier)",
-   "height_px": "Sur mesure ({px} px)"
+   "height_px": "Sur mesure ({px} px)",
+   "expand": "Agrandir",
+   "collapse": "Réduire",
+   "drop_top": "Déposer ici : en haut de la page",
+   "places": {
+    "top": "En haut de la page",
+    "dashboard": "Dans le tableau de bord"
+   }
   },
   "ignored": "ignoré",
   "alert_again": "Alerter à nouveau",
@@ -710,7 +722,21 @@
    "none": "Aucune vignette ne correspond à la recherche.",
    "full": "{count} vignettes au plus : retirer une vignette pour en ajouter une autre."
   },
-  "free_never": "jamais vus actifs :"
+  "free_never": "jamais vus actifs :",
+  "todo": {
+   "unreachable_since": "injoignable depuis {ago}",
+   "errors": "{port} : {rate} erreurs/s",
+   "outages": {
+    "one": "{port} : {count} coupure en 24 h",
+    "other": "{port} : {count} coupures en 24 h"
+   },
+   "count": {
+    "one": "{count} point à traiter",
+    "other": "{count} points à traiter"
+   },
+   "none": "rien à traiter",
+   "foot": "du plus grave au moins grave · clic : le switch ou le port"
+  }
  },
  "findings": {
   "kind": "Type",

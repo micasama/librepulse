@@ -71,7 +71,7 @@ function lines(items) {
 
 // ---- errors
 
-function errorLevel(f) {
+export function errorLevel(f) {
   const r = f.error_ratio_percent;
   if (r !== null && r !== undefined) return r >= 1 ? 'critical' : r >= 0.05 ? 'warning' : 'muted';
   return f.errors_per_second >= 100 ? 'critical' : f.errors_per_second >= 5 ? 'warning' : 'muted';
@@ -213,7 +213,7 @@ function lostNeighboursBody(doc) {
 
 // ---- component health
 
-function healthWord(c) {
+export function healthWord(c) {
   if (c.state === 'info') return code('health_state', 'info');
   if (c.state === 'warning') return code('health_state', 'warning');
   const word = `home.health.down_${c.category}`;

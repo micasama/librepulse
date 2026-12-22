@@ -198,7 +198,8 @@ DYNAMIC_KEYS = {
         'outages',
         'desk_switch',
     ],
-    'home.widget.kinds': ['traffic', 'top_links', 'watched_ports'],
+    'home.widget.kinds': ['todo', 'traffic', 'top_links', 'watched_ports'],
+    'home.widget.places': ['top', 'dashboard'],
     'home.widget.target': ['network', 'entities', 'devices', 'links', 'ports'],
     'home.tile_dialog.category': ['all', 'ports', 'switches', 'wifi', 'devices'],
     'networks': ['all_good', 'all_change', 'all_silent', 'all_doubt', 'all_empty'],
@@ -516,6 +517,7 @@ class Markup(unittest.TestCase):
             'home-details.js',
             'home-widgets.js',
             'home-widget-lists.js',
+            'home-todo.js',
         }
         for path in glob.glob(os.path.join(UI, 'views', '*.js')):
             name = os.path.basename(path)

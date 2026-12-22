@@ -2,6 +2,7 @@
 // customised (data, size, colours down to the frame), resized by their corner (3.0.4), kept in this browser. 3.0.3: « Top 5 des liens chargés »,
 // « Ports surveillés » (home-widget-lists.js) and the perimeter of « Volume de données » (network, entity, switch,
 // link or port: the traffic by switch and by port is kept 24 h by the collector, traffic.json by_device / by_port).
+// 3.0.4: « À traiter maintenant » (home-todo.js), and a second place for any widget, at the top of the page.
 // micasama - GPL-3.0-or-later
 
 import { html, render } from '../core/html.js';
@@ -11,10 +12,15 @@ import { bitRate, number } from '../core/format.js';
 import { icon, tileIcon, grip } from '../core/icons.js';
 import { linkRows, linkName, fillTopLinks, fillWatchedPorts, watchedList } from './home-widget-lists.js';
 import { toggleWatched, saveCommon } from '../core/choices.js';
+import { fillTodo } from './home-todo.js';
 
 // Kinds of widget.
 const OPTIONS = { period: '24h', scope: 'access', entity: '', mode: 'direction', target: '' };
 const KINDS = {
+  todo: {
+    picture: 'error',
+    defaults: () => ({ place: 'top', width: 'full', height: 'm', title: '', options: { ...OPTIONS }, colors: {}, opacity: 100 }),
+  },
   traffic: {
     picture: 'load',
     defaults: () => ({ width: 'full', height: 'm', title: '', options: { ...OPTIONS }, colors: {}, opacity: 100 }),
@@ -30,6 +36,7 @@ const KINDS = {
 };
 // perimeter of « Volume de données »: '' (network), entity:<name>, device:<id>, link:<device|port>, port:<device|port>
 const TARGET = /^(entity:.{1,60}|device:[0-9]{1,9}|(link|port):[0-9]{1,9}\|[0-9]{1,12})$/u;
+const PLACES = { top: 'widgets-top', dashboard: 'widgets' };   // id of the zone
 const WIDTHS = ['third', 'half', 'two_thirds', 'full'];
 const SPANS = { third: 1 / 3, half: 1 / 2, two_thirds: 2 / 3, full: 1 };
 const HEIGHTS = { s: 170, m: 260, l: 400 };   // or a number of pixels, when resized by the corner
@@ -66,6 +73,8 @@ function safeWidget(w, i) {
   return {
     id: /^w[0-9a-z]{1,12}$/.test(w.id) ? w.id : `w${i + 1}`,
     type: w.type,
+    place: PLACES[w.place] ? w.place : d.place || 'dashboard',
+    collapsed: w.collapsed === true,
     width: WIDTHS.includes(w.width) ? w.width : d.width,
     height: validHeight(w.height) ? w.height : d.height,
     title: safeText(w.title, 60),
@@ -83,9 +92,13 @@ function safeWidget(w, i) {
 
 export function widgetList() {
   const saved = pref('widgets');
-  if (!Array.isArray(saved)) return [{ id: 'w1', type: 'traffic', ...KINDS.traffic.defaults() }];   // by default: the data volume
+  const todo = { id: 'w0', type: 'todo' };
+  // by default: what is to be handled, at the top, and the data volume
+  const list = Array.isArray(saved) ? saved.slice(0, MAX_WIDGETS) : [todo, { id: 'w1', type: 'traffic' }];
+  // a list saved before 3.0.4 has no places: « À traiter maintenant » joins it once
+  if (list.length && !list.some((w) => w && w.place) && !list.some((w) => w && w.type === 'todo')) list.unshift(todo);
   const ids = new Set();
-  return saved.slice(0, MAX_WIDGETS).map(safeWidget).filter((w) => w && !ids.has(w.id) && ids.add(w.id));
+  return list.map(safeWidget).filter((w) => w && !ids.has(w.id) && ids.add(w.id));
 }
 
 const saveWidgets = (list) => setPref('widgets', list);
@@ -117,12 +130,15 @@ function targetOptions(w, ctx, order) {
 }
 
 function frame(w, ctx, order) {
+  const word = t(w.collapsed ? 'home.widget.expand' : 'home.widget.collapse');
+  const fold = w.type === 'todo' ? html`<span class="todo-count"></span>
+      <button type="button" class="widget-fold" data-wg-action="fold" aria-expanded="${!w.collapsed}">${icon(w.collapsed ? 'chevron' : 'chevron_up', 14)}${word}</button>` : '';
   const periods = w.type !== 'traffic' ? [] : Object.keys(PERIODS).map((p) => html`<button type="button" class="${w.options.period === p ? 'active' : ''}" data-wg-period="${p}">${t(`home.period.${p}`)}</button>`);
   const target = w.type === 'traffic' ? html`<label class="widget-target" title="${t('home.widget.target.help')}">${tileIcon('link', 14)}<select data-wg-target aria-label="${t('home.widget.target.label')}">${targetOptions(w, ctx, order)}</select></label>` : '';
-  return html`<article class="widget widget-${w.width}" data-widget="${w.id}" draggable="true">
+  return html`<article class="widget widget-${w.width}${w.collapsed ? ' collapsed' : ''}" data-widget="${w.id}" draggable="true">
     <div class="widget-head"><span class="widget-grip" title="${t('home.widget.grip')}">${grip()}</span>
       <span class="widget-icon">${tileIcon(KINDS[w.type].picture, 16)}</span><h3>${w.title || kindName(w.type)}</h3><div class="widget-figures"></div>${target}
-      ${periods.length ? html`<div class="widget-periods">${periods}</div>` : html`<span class="push"></span>`}
+      ${periods.length ? html`<div class="widget-periods">${periods}</div>` : html`<span class="push"></span>`}${fold}
       <button type="button" class="widget-button" data-wg-action="custom" title="${t('home.widget.custom')}" aria-label="${t('home.widget.custom')}">${tileIcon('tuning', 15)}</button>
       <button type="button" class="widget-button" data-wg-action="remove" title="${t('home.widget.remove')}" aria-label="${t('home.widget.remove')}">×</button></div>
     <div class="widget-body"></div><div class="widget-foot"></div>
@@ -252,6 +268,10 @@ function segments(v) {
 }
 
 function fill(article, w, ctx, order) {
+  if (w.type === 'todo') {
+    fillTodo(article, w, ctx);
+    return;
+  }
   if (w.type === 'top_links') {
     fillTopLinks(article, w, ctx);
     return;
@@ -361,6 +381,7 @@ function customDialog(w, ctx, order) {
     <p class="dialog-note">${t('home.widget.dialog.note')}</p>
     <div class="widget-form">
       <label>${t('home.widget.dialog.name')}<input id="wg-title" maxlength="60" autocomplete="off" value="${w.title}" placeholder="${kindName(w.type)}"></label>
+      <label>${t('home.widget.dialog.place')}${select('wg-place', Object.keys(PLACES), w.place, (v) => t(`home.widget.places.${v}`))}</label>
       <label>${t('home.widget.dialog.width')}${select('wg-width', WIDTHS, w.width, (v) => t(`home.widget.widths.${v}`))}</label>
       <label>${t('home.widget.dialog.height')}${select('wg-height', HEIGHTS[w.height] ? Object.keys(HEIGHTS) : [w.height, ...Object.keys(HEIGHTS)], w.height, (v) => (HEIGHTS[v] ? t(`home.widget.heights.${v}`) : t('home.widget.height_px', { px: v })))}</label>
       ${traffic ? html`<label>${t('home.widget.dialog.period')}${select('wg-period', Object.keys(PERIODS), w.options.period, (v) => t(`home.widget.periods.${v}`))}</label>
@@ -378,20 +399,27 @@ function customDialog(w, ctx, order) {
 
 // ---- drawing and events
 
-// Draws the widgets in the dashboard group and handles them; ctx = {traffic, links, switches} (documents of the run);
-// order(names) puts entity names in the order of the page.
+// Zone at the top of the page, above the groups: empty, it only shows while a widget is moved.
+export const topZone = () => html`<div class="widgets" id="${PLACES.top}" data-hint="${t('home.widget.drop_top')}"></div>`;
+
+// Draws the widgets in their zones (top of the page, dashboard group) and handles them; root: the home page;
+// ctx = {traffic, links, switches, entities} (documents of the run); order(names) puts entity names in the order of the
+// page. Returns the function that draws « À traiter maintenant » again, after a choice on an alert.
 export function mountDashboard(root, ctx, order) {
-  const zone = root.querySelector('#widgets');
+  const zones = Object.fromEntries(Object.entries(PLACES).map(([place, id]) => [place, root.querySelector(`#${id}`)]));
+  const find = (id) => root.querySelector(`[data-widget="${id}"]`);
   const menu = root.querySelector('#widget-menu');
   let dragged = null;
   let byHandle = false;
 
   const draw = () => {
     const list = widgetList();
-    root.querySelector('#widget-count').textContent = list.length ? t('home.widgets', { count: list.length }) : '';
-    render(zone, list.length ? html`${list.map((w) => frame(w, ctx, order))}` : html`<div class="widget-none">${t('home.widget.none')}</div>`);
+    const here = list.filter((w) => w.place === 'dashboard');
+    root.querySelector('#widget-count').textContent = here.length ? t('home.widgets', { count: here.length }) : '';
+    render(zones.top, html`${list.filter((w) => w.place === 'top').map((w) => frame(w, ctx, order))}`);
+    render(zones.dashboard, here.length ? html`${here.map((w) => frame(w, ctx, order))}` : html`<div class="widget-none">${t('home.widget.none')}</div>`);
     list.forEach((w) => {
-      const article = zone.querySelector(`[data-widget="${w.id}"]`);
+      const article = find(w.id);
       paint(article, w);
       fill(article, w, ctx, order);
     });
@@ -402,7 +430,7 @@ export function mountDashboard(root, ctx, order) {
     if (!w) return;
     apply(w);
     saveWidgets(list);
-    const article = zone.querySelector(`[data-widget="${id}"]`);
+    const article = find(id);
     if (!article) return;
     const fresh = safeWidget(w, 0);
     const holder = document.createElement('div');
@@ -425,6 +453,8 @@ export function mountDashboard(root, ctx, order) {
     render(dialog, customDialog(w, ctx, order));
     const on = (selector, type, apply) => dialog.querySelector(selector)?.addEventListener(type, (event) => change(id, (x) => apply(x, event.target.value)));
     on('#wg-title', 'input', (x, v) => (x.title = safeText(v, 60)));
+    on('#wg-place', 'change', (x, v) => (x.place = v));
+    dialog.querySelector('#wg-place').addEventListener('change', draw);
     on('#wg-width', 'change', (x, v) => (x.width = v));
     on('#wg-height', 'change', (x, v) => (x.height = HEIGHTS[v] ? v : Number(v)));
     on('#wg-period', 'change', (x, v) => (x.options.period = v));
@@ -491,13 +521,13 @@ export function mountDashboard(root, ctx, order) {
     const kind = event.target.closest('[data-wg-kind]');
     if (kind) {
       const list = widgetList();
-      let n = list.length + 1;
+      let n = 1;
       while (list.some((w) => w.id === `w${n}`)) n += 1;
       list.push({ id: `w${n}`, type: kind.dataset.wgKind, ...KINDS[kind.dataset.wgKind].defaults() });
       saveWidgets(list);
       menu.hidden = true;
       draw();
-      const added = zone.querySelector(`[data-widget="w${n}"]`);
+      const added = find(`w${n}`);
       added.scrollIntoView({ behavior: 'smooth', block: 'center' });
       added.classList.add('pop');
       return;
@@ -513,6 +543,10 @@ export function mountDashboard(root, ctx, order) {
     const action = event.target.closest('[data-wg-action]');
     if (!action) return;
     if (action.dataset.wgAction === 'custom') customise(id);
+    else if (action.dataset.wgAction === 'fold') {
+      change(id, (w) => (w.collapsed = !w.collapsed));
+      find(id).querySelector('.widget-fold').focus();
+    }
     else if (!action.classList.contains('confirm')) {   // two clicks: no removal by mistake
       action.classList.add('confirm');
       action.textContent = t('home.widget.remove_confirm');
@@ -536,11 +570,12 @@ export function mountDashboard(root, ctx, order) {
     WIDTHS.forEach((name) => article.classList.toggle(`widget-${name}`, name === width));
     article.style.setProperty('--widget-height', `${height}px`);
   };
-  zone.addEventListener('pointerdown', (event) => {
+  root.addEventListener('pointerdown', (event) => {
     const handle = event.target.closest('.widget-resize');
     if (!handle || event.button !== 0) return;
     event.preventDefault();
     const article = handle.closest('[data-widget]');
+    const zone = article.parentElement;
     const w = widgetList().find((x) => x.id === article.dataset.widget);
     const start = { x: event.clientX, y: event.clientY, width: article.offsetWidth, height: article.querySelector('.widget-body').offsetHeight };
     let size = null;
@@ -564,7 +599,7 @@ export function mountDashboard(root, ctx, order) {
     handle.addEventListener('pointerup', end);
     handle.addEventListener('pointercancel', end);
   });
-  zone.addEventListener('keydown', (event) => {
+  root.addEventListener('keydown', (event) => {
     const handle = event.target.closest('.widget-resize');
     const [wide, high] = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[event.key] || [0, 0];
     if (!handle || (!wide && !high)) return;
@@ -574,11 +609,11 @@ export function mountDashboard(root, ctx, order) {
       x.width = WIDTHS[Math.max(0, Math.min(WIDTHS.length - 1, WIDTHS.indexOf(x.width) + wide))];
       if (high) x.height = roundHeight(heightOf(x) + high * 2 * HEIGHT_STEP);
     });
-    zone.querySelector(`[data-widget="${id}"] .widget-resize`).focus();
+    find(id).querySelector('.widget-resize').focus();
   });
 
-  // moved by their handle (the rest of the frame keeps text selection)
-  zone.addEventListener('dragstart', (event) => {
+  // moved by their handle, in their zone or to the other one (the rest of the frame keeps text selection)
+  root.addEventListener('dragstart', (event) => {
     const article = event.target.closest && event.target.closest('[data-widget]');
     if (!article) return;
     if (!byHandle) {
@@ -588,10 +623,17 @@ export function mountDashboard(root, ctx, order) {
     dragged = article;
     event.dataTransfer.effectAllowed = 'move';
     event.dataTransfer.setData('text/plain', '');
-    setTimeout(() => article.classList.add('dragging'), 0);
+    // the zone at the top opens: the page scrolls by as much, so the widget stays under the pointer
+    setTimeout(() => {
+      const top = article.getBoundingClientRect().top;
+      article.classList.add('dragging');
+      root.classList.add('widget-moving');
+      window.scrollBy({ top: article.getBoundingClientRect().top - top, behavior: 'instant' });
+    }, 0);
   });
-  zone.addEventListener('dragover', (event) => {
-    if (!dragged) return;
+  root.addEventListener('dragover', (event) => {
+    const zone = dragged && event.target.closest('.widgets');
+    if (!zone) return;
     event.preventDefault();
     let target = event.target.closest('[data-widget]');
     if (!target) {   // between two frames: the nearest one
@@ -605,6 +647,7 @@ export function mountDashboard(root, ctx, order) {
         }
       });
     }
+    if (!target) zone.append(dragged);
     if (!target || target === dragged) return;
     const r = target.getBoundingClientRect();
     const after = event.clientY > r.bottom - r.height / 4 || (event.clientY > r.top + r.height / 4 && event.clientX > r.left + r.width / 2);
@@ -613,31 +656,35 @@ export function mountDashboard(root, ctx, order) {
   const drop = () => {
     if (!dragged) return;
     dragged.classList.remove('dragging');
+    root.classList.remove('widget-moving');
     dragged = null;
     const list = widgetList();
-    saveWidgets([...zone.querySelectorAll('[data-widget]')].map((a) => list.find((w) => w.id === a.dataset.widget)).filter(Boolean));
+    saveWidgets(Object.entries(zones).flatMap(([place, zone]) => [...zone.querySelectorAll('[data-widget]')]
+      .map((a) => ({ ...list.find((w) => w.id === a.dataset.widget), place }))));
+    draw();
   };
-  zone.addEventListener('drop', (event) => {
+  root.addEventListener('drop', (event) => {
     if (dragged) {
       event.preventDefault();
       drop();
     }
   });
-  zone.addEventListener('dragend', drop);
+  root.addEventListener('dragend', drop);
 
   // width changed: charts drawn again at the right size
   if (window.ResizeObserver) {
-    let width = zone.clientWidth;
+    let width = zones.dashboard.clientWidth;
     let timer = null;
     new ResizeObserver(() => {
-      if (Math.abs(zone.clientWidth - width) < 8) return;
-      width = zone.clientWidth;
+      if (Math.abs(zones.dashboard.clientWidth - width) < 8) return;
+      width = zones.dashboard.clientWidth;
       clearTimeout(timer);
       timer = setTimeout(() => widgetList().forEach((w) => {
-        const article = zone.querySelector(`[data-widget="${w.id}"]`);
+        const article = find(w.id);
         if (article) fill(article, w, ctx, order);
       }), 150);
-    }).observe(zone);
+    }).observe(zones.dashboard);
   }
   draw();
+  return () => widgetList().filter((w) => w.type === 'todo').forEach((w) => fill(find(w.id), w, ctx, order));
 }

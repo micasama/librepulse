@@ -20,7 +20,7 @@ import { tiles, detail, describeTile, CATALOGUE, chosenTiles, isTile, needsEndpo
 import { openTileDialog } from '../components/tile-dialog.js';
 import { freeDays } from './home-details.js';
 import { isIgnored, unreachableAlert, toggleIgnored, setPowerWanted, setSlowVerdict } from '../core/choices.js';
-import { dashboardBlock, mountDashboard } from './home-widgets.js';
+import { dashboardBlock, mountDashboard, topZone } from './home-widgets.js';
 import { entityIconName, appSubtitle, appTitle } from '../core/appearance.js';
 import { openDeviceDialog } from '../components/device-dialog.js';
 
@@ -235,8 +235,9 @@ export async function show(main, route) {
         <button type="button" class="button" data-action="export-all" title="${t('home.button_help.export')}">${icon('download', 15)}<span class="label">${t('home.export')}</span></button>
       </span>
     </div>
+    ${topZone()}
     <div class="blocks" id="blocks">${blockOrder().map((id, index) => html`<section class="block" data-block="${id}">${blockBar(id, index)}${blocks[id]}</section>`)}</div>`);
-  mountDashboard(main.querySelector('#dashboard'), { traffic, links, switches: doc.switches }, entityOrder);
+  const drawTodo = mountDashboard(main, { traffic, links, switches: doc.switches, entities: doc.entities }, entityOrder);
   if (firstDraw) countUp(main);
   applyWidths(main);
   firstDraw = false;
@@ -374,6 +375,7 @@ export async function show(main, route) {
       else setPref('outage_threshold', Number(threshold.dataset.outageThreshold));
       drawTiles();
       drawEntities();
+      drawTodo();
       return;
     }
     const choice = event.target.closest('[data-ignore], [data-power-switch], [data-power-model], [data-power-all], [data-power-switch-off], [data-power-model-off], [data-slow], [data-desk]');
@@ -394,6 +396,7 @@ export async function show(main, route) {
       }
       drawTiles();
       drawEntities();
+      drawTodo();
       return;
     }
     const modify = event.target.closest('[data-modify]');
