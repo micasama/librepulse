@@ -74,7 +74,7 @@ Oldest versions tried with success (details: [docs/install.md](docs/install.md#m
 | Web server | nginx 1.18 or Apache 2.4, with PHP-FPM | the one of LibreNMS |
 | System | Ubuntu 22.04 | Ubuntu 24.04 |
 
-Debian 12 and 13 ship these versions. LibreNMS has its own requirements: PHP 8.2 since 25.6 at the latest, PHP 8.4 since 26.11.
+Debian 12 and 13 ship these versions and were tried. LibreNMS has its own requirements: PHP 8.2 since 25.6 at the latest, PHP 8.4 since 26.11.
 
 ### In four steps
 
