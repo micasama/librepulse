@@ -51,7 +51,6 @@ const DEFAULTS = {
   news_tv: 'all',            // what it shows: all | alerts
   news_tv_seconds: 12,       // time of each title there
   news_filter: 'all',        // all | mine (only the brands seen here and the products followed)
-  news_hide: 'next',         // « Masquer » of the band: next (until a new alert) | day (24 hours)
   news_done: [],             // alerts marked as handled, « id@updated_at »: one that changes comes back
   title: '',                 // title of the header, TV mode, browser tab and PDF report ('' : name of the organisation)
   subtitle: '',              // description under the title, {n} = number of switches ('' : the default sentence)
@@ -100,7 +99,6 @@ const CHOICES = {
   news_tv: ['all', 'alerts'],
   news_tv_seconds: NEWS_TV_SECONDS,
   news_filter: ['all', 'mine'],
-  news_hide: ['next', 'day'],
   free_days: [30, 90],
   outage_threshold: [5, 10, 20],
   librenms_logo: ['auto', 'official', 'custom', 'none'],

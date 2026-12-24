@@ -2363,11 +2363,6 @@
     "all": "All, my brands first",
     "mine": "My brands only"
    },
-   "hide_label": "“Hide” button",
-   "hide": {
-    "next": "Until the next alert",
-    "day": "For 24 hours"
-   },
    "products": "Products followed besides the brands found on the network",
    "no_product": "None yet.",
    "product_hint": "Name of the product, for example Microsoft Exchange",
@@ -3488,7 +3483,6 @@
   "band": "Security alerts",
   "band_all": "Alerts and news",
   "see": "See the alerts",
-  "hide": "Hide",
   "seen": {
    "one": "Brand seen here: {name}, {devices} device",
    "other": "Brand seen here: {name}, {devices} devices"

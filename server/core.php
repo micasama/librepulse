@@ -58,7 +58,7 @@ const SETTINGS = [
     'map_places' => 'object', 'slow_verdicts' => 'object', 'desk_verdicts' => 'object', 'watched_names' => 'object', 'faceplate_styles' => 'object', 'entity_icons' => 'object',
     'firewall_models' => 'object', 'tv_layout' => 'text', 'librenms_url' => 'text', 'librenms_logo' => 'text', 'librenms_logo_image' => 'image',
     'news_home_on' => 'bool', 'news_home' => 'text', 'news_home_speed' => 'text', 'news_tv_on' => 'bool', 'news_tv' => 'text',
-    'news_tv_seconds' => 'int', 'news_filter' => 'text', 'news_hide' => 'text', 'news_done' => 'list',
+    'news_tv_seconds' => 'int', 'news_filter' => 'text', 'news_done' => 'list',
     'tv_effects' => 'text', 'tv_effects_auto' => 'bool', 'tv_hive_seconds' => 'int', 'tv_hive_page' => 'int', 'tv_hive_open' => 'text',
     'tv_radio' => 'bool', 'tv_radio_station' => 'text', 'tv_radio_stations' => 'list', 'tv_radio_volume' => 'int',
     'tv_radio_days' => 'text', 'tv_radio_from' => 'int', 'tv_radio_to' => 'int', 'tv_radio_fault' => 'text',

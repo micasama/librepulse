@@ -45,7 +45,7 @@ export async function newsSettings(box, { change, message, apiFailed }) {
         ${select('news_tv_seconds', t('settings.news.seconds_label'), NEWS_TV_SECONDS, (count) => t('settings.news.seconds', { count }))}</div>
       <p class="settings-note">${t('settings.news.loop_note')}</p>
       <label class="settings-label">${t('settings.news.shown')}</label>
-      <div class="settings-pair">${select('news_filter', t('settings.news.filter_label'), ['all', 'mine'])}${select('news_hide', t('settings.news.hide_label'), ['next', 'day'])}</div>
+      <div class="settings-pair">${select('news_filter', t('settings.news.filter_label'), ['all', 'mine'])}</div>
       <p class="settings-note news-title">${t('settings.news.products')}</p>
       <div class="news-items">${server.products.length ? items(server.products, 'products') : html`<small>${t('settings.news.no_product')}</small>`}</div>
       ${adder('set-news-product', 'text', t('settings.news.product_hint'), 60)}

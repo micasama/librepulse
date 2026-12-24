@@ -2363,11 +2363,6 @@
     "all": "Toutes, mes marques d'abord",
     "mine": "Mes marques seulement"
    },
-   "hide_label": "Bouton « Masquer »",
-   "hide": {
-    "next": "Jusqu'à la prochaine alerte",
-    "day": "Pendant 24 heures"
-   },
    "products": "Produits suivis en plus des marques trouvées sur le réseau",
    "no_product": "Aucun pour le moment.",
    "product_hint": "Nom du produit, par exemple Microsoft Exchange",
@@ -3488,7 +3483,6 @@
   "band": "Alertes sécurité",
   "band_all": "Alertes et actus",
   "see": "Voir les alertes",
-  "hide": "Masquer",
   "seen": {
    "one": "Marque vue ici : {name}, {devices} appareil",
    "other": "Marque vue ici : {name}, {devices} appareils"

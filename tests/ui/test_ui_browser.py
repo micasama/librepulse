@@ -1057,19 +1057,16 @@ class Browser(unittest.TestCase):
         band.locator('.news-actions a').click()
         page.wait_for_selector('.alert-row')
         expect(band).to_have_count(0)
-        # hidden until another alert comes
+        # there, or turned off in the settings: no button hides it
         self.visit(page, '#/')
-        band.locator('button').click()
+        expect(band.locator('.news-text').first).to_be_visible()
+        expect(band.locator('button')).to_have_count(0)
+        switch = page.locator('#set-news_home_on')
+        self.visit(page, '#/settings/news')
+        switch.click()
         expect(band).to_have_count(0)
-        page.reload()
-        page.wait_for_selector('#tiles')
-        page.wait_for_timeout(300)
-        expect(band).to_have_count(0)
-        page.evaluate(
-            "localStorage.setItem('librepulse.news_hidden.v1', JSON.stringify({ids: ['CERTFR-2026-ALE-1@1'], until: 0}))"
-        )
-        page.reload()
-        expect(band).to_be_visible()
+        switch.click()
+        expect(band.locator('.news-text').first).to_be_visible()  # back at once, behind the dialog
         self.assertEqual(page.problems, [])
         page.context.close()
 
