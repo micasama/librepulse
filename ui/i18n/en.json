@@ -15,7 +15,8 @@
   "tv": "TV mode",
   "settings": "Settings",
   "server": "Server",
-  "firewalls": "Firewalls"
+  "firewalls": "Firewalls",
+  "alerts": "Security alerts"
  },
  "common": {
   "unknown": "unknown",
@@ -2079,7 +2080,8 @@
    "shared": "Saving",
    "backup": "Backup",
    "tv": "TV mode",
-   "maintenance": "LibreNMS maintenance"
+   "maintenance": "LibreNMS maintenance",
+   "news": "Alerts and news"
   },
   "to_fix": {
    "one": "{count} point to fix",
@@ -2302,7 +2304,7 @@
   },
   "backup_files": {
    "config": "etc/librepulse.conf",
-   "data": "data/corrections.json · data/dns-settings.json · data/settings.json",
+   "data": "data/corrections.json · data/dns-settings.json · data/news-settings.json · data/settings.json",
    "state": "state/*.json"
   },
   "backup_secret": "Not backed up: the database account (a secret), made again by install.sh",
@@ -2335,7 +2337,83 @@
   },
   "guessed_help": "Neither the model name nor the port names tell where the cages are: LibrePulse used the usual sizes. The report helps to add these models; it only holds the brand, the system, the model and the kinds of ports, no switch name and no address.",
   "guessed_report": "Download the report",
-  "guessed_mark": "estimated"
+  "guessed_mark": "estimated",
+  "news": {
+   "where": "Where to show them",
+   "home_page": "Home page",
+   "home_note": "Blue band scrolling under the header",
+   "tv_screen": "TV screen",
+   "tv_note": "News channel band, at the bottom of the screen",
+   "content": {
+    "alerts": "Security alerts",
+    "all": "Alerts and tech news"
+   },
+   "speed_label": "Speed on the home page",
+   "home_speed": {
+    "slow": "Slow",
+    "normal": "Normal",
+    "fast": "Fast"
+   },
+   "seconds_label": "Time of each title on the TV screen",
+   "seconds": "{count} seconds",
+   "loop_note": "A detected loop always comes first: the band turns red until it is solved, even if the blue band is off here.",
+   "shown": "Alerts shown",
+   "filter_label": "Flaws",
+   "filter": {
+    "all": "All, my brands first",
+    "mine": "My brands only"
+   },
+   "hide_label": "“Hide” button",
+   "hide": {
+    "next": "Until the next alert",
+    "day": "For 24 hours"
+   },
+   "products": "Products followed besides the brands found on the network",
+   "no_product": "None yet.",
+   "product_hint": "Name of the product, for example Microsoft Exchange",
+   "sources": "Sources",
+   "sources_note": "Shared by the home page and the TV screen, for everybody. The LibrePulse server reads them every hour. Nothing about your network is sent: the sorting is done here.",
+   "source": {
+    "certfr": "CERT-FR (ANSSI)",
+    "cisa": "CISA KEV",
+    "cve": "Critical CVEs (NVD)",
+    "lmi": "Le Monde Informatique"
+   },
+   "source_note": {
+    "certfr": "security alerts and notices, in French",
+    "cisa": "flaws already exploited in the world, in English",
+    "cve": "severity scores from 9 to 10, in English",
+    "lmi": "tech news, in French"
+   },
+   "feed_hint": "Address of another RSS feed (https://…)",
+   "internet": "Internet access",
+   "access": {
+    "direct": "Direct",
+    "proxy": "Through a proxy"
+   },
+   "proxy": "Address of the proxy",
+   "last": {
+    "one": "Last reading: {date}, {ok} source out of {count}.",
+    "other": "Last reading: {date}, {ok} sources out of {count}."
+   },
+   "never_read": "Not read yet.",
+   "turned_off": "Reading turned off on this server (NEWS = no in librepulse.conf).",
+   "kept": "The list of {date} stays shown.",
+   "error": {
+    "unreachable": "No answer: check the Internet access of the server, or the proxy.",
+    "refused": "Access refused by the site or by the proxy.",
+    "http": "The site answered with an error.",
+    "too_large": "Answer too large.",
+    "format": "Unreadable answer: not the expected format.",
+    "address": "Address refused: https and public sites only."
+   },
+   "admin": "Products, sources and proxy are for administrators.",
+   "saved": "Saved for everybody. The server reads the sources again within a minute.",
+   "applied": "Applied in this browser. “Saving” keeps it for everybody.",
+   "bad_feed": "Address refused: it must start with https://.",
+   "bad_product": "Name too short or too long.",
+   "bad_proxy": "Proxy address refused. Example: http://proxy:3128, without password (otherwise NEWS_PROXY in librepulse.conf)."
+  }
  },
  "settings_panel": {
   "groups": "Settings sections",
@@ -3227,7 +3305,8 @@
    "php": "PHP",
    "database": "Database",
    "cron": "Scheduled tasks (cron)",
-   "system": "System errors"
+   "system": "System errors",
+   "news": "Alerts and news"
   },
   "what": {
    "librenms": "What LibreNMS reports when a page, a poll or an alert goes wrong.",
@@ -3240,7 +3319,8 @@
    "php": "Errors of the PHP service: start, memory, stopped processes.",
    "database": "Messages of MariaDB or MySQL: start, disk space, damaged tables.",
    "cron": "The scheduled tasks started on the server, including the polling of the switches.",
-   "system": "Warnings and errors of the system: disk, memory, stopped services."
+   "system": "Warnings and errors of the system: disk, memory, stopped services.",
+   "news": "The reading of the security alerts and news, every hour. Empty when all is well."
   },
   "reading": "Reading…",
   "not_read": "Not read",
@@ -3401,5 +3481,93 @@
    "other": "{count} addresses of other access points seen in passing, not plugged in here."
   },
   "read": "Last reading of the MAC addresses: {date}"
+ },
+ "alerts": {
+  "title": "Security alerts",
+  "subtitle": "CERT-FR (ANSSI), CISA and critical CVEs, the brands of your network first",
+  "band": "Security alerts",
+  "band_all": "Alerts and news",
+  "see": "See the alerts",
+  "hide": "Hide",
+  "seen": {
+   "one": "Brand seen here: {name}, {devices} device",
+   "other": "Brand seen here: {name}, {devices} devices"
+  },
+  "seen_short": {
+   "one": "Brand seen here · {devices} device",
+   "other": "Brand seen here · {devices} devices"
+  },
+  "brand_here": "{name}: brand seen here",
+  "followed": "Followed product: {name}",
+  "followed_short": "Followed product",
+  "exploited": "Already exploited",
+  "ongoing": "Ongoing alert",
+  "exploited_flaws": {
+   "one": "{name}: {count} exploited flaw",
+   "other": "{name}: {count} exploited flaws"
+  },
+  "versions": {
+   "one": "version {list}",
+   "other": "versions {list}"
+  },
+  "count": "{count} × {type}",
+  "and_others": {
+   "one": "and {count} other",
+   "other": "and {count} others"
+  },
+  "risk": "Risk",
+  "touches": "Affected",
+  "read_here": "Read here",
+  "updated": "{date}, updated on {updated}",
+  "read_alert": "Read the alert",
+  "read_notice": "Read the notice",
+  "read_sheet": "Read the sheet",
+  "devices": "See the devices",
+  "done": "Mark as handled",
+  "undo": "Put back",
+  "read_at": {
+   "one": "Read on {date}, {ok} source out of {count}",
+   "other": "Read on {date}, {ok} sources out of {count}"
+  },
+  "not_read": "Not read yet",
+  "private": "Nothing about your network is sent",
+  "turned_off": "Reading the alerts is turned off on this server (NEWS = no in librepulse.conf).",
+  "never_read": "The alerts have not been read yet: the first reading happens within minutes of the update.",
+  "stat_mine": {
+   "one": "about your brands and products",
+   "other": "about your brands and products"
+  },
+  "stat_ongoing": {
+   "one": "ongoing CERT-FR alert",
+   "other": "ongoing CERT-FR alerts"
+  },
+  "filter_label": "Alerts shown",
+  "filter": {
+   "all": "All",
+   "mine": "My brands",
+   "certfr": "CERT-FR",
+   "cisa": "CISA",
+   "cve": "Critical CVEs"
+  },
+  "brands": "Brands concerned, found on the network:",
+  "no_brand": "No brand of the network is concerned right now.",
+  "products": "Followed products:",
+  "follow": "Follow a product",
+  "section": {
+   "mine": "About your brands and products",
+   "mine_note": "brand present here; the version is still to be checked on each device",
+   "others": "Others",
+   "others_note": "no matching brand found on the network",
+   "done": "Handled",
+   "done_note": "an alert updated by its source comes back to the list"
+  },
+  "show_all": "Show all ({count})",
+  "nothing": "Nothing to show here.",
+  "kind_flaw": "Flaw",
+  "kind_tech": "Tech",
+  "tv_label": "News",
+  "tv_brief": "In brief",
+  "tv_stale": "list of {date}, Internet unreachable",
+  "nvd": "This product uses the NVD API but is not endorsed or certified by the NVD."
  }
 }

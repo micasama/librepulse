@@ -24,6 +24,7 @@ import { liveMap } from '../components/tv-map.js';
 import { wall } from '../components/tv-wall.js';
 import { classic } from '../components/tv-classic.js';
 import { tvRadio } from '../components/tv-radio.js';
+import { tvNews } from '../components/tv-news.js';
 
 const LAYOUTS = { sober, control, map: liveMap, wall, classic };
 
@@ -49,6 +50,7 @@ export async function show(main, route) {
   $('tv-logo').src = pref('logo') || DEFAULT_LOGO;   // the logo chosen in « Apparence », else the LibrePulse one
 
   const radio = tvRadio($('tv-radio'));
+  const news = tvNews($('tv'), () => layout?.resized?.());
 
   const chosen = () => (TV_LAYOUTS.includes(asked) ? asked : pref('tv_layout'));
   const mount = () => {
@@ -98,6 +100,7 @@ export async function show(main, route) {
     const state = `${docs.doc.generated_at} ${m.frozen}`;
     layout.update(m, state !== drawn);
     radio.update(m);
+    news.update(m);
     drawn = state;
   };
 
@@ -137,6 +140,7 @@ export async function show(main, route) {
     $('tv-date').textContent = new Intl.DateTimeFormat(language(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(now);
     layout?.tick?.();
     if (docs) radio.tick();
+    news.tick();
   };
 
   // the commands disappear with the mouse pointer after 3.5 s
@@ -180,6 +184,7 @@ export async function show(main, route) {
   return () => {
     timers.forEach(clearInterval);
     radio.stop();
+    news.stop();
     layout?.stop?.();
     clearTimeout(calm);
     clearTimeout(resizing);

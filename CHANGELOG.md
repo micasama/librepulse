@@ -26,6 +26,14 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   libre radio-browser.info, source modifiable et testable, source de secours, volume, horaires, coupure pendant une panne.
   Le navigateur lit la station directement chez la radio : la règle de sécurité de la page (CSP) autorise maintenant le son
   en `https:` et cet annuaire, rien d'autre. Relancer `install.sh` met à jour celle de nginx ou d'Apache.
+- **Alertes de sécurité** : CERT-FR (ANSSI), failles déjà exploitées de la CISA et CVE critiques, les marques trouvées sur le
+  réseau d'abord. Bandeau bleu défilant sur l'accueil (il devient rouge pendant une boucle), page « Alertes de sécurité » avec
+  les versions touchées et celles lues ici, « Marquer traitée », produits à suivre. « Marque vue ici » ne veut pas dire
+  « vulnérable » : la version reste à vérifier.
+- **Actualités au Mode TV** : bandeau de chaîne d'information, failles et actualités tech à tour de rôle ; il disparaît pendant
+  une panne. Réglages communs dans Paramètres › Alertes et actualités.
+- **À savoir** : le serveur lit maintenant ces sources sur Internet toutes les heures (direct ou proxy). Rien du réseau n'est
+  envoyé, le tri se fait sur le serveur. `NEWS = no` dans `librepulse.conf` l'arrête. Relancer `install.sh` ajoute la tâche.
 
 ## 3.0.4 — 22/12/2026
 

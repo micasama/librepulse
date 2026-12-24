@@ -259,7 +259,7 @@ if [ $CHECK -eq 1 ]; then
   check "scheduled tasks $CRON" "[ -f '$CRON' ]"
   check "command $BIN" "[ -x '$BIN' ]"
   check "folders of $VAR owned by $RUN_USER" "[ \"\$(stat -c %U '$VAR/data' 2>/dev/null)\" = '$RUN_USER' ]"
-  for f in collect.log tasks.log desk-map.log; do
+  for f in collect.log tasks.log news.log desk-map.log; do
     check "log $LOG_DIR/$f writable by $RUN_USER" "as_user test -w '$LOG_DIR/$f'"
   done
   case "$WEB" in
@@ -408,7 +408,7 @@ install -d -m 755 -o root -g root "$VAR/root"
 install -d -m 750 -o "$RUN_USER" -g "$RUN_USER" "$LOG_DIR"
 # logs the scheduled tasks of $RUN_USER append to: created (or given back, 3.0.1 made them as root) in its name
 # Those made by root (install.log and plugin.log until 3.0.3) are made again by $RUN_USER, who owns the folder.
-for f in collect.log tasks.log desk-map.log plugin.log install.log; do
+for f in collect.log tasks.log news.log desk-map.log plugin.log install.log; do
   # shellcheck disable=SC2016  # $1 is for the inner shell
   as_user sh -c '[ ! -e "$1" ] || [ -w "$1" ] || { cat "$1" > "$1.new" 2>/dev/null || true; mv -f "$1.new" "$1"; }; touch "$1"; chmod 640 "$1"' sh "$LOG_DIR/$f"
 done
@@ -458,7 +458,7 @@ else ok "nothing is written in LibreNMS (--desk-map would draw the \"desk switch
 
 if [ -n "$IMPORT" ]; then
   title "Settings exported from version 2.10"
-  for f in corrections dns-settings settings; do keep "$VAR/data/$f.json"; done
+  for f in corrections dns-settings news-settings settings; do keep "$VAR/data/$f.json"; done
   "$BIN" import-settings "$IMPORT" --config "$CONF" | sed 's/^/         /' || fail "import failed"
   ok "imported: you may now delete $IMPORT"
 fi

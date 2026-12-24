@@ -27,6 +27,8 @@ export const DOCUMENTS = {
   server: 'server.json',
   maintenance: 'maintenance.json',
   settings: 'settings.json',
+  news: 'news.json',
+  news_settings: 'news-settings.json',
 };
 
 export class DataError extends Error {

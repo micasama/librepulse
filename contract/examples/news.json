@@ -1,0 +1,250 @@
+{
+ "contract_version": "1.3.0",
+ "document": "news",
+ "generated_at": 1796126400,
+ "enabled": true,
+ "sources": [
+  {
+   "id": "certfr",
+   "url": null,
+   "name": "",
+   "kind": "security",
+   "read_at": 1796126100,
+   "error": ""
+  },
+  {
+   "id": "cisa",
+   "url": null,
+   "name": "",
+   "kind": "security",
+   "read_at": 1796126100,
+   "error": ""
+  },
+  {
+   "id": "cve",
+   "url": null,
+   "name": "",
+   "kind": "security",
+   "read_at": 1796122400,
+   "error": "unreachable"
+  },
+  {
+   "id": "lmi",
+   "url": null,
+   "name": "",
+   "kind": "tech",
+   "read_at": 1796126100,
+   "error": ""
+  },
+  {
+   "id": "feed",
+   "url": "https://news.example.org/rss.xml",
+   "name": "Example news",
+   "kind": "tech",
+   "read_at": 1796126100,
+   "error": ""
+  }
+ ],
+ "brands": [
+  {
+   "key": "cisco",
+   "name": "Cisco",
+   "devices": 12,
+   "types": {
+    "phone": 9,
+    "switch": 3
+   },
+   "versions": [
+    {
+     "type": "switch",
+     "version": "15.2(7)E8",
+     "count": 2
+    },
+    {
+     "type": "switch",
+     "version": "17.9.4",
+     "count": 1
+    }
+   ],
+   "search": "Cisco"
+  },
+  {
+   "key": "axis",
+   "name": "Axis",
+   "devices": 6,
+   "types": {
+    "camera": 6
+   },
+   "versions": [],
+   "search": "Axis"
+  }
+ ],
+ "products": [
+  "Microsoft Exchange"
+ ],
+ "alerts": [
+  {
+   "id": "CERTFR-2026-ALE-901",
+   "source": "certfr_alert",
+   "reference": "CERTFR-2026-ALE-901",
+   "title": "Cisco ASA et FTD : exécution de code à distance",
+   "url": "https://cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-901/",
+   "published_at": 1795694400,
+   "updated_at": 1796040000,
+   "ongoing": true,
+   "exploited": true,
+   "cvss": 9.8,
+   "brand": "cisco",
+   "product": null,
+   "risks": [
+    "Exécution de code arbitraire à distance"
+   ],
+   "affected": [
+    "Adaptive Security Appliance versions 9.23.x antérieures à 9.23.1.47",
+    "Firewall Threat Defense versions 7.6.x antérieures à 7.6.6"
+   ],
+   "affected_count": 6,
+   "cves": [
+    "CVE-2026-900001"
+   ],
+   "cve_count": 1
+  },
+  {
+   "id": "CERTFR-2026-ALE-902",
+   "source": "certfr_alert",
+   "reference": "CERTFR-2026-ALE-902",
+   "title": "Microsoft Exchange Server : contournement de la sécurité",
+   "url": "https://cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-902/",
+   "published_at": 1795348800,
+   "updated_at": 1795348800,
+   "ongoing": true,
+   "exploited": false,
+   "cvss": null,
+   "brand": null,
+   "product": "Microsoft Exchange",
+   "risks": [
+    "Contournement de la politique de sécurité"
+   ],
+   "affected": [
+    "Exchange Server Subscription Edition RTM"
+   ],
+   "affected_count": 1,
+   "cves": [
+    "CVE-2026-900002"
+   ],
+   "cve_count": 1
+  },
+  {
+   "id": "CERTFR-2026-ALE-903",
+   "source": "certfr_alert",
+   "reference": "CERTFR-2026-ALE-903",
+   "title": "Fortinet FortiManager et FortiAnalyzer : exécution de code à distance",
+   "url": "https://cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-903/",
+   "published_at": 1795089600,
+   "updated_at": 1795089600,
+   "ongoing": true,
+   "exploited": true,
+   "cvss": null,
+   "brand": null,
+   "product": null,
+   "risks": [
+    "Exécution de code arbitraire à distance"
+   ],
+   "affected": [
+    "FortiManager versions 8.x antérieures à 8.0.3"
+   ],
+   "affected_count": 4,
+   "cves": [
+    "CVE-2026-900003"
+   ],
+   "cve_count": 1
+  },
+  {
+   "id": "CVE-2026-900004",
+   "source": "cisa",
+   "reference": "CVE-2026-900004",
+   "title": "Example Gateway Command Injection Vulnerability",
+   "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-900004",
+   "published_at": 1794916800,
+   "updated_at": 1794916800,
+   "ongoing": false,
+   "exploited": true,
+   "cvss": null,
+   "brand": null,
+   "product": null,
+   "risks": [],
+   "affected": [
+    "Example Gateway"
+   ],
+   "affected_count": 1,
+   "cves": [
+    "CVE-2026-900004"
+   ],
+   "cve_count": 1
+  },
+  {
+   "id": "CVE-2026-900005",
+   "source": "cve",
+   "reference": "CVE-2026-900005",
+   "title": "Example Router X1: a crafted request allows remote attackers to execute commands",
+   "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-900005",
+   "published_at": 1794830400,
+   "updated_at": 1794830400,
+   "ongoing": false,
+   "exploited": false,
+   "cvss": 9.8,
+   "brand": null,
+   "product": null,
+   "risks": [],
+   "affected": [
+    "Example Router X1"
+   ],
+   "affected_count": 1,
+   "cves": [
+    "CVE-2026-900005"
+   ],
+   "cve_count": 1
+  },
+  {
+   "id": "CERTFR-2026-AVI-9001",
+   "source": "certfr_notice",
+   "reference": "CERTFR-2026-AVI-9001",
+   "title": "Axis : multiples vulnérabilités",
+   "url": "https://cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-9001/",
+   "published_at": 1794398400,
+   "updated_at": 1794398400,
+   "ongoing": false,
+   "exploited": false,
+   "cvss": null,
+   "brand": "axis",
+   "product": null,
+   "risks": [
+    "Exécution de code arbitraire à distance",
+    "Élévation de privilèges"
+   ],
+   "affected": [
+    "AxisOS LTS 2024 versions antérieures à 11.11.228"
+   ],
+   "affected_count": 3,
+   "cves": [
+    "CVE-2026-900006",
+    "CVE-2026-900007"
+   ],
+   "cve_count": 16
+  }
+ ],
+ "tech": [
+  {
+   "title": "Une puce française pour les calculs des centres de données",
+   "url": "https://www.lemondeinformatique.fr/actualites/exemple-1",
+   "published_at": 1796122800,
+   "source": "Le Monde Informatique"
+  },
+  {
+   "title": "Example news: a new Wi-Fi standard is published",
+   "url": "https://news.example.org/2",
+   "published_at": 1796040000,
+   "source": "Example news"
+  }
+ ]
+}

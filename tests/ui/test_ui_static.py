@@ -63,7 +63,21 @@ DEVICE_TYPES = [
 with open(os.path.join(ROOT, 'contract', 'schemas', 'loops.schema.json'), encoding='utf-8') as f:
     LOOP = json.load(f)['properties']['loops']['items']['properties']
 LOOP_ROLES = LOOP['stranger']['anyOf'][0]['properties']['role']['enum']
+NEWS_SOURCES = ['certfr', 'cisa', 'cve', 'lmi']
 DYNAMIC_KEYS = {
+    'alerts': ['risk', 'touches', 'read_here'],
+    'alerts.filter': ['all', 'mine', 'certfr', 'cisa', 'cve'],
+    'alerts.section': ['mine', 'others', 'done'],
+    'settings.news': [
+        *(f'home_speed.{v}' for v in ('slow', 'normal', 'fast')),
+        *(f'filter.{v}' for v in ('all', 'mine')),
+        *(f'hide.{v}' for v in ('next', 'day')),
+    ],
+    'settings.news.content': ['alerts', 'all'],
+    'settings.news.source': NEWS_SOURCES,
+    'settings.news.source_note': NEWS_SOURCES,
+    'settings.news.access': ['direct', 'proxy'],
+    'settings.news.error': ['unreachable', 'refused', 'http', 'too_large', 'format', 'address'],
     'aggregates': ['deduced', 'deduced_help', 'probable', 'probable_help', 'unknown', 'unknown_help'],
     'who.behind': ['ap', 'desk', 'host', 'link', 'none', 'one', 'phone', 'several'],
     'firewalls.stat': ['alerts', 'alone', 'boxes', 'pairs', 'to_confirm', 'unfollowed'],
@@ -330,6 +344,7 @@ DYNAMIC_KEYS = {
         'appearance',
         'refresh',
         'tv',
+        'news',
         'faceplates',
         'entities',
         'devices',

@@ -107,14 +107,20 @@ class Installer(unittest.TestCase):
         ]
         self.assertEqual(
             [(j[5], j[7]) for j in jobs],
-            [('librenms', 'collect'), ('librenms', 'tasks'), ('root', 'restarts'), ('librenms', 'desk-map')],
+            [
+                ('librenms', 'collect'),
+                ('librenms', 'tasks'),
+                ('librenms', 'news'),
+                ('root', 'restarts'),
+                ('librenms', 'desk-map'),
+            ],
         )
 
     def test_logs_of_the_cron_jobs_belong_to_their_user(self):
         # The jobs of the LibreNMS user append to these logs: made by root (first run of install.sh), they stopped
         # every job, the requests of the interface waited forever (3.0.1).
         logs = re.findall(r'^\S+ \S+ \S+ \S+ \S+\s+@USER@ .*>> @LOG_DIR@/(\S+)', read('server', 'cron.in'), re.M)
-        self.assertEqual(sorted(logs), ['collect.log', 'desk-map.log', 'tasks.log'])
+        self.assertEqual(sorted(logs), ['collect.log', 'desk-map.log', 'news.log', 'tasks.log'])
         install = read('install.sh')
         made = re.search(
             r'^for f in ([^;]+); do\n(?:\s+#.*\n)?(\s+as_user (sh -c .*) sh "\$LOG_DIR/\$f")\ndone', install, re.M

@@ -54,6 +54,7 @@ l'installation n'y a pas été essayée. MySQL n'a pas été essayé non plus. A
 | Switchs, en SNMP, par LibreNMS lui-même | état PoE (`POE = no` pour couper) | au plus une fois par `POE_MINUTES` |
 | Switchs, par LibreNMS lui-même | rafraîchir les MAC, tester, réinterroger, redécouvrir | sur demande d'un administrateur |
 | Internet | Composer (installation en plugin) ; liste des constructeurs (`wireshark.org`) | à l'installation ; sur demande d'un administrateur |
+| Internet | alertes de sécurité et actualités : `cert.cyber.gouv.fr`, `raw.githubusercontent.com` (CISA), `services.nvd.nist.gov`, `www.lemondeinformatique.fr` | toutes les heures ; `NEWS = no` pour ne rien lire |
 
 Rien d'autre ne sort du serveur, et la page ne charge rien depuis Internet, sauf la radio du Mode TV si elle est activée : le
 navigateur de l'écran lit alors la station chez la radio, et les Paramètres interrogent l'annuaire `de1.api.radio-browser.info`.

@@ -17,6 +17,7 @@ import { setHeader, setHeaderDefaults, dataState, dataCompact } from './componen
 import { librenmsBase, UI_URL } from './core/settings.js';
 import { openSettings } from './components/settings-dialog.js';
 import { showLoopBand } from './components/loop-band.js';
+import { showNewsBand } from './components/news-band.js';
 import { drawLibrenmsButton, firewallButton, settingsButton, tvButton } from './components/header-buttons.js';
 
 const VIEWS = {
@@ -29,6 +30,7 @@ const VIEWS = {
   vlans: () => import('./views/vlans.js'),
   networks: () => import('./views/networks.js'),
   traffic: () => import('./views/traffic.js'),
+  alerts: () => import('./views/alerts.js'),
   status: () => import('./views/status.js'),
   server: () => import('./views/server.js'),
   tv: () => import('./views/tv.js'),
@@ -151,6 +153,7 @@ function footer(version, level = 'muted') {
   return html`<div>© micasama · <b>${t('app.name')}</b> ${version ? html`<span class="version">${version}</span>` : ''} · ${t('footer.from')} ${librenms} · ${madeWith()}</div>
     <nav><a href="${new URL('docs/index.html', UI_URL).href}">${icon('code', 14)}${t('footer.source')}</a>
       <a href="${new URL('docs/guide.html', UI_URL).href}">${icon('book', 14)}${t('footer.guide')}</a>
+      <a href="${link(['alerts'])}" data-nav="alerts">${icon('shield', 14)}${t('nav.alerts')}</a>
       <a href="${link(['server'])}" data-nav="server">${icon('server', 14)}${t('nav.server')}</a>
       <a href="${link(['status'])}" class="status-link" id="status-link" data-nav="status" data-state="${level}" title="${t('header.info')}"><i class="state-dot"></i>${t('nav.status')}</a></nav>`;
 }
@@ -199,6 +202,7 @@ async function draw({ keepScroll = false } = {}) {
   if (leaveView) leaveView();
   leaveView = null;
   document.body.classList.toggle('tv-mode', name === 'tv');
+  showNewsBand(name === '');   // home page only
   if (name !== 'tv') showLoopBand();   // the TV mode has it under its own top line, once drawn
   applyAppearance();
   markNav(route.parts);

@@ -249,6 +249,28 @@ Un navigateur refuse le son d'une page ouverte sans aucun geste. Pour un écran 
 
 Dans un lieu ouvert au public ou au personnel, la diffusion de musique se déclare (Sacem et Spré en France).
 
+### Alertes de sécurité et actualités
+
+Toutes les heures, le serveur lit les alertes et avis du **CERT-FR** (ANSSI), le catalogue des failles déjà exploitées de la
+**CISA**, les **CVE critiques** du NVD et les actualités du **Monde Informatique**. Il met devant celles qui concernent une
+marque trouvée sur le réseau.
+
+- **Accueil** : un bandeau bleu défile sous l'en-tête. Il laisse sa place au bandeau rouge si une boucle est détectée.
+- **Page « Alertes de sécurité »** (bouton du bandeau, ou bas de page) : le détail, les versions touchées, celles lues ici,
+  « Marquer traitée ». Une alerte traitée revient si sa source la met à jour.
+- **Mode TV** : bandeau en bas de l'écran, une faille puis une actualité ; il disparaît pendant une panne.
+- **Paramètres › Alertes et actualités** : où les afficher, sources, autres flux RSS, proxy, et produits à suivre qui ne se
+  voient pas sur le réseau (Exchange, un logiciel métier…).
+
+« Marque vue ici » ne veut pas dire « vulnérable » : la version reste à vérifier sur chaque appareil.
+
+**Rien de votre réseau n'est envoyé** : les listes demandées sont les mêmes pour tout le monde, le tri se fait sur le serveur.
+Celui-ci doit joindre en HTTPS, directement ou par un proxy : `cert.cyber.gouv.fr`, `raw.githubusercontent.com`,
+`services.nvd.nist.gov` et `www.lemondeinformatique.fr`. Sans Internet, tout le reste fonctionne ; `NEWS = no` dans
+`librepulse.conf` arrête ces lectures. La première lecture complète prend quelques passages.
+
+This product uses the NVD API but is not endorsed or certified by the NVD.
+
 ## Maintenance LibreNMS
 
 **Paramètres › Maintenance LibreNMS**, pour les administrateurs. Chaque bouton lance une commande de LibreNMS sur le serveur,
@@ -271,7 +293,7 @@ par niveau ou par mot (un switch, une adresse), on copie ou on télécharge ce q
 | Groupe | Logs |
 |---|---|
 | **LibreNMS** | erreurs et avertissements (`logs/librenms.log`), mise à jour de la nuit (`logs/daily.log`) |
-| **LibrePulse** | collecte, tâches, carte des switchs de bureau, installation (`/var/log/librepulse/`) |
+| **LibrePulse** | collecte, tâches, alertes et actualités, carte des switchs de bureau, installation (`/var/log/librepulse/`) |
 | **Système** | serveur web, PHP, base de données, cron, avertissements et erreurs du système |
 
 Les logs du système arrivent dans la minute : seul root peut les lire, la tâche root de LibrePulse le fait à la demande et
@@ -299,6 +321,7 @@ redémarrer. Les principales clés :
 | `SYSTEM_LOGS` | autorise les administrateurs à lire la fin des logs du système depuis la page (`no` : seulement ceux de LibreNMS et de LibrePulse) |
 | `CERTIFICATE_URL` | adresse HTTPS dont le certificat est contrôlé chaque heure (vide : celle de LibreNMS) |
 | `DESK_MAP` | `yes` : dessine la carte « Switchs de bureau » dans LibreNMS (`no` par défaut) ; à changer avec `install.sh --desk-map` ou `--no-desk-map`, qui règle aussi les droits et la tâche |
+| `NEWS`, `NEWS_PROXY` | lecture des alertes de sécurité et des actualités sur Internet (`no` : rien n'est lu) ; proxy, seulement s'il demande un mot de passe (sinon, le régler dans Paramètres) |
 | `BACKUP_DAYS` | nombre de sauvegardes quotidiennes gardées |
 
 La liste complète et les valeurs par défaut sont dans `librepulse/config.py`.
@@ -367,6 +390,7 @@ La carte « Switchs de bureau » reste dans LibreNMS : supprimez-la depuis *Maps
 | La page renvoie vers la connexion | normal sans session LibreNMS : connectez-vous à LibreNMS dans le même navigateur |
 | Page vide ou « données absentes » | `/var/log/librepulse/collect.log` ; lancer un passage à la main : `sudo -u librenms librepulse collect --config /etc/librepulse/librepulse.conf --verbose` |
 | Une fonction manque (voisins, VLAN, PoE…) | **État de LibrePulse** ou `check-schema` : il dit quelle table ou colonne de LibreNMS manque |
+| Pas d'alertes de sécurité | **Paramètres › Alertes et actualités** dit quelle source ne répond pas ; détail dans `/var/log/librepulse/news.log` |
 | Données anciennes | `/etc/cron.d/librepulse` présent ? `grep librepulse /var/log/syslog` ; un autre passage en cours garde le verrou (code 4) |
 | Demandes de la page sans effet | `/var/log/librepulse/tasks.log` ; les relances de services sont dans le journal système (`journalctl -t librepulse`) |
 | Après une mise à jour de LibreNMS | `sudo ./install.sh --check` ; LibreNMS 26.11+ exige PHP 8.4 |

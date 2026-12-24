@@ -73,6 +73,9 @@ VIEWS = [
     '#/firewalls/device%3A15',
     '#/firewalls/mac%3A00%3A16%3A3e%3A00%3A00%3A05',
     '#/firewalls/gone',
+    '#/alerts',
+    '#/alerts?show=mine',
+    '#/settings/news',
     '#/vlans',
     '#/vlans/10',
     '#/vlans/999',
@@ -139,6 +142,20 @@ def trapped_examples(folder):
     loop = docs['loops.json']['loops'][0]
     loop['description'] = loop['stranger']['name'] = TRAP
     loop['connected_to'] = TRAP2
+    news = docs['news.json']
+    move = int(time.time()) - news['generated_at']  # the band forgets old alerts
+    news['generated_at'] += move
+    for item in news['alerts'] + news['tech']:
+        for k in ('published_at', 'updated_at'):
+            if item.get(k):
+                item[k] += move
+    for source in news['sources']:
+        source['read_at'] += move
+    news['sources'][-1]['name'] = news['tech'][0]['title'] = TRAP
+    news['tech'][0]['source'] = news['brands'][0]['name'] = TRAP2
+    news['alerts'][0]['title'] = news['alerts'][0]['risks'][0] = TRAP
+    news['alerts'][0]['affected'][0] = news['products'][0] = news['alerts'][1]['title'] = TRAP2
+    docs['news-settings.json']['products'][0] = TRAP2
     docs['anomalies.json']['items'][0]['message'] = TRAP
     docs['anomalies.json']['items'][1]['subject'] = TRAP2
     docs['schema.json']['features'][1]['effects'][0]['effect'] = TRAP
@@ -327,7 +344,7 @@ class Browser(unittest.TestCase):
                     )
                     self.assertNotRegex(
                         text,
-                        r'\b(home|switch|port|status|settings|codes|errors|nav|firewalls|chassis|loops)\.[a-z_]+\b',
+                        r'\b(home|switch|port|status|settings|codes|errors|nav|firewalls|chassis|loops|alerts)\.[a-z_]+\b',
                         'untranslated key',
                     )
                     self.assertEqual(page.problems, [])
@@ -1017,6 +1034,117 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.problems, [])
         page.context.close()
 
+    def test_news_band(self):
+        page = self.page('fr-FR')
+        band = page.locator('.news-band')
+        self.visit(page, '#/')
+        expect(page.locator('.lp-loop-band')).to_be_visible()
+        expect(band).to_be_hidden()  # a loop goes first
+        self.without_loops(page)
+        page.reload()
+        expect(band).to_be_visible()
+        text = band.locator('.news-text').first.inner_text()
+        for words in (TRAP, 'Marque vue ici · 12 appareils', 'Déjà exploitée', 'CERT-FR'):
+            self.assertIn(words, text)
+        self.assertEqual(band.locator('.news-text:not([aria-hidden])').count(), 1)
+        self.assertGreater(
+            page.evaluate("document.querySelector('.news-band').getAnimations({subtree: true}).length"), 0
+        )
+        header, box = page.locator('.app-header').bounding_box(), band.bounding_box()
+        self.assertAlmostEqual(box['y'], header['y'] + header['height'], delta=1)
+        self.assertEqual(box['height'], 46)
+        # only on the home page
+        band.locator('.news-actions a').click()
+        page.wait_for_selector('.alert-row')
+        expect(band).to_have_count(0)
+        # hidden until another alert comes
+        self.visit(page, '#/')
+        band.locator('button').click()
+        expect(band).to_have_count(0)
+        page.reload()
+        page.wait_for_selector('#tiles')
+        page.wait_for_timeout(300)
+        expect(band).to_have_count(0)
+        page.evaluate(
+            "localStorage.setItem('librepulse.news_hidden.v1', JSON.stringify({ids: ['CERTFR-2026-ALE-1@1'], until: 0}))"
+        )
+        page.reload()
+        expect(band).to_be_visible()
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_news_band_without_movement(self):
+        context = self.browser.new_context(locale='en-GB', reduced_motion='reduce')
+        page = context.new_page()
+        self.without_loops(page)
+        self.visit(page, '#/')
+        expect(page.locator('.news-band')).to_be_visible()
+        self.assertEqual(page.evaluate("document.querySelector('.news-band').getAnimations({subtree: true}).length"), 0)
+        self.assertEqual(page.locator('.news-text:visible').count(), 1)
+        context.close()
+
+    def test_alerts_page(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/alerts')
+        mine = page.locator('.alert-row.mine')
+        first = mine.first
+        for words in (TRAP, 'Marque vue ici', 'Alerte en cours', 'Lu ici', 'CVSS 9,8'):
+            self.assertIn(words, first.inner_text())
+        self.assertNotIn('vulnérable', page.inner_text('main'))
+        links = page.eval_on_selector_all('.alert-row a[target]', '(l) => l.map((a) => [a.protocol, a.rel])')
+        self.assertTrue(links)
+        self.assertEqual({tuple(x) for x in links}, {('https:', 'noopener noreferrer')})
+        # treated: out of the list, kept by the browser, and put back
+        count, name = mine.count(), first.get_attribute('id')
+        first.locator('[data-done]').click()
+        expect(mine).to_have_count(count - 1)
+        page.reload()
+        expect(mine).to_have_count(count - 1)
+        page.locator('[data-more="done"]').click()
+        page.locator(f'#{name} [data-done]').click()
+        expect(mine).to_have_count(count)
+        page.locator('[data-filter="cve"]').click()
+        page.wait_for_url('**#/alerts?show=cve')
+        self.assertNotIn('CERT-FR ·', page.inner_text('main'))
+        # one alert asked by the band
+        self.visit(page, f'#/alerts?id={name.removeprefix("alert-")}')
+        expect(page.locator(f'#{name}.asked')).to_be_visible()
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_news_settings(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/settings/news')
+        self.server.posts.clear()
+        page.locator('[data-source="cve"]').click()
+        expect(page.locator('[data-source="cve"]')).not_to_be_checked()
+        page.fill('#set-news-feed', 'http://news.example.org/a')
+        page.locator('[data-add="set-news-feed"]').click()
+        page.wait_for_timeout(200)
+        self.assertEqual(len(self.server.posts), 1, 'http address refused')
+        page.fill('#set-news-feed', 'https://news.example.org/a')
+        page.press('#set-news-feed', 'Enter')
+        expect(page.locator('.news-item', has_text='https://news.example.org/a')).to_have_count(1)
+        sent = [body for _, _, body in self.server.posts]
+        self.assertEqual([b['action'] for b in sent], ['set_news'] * 2)
+        self.assertEqual(sent[1]['sources'], ['certfr', 'cisa', 'lmi'])
+        self.assertIn('https://news.example.org/a', sent[1]['feeds'])
+        page.locator('#set-news_home_on').click()  # this browser only
+        self.assertEqual(len(self.server.posts), 2)
+        self.without_loops(page)
+        self.visit(page, '#/')
+        page.wait_for_timeout(300)
+        expect(page.locator('.news-band')).to_have_count(0)
+        # someone who is not an administrator reads them, and changes nothing
+        self.server.admin = False
+        self.addCleanup(setattr, self.server, 'admin', True)
+        page.reload()
+        self.visit(page, '#/settings/news')
+        expect(page.locator('[data-source="certfr"]')).to_be_disabled()
+        expect(page.locator('[data-add]')).to_have_count(0)
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
     def test_loop_band_without_movement(self):
         context = self.browser.new_context(
             locale='fr-FR', reduced_motion='reduce', viewport={'width': 1300, 'height': 900}
@@ -1700,7 +1828,7 @@ class Browser(unittest.TestCase):
         page.click('header [data-action="settings"]')
         dialog = page.locator('dialog.settings-dialog')
         dialog.wait_for()
-        self.assertEqual(dialog.locator('.settings-tabs button').count(), 12)
+        self.assertEqual(dialog.locator('.settings-tabs button').count(), 13)
         # 3.0.2: three groups, the page grouped in titled cards, arrows move between the tabs
         self.assertEqual(dialog.locator('.settings-group').count(), 3)
         expect(dialog.locator('#settings-page > .settings-card > h4')).to_have_count(4)

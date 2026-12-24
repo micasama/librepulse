@@ -1,0 +1,65 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/news-settings.schema.json",
+ "title": "Sources of the alerts and news (input)",
+ "description": "Written by the interface (administrators, « Paramètres > Alertes et actualités ») through api.php, read by `librepulse news`. Without it: the four sources, no proxy.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "type": "string",
+   "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+  },
+  "document": {
+   "const": "news_settings"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "sources": {
+   "type": "array",
+   "items": {
+    "enum": [
+     "certfr",
+     "cisa",
+     "cve",
+     "lmi"
+    ]
+   },
+   "maxItems": 4
+  },
+  "feeds": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^https://",
+    "maxLength": 500
+   },
+   "maxItems": 10,
+   "description": "RSS or Atom addresses"
+  },
+  "products": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "maxLength": 60
+   },
+   "maxItems": 50,
+   "description": "products to follow besides the brands seen here"
+  },
+  "proxy": {
+   "type": "string",
+   "pattern": "^(http://[A-Za-z0-9.\\-]+(:\\d{1,5})?/?)?$",
+   "description": "'': direct"
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "sources",
+  "feeds",
+  "products",
+  "proxy"
+ ]
+}

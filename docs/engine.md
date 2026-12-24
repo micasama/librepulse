@@ -12,8 +12,8 @@ The engine reads LibreNMS (read-only), works out what the data means, and writes
 librepulse/
   librenms/      the only access to the LibreNMS database: one read-only connection, named parameterised queries,
                  schema check (step 1)
-  sources/       everything else read from outside: SNMP through `lnms snmp:walk` (PoE, combo ports), reverse DNS,
-                 the engine's memory between runs, the inputs written by the interface
+  sources/       everything else read from outside: SNMP through `lnms snmp:walk` (PoE, combo ports), reverse DNS, public lists
+                 of security alerts and news (feeds), the engine's memory between runs, the inputs written by the interface
   analysis/      pure functions only: data in, data out, no file, no connection, no clock (`now` is an argument)
     recognition    type of a connected device, proof level and proof
     ports          faceplate ports, names of every brand, speed, errors, idle time, watch reason, slow ports
@@ -27,6 +27,7 @@ librepulse/
     cabling        links between switches: LLDP/CDP, spanning tree, MAC and ARP tables crossed
     firewalls      firewalls: every box once, pairs, high availability
     loops          loops and broadcast storms: the port to unplug, usual broadcast of each port
+    brands         brands seen on the network, and whether a security notice is about one of them
     topology       map of the links, traffic history, access points and where they hang from
     faceplate      one switch: from the LibreNMS rows to its faceplate document and home page summary
   outputs/       the documents, written atomically; meta.json last
@@ -42,8 +43,15 @@ librepulse/
 python3 -m librepulse collect --data <folder> --state <folder> [--config FILE] [--librenms-dir DIR] \
     [--account-file FILE] [--dns-settings FILE] [--quick] [--progress] [--verbose]
 python3 -m librepulse check-schema [--json]
+python3 -m librepulse news [--config FILE]
 python3 -m librepulse desk-map --data <folder> [--lang en|fr] [--dry-run] [--librenms-dir DIR] [--account-file FILE]
 ```
+
+`news` (every minute from cron, reads each source at most once an hour, the NVD every two hours, 15 minutes after a failure)
+writes `news.json`. **Nothing about the network leaves the server**: the addresses asked are the same whatever the network and
+the products followed (whole lists of CERT-FR and CISA, critical CVE between two dates), the sorting by brand is done here.
+`tests/server/test_news.py` checks it. A feed added by hand must be public and in `https`; the answers are limited in size and
+kept as plain text.
 
 `--data` receives the documents the interface reads (and holds `corrections.json`, written by the interface);
 `--state` is private (memory, lock). `--quick` (first run of an installation) leaves PoE and most reverse DNS questions

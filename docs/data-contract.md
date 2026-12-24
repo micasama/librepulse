@@ -37,7 +37,8 @@ link (`links.json`): `source` says where the ports come from, `inactive_ports` a
 
 Added in 1.3.0 (LibrePulse 3.1): document `loops`; `broadcast_in_per_second` of a port (faceplate).
 Also in 1.3.0: effects of the live map (`tv_effects`, `tv_effects_auto`, `tv_hive_seconds`, `tv_hive_page`, `tv_hive_open`) and
-radio (`tv_radio` and `tv_radio_*`) in the values of `settings.json`; `classic` was missing from the values of `tv_layout`.
+radio (`tv_radio` and `tv_radio_*`) in the values of `settings.json`; `classic` was missing from the values of `tv_layout`. Documents `news` and `news_settings`; `news_*` in the values of
+`settings.json` (where the alerts are shown, which ones, those marked as handled).
 
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.
@@ -77,6 +78,8 @@ Paths are relative to the data folder the engine writes and the interface reads.
 | `dns_settings` | `dns-settings.json` | **input**: DNS servers (with their replicas) and the server of each network, written by the interface |
 | `settings` | `settings.json` | **input**: common settings of the page (appearance, refresh, home page and alert choices), saved by an administrator from « Paramètres > Enregistrement »; each browser can change them for itself. The engine reads `watched_ports` (traffic history) and `desk_verdicts` (LibreNMS map « Desk switches ») |
 | `server` | `server.json` | written by `librepulse tasks`: state of the services, of LibreNMS and of LibrePulse, certificate, backups, last requests of the page and their results, DNS tests |
+| `news` | `news.json` | written by `librepulse news`: security alerts of CERT-FR, CISA and the NVD, technology news, brands of the network they name, state of each source |
+| `news_settings` | `news-settings.json` | **input**: sources, other feeds, products followed and proxy, written by the interface |
 | `maintenance` | `maintenance.json` | written by `librepulse tasks` while a command runs: last run of each LibreNMS command of « Paramètres > Maintenance LibreNMS », its output and what it means (`code`, `values`). Served to administrators only, missing until a command has run |
 
 Each document is written to a temporary file then renamed: a reader never sees half a document.
@@ -132,6 +135,13 @@ true for a link LLDP/CDP does not report: the spanning tree **and** the MAC tabl
 `doubts` with a `reason`: `blocked` (port blocked, no address is learnt there), `stp_only` (no MAC table confirms),
 `mac_elsewhere`, `several_ports`, `other_neighbour` (another source says something else), `shared_port` (several switches
 behind the same port: an unknown device stands between). On a faceplate, such a neighbour has the protocol `STP`.
+
+**News** (`news.json`) — `brand` is the key of an entry of `brands`: a company of the network, seen through a MAC address, a
+switch or a firewall, that the notice names. It never says that a device is vulnerable: the version is still to be checked.
+`product` is the followed product found in the text. `source`: `certfr_alert`, `certfr_notice`, `cisa` (catalogue of exploited
+flaws, one entry per product and day), `cve` (critical ones of the last days). Notices about nothing seen here are left out,
+except the exploited ones. `sources[].read_at` is the last reading that worked and `error` why the last one did not
+(`unreachable`, `refused`, `http`, `too_large`, `format`, `address`): the former list stays. `enabled` is false with `NEWS = no`.
 
 **Loops** (`loops.json`) — found by `librepulse/analysis/loops.py` from the broadcast each port receives (read by LibreNMS
 at each poll), always clues to check on site. `level`: `probable` (the only one that raises the red band), `possible`,

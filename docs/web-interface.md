@@ -32,19 +32,20 @@ ui/
   app.js           preferences, language, header and footer, views by address, new runs of the engine
   core/            html (escaping), i18n, format, data (documents, version check, new runs), router, prefs,
                    settings (attributes of the page), api (corrections), csv, icons, appearance (title, logo,
-                   background and entity icons chosen in « Paramètres »), loops (what is said of a loop), motion (smooth dragging and resizing)
+                   background and entity icons chosen in « Paramètres »), loops (what is said of a loop), news (which alerts, in which order), motion (smooth dragging and resizing)
   components/      ui (chips, bars, sortable tables...), faceplate (SVG drawing of a switch), chart (SVG lines),
                    chassis (SVG drawing of a firewall from a list of parts), firewall-models (their catalogue: add a model there),
                    commands (useful commands per switch family: dialog and port sheet lines, never run),
                    report (intervention sheet of a switch, printed from print/report.html),
-                   settings-dialog (the « Paramètres » dialog and its twelve tabs), maintenance (its LibreNMS commands), server-logs,
+                   settings-dialog (the « Paramètres » dialog and its thirteen tabs), maintenance (its LibreNMS commands), server-logs,
                    loop-band (red scrolling band « Alerte boucle »; `<body>` has the class `has-loop` and the document gets
                    the event `librepulse:loop` while it is shown),
-                   tv-* (model, shared pieces and one module per layout of the TV mode, tv-hive for the hexagons of « Carte vivante », tv-radio, tv-settings, tv-alerts for « Classique »)
-  views/           one module per page: home, switch (+ port-sheet), search, map, access-points, firewalls, vlans, networks,
+                   news-band (blue scrolling band of the home page, gives its place to loop-band), news-settings,
+                   tv-* (model, shared pieces and one module per layout of the TV mode, tv-hive for the hexagons of « Carte vivante », tv-radio, tv-news, tv-settings, tv-alerts for « Classique »)
+  views/           one module per page: home, switch (+ port-sheet), search, map, access-points, firewalls, alerts, vlans, networks,
                    traffic, status, tv, settings; findings (notable ports, shared)
   i18n/            fr.json, en.json
-  css/             base, home, faceplate, port-sheet, map, firewalls, chart, lists, loops, tv, tv-layouts, tv-classic, settings
+  css/             base, home, faceplate, port-sheet, map, firewalls, chart, lists, loops, news, tv, tv-layouts, tv-classic, settings
 ```
 
 ## Pages
@@ -57,6 +58,7 @@ ui/
 | `#/map` | links between network devices, firewalls (one node per pair) | links, firewalls |
 | `#/firewalls?view=boxes` | firewalls of every brand: one card per pair, both boxes drawn, switches behind them; table of the boxes, CSV export | firewalls |
 | `#/firewalls/<box id>` | front and rear of a box, model and modules to confirm (choice kept in `firewall_models`), interfaces, links | firewalls |
+| `#/alerts?show=mine` | security alerts: brands of the network and products followed first (`show`: `mine`, `certfr`, `cisa`, `cve`; `id`: one alert) | news |
 | `#/access-points` | access points, state, where they hang from | access_points |
 | `#/vlans`, `#/vlans/<vlan>` | VLANs, ports of each VLAN on every switch | vlans |
 | `#/networks` | IP networks, share of named devices | networks |
@@ -109,13 +111,14 @@ it); a foreign `Origin` is refused. Body at most 256 KiB, `{"action": ..., ...}`
 | `set_device` `{mac, name, type}` / `remove_device` `{mac}` | admin | writes `corrections.json` |
 | `set_naming_pattern` `{pattern, type}` (2 to 40 characters, any but control ones) / `remove_naming_pattern` `{pattern}` | admin | writes `corrections.json` |
 | `set_dns` `{servers: [{ip, name, replicas}], networks: {cidr: server ip}}` | admin | writes `dns-settings.json` |
+| `set_news` `{sources, feeds, products, proxy}` | admin | writes `news-settings.json`; feeds in `https`, proxy without password |
 | `set_settings` `{values: {...}}` / `remove_settings` | admin | writes the common settings `settings.json` (the previous one is kept as `settings.json.previous`); unknown names are left out and listed in `ignored`; body up to 3 MiB (logo and background pictures) |
 | `dns_test` `{network}` / `dns_check` | admin | queues a reverse DNS test of a network / of the servers |
 | `mac_refresh` `{device_ids}` | admin | queues a forced re-read of the MAC tables by LibreNMS |
 | `backup` / `delete_backup` `{file}` / `ssl_check` | admin | queues a backup, its deletion, a certificate check |
 | `maintenance` `{command, device_id}` | admin | queues one LibreNMS command of a closed list: `ping`, `poll`, `discover` (with a switch), `fetch_ouis`, `validate`; its output lands in the `maintenance` document while it runs |
 | `restart` `{unit}` | admin | queues a service restart (only when `RESTART_SERVICES = yes`, only listed units, never cron) |
-| `log` `{log, lines}` | admin | the last 200, 500 or 1000 lines of one log of a closed list: `librenms`, `daily`, `collect`, `tasks`, `desk_map`, `install`, read at once; `web`, `php`, `database`, `cron`, `system`, read by root (`librepulse restarts`) within a minute (a `system_log` request is left when the copy is older than 55 s). Answer: `{state, source, read_at, pending, lines}`, `state` being `ok`, `absent`, `unreadable`, `waiting` or `off` (`SYSTEM_LOGS = no`) |
+| `log` `{log, lines}` | admin | the last 200, 500 or 1000 lines of one log of a closed list: `librenms`, `daily`, `collect`, `tasks`, `news`, `desk_map`, `install`, read at once; `web`, `php`, `database`, `cron`, `system`, read by root (`librepulse restarts`) within a minute (a `system_log` request is left when the copy is older than 55 s). Answer: `{state, source, read_at, pending, lines}`, `state` being `ok`, `absent`, `unreadable`, `waiting` or `off` (`SYSTEM_LOGS = no`) |
 
 `type` is a device type of the contract (`""` keeps the recognised type). Documents are changed under a lock and
 renamed in place. Queued actions are files of `REQUESTS_DIR`, at most 50 waiting, the same request waiting once:

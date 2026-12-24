@@ -17,7 +17,7 @@
  * in the LibrePulse namespace, so that nothing clashes with the global helpers of LibreNMS and Laravel.
  *
  * Changes go to two places only: the input documents of the data folder (corrections.json, dns-settings.json,
- * settings.json), rewritten atomically under a lock, and the requests folder, one JSON file per request, done every
+ * settings.json, news-settings.json), rewritten atomically under a lock, and the requests folder, one JSON file per request, done every
  * minute by `python3 -m librepulse tasks` (LibreNMS user) or `restarts` (root: service restarts and the end of a
  * system log, nothing else), which check them again.
  *
@@ -41,7 +41,7 @@ const DEVICE_TYPES = [
     'wifi_controller', 'network_device', 'wifi_client', 'unknown',
 ];
 const USER_ACTIONS = ['whoami', 'collect'];
-const ADMIN_ACTIONS = ['set_device', 'remove_device', 'set_naming_pattern', 'remove_naming_pattern', 'set_dns', 'set_settings', 'remove_settings',
+const ADMIN_ACTIONS = ['set_device', 'remove_device', 'set_naming_pattern', 'remove_naming_pattern', 'set_dns', 'set_news', 'set_settings', 'remove_settings',
     'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart', 'log'];
 const QUEUED = ['collect', 'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart'];
 // LibreNMS commands an administrator may run (librepulse/server/maintenance.py): name => takes a switch
@@ -57,10 +57,14 @@ const SETTINGS = [
     'ignored_switches' => 'list', 'watched_ports' => 'list', 'single_power_switches' => 'list', 'single_power_models' => 'list', 'widgets' => 'list',
     'map_places' => 'object', 'slow_verdicts' => 'object', 'desk_verdicts' => 'object', 'watched_names' => 'object', 'faceplate_styles' => 'object', 'entity_icons' => 'object',
     'firewall_models' => 'object', 'tv_layout' => 'text', 'librenms_url' => 'text', 'librenms_logo' => 'text', 'librenms_logo_image' => 'image',
+    'news_home_on' => 'bool', 'news_home' => 'text', 'news_home_speed' => 'text', 'news_tv_on' => 'bool', 'news_tv' => 'text',
+    'news_tv_seconds' => 'int', 'news_filter' => 'text', 'news_hide' => 'text', 'news_done' => 'list',
     'tv_effects' => 'text', 'tv_effects_auto' => 'bool', 'tv_hive_seconds' => 'int', 'tv_hive_page' => 'int', 'tv_hive_open' => 'text',
     'tv_radio' => 'bool', 'tv_radio_station' => 'text', 'tv_radio_stations' => 'list', 'tv_radio_volume' => 'int',
     'tv_radio_days' => 'text', 'tv_radio_from' => 'int', 'tv_radio_to' => 'int', 'tv_radio_fault' => 'text',
 ];
+// Sources of « Paramètres > Alertes et actualités » (librepulse/server/news.py)
+const NEWS_SOURCES = ['certfr', 'cisa', 'cve', 'lmi'];
 const MAX_PENDING = 50;
 const MAX_DEVICES = 20000;
 const MAX_PATTERNS = 500;
@@ -271,6 +275,10 @@ function api(array $s, array $user, array $server, callable $read): never
         dns_settings($s['DATA_DIR'], $body);
         reply(200);
     }
+    if ($action === 'set_news') {
+        news_settings($s['DATA_DIR'], $body);
+        reply(200);
+    }
     if ($action === 'log') {
         reply(200, server_log($s, $body, $user['name']));
     }
@@ -350,7 +358,7 @@ function text(mixed $v, int $max): ?string
 // ------------------------------------------------------------------------------------------------ input documents
 /**
  * Reads, changes and rewrites an input document of the data folder under an exclusive lock.
- * $keys: ['key' => 'object' | 'list'] the document body.
+ * $keys: ['key' => 'object' | 'list' | 'text'] the document body.
  */
 function update_document(string $data, string $file, string $name, array $keys, callable $change): void
 {
@@ -361,15 +369,19 @@ function update_document(string $data, string $file, string $name, array $keys, 
     }
     $doc = is_file($path) ? json_decode((string)file_get_contents($path), true) : null;
     $doc = is_array($doc) ? $doc : [];
-    foreach (array_keys($keys) as $k) {
-        if (!isset($doc[$k]) || !is_array($doc[$k])) {
+    foreach ($keys as $k => $type) {
+        if ($type !== 'text' && (!isset($doc[$k]) || !is_array($doc[$k]))) {
             $doc[$k] = [];
         }
     }
     $doc = $change($doc);
     $out = ['contract_version' => CONTRACT_VERSION, 'document' => $name, 'generated_at' => time()];
     foreach ($keys as $k => $type) {
-        $out[$k] = $type === 'object' ? (object)$doc[$k] : array_values($doc[$k]);
+        $out[$k] = match ($type) {
+            'object' => (object)$doc[$k],
+            'list' => array_values($doc[$k]),
+            default => (string)$doc[$k],
+        };
     }
     $tmp = "$data/.$file." . bin2hex(random_bytes(4));
     $json = json_encode($out, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
@@ -502,6 +514,41 @@ function dns_settings(string $data, array $body): void
     ksort($nets);
     update_document($data, 'dns-settings.json', 'dns_settings', ['servers' => 'list', 'networks' => 'object'],
         fn (array $doc) => ['servers' => array_values($clean), 'networks' => $nets]);
+}
+
+/** What `librepulse news` reads: sources, RSS addresses, products to follow, proxy (without password: every reader sees it). */
+function news_settings(string $data, array $body): void
+{
+    $lists = [];
+    foreach (['sources' => count(NEWS_SOURCES), 'feeds' => 10, 'products' => 50] as $key => $max) {
+        $v = $body[$key] ?? null;
+        if (!is_array($v) || !array_is_list($v) || count($v) > $max) {
+            reply(400, ['error' => 'invalid']);
+        }
+        $lists[$key] = $v;
+    }
+    $clean = ['sources' => [], 'feeds' => [], 'products' => []];
+    foreach ($lists as $key => $values) {
+        foreach ($values as $v) {
+            $v = text($v, $key === 'feeds' ? 500 : 60);
+            $ok = match ($key) {
+                'sources' => in_array($v, NEWS_SOURCES, true),
+                'feeds' => $v !== null && preg_match('#^https://[^\s/@"<>\\\\]+\.[^\s/@"<>\\\\]+(/[^\s"<>\\\\]*)?$#', $v) === 1,
+                default => $v !== null && preg_match('/[A-Za-z0-9].*[A-Za-z0-9]/', $v) === 1,
+            };
+            if (!$ok) {
+                reply(400, ['error' => 'invalid']);
+            }
+            $clean[$key][] = $v;
+        }
+        $clean[$key] = array_values(array_unique($clean[$key]));
+    }
+    $proxy = $body['proxy'] ?? '';
+    if (!is_string($proxy) || ($proxy !== '' && !preg_match('#^http://[A-Za-z0-9.\-]{1,253}(:\d{1,5})?/?\z#', $proxy))) {
+        reply(400, ['error' => 'invalid']);
+    }
+    update_document($data, 'news-settings.json', 'news_settings', ['sources' => 'list', 'feeds' => 'list', 'products' => 'list', 'proxy' => 'text'],
+        fn (array $doc) => $clean + ['proxy' => $proxy]);
 }
 
 function queue(array $s, string $action, array $args, string $user): string
