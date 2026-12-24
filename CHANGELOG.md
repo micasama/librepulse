@@ -26,6 +26,9 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   libre radio-browser.info, source modifiable et testable, source de secours, volume, horaires, coupure pendant une panne.
   Le navigateur lit la station directement chez la radio : la règle de sécurité de la page (CSP) autorise maintenant le son
   en `https:` et cet annuaire, rien d'autre. Relancer `install.sh` met à jour celle de nginx ou d'Apache.
+- **MySQL 8.0 et 8.4** essayés, mêmes données que sous MariaDB. L'installation échouait quand LibreNMS joint MySQL par
+  l'adresse 127.0.0.1 (`DB_HOST`) : la connexion passe désormais en chiffré, sans paquet de plus.
+- **Debian 12 et 13** essayés, avec nginx, avec Apache et en plugin.
 
 ## 3.0.4 — 22/12/2026
 

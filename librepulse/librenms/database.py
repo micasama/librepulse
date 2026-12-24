@@ -17,6 +17,7 @@ import contextlib
 import datetime as dt
 import decimal
 import os
+import ssl
 import time
 from collections.abc import Iterable, Iterator, Sequence
 from typing import Any
@@ -124,7 +125,7 @@ class Database:
         else:
             kw.update(host=s.host, port=s.port)
         try:
-            self._conn = pymysql.connect(**kw)
+            self._conn = self._open(kw)
         except pymysql.MySQLError as err:
             raise _error(err) from err
         except OSError as err:  # socket file missing, DNS failure of the host name...
@@ -139,6 +140,27 @@ class Database:
             self._execute(statement, (next(params),) if '%s' in statement else ())
         self.server_version = str(self.scalar('SELECT VERSION()') or '')
         return self
+
+    @staticmethod
+    def _open(kw: dict[str, Any]):
+        """MySQL 8 accounts (caching_sha2_password): over plain TCP, PyMySQL can only send the password with the
+        optional `cryptography` package, which the Debian/Ubuntu package does not bring. An encrypted connection does
+        not need it, and MySQL has a certificate of its own from the start. It is not verified (self-signed): no less
+        safe than the public key PyMySQL would otherwise accept from the server without verifying it either."""
+        try:
+            return pymysql.connect(**kw)
+        except RuntimeError as err:
+            if 'cryptography' not in str(err):
+                raise
+        context = ssl.create_default_context()
+        context.check_hostname = False
+        context.verify_mode = ssl.CERT_NONE
+        try:
+            return pymysql.connect(**kw, ssl=context)
+        except RuntimeError as err:
+            raise DatabaseUnavailable(
+                'this MySQL account needs an encrypted connection, or the package python3-cryptography'
+            ) from err
 
     def close(self) -> None:
         if self._conn is not None:
