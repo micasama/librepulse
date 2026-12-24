@@ -60,6 +60,9 @@ DEVICE_TYPES = [
     'wifi_client',
     'unknown',
 ]
+with open(os.path.join(ROOT, 'contract', 'schemas', 'loops.schema.json'), encoding='utf-8') as f:
+    LOOP = json.load(f)['properties']['loops']['items']['properties']
+LOOP_ROLES = LOOP['stranger']['anyOf'][0]['properties']['role']['enum']
 DYNAMIC_KEYS = {
     'aggregates': ['deduced', 'deduced_help', 'probable', 'probable_help', 'unknown', 'unknown_help'],
     'who.behind': ['ap', 'desk', 'host', 'link', 'none', 'one', 'phone', 'several'],
@@ -221,6 +224,7 @@ DYNAMIC_KEYS = {
     'findings.desk_hint': ['vendors', 'phones'],
     'home.detail': [
         'unreachable',
+        'loops',
         'errors',
         'outages',
         'free',
@@ -236,6 +240,7 @@ DYNAMIC_KEYS = {
         'switches',
         'unreachable',
         'ports',
+        'loops',
         'errors',
         'outages',
         'free',
@@ -248,7 +253,15 @@ DYNAMIC_KEYS = {
         'lost_neighbours',
     ],
     'home.device_tiles': DEVICE_TYPES,
-    'home.tile': ['slow_10', 'slow_100'],
+    'home.tile': ['slow_10', 'slow_100', 'loops', 'loops_possible'],
+    # loops (contract: loops.json)
+    'loops.level': LOOP['level']['enum'],
+    'loops.title': ['probable', 'possible', 'probable_switch', 'possible_switch'],
+    'loops.todo': ['unplug', 'watch'],
+    'loops.stranger': LOOP_ROLES,
+    'home.loops.role': LOOP_ROLES,
+    'home.loops.chip': LOOP['level']['enum'],
+    'home.loops.count': LOOP['level']['enum'],
     'home.blocks': ['tiles', 'entities', 'dashboard'],
     'home.errors': ['strong', 'medium', 'weak', 'strong_word', 'medium_word', 'weak_word'],
     'home.period': ['6h', '24h', '7d'],
@@ -274,6 +287,7 @@ DYNAMIC_KEYS = {
     'home.filter': ['all', 'alerts', 'unreachable'],
     'home.help': [
         'unreachable',
+        'loops',
         'health',
         'outages',
         'errors',

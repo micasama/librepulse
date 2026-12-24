@@ -53,6 +53,7 @@ VIEWS = [
     '#/?show=errors',
     '#/?show=outages',
     '#/?show=health',
+    '#/?show=loops',
     '#/?show=unused',
     '#/?filter=alerts',
     '#/switch/2',
@@ -133,6 +134,9 @@ def trapped_examples(folder):
     box['links'][0]['description'] = TRAP2
     docs['firewalls.json']['firewalls'][2]['name'] = TRAP2
     docs['networks.json']['networks'][0]['example_name'] = TRAP
+    loop = docs['loops.json']['loops'][0]
+    loop['description'] = loop['stranger']['name'] = TRAP
+    loop['connected_to'] = TRAP2
     docs['anomalies.json']['items'][0]['message'] = TRAP
     docs['anomalies.json']['items'][1]['subject'] = TRAP2
     docs['schema.json']['features'][1]['effects'][0]['effect'] = TRAP
@@ -292,6 +296,12 @@ class Browser(unittest.TestCase):
         )
         return page
 
+    def without_loops(self, page):
+        """The loop of the examples adds a tile and a line of its own to the home page."""
+        with open(os.path.join(EXAMPLES, 'loops.json'), encoding='utf-8') as f:
+            doc = {**json.load(f), 'loops': [], 'transit': []}
+        page.route(re.compile(r'/data/loops\.json'), lambda route: route.fulfill(json=doc))
+
     def visit(self, page, view):
         page.goto(self.server.url + view)
         page.wait_for_selector('main#view > :not(.loading)', timeout=5000)
@@ -315,7 +325,7 @@ class Browser(unittest.TestCase):
                     )
                     self.assertNotRegex(
                         text,
-                        r'\b(home|switch|port|status|settings|codes|errors|nav|firewalls|chassis)\.[a-z_]+\b',
+                        r'\b(home|switch|port|status|settings|codes|errors|nav|firewalls|chassis|loops)\.[a-z_]+\b',
                         'untranslated key',
                     )
                     self.assertEqual(page.problems, [])
@@ -684,6 +694,113 @@ class Browser(unittest.TestCase):
         self.assertIn(TRAP, page.title())  # organisation, title of the home page
         page.context.close()
 
+    def test_loop_band(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        band = page.locator('.lp-loop-band')
+        expect(band).to_have_count(1)
+        expect(band).to_have_attribute('role', 'alert')
+        text = band.locator('.lp-loop-text').first
+        for words in (
+            'Boucle probable sur sw-hq-1, port GE1/0/1',
+            TRAP,
+            'broadcast/s',
+            'habituel 40/s',
+            'débrancher le port GE1/0/1',
+        ):
+            self.assertIn(words, text.inner_text())
+        # only the loop that is probable and goes on; the copies of the text are not read twice
+        self.assertNotIn('sw-annex-1', band.inner_text())
+        self.assertEqual(band.locator('.lp-loop-text:not([aria-hidden])').count(), 1)
+        expect(page.locator('body')).to_have_class(re.compile('has-loop'))
+        header, box = page.locator('.app-header').bounding_box(), band.bounding_box()
+        self.assertAlmostEqual(box['y'], header['y'] + header['height'], delta=1)
+        self.assertEqual(box['height'], 46)
+        page.mouse.wheel(0, 600)
+        page.wait_for_timeout(200)
+        self.assertAlmostEqual(band.bounding_box()['y'], header['height'], delta=1)  # stays under the header
+        # the same band goes from page to page: its text does not start again
+        page.evaluate("document.querySelector('.lp-loop-band').dataset.same = '1'")
+        band.locator('a').click()
+        page.wait_for_url('**#/switch/2?port=63')
+        expect(page.locator('.lp-loop-band[data-same]')).to_have_count(1)
+        # TV mode: under its top line
+        self.visit(page, '#/tv')
+        expect(page.locator('.tv-top + .lp-loop-tv')).to_have_count(1)
+        # hidden for an hour, on every page and after a new load, but only this loop
+        self.visit(page, '#/')
+        band.locator('button').click()
+        expect(band).to_have_count(0)
+        expect(page.locator('body')).not_to_have_class(re.compile('has-loop'))
+        page.reload()
+        page.wait_for_selector('#tiles')
+        page.wait_for_timeout(300)
+        expect(band).to_have_count(0)
+        saved = page.evaluate("JSON.parse(localStorage.getItem('librepulse.loops_hidden.v1'))")
+        self.assertEqual(len(saved), 1)
+        page.evaluate(
+            "localStorage.setItem('librepulse.loops_hidden.v1', JSON.stringify({'another loop': Date.now() + 1e6}))"
+        )
+        page.reload()
+        expect(band).to_have_count(1)
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_loop_band_without_movement(self):
+        context = self.browser.new_context(
+            locale='fr-FR', reduced_motion='reduce', viewport={'width': 1300, 'height': 900}
+        )
+        page = context.new_page()
+        self.visit(page, '#/')
+        band = page.locator('.lp-loop-band')
+        expect(band).to_have_count(1)
+        self.assertEqual(
+            page.evaluate("document.querySelector('.lp-loop-band').getAnimations({subtree: true}).length"), 0
+        )
+        self.assertEqual(band.locator('.lp-loop-text:visible').count(), 1)
+        context.close()
+
+    def test_loop_on_the_pages(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        # first by itself, and nothing to remove: it was not chosen
+        tile = page.locator('#tiles [data-tile-id]').first
+        self.assertEqual(tile.get_attribute('data-tile-id'), 'loops')
+        self.assertEqual(tile.locator('.tile-remove').count(), 0)
+        todo = page.locator('.wl-todo .wl-row').first
+        expect(todo).to_contain_text('Boucle probable · port GE1/0/1')
+        tile.click()
+        page.wait_for_selector('#tile-detail.open')
+        rows = page.locator('#tile-detail tbody tr')
+        self.assertEqual(rows.count(), 5)  # two loops, the link in transit, the one that is over, the one held
+        self.assertIn(TRAP, rows.nth(0).inner_text())
+        for i, words in enumerate(('très probable', 'port à trouver', 'transit', 'terminée', 'bloqué')):
+            self.assertIn(words, rows.nth(i).inner_text())
+        self.visit(page, '#/switch/2?port=63')
+        self.assertEqual(page.locator('.faceplate g[data-port="63"] .loop-ring.probable').count(), 1)
+        self.assertEqual(page.locator('.faceplate .loop-ring').count(), 1)  # not the port that is held
+        self.assertIn('Boucle probable', page.inner_text('.panel .loop-box'))
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_no_loop_document(self):
+        """An engine older than 3.1, or a document that cannot be read: no band, and every page works."""
+        path = os.path.join(self.data, 'loops.json')
+        with open(path, encoding='utf-8') as f:
+            doc = json.load(f)
+        page = self.page('fr-FR')
+        try:
+            for change in (lambda: os.remove(path), lambda: write(path, []), lambda: write(path, {**doc, 'loops': []})):
+                change()
+                self.visit(page, '#/')
+                page.wait_for_timeout(200)
+                self.assertEqual(page.locator('.lp-loop-band').count(), 0)
+                self.assertEqual(page.locator('#tiles [data-tile-id="loops"]').count(), 0)
+                page.goto('about:blank')
+        finally:
+            write(path, doc)
+        page.context.close()
+
     def test_desk_switch_tile(self):
         page = self.page('fr-FR')
         # not among the tiles shown by default (as in 2.10.1): added to the preferences
@@ -886,6 +1003,7 @@ class Browser(unittest.TestCase):
             switch(5),
         ]
         page.route(re.compile(r'/data/switches\.json'), lambda route: route.fulfill(json=doc))
+        self.without_loops(page)
         self.visit(page, '#/')
         widget = page.locator('#widgets [data-widget="w0"]')
         rows = widget.locator('.wl-row')
@@ -1741,6 +1859,7 @@ class Browser(unittest.TestCase):
             for block in ('tiles', 'entities', 'dashboard'):
                 with self.subTest(width=width, tiles=chosen, block=block):
                     page = self.page('fr-FR')
+                    self.without_loops(page)
                     page.set_viewport_size({'width': width, 'height': 900})
                     self.visit(page, '#/')
                     page.wait_for_selector('#tiles [data-tile-id]')

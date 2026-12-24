@@ -88,6 +88,7 @@
   },
   "help": {
    "unreachable": "LibreNMS can no longer poll them (ping or SNMP). « Ignore » takes the alert away for a test or out-of-service switch (setting of this browser).",
+   "loops": "Finds a loop from what the switches report: broadcast storm coming in through a port, spanning tree topology changes, gateway seen on the wrong side. The port on top is the one the storm comes in through: that is the one to unplug. Links between switches carry it but are not its source.",
    "health": "Sensors read by LibreNMS: power supplies, fans, temperatures (vendor limits), processor and memory. A failed power supply or fan is a critical alert.",
    "outages": "Changes to « down » read by LibreNMS over 24 h. Each row says why it is flagged and whether the port is still down.",
    "errors": "Ports up whose error counters are growing (damaged frames received or sent). The share of packets gives the severity; the « Lead » column gives the most likely cause. Ports that are down are no longer counted: LibreNMS keeps a frozen value there.",
@@ -167,6 +168,14 @@
     "other": "unreachable"
    },
    "ports": "ports up",
+   "loops": {
+    "one": "probable loop",
+    "other": "probable loops"
+   },
+   "loops_possible": {
+    "one": "possible loop",
+    "other": "possible loops"
+   },
    "outages": {
     "one": "flapping port",
     "other": "flapping ports"
@@ -212,6 +221,8 @@
      "other": "{count} ignored"
     },
     "ports": "{up} of {total}",
+    "loops_unknown": "not read yet",
+    "loops_uncounted": "broadcast not counted",
     "outages": {
      "one": "{count} outage / 24 h",
      "other": "{count} outages / 24 h"
@@ -239,6 +250,7 @@
   },
   "detail": {
    "unreachable": "Unreachable switches",
+   "loops": "Loops",
    "errors": "Ports with errors",
    "outages": "Port outages over 24 h",
    "free": "Free ports",
@@ -313,6 +325,10 @@
    "ports": {
     "name": "Ports up",
     "desc": "Share of the ports up across the whole network"
+   },
+   "loops": {
+    "name": "Loops",
+    "desc": "Network loops and broadcast storms: the port to unplug; comes first by itself during a loop"
    },
    "errors": {
     "name": "Ports with errors",
@@ -791,7 +807,102 @@
   "entities_count": {
    "one": "{count} entity",
    "other": "{count} entities"
+  },
+  "loops": {
+   "where": "Where to unplug",
+   "behind": "Behind the port",
+   "broadcast": "Incoming broadcast",
+   "stp": "STP topology",
+   "addresses": "Seen behind the port",
+   "port_unknown": "port to be found",
+   "desk": "suspected desk switch",
+   "macs": {
+    "one": "{count} address in 7 days",
+    "other": "{count} addresses in 7 days"
+   },
+   "transitions": {
+    "one": "port went to forwarding {count} time in 24 h",
+    "other": "port went to forwarding {count} times in 24 h"
+   },
+   "role": {
+    "gateway": "gateway",
+    "switch": "network switch"
+   },
+   "chip": {
+    "probable": "very likely",
+    "possible": "possible",
+    "held": "blocked"
+   },
+   "ended": "over",
+   "over": "from {from} to {to}",
+   "ended_lead": "The storm has stopped: check what had been plugged in",
+   "link": "link",
+   "transit": "transit",
+   "transit_lead": "Link between switches: the storm goes through it, it is not the source",
+   "count": {
+    "probable": {
+     "one": "{count} probable loop",
+     "other": "{count} probable loops"
+    },
+    "possible": {
+     "one": "{count} port to watch",
+     "other": "{count} ports to watch"
+    },
+    "held": {
+     "one": "{count} port blocked by the spanning tree",
+     "other": "{count} ports blocked by the spanning tree"
+    },
+    "ended": {
+     "one": "{count} over for less than 24 h",
+     "other": "{count} over for less than 24 h"
+    }
+   },
+   "none": "no loop going on",
+   "legend": "at each LibreNMS poll · threshold {rate}",
+   "uncounted": "LibreNMS has no broadcast counter for these switches: a storm cannot be seen."
   }
+ },
+ "loops": {
+  "band": "Loop alert",
+  "see_port": "See the port",
+  "see_switch": "See the switch",
+  "hide": "Hide for 1 h",
+  "since": "since",
+  "to_do": "To do:",
+  "rate": "{rate} broadcast/s",
+  "incoming": "incoming",
+  "usual": "usually {rate}/s",
+  "port": "port {port}",
+  "at_port": "{switch}, port {port}",
+  "title": {
+   "probable": "Probable loop on {switch}, port {port}",
+   "possible": "Possible loop on {switch}, port {port}",
+   "probable_switch": "Probable loop under {switch}, port to be found",
+   "possible_switch": "Possible loop under {switch}, port to be found"
+  },
+  "level": {
+   "probable": "Probable loop",
+   "possible": "Possible loop",
+   "held": "Port blocked by the spanning tree"
+  },
+  "todo": {
+   "unplug": "unplug port {port}, then look for the cable plugged in twice",
+   "watch": "watch port {port}, unplug it if this goes on",
+   "switch": "unplug the ports of {switch} one by one until the storm stops",
+   "own_cable": "remove the cable between port {port} and port {other} of the same switch",
+   "held": "the loop is contained; look for the duplicate cable behind this port",
+   "flapping": "check what is plugged into port {port}: its state keeps changing"
+  },
+  "stranger": {
+   "gateway": "gateway {name} seen behind this port",
+   "switch": "switch {name} seen behind this port"
+  },
+  "topology": {
+   "one": "{count} topology change in 1 h",
+   "other": "{count} topology changes in 1 h"
+  },
+  "seen_on": "storm measured on {switch}, port {port}",
+  "reading_lost": "the switch no longer answers, last known values"
  },
  "findings": {
   "kind": "Kind",
@@ -992,7 +1103,8 @@
    "free": "free",
    "poe_fault": "PoE fault",
    "ap": "access point",
-   "desk_confirmed": "desk switch"
+   "desk_confirmed": "desk switch",
+   "loop": "loop"
   },
   "state": {
    "disabled": "disabled",
@@ -1127,6 +1239,7 @@
   "ago": "{value} ago",
   "poe_delivering": "powers a device",
   "errors_short": "Errors",
+  "broadcast": "Broadcast received",
   "kind": "Port type",
   "graphs": "Graphs",
   "graph_bits": "Traffic",
@@ -2250,6 +2363,7 @@
    "vlans": "VLANs",
    "vlan_names": "VLAN names",
    "stp": "Spanning tree",
+   "storms": "Loops and storms (broadcast)",
    "port_outages": "Port outages",
    "device_outages": "Device outages",
    "health": "Hardware health",

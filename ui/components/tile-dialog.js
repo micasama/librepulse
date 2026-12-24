@@ -9,7 +9,7 @@ import { icon, tileIcon } from '../core/icons.js';
 
 // Categories of the menu: the base tiles by subject, then the tiles of connected devices (« device_<type> »).
 const BASE = {
-  ports: ['ports', 'errors', 'outages', 'free', 'slow_10', 'slow_100'],
+  ports: ['ports', 'loops', 'errors', 'outages', 'free', 'slow_10', 'slow_100'],
   switches: ['switches', 'unreachable', 'health', 'firmware', 'lost_neighbours', 'desk_switch'],
   wifi: ['access_points', 'device_access_point', 'device_wifi_client', 'device_wifi_controller'],
 };

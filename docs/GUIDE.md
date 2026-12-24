@@ -182,6 +182,14 @@ validée dans **Paramètres › Appareils** s'applique à tous les appareils qui
 `pc-####` pour les postes, `mitel ####` pour les téléphones. Espaces, accents et autres signes sont acceptés, de 2 à
 40 caractères.
 
+**Boucles et tempêtes de broadcast** : quand un port se met à recevoir une tempête de broadcast, un bandeau rouge
+« Alerte boucle » défile en haut de toutes les pages et du mode TV. Il nomme le port à débrancher, depuis quand, le débit
+de broadcast et son niveau habituel. « Masquer 1 h » le retire de ce navigateur pour cette boucle seulement. La vignette
+« Boucles » passe alors en tête de l'accueil avec le détail, et le port est entouré de rouge sur la façade. C'est un
+indice à vérifier sur place, limité par ce que LibreNMS relève : l'alerte arrive au relevé suivant (5 minutes en
+général), les switchs doivent compter le broadcast, et une boucle entre deux relevés passe inaperçue. Pendant la première
+heure, LibrePulse ne connaît pas encore le niveau habituel des ports.
+
 **Switchs de bureau** : un petit switch repéré derrière une prise peut être confirmé ou rejeté (faux positif) par un
 administrateur ; le choix est gardé.
 
@@ -265,6 +273,7 @@ redémarrer. Les principales clés :
 | `WATCH_KEYWORDS` | mots des descriptions de port qui rendent une coupure digne d'une alerte (liaison, serveur…) |
 | `END_DEVICE_NEIGHBOURS` | début des noms LLDP/CDP d'appareils qui ne sont pas des équipements réseau |
 | `POE`, `POE_MINUTES` | lecture de l'état PoE par LibreNMS, et son intervalle |
+| `BROADCAST_STORM` | broadcast reçu par un port, en paquets par seconde, à partir duquel une boucle est suspectée (1000 par défaut) ; à relever si un réseau très chargé déclenche l'alerte à tort |
 | `UNUSED_DAYS` | nombre de jours après lequel un port éteint est compté inutilisé |
 | `RESTART_SERVICES` | autorise les administrateurs à relancer un service arrêté depuis la page |
 | `SYSTEM_LOGS` | autorise les administrateurs à lire la fin des logs du système depuis la page (`no` : seulement ceux de LibreNMS et de LibrePulse) |

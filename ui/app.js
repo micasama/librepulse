@@ -16,6 +16,7 @@ import { loadSession, canRequest, request, ApiError } from './core/api.js';
 import { setHeader, setHeaderDefaults, dataState, dataCompact } from './components/header.js';
 import { librenmsBase, UI_URL } from './core/settings.js';
 import { openSettings } from './components/settings-dialog.js';
+import { showLoopBand } from './components/loop-band.js';
 import { drawLibrenmsButton, firewallButton, settingsButton, tvButton } from './components/header-buttons.js';
 
 const VIEWS = {
@@ -198,6 +199,7 @@ async function draw({ keepScroll = false } = {}) {
   if (leaveView) leaveView();
   leaveView = null;
   document.body.classList.toggle('tv-mode', name === 'tv');
+  if (name !== 'tv') showLoopBand();   // the TV mode has it under its own top line, once drawn
   applyAppearance();
   markNav(route.parts);
   if (!keepScroll) setHeader({ back: name !== '', status: '' });
@@ -217,6 +219,7 @@ async function draw({ keepScroll = false } = {}) {
       return;
     }
     leaveView = typeof leave === 'function' ? leave : null;
+    if (name === 'tv') showLoopBand();
     if (keepScroll) window.scrollTo(0, scroll);
   } catch (error) {
     if (ticket === drawing) render(main, errorBox(error));

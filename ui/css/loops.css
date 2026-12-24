@@ -1,0 +1,55 @@
+/* loops.css - loops and broadcast storms (3.1): red scrolling band « Alerte boucle » under the header, port ringed on the
+   faceplate. micasama - GPL-3.0-or-later */
+.lp-loop-band { position: sticky; z-index: 9; display: flex; align-items: stretch; height: 46px; color: #fff; overflow: hidden;
+  background: linear-gradient(90deg, #7f1d1d, #b91c1c 30%, #dc2626 60%, #b91c1c); box-shadow: 0 8px 24px rgba(220, 38, 38, .35);
+  font: 600 15px/46px Inter, system-ui, sans-serif; animation: lp-loop-glow 2.4s ease-in-out infinite; }
+.lp-loop-band::before, .lp-loop-band::after { content: ''; position: absolute; left: 0; right: 0; height: 4px; z-index: 2;
+  background: repeating-linear-gradient(-45deg, #111 0 10px, #fbbf24 10px 20px); background-size: 28px 4px; animation: lp-loop-stripes 1s linear infinite; }
+.lp-loop-band::before { top: 0; }
+.lp-loop-band::after { bottom: 0; }
+.lp-loop-label { flex: none; display: flex; align-items: center; gap: 10px; padding: 0 30px 0 22px; position: relative; z-index: 1;
+  background: #111; letter-spacing: 1.6px; text-transform: uppercase; font-weight: 800; font-size: 14px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
+.lp-loop-label .dot { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; animation: lp-loop-ping 1.2s infinite; }
+.lp-loop-label svg { color: #fca5a5; animation: lp-loop-spin 2.4s linear infinite; }
+.lp-loop-track { flex: 1; min-width: 0; overflow: hidden; position: relative;
+  mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
+.lp-loop-run { display: inline-flex; white-space: nowrap; animation: lp-loop-run 38s linear infinite; }
+.lp-loop-band:hover .lp-loop-run, .lp-loop-band:focus-within .lp-loop-run { animation-play-state: paused; }
+.lp-loop-text { flex: none; }
+.lp-loop-text span { padding: 0 18px; }
+.lp-loop-text b { font-weight: 800; }
+.lp-loop-text i { font-style: normal; color: #fde68a; padding: 0 4px; }
+.lp-loop-text .todo { background: rgba(0, 0, 0, .28); border-radius: 6px; padding: 3px 10px; }
+.lp-loop-actions { flex: none; display: flex; align-items: center; gap: 8px; padding: 0 16px; z-index: 1; background: linear-gradient(90deg, transparent, #991b1b 30%); }
+.lp-loop-actions a { color: #7f1d1d; background: #fff; border-radius: 999px; padding: 5px 14px; line-height: 20px; font-size: 13px; font-weight: 700; text-decoration: none; }
+.lp-loop-actions button { color: #fff; background: transparent; border: 1px solid rgba(255, 255, 255, .55); border-radius: 999px;
+  padding: 4px 12px; font: 600 12.5px Inter, system-ui, sans-serif; cursor: pointer; }
+.lp-loop-actions a:focus-visible, .lp-loop-actions button:focus-visible { outline: 2px solid #fde68a; outline-offset: 2px; }
+@keyframes lp-loop-run { to { transform: translateX(-50%); } }
+@keyframes lp-loop-stripes { to { background-position: 28px 0; } }
+@keyframes lp-loop-ping { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, .8); } 70% { box-shadow: 0 0 0 9px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+@keyframes lp-loop-spin { to { transform: rotate(360deg); } }
+@keyframes lp-loop-glow { 50% { box-shadow: 0 8px 34px rgba(239, 68, 68, .6); filter: brightness(1.08); } }
+body.tv-mode .lp-loop-band { height: 64px; line-height: 64px; font-size: 22px; }
+body.tv-mode .lp-loop-label { font-size: 19px; }
+.lp-loop-band.lp-loop-tv { position: relative; border-radius: 14px; margin: 0 0 18px; }
+/* no movement: the text stays still, and is read by sliding it */
+@media (prefers-reduced-motion: reduce) {
+  .lp-loop-band, .lp-loop-band *, .lp-loop-band::before, .lp-loop-band::after { animation: none !important; }
+  .lp-loop-track { overflow-x: auto; scrollbar-width: none; mask-image: none; }
+  .lp-loop-text + .lp-loop-text { display: none; }
+}
+@media (max-width: 760px) {
+  .lp-loop-label { padding: 0 24px 0 12px; letter-spacing: .6px; font-size: 12px; }
+  .lp-loop-label svg { display: none; }
+  .lp-loop-actions { padding: 0 8px; }
+  .lp-loop-actions a { padding: 5px 10px; }
+}
+@media (max-width: 520px) { .lp-loop-actions button { display: none; } }
+@media print { .lp-loop-band { display: none; } }
+
+/* port in a loop on the faceplate: red ring, orange when it is only possible */
+.faceplate .loop-ring { fill: none; stroke: #f87171; stroke-width: 3; pointer-events: none; }
+.faceplate .loop-ring.possible { stroke: #fb923c; }
+.alert-box.loop-box { border-color: rgba(248, 113, 113, .6); background: rgba(248, 113, 113, .12); }

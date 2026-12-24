@@ -11,16 +11,17 @@ import { deskText } from '../components/ui.js';
 import { tile as pastelTile } from '../components/tiles.js';
 import { outageToWatch } from '../components/faceplate.js';
 import { isIgnored, unreachableAlert, powerReminder, slowVerdict, deskSwitches } from '../core/choices.js';
+import { loopTitle, loopsToSee, probableLoops } from '../core/loops.js';
 import { collect, findingsCsv } from './findings.js';
 import { detail as detailCard, freeDays, freeFindings, firmwares, countDevices } from './home-details.js';
 
 // Catalogue in the order of 2.10.1; device tiles are « device_<type> » (types of the data contract).
-const BASE_TILES = ['switches', 'unreachable', 'ports', 'errors', 'outages', 'free', 'health', 'firmware', 'slow_10', 'slow_100',
+const BASE_TILES = ['switches', 'unreachable', 'ports', 'loops', 'errors', 'outages', 'free', 'health', 'firmware', 'slow_10', 'slow_100',
   'access_points', 'desk_switch', 'lost_neighbours'];
 export const CATALOGUE = [...BASE_TILES, ...DEVICE_TYPES.map((type) => `device_${type}`)];
 export const DEFAULT_TILES = ['switches', 'unreachable', 'ports', 'errors', 'outages', 'free', 'health'];
 const MAX_TILES = 24;
-const BASE_PICTURES = { switches: 'switch', unreachable: 'error', ports: 'ports', errors: 'error', outages: 'outage', free: 'free', health: 'health',
+const BASE_PICTURES = { switches: 'switch', unreachable: 'error', ports: 'ports', loops: 'loop', errors: 'error', outages: 'outage', free: 'free', health: 'health',
   firmware: 'chip', slow_10: 'slow', slow_100: 'slow', access_points: 'wifi', desk_switch: 'desk', lost_neighbours: 'link' };
 const DEVICE_PICTURES = {
   workstation: 'computer', laptop: 'laptop', phone: 'phone', printer: 'printer', camera: 'camera', access_point: 'wifi', server: 'server',
@@ -31,6 +32,8 @@ const DEVICE_PICTURES = {
 
 export const deviceTypeOf = (id) => (id.startsWith('device_') ? id.slice(7) : '');
 export const isTile = (id) => CATALOGUE.includes(id);
+// The « Boucles » tile comes first by itself while a storm goes on, even when it was not chosen.
+export const shownTiles = (chosen, loops) => (loopsToSee(loops).some((x) => x.since) && !chosen.includes('loops') ? ['loops', ...chosen] : chosen);
 export const picture = (id) => BASE_PICTURES[id] || DEVICE_PICTURES[deviceTypeOf(id)] || 'switch';
 
 // Tiles chosen in this browser, in their order (2.10.1: at most 24, unknown ones dropped).
@@ -61,20 +64,20 @@ export const FIREWALL_TILE = 'device_firewall';
 const devicesOf = (endpoints, type) => (endpoints ? endpoints.items.filter((d) => d.type === type) : []);
 
 // One tile: value, title, short note under it, picture; grey at zero (nothing to look at); clickable (data-tile) when it has something to show, as in 2.10.1.
-function tile(id, value, text, { note = '', level = '', suffix = '', open = '', clickable: something = false } = {}) {
+function tile(id, value, text, { note = '', level = '', suffix = '', open = '', clickable: something = false, fixed = false } = {}) {
   const clickable = something || open === id;   // open with nothing left to show: a click still closes it
   const attributes = html`${clickable ? html` data-tile="${id}" tabindex="0" role="button" aria-expanded="${String(open === id)}"` : ''} data-tile-id="${id}"`;
   const classes = [clickable ? 'click' : '', open === id ? 'open' : '', id === 'slow_100' ? 'tile-slow-100' : '', value || level ? '' : 'calm'].filter(Boolean).join(' ');
   return pastelTile(value, text, picture(id), { note, level, suffix, attributes, classes,
-    extra: html`<button type="button" class="tile-remove" data-remove="${id}" title="${t('home.tile_remove')}" aria-label="${t('home.tile_remove_short')}">×</button>` });
+    extra: fixed ? '' : html`<button type="button" class="tile-remove" data-remove="${id}" title="${t('home.tile_remove')}" aria-label="${t('home.tile_remove_short')}">×</button>` });
 }
 
 const nothing = () => t('home.tile.note.nothing');
 
-function make(id, doc, { endpoints, firewalls }, open) {
+function make(id, doc, { endpoints, firewalls, loops }, open, fixed) {
   const all = doc.switches;
   const sum = (fn) => all.reduce((n, sw) => n + fn(sw), 0);
-  const options = (more = {}) => ({ open, ...more });
+  const options = (more = {}) => ({ open, fixed, ...more });
   const type = deviceTypeOf(id);
   if (type) {
     const n = id === FIREWALL_TILE && firewalls ? firewalls.firewalls.flatMap((f) => f.members).length : countDevices(devicesOf(endpoints, type));
@@ -95,6 +98,15 @@ function make(id, doc, { endpoints, firewalls }, open) {
       const up = sum((s) => s.ports_up);
       const total = sum((s) => s.ports_total);
       return tile(id, total ? Math.round((100 * up) / total) : 0, t('home.tile.ports'), options({ note: t('home.tile.note.ports', { up: number(up), total: number(total) }), suffix: ' %' }));
+    }
+    case 'loops': {
+      const list = loopsToSee(loops);
+      const probable = probableLoops(loops);
+      const seen = probable.length ? probable : list;
+      const text = t(`home.tile.${probable.length ? 'loops' : 'loops_possible'}`, { count: seen.length });
+      const note = !loops ? t('home.tile.note.loops_unknown') : !loops.ports_counted && !list.length ? t('home.tile.note.loops_uncounted')
+        : seen.length === 1 ? loopTitle(seen[0], true) : seen.length ? t('home.tile.note.on_switches', { count: new Set(seen.map((x) => x.device_id)).size }) : nothing();
+      return tile(id, seen.length, text, options({ note, level: probable.length ? 'alert' : list.length ? 'warning' : '', clickable: Boolean(loops && loops.loops.length + loops.transit.length) }));
     }
     case 'errors': {
       const n = sum((s) => kindCount(s, 'errors'));
@@ -149,7 +161,7 @@ function make(id, doc, { endpoints, firewalls }, open) {
 }
 
 export function tiles(doc, sources, chosen, open) {
-  return html`${chosen.map((id) => make(id, doc, sources, open))}`;
+  return html`${shownTiles(chosen, sources.loops).map((id) => make(id, doc, sources, open, !chosen.includes(id)))}`;
 }
 
 // what the « Ajouter une vignette » dialog shows of a tile
@@ -175,11 +187,11 @@ export function exportFindings(doc, open) {
   return findingsCsv(findingRows(doc, open) || []);
 }
 
-export function detail(doc, endpoints, open, entityOrder) {
+export function detail(doc, { endpoints, loops }, open, entityOrder) {
   if (!open) return '';
   const type = deviceTypeOf(open);
   return detailCard(doc, endpoints, open, { picture: picture(open), deviceTile: type ? { type, name: tileName(open) } : null,
-    exportable: findingRows(doc, open) !== null, entityOrder });
+    exportable: findingRows(doc, open) !== null, entityOrder, loops });
 }
 
 export const needsEndpoints = (ids) => ids.some((id) => deviceTypeOf(id) !== '');

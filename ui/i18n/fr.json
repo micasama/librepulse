@@ -88,6 +88,7 @@
   },
   "help": {
    "unreachable": "LibreNMS n'arrive plus à les interroger (ping ou SNMP). « Ignorer » retire l'alerte d'un switch de test ou hors service (réglage de ce navigateur).",
+   "loops": "Repère une boucle à partir de ce que les switchs remontent : tempête de broadcast qui entre par un port, changements de topologie spanning tree, passerelle vue du mauvais côté. Le port en tête est celui par où la tempête entre : c'est là qu'il faut débrancher. Les liaisons entre switchs la transportent mais n'en sont pas la source.",
    "health": "Capteurs relevés par LibreNMS : alimentations, ventilateurs, températures (limites du constructeur), processeur et mémoire. Une alimentation ou un ventilateur en panne est une alerte critique.",
    "outages": "Passages à l'état « down » relevés par LibreNMS depuis 24 h. Chaque ligne dit pourquoi elle est signalée et si le port est toujours coupé.",
    "errors": "Ports actifs dont les compteurs d'erreurs augmentent (trames abîmées reçues ou émises). La part des paquets indique la gravité ; la colonne « Piste » donne la cause la plus probable. Les ports coupés ne sont plus comptés : LibreNMS y garde une valeur figée.",
@@ -167,6 +168,14 @@
     "other": "injoignables"
    },
    "ports": "ports actifs",
+   "loops": {
+    "one": "boucle probable",
+    "other": "boucles probables"
+   },
+   "loops_possible": {
+    "one": "boucle possible",
+    "other": "boucles possibles"
+   },
    "outages": {
     "one": "port qui coupe",
     "other": "ports qui coupent"
@@ -212,6 +221,8 @@
      "other": "{count} ignorés"
     },
     "ports": "{up} sur {total}",
+    "loops_unknown": "pas encore de relevé",
+    "loops_uncounted": "broadcast non compté",
     "outages": {
      "one": "{count} coupure / 24 h",
      "other": "{count} coupures / 24 h"
@@ -239,6 +250,7 @@
   },
   "detail": {
    "unreachable": "Switchs injoignables",
+   "loops": "Boucles",
    "errors": "Ports en erreur",
    "outages": "Coupures de ports sur 24 h",
    "free": "Ports libres",
@@ -313,6 +325,10 @@
    "ports": {
     "name": "Ports actifs",
     "desc": "Part des ports actifs sur l'ensemble du parc"
+   },
+   "loops": {
+    "name": "Boucles",
+    "desc": "Boucles réseau et tempêtes de broadcast : le port à débrancher ; passe en tête toute seule pendant une boucle"
    },
    "errors": {
     "name": "Ports en erreur",
@@ -791,7 +807,102 @@
   "entities_count": {
    "one": "{count} entité",
    "other": "{count} entités"
+  },
+  "loops": {
+   "where": "Où débrancher",
+   "behind": "Derrière le port",
+   "broadcast": "Broadcast entrant",
+   "stp": "Topologie STP",
+   "addresses": "Vu derrière le port",
+   "port_unknown": "port à trouver",
+   "desk": "switch de bureau suspecté",
+   "macs": {
+    "one": "{count} adresse en 7 jours",
+    "other": "{count} adresses en 7 jours"
+   },
+   "transitions": {
+    "one": "port passé {count} fois en transmission en 24 h",
+    "other": "port passé {count} fois en transmission en 24 h"
+   },
+   "role": {
+    "gateway": "passerelle",
+    "switch": "switch du réseau"
+   },
+   "chip": {
+    "probable": "très probable",
+    "possible": "possible",
+    "held": "bloqué"
+   },
+   "ended": "terminée",
+   "over": "de {from} à {to}",
+   "ended_lead": "La tempête a cessé : vérifier ce qui avait été branché",
+   "link": "liaison",
+   "transit": "transit",
+   "transit_lead": "Liaison entre switchs : la tempête la traverse, ce n'est pas la source",
+   "count": {
+    "probable": {
+     "one": "{count} boucle probable",
+     "other": "{count} boucles probables"
+    },
+    "possible": {
+     "one": "{count} port à surveiller",
+     "other": "{count} ports à surveiller"
+    },
+    "held": {
+     "one": "{count} port bloqué par le spanning tree",
+     "other": "{count} ports bloqués par le spanning tree"
+    },
+    "ended": {
+     "one": "{count} terminée depuis moins de 24 h",
+     "other": "{count} terminées depuis moins de 24 h"
+    }
+   },
+   "none": "aucune boucle en cours",
+   "legend": "à chaque relevé de LibreNMS · seuil {rate}",
+   "uncounted": "LibreNMS n'a aucun compteur de broadcast pour ces switchs : une tempête ne peut pas être vue."
   }
+ },
+ "loops": {
+  "band": "Alerte boucle",
+  "see_port": "Voir le port",
+  "see_switch": "Voir le switch",
+  "hide": "Masquer 1 h",
+  "since": "depuis",
+  "to_do": "À faire :",
+  "rate": "{rate} broadcast/s",
+  "incoming": "entrants",
+  "usual": "habituel {rate}/s",
+  "port": "port {port}",
+  "at_port": "{switch}, port {port}",
+  "title": {
+   "probable": "Boucle probable sur {switch}, port {port}",
+   "possible": "Boucle possible sur {switch}, port {port}",
+   "probable_switch": "Boucle probable sous {switch}, port à trouver",
+   "possible_switch": "Boucle possible sous {switch}, port à trouver"
+  },
+  "level": {
+   "probable": "Boucle probable",
+   "possible": "Boucle possible",
+   "held": "Port bloqué par le spanning tree"
+  },
+  "todo": {
+   "unplug": "débrancher le port {port}, puis chercher le câble branché deux fois",
+   "watch": "surveiller le port {port}, le débrancher si cela continue",
+   "switch": "débrancher un par un les ports de {switch} jusqu'à ce que la tempête cesse",
+   "own_cable": "retirer le câble qui relie le port {port} au port {other} du même switch",
+   "held": "la boucle est contenue ; chercher le câble en double derrière ce port",
+   "flapping": "vérifier ce qui est branché sur le port {port} : son état change sans arrêt"
+  },
+  "stranger": {
+   "gateway": "passerelle {name} vue derrière ce port",
+   "switch": "switch {name} vu derrière ce port"
+  },
+  "topology": {
+   "one": "{count} changement de topologie en 1 h",
+   "other": "{count} changements de topologie en 1 h"
+  },
+  "seen_on": "tempête mesurée sur {switch}, port {port}",
+  "reading_lost": "le switch ne répond plus, dernières valeurs connues"
  },
  "findings": {
   "kind": "Type",
@@ -992,7 +1103,8 @@
    "free": "libre",
    "poe_fault": "défaut PoE",
    "ap": "borne Wi-Fi",
-   "desk_confirmed": "switch de bureau"
+   "desk_confirmed": "switch de bureau",
+   "loop": "boucle"
   },
   "state": {
    "disabled": "désactivé",
@@ -1127,6 +1239,7 @@
   "ago": "il y a {value}",
   "poe_delivering": "alimente un appareil",
   "errors_short": "Erreurs",
+  "broadcast": "Broadcast reçu",
   "kind": "Type de port",
   "graphs": "Graphes",
   "graph_bits": "Trafic",
@@ -2250,6 +2363,7 @@
    "vlans": "VLAN",
    "vlan_names": "Noms des VLAN",
    "stp": "Spanning tree",
+   "storms": "Boucles et tempêtes (broadcast)",
    "port_outages": "Coupures de ports",
    "device_outages": "Coupures d'équipements",
    "health": "Santé du matériel",

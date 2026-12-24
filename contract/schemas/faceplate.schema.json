@@ -457,6 +457,18 @@
         "reachable"
        ]
       }
+     },
+     "broadcast_in_per_second": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "since 1.3.0: broadcast packets received per second; null when the switch does not count them, or the port is down"
      }
     },
     "required": [

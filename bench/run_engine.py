@@ -30,13 +30,14 @@ sys.path[:0] = [BENCH, ROOT]
 import run_legacy  # noqa: E402
 import scenario  # noqa: E402
 import scenario_campus  # noqa: E402
+import scenario_loop  # noqa: E402
 from legacy_codes import DEVICE_TYPES  # noqa: E402
 
 from librepulse.collector import Options, run  # noqa: E402
 from librepulse.librenms import Database, settings  # noqa: E402
 from librepulse.outputs import librenms_map  # noqa: E402
 
-SCENARIOS = {'reference': scenario.build, 'campus': scenario_campus.Campus}
+SCENARIOS = {'reference': scenario.build, 'campus': scenario_campus.Campus, 'loop': scenario_loop.Loop}
 LEGACY_KEYS = {
     'ORGANISATION': 'ORGANISATION',
     'ENTITE': 'ENTITY',
@@ -92,6 +93,7 @@ def memory(sc):
         ip: dict(device_id=ids[e[0]], switch=e[1], port_id=int(e[3]), port=e[2], last_seen=e[4])
         for ip, e in legacy.get('bornes_lieux.json', {}).items()
     }
+    out['loops.json'] = sc.loops_memory() if hasattr(sc, 'loops_memory') else {}
     out['neighbours.json'] = {str(ids[k]): v for k, v in legacy.get('voisins.json', {}).items()}
     return out
 
@@ -106,7 +108,9 @@ def dump(path, obj):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--out', required=True, help='result folder (replaced)')
-    ap.add_argument('--scenario', choices=SCENARIOS, default='reference', help='campus: the switches of other brands')
+    ap.add_argument(
+        '--scenario', choices=SCENARIOS, default='reference', help='campus: other brands; loop: a broadcast storm'
+    )
     ap.add_argument('--keep', action='store_true', help='keep the temporary folder (printed)')
     ap.add_argument(
         '--desk-map',

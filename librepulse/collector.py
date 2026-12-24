@@ -24,6 +24,7 @@ from .analysis import cabling as C
 from .analysis import endpoints as E
 from .analysis import faceplate as F
 from .analysis import firewalls as W
+from .analysis import loops as L
 from .analysis import networks as N
 from .analysis import ports as P
 from .analysis import topology as T
@@ -45,6 +46,7 @@ DNS_BUDGET_SECONDS = 45
 QUICK_DNS_SECONDS = 5
 MAX_DESK_SWITCH_MACS = 60
 PROGRESS_STEPS = 5
+GATEWAY_NETWORKS = 2  # an address of a network device that answers in several networks is a gateway
 
 
 @dataclasses.dataclass
@@ -213,6 +215,8 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
     )
     writer.write('access_points', 'access-points.json', dict(items=ap_items))
     T.attach_access_points(switches, ap_items)
+    loops, loops_memory = _loops(lnms, conf, switches, mem.load(M.LOOPS), now)
+    writer.write('loops', 'loops.json', loops)
     for sw in switches:
         writer.write('faceplate', sw['summary']['path'], sw['faceplate'])
     writer.remove_stale_faceplates({f"{sw['summary']['device_id']}.json" for sw in switches})
@@ -278,6 +282,7 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
     mem.save(M.AP_PLACES, ap_memory)
     mem.save(M.NEIGHBOURS, {str(k): v for k, v in sorted(neighbour_counts.items())})
     mem.save(M.TRAFFIC, dict(points=traffic))
+    mem.save(M.LOOPS, loops_memory)
 
 
 def _arp(lnms: LibreNMS, mem: M.Memory, now: int) -> dict[str, list]:
@@ -383,6 +388,49 @@ def _switches(
         lldp_text.update(extra['lldp'][0])
         lldp_names.update(extra['lldp'][1])
     return switches, neighbour_counts, (lldp_text, lldp_names)
+
+
+def _loops(lnms: LibreNMS, conf, switches: list, memory: dict[str, Any], now: int) -> tuple[dict, dict]:
+    """(body of the `loops` document, memory of the next run); the faceplates receive the broadcast of their ports."""
+    packets = lnms.broadcast_rates()
+    readings = L.Readings(packets, lnms.topology_changes(), lnms.forward_transitions())
+    body, memory = L.detect(switches, readings, memory, conf.broadcast_storm, now)
+    for sw in switches:
+        for p in sw['ports']:
+            p['broadcast_in_per_second'] = L.received(packets.get(p['port_id']), p, now)
+    storms = [x for x in body['loops'] if x['reason'] == 'storm' and x['state'] == 'active' and x['port_id']]
+    if storms:
+        _strangers(lnms, storms)
+    return body, memory
+
+
+def _strangers(lnms: LibreNMS, storms: list[dict[str, Any]]) -> None:
+    """Fills `stranger`: a switch or a gateway of the network seen behind the port a storm comes in by."""
+    types = {d['device_id']: d['type'] for d in lnms.typed_devices() if d['type'] in ('network', 'firewall')}
+    names = lnms.device_names(types)
+    owners = {
+        bare_mac(r['ifPhysAddress']): dict(
+            name=names.get(r['device_id']) or '', role='gateway' if types[r['device_id']] == 'firewall' else 'switch'
+        )
+        for r in lnms.interface_macs()
+        if r['device_id'] in types
+    }
+    for x in storms:
+        entries = lnms.fdb_entries(x['device_id'], [x['port_id']])
+        macs = {e['mac_address'] for e in entries if e['mac_address'] in owners}
+        if not macs:
+            continue
+        networks = {m: {ip.rsplit('.', 1)[0] for ip in ips} for m, ips in lnms.addresses_of_macs([], macs).items()}
+        here = {
+            m: dict(owners[m], role='gateway') if len(networks.get(m, ())) >= GATEWAY_NETWORKS else owners[m]
+            for m in macs
+        }
+        elsewhere = {
+            s['mac_address']
+            for s in lnms.mac_sightings([], macs)
+            if s['device_id'] == x['device_id'] and s['port_id'] != x['port_id']
+        }
+        x['stranger'] = L.stranger(x['since'], entries, elsewhere, here)
 
 
 def _firewalls(lnms: LibreNMS, switches: list, net: F.Network) -> list[dict[str, Any]]:

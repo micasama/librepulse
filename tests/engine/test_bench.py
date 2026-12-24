@@ -30,7 +30,7 @@ from test_librenms import admin_ok  # noqa: E402
 BENCH = os.path.join(ROOT, 'bench')
 DOCUMENTS = {
     'meta', 'schema', 'anomalies', 'switches', 'faceplate', 'links', 'access_points', 'endpoints', 'vlans', 'networks',
-    'traffic', 'corrections', 'firewalls',
+    'traffic', 'corrections', 'firewalls', 'loops',
 }  # fmt: skip
 NAMES = {'access_points': 'access-points'}
 
@@ -187,6 +187,24 @@ class Bench(unittest.TestCase):
         self.assertEqual((len(found), {d['type'] for d in found}), (40, {'camera'}))
         self.assertTrue(all(d['port_devices'] >= 41 and d['switch']['device_id'] == 4 for d in found))
         self.assertEqual(docs['endpoints.json']['random_addresses'], 1)
+
+    def test_loop(self):
+        """A storm behind an unmanaged switch: its port is named, the link to the core is only in transit."""
+        out = os.path.join(self.tmp.name, 'loop')
+        r = run(os.path.join(BENCH, 'run_engine.py'), '--scenario', 'loop', '--out', out)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        run_legacy.create_database(scenario.build())
+        docs = self.documents(out)
+        self.check_contract(docs)
+        (loop,) = docs['loops.json']['loops']
+        self.assertEqual(
+            (loop['switch'], loop['port'], loop['level'], loop['reason']), ('sw-hq-1', '7', 'probable', 'storm')
+        )
+        self.assertEqual((loop['broadcast_per_second'], loop['usual_broadcast_per_second']), (18_400, 40))
+        self.assertEqual((loop['topology_changes_1h'], loop['stranger']), (14, dict(name='core-1', role='gateway')))
+        self.assertEqual([(t['switch'], t['to']) for t in docs['loops.json']['transit']], [('core-1', 'sw-hq-1')])
+        port = next(p for p in docs[f'devices/{loop["device_id"]}.json']['ports'] if p['port_id'] == loop['port_id'])
+        self.assertEqual(port['broadcast_in_per_second'], 18_400)
 
     def test_other_brands(self):
         """The campus network (Extreme, Aruba CX and one switch of each other brand): faceplates, map, end devices."""

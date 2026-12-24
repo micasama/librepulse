@@ -12,6 +12,8 @@ add one item each. Every key is optional.
     END_DEVICE_NEIGHBOURS = sep|axis               regex on LLDP/CDP names of end devices (not network devices)
     POE = yes                                      read PoE and combo port media by SNMP (through `lnms snmp:walk`)
     POE_MINUTES = 15                               at most one SNMP reading per this many minutes
+    BROADCAST_STORM = 1000                         broadcast packets per second received by a port that make a storm
+                                                   (loop); at least 100
     UNUSED_DAYS = 30                               a port down for this long is listed as unused
 
 Where things are on the server (written by install.sh; the defaults below are those of a standard installation):
@@ -44,6 +46,7 @@ import dataclasses
 import os
 import re
 
+from .analysis.loops import DEFAULT_THRESHOLD
 from .analysis.recognition import DEVICE_TYPES, valid_shape, vendor_word_pattern
 from .anomalies import AnomalyLog
 
@@ -85,6 +88,7 @@ class EngineConfig:
     poe: bool = True
     poe_minutes: int = 15
     unused_days: int = 30
+    broadcast_storm: int = DEFAULT_THRESHOLD
     paths: dict[str, str] = dataclasses.field(default_factory=lambda: dict(DEFAULT_PATHS))
     backup_days: int = 7
     restart_services: bool = True
@@ -203,7 +207,7 @@ def parse(text: str, log: AnomalyLog, source: str = 'configuration') -> EngineCo
                 bad(lineno, key, 'expected yes or no')
                 continue
             setattr(conf, key.lower(), b)
-        elif key in ('POE_MINUTES', 'UNUSED_DAYS', 'BACKUP_DAYS'):
+        elif key in ('POE_MINUTES', 'UNUSED_DAYS', 'BACKUP_DAYS', 'BROADCAST_STORM'):
             try:
                 n = int(value)
             except ValueError:
@@ -211,6 +215,8 @@ def parse(text: str, log: AnomalyLog, source: str = 'configuration') -> EngineCo
                 continue
             if key == 'POE_MINUTES':
                 conf.poe_minutes = max(5, n)
+            elif key == 'BROADCAST_STORM':
+                conf.broadcast_storm = max(100, n)
             elif key == 'BACKUP_DAYS':
                 conf.backup_days = min(365, max(1, n))
             else:
