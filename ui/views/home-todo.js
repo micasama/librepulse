@@ -7,6 +7,7 @@ import { html, render } from '../core/html.js';
 import { t, code } from '../core/i18n.js';
 import { duration, number } from '../core/format.js';
 import { link } from '../core/router.js';
+import { broadcast, loopLink, loopsToSee, loopWord } from '../core/loops.js';
 import { isIgnored } from '../core/choices.js';
 import { chip } from '../components/ui.js';
 import { outageToWatch } from '../components/faceplate.js';
@@ -23,7 +24,12 @@ function componentsDown(sw) {
 
 // Problems, most serious first: [{level: critical|warning, rank, weight, sw, text, more, href}]. Nothing is said of the ports and
 // components of a switch that does not answer: their reading is old.
-export function problems(switches) {
+// loops: document loops.json or null; a loop comes before everything, since it can take the whole network down.
+export function problems(switches, loops = null) {
+  const looped = loopsToSee(loops).map((x) => ({ x, sw: switches.find((s) => s.device_id === x.device_id) })).filter(({ sw }) => sw)
+    .map(({ x, sw }) => ({ level: x.level === 'probable' ? 'critical' : 'warning', rank: x.level === 'probable' ? -1 : 3, weight: x.broadcast_per_second || 0, sw,
+      text: [loopWord(x), x.port_id ? t('loops.port', { port: x.port }) : '', x.broadcast_per_second ? broadcast(x.broadcast_per_second) : ''].filter(Boolean).join(' · '),
+      more: x.connected_to || x.description, href: loopLink(x) }));
   const rows = switches.flatMap((sw) => {
     const at = (port) => link(['switch', sw.device_id], port ? { port } : {});
     if (!sw.reachable) {
@@ -45,11 +51,11 @@ export function problems(switches) {
     });
     return found;
   });
-  return rows.sort((a, b) => a.rank - b.rank || b.weight - a.weight || a.sw.name.localeCompare(b.sw.name, undefined, { numeric: true }));
+  return [...looped, ...rows].sort((a, b) => a.rank - b.rank || b.weight - a.weight || a.sw.name.localeCompare(b.sw.name, undefined, { numeric: true }));
 }
 
 export function fillTodo(article, w, ctx) {
-  const rows = problems(ctx.switches);
+  const rows = problems(ctx.switches, ctx.loops);
   const names = new Map(ctx.entities.map((e) => [e.id, e.name]));
   article.classList.toggle('todo-none', !rows.length);
   render(article.querySelector('.todo-count'), rows.length

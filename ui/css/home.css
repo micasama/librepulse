@@ -51,7 +51,7 @@ body.mode-org .tile-add:is(:hover, :focus-visible) { background: rgba(79, 140, 2
   border: 1px solid color-mix(in srgb, var(--c) 32%, transparent);
   box-shadow: inset 0 3px 0 color-mix(in srgb, var(--c) 75%, transparent), var(--shadow);
   transition: transform .35s var(--ease), border-color .3s, box-shadow .3s; }
-.tile-slow { --p: #60a5fa; } .tile-switch { --p: #818cf8; } .tile-error { --p: #fb7185; } .tile-ports { --p: #4ade80; }
+.tile-slow { --p: #60a5fa; } .tile-switch { --p: #818cf8; } .tile-error { --p: #fb7185; } .tile-loop { --p: #f87171; } .tile-ports { --p: #4ade80; }
 .tile-outage { --p: #fb923c; } .tile-free { --p: #38bdf8; } .tile-health { --p: #f472b6; } .tile-chip { --p: #a78bfa; }
 .tile-desk { --p: #fbbf24; } .tile-printer { --p: #2dd4bf; } .tile-computer { --p: #60a5fa; } .tile-phone { --p: #34d399; }
 .tile-link { --p: #818cf8; } .tile-load { --p: #60a5fa; } .tile-poe { --p: #facc15; }

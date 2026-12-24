@@ -6,6 +6,7 @@
 import { html, render } from '../core/html.js';
 import { t, code, language, hasKey } from '../core/i18n.js';
 import { load, loadFaceplate } from '../core/data.js';
+import { loadLoops, loopOnPort, loopWord, loopTodo } from '../core/loops.js';
 import { bitRate, speed, number, duration, shortDate } from '../core/format.js';
 import { link } from '../core/router.js';
 import { icon, tileIcon, deviceSymbol } from '../core/icons.js';
@@ -25,6 +26,7 @@ import { printReport } from '../components/report.js';
 import { canWrite, request, ApiError } from '../core/api.js';
 
 const MARKS = ['free', 'ap', 'lag', 'cp', 'er', 'au', 'l10', 'l100'];   // highlights of the faceplate, also filters of the table
+const LOOP_CHIP = { probable: 'critical', possible: 'warning', held: 'muted' };
 let firstDraw = true;
 
 function tile(id, value, text, picture, { level = '', clickable = false, mark = '' } = {}) {
@@ -221,14 +223,15 @@ export function stateChip(p, freeDays) {
 // Neighbours of a port, an access point under the name it has in « Bornes Wi-Fi ».
 const neighbourNames = (doc, p) => [...accessPoints(p), ...p.neighbours.filter((n) => !n.access_point)].map((x) => (x.device_id === doc.device.device_id ? ownCable(doc, p)?.text : '') || x.name);
 
-function portRows(doc, ports, freeDays) {
+function portRows(doc, ports, freeDays, loopOf) {
   return ports.map((p) => {
     const up = p.oper_status === 'up';
     const load = Math.min(100, Math.round(p.utilisation_percent || 0));
     const native = p.vlans.find((v) => !v.tagged);
     const points = accessPoints(p);
     const offline = points.filter((a) => a.reachable === false).length;
-    const signals = [points.length ? accessPointChip({ total: points.length, offline }, points.length === 1 && !offline ? t('switch.signal.ap') : '') : '',
+    const loop = loopOf(p);
+    const signals = [loop ? chip(LOOP_CHIP[loop.level], t('switch.signal.loop'), `${loopWord(loop)} · ${loopTodo(loop)}`) : '', points.length ? accessPointChip({ total: points.length, offline }, points.length === 1 && !offline ? t('switch.signal.ap') : '') : '',
       ALERTS.er(p) ? chip('critical', t('switch.signal.errors')) : '', p.outages_24h ? chip('warning', t('switch.signal.outages', { count: p.outages_24h })) : '',
       load >= 70 ? chip('warning', t('switch.signal.busy')) : '', p.desk_switch ? (deskToCheck(p) ? chip('warning', t('switch.signal.desk')) : chip('info', t('switch.signal.desk_confirmed'))) : '',
       p.poe === 'delivering' ? chip('warning', '⚡ PoE', t('switch.poe_help')) : p.poe === 'fault' ? chip('critical', t('switch.signal.poe_fault')) : ''];
@@ -319,6 +322,8 @@ export async function show(main, route) {
   }
   const read = await loadFaceplate(summary.path);
   let doc = withDeskVerdicts(read);
+  const loops = await loadLoops();
+  const loopOf = (p) => loopOnPort(loops, p.port_id);
   // links to a neighbour only when LibrePulse follows it (an access point known to LibreNMS has no faceplate)
   const followed = new Set(list.switches.map((s) => s.device_id));
   const switchLink = (deviceId) => (followed.has(deviceId) ? link(['switch', deviceId]) : null);
@@ -370,7 +375,7 @@ export async function show(main, route) {
   panel.className = 'panel';
   panel.setAttribute('aria-label', t('switch.port_sheet'));
   document.body.append(veil, panel);
-  const removeBubble = portBubble(main, (key) => portSummary(doc.ports.find((p) => p.port_id === Number(key)), doc));
+  const removeBubble = portBubble(main, (key) => portSummary(doc.ports.find((p) => p.port_id === Number(key)), doc, loopOnPort(loops, Number(key))));
 
   const drawTiles = () => {
     const shown = tiles(doc, mark, freeDays);
@@ -381,13 +386,13 @@ export async function show(main, route) {
   const drawFaceplate = () => {
     const box = main.querySelector('#faceplates');
     MARKS.forEach((m) => box.classList.toggle(`highlight-${m}`, mark === m));
-    render(box, faceplate(doc, { selectedId: selected, names, freeDays, switchLink }));
+    render(box, faceplate(doc, { selectedId: selected, names, freeDays, switchLink, loopOf }));
     // fits the width of the screen (3.0.3), never below 60 % of its drawn size: a scroll bar beyond
     box.querySelectorAll('svg.faceplate').forEach((svg) => { svg.style.minWidth = `${Math.round(Number(svg.getAttribute('width')) * 0.6)}px`; });
   };
   const drawLegend = () => render(main.querySelector('#legend'), highlightBar(doc, mark, names, freeDays));
   const drawRows = () => {
-    render(main.querySelector('#port-rows'), html`${portRows(doc, doc.ports.filter((p) => p.medium !== 'management'), freeDays)}`);
+    render(main.querySelector('#port-rows'), html`${portRows(doc, doc.ports.filter((p) => p.medium !== 'management'), freeDays, loopOf)}`);
     applyWidths(main.querySelector('#port-rows'));
     applyFilters();
   };
@@ -416,7 +421,7 @@ export async function show(main, route) {
   const open = (portId) => {
     selected = portId;
     const port = doc.ports.find((p) => p.port_id === portId);
-    if (port) render(panel, portSheet(doc, port, switchLink));
+    if (port) render(panel, portSheet(doc, port, switchLink, { loop: loopOf(port), threshold: loops ? loops.threshold_per_second : null }));
     panel.classList.toggle('open', Boolean(port));
     veil.classList.toggle('open', Boolean(port));
     drawFaceplate();

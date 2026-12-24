@@ -26,6 +26,7 @@ librepulse/
     aggregates     aggregated links and their ports (ports_stack, else deduced and marked as such)
     cabling        links between switches: LLDP/CDP, spanning tree, MAC and ARP tables crossed
     firewalls      firewalls: every box once, pairs, high availability
+    loops          loops and broadcast storms: the port to unplug, usual broadcast of each port
     topology       map of the links, traffic history, access points and where they hang from
     faceplate      one switch: from the LibreNMS rows to its faceplate document and home page summary
   outputs/       the documents, written atomically; meta.json last
@@ -73,6 +74,7 @@ One `KEY = VALUE` per line, every key optional (details in `librepulse/config.py
 | `END_DEVICE_NEIGHBOURS` | regex on LLDP/CDP names of end devices | `mitel\|axis\|snc-\|sep\|linux` |
 | `POE`, `POE_MINUTES` | read PoE and combo media by SNMP, at most every N minutes | yes, 15 |
 | `DESK_MAP` | draws the "desk switches" map in LibreNMS every Monday | no |
+| `BROADCAST_STORM` | broadcast packets per second received by a port from which a storm is suspected (100 at least) | 1000 |
 | `UNUSED_DAYS` | a port down this long is listed as unused | 30 |
 
 A bad line is skipped and recorded (`config.invalid`). Device types are the codes of the contract (`workstation`,
@@ -85,7 +87,8 @@ DNS server per network (optional JSON file, written by the interface in a later 
 
 Private to the engine, in `--state`, may change at any version: ARP history (30 days), last time each port was up
 (60 days after the port disappears), where each access point hangs from (90 days), reverse DNS cache, number of
-LLDP/CDP neighbours per switch, last SNMP readings, traffic history (7 days). A damaged file is recorded
+LLDP/CDP neighbours per switch, last SNMP readings, traffic history (7 days), usual broadcast of
+each port, topology changes and loops of the last day. A damaged file is recorded
 (`memory.unreadable`) and the engine starts again from an empty memory.
 
 ## Proof of a device type
