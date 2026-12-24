@@ -83,6 +83,7 @@ One `KEY = VALUE` per line, every key optional (details in `librepulse/config.py
 | `POE`, `POE_MINUTES` | read PoE and combo media by SNMP, at most every N minutes | yes, 15 |
 | `DESK_MAP` | draws the "desk switches" map in LibreNMS every Monday | no |
 | `BROADCAST_STORM` | broadcast packets per second received by a port from which a storm is suspected (100 at least) | 1000 |
+| `NEWS`, `NEWS_PROXY` | security alerts and news read from the Internet (`no`: never); proxy of these readings | yes, none |
 | `UNUSED_DAYS` | a port down this long is listed as unused | 30 |
 
 A bad line is skipped and recorded (`config.invalid`). Device types are the codes of the contract (`workstation`,
