@@ -1938,7 +1938,7 @@
  },
  "settings": {
   "effects": {
-   "title": "Effets de la Carte vivante",
+   "title": "Options de la Carte vivante",
    "help": "Les hexagones s'ouvrent une entité après l'autre, celles qui ont un problème d'abord. Les couleurs des états sont les mêmes à tous les niveaux. Au-delà de {sites} entités, la carte garde ses cercles reliés ; une entité qui a beaucoup de switchs s'affiche en plusieurs pages, les problèmes sur la première.",
    "name": {
     "none": "Aucun",
@@ -2327,7 +2327,7 @@
   "tv_help": {
    "sober": "Un site après l'autre, sans mouvement",
    "control": "Trafic sur 24 h, événements, liaisons",
-   "map": "Les sites reliés, le trafic qui circule",
+   "map": "Un hexagone par site, ouvert à tour de rôle",
    "wall": "Une carte par site, tous à la fois",
    "classic": "Une colonne par entité, tous les switchs, coupures et alertes"
   },

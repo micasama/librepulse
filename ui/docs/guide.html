@@ -331,8 +331,8 @@ clic ; la croix la supprime pour de bon. La touche <strong>T</strong> affiche un
 alerte pour tous les ports.</p>
 <p><img alt="Mode TV Classique" src="captures/mode-tv-classique.png"></p>
 <p><strong>Carte vivante.</strong> Les entités en rouge (switch hors ligne ou en panne, port en erreur) s'ouvrent d'abord, puis celles en
-orange (port à surveiller), puis les autres. <strong>Paramètres › Mode TV</strong> règle les effets (Aucun, Calme, Dynamique,
-Spectaculaire), le temps par entité et les entités ouvertes. Les effets baissent tout seuls sur un écran trop lent. Une
+orange (port à surveiller), puis les autres. Ses options apparaissent dans <strong>Paramètres › Mode TV</strong> quand elle est
+choisie : les effets (Aucun, Calme, Dynamique, Spectaculaire), le temps par entité et les entités ouvertes. Les effets baissent tout seuls sur un écran trop lent. Une
 entité de plus de 30 switchs environ s'affiche en plusieurs pages, les problèmes sur la première ; ce nombre se règle au même
 endroit (30, 45 ou 60). Au-delà de 30 entités, la carte montre des cercles reliés.</p>
 <p><strong>Radio.</strong> À activer dans <strong>Paramètres › Mode TV</strong>. L'écran lit la station directement chez la radio : il lui faut un accès à
@@ -1223,12 +1223,14 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
   Quand une entité tombe en panne, elle s'ouvre tout de suite. Une entité de plus de 30 switchs
   environ s'affiche en plusieurs pages, les problèmes sur la première (30, 45 ou 60 au choix). Au-delà de 30 entités, la carte garde ses
   cercles reliés.</li>
-<li><strong>Quatre niveaux d'effets</strong> (Paramètres › Mode TV) : Aucun, Calme, Dynamique, Spectaculaire. Le niveau baisse tout seul si
+<li><strong>Quatre niveaux d'effets</strong> (Paramètres › Mode TV, quand la Carte vivante est choisie) : Aucun, Calme, Dynamique, Spectaculaire. Le niveau baisse tout seul si
   l'écran n'est pas assez puissant. Temps par entité et entités ouvertes au choix.</li>
 <li><strong>Radio au Mode TV</strong>, désactivée par défaut : six stations de Radio France, d'autres à ajouter à la main ou par l'annuaire
   libre radio-browser.info, source modifiable et testable, source de secours, volume, horaires, coupure pendant une panne.
   Le navigateur lit la station directement chez la radio : la règle de sécurité de la page (CSP) autorise maintenant le son
   en <code>https:</code> et cet annuaire, rien d'autre. Relancer <code>install.sh</code> met à jour celle de nginx ou d'Apache.</li>
+<li><strong>Boutons « Plein écran » et « Quitter le mode TV »</strong> plus grands et plus visibles, dans le panneau de gauche au lieu d'être
+  collés à son bord. « Plein écran » disparaît quand l'écran l'est déjà.</li>
 <li><strong>Alertes de sécurité</strong> : CERT-FR (ANSSI), failles déjà exploitées de la CISA et CVE critiques, les marques trouvées sur le
   réseau d'abord. Bandeau bleu défilant sur l'accueil (il devient rouge pendant une boucle), page « Alertes de sécurité » avec
   les versions touchées et celles lues ici, « Marquer traitée », produits à suivre. « Marque vue ici » ne veut pas dire

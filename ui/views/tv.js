@@ -14,6 +14,7 @@ import { t, language } from '../core/i18n.js';
 import { load, loadOptional, forget, DataError } from '../core/data.js';
 import { pref, setShared, TV_LAYOUTS } from '../core/prefs.js';
 import { duration } from '../core/format.js';
+import { icon } from '../core/icons.js';
 import { link } from '../core/router.js';
 import { appTitle, applyAppearance, DEFAULT_LOGO } from '../core/appearance.js';
 import { ago, model, noteReturns, since } from '../components/tv-model.js';
@@ -44,7 +45,7 @@ export async function show(main, route) {
     </div>
     <div class="tv-banner" id="tv-banner" hidden></div>
     <div class="tv-zone" id="tv-zone"></div>
-    <div class="tv-commands"><button type="button" data-tv="full">${t('tv.full_screen')}</button><button type="button" data-tv="leave">${t('tv.leave')}</button></div></div>`);
+    <div class="tv-commands"><button type="button" data-tv="full">${icon('expand', 20)}${t('tv.full_screen')}</button><button type="button" data-tv="leave">${icon('leave', 20)}${t('tv.leave')}</button></div></div>`);
   applyAppearance();
   const $ = (id) => main.querySelector(`#${id}`);
   $('tv-logo').src = pref('logo') || DEFAULT_LOGO;   // the logo chosen in « Apparence », else the LibrePulse one
