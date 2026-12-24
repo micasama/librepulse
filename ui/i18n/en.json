@@ -1627,6 +1627,36 @@
   "anomaly_help": "Problems met during the last run, merged when identical. The message is in English, as in the logs."
  },
  "tv": {
+  "radio_on": "Radio: {name}",
+  "radio_off": "Radio silent",
+  "radio_live": "live",
+  "hive": {
+   "help": "The network live · each entity opens in turn",
+   "help_closed": "The network live",
+   "all_well": "all is well",
+   "broken": "faulty",
+   "broken_count": {
+    "one": "{count} faulty switch",
+    "other": "{count} faulty switches"
+   },
+   "errors": {
+    "one": "port with errors",
+    "other": "{count} ports with errors"
+   },
+   "errors_count": {
+    "one": "{count} port with errors",
+    "other": "{count} ports with errors"
+   },
+   "watch": {
+    "one": "port to watch",
+    "other": "{count} ports to watch"
+   },
+   "watch_count": {
+    "one": "{count} port to watch",
+    "other": "{count} ports to watch"
+   },
+   "ports": "{up} / {total} ports"
+  },
   "leave": "Leave TV mode",
   "full_screen": "Full screen",
   "live": "LIVE",
@@ -1793,6 +1823,131 @@
   }
  },
  "settings": {
+  "effects": {
+   "title": "Effects of the Live map",
+   "help": "The hexagons open one entity after the other, the ones with a problem first. The colours of the states are the same at every level. Beyond {sites} entities, the map keeps its linked circles; an entity with more than {switches} switches stays closed.",
+   "name": {
+    "none": "None",
+    "calm": "Calm",
+    "dynamic": "Dynamic",
+    "spectacular": "Spectacular"
+   },
+   "what": {
+    "none": "Pages change without animation",
+    "calm": "Slow fades, nothing flies",
+    "dynamic": "Flying opening, one wave",
+    "spectacular": "Burst, waves, particles"
+   },
+   "seconds": "Time per entity",
+   "duration": {
+    "one": "{count} second",
+    "other": "{count} seconds"
+   },
+   "open": "Entities opened",
+   "opened": {
+    "all": "All, in turn",
+    "faults": "Only the ones with a problem",
+    "none": "None, the overview stays"
+   },
+   "auto": "Lower the effects automatically if the TV screen is not powerful enough",
+   "applied": "Live map updated."
+  },
+  "radio": {
+   "title": "Radio on the TV screen",
+   "help": "The TV screen plays the station straight from the radio. It therefore needs Internet access and sound.",
+   "on": "Turn the radio on",
+   "sound": {
+    "alone": "Sound starts by itself in this browser",
+    "refused": "This browser waits for a key or a click before playing sound",
+    "after_click": "The radio played after a click in this browser",
+    "unknown": "The radio has not played in this browser yet",
+    "unknown_help": "Open the TV mode on the screen in question: the result is shown here, in that same browser."
+   },
+   "last": "TV mode, {date}: {state}",
+   "state": {
+    "playing": "the radio is playing",
+    "backup": "the radio is playing, on the backup source",
+    "refused": "sound blocked by the browser",
+    "no_answer": "the station does not answer",
+    "failure": "radio cut during a failure",
+    "hours": "outside the hours",
+    "off": "radio turned off",
+    "closed": "TV mode closed"
+   },
+   "check": "Check",
+   "checked": "State read again.",
+   "how": "How to allow it on a TV",
+   "how_to": {
+    "click": "Opening the TV mode with its button is enough: the click allows the sound, until the page is next reloaded.",
+    "site": "For a screen that starts by itself: in Chrome or Edge, icon left of the address, Site settings, Sound: Allow. In Firefox, same icon, Autoplay: Allow Audio and Video.",
+    "key": "Otherwise, any key of the keyboard or of the remote control starts the sound.",
+    "kiosk": "Browser started by a command (Chrome, Chromium): add --autoplay-policy=no-user-gesture-required."
+   },
+   "station": "Station",
+   "listen": "Listen",
+   "stop": "Stop",
+   "edit": "Edit",
+   "not_heard": "{name}: this browser cannot play the station.",
+   "answer": {
+    "main": "Answers",
+    "backup": "On the backup source",
+    "none": "No longer answers",
+    "asking": "Checking…"
+   },
+   "note": {
+    "fip": "Music, eclectic",
+    "franceinfo": "Rolling news",
+    "franceinter": "General interest",
+    "francemusique": "Classical and jazz",
+    "franceculture": "Culture and debate",
+    "mouv": "Rap and hip-hop"
+   },
+   "name": "Name of the station",
+   "source": "Source",
+   "backup": "Backup source (optional)",
+   "backup_help": "Played by itself if the first one no longer answers",
+   "test": "Test the source",
+   "tested_ok": "The source answers.",
+   "tested_ko": "The source does not answer.",
+   "backup_ok": "The backup source answers.",
+   "backup_ko": "The backup source does not answer.",
+   "other_source": "Find a new source",
+   "restore": "Back to the original",
+   "remove": "Remove the station",
+   "saved": "Station saved.",
+   "added": "{name} added.",
+   "taken": "Source taken from the directory: test it, then save.",
+   "name_missing": "The name of the station is missing.",
+   "bad_source": "The source must be a full address starting with https://.",
+   "add": "Add a station",
+   "directory": "Search the radio directory",
+   "directory_help": "Open directory radio-browser.info, queried by this browser. Without a name, it gives the most played radios of the country.",
+   "search": "Search",
+   "search_name": "Name of the radio",
+   "searching": "Searching…",
+   "directory_failed": "The directory does not answer. The station can be added by hand.",
+   "nothing_found": "No radio with this name.",
+   "add_this": "Add",
+   "take": "Use this source",
+   "volume": "Volume",
+   "fault": "During a failure",
+   "faults": {
+    "cut": "Cut the radio",
+    "keep": "Leave the radio on"
+   },
+   "fault_help": "The radio is cut when a switch has just gone down, as long as the red banner is shown (one hour at most).",
+   "rights": "In a place open to the public or to staff, playing music must be declared (Sacem and Spré in France).",
+   "days": "Hours",
+   "day": {
+    "always": "All the time",
+    "daily": "Every day",
+    "week": "Monday to Friday"
+   },
+   "from": "From",
+   "to": "To",
+   "hour": "{hour}:00",
+   "applied": "Radio updated."
+  },
   "title": "Settings",
   "language": "Language",
   "lang_fr": "Français",

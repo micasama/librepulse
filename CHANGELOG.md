@@ -9,6 +9,16 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   (LibreNMS, LibrePulse, ou système : serveur web, PHP, base de données, cron, erreurs du système), avec niveau, recherche,
   suivi en direct, copie et téléchargement. Lecture seule, liste fermée, mots de passe et communautés SNMP masqués. Les logs
   du système sont lus par la tâche root de LibrePulse et arrivent dans la minute ; `SYSTEM_LOGS = no` les désactive.
+- **Mode TV, Carte vivante** : les entités sont des hexagones, aux couleurs et avec l'icône de leur carte d'accueil. Chacune
+  s'ouvre à tour de rôle, celles qui ont un problème d'abord, avec un petit hexagone par switch : nom, état, ports actifs.
+  Quand une entité tombe en panne, elle s'ouvre tout de suite. Au-delà de 7 entités, la carte garde ses cercles reliés ;
+  une entité de plus de 32 switchs reste fermée.
+- **Quatre niveaux d'effets** (Paramètres › Mode TV) : Aucun, Calme, Dynamique, Spectaculaire. Le niveau baisse tout seul si
+  l'écran n'est pas assez puissant. Temps par entité et entités ouvertes au choix.
+- **Radio au Mode TV**, désactivée par défaut : six stations de Radio France, d'autres à ajouter à la main ou par l'annuaire
+  libre radio-browser.info, source modifiable et testable, source de secours, volume, horaires, coupure pendant une panne.
+  Le navigateur lit la station directement chez la radio : la règle de sécurité de la page (CSP) autorise maintenant le son
+  en `https:` et cet annuaire, rien d'autre. Relancer `install.sh` met à jour celle de nginx ou d'Apache.
 
 ## 3.0.4 — 22/12/2026
 

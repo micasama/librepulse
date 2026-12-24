@@ -104,7 +104,8 @@
       "sober",
       "control",
       "map",
-      "wall"
+      "wall",
+      "classic"
      ]
     },
     "desk_verdicts": {
@@ -148,6 +149,103 @@
     },
     "librenms_logo_image": {
      "type": "string"
+    },
+    "tv_effects": {
+     "enum": [
+      "none",
+      "calm",
+      "dynamic",
+      "spectacular"
+     ]
+    },
+    "tv_effects_auto": {
+     "type": "boolean"
+    },
+    "tv_hive_seconds": {
+     "enum": [
+      5,
+      10,
+      15,
+      20,
+      30
+     ]
+    },
+    "tv_hive_open": {
+     "enum": [
+      "all",
+      "faults",
+      "none"
+     ]
+    },
+    "tv_radio": {
+     "type": "boolean"
+    },
+    "tv_radio_station": {
+     "type": "string",
+     "maxLength": 60
+    },
+    "tv_radio_stations": {
+     "type": "array",
+     "description": "stations added, or whose source was changed",
+     "items": {
+      "type": "object",
+      "required": [
+       "id",
+       "name",
+       "url"
+      ],
+      "properties": {
+       "id": {
+        "type": "string",
+        "maxLength": 60
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 60
+       },
+       "note": {
+        "type": "string",
+        "maxLength": 80
+       },
+       "url": {
+        "type": "string",
+        "maxLength": 500,
+        "pattern": "^https://"
+       },
+       "backup": {
+        "type": "string",
+        "maxLength": 500
+       }
+      }
+     }
+    },
+    "tv_radio_volume": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 100
+    },
+    "tv_radio_days": {
+     "enum": [
+      "always",
+      "daily",
+      "week"
+     ]
+    },
+    "tv_radio_from": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 23
+    },
+    "tv_radio_to": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 24
+    },
+    "tv_radio_fault": {
+     "enum": [
+      "cut",
+      "keep"
+     ]
     }
    }
   }

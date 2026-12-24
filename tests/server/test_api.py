@@ -331,6 +331,13 @@ class Api(unittest.TestCase):
             'home_tiles': ['switches'],
             'entity_icons': {'HQ': 'i_ecole'},
             'tv_layout': 'map',
+            'tv_effects': 'calm',
+            'tv_effects_auto': False,
+            'tv_radio': True,
+            'tv_radio_stations': [
+                {'id': 'c-1', 'name': 'Radio', 'note': '', 'url': 'https://example.org/a', 'backup': ''}
+            ],
+            'tv_radio_volume': 35,
             'desk_verdicts': {'2|63': {'verdict': 'confirmed', 'port': 'GE1/0/1', 'description': ''}},
             'unknown_name': 1,
         }

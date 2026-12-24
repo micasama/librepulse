@@ -210,7 +210,7 @@ réglage.
 |---|---|---|
 | Sobre | `sober` | en ligne / hors ligne, un site après l'autre |
 | Salle de contrôle | `control` | trafic et événements sur 24 h, charge des liaisons |
-| Carte vivante (par défaut) | `map` | les sites reliés, le trafic qui circule |
+| Carte vivante (par défaut) | `map` | un hexagone par entité ; chacune s'ouvre à tour de rôle et montre ses switchs |
 | Mur de sites | `wall` | une carte par site, tous à la fois |
 | Classique | `classic` | cinq compteurs, une colonne par entité avec tous ses switchs, les coupures à surveiller sur 24 h |
 
@@ -220,6 +220,25 @@ clic ; la croix la supprime pour de bon. La touche **T** affiche une alerte d'es
 alerte pour tous les ports.
 
 ![Mode TV Classique](captures/mode-tv-classique.png)
+
+**Carte vivante.** Les entités en rouge (switch hors ligne ou en panne, port en erreur) s'ouvrent d'abord, puis celles en
+orange (port à surveiller), puis les autres. **Paramètres › Mode TV** règle les effets (Aucun, Calme, Dynamique,
+Spectaculaire), le temps par entité et les entités ouvertes. Les effets baissent tout seuls sur un écran trop lent. Au-delà
+de 7 entités, la carte montre des cercles reliés ; une entité de plus de 32 switchs reste fermée.
+
+**Radio.** À activer dans **Paramètres › Mode TV**. L'écran lit la station directement chez la radio : il lui faut un accès à
+Internet et du son. Une source qui ne répond plus se change avec **Modifier** (à la main ou par l'annuaire), et une source de
+secours prend le relais toute seule. La radio se coupe quand un switch vient de tomber, et en dehors des horaires choisis : le
+poste en haut de l'écran est alors gris, et la raison est écrite dans les Paramètres du même navigateur.
+
+Un navigateur refuse le son d'une page ouverte sans aucun geste. Pour un écran TV :
+
+- ouvrir le Mode TV par son bouton suffit, jusqu'au prochain rechargement de la page ;
+- écran qui démarre seul : autoriser le son pour l'adresse de LibrePulse dans les paramètres du site du navigateur ;
+- navigateur Chrome ou Chromium lancé par une commande : ajouter `--autoplay-policy=no-user-gesture-required` ;
+- sinon, n'importe quelle touche du clavier ou de la télécommande lance le son.
+
+Dans un lieu ouvert au public ou au personnel, la diffusion de musique se déclare (Sacem et Spré en France).
 
 ## Maintenance LibreNMS
 

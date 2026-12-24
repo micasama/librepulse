@@ -35,6 +35,9 @@ neighbour: its cable is not a link between switches. `present` of a connected de
 where `ha` always says what is known of high availability (`on`, `deduced`, `off`, `unknown`). `aggregates` of a switch and `aggregate` of a port (faceplate) and of the ends of a
 link (`links.json`): `source` says where the ports come from, `inactive_ports` are only probable.
 
+Added for LibrePulse 3.1: effects of the live map (`tv_effects`, `tv_effects_auto`, `tv_hive_seconds`, `tv_hive_open`) and
+radio (`tv_radio` and `tv_radio_*`) in the values of `settings.json`; `classic` was missing from the values of `tv_layout`.
+
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.
 

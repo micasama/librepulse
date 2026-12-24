@@ -1,10 +1,13 @@
-// tv-map.js - « Carte vivante »: the most linked site in the middle, the others around it, dots running along the links
-// at the pace of their load; the switches offline and what happened on the left, traffic and totals on the right.
-// With one site only, its switches take the place of the sites. micasama - GPL-3.0-or-later
+// tv-map.js - « Carte vivante »: the sites as hexagons that open one after the other (3.1, tv-hive.js), the switches
+// offline and what happened on the left, traffic and totals on the right. With more sites than the hexagons can show, the
+// map of 3.0.4: the most linked site in the middle, the others around it, dots running along the links at the pace of
+// their load. micasama - GPL-3.0-or-later
 
 import { html, render } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { number } from '../core/format.js';
+import { pref } from '../core/prefs.js';
+import { hive, MAX_SITES } from './tv-hive.js';
 import { HOT, trafficOf } from './tv-model.js';
 import { drawCurves, eventLines, fitOffline, gauge, loadText, offlinePanel, rates, ring, still, OK, KO } from './tv-parts.js';
 
@@ -16,6 +19,7 @@ const short = (name, max) => (name.length > max ? `${name.slice(0, max - 1)}…`
 
 export function liveMap(zone) {
   let m = null;
+  let hexagons = null;   // null: the map with dots
   render(zone, html`<div class="tv-main tv-live-map">
     <div class="tv-column"><section class="tv-panel tv-offline"></section><section class="tv-panel tv-plain tv-news"></section></div>
     <section class="tv-panel tv-plain tv-map-panel"><small class="tv-label"></small><svg class="tv-map" id="tv-map"></svg></section>
@@ -84,7 +88,7 @@ export function liveMap(zone) {
   };
 
   const heavy = () => {
-    map();
+    if (!hexagons) map();
     const points = trafficOf(m.traffic);
     drawCurves($('#tv-in'), points, [['in', '#22d3ee']]);
     drawCurves($('#tv-out'), points, [['out', '#a855f7']]);
@@ -98,7 +102,19 @@ export function liveMap(zone) {
       render($('.tv-offline'), offlinePanel(m));
       $('.tv-offline').classList.toggle('quiet', !m.down.length);
       render($('.tv-news'), html`<div class="tv-panel-head"><h2>${t('tv.day')}</h2></div>${eventLines(m.events.slice(0, MAX_EVENTS))}`);
-      $('.tv-map-panel .tv-label').textContent = t('tv.map_help') + (m.network.hidden ? ` · ${t('tv.map_hidden', { count: m.network.hidden })}` : '');
+      if (m.sites.length > 0 && m.sites.length <= MAX_SITES) {
+        if (!hexagons) {
+          render($('.tv-map'), html``);
+          hexagons = hive(zone, $('.tv-main'), $('.tv-map'));
+        }
+        hexagons.update(m);
+      } else if (hexagons) {
+        hexagons.stop();
+        hexagons = null;
+        changed = true;
+      }
+      $('.tv-map-panel .tv-label').textContent = hexagons ? t(pref('tv_hive_open') === 'none' ? 'tv.hive.help_closed' : 'tv.hive.help')
+        : t('tv.map_help') + (m.network.hidden ? ` · ${t('tv.map_hidden', { count: m.network.hidden })}` : '');
       render($('.tv-now'), html`${rates(trafficOf(m.traffic))}`);
       render($('.tv-totals'), html`${ap ? gauge(t('tv.kpi.access_points'), (ap.total - ap.offline) / ap.total, ap.offline ? '#f59e0b' : '#22d3ee', `${ap.total - ap.offline} / ${ap.total}`, ap.offline ? t('tv.offline_count', { count: ap.offline }) : t('tv.all_online_site')) : ''}
         ${gauge(t('tv.kpi.ports'), m.ports.total ? m.ports.up / m.ports.total : 0, '#3b82f6', number(m.ports.up), t('tv.of', { total: number(m.ports.total) }))}`);
@@ -109,6 +125,9 @@ export function liveMap(zone) {
       if (!m) return;
       heavy();
       fitOffline(zone);
+    },
+    stop() {
+      hexagons?.stop();
     },
   };
 }

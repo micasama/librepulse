@@ -23,7 +23,7 @@ Alias "/librepulse/" "@PREFIX@/ui/"
     Options -Indexes -MultiViews
     AllowOverride None
     <IfModule mod_headers.c>
-        Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"
+        Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://de1.api.radio-browser.info; media-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"
         Header always set X-Content-Type-Options nosniff
         Header always set Cache-Control "no-cache"
     </IfModule>

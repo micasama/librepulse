@@ -1627,6 +1627,36 @@
   "anomaly_help": "Problèmes rencontrés lors du dernier passage, regroupés quand ils sont identiques. Le message est en anglais, comme dans les journaux."
  },
  "tv": {
+  "radio_on": "Radio : {name}",
+  "radio_off": "Radio coupée",
+  "radio_live": "en direct",
+  "hive": {
+   "help": "Le réseau en direct · chaque entité s'ouvre à tour de rôle",
+   "help_closed": "Le réseau en direct",
+   "all_well": "tout va bien",
+   "broken": "en panne",
+   "broken_count": {
+    "one": "{count} switch en panne",
+    "other": "{count} switchs en panne"
+   },
+   "errors": {
+    "one": "port en erreur",
+    "other": "{count} ports en erreur"
+   },
+   "errors_count": {
+    "one": "{count} port en erreur",
+    "other": "{count} ports en erreur"
+   },
+   "watch": {
+    "one": "port à surveiller",
+    "other": "{count} ports à surveiller"
+   },
+   "watch_count": {
+    "one": "{count} port à surveiller",
+    "other": "{count} ports à surveiller"
+   },
+   "ports": "{up} / {total} ports"
+  },
   "leave": "Quitter le mode TV",
   "full_screen": "Plein écran",
   "live": "EN DIRECT",
@@ -1793,6 +1823,131 @@
   }
  },
  "settings": {
+  "effects": {
+   "title": "Effets de la Carte vivante",
+   "help": "Les hexagones s'ouvrent une entité après l'autre, celles qui ont un problème d'abord. Les couleurs des états sont les mêmes à tous les niveaux. Au-delà de {sites} entités, la carte garde ses cercles reliés ; une entité de plus de {switches} switchs reste fermée.",
+   "name": {
+    "none": "Aucun",
+    "calm": "Calme",
+    "dynamic": "Dynamique",
+    "spectacular": "Spectaculaire"
+   },
+   "what": {
+    "none": "Les pages changent sans animation",
+    "calm": "Fondus lents, rien ne vole",
+    "dynamic": "Ouverture en vol, une onde",
+    "spectacular": "Éclatement, ondes, particules"
+   },
+   "seconds": "Temps par entité",
+   "duration": {
+    "one": "{count} seconde",
+    "other": "{count} secondes"
+   },
+   "open": "Entités ouvertes",
+   "opened": {
+    "all": "Toutes, à tour de rôle",
+    "faults": "Seulement celles qui ont un problème",
+    "none": "Aucune, la vue d'ensemble reste"
+   },
+   "auto": "Baisser les effets tout seul si l'écran TV n'est pas assez puissant",
+   "applied": "Carte vivante mise à jour."
+  },
+  "radio": {
+   "title": "Radio sur l'écran TV",
+   "help": "L'écran TV lit la station directement chez la radio. Il lui faut donc un accès à Internet et du son.",
+   "on": "Activer la radio",
+   "sound": {
+    "alone": "Le son démarre tout seul sur ce navigateur",
+    "refused": "Ce navigateur attend une touche ou un clic avant de jouer le son",
+    "after_click": "La radio a joué après un clic sur ce navigateur",
+    "unknown": "La radio n'a pas encore joué sur ce navigateur",
+    "unknown_help": "Ouvrez le Mode TV sur l'écran voulu : le résultat s'affiche ici, sur ce même navigateur."
+   },
+   "last": "Mode TV, le {date} : {state}",
+   "state": {
+    "playing": "la radio joue",
+    "backup": "la radio joue, sur la source de secours",
+    "refused": "son bloqué par le navigateur",
+    "no_answer": "la station ne répond pas",
+    "failure": "radio coupée pendant une panne",
+    "hours": "en dehors des horaires",
+    "off": "radio désactivée",
+    "closed": "Mode TV fermé"
+   },
+   "check": "Vérifier",
+   "checked": "État relu.",
+   "how": "Comment l'autoriser sur une TV",
+   "how_to": {
+    "click": "Ouvrir le Mode TV par son bouton suffit : le clic autorise le son, jusqu'au prochain rechargement de la page.",
+    "site": "Pour un écran qui démarre seul : dans Chrome ou Edge, icône à gauche de l'adresse, Paramètres du site, Son : Autoriser. Dans Firefox, même icône, Lecture automatique : Autoriser l'audio et la vidéo.",
+    "key": "Sinon, n'importe quelle touche du clavier ou de la télécommande lance le son.",
+    "kiosk": "Navigateur lancé par une commande (Chrome, Chromium) : ajouter --autoplay-policy=no-user-gesture-required."
+   },
+   "station": "Station",
+   "listen": "Écouter",
+   "stop": "Arrêter",
+   "edit": "Modifier",
+   "not_heard": "{name} : ce navigateur n'arrive pas à lire la station.",
+   "answer": {
+    "main": "Répond",
+    "backup": "Sur la source de secours",
+    "none": "Ne répond plus",
+    "asking": "Vérification…"
+   },
+   "note": {
+    "fip": "Musique, éclectique",
+    "franceinfo": "Information en continu",
+    "franceinter": "Généraliste",
+    "francemusique": "Classique et jazz",
+    "franceculture": "Culture et débats",
+    "mouv": "Rap et hip-hop"
+   },
+   "name": "Nom de la station",
+   "source": "Source",
+   "backup": "Source de secours (facultatif)",
+   "backup_help": "Lue toute seule si la première ne répond plus",
+   "test": "Tester la source",
+   "tested_ok": "La source répond.",
+   "tested_ko": "La source ne répond pas.",
+   "backup_ok": "La source de secours répond.",
+   "backup_ko": "La source de secours ne répond pas.",
+   "other_source": "Chercher une nouvelle source",
+   "restore": "Remettre celle d'origine",
+   "remove": "Retirer la station",
+   "saved": "Station enregistrée.",
+   "added": "{name} ajoutée.",
+   "taken": "Source reprise de l'annuaire : testez-la puis enregistrez.",
+   "name_missing": "Il manque le nom de la station.",
+   "bad_source": "La source doit être une adresse complète qui commence par https://.",
+   "add": "Ajouter une station",
+   "directory": "Chercher dans l'annuaire des radios",
+   "directory_help": "Annuaire libre radio-browser.info, interrogé par ce navigateur. Sans nom, il donne les radios les plus écoutées du pays.",
+   "search": "Chercher",
+   "search_name": "Nom de la radio",
+   "searching": "Recherche…",
+   "directory_failed": "L'annuaire ne répond pas. La station peut être ajoutée à la main.",
+   "nothing_found": "Aucune radio de ce nom.",
+   "add_this": "Ajouter",
+   "take": "Prendre cette source",
+   "volume": "Volume",
+   "fault": "Pendant une panne",
+   "faults": {
+    "cut": "Couper la radio",
+    "keep": "Laisser la radio"
+   },
+   "fault_help": "La radio se coupe quand un switch vient de tomber, tant que le bandeau rouge est affiché (une heure au plus).",
+   "rights": "Dans un lieu ouvert au public ou au personnel, la diffusion de musique se déclare (Sacem et Spré en France).",
+   "days": "Horaires",
+   "day": {
+    "always": "Tout le temps",
+    "daily": "Tous les jours",
+    "week": "Du lundi au vendredi"
+   },
+   "from": "De",
+   "to": "À",
+   "hour": "{hour} h",
+   "applied": "Radio mise à jour."
+  },
   "title": "Paramètres",
   "language": "Langue",
   "lang_fr": "Français",

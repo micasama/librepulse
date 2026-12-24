@@ -151,7 +151,38 @@ dialog.settings-dialog:not(.tile-dialog) { height: min(820px, 92vh); max-height:
 .tv-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 6px 0 10px; }
 .tv-choices .icon-choice { padding: 10px; color: var(--text); font: inherit; cursor: pointer; }
 .tv-choices svg { width: 100%; border-radius: 7px; background: #0b1426; }
-.tv-choices b { font-size: 13px; }
+.tv-choices b, .tv-effects b { font-size: 13px; }
+/* effects of the live map, radio (3.1) */
+.tv-effects { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 6px 0 10px; }
+.tv-effects .icon-choice { padding: 10px; font: inherit; }
+.tv-effects svg { width: 100%; border-radius: 7px; background: #0b1426; }
+.settings-pair { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: flex-end; margin-top: 12px; }
+.settings-pair label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); }
+.settings-pair .settings-slider { min-height: 34px; } .settings-pair .settings-slider input { width: 230px; max-width: 100%; }
+.radio-hours { display: flex; gap: 10px; } .radio-hours .settings-select { min-width: 84px; }
+#set-radio h5 { margin: 14px 0 7px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.radio-check, .radio-list { border: 1px solid var(--border); border-radius: 12px; }
+.radio-check { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0 0; padding: 12px 14px; }
+.radio-check .settings-actions { flex: none; min-width: 0; }
+.radio-sound { flex: 1 1 260px; font-size: 13px; } .radio-sound small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
+.radio-sound b::before, .radio-answer:not(:empty)::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: currentColor; }
+.radio-how { flex-basis: 100%; margin: 2px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.radio-list { overflow: hidden; margin-bottom: 10px; }
+.radio-line, .radio-found { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 9px 14px; }
+.radio-list > * + *, .radio-found { border-top: 1px solid var(--border); }
+.radio-line.active { background: rgba(79, 140, 255, .1); }
+.radio-name { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; font-size: 13.5px; cursor: pointer; } .radio-name small { display: block; color: var(--muted); font-size: 12px; }
+.radio-found .radio-name { cursor: auto; }
+.radio-answer { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.radio-sound.ok b, .radio-answer.ok { color: #34d399; } .radio-answer.warning { color: #fbbf24; } .radio-sound.critical b, .radio-answer.critical, .radio-none { color: #f87171; } .radio-answer.muted { color: var(--muted); }
+[data-theme="light"] :is(.radio-sound.ok b, .radio-answer.ok) { color: #15803d; } [data-theme="light"] .radio-answer.warning { color: #b45309; }
+[data-theme="light"] :is(.radio-sound.critical b, .radio-answer.critical, .radio-none) { color: #be123c; }
+.radio-line .dialog-button, .radio-found .dialog-button, .radio-check .dialog-button, .radio-editor .dialog-button, #set-radio > .settings-actions .dialog-button { padding: 6px 12px; font-size: 12.5px; }
+.radio-editor { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; background: rgba(148, 163, 184, .08); }
+.radio-editor label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; }
+:is(.radio-editor, .radio-search) input { box-sizing: border-box; width: 100%; padding: 8px 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--card); color: var(--text); font: inherit; font-size: 13px; }
+.radio-editor [data-radio="save"] { margin-left: auto; }
+.radio-directory { margin-top: 10px; } .radio-search { display: flex; gap: 8px; } .radio-search .dialog-button { flex: none; }
 .icon-choice.auto { border-style: dashed; }
 
 /* devices: naming forms */
