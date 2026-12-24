@@ -38,7 +38,7 @@ class Api(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.mkdtemp()
-        cls.dirs = {k: os.path.join(cls.tmp, k) for k in ('data', 'requests', 'backups')}
+        cls.dirs = {k: os.path.join(cls.tmp, k) for k in ('data', 'requests', 'backups', 'logs', 'root')}
         for d in cls.dirs.values():
             os.makedirs(d)
         cls.conf = os.path.join(cls.tmp, 'librepulse.conf')
@@ -47,6 +47,7 @@ class Api(unittest.TestCase):
                 f"LIBRENMS_DIR = {os.path.join(HERE, 'stub_librenms')}\nDATA_DIR = {cls.dirs['data']}\n"
                 f"REQUESTS_DIR = {cls.dirs['requests']}\nBACKUP_DIR = {cls.dirs['backups']}\n"
                 f"UI_DIR = {os.path.join(ROOT, 'ui')}\nRESTART_SERVICES = yes\n"
+                f"LOG_DIR = {cls.dirs['logs']}\nROOT_DIR = {cls.dirs['root']}\n"
             )
         with open(os.path.join(cls.dirs['data'], 'meta.json'), 'w') as f:
             f.write('{"document": "meta"}')
@@ -153,6 +154,58 @@ class Api(unittest.TestCase):
             f.write('{}')
         self.assertEqual(self.call('data/maintenance.json', 'reader')[0], 403)
         self.assertEqual(self.call('data/maintenance.json', 'admin')[0], 200)
+
+    def test_logs(self):
+        def log(name, lines=200, who='admin'):
+            status, answer = self.api({'action': 'log', 'log': name, 'lines': lines}, who)
+            return status, answer
+
+        self.assertEqual(log('collect', who='reader'), (403, {'error': 'admin', 'ok': False}))
+        for name, lines in (
+            ('../secret', 200),
+            ('/etc/passwd', 200),
+            (['web'], 200),
+            ('collect', 10**6),
+            ('collect', '200'),
+        ):
+            self.assertEqual(log(name, lines)[0], 400, name)
+        self.assertEqual(log('collect')[1]['state'], 'absent')
+        path = os.path.join(self.dirs['logs'], 'collect.log')
+        with open(path + '.1', 'wb') as f:
+            f.write(b''.join(b'old %d\n' % i for i in range(300)))
+        with open(path, 'wb') as f:
+            f.write(b'\x1b[31mred\x1b[0m \xff password=S3cret\n')
+        status, answer = log('collect')
+        self.assertEqual((status, answer['state'], answer['source'], answer['pending']), (200, 'ok', path, False))
+        self.assertEqual((len(answer['lines']), answer['lines'][-2:]), (200, ['old 299', 'red ? password=***']))
+        with open(path, 'wb') as f:
+            f.write(b'x' * 100 + b'\n' + b'y' * 600000 + b'\nend\n')
+        os.unlink(path + '.1')
+        self.assertEqual(log('collect')[1]['lines'], ['end'], 'only the end of a huge file, no half line')
+        os.unlink(path)
+        os.symlink(os.path.join(self.tmp, 'secret.json'), path)
+        self.assertEqual((log('collect')[1]['state'], log('collect')[1]['lines']), ('unreadable', []))
+        os.unlink(path)
+        self.assertEqual(self.queued(), [])
+
+    def test_system_logs_are_asked_to_root(self):
+        ask = {'action': 'log', 'log': 'web', 'lines': 200}
+        for _ in range(2):
+            answer = self.api(ask)[1]
+            self.assertEqual((answer['state'], answer['pending'], answer['lines']), ('waiting', True, []))
+        self.assertEqual([(r['action'], r['args']) for r in self.queued()], [('system_log', {'log': 'web'})])
+        self.setUp()
+        os.makedirs(os.path.join(self.dirs['root'], 'logs'))
+        doc = dict(
+            log='web', state='ok', source='/var/log/nginx/error.log', read_at=int(time.time()), lines=['a'] * 300
+        )
+        for age, pending in ((0, False), (120, True)):
+            doc['read_at'] = int(time.time()) - age
+            with open(os.path.join(self.dirs['root'], 'logs', 'web.json'), 'w', encoding='utf-8') as f:
+                json.dump(doc, f)
+            answer = self.api(ask)[1]
+            self.assertEqual((answer['state'], answer['pending'], len(answer['lines'])), ('ok', pending, 200))
+            self.assertEqual(len(self.queued()), int(pending))
 
     def test_no_path_out_of_the_data_folder(self):
         for path in (

@@ -44,6 +44,7 @@ from .lnms import discovery_command
 
 ACTIONS = ('collect', 'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance')
 ROOT_ACTIONS = ('restart',)
+SYSTEM_LOG = 'system_log'  # also done by root; not shown among the requests: repeated while a log is on screen
 HISTORY, DNS_TESTS, CERTIFICATE, DESK_MAP = (
     'requests-history.json',
     'dns-tests.json',
@@ -94,7 +95,7 @@ def run(ctx: Context) -> int:
             _write_maintenance(ctx, runs)
         done = 0
         for req in files.pending_requests(ctx.paths['REQUESTS_DIR']):
-            if req['action'] in ROOT_ACTIONS:
+            if req['action'] in (*ROOT_ACTIONS, SYSTEM_LOG):
                 continue  # restarts.py, as root
             if done >= MAX_PER_RUN:
                 break
@@ -513,6 +514,7 @@ def write_server_document(ctx: Context, history: list[dict[str, Any]]) -> None:
             message='',
         )
         for r in files.pending_requests(p['REQUESTS_DIR'])
+        if r['action'] != SYSTEM_LOG
     ]
     requests = sorted(pending + history + restarts, key=lambda e: (e.get('requested_at') or 0, e['id']), reverse=True)
     tests = _dns_tests(ctx)

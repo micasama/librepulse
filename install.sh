@@ -366,6 +366,7 @@ mkdir -p "$PREFIX.new"
 for p in $PARTS; do [ -e "$HERE/$p" ] && cp -R "$HERE/$p" "$PREFIX.new/"; done
 cp -R "$PREFIX.new/docs/captures" "$PREFIX.new/ui/docs/"   # screenshots of the « Code source » and « Guide » pages
 cp "$PREFIX.new/server/core.php" "$PREFIX.new/librenms-plugin/src/core.php"   # the plugin is copied into LibreNMS
+cp "$PREFIX.new/server/logs.php" "$PREFIX.new/librenms-plugin/src/logs.php"   # read by core.php
 find "$PREFIX.new" \( -name __pycache__ -o -name '*.pyc' -o -name '*.local' \) -prune -exec rm -rf {} +
 chown -R root:root "$PREFIX.new"
 chmod -R u=rwX,go=rX "$PREFIX.new"

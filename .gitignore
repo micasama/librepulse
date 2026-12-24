@@ -8,7 +8,8 @@ tests/mots_interdits.local
 *.local
 node_modules/
 ui/docs/captures/
-# copy of server/core.php made by install.sh in the installed plugin
+# copies of server/core.php and logs.php made by install.sh in the installed plugin
 librenms-plugin/src/core.php
+librenms-plugin/src/logs.php
 # anonymised copies of a real network (bench/run_snapshot.py): private, never published
 *snapshot*.json.gz

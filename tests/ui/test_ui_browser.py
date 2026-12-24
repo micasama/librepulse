@@ -172,6 +172,7 @@ class Server:
 
     def __init__(self, data):
         self.posts = []
+        self.logs, self.log_answers = [], {}
         self.admin = True
         self.data_query = False  # documents asked as data?document=<path>, as the LibreNMS plugin does
         self.data_asked = []
@@ -212,6 +213,12 @@ class Server:
                 body = json.loads(self.rfile.read(length))
                 if body.get('action') == 'whoami':
                     answer = dict(ok=True, user='someone', admin=server.admin, restart_enabled=True)
+                elif body.get('action') == 'log':  # asked again every few seconds: not kept among the posts
+                    server.logs.append(body)
+                    answer = dict(
+                        ok=True, log=body['log'], source='', read_at=int(time.time()), pending=False, lines=[]
+                    )
+                    answer |= dict(state='ok') | server.log_answers.get(body['log'], {})
                 else:
                     server.posts.append((self.path, dict(self.headers), body))
                     answer = dict(ok=True, request='20261213-120000-0123abcd')
@@ -2137,6 +2144,55 @@ class Browser(unittest.TestCase):
             with open(path, 'w', encoding='utf-8') as f:
                 f.write(before)
 
+    def test_server_logs(self):
+        self.server.log_answers = {
+            'librenms': dict(
+                source='/opt/librenms/logs/librenms.log',
+                lines=[
+                    '[2026-12-24T13:05:14][WARNING] SNMP timeout: sw-hq-3',
+                    '[2026-12-24T13:42:37][ERROR] Mail: ' + TRAP,
+                    '#0 /opt/librenms/app/Mail.php(12): send()',
+                    '[2026-12-24T14:10:16][INFO] done, 0 errors',
+                ],
+            ),
+            'web': dict(state='waiting', read_at=None, pending=True),
+        }
+        try:
+            page = self.page('fr-FR')
+            self.visit(page, '#/settings/maintenance')
+            logs = page.locator('.server-logs')
+            expect(logs.locator('pre span')).to_have_count(4)
+            expect(logs.locator('.terminal-state')).to_contain_text('1 erreur · 1 avertissement')
+            expect(logs.locator('pre')).to_contain_text(TRAP)
+            logs.locator('[data-log="level"]').select_option('critical')
+            expect(logs.locator('pre span')).to_have_count(2)  # the error and its call trace
+            logs.locator('[data-log="level"]').select_option('all')
+            logs.locator('[data-log="find"]').fill('SW-HQ-3')
+            expect(logs.locator('pre mark')).to_have_text(['sw-hq-3'])
+            with page.expect_download() as d:
+                logs.locator('[data-log-save]').click()
+            with open(d.value.path(), encoding='utf-8') as f:
+                self.assertEqual(f.read(), '[2026-12-24T13:05:14][WARNING] SNMP timeout: sw-hq-3\n')
+            logs.locator('[data-log="find"]').fill('nowhere')
+            expect(logs.locator('.terminal')).to_contain_text('Aucune ligne')
+            logs.locator('[data-log="find"]').fill('')
+            logs.locator('[data-log="follow"]').uncheck()
+            logs.locator('[data-log="name"]').select_option('web')
+            expect(logs.locator('.terminal')).to_contain_text('dans la minute')
+            self.server.log_answers['web'] = dict(
+                source='/var/log/nginx/error.log', lines=['2026/12/24 [crit] 1#1: disk']
+            )
+            expect(logs.locator('pre .critical')).to_have_count(1, timeout=8000)  # waited for, even when not followed
+            before = len(self.server.logs)
+            page.wait_for_timeout(6000)
+            self.assertEqual(len(self.server.logs), before, 'not followed: asked no more')
+            self.assertIsNone(page.evaluate('window.__xss'))
+            # maintenance.json does not exist yet: the browser reports the 404 by itself
+            self.assertEqual([p for p in page.problems if '404' not in p], [])
+            page.context.close()
+        finally:
+            self.server.log_answers = {}
+
     def test_space_under_the_buttons_of_a_page(self):
         for width in (1280, 390):
             page = self.page('fr-FR')
@@ -2243,6 +2299,7 @@ class Browser(unittest.TestCase):
                 ('#/?mode=mac', '#mode-bar.visible'),
                 ('#/settings/devices', '.settings-dialog [data-form]'),
                 ('#/settings/maintenance', '.settings-dialog [data-run]'),
+                ('#/settings/maintenance', '.settings-dialog [data-log]'),
                 ('#/settings/shared', '#set-server-save'),
                 ('#/settings/backup', '#set-backup-now'),
                 ('#/?show=device_workstation', '[data-modify]'),

@@ -21,7 +21,7 @@ sys.path.insert(0, ROOT)
 from librepulse import config  # noqa: E402
 from librepulse.analysis.recognition import DEVICE_TYPES  # noqa: E402
 from librepulse.anomalies import AnomalyLog  # noqa: E402
-from librepulse.server import maintenance, status, tasks  # noqa: E402
+from librepulse.server import maintenance, status, system_logs, tasks  # noqa: E402
 
 PLACEHOLDERS = {'PREFIX', 'CONF_DIR', 'LOG_DIR', 'BIN', 'USER', 'LANG', 'PHP_FPM', 'PHP_HANDLER', 'PYTHON'}
 
@@ -275,6 +275,64 @@ class SameLists(unittest.TestCase):
         enum = schema['properties']['requests']['items']['properties']['action']['enum']
         self.assertEqual(sorted(enum), sorted(tasks.ACTIONS + tasks.ROOT_ACTIONS + ('invalid',)))
 
+    def test_logs(self):
+        php = read('server', 'logs.php')
+        files_read = re.findall(r"^    '([a-z_]+)' => \['[A-Z_]+', '", php, re.M)
+        self.assertEqual(php_list(php, 'SYSTEM_LOGS'), list(system_logs.LOGS))
+        js = re.search(r'const LOGS = \{(.*?)\};', read('ui', 'components', 'server-logs.js')).group(1)
+        names = [n for group in re.findall(r'\[(.*?)\]', js) for n in re.findall(r"'([a-z_]+)'", group)]
+        self.assertEqual(names, files_read + list(system_logs.LOGS))
+
+    @unittest.skipUnless(shutil.which('php'), 'php missing')
+    def test_secrets_are_hidden_the_same_way(self):
+        """server/logs.php and system_logs.py hide passwords, tokens and SNMP communities, and leave the rest."""
+        cases = [
+            (
+                "snmpget '-v2c' '-c' 'S3cret' '-Oqv' 'udp:10.98.0.13:161'",
+                "snmpget '-v2c' '-c' *** '-Oqv' 'udp:10.98.0.13:161'",
+            ),
+            ('/usr/bin/snmpwalk -v2c -cS3cret 10.98.0.13', '/usr/bin/snmpwalk -v2c -c*** 10.98.0.13'),
+            ("snmpget -v3 -u me -A 'S3cret S3cret' -X S3cret -a SHA", 'snmpget -v3 -u me -A *** -X *** -a SHA'),
+            (
+                'login {"username":"me","password":"S3cret, S3cret","x":1}',
+                'login {"username":"me","password":***,"x":1}',
+            ),
+            (r'body "{\"password\":\"S3cret\",\"x\":1}"', r'body "{\"password\":***,\"x\":1}"'),
+            ('cut {"password":"S3cret S3cret', 'cut {"password":***'),
+            ('DB_PASSWORD=S3cret DB_HOST=db', 'DB_PASSWORD=*** DB_HOST=db'),
+            ('request: "GET /api?token=S3cret&x=1 HTTP/1.1"', 'request: "GET /api?token=***&x=1 HTTP/1.1"'),
+            ('Authorization: Basic UzNjcmV0', 'Authorization: ***'),
+            ('X-Auth-Token: S3cret', 'X-Auth-Token: ***'),
+            ('sent Bearer S3cretS3cret', 'sent Bearer ***'),
+            ('Cookie: a=S3cret; b=S3cret', 'Cookie: ***'),
+            ('proxy http://me:S3cret@proxy:3128', 'proxy http://me:***@proxy:3128'),
+            (
+                "SQL: insert into `devices` (`community`) values (S3cret, 1))",
+                'SQL: insert into `devices` (`community`) values ***',
+            ),
+            (
+                'update `devices` set `community` = S3cret where `device_id` = 3',
+                'update `devices` set `community` = *** where `device_id` = 3',
+            ),
+            ("#3 /opt/x.php(12): login('me', 'S3cret')", "#3 /opt/x.php(12): login('***', '***')"),
+            ("Access denied for user 'x'@'localhost' (using password: YES)", None),
+            ('[2026-12-24T13:05:14][ERROR] RRD: Permission denied', None),
+            ('php -c /etc/php.ini x', None),
+            ('Médiathèque : 12 €', None),
+        ]
+        code = 'require $argv[1]; echo json_encode(array_map("LibrePulse\\log_line", json_decode($argv[2])));'
+        lines = [line for line, _ in cases]
+        r = subprocess.run(
+            ['php', '-r', code, os.path.join(ROOT, 'server', 'logs.php'), json.dumps(lines)],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for (line, wanted), from_php in zip(cases, json.loads(r.stdout)):
+            with self.subTest(line=line):
+                self.assertEqual(system_logs.clean(line), wanted or line)
+                self.assertEqual(from_php, wanted or line)
+
     def test_restartable_services(self):
         php = re.search(r"const RESTARTABLE = '/(.*)/';", read('server', 'core.php')).group(1)
         py = status.RESTARTABLE.pattern.replace(r'\Z', '$')
@@ -304,6 +362,11 @@ class Plugin(unittest.TestCase):
         self.assertIn(
             "cp \"$PREFIX.new/server/core.php\" \"$PREFIX.new/librenms-plugin/src/core.php\"", read('install.sh')
         )
+        for name in re.findall(r"require_once __DIR__ \. '/([a-z]+\.php)'", core):
+            self.assertRegex(read('server', name), r'(?m)^namespace LibrePulse;$')
+            self.assertIn(
+                f'cp "$PREFIX.new/server/{name}" "$PREFIX.new/librenms-plugin/src/{name}"', read('install.sh')
+            )
 
     def test_routes_match_the_interface(self):
         """The plugin answers the same addresses as api.php, below /librepulse/."""

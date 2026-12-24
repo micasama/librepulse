@@ -213,6 +213,17 @@ dialog.tile-dialog { width: min(980px, 96vw); }
 .terminal pre .ok, .terminal-state.ok { color: #34d399; } .terminal pre .warning, .terminal-state.warning { color: #fbbf24; }
 .terminal pre .critical, .terminal-state.critical { color: #f87171; } .terminal pre .dim { color: #7387a6; }
 .terminal p { margin: 0; padding: 9px 12px; border-top: 1px solid #22304a; font-size: 12.5px; line-height: 1.45; }
+/* « Logs du serveur » (3.1) */
+.log-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin: 0 0 8px; }
+.log-tools label { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 12px; color: var(--muted); }
+.log-tools :is(select, input) { box-sizing: border-box; height: 36px; max-width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--card); color: var(--text); font-family: inherit; font-size: 13px; }
+.log-tools .log-which { flex: 0 1 280px; } .log-tools .log-find { flex: 1 1 200px; } .log-tools :is(.log-which select, .log-find input) { width: 100%; }
+.log-what { margin: 0 0 10px; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.log-what code { font-size: 11.5px; color: var(--accent2); overflow-wrap: anywhere; } [data-theme="light"] .log-what code { color: #0e7490; }
+.server-logs .terminal { margin-bottom: 0; } .server-logs .terminal pre { min-height: 60px; }
+.server-logs .terminal mark { border-radius: 3px; background: rgba(251, 191, 36, .32); color: inherit; }
+.terminal-bar button:disabled { opacity: .45; cursor: default; }
+.log-live { display: inline-flex; align-items: center; gap: 6px; color: #c3cfe2; cursor: pointer; } .log-live input { margin: 0; accent-color: #4f8cff; }
 @media (max-width: 760px) { .maintenance-row { flex-direction: column; align-items: stretch; gap: 8px; } }
 
 /* the lists of the home page lose their third column on a narrow screen; here it is the type to choose */

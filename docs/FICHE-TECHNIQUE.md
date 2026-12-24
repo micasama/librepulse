@@ -80,6 +80,9 @@ LibreNMS, une à la fois, avec leur résultat à l'écran :
 | Mettre à jour la liste des constructeurs | `lnms maintenance:fetch-ouis` |
 | Vérifier l'installation | `validate.php` |
 
+La même page montre, en lecture seule, la fin des logs du serveur (liste fermée, secrets masqués). Ceux du système sont lus
+par la tâche root, à la demande ; `SYSTEM_LOGS = no` les désactive.
+
 ## Sur le serveur
 
 | Quoi | Où |
