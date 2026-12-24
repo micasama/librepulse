@@ -22,6 +22,12 @@ UI = os.path.join(ROOT, 'ui')
 SCHEMAS = os.path.join(ROOT, 'contract', 'schemas')
 with open(os.path.join(SCHEMAS, 'maintenance.schema.json'), encoding='utf-8') as _f:
     MAINTENANCE = json.load(_f)['properties']['runs']['items']['properties']
+with open(os.path.join(UI, 'components', 'server-logs.js'), encoding='utf-8') as _f:
+    LOG_NAMES = [
+        n
+        for g in re.findall(r'\[(.*?)\]', re.search(r'const LOGS = (.*)', _f.read()).group(1))
+        for n in re.findall(r"'(\w+)'", g)
+    ]
 PLURAL = {'zero', 'one', 'two', 'few', 'many', 'other'}
 
 # Keys built at run time (t(`prefix.${value}`)): every value the code can give.
@@ -318,6 +324,13 @@ DYNAMIC_KEYS = {
     ],
     'maintenance.state': ['waiting', *MAINTENANCE['state']['enum']],
     'maintenance.result': [code for code in MAINTENANCE['code']['enum'] if code],
+    # « Logs du serveur » (ui/components/server-logs.js; the names are compared with the server in test_install.py)
+    'logs.group': ['librenms', 'librepulse', 'system'],
+    'logs.name': LOG_NAMES,
+    'logs.what': LOG_NAMES,
+    'logs.levels': ['all', 'warning', 'critical'],
+    'logs.state': ['waiting', 'absent', 'unreadable', 'off'],
+    'logs.problem': ['refused', 'failed'],
     'settings.where': ['all', 'page', 'tv'],
     'settings.backup_part': ['config', 'data', 'state'],
     'settings.backup_files': ['config', 'data', 'state'],

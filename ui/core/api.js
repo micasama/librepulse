@@ -134,3 +134,10 @@ export async function request(action, args = {}) {
   const answer = await send({ action, ...args });
   return answer.request;
 }
+
+// The end of one log of the server (« Paramètres > Maintenance LibreNMS »): { state, source, read_at, pending, lines }.
+export async function readLog(log, lines) {
+  const answer = await send({ action: 'log', log, lines });
+  if (!Array.isArray(answer.lines)) throw new ApiError('server');
+  return answer;
+}

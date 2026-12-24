@@ -35,7 +35,7 @@ ui/
                    chassis (SVG drawing of a firewall from a list of parts), firewall-models (their catalogue: add a model there),
                    commands (useful commands per switch family: dialog and port sheet lines, never run),
                    report (intervention sheet of a switch, printed from print/report.html),
-                   settings-dialog (the « Paramètres » dialog and its twelve tabs), maintenance (its LibreNMS commands),
+                   settings-dialog (the « Paramètres » dialog and its twelve tabs), maintenance (its LibreNMS commands), server-logs,
                    tv-* (model, shared pieces and one module per layout of the TV mode, tv-alerts for « Classique »)
   views/           one module per page: home, switch (+ port-sheet), search, map, access-points, firewalls, vlans, networks,
                    traffic, status, tv, settings; findings (notable ports, shared)
@@ -111,10 +111,11 @@ it); a foreign `Origin` is refused. Body at most 256 KiB, `{"action": ..., ...}`
 | `backup` / `delete_backup` `{file}` / `ssl_check` | admin | queues a backup, its deletion, a certificate check |
 | `maintenance` `{command, device_id}` | admin | queues one LibreNMS command of a closed list: `ping`, `poll`, `discover` (with a switch), `fetch_ouis`, `validate`; its output lands in the `maintenance` document while it runs |
 | `restart` `{unit}` | admin | queues a service restart (only when `RESTART_SERVICES = yes`, only listed units, never cron) |
+| `log` `{log, lines}` | admin | the last 200, 500 or 1000 lines of one log of a closed list: `librenms`, `daily`, `collect`, `tasks`, `desk_map`, `install`, read at once; `web`, `php`, `database`, `cron`, `system`, read by root (`librepulse restarts`) within a minute (a `system_log` request is left when the copy is older than 55 s). Answer: `{state, source, read_at, pending, lines}`, `state` being `ok`, `absent`, `unreadable`, `waiting` or `off` (`SYSTEM_LOGS = no`) |
 
 `type` is a device type of the contract (`""` keeps the recognised type). Documents are changed under a lock and
 renamed in place. Queued actions are files of `REQUESTS_DIR`, at most 50 waiting, the same request waiting once:
-`librepulse tasks` (user librenms, every minute) runs all of them except `restart`, which only
+`librepulse tasks` (user librenms, every minute) runs all of them except `system_log` and `restart`, which only
 `librepulse restarts` (root, every minute) runs after checking the unit again, that it is loaded, and that it was
 not restarted in the last 10 minutes. Results land in the `server` document. Answers: `200 {"ok": true, ...}`,
 `400` invalid, `401` no session, `403` refused, `404`, `405`, `429` too many waiting requests.

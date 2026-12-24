@@ -2924,6 +2924,79 @@
   "din_clip": "DIN rail clip",
   "fins": "cooling fins"
  },
+ "logs": {
+  "title": "Server logs",
+  "which": "Log to show",
+  "level": "Level",
+  "lines": "Lines",
+  "last": "Last {count}",
+  "find": "Search",
+  "find_hint": "a switch, an address, a word",
+  "read_only": "Read-only",
+  "follow": "Follow live",
+  "download": "Download",
+  "output": "Content of the log",
+  "group": {
+   "librenms": "LibreNMS",
+   "librepulse": "LibrePulse",
+   "system": "System"
+  },
+  "levels": {
+   "all": "Everything",
+   "warning": "Warnings and errors",
+   "critical": "Errors only"
+  },
+  "name": {
+   "librenms": "Errors and warnings",
+   "daily": "Nightly update",
+   "collect": "Collection (every 5 minutes)",
+   "tasks": "Tasks and requests of the page",
+   "desk_map": "Desk switches map",
+   "install": "Installation and updates",
+   "web": "Web server (nginx or Apache)",
+   "php": "PHP",
+   "database": "Database",
+   "cron": "Scheduled tasks (cron)",
+   "system": "System errors"
+  },
+  "what": {
+   "librenms": "What LibreNMS reports when a page, a poll or an alert goes wrong.",
+   "daily": "The update and clean-up LibreNMS does every night. “Returned: 0” means it worked.",
+   "collect": "What the LibrePulse collection reports when it fails. Empty when all is well.",
+   "tasks": "What the LibrePulse tasks report when they fail. Empty when all is well.",
+   "desk_map": "The drawing of the “Desk switches” map in LibreNMS, every Monday, if it is turned on.",
+   "install": "The details of the LibrePulse installations and updates.",
+   "web": "Errors of the web server: page not found, access denied, PHP not answering.",
+   "php": "Errors of the PHP service: start, memory, stopped processes.",
+   "database": "Messages of MariaDB or MySQL: start, disk space, damaged tables.",
+   "cron": "The scheduled tasks started on the server, including the polling of the switches.",
+   "system": "Warnings and errors of the system: disk, memory, stopped services."
+  },
+  "reading": "Reading…",
+  "not_read": "Not read",
+  "nothing": "Nothing to report",
+  "errors": {
+   "one": "{count} error",
+   "other": "{count} errors"
+  },
+  "warnings": {
+   "one": "{count} warning",
+   "other": "{count} warnings"
+  },
+  "empty": "This log is empty.",
+  "none": "No line matches the level and the search.",
+  "late": "Still waiting. The LibrePulse task started by root may not be running any more: see the Server page.",
+  "state": {
+   "waiting": "System logs arrive within a minute.",
+   "absent": "This log does not exist on this server.",
+   "unreadable": "LibrePulse is not allowed to read this file.",
+   "off": "Reading the system logs is turned off (SYSTEM_LOGS = no in librepulse.conf)."
+  },
+  "problem": {
+   "refused": "Reading refused. Sign in to LibreNMS again with an administrator account.",
+   "failed": "The server did not answer. Tried again in a few seconds if “Follow live” is ticked."
+  }
+ },
  "maintenance": {
   "help": "These buttons run a LibreNMS command on the server. They are for administrators. None removes a device or changes the configuration of a switch. The command starts within a minute, one at a time.",
   "admin": "These commands are for LibreNMS administrators.",

@@ -237,6 +237,19 @@ dire. Aucune ne supprime d'appareil ni ne change la configuration d'un switch.
 
 ![Maintenance LibreNMS](captures/maintenance.png)
 
+**Logs du serveur**, en bas de la même page : un menu déroulant choisit le log, les plus récentes lignes sont en bas. On filtre
+par niveau ou par mot (un switch, une adresse), on copie ou on télécharge ce qui est affiché.
+
+| Groupe | Logs |
+|---|---|
+| **LibreNMS** | erreurs et avertissements (`logs/librenms.log`), mise à jour de la nuit (`logs/daily.log`) |
+| **LibrePulse** | collecte, tâches, carte des switchs de bureau, installation (`/var/log/librepulse/`) |
+| **Système** | serveur web, PHP, base de données, cron, avertissements et erreurs du système |
+
+Les logs du système arrivent dans la minute : seul root peut les lire, la tâche root de LibrePulse le fait à la demande et
+efface sa copie au bout d'une heure. Mots de passe, jetons et communautés SNMP reconnus sont masqués ; relire tout de même un
+log avant de le transmettre, il contient des adresses et des noms d'utilisateurs.
+
 ## Configuration
 
 Tout ce qui est propre à votre organisation est dans **`/etc/librepulse/librepulse.conf`** (ou se règle depuis la
@@ -254,6 +267,7 @@ redémarrer. Les principales clés :
 | `POE`, `POE_MINUTES` | lecture de l'état PoE par LibreNMS, et son intervalle |
 | `UNUSED_DAYS` | nombre de jours après lequel un port éteint est compté inutilisé |
 | `RESTART_SERVICES` | autorise les administrateurs à relancer un service arrêté depuis la page |
+| `SYSTEM_LOGS` | autorise les administrateurs à lire la fin des logs du système depuis la page (`no` : seulement ceux de LibreNMS et de LibrePulse) |
 | `CERTIFICATE_URL` | adresse HTTPS dont le certificat est contrôlé chaque heure (vide : celle de LibreNMS) |
 | `DESK_MAP` | `yes` : dessine la carte « Switchs de bureau » dans LibreNMS (`no` par défaut) ; à changer avec `install.sh --desk-map` ou `--no-desk-map`, qui règle aussi les droits et la tâche |
 | `BACKUP_DAYS` | nombre de sauvegardes quotidiennes gardées |

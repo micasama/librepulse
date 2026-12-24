@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -29,6 +30,7 @@ from librepulse.server import (  # noqa: E402
     restarts,
     settings_import,
     status,
+    system_logs,
     tasks,
 )
 
@@ -475,6 +477,67 @@ class Restarts(Folders):
         run = Runner({'systemctl show': (0, 'not-found\n'), 'logger': (0, '')})
         restarts.run(self.conf, lambda: NOW, run)
         self.assertEqual(self.history()[0], ('redis.service', 'refused', 'unit not found on this server'))
+
+
+class SystemLogs(Folders):
+    def ask(self, rid, log):
+        return self.request(rid, 'system_log', {'log': log})
+
+    def answer(self, log):
+        path = os.path.join(self.conf.paths['ROOT_DIR'], 'logs', f'{log}.json')
+        self.assertEqual(os.stat(path).st_mode & 0o777, 0o640)
+        with open(path, encoding='utf-8') as f:
+            return json.load(f)
+
+    def test_a_file_then_the_journal(self):
+        log = os.path.join(self.tmp, 'error.log')
+        with open(log + '.1', 'w', encoding='utf-8') as f:
+            f.write('before\n')
+        with open(log, 'w', encoding='utf-8') as f:
+            f.write('2026/12/24 [error] token=S3cret\n')
+        entry = dict(
+            __REALTIME_TIMESTAMP=str(NOW * 10**6), PRIORITY='3', SYSLOG_IDENTIFIER='mariadbd', MESSAGE='disk full'
+        )
+        run = Runner({'journalctl': (0, json.dumps(entry) + '\nnot json\n')})
+        logs = dict(system_logs.LOGS, web=([log], ['nginx.service']), database=([], ['mariadb.service']))
+        with mock.patch.object(system_logs, 'LOGS', logs):
+            self.ask('20261224-100000-00000001', 'web')
+            self.ask('20261224-100001-00000002', 'database')
+            self.assertEqual(restarts.run(self.conf, lambda: NOW, run), 0)
+        web, database = self.answer('web'), self.answer('database')
+        self.assertEqual((web['source'], web['lines']), (log, ['before', '2026/12/24 [error] token=***']))
+        self.assertEqual((database['state'], database['source']), ('ok', 'journalctl -u mariadb.service'))
+        self.assertRegex(database['lines'][0], r'^\d{4}-\d\d-\d\dT[\d:]{8} \[ERROR\] mariadbd: disk full$')
+        self.assertEqual(len(database['lines']), 1)
+        self.assertEqual(os.listdir(self.conf.paths['REQUESTS_DIR']), [])
+        self.assertFalse(os.path.exists(os.path.join(self.conf.paths['ROOT_DIR'], 'restarts.json')), 'not a restart')
+
+    def test_closed_list_links_and_switch_off(self):
+        run = Runner({'journalctl': (0, '')})
+        for i, name in enumerate(('../../etc/shadow', '/etc/shadow', 'shadow', ['web'], None)):
+            self.ask(f'20261224-100000-0000000{i}', name)
+        restarts.run(self.conf, lambda: NOW, run)
+        self.assertEqual((os.listdir(self.conf.paths['ROOT_DIR']), run.calls), (['restarts.lock'], []))
+        secret, link, twin = (os.path.join(self.tmp, n) for n in ('secret', 'link.log', 'twin.log'))
+        with open(secret, 'w', encoding='utf-8') as f:
+            f.write('private\n')
+        os.symlink(secret, link)
+        self.assertEqual(system_logs.read_tail(secret), ['private'])
+        self.assertEqual(system_logs.read_tail(link), [])
+        os.link(secret, twin)
+        self.assertEqual(system_logs.read_tail(twin), [])
+        self.conf.system_logs = False
+        self.ask('20261224-100001-00000001', 'cron')
+        restarts.run(self.conf, lambda: NOW, run)
+        self.assertEqual(run.calls, [])
+
+    def test_removed_after_an_hour(self):
+        run = Runner({'journalctl': (0, '')})
+        self.ask('20261224-100000-00000001', 'cron')
+        restarts.run(self.conf, time.time, run)
+        self.assertEqual(self.answer('cron')['state'], 'ok')
+        restarts.run(self.conf, lambda: time.time() + 3700, run)
+        self.assertEqual(os.listdir(os.path.join(self.conf.paths['ROOT_DIR'], 'logs')), [])
 
 
 class Import(Folders):

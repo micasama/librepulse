@@ -13,7 +13,7 @@
 <div class="topbar"><a class="back-to-page" href="../">← Retour à LibrePulse</a></div>
 <header><div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 12h.01M10 12h.01M14 12h.01M18 12h.01"/></svg></div><div><h1>Guide</h1><p>Installation, utilisation, configuration, sécurité · version 3.0.4</p></div></header>
 <div class="layout">
-<nav><a class="n2" href="#g-guide-de-librepulse">Guide de LibrePulse</a><a class="n2" href="#g-avant-de-commencer">Avant de commencer</a><a class="n2" href="#g-installer">Installer</a><a class="n3" href="#g-ou-en-plugin-librenms">Ou en plugin LibreNMS</a><a class="n2" href="#g-vérifier">Vérifier</a><a class="n2" href="#g-reprendre-les-réglages-de-la-210">Reprendre les réglages de la 2.10</a><a class="n2" href="#g-utiliser-la-page">Utiliser la page</a><a class="n3" href="#g-mode-tv">Mode TV</a><a class="n2" href="#g-maintenance-librenms">Maintenance LibreNMS</a><a class="n2" href="#g-configuration">Configuration</a><a class="n2" href="#g-carte-switchs-de-bureau">Carte « Switchs de bureau »</a><a class="n2" href="#g-sauvegardes">Sauvegardes</a><a class="n2" href="#g-réinstaller-désinstaller">Réinstaller, désinstaller</a><a class="n2" href="#g-dépannage">Dépannage</a><a class="n2" href="#g-tests-et-contributions">Tests et contributions</a><a class="n2" href="#f-fiche-technique">Fiche technique</a><a class="n2" href="#f-versions-minimum">Versions minimum</a><a class="n2" href="#f-qui-peut-faire-quoi">Qui peut faire quoi</a><a class="n2" href="#f-ce-quil-lit-ce-quil-écrit">Ce qu&#x27;il lit, ce qu&#x27;il écrit</a><a class="n2" href="#f-flux-réseau">Flux réseau</a><a class="n2" href="#f-équipements-reconnus">Équipements reconnus</a><a class="n2" href="#f-maintenance-librenms">Maintenance LibreNMS</a><a class="n2" href="#f-sur-le-serveur">Sur le serveur</a><a class="n2" href="#n-notice-librepulse-en-plugin-sur-un-librenms-en-service">Notice : LibrePulse en plugin sur un LibreNMS en service</a><a class="n2" href="#n-ce-que-librepulse-fait-et-ne-fait-pas">Ce que LibrePulse fait, et ne fait pas</a><a class="n2" href="#n-avant">Avant</a><a class="n2" href="#n-1-vérifier-sans-rien-installer">1. Vérifier sans rien installer</a><a class="n2" href="#n-2-installer">2. Installer</a><a class="n2" href="#n-3-contrôler">3. Contrôler</a><a class="n2" href="#n-4-donner-accès">4. Donner accès</a><a class="n2" href="#n-mettre-à-jour-une-version-déjà-installée">Mettre à jour une version déjà installée</a><a class="n2" href="#n-couper-ou-retirer">Couper ou retirer</a><a class="n2" href="#n-si-un-modèle-de-switch-est-mal-dessiné">Si un modèle de switch est mal dessiné</a><a class="n2" href="#installation-installation">Installation</a><a class="n2" href="#installation-minimum-versions">Minimum versions</a><a class="n2" href="#installation-install">Install</a><a class="n2" href="#installation-as-a-librenms-plugin">As a LibreNMS plugin</a><a class="n2" href="#installation-where-things-go">Where things go</a><a class="n2" href="#installation-what-changes-in-librenms">What changes in LibreNMS</a><a class="n2" href="#installation-access">Access</a><a class="n2" href="#installation-settings-of-version-210">Settings of version 2.10</a><a class="n2" href="#installation-uninstall">Uninstall</a><a class="n2" href="#installation-lab">Lab</a><a class="n2" href="#h-historique-des-versions">Historique des versions</a><a class="n2" href="#h-304-22122026">3.0.4 — 22/12/2026</a><a class="n2" href="#h-303-19122026">3.0.3 — 19/12/2026</a><a class="n2" href="#h-302-19122026">3.0.2 — 19/12/2026</a><a class="n2" href="#h-301-18122026">3.0.1 — 18/12/2026</a><a class="n2" href="#h-300-18122026">3.0.0 — 18/12/2026</a><a class="n2" href="#h-2101-13122026">2.10.1 — 13/12/2026</a><a class="n2" href="#h-2100-12122026">2.10.0 — 12/12/2026</a><a class="n2" href="#h-292-12122026">2.9.2 — 12/12/2026</a><a class="n2" href="#h-291-12122026">2.9.1 — 12/12/2026</a><a class="n2" href="#h-290-12122026">2.9.0 — 12/12/2026</a><a class="n2" href="#h-283-12122026">2.8.3 — 12/12/2026</a><a class="n2" href="#h-282-11122026">2.8.2 — 11/12/2026</a><a class="n2" href="#h-281-11122026">2.8.1 — 11/12/2026</a><a class="n2" href="#h-280-11122026">2.8.0 — 11/12/2026</a><a class="n2" href="#h-271-11122026">2.7.1 — 11/12/2026</a><a class="n2" href="#h-270-11122026">2.7.0 — 11/12/2026</a><a class="n2" href="#h-266-11122026">2.6.6 — 11/12/2026</a><a class="n2" href="#h-265-11122026">2.6.5 — 11/12/2026</a><a class="n2" href="#h-264-11122026">2.6.4 — 11/12/2026</a><a class="n2" href="#h-263-11122026">2.6.3 — 11/12/2026</a><a class="n2" href="#h-262-11122026">2.6.2 — 11/12/2026</a><a class="n2" href="#h-261-11122026">2.6.1 — 11/12/2026</a><a class="n2" href="#h-260-11122026">2.6.0 — 11/12/2026</a><a class="n2" href="#h-251-11122026">2.5.1 — 11/12/2026</a><a class="n2" href="#h-250-11122026">2.5.0 — 11/12/2026</a><a class="n2" href="#h-248-11122026">2.4.8 — 11/12/2026</a><a class="n2" href="#h-247-11122026">2.4.7 — 11/12/2026</a><a class="n2" href="#h-246-11122026">2.4.6 — 11/12/2026</a><a class="n2" href="#h-245-11122026">2.4.5 — 11/12/2026</a><a class="n2" href="#h-244-11122026">2.4.4 — 11/12/2026</a><a class="n2" href="#h-243-11122026">2.4.3 — 11/12/2026</a><a class="n2" href="#h-242-10122026">2.4.2 — 10/12/2026</a><a class="n2" href="#h-241-10122026">2.4.1 — 10/12/2026</a><a class="n2" href="#h-240-10122026">2.4.0 — 10/12/2026</a><a class="n2" href="#h-232-10122026">2.3.2 — 10/12/2026</a><a class="n2" href="#h-231-10122026">2.3.1 — 10/12/2026</a><a class="n2" href="#h-230-10122026">2.3.0 — 10/12/2026</a><a class="n2" href="#h-221-10122026">2.2.1 — 10/12/2026</a><a class="n2" href="#h-220-10122026">2.2.0 — 10/12/2026</a><a class="n2" href="#h-211-10122026">2.1.1 — 10/12/2026</a><a class="n2" href="#h-210-10122026">2.1.0 — 10/12/2026</a><a class="n2" href="#h-200-10122026">2.0.0 — 10/12/2026</a><a class="n2" href="#h-1x-décembre-2026-version-interne">1.x — décembre 2026 (version interne)</a></nav>
+<nav><a class="n2" href="#g-guide-de-librepulse">Guide de LibrePulse</a><a class="n2" href="#g-avant-de-commencer">Avant de commencer</a><a class="n2" href="#g-installer">Installer</a><a class="n3" href="#g-ou-en-plugin-librenms">Ou en plugin LibreNMS</a><a class="n2" href="#g-vérifier">Vérifier</a><a class="n2" href="#g-reprendre-les-réglages-de-la-210">Reprendre les réglages de la 2.10</a><a class="n2" href="#g-utiliser-la-page">Utiliser la page</a><a class="n3" href="#g-mode-tv">Mode TV</a><a class="n2" href="#g-maintenance-librenms">Maintenance LibreNMS</a><a class="n2" href="#g-configuration">Configuration</a><a class="n2" href="#g-carte-switchs-de-bureau">Carte « Switchs de bureau »</a><a class="n2" href="#g-sauvegardes">Sauvegardes</a><a class="n2" href="#g-réinstaller-désinstaller">Réinstaller, désinstaller</a><a class="n2" href="#g-dépannage">Dépannage</a><a class="n2" href="#g-tests-et-contributions">Tests et contributions</a><a class="n2" href="#f-fiche-technique">Fiche technique</a><a class="n2" href="#f-versions-minimum">Versions minimum</a><a class="n2" href="#f-qui-peut-faire-quoi">Qui peut faire quoi</a><a class="n2" href="#f-ce-quil-lit-ce-quil-écrit">Ce qu&#x27;il lit, ce qu&#x27;il écrit</a><a class="n2" href="#f-flux-réseau">Flux réseau</a><a class="n2" href="#f-équipements-reconnus">Équipements reconnus</a><a class="n2" href="#f-maintenance-librenms">Maintenance LibreNMS</a><a class="n2" href="#f-sur-le-serveur">Sur le serveur</a><a class="n2" href="#n-notice-librepulse-en-plugin-sur-un-librenms-en-service">Notice : LibrePulse en plugin sur un LibreNMS en service</a><a class="n2" href="#n-ce-que-librepulse-fait-et-ne-fait-pas">Ce que LibrePulse fait, et ne fait pas</a><a class="n2" href="#n-avant">Avant</a><a class="n2" href="#n-1-vérifier-sans-rien-installer">1. Vérifier sans rien installer</a><a class="n2" href="#n-2-installer">2. Installer</a><a class="n2" href="#n-3-contrôler">3. Contrôler</a><a class="n2" href="#n-4-donner-accès">4. Donner accès</a><a class="n2" href="#n-mettre-à-jour-une-version-déjà-installée">Mettre à jour une version déjà installée</a><a class="n2" href="#n-couper-ou-retirer">Couper ou retirer</a><a class="n2" href="#n-si-un-modèle-de-switch-est-mal-dessiné">Si un modèle de switch est mal dessiné</a><a class="n2" href="#installation-installation">Installation</a><a class="n2" href="#installation-minimum-versions">Minimum versions</a><a class="n2" href="#installation-install">Install</a><a class="n2" href="#installation-as-a-librenms-plugin">As a LibreNMS plugin</a><a class="n2" href="#installation-where-things-go">Where things go</a><a class="n2" href="#installation-what-changes-in-librenms">What changes in LibreNMS</a><a class="n2" href="#installation-access">Access</a><a class="n2" href="#installation-settings-of-version-210">Settings of version 2.10</a><a class="n2" href="#installation-uninstall">Uninstall</a><a class="n2" href="#installation-lab">Lab</a><a class="n2" href="#h-historique-des-versions">Historique des versions</a><a class="n2" href="#h-à-venir-31">À venir (3.1)</a><a class="n2" href="#h-304-22122026">3.0.4 — 22/12/2026</a><a class="n2" href="#h-303-19122026">3.0.3 — 19/12/2026</a><a class="n2" href="#h-302-19122026">3.0.2 — 19/12/2026</a><a class="n2" href="#h-301-18122026">3.0.1 — 18/12/2026</a><a class="n2" href="#h-300-18122026">3.0.0 — 18/12/2026</a><a class="n2" href="#h-2101-13122026">2.10.1 — 13/12/2026</a><a class="n2" href="#h-2100-12122026">2.10.0 — 12/12/2026</a><a class="n2" href="#h-292-12122026">2.9.2 — 12/12/2026</a><a class="n2" href="#h-291-12122026">2.9.1 — 12/12/2026</a><a class="n2" href="#h-290-12122026">2.9.0 — 12/12/2026</a><a class="n2" href="#h-283-12122026">2.8.3 — 12/12/2026</a><a class="n2" href="#h-282-11122026">2.8.2 — 11/12/2026</a><a class="n2" href="#h-281-11122026">2.8.1 — 11/12/2026</a><a class="n2" href="#h-280-11122026">2.8.0 — 11/12/2026</a><a class="n2" href="#h-271-11122026">2.7.1 — 11/12/2026</a><a class="n2" href="#h-270-11122026">2.7.0 — 11/12/2026</a><a class="n2" href="#h-266-11122026">2.6.6 — 11/12/2026</a><a class="n2" href="#h-265-11122026">2.6.5 — 11/12/2026</a><a class="n2" href="#h-264-11122026">2.6.4 — 11/12/2026</a><a class="n2" href="#h-263-11122026">2.6.3 — 11/12/2026</a><a class="n2" href="#h-262-11122026">2.6.2 — 11/12/2026</a><a class="n2" href="#h-261-11122026">2.6.1 — 11/12/2026</a><a class="n2" href="#h-260-11122026">2.6.0 — 11/12/2026</a><a class="n2" href="#h-251-11122026">2.5.1 — 11/12/2026</a><a class="n2" href="#h-250-11122026">2.5.0 — 11/12/2026</a><a class="n2" href="#h-248-11122026">2.4.8 — 11/12/2026</a><a class="n2" href="#h-247-11122026">2.4.7 — 11/12/2026</a><a class="n2" href="#h-246-11122026">2.4.6 — 11/12/2026</a><a class="n2" href="#h-245-11122026">2.4.5 — 11/12/2026</a><a class="n2" href="#h-244-11122026">2.4.4 — 11/12/2026</a><a class="n2" href="#h-243-11122026">2.4.3 — 11/12/2026</a><a class="n2" href="#h-242-10122026">2.4.2 — 10/12/2026</a><a class="n2" href="#h-241-10122026">2.4.1 — 10/12/2026</a><a class="n2" href="#h-240-10122026">2.4.0 — 10/12/2026</a><a class="n2" href="#h-232-10122026">2.3.2 — 10/12/2026</a><a class="n2" href="#h-231-10122026">2.3.1 — 10/12/2026</a><a class="n2" href="#h-230-10122026">2.3.0 — 10/12/2026</a><a class="n2" href="#h-221-10122026">2.2.1 — 10/12/2026</a><a class="n2" href="#h-220-10122026">2.2.0 — 10/12/2026</a><a class="n2" href="#h-211-10122026">2.1.1 — 10/12/2026</a><a class="n2" href="#h-210-10122026">2.1.0 — 10/12/2026</a><a class="n2" href="#h-200-10122026">2.0.0 — 10/12/2026</a><a class="n2" href="#h-1x-décembre-2026-version-interne">1.x — décembre 2026 (version interne)</a></nav>
 <main><section id="guide"><h1 id="g-guide-de-librepulse">Guide de LibrePulse</h1>
 <p>Installer sur un LibreNMS déjà en service : la <a href="#notice">notice courte</a> suffit. 
 Ce guide couvre le reste : installation, reprise des réglages de la 2.10, utilisation de la page, configuration,
@@ -358,6 +358,33 @@ dire. Aucune ne supprime d'appareil ni ne change la configuration d'un switch.</
 </tbody>
 </table>
 <p><img alt="Maintenance LibreNMS" src="captures/maintenance.png"></p>
+<p><strong>Logs du serveur</strong>, en bas de la même page : un menu déroulant choisit le log, les plus récentes lignes sont en bas. On filtre
+par niveau ou par mot (un switch, une adresse), on copie ou on télécharge ce qui est affiché.</p>
+<table>
+<thead>
+<tr>
+<th>Groupe</th>
+<th>Logs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>LibreNMS</strong></td>
+<td>erreurs et avertissements (<code>logs/librenms.log</code>), mise à jour de la nuit (<code>logs/daily.log</code>)</td>
+</tr>
+<tr>
+<td><strong>LibrePulse</strong></td>
+<td>collecte, tâches, carte des switchs de bureau, installation (<code>/var/log/librepulse/</code>)</td>
+</tr>
+<tr>
+<td><strong>Système</strong></td>
+<td>serveur web, PHP, base de données, cron, avertissements et erreurs du système</td>
+</tr>
+</tbody>
+</table>
+<p>Les logs du système arrivent dans la minute : seul root peut les lire, la tâche root de LibrePulse le fait à la demande et
+efface sa copie au bout d'une heure. Mots de passe, jetons et communautés SNMP reconnus sont masqués ; relire tout de même un
+log avant de le transmettre, il contient des adresses et des noms d'utilisateurs.</p>
 <h2 id="g-configuration">Configuration</h2>
 <p>Tout ce qui est propre à votre organisation est dans <strong><code>/etc/librepulse/librepulse.conf</code></strong> (ou se règle depuis la
 page), jamais dans le code. Le fichier est commenté ; chaque outil le relit à son passage suivant, il n'y a rien à
@@ -405,6 +432,10 @@ redémarrer. Les principales clés :</p>
 <tr>
 <td><code>RESTART_SERVICES</code></td>
 <td>autorise les administrateurs à relancer un service arrêté depuis la page</td>
+</tr>
+<tr>
+<td><code>SYSTEM_LOGS</code></td>
+<td>autorise les administrateurs à lire la fin des logs du système depuis la page (<code>no</code> : seulement ceux de LibreNMS et de LibrePulse)</td>
 </tr>
 <tr>
 <td><code>CERTIFICATE_URL</code></td>
@@ -708,6 +739,8 @@ LibreNMS, une à la fois, avec leur résultat à l'écran :</p>
 </tr>
 </tbody>
 </table>
+<p>La même page montre, en lecture seule, la fin des logs du serveur (liste fermée, secrets masqués). Ceux du système sont lus
+par la tâche root, à la demande ; <code>SYSTEM_LOGS = no</code> les désactive.</p>
 <h2 id="f-sur-le-serveur">Sur le serveur</h2>
 <table>
 <thead>
@@ -1056,7 +1089,10 @@ the page needs a LibreNMS session (second factor included, when LibreNMS asks fo
 <li>LibreNMS administrator: also corrections, DNS settings and tests, MAC refresh, backups, certificate check,
   service restarts, and the LibreNMS commands of « Paramètres &gt; Maintenance LibreNMS »: a closed list (<code>device:ping</code>,
   <code>device:poll</code>, <code>device:discover</code> or <code>discovery.php</code> before 25.12, <code>maintenance:fetch-ouis</code>, <code>validate.php</code>), run by the
-  LibreNMS user, one at a time. None changes the configuration of a device.</li>
+  LibreNMS user, one at a time. None changes the configuration of a device. Also the end of the server logs, a closed list:
+  those of the system (web server, PHP, database, cron, journal) are read by the root task when one is asked, and kept an
+  hour in <code>ROOT_DIR/logs/</code>, readable by the LibreNMS group only. Recognised passwords, tokens and SNMP communities are
+  hidden. <code>SYSTEM_LOGS = no</code> turns the system logs off.</li>
 <li>Any other signed-in user (limited to some devices): refused, since the page shows the whole network.</li>
 </ul>
 <h2 id="installation-settings-of-version-210">Settings of version 2.10</h2>
@@ -1080,6 +1116,13 @@ step (database rights, schema, first collection, nginx, Apache, Composer, tasks,
 over a 3.0.3: each time, files, web server settings and database rights were those of before.</p></section><section id="historique"><h1 id="h-historique-des-versions">Historique des versions</h1>
 <p>Numérotation : <code>majeure.mineure.correctif</code>. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 <code>librepulse/__init__.py</code> (la page le lit dans les données ; le contrat de données a son propre numéro).</p>
+<h2 id="h-à-venir-31">À venir (3.1)</h2>
+<ul>
+<li><strong>Logs du serveur</strong> dans Paramètres › Maintenance LibreNMS, pour les administrateurs : un menu déroulant choisit le log
+  (LibreNMS, LibrePulse, ou système : serveur web, PHP, base de données, cron, erreurs du système), avec niveau, recherche,
+  suivi en direct, copie et téléchargement. Lecture seule, liste fermée, mots de passe et communautés SNMP masqués. Les logs
+  du système sont lus par la tâche root de LibrePulse et arrivent dans la minute ; <code>SYSTEM_LOGS = no</code> les désactive.</li>
+</ul>
 <h2 id="h-304-22122026">3.0.4 — 22/12/2026</h2>
 <p><strong>À savoir avant de mettre à jour</strong>
 - LibrePulse ne fait plus que <strong>lire</strong> la base de LibreNMS par défaut. La carte « Switchs de bureau » dessinée dans

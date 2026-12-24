@@ -3,6 +3,13 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
+## À venir (3.1)
+
+- **Logs du serveur** dans Paramètres › Maintenance LibreNMS, pour les administrateurs : un menu déroulant choisit le log
+  (LibreNMS, LibrePulse, ou système : serveur web, PHP, base de données, cron, erreurs du système), avec niveau, recherche,
+  suivi en direct, copie et téléchargement. Lecture seule, liste fermée, mots de passe et communautés SNMP masqués. Les logs
+  du système sont lus par la tâche root de LibrePulse et arrivent dans la minute ; `SYSTEM_LOGS = no` les désactive.
+
 ## 3.0.4 — 22/12/2026
 
 **À savoir avant de mettre à jour**

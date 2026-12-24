@@ -1,6 +1,7 @@
 // maintenance.js - « Paramètres > Maintenance LibreNMS » (3.0.4): a few harmless LibreNMS commands, each explained,
 // run by the server within a minute (maintenance.json) and shown in a read-only terminal: the command, its output while
-// it runs, then its state and what it means. Administrators only; the server checks it again.
+// it runs, then its state and what it means; under them, the logs of the server (server-logs.js). Administrators only;
+// the server checks it again.
 // micasama - GPL-3.0-or-later
 
 import { html, render } from '../core/html.js';
@@ -10,6 +11,7 @@ import { icon } from '../core/icons.js';
 import { canWrite, request, ApiError } from '../core/api.js';
 import { compare } from '../core/format.js';
 import { copy } from './commands.js';
+import { serverLogs } from './server-logs.js';
 
 const ON_SWITCH = { ping: 'lnms device:ping', poll: 'lnms device:poll', discover: 'lnms device:discover' };
 const ON_LIBRENMS = { fetch_ouis: 'lnms maintenance:fetch-ouis --force', validate: './validate.php' };
@@ -88,9 +90,12 @@ export async function maintenance(box, { confirmed, apiFailed }) {
     <label class="settings-field maintenance-switch">${t('maintenance.switch')} <select>${switches.map((s) => html`<option value="${s.device_id}">${s.name}${s.entity ? ` · ${s.entity}` : ''}</option>`)}</select></label>
     <div>${Object.keys(ON_SWITCH).map(row)}</div>` : ''}
     <label class="settings-label">${t('maintenance.on_librenms')}</label>
-    <div>${Object.keys(ON_LIBRENMS).map(row)}</div>`);
+    <div>${Object.keys(ON_LIBRENMS).map(row)}</div>
+    <label class="settings-label">${t('logs.title')}</label>
+    <div class="server-logs"></div>`);
+  serverLogs(box.querySelector('.server-logs'));
 
-  const select = box.querySelector('select');
+  const select = box.querySelector('.maintenance-switch select');
   const deviceId = () => (select ? Number(select.value) : null);
   const lines = () => box.querySelectorAll('[data-line]').forEach((c) => { c.textContent = commandLine(c.dataset.line, deviceId(), version); });
   const draw = () => {

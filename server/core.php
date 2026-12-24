@@ -18,17 +18,20 @@
  *
  * Changes go to two places only: the input documents of the data folder (corrections.json, dns-settings.json,
  * settings.json), rewritten atomically under a lock, and the requests folder, one JSON file per request, done every
- * minute by `python3 -m librepulse tasks` (LibreNMS user) or `restarts` (root, service restarts only), which check
- * them again.
+ * minute by `python3 -m librepulse tasks` (LibreNMS user) or `restarts` (root: service restarts and the end of a
+ * system log, nothing else), which check them again.
  *
  * Settings: the KEY = VALUE file /etc/librepulse/librepulse.conf, or the one named by the LIBREPULSE_CONFIG server
- * variable (fastcgi_param or SetEnv): LIBRENMS_DIR, DATA_DIR, REQUESTS_DIR, BACKUP_DIR, UI_DIR, RESTART_SERVICES.
+ * variable (fastcgi_param or SetEnv): LIBRENMS_DIR, DATA_DIR, REQUESTS_DIR, BACKUP_DIR, ROOT_DIR, LOG_DIR, UI_DIR,
+ * RESTART_SERVICES, SYSTEM_LOGS.
  *
  * micasama - GPL-3.0-or-later
  */
 declare(strict_types=1);
 
 namespace LibrePulse;
+
+require_once __DIR__ . '/logs.php';
 
 const CONTRACT_VERSION = '1.2.0';
 const DEVICE_TYPES = [
@@ -39,7 +42,7 @@ const DEVICE_TYPES = [
 ];
 const USER_ACTIONS = ['whoami', 'collect'];
 const ADMIN_ACTIONS = ['set_device', 'remove_device', 'set_naming_pattern', 'remove_naming_pattern', 'set_dns', 'set_settings', 'remove_settings',
-    'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart'];
+    'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart', 'log'];
 const QUEUED = ['collect', 'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart'];
 // LibreNMS commands an administrator may run (librepulse/server/maintenance.py): name => takes a switch
 const MAINTENANCE = ['ping' => true, 'poll' => true, 'discover' => true, 'fetch_ouis' => false, 'validate' => false];
@@ -107,11 +110,12 @@ function settings(string $file = DEFAULT_CONFIG): array
 {
     $s = ['LIBRENMS_DIR' => '/opt/librenms', 'DATA_DIR' => '/var/lib/librepulse/data',
         'REQUESTS_DIR' => '/var/lib/librepulse/requests', 'BACKUP_DIR' => '/var/lib/librepulse/backups',
-        'UI_DIR' => dirname(__DIR__) . '/ui', 'RESTART_SERVICES' => 'yes'];
+        'UI_DIR' => dirname(__DIR__) . '/ui', 'RESTART_SERVICES' => 'yes', 'SYSTEM_LOGS' => 'yes',
+        'ROOT_DIR' => '/var/lib/librepulse/root', 'LOG_DIR' => '/var/log/librepulse'];
     $text = is_readable($file) ? (string)file_get_contents($file) : '';
     foreach (preg_split('/\R/', $text) as $line) {
         if (preg_match('/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/', $line, $m) && array_key_exists($m[1], $s) && $m[2] !== '') {
-            $s[$m[1]] = $m[1] === 'RESTART_SERVICES' ? strtolower($m[2]) : rtrim($m[2], '/');
+            $s[$m[1]] = in_array($m[1], ['RESTART_SERVICES', 'SYSTEM_LOGS'], true) ? strtolower($m[2]) : rtrim($m[2], '/');
         }
     }
     return $s;
@@ -263,6 +267,9 @@ function api(array $s, array $user, array $server, callable $read): never
     if ($action === 'set_dns') {
         dns_settings($s['DATA_DIR'], $body);
         reply(200);
+    }
+    if ($action === 'log') {
+        reply(200, server_log($s, $body, $user['name']));
     }
     reply(200, ['request' => queue($s, $action, queued_args($s, $body), $user['name'])]);
 }

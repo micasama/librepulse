@@ -2924,6 +2924,79 @@
   "din_clip": "fixation sur rail DIN",
   "fins": "ailettes de refroidissement"
  },
+ "logs": {
+  "title": "Logs du serveur",
+  "which": "Log à afficher",
+  "level": "Niveau",
+  "lines": "Lignes",
+  "last": "{count} dernières",
+  "find": "Rechercher",
+  "find_hint": "un switch, une adresse, un mot",
+  "read_only": "Lecture seule",
+  "follow": "Suivre en direct",
+  "download": "Télécharger",
+  "output": "Contenu du log",
+  "group": {
+   "librenms": "LibreNMS",
+   "librepulse": "LibrePulse",
+   "system": "Système"
+  },
+  "levels": {
+   "all": "Tout",
+   "warning": "Avertissements et erreurs",
+   "critical": "Erreurs seulement"
+  },
+  "name": {
+   "librenms": "Erreurs et avertissements",
+   "daily": "Mise à jour de la nuit",
+   "collect": "Collecte (toutes les 5 minutes)",
+   "tasks": "Tâches et demandes de la page",
+   "desk_map": "Carte des switchs de bureau",
+   "install": "Installation et mises à jour",
+   "web": "Serveur web (nginx ou Apache)",
+   "php": "PHP",
+   "database": "Base de données",
+   "cron": "Tâches planifiées (cron)",
+   "system": "Erreurs du système"
+  },
+  "what": {
+   "librenms": "Ce que LibreNMS signale quand une page, une collecte ou une alerte se passe mal.",
+   "daily": "La mise à jour et le ménage que LibreNMS fait chaque nuit. « Returned: 0 » veut dire réussi.",
+   "collect": "Ce que la collecte de LibrePulse signale quand elle échoue. Vide quand tout va bien.",
+   "tasks": "Ce que les tâches de LibrePulse signalent quand elles échouent. Vide quand tout va bien.",
+   "desk_map": "Le dessin de la carte « Switchs de bureau » dans LibreNMS, chaque lundi, si elle est activée.",
+   "install": "Le détail des installations et des mises à jour de LibrePulse.",
+   "web": "Les erreurs du serveur web : page introuvable, accès refusé, PHP qui ne répond pas.",
+   "php": "Les erreurs du service PHP : démarrage, mémoire, processus arrêtés.",
+   "database": "Les messages de MariaDB ou MySQL : démarrage, espace disque, tables abîmées.",
+   "cron": "Les tâches planifiées lancées sur le serveur, dont l'interrogation des switchs.",
+   "system": "Les avertissements et erreurs du système : disque, mémoire, services arrêtés."
+  },
+  "reading": "Lecture…",
+  "not_read": "Non lu",
+  "nothing": "Rien à signaler",
+  "errors": {
+   "one": "{count} erreur",
+   "other": "{count} erreurs"
+  },
+  "warnings": {
+   "one": "{count} avertissement",
+   "other": "{count} avertissements"
+  },
+  "empty": "Ce log est vide.",
+  "none": "Aucune ligne ne correspond au niveau et à la recherche.",
+  "late": "Toujours en attente. La tâche de LibrePulse lancée par root ne passe peut-être plus : voir la page Serveur.",
+  "state": {
+   "waiting": "Les logs du système arrivent dans la minute.",
+   "absent": "Ce log n'existe pas sur ce serveur.",
+   "unreadable": "LibrePulse n'a pas le droit de lire ce fichier.",
+   "off": "La lecture des logs du système est désactivée (SYSTEM_LOGS = no dans librepulse.conf)."
+  },
+  "problem": {
+   "refused": "Lecture refusée. Se reconnecter à LibreNMS avec un compte administrateur.",
+   "failed": "Le serveur n'a pas répondu. Nouvel essai dans quelques secondes si « Suivre en direct » est coché."
+  }
+ },
  "maintenance": {
   "help": "Ces boutons lancent une commande de LibreNMS sur le serveur. Ils sont réservés aux administrateurs. Aucun ne supprime d'appareil ni ne change la configuration d'un switch. La commande démarre dans la minute, une seule à la fois.",
   "admin": "Ces commandes sont réservées aux administrateurs LibreNMS.",

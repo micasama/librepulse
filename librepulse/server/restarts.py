@@ -9,6 +9,8 @@ checks it again and acts only when every rule holds:
 Every request (done or refused) is recorded in ROOT_DIR/restarts.json (root-owned folder, read by `tasks` for the
 interface) and in the system journal (logger -t librepulse).
 
+The same command reads the end of a system log when an administrator asked for it: see system_logs.py.
+
 micasama - GPL-3.0-or-later
 """
 
@@ -20,7 +22,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from . import files, status
+from . import files, status, system_logs
 
 SPACING = 600
 KEPT = 50
@@ -41,6 +43,10 @@ def run(conf, now: Callable[[], float] = time.time, runner: status.Runner = stat
         history = [e for e in history if isinstance(e, dict)] if isinstance(history, list) else []
         changed = False
         for req in files.pending_requests(p['REQUESTS_DIR']):
+            if req['action'] == 'system_log':
+                files.remove(req['path'])
+                system_logs.answer(conf, req['args'].get('log'), now(), runner)
+                continue
             if req['action'] != 'restart':
                 continue
             files.remove(req['path'])
@@ -68,6 +74,7 @@ def run(conf, now: Callable[[], float] = time.time, runner: status.Runner = stat
                 ]
             )
             changed = True
+        system_logs.forget_old(conf, now())
         if changed:
             files.write_json(history_path, history[:KEPT])
         return 0

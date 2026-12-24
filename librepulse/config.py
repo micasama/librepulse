@@ -21,10 +21,13 @@ Where things are on the server (written by install.sh; the defaults below are th
     DATA_DIR = /var/lib/librepulse/data           documents of the data contract, read by the interface
     STATE_DIR = /var/lib/librepulse/state         private memory of the engine and of the server tasks
     REQUESTS_DIR = /var/lib/librepulse/requests   requests left by the interface (api.php), done by `tasks`
-    ROOT_DIR = /var/lib/librepulse/root           written by root only: history of the service restarts
+    ROOT_DIR = /var/lib/librepulse/root           written by root only: history of the service restarts,
+                                                   end of the system logs asked by an administrator
     BACKUP_DIR = /var/lib/librepulse/backups      daily backups
     BACKUP_DAYS = 7                                backups kept
     RESTART_SERVICES = yes                         administrators may restart a stopped service from the interface
+    SYSTEM_LOGS = yes                              administrators may read the end of the system logs (web server, PHP,
+                                                   database, cron, journal) from the interface
     DESK_MAP = no                                  draws the "desk switches" map in LibreNMS every Monday (the only
                                                    thing ever written there; install.sh --desk-map gives the rights)
     CERTIFICATE_URL = https://librenms.example     HTTPS address whose certificate is checked (empty: APP_URL of
@@ -85,6 +88,7 @@ class EngineConfig:
     paths: dict[str, str] = dataclasses.field(default_factory=lambda: dict(DEFAULT_PATHS))
     backup_days: int = 7
     restart_services: bool = True
+    system_logs: bool = True
     desk_map: bool = False
     certificate_url: str = ''
 
@@ -193,7 +197,7 @@ def parse(text: str, log: AnomalyLog, source: str = 'configuration') -> EngineCo
                 bad(lineno, key, 'expected an https:// address')
                 continue
             conf.certificate_url = value
-        elif key in ('POE', 'RESTART_SERVICES', 'DESK_MAP'):
+        elif key in ('POE', 'RESTART_SERVICES', 'SYSTEM_LOGS', 'DESK_MAP'):
             b = _bool(value)
             if b is None:
                 bad(lineno, key, 'expected yes or no')
