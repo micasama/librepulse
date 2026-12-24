@@ -2341,7 +2341,7 @@
   "news": {
    "where": "Where to show them",
    "home_page": "Home page",
-   "home_note": "Blue band scrolling under the header. “Hide” turns it off here.",
+   "home_note": "Blue band scrolling under the header",
    "tv_screen": "TV screen",
    "tv_note": "News channel band, at the bottom of the screen",
    "content": {
@@ -3483,7 +3483,6 @@
   "band": "Security alerts",
   "band_all": "Alerts and news",
   "see": "See the alerts",
-  "hide": "Hide",
   "seen": {
    "one": "Brand seen here: {name}, {devices} device",
    "other": "Brand seen here: {name}, {devices} devices"
@@ -3563,9 +3562,6 @@
   "tv_label": "News",
   "tv_brief": "In brief",
   "tv_stale": "list of {date}, Internet unreachable",
-  "nvd": "This product uses the NVD API but is not endorsed or certified by the NVD.",
-  "hidden": "Band hidden. Turn it on again in Settings › Alerts and news.",
-  "settings": "Settings",
-  "put_back": "Put back"
+  "nvd": "This product uses the NVD API but is not endorsed or certified by the NVD."
  }
 }

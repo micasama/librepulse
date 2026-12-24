@@ -256,7 +256,7 @@ Toutes les heures, le serveur lit les alertes et avis du **CERT-FR** (ANSSI), le
 marque trouvée sur le réseau.
 
 - **Accueil** : un bandeau bleu défile sous l'en-tête. Il laisse sa place au bandeau rouge si une boucle est détectée.
-  « Masquer » l'éteint sur ce navigateur ; il se remet dans **Paramètres › Alertes et actualités**, interrupteur « Page d'accueil ».
+  Il s'éteint et se rallume dans **Paramètres › Alertes et actualités**, interrupteur « Page d'accueil ».
 - **Page « Alertes de sécurité »** (bouton du bandeau, ou bas de page) : le détail, les versions touchées, celles lues ici,
   « Marquer traitée ». Une alerte traitée revient si sa source la met à jour.
 - **Mode TV** : bandeau en bas de l'écran, une faille puis une actualité ; il disparaît pendant une panne.

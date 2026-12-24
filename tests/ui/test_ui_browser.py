@@ -1057,20 +1057,14 @@ class Browser(unittest.TestCase):
         band.locator('.news-actions a').click()
         page.wait_for_selector('.alert-row')
         expect(band).to_have_count(0)
-        # « Masquer » turns off the switch of the settings, and says so
+        # there, or turned off in the settings: no button hides it
         self.visit(page, '#/')
-        band.locator('button').click()
-        self.assertIn('Paramètres › Alertes et actualités', band.inner_text())
-        band.locator('button').click()  # put back at once
         expect(band.locator('.news-text').first).to_be_visible()
-        band.locator('button').click()
-        page.reload()
-        page.wait_for_selector('#tiles')
-        page.wait_for_timeout(300)
-        expect(band).to_have_count(0)
-        self.visit(page, '#/settings/news')
+        expect(band.locator('button')).to_have_count(0)
         switch = page.locator('#set-news_home_on')
-        expect(switch).not_to_be_checked()
+        self.visit(page, '#/settings/news')
+        switch.click()
+        expect(band).to_have_count(0)
         switch.click()
         expect(band.locator('.news-text').first).to_be_visible()  # back at once, behind the dialog
         self.assertEqual(page.problems, [])

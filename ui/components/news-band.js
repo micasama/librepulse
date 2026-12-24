@@ -1,24 +1,23 @@
 // news-band.js - blue scrolling band « Alertes sécurité » under the header of the home page (3.1): alerts of CERT-FR in
 // progress and exploited flaws of the brands seen here. It gives its place to the red band of a loop (loop-band.js,
 // class « has-loop » of <body>). Movement paused under the pointer or the focus, none with reduced motion.
+// It is turned off in « Paramètres > Alertes et actualités » only.
 // micasama - GPL-3.0-or-later
 
 import { html, render } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
 import { number } from '../core/format.js';
-import { pref, setPref } from '../core/prefs.js';
+import { pref } from '../core/prefs.js';
 import { link } from '../core/router.js';
 import { alertTitle, bandAlerts, brandOf, loadNews, newsDate, sourceName } from '../core/news.js';
 
-const NOTE_SECONDS = 12;   // how long « bandeau masqué » says how to put the band back
 const SPEEDS = { slow: 26, normal: 42, fast: 68 };   // pixels per second
 const TECH_ITEMS = 5;
 let band = null;
 let drawn = '';
 let resize = null;
 let wanted = false;
-let timer = null;
 
 function flaw(doc, a) {
   const brand = brandOf(doc, a);
@@ -55,26 +54,9 @@ function remove() {
   drawn = '';
 }
 
-// « Masquer » turns off the switch « Page d'accueil » of the settings: the band is there, or it is off, nothing between.
-// Before leaving, it says where to turn it on again.
-function hide() {
-  setPref('news_home_on', false);
-  wanted = false;
-  render(band, html`<p class="news-note" role="status">${t('alerts.hidden')}</p><div class="news-actions"><a href="${link(['settings', 'news'])}">${t('alerts.settings')}</a><button type="button">${t('alerts.put_back')}</button></div>`);
-  drawn = '';
-  if (resize) resize.disconnect();
-  resize = null;
-  band.querySelector('button').addEventListener('click', () => {
-    setPref('news_home_on', true);
-    showNewsBand(true);
-  });
-  timer = setTimeout(remove, NOTE_SECONDS * 1000);
-}
-
 // Draws the band on the home page (`home`), or takes it away. Called after each page, each run and each setting.
 export async function showNewsBand(home) {
   wanted = home && pref('news_home_on');
-  clearTimeout(timer);
   if (!wanted) {
     remove();
     return;
@@ -90,7 +72,7 @@ export async function showNewsBand(home) {
   }
   const content = html`<div class="news-label">${icon('shield', 17)}<span>${t(news.length ? 'alerts.band_all' : 'alerts.band')}</span></div>
     <div class="news-track"><div class="news-run"><div class="news-text">${alerts.map((a) => flaw(doc, a))}${news.map(tech)}</div></div></div>
-    <div class="news-actions"><a href="${link(['alerts'])}">${t('alerts.see')} →</a><button type="button">${t('alerts.hide')}</button></div>`;
+    <div class="news-actions"><a href="${link(['alerts'])}">${t('alerts.see')} →</a></div>`;
   if (!band) {
     band = document.createElement('section');
     band.className = 'news-band';
@@ -101,9 +83,6 @@ export async function showNewsBand(home) {
   if (changed) {
     drawn = text;
     render(band, content);
-    band.querySelector('button').addEventListener('click', () => {
-      hide();
-    });
   }
   const loop = header.parentElement.querySelector(':scope > .lp-loop-band');   // the red band stays right under the header
   const before = loop || header;
@@ -121,5 +100,5 @@ export async function showNewsBand(home) {
 }
 
 document.addEventListener('librepulse:loop', () => {
-  if (band && drawn) run();
+  if (band) run();
 });
