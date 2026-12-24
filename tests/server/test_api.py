@@ -245,6 +245,7 @@ class Api(unittest.TestCase):
             {'action': 'backup'},
             {'action': 'restart', 'unit': 'nginx.service'},
             {'action': 'set_dns', 'servers': [], 'networks': {}},
+            {'action': 'set_news', 'sources': [], 'feeds': [], 'products': [], 'proxy': ''},
         ):
             with self.subTest(body=body):
                 self.assertEqual(self.api(body, 'reader'), (403, {'error': 'admin', 'ok': False}))
@@ -391,6 +392,36 @@ class Api(unittest.TestCase):
             with self.subTest(servers=servers, networks=networks):
                 self.assertEqual(self.api({'action': 'set_dns', 'servers': servers, 'networks': networks})[0], 400)
         self.assertEqual(self.api({'action': 'set_dns', 'servers': [], 'networks': {}})[0], 200)
+
+    def test_news_settings(self):
+        good = {
+            'action': 'set_news',
+            'sources': ['certfr', 'lmi'],
+            'feeds': ['https://news.example.org/rss.xml'],
+            'products': ['Microsoft Exchange'],
+            'proxy': 'http://proxy.example:3128',
+        }
+        self.assertEqual(self.api(good)[0], 200)
+        with open(os.path.join(self.dirs['data'], 'news-settings.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        self.assertEqual(doc['document'], 'news_settings')
+        self.assertEqual({k: doc[k] for k in good if k != 'action'}, {k: v for k, v in good.items() if k != 'action'})
+        for change in (
+            {'sources': ['certfr', 'other']},
+            {'sources': 'certfr'},
+            {'feeds': ['http://news.example.org/rss.xml']},
+            {'feeds': ['https://user:pw' + '@news.example.org/']},
+            {'feeds': ['javascript:alert(1)']},
+            {'feeds': [f'https://news.example.org/{i}' for i in range(200)]},
+            {'products': ['']},
+            {'products': [['x']]},
+            {'proxy': 'http://user:pw' + '@proxy.example:3128'},
+            {'proxy': 'ftp://proxy.example'},
+        ):
+            with self.subTest(change=change):
+                self.assertEqual(self.api({**good, **change})[0], 400)
+        with open(os.path.join(self.dirs['data'], 'news-settings.json'), encoding='utf-8') as f:
+            self.assertEqual(json.load(f), doc, 'a refused request changes nothing')
 
     # ------------------------------------------------------------------ requests
     def test_requests_are_checked_then_queued(self):

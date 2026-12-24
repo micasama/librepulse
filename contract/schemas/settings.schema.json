@@ -253,6 +253,59 @@
       "cut",
       "keep"
      ]
+    },
+    "news_home_on": {
+     "type": "boolean"
+    },
+    "news_home": {
+     "enum": [
+      "alerts",
+      "all"
+     ]
+    },
+    "news_home_speed": {
+     "enum": [
+      "slow",
+      "normal",
+      "fast"
+     ]
+    },
+    "news_tv_on": {
+     "type": "boolean"
+    },
+    "news_tv": {
+     "enum": [
+      "all",
+      "alerts"
+     ]
+    },
+    "news_tv_seconds": {
+     "enum": [
+      8,
+      12,
+      20,
+      30
+     ]
+    },
+    "news_filter": {
+     "enum": [
+      "all",
+      "mine"
+     ]
+    },
+    "news_hide": {
+     "enum": [
+      "next",
+      "day"
+     ]
+    },
+    "news_done": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 5000,
+     "description": "alerts marked as handled, « id@updated_at »: one that changes comes back"
     }
    }
   }

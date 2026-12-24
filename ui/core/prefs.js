@@ -44,6 +44,15 @@ const DEFAULTS = {
   dns_last: {},              // last choices of the DNS tests (servers, networks, options), « Réseaux et DNS »
   free_days: 30,             // a port is « free » after 30 or 90 days down (home page and switch page)
   outage_threshold: 10,      // a desk port is to watch from 5, 10 or 20 outages in 24 h (links and flagged ports from the first)
+  news_home_on: true,        // blue scrolling band of the security alerts on the home page (3.1)
+  news_home: 'alerts',       // what it shows: alerts | all (technology news too)
+  news_home_speed: 'normal', // slow | normal | fast
+  news_tv_on: true,          // news band of the TV mode
+  news_tv: 'all',            // what it shows: all | alerts
+  news_tv_seconds: 12,       // time of each title there
+  news_filter: 'all',        // all | mine (only the brands seen here and the products followed)
+  news_hide: 'next',         // « Masquer » of the band: next (until a new alert) | day (24 hours)
+  news_done: [],             // alerts marked as handled, « id@updated_at »: one that changes comes back
   title: '',                 // title of the header, TV mode, browser tab and PDF report ('' : name of the organisation)
   subtitle: '',              // description under the title, {n} = number of switches ('' : the default sentence)
   logo: '',                  // logo of the header (PNG data URL, '' : the default badge)
@@ -72,6 +81,7 @@ export const TV_HIVE_SECONDS = [5, 10, 15, 20, 30];
 export const TV_HIVE_PAGES = [30, 45, 60];
 export const TV_HIVE_OPEN = ['all', 'faults', 'none'];
 export const TV_RADIO_DAYS = ['always', 'daily', 'week'];
+export const NEWS_TV_SECONDS = [8, 12, 20, 30];
 const CHOICES = {
   language: ['auto', 'fr', 'en'],
   theme: ['auto', 'dark', 'light'],
@@ -85,6 +95,12 @@ const CHOICES = {
   tv_radio_days: TV_RADIO_DAYS,
   tv_radio_fault: ['cut', 'keep'],
   background_where: ['all', 'page', 'tv'],
+  news_home: ['alerts', 'all'],
+  news_home_speed: ['slow', 'normal', 'fast'],
+  news_tv: ['all', 'alerts'],
+  news_tv_seconds: NEWS_TV_SECONDS,
+  news_filter: ['all', 'mine'],
+  news_hide: ['next', 'day'],
   free_days: [30, 90],
   outage_threshold: [5, 10, 20],
   librenms_logo: ['auto', 'official', 'custom', 'none'],

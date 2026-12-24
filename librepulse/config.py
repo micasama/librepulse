@@ -32,6 +32,9 @@ Where things are on the server (written by install.sh; the defaults below are th
                                                    database, cron, journal) from the interface
     DESK_MAP = no                                  draws the "desk switches" map in LibreNMS every Monday (the only
                                                    thing ever written there; install.sh --desk-map gives the rights)
+    NEWS = yes                                     reads the public security alerts and technology news every hour
+                                                   (CERT-FR, CISA, NVD, RSS); no: the server never asks the Internet
+    NEWS_PROXY = http://proxy.example:3128         proxy of these readings, instead of the one set in the interface
     CERTIFICATE_URL = https://librenms.example     HTTPS address whose certificate is checked (empty: APP_URL of
                                                    LibreNMS when it starts with https://)
 
@@ -94,6 +97,8 @@ class EngineConfig:
     restart_services: bool = True
     system_logs: bool = True
     desk_map: bool = False
+    news: bool = True
+    news_proxy: str = ''
     certificate_url: str = ''
 
     def __post_init__(self):
@@ -201,7 +206,12 @@ def parse(text: str, log: AnomalyLog, source: str = 'configuration') -> EngineCo
                 bad(lineno, key, 'expected an https:// address')
                 continue
             conf.certificate_url = value
-        elif key in ('POE', 'RESTART_SERVICES', 'SYSTEM_LOGS', 'DESK_MAP'):
+        elif key == 'NEWS_PROXY':
+            if value and not re.fullmatch(r'http://[^\s/]+/?', value):
+                bad(lineno, key, 'expected http://host:port')
+                continue
+            conf.news_proxy = value
+        elif key in ('POE', 'RESTART_SERVICES', 'SYSTEM_LOGS', 'DESK_MAP', 'NEWS'):
             b = _bool(value)
             if b is None:
                 bad(lineno, key, 'expected yes or no')

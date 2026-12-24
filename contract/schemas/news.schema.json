@@ -1,0 +1,333 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/news.schema.json",
+ "title": "Security alerts and technology news (since 1.3.0)",
+ "description": "Written every hour by `librepulse news`: what the public sources say, sorted by the brands seen on the network. A brand « is seen here », no device is said to be vulnerable: the version has to be checked on it.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "type": "string",
+   "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+  },
+  "document": {
+   "const": "news"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "enabled": {
+   "type": "boolean",
+   "description": "false: NEWS = no in the settings file, nothing is read"
+  },
+  "sources": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "enum": [
+       "certfr",
+       "cisa",
+       "cve",
+       "lmi",
+       "feed"
+      ],
+      "description": "feed: an RSS or Atom address added in the page"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "name": {
+      "type": "string",
+      "description": "name a feed gives itself; '' for the others, named by the interface"
+     },
+     "kind": {
+      "enum": [
+       "security",
+       "tech"
+      ]
+     },
+     "read_at": {
+      "$ref": "common.schema.json#/$defs/unix_time_or_null",
+      "description": "last reading that succeeded"
+     },
+     "error": {
+      "enum": [
+       "",
+       "unreachable",
+       "refused",
+       "http",
+       "too_large",
+       "format",
+       "address"
+      ],
+      "description": "why the last reading failed, '' when it did not; the last list is kept"
+     }
+    },
+    "required": [
+     "id",
+     "url",
+     "name",
+     "kind",
+     "read_at",
+     "error"
+    ]
+   },
+   "description": "sources chosen, in order"
+  },
+  "brands": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "key": {
+      "type": "string",
+      "description": "the brand of an alert"
+     },
+     "name": {
+      "type": "string"
+     },
+     "devices": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "types": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "description": "device type: count"
+     },
+     "versions": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "type": {
+         "enum": [
+          "switch",
+          "firewall"
+         ]
+        },
+        "version": {
+         "type": "string"
+        },
+        "count": {
+         "type": "integer",
+         "minimum": 1
+        }
+       },
+       "required": [
+        "type",
+        "version",
+        "count"
+       ]
+      },
+      "description": "software versions LibreNMS reads on switches and firewalls, the five most common"
+     },
+     "search": {
+      "type": "string",
+      "description": "what finds its devices in the search page, '' when it is only on switches and firewalls"
+     }
+    },
+    "required": [
+     "key",
+     "name",
+     "devices",
+     "types",
+     "versions",
+     "search"
+    ]
+   },
+   "description": "brands seen here that an alert is about, most devices first"
+  },
+  "products": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "description": "products followed besides the brands (news-settings.json)"
+  },
+  "alerts": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "source": {
+      "enum": [
+       "certfr_alert",
+       "certfr_notice",
+       "cisa",
+       "cve"
+      ]
+     },
+     "reference": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string",
+      "description": "in the language of the source"
+     },
+     "url": {
+      "type": "string",
+      "pattern": "^https?://"
+     },
+     "published_at": {
+      "$ref": "common.schema.json#/$defs/unix_time_or_null"
+     },
+     "updated_at": {
+      "$ref": "common.schema.json#/$defs/unix_time_or_null"
+     },
+     "ongoing": {
+      "type": "boolean",
+      "description": "alert of CERT-FR not closed yet"
+     },
+     "exploited": {
+      "type": "boolean",
+      "description": "already used in attacks (CISA catalogue, or CERT-FR says it)"
+     },
+     "cvss": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 10
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "brand": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "key of the brand seen here"
+     },
+     "product": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "product followed"
+     },
+     "risks": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "affected": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "first products and versions touched"
+     },
+     "affected_count": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "cves": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^CVE-\\d{4}-\\d{4,8}$"
+      },
+      "description": "first ones"
+     },
+     "cve_count": {
+      "type": "integer",
+      "minimum": 0
+     }
+    },
+    "required": [
+     "id",
+     "source",
+     "reference",
+     "title",
+     "url",
+     "published_at",
+     "updated_at",
+     "ongoing",
+     "exploited",
+     "cvss",
+     "brand",
+     "product",
+     "risks",
+     "affected",
+     "affected_count",
+     "cves",
+     "cve_count"
+    ]
+   },
+   "description": "newest first"
+  },
+  "tech": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "title": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string",
+      "pattern": "^https?://"
+     },
+     "published_at": {
+      "$ref": "common.schema.json#/$defs/unix_time"
+     },
+     "source": {
+      "type": "string",
+      "description": "name of the feed"
+     }
+    },
+    "required": [
+     "title",
+     "url",
+     "published_at",
+     "source"
+    ]
+   },
+   "description": "newest first"
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "enabled",
+  "sources",
+  "brands",
+  "products",
+  "alerts",
+  "tech"
+ ]
+}

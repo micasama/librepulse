@@ -13,7 +13,7 @@
 <div class="topbar"><a class="back-to-page" href="../">← Retour à LibrePulse</a></div>
 <header><div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 12h.01M10 12h.01M14 12h.01M18 12h.01"/></svg></div><div><h1>Guide</h1><p>Installation, utilisation, configuration, sécurité · version 3.0.4</p></div></header>
 <div class="layout">
-<nav><a class="n2" href="#g-guide-de-librepulse">Guide de LibrePulse</a><a class="n2" href="#g-avant-de-commencer">Avant de commencer</a><a class="n2" href="#g-installer">Installer</a><a class="n3" href="#g-ou-en-plugin-librenms">Ou en plugin LibreNMS</a><a class="n2" href="#g-vérifier">Vérifier</a><a class="n2" href="#g-reprendre-les-réglages-de-la-210">Reprendre les réglages de la 2.10</a><a class="n2" href="#g-utiliser-la-page">Utiliser la page</a><a class="n3" href="#g-mode-tv">Mode TV</a><a class="n2" href="#g-maintenance-librenms">Maintenance LibreNMS</a><a class="n2" href="#g-configuration">Configuration</a><a class="n2" href="#g-carte-switchs-de-bureau">Carte « Switchs de bureau »</a><a class="n2" href="#g-sauvegardes">Sauvegardes</a><a class="n2" href="#g-réinstaller-désinstaller">Réinstaller, désinstaller</a><a class="n2" href="#g-dépannage">Dépannage</a><a class="n2" href="#g-tests-et-contributions">Tests et contributions</a><a class="n2" href="#f-fiche-technique">Fiche technique</a><a class="n2" href="#f-versions-minimum">Versions minimum</a><a class="n2" href="#f-qui-peut-faire-quoi">Qui peut faire quoi</a><a class="n2" href="#f-ce-quil-lit-ce-quil-écrit">Ce qu&#x27;il lit, ce qu&#x27;il écrit</a><a class="n2" href="#f-flux-réseau">Flux réseau</a><a class="n2" href="#f-équipements-reconnus">Équipements reconnus</a><a class="n2" href="#f-maintenance-librenms">Maintenance LibreNMS</a><a class="n2" href="#f-sur-le-serveur">Sur le serveur</a><a class="n2" href="#n-notice-librepulse-en-plugin-sur-un-librenms-en-service">Notice : LibrePulse en plugin sur un LibreNMS en service</a><a class="n2" href="#n-ce-que-librepulse-fait-et-ne-fait-pas">Ce que LibrePulse fait, et ne fait pas</a><a class="n2" href="#n-avant">Avant</a><a class="n2" href="#n-1-vérifier-sans-rien-installer">1. Vérifier sans rien installer</a><a class="n2" href="#n-2-installer">2. Installer</a><a class="n2" href="#n-3-contrôler">3. Contrôler</a><a class="n2" href="#n-4-donner-accès">4. Donner accès</a><a class="n2" href="#n-mettre-à-jour-une-version-déjà-installée">Mettre à jour une version déjà installée</a><a class="n2" href="#n-couper-ou-retirer">Couper ou retirer</a><a class="n2" href="#n-si-un-modèle-de-switch-est-mal-dessiné">Si un modèle de switch est mal dessiné</a><a class="n2" href="#installation-installation">Installation</a><a class="n2" href="#installation-minimum-versions">Minimum versions</a><a class="n2" href="#installation-install">Install</a><a class="n2" href="#installation-as-a-librenms-plugin">As a LibreNMS plugin</a><a class="n2" href="#installation-where-things-go">Where things go</a><a class="n2" href="#installation-what-changes-in-librenms">What changes in LibreNMS</a><a class="n2" href="#installation-access">Access</a><a class="n2" href="#installation-settings-of-version-210">Settings of version 2.10</a><a class="n2" href="#installation-uninstall">Uninstall</a><a class="n2" href="#installation-lab">Lab</a><a class="n2" href="#h-historique-des-versions">Historique des versions</a><a class="n2" href="#h-à-venir-31">À venir (3.1)</a><a class="n2" href="#h-304-22122026">3.0.4 — 22/12/2026</a><a class="n2" href="#h-303-19122026">3.0.3 — 19/12/2026</a><a class="n2" href="#h-302-19122026">3.0.2 — 19/12/2026</a><a class="n2" href="#h-301-18122026">3.0.1 — 18/12/2026</a><a class="n2" href="#h-300-18122026">3.0.0 — 18/12/2026</a><a class="n2" href="#h-2101-13122026">2.10.1 — 13/12/2026</a><a class="n2" href="#h-2100-12122026">2.10.0 — 12/12/2026</a><a class="n2" href="#h-292-12122026">2.9.2 — 12/12/2026</a><a class="n2" href="#h-291-12122026">2.9.1 — 12/12/2026</a><a class="n2" href="#h-290-12122026">2.9.0 — 12/12/2026</a><a class="n2" href="#h-283-12122026">2.8.3 — 12/12/2026</a><a class="n2" href="#h-282-11122026">2.8.2 — 11/12/2026</a><a class="n2" href="#h-281-11122026">2.8.1 — 11/12/2026</a><a class="n2" href="#h-280-11122026">2.8.0 — 11/12/2026</a><a class="n2" href="#h-271-11122026">2.7.1 — 11/12/2026</a><a class="n2" href="#h-270-11122026">2.7.0 — 11/12/2026</a><a class="n2" href="#h-266-11122026">2.6.6 — 11/12/2026</a><a class="n2" href="#h-265-11122026">2.6.5 — 11/12/2026</a><a class="n2" href="#h-264-11122026">2.6.4 — 11/12/2026</a><a class="n2" href="#h-263-11122026">2.6.3 — 11/12/2026</a><a class="n2" href="#h-262-11122026">2.6.2 — 11/12/2026</a><a class="n2" href="#h-261-11122026">2.6.1 — 11/12/2026</a><a class="n2" href="#h-260-11122026">2.6.0 — 11/12/2026</a><a class="n2" href="#h-251-11122026">2.5.1 — 11/12/2026</a><a class="n2" href="#h-250-11122026">2.5.0 — 11/12/2026</a><a class="n2" href="#h-248-11122026">2.4.8 — 11/12/2026</a><a class="n2" href="#h-247-11122026">2.4.7 — 11/12/2026</a><a class="n2" href="#h-246-11122026">2.4.6 — 11/12/2026</a><a class="n2" href="#h-245-11122026">2.4.5 — 11/12/2026</a><a class="n2" href="#h-244-11122026">2.4.4 — 11/12/2026</a><a class="n2" href="#h-243-11122026">2.4.3 — 11/12/2026</a><a class="n2" href="#h-242-10122026">2.4.2 — 10/12/2026</a><a class="n2" href="#h-241-10122026">2.4.1 — 10/12/2026</a><a class="n2" href="#h-240-10122026">2.4.0 — 10/12/2026</a><a class="n2" href="#h-232-10122026">2.3.2 — 10/12/2026</a><a class="n2" href="#h-231-10122026">2.3.1 — 10/12/2026</a><a class="n2" href="#h-230-10122026">2.3.0 — 10/12/2026</a><a class="n2" href="#h-221-10122026">2.2.1 — 10/12/2026</a><a class="n2" href="#h-220-10122026">2.2.0 — 10/12/2026</a><a class="n2" href="#h-211-10122026">2.1.1 — 10/12/2026</a><a class="n2" href="#h-210-10122026">2.1.0 — 10/12/2026</a><a class="n2" href="#h-200-10122026">2.0.0 — 10/12/2026</a><a class="n2" href="#h-1x-décembre-2026-version-interne">1.x — décembre 2026 (version interne)</a></nav>
+<nav><a class="n2" href="#g-guide-de-librepulse">Guide de LibrePulse</a><a class="n2" href="#g-avant-de-commencer">Avant de commencer</a><a class="n2" href="#g-installer">Installer</a><a class="n3" href="#g-ou-en-plugin-librenms">Ou en plugin LibreNMS</a><a class="n2" href="#g-vérifier">Vérifier</a><a class="n2" href="#g-reprendre-les-réglages-de-la-210">Reprendre les réglages de la 2.10</a><a class="n2" href="#g-utiliser-la-page">Utiliser la page</a><a class="n3" href="#g-mode-tv">Mode TV</a><a class="n3" href="#g-alertes-de-sécurité-et-actualités">Alertes de sécurité et actualités</a><a class="n2" href="#g-maintenance-librenms">Maintenance LibreNMS</a><a class="n2" href="#g-configuration">Configuration</a><a class="n2" href="#g-carte-switchs-de-bureau">Carte « Switchs de bureau »</a><a class="n2" href="#g-sauvegardes">Sauvegardes</a><a class="n2" href="#g-réinstaller-désinstaller">Réinstaller, désinstaller</a><a class="n2" href="#g-dépannage">Dépannage</a><a class="n2" href="#g-tests-et-contributions">Tests et contributions</a><a class="n2" href="#f-fiche-technique">Fiche technique</a><a class="n2" href="#f-versions-minimum">Versions minimum</a><a class="n2" href="#f-qui-peut-faire-quoi">Qui peut faire quoi</a><a class="n2" href="#f-ce-quil-lit-ce-quil-écrit">Ce qu&#x27;il lit, ce qu&#x27;il écrit</a><a class="n2" href="#f-flux-réseau">Flux réseau</a><a class="n2" href="#f-équipements-reconnus">Équipements reconnus</a><a class="n2" href="#f-maintenance-librenms">Maintenance LibreNMS</a><a class="n2" href="#f-sur-le-serveur">Sur le serveur</a><a class="n2" href="#n-notice-librepulse-en-plugin-sur-un-librenms-en-service">Notice : LibrePulse en plugin sur un LibreNMS en service</a><a class="n2" href="#n-ce-que-librepulse-fait-et-ne-fait-pas">Ce que LibrePulse fait, et ne fait pas</a><a class="n2" href="#n-avant">Avant</a><a class="n2" href="#n-1-vérifier-sans-rien-installer">1. Vérifier sans rien installer</a><a class="n2" href="#n-2-installer">2. Installer</a><a class="n2" href="#n-3-contrôler">3. Contrôler</a><a class="n2" href="#n-4-donner-accès">4. Donner accès</a><a class="n2" href="#n-mettre-à-jour-une-version-déjà-installée">Mettre à jour une version déjà installée</a><a class="n2" href="#n-couper-ou-retirer">Couper ou retirer</a><a class="n2" href="#n-si-un-modèle-de-switch-est-mal-dessiné">Si un modèle de switch est mal dessiné</a><a class="n2" href="#installation-installation">Installation</a><a class="n2" href="#installation-minimum-versions">Minimum versions</a><a class="n2" href="#installation-install">Install</a><a class="n2" href="#installation-as-a-librenms-plugin">As a LibreNMS plugin</a><a class="n2" href="#installation-where-things-go">Where things go</a><a class="n2" href="#installation-what-changes-in-librenms">What changes in LibreNMS</a><a class="n2" href="#installation-access">Access</a><a class="n2" href="#installation-settings-of-version-210">Settings of version 2.10</a><a class="n2" href="#installation-uninstall">Uninstall</a><a class="n2" href="#installation-lab">Lab</a><a class="n2" href="#h-historique-des-versions">Historique des versions</a><a class="n2" href="#h-à-venir-31">À venir (3.1)</a><a class="n2" href="#h-304-22122026">3.0.4 — 22/12/2026</a><a class="n2" href="#h-303-19122026">3.0.3 — 19/12/2026</a><a class="n2" href="#h-302-19122026">3.0.2 — 19/12/2026</a><a class="n2" href="#h-301-18122026">3.0.1 — 18/12/2026</a><a class="n2" href="#h-300-18122026">3.0.0 — 18/12/2026</a><a class="n2" href="#h-2101-13122026">2.10.1 — 13/12/2026</a><a class="n2" href="#h-2100-12122026">2.10.0 — 12/12/2026</a><a class="n2" href="#h-292-12122026">2.9.2 — 12/12/2026</a><a class="n2" href="#h-291-12122026">2.9.1 — 12/12/2026</a><a class="n2" href="#h-290-12122026">2.9.0 — 12/12/2026</a><a class="n2" href="#h-283-12122026">2.8.3 — 12/12/2026</a><a class="n2" href="#h-282-11122026">2.8.2 — 11/12/2026</a><a class="n2" href="#h-281-11122026">2.8.1 — 11/12/2026</a><a class="n2" href="#h-280-11122026">2.8.0 — 11/12/2026</a><a class="n2" href="#h-271-11122026">2.7.1 — 11/12/2026</a><a class="n2" href="#h-270-11122026">2.7.0 — 11/12/2026</a><a class="n2" href="#h-266-11122026">2.6.6 — 11/12/2026</a><a class="n2" href="#h-265-11122026">2.6.5 — 11/12/2026</a><a class="n2" href="#h-264-11122026">2.6.4 — 11/12/2026</a><a class="n2" href="#h-263-11122026">2.6.3 — 11/12/2026</a><a class="n2" href="#h-262-11122026">2.6.2 — 11/12/2026</a><a class="n2" href="#h-261-11122026">2.6.1 — 11/12/2026</a><a class="n2" href="#h-260-11122026">2.6.0 — 11/12/2026</a><a class="n2" href="#h-251-11122026">2.5.1 — 11/12/2026</a><a class="n2" href="#h-250-11122026">2.5.0 — 11/12/2026</a><a class="n2" href="#h-248-11122026">2.4.8 — 11/12/2026</a><a class="n2" href="#h-247-11122026">2.4.7 — 11/12/2026</a><a class="n2" href="#h-246-11122026">2.4.6 — 11/12/2026</a><a class="n2" href="#h-245-11122026">2.4.5 — 11/12/2026</a><a class="n2" href="#h-244-11122026">2.4.4 — 11/12/2026</a><a class="n2" href="#h-243-11122026">2.4.3 — 11/12/2026</a><a class="n2" href="#h-242-10122026">2.4.2 — 10/12/2026</a><a class="n2" href="#h-241-10122026">2.4.1 — 10/12/2026</a><a class="n2" href="#h-240-10122026">2.4.0 — 10/12/2026</a><a class="n2" href="#h-232-10122026">2.3.2 — 10/12/2026</a><a class="n2" href="#h-231-10122026">2.3.1 — 10/12/2026</a><a class="n2" href="#h-230-10122026">2.3.0 — 10/12/2026</a><a class="n2" href="#h-221-10122026">2.2.1 — 10/12/2026</a><a class="n2" href="#h-220-10122026">2.2.0 — 10/12/2026</a><a class="n2" href="#h-211-10122026">2.1.1 — 10/12/2026</a><a class="n2" href="#h-210-10122026">2.1.0 — 10/12/2026</a><a class="n2" href="#h-200-10122026">2.0.0 — 10/12/2026</a><a class="n2" href="#h-1x-décembre-2026-version-interne">1.x — décembre 2026 (version interne)</a></nav>
 <main><section id="guide"><h1 id="g-guide-de-librepulse">Guide de LibrePulse</h1>
 <p>Installer sur un LibreNMS déjà en service : la <a href="#notice">notice courte</a> suffit. 
 Ce guide couvre le reste : installation, reprise des réglages de la 2.10, utilisation de la page, configuration,
@@ -347,6 +347,24 @@ poste en haut de l'écran est alors gris, et la raison est écrite dans les Para
 <li>sinon, n'importe quelle touche du clavier ou de la télécommande lance le son.</li>
 </ul>
 <p>Dans un lieu ouvert au public ou au personnel, la diffusion de musique se déclare (Sacem et Spré en France).</p>
+<h3 id="g-alertes-de-sécurité-et-actualités">Alertes de sécurité et actualités</h3>
+<p>Toutes les heures, le serveur lit les alertes et avis du <strong>CERT-FR</strong> (ANSSI), le catalogue des failles déjà exploitées de la
+<strong>CISA</strong>, les <strong>CVE critiques</strong> du NVD et les actualités du <strong>Monde Informatique</strong>. Il met devant celles qui concernent une
+marque trouvée sur le réseau.</p>
+<ul>
+<li><strong>Accueil</strong> : un bandeau bleu défile sous l'en-tête. Il laisse sa place au bandeau rouge si une boucle est détectée.</li>
+<li><strong>Page « Alertes de sécurité »</strong> (bouton du bandeau, ou bas de page) : le détail, les versions touchées, celles lues ici,
+  « Marquer traitée ». Une alerte traitée revient si sa source la met à jour.</li>
+<li><strong>Mode TV</strong> : bandeau en bas de l'écran, une faille puis une actualité ; il disparaît pendant une panne.</li>
+<li><strong>Paramètres › Alertes et actualités</strong> : où les afficher, sources, autres flux RSS, proxy, et produits à suivre qui ne se
+  voient pas sur le réseau (Exchange, un logiciel métier…).</li>
+</ul>
+<p>« Marque vue ici » ne veut pas dire « vulnérable » : la version reste à vérifier sur chaque appareil.</p>
+<p><strong>Rien de votre réseau n'est envoyé</strong> : les listes demandées sont les mêmes pour tout le monde, le tri se fait sur le serveur.
+Celui-ci doit joindre en HTTPS, directement ou par un proxy : <code>cert.cyber.gouv.fr</code>, <code>raw.githubusercontent.com</code>,
+<code>services.nvd.nist.gov</code> et <code>www.lemondeinformatique.fr</code>. Sans Internet, tout le reste fonctionne ; <code>NEWS = no</code> dans
+<code>librepulse.conf</code> arrête ces lectures. La première lecture complète prend quelques passages.</p>
+<p>This product uses the NVD API but is not endorsed or certified by the NVD.</p>
 <h2 id="g-maintenance-librenms">Maintenance LibreNMS</h2>
 <p><strong>Paramètres › Maintenance LibreNMS</strong>, pour les administrateurs. Chaque bouton lance une commande de LibreNMS sur le serveur,
 dans la minute, une seule à la fois. Un terminal en lecture seule montre la commande, ce qu'elle répond et ce que cela veut
@@ -398,7 +416,7 @@ par niveau ou par mot (un switch, une adresse), on copie ou on télécharge ce q
 </tr>
 <tr>
 <td><strong>LibrePulse</strong></td>
-<td>collecte, tâches, carte des switchs de bureau, installation (<code>/var/log/librepulse/</code>)</td>
+<td>collecte, tâches, alertes et actualités, carte des switchs de bureau, installation (<code>/var/log/librepulse/</code>)</td>
 </tr>
 <tr>
 <td><strong>Système</strong></td>
@@ -474,6 +492,10 @@ redémarrer. Les principales clés :</p>
 <td><code>yes</code> : dessine la carte « Switchs de bureau » dans LibreNMS (<code>no</code> par défaut) ; à changer avec <code>install.sh --desk-map</code> ou <code>--no-desk-map</code>, qui règle aussi les droits et la tâche</td>
 </tr>
 <tr>
+<td><code>NEWS</code>, <code>NEWS_PROXY</code></td>
+<td>lecture des alertes de sécurité et des actualités sur Internet (<code>no</code> : rien n'est lu) ; proxy, seulement s'il demande un mot de passe (sinon, le régler dans Paramètres)</td>
+</tr>
+<tr>
 <td><code>BACKUP_DAYS</code></td>
 <td>nombre de sauvegardes quotidiennes gardées</td>
 </tr>
@@ -540,6 +562,10 @@ sudo ./uninstall.sh --purge    # et aussi réglages, données, sauvegardes, jour
 <tr>
 <td>Une fonction manque (voisins, VLAN, PoE…)</td>
 <td><strong>État de LibrePulse</strong> ou <code>check-schema</code> : il dit quelle table ou colonne de LibreNMS manque</td>
+</tr>
+<tr>
+<td>Pas d'alertes de sécurité</td>
+<td><strong>Paramètres › Alertes et actualités</strong> dit quelle source ne répond pas ; détail dans <code>/var/log/librepulse/news.log</code></td>
 </tr>
 <tr>
 <td>Données anciennes</td>
@@ -644,8 +670,7 @@ en plus la liste privée <code>tests/mots_interdits.local</code> si elle est pr�
 </tr>
 </tbody>
 </table>
-<p>Essayé jusqu'à LibreNMS 26.12, PHP 8.4 et Ubuntu 25.10. Debian 12 et 13 fournissent les versions voulues, mais
-l'installation n'y a pas été essayée. MySQL n'a pas été essayé non plus. Aucun paquet pip, aucune compilation.</p>
+<p>Essayé jusqu'à LibreNMS 26.12, PHP 8.4, Ubuntu 25.10, Debian 12 et 13, MariaDB 11.8 et MySQL 8.4. Aucun paquet pip, aucune compilation.</p>
 <h2 id="f-qui-peut-faire-quoi">Qui peut faire quoi</h2>
 <table>
 <thead>
@@ -720,6 +745,11 @@ l'installation n'y a pas été essayée. MySQL n'a pas été essayé non plus. A
 <td>Internet</td>
 <td>Composer (installation en plugin) ; liste des constructeurs (<code>wireshark.org</code>)</td>
 <td>à l'installation ; sur demande d'un administrateur</td>
+</tr>
+<tr>
+<td>Internet</td>
+<td>alertes de sécurité et actualités : <code>cert.cyber.gouv.fr</code>, <code>raw.githubusercontent.com</code> (CISA), <code>services.nvd.nist.gov</code>, <code>www.lemondeinformatique.fr</code></td>
+<td>toutes les heures ; <code>NEWS = no</code> pour ne rien lire</td>
 </tr>
 </tbody>
 </table>
@@ -929,12 +959,18 @@ beside LibreNMS by its web server (nginx or Apache, the default), or as a LibreN
 </tr>
 <tr>
 <td>MariaDB</td>
-<td>10.6 (MySQL: not tried)</td>
 <td>10.6</td>
+<td>10.6</td>
+</tr>
+<tr>
+<td>or MySQL</td>
+<td>8.0</td>
+<td>8.0</td>
 </tr>
 </tbody>
 </table>
-<p>Tried from the installation to a signed-in page, on real copies of LibreNMS with an empty network:</p>
+<p>Tried from the installation to a signed-in page, on real copies of LibreNMS with an empty network (Debian and MySQL: with
+the anonymised copy of a real one):</p>
 <table>
 <thead>
 <tr>
@@ -974,6 +1010,30 @@ beside LibreNMS by its web server (nginx or Apache, the default), or as a LibreN
 <td>8.4</td>
 <td>Ubuntu 25.10, MariaDB 11.8</td>
 <td>Apache, plugin</td>
+</tr>
+<tr>
+<td>24.10.1</td>
+<td>8.3</td>
+<td>Ubuntu 24.04, MySQL 8.0</td>
+<td>Apache, plugin</td>
+</tr>
+<tr>
+<td>26.12.2</td>
+<td>8.4</td>
+<td>Ubuntu 25.10, MySQL 8.4</td>
+<td>Apache, plugin</td>
+</tr>
+<tr>
+<td>24.10.1</td>
+<td>8.2</td>
+<td>Debian 12, MariaDB 10.11</td>
+<td>Apache, plugin</td>
+</tr>
+<tr>
+<td>26.12.2</td>
+<td>8.4</td>
+<td>Debian 13, MariaDB 11.8</td>
+<td>nginx, Apache, plugin</td>
 </tr>
 </tbody>
 </table>
@@ -1168,6 +1228,17 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
   libre radio-browser.info, source modifiable et testable, source de secours, volume, horaires, coupure pendant une panne.
   Le navigateur lit la station directement chez la radio : la règle de sécurité de la page (CSP) autorise maintenant le son
   en <code>https:</code> et cet annuaire, rien d'autre. Relancer <code>install.sh</code> met à jour celle de nginx ou d'Apache.</li>
+<li><strong>Alertes de sécurité</strong> : CERT-FR (ANSSI), failles déjà exploitées de la CISA et CVE critiques, les marques trouvées sur le
+  réseau d'abord. Bandeau bleu défilant sur l'accueil (il devient rouge pendant une boucle), page « Alertes de sécurité » avec
+  les versions touchées et celles lues ici, « Marquer traitée », produits à suivre. « Marque vue ici » ne veut pas dire
+  « vulnérable » : la version reste à vérifier.</li>
+<li><strong>Actualités au Mode TV</strong> : bandeau de chaîne d'information, failles et actualités tech à tour de rôle ; il disparaît pendant
+  une panne. Réglages communs dans Paramètres › Alertes et actualités.</li>
+<li><strong>À savoir</strong> : le serveur lit maintenant ces sources sur Internet toutes les heures (direct ou proxy). Rien du réseau n'est
+  envoyé, le tri se fait sur le serveur. <code>NEWS = no</code> dans <code>librepulse.conf</code> l'arrête. Relancer <code>install.sh</code> ajoute la tâche.</li>
+<li><strong>MySQL 8.0 et 8.4</strong> essayés, mêmes données que sous MariaDB. L'installation échouait quand LibreNMS joint MySQL par
+  l'adresse 127.0.0.1 (<code>DB_HOST</code>) : la connexion passe désormais en chiffré, sans paquet de plus.</li>
+<li><strong>Debian 12 et 13</strong> essayés, avec nginx, avec Apache et en plugin.</li>
 </ul>
 <h2 id="h-304-22122026">3.0.4 — 22/12/2026</h2>
 <p><strong>À savoir avant de mettre à jour</strong>

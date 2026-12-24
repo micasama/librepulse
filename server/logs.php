@@ -21,6 +21,7 @@ const LOG_FILES = [                 // name => [folder setting, file]
     'daily' => ['LIBRENMS_DIR', 'logs/daily.log'],
     'collect' => ['LOG_DIR', 'collect.log'],
     'tasks' => ['LOG_DIR', 'tasks.log'],
+    'news' => ['LOG_DIR', 'news.log'],
     'desk_map' => ['LOG_DIR', 'desk-map.log'],
     'install' => ['LOG_DIR', 'install.log'],
 ];

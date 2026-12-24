@@ -26,6 +26,10 @@ command line win over the settings.
         Every minute, as the LibreNMS user: requests left by the interface, daily backup, certificate check, then the
         `server` document (librepulse/server/tasks.py). Exit status: 0 done, 4 another run in progress.
 
+    news --config FILE
+        Every minute, as the LibreNMS user: once an hour, reads the public security alerts and technology news, then
+        writes the `news` document (librepulse/server/news.py). Exit status: 0 done, 4 another run in progress.
+
     restarts --config FILE
         Every minute, as root: service restarts asked by an administrator, and nothing else
         (librepulse/server/restarts.py). Exit status: 0 done, 4 another run in progress.
@@ -187,6 +191,12 @@ def tasks(args) -> int:
     return code
 
 
+def news(args) -> int:
+    from .server import news as server_news
+
+    return server_news.run(server_news.Context(conf=settings_of(args)))
+
+
 def import_settings(args) -> int:
     from .server import settings_import
 
@@ -251,6 +261,8 @@ def main(argv=None) -> int:
     )
     t = sub.add_parser('tasks', help='every minute, LibreNMS user: requests of the interface, backup, server document')
     t.add_argument('--config', required=True, help='settings file')
+    t = sub.add_parser('news', help='every minute, LibreNMS user: security alerts and technology news, once an hour')
+    t.add_argument('--config', required=True, help='settings file')
     t = sub.add_parser('restarts', help='every minute, root: service restarts asked by an administrator')
     t.add_argument('--config', required=True, help='settings file')
     t = sub.add_parser('import-settings', help='load the settings exported from version 2.10 (tools/export-2.10.py)')
@@ -263,6 +275,7 @@ def main(argv=None) -> int:
         'check-schema': check_schema,
         'desk-map': desk_map,
         'tasks': tasks,
+        'news': news,
         'restarts': restarts,
     }
     return commands[args.command](args)

@@ -16,7 +16,7 @@ import time
 from typing import Any
 
 FILE = re.compile(r'^librepulse-backup-(\d{4}-\d\d-\d\d)\.tar\.gz$')
-DATA_INPUTS = ('corrections.json', 'dns-settings.json', 'settings.json')
+DATA_INPUTS = ('corrections.json', 'dns-settings.json', 'news-settings.json', 'settings.json')
 MAX_STATE_FILE = 64 * 1024 * 1024
 
 

@@ -126,6 +126,18 @@ export function setDns(servers, networks) {
   return send({ action: 'set_dns', servers, networks });
 }
 
+// What the server reads for the alerts and news, replaced as a whole (« Paramètres > Alertes et actualités »).
+export const NEWS_SOURCES = ['certfr', 'cisa', 'cve', 'lmi'];
+export const validFeed = (url) => /^https:\/\/[^\s/@"<>\\]+\.[^\s/@"<>\\]+(\/[^\s"<>\\]*)?$/.test(url) && url.length <= 500;
+export const validProxy = (url) => url === '' || /^http:\/\/[A-Za-z0-9.-]{1,253}(:\d{1,5})?\/?$/.test(url);
+export const validProduct = (name) => name.length <= 60 && /[A-Za-z0-9].*[A-Za-z0-9]/.test(name);
+
+export function setNews({ sources, feeds, products, proxy }) {
+  const ok = sources.every((s) => NEWS_SOURCES.includes(s)) && feeds.length <= 10 && feeds.every(validFeed)
+    && products.length <= 50 && products.every(validProduct) && validProxy(proxy);
+  return ok ? send({ action: 'set_news', sources, feeds, products, proxy }) : Promise.reject(new ApiError('invalid'));
+}
+
 // A request done by the server within a minute; resolves to its id (followed in the server document).
 export const REQUESTS = ['collect', 'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart'];
 
