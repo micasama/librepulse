@@ -1938,7 +1938,7 @@
  },
  "settings": {
   "effects": {
-   "title": "Effects of the Live map",
+   "title": "Options of the Live map",
    "help": "The hexagons open one entity after the other, the ones with a problem first. The colours of the states are the same at every level. Beyond {sites} entities, the map keeps its linked circles; an entity with many switches is shown in several pages, the problems on the first one.",
    "name": {
     "none": "None",
@@ -2327,7 +2327,7 @@
   "tv_help": {
    "sober": "One site after the other, nothing moves",
    "control": "Traffic over 24 h, events, links",
-   "map": "The sites linked, traffic running",
+   "map": "One hexagon per site, opened in turn",
    "wall": "One card per site, all at once",
    "classic": "One column per entity, every switch, outages and alerts"
   },

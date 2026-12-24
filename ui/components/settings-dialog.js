@@ -332,7 +332,7 @@ const SKETCHES = {
     ${[28, 38, 48].map((y) => [52, 72, 92].map((x) => block(x, y, 17, 6, '#10b981', 0.8)))}`,
   control: () => html`${[6, 34, 62, 90].map((x) => html`<circle cx="${x + 12}" cy="13" r="6" fill="none" stroke="#22d3ee" stroke-width="2.5"/>`)}${block(6, 24, 72, 39, '#94a3b8', 0.15)}${block(83, 24, 31, 17, '#ef4444')}${block(83, 45, 31, 18)}
     <path d="M8 56 22 46 32 50 46 33 58 42 76 36" fill="none" stroke="#22d3ee" stroke-width="2"/><path d="M8 60 24 55 40 57 58 51 76 54" fill="none" stroke="#a855f7" stroke-width="2"/>`,
-  map: () => html`${block(6, 8, 24, 24, '#ef4444')}${block(6, 36, 24, 27)}${block(92, 8, 22, 55)}${[[60, 13], [82, 30], [74, 57], [46, 57], [38, 30]].map(([x, y]) => html`<line x1="60" y1="36" x2="${x}" y2="${y}" stroke="#22d3ee" stroke-opacity=".6" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="5" fill="#10b981"/>`)}<circle cx="60" cy="36" r="8" fill="#3b82f6"/>`,
+  map: () => html`${block(6, 8, 24, 24, '#ef4444')}${block(6, 36, 24, 27)}${block(92, 8, 22, 55)}${[[60, 36, '#ef4444'], [44, 36], [76, 36], [52, 22], [68, 22], [52, 50], [68, 50]].map(([x, y, colour = '#10b981']) => html`<path d="M${x} ${y - 8.6}l7.4 4.3v8.6l-7.4 4.3-7.4-4.3v-8.6z" fill="${colour}" fill-opacity=".45" stroke="${colour}" stroke-width="1.2"/>`)}`,
   wall: () => html`${[6, 34, 62, 90].map((x) => [8, 34].map((y) => html`${block(x, y, 24, 22, '#94a3b8', 0.2)}${block(x, y, 24, 2, '#a855f7', 1)}<path d="M${x + 2} ${y + 19}l6-5 6 3 8-7" fill="none" stroke="#22d3ee" stroke-width="1.5"/>`))}${block(6, 60, 108, 4)}`,
   classic: () => html`${[6, 28, 50, 72, 94].map((x) => block(x, 6, 20, 9))}${[6, 42, 78].map((x) => html`${block(x, 19, 34, 38, '#94a3b8', 0.15)}${block(x + 3, 22, 7, 7, '#3b82f6', 1)}<circle cx="${x + 27}" cy="26" r="3.5" fill="none" stroke="#4f8cff" stroke-width="2"/>${[34, 42, 50].map((y) => [3, 18].map((dx) => block(x + dx, y, 13, 5, '#10b981', 0.7)))}`)}${block(6, 61, 108, 4, '#fbbf24', 0.6)}`,
 };
@@ -343,10 +343,10 @@ function tv(box) {
     <p class="settings-note">${t('settings.tv_layout_help')}</p>
     <div class="tv-choices" role="radiogroup" aria-label="${t('settings.tv_layout')}">${TV_LAYOUTS.map((name) => html`<button type="button" class="icon-choice${pref('tv_layout') === name ? ' active' : ''}" role="radio" aria-checked="${pref('tv_layout') === name}" data-tv-layout="${name}">
       <svg viewBox="0 0 120 70" aria-hidden="true">${SKETCHES[name]()}</svg><b>${t(`settings.tv.${name}`)}</b><small>${t(`settings.tv_help.${name}`)}</small></button>`)}</div>
+    <div class="tv-options" id="tv-options-map"${pref('tv_layout') === 'map' ? '' : html` hidden`}><h5>${t('settings.effects.title')}</h5><div id="set-effects"></div></div>
     <p class="settings-note">${t('settings.tv_address')} <code id="tv-address">${address()}</code></p>
     <label class="settings-label">${t('settings.refresh_tv')}</label>
     <select id="set-refresh-tv" class="settings-select">${[15, 30, 60, 120].map((s) => html`<option value="${s}"${pref('tv_refresh_seconds') === s ? html` selected` : ''}>${every(s)}</option>`)}</select>
-    <label class="settings-label">${t('settings.effects.title')}</label><div id="set-effects"></div>
     <label class="settings-label">${t('settings.radio.title')}</label><div id="set-radio"></div>`);
   effects(box.querySelector('#set-effects'), { change, message });
   radio(box.querySelector('#set-radio'), { change, message, closing: (end) => dialog.addEventListener('close', end, { once: true }) });
@@ -358,6 +358,7 @@ function tv(box) {
       other.classList.toggle('active', other === button);
       other.setAttribute('aria-checked', String(other === button));
     });
+    box.querySelector('#tv-options-map').hidden = name !== 'map';   // the other layouts have no option
     box.querySelector('#tv-address').textContent = address();
   }));
   box.querySelector('#set-refresh-tv').addEventListener('change', (event) => {

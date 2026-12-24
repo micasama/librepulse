@@ -20,7 +20,7 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   Quand une entité tombe en panne, elle s'ouvre tout de suite. Une entité de plus de 30 switchs
   environ s'affiche en plusieurs pages, les problèmes sur la première (30, 45 ou 60 au choix). Au-delà de 30 entités, la carte garde ses
   cercles reliés.
-- **Quatre niveaux d'effets** (Paramètres › Mode TV) : Aucun, Calme, Dynamique, Spectaculaire. Le niveau baisse tout seul si
+- **Quatre niveaux d'effets** (Paramètres › Mode TV, quand la Carte vivante est choisie) : Aucun, Calme, Dynamique, Spectaculaire. Le niveau baisse tout seul si
   l'écran n'est pas assez puissant. Temps par entité et entités ouvertes au choix.
 - **Radio au Mode TV**, désactivée par défaut : six stations de Radio France, d'autres à ajouter à la main ou par l'annuaire
   libre radio-browser.info, source modifiable et testable, source de secours, volume, horaires, coupure pendant une panne.

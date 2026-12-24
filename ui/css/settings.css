@@ -149,6 +149,8 @@ dialog.settings-dialog:not(.tile-dialog) { height: min(820px, 92vh); max-height:
 .icon-choice small { font-size: 10.5px; color: var(--muted); text-align: center; line-height: 1.2; }
 .icon-choice.active { border-color: var(--accent); background: rgba(79, 140, 255, .18); box-shadow: 0 0 0 1px var(--accent); } .icon-choice.active small { color: var(--text); }
 .tv-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 6px 0 10px; }
+.tv-options { margin: 4px 0 14px; padding: 12px 14px 14px; border: 1px solid var(--border); border-radius: 10px; }
+.tv-options > h5 { margin: 0 0 6px; font-size: 13px; }
 .tv-choices .icon-choice { padding: 10px; color: var(--text); font: inherit; cursor: pointer; }
 .tv-choices svg { width: 100%; border-radius: 7px; background: #0b1426; }
 .tv-choices b, .tv-effects b { font-size: 13px; }

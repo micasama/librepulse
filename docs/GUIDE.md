@@ -230,8 +230,8 @@ alerte pour tous les ports.
 ![Mode TV Classique](captures/mode-tv-classique.png)
 
 **Carte vivante.** Les entités en rouge (switch hors ligne ou en panne, port en erreur) s'ouvrent d'abord, puis celles en
-orange (port à surveiller), puis les autres. **Paramètres › Mode TV** règle les effets (Aucun, Calme, Dynamique,
-Spectaculaire), le temps par entité et les entités ouvertes. Les effets baissent tout seuls sur un écran trop lent. Une
+orange (port à surveiller), puis les autres. Ses options apparaissent dans **Paramètres › Mode TV** quand elle est
+choisie : les effets (Aucun, Calme, Dynamique, Spectaculaire), le temps par entité et les entités ouvertes. Les effets baissent tout seuls sur un écran trop lent. Une
 entité de plus de 30 switchs environ s'affiche en plusieurs pages, les problèmes sur la première ; ce nombre se règle au même
 endroit (30, 45 ou 60). Au-delà de 30 entités, la carte montre des cercles reliés.
 

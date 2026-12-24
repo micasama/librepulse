@@ -869,6 +869,12 @@ class Browser(unittest.TestCase):
         self.visit(page, '#/tv')
         expect(page.locator('#tv-zone')).to_have_class('tv-zone tv-layout-map')
         self.visit(page, '#/settings/tv')
+        # the options of the live map are there only when it is chosen
+        expect(page.locator('#set-effects')).to_be_visible()
+        page.click('[data-tv-layout="wall"]')
+        expect(page.locator('#set-effects')).to_be_hidden()
+        page.click('[data-tv-layout="map"]')
+        expect(page.locator('#set-effects')).to_be_visible()
         page.click('[data-tv-layout="wall"]')
         expect(page.locator('[data-tv-layout="wall"]')).to_have_attribute('aria-checked', 'true')
         expect(page.locator('[data-tv-layout="wall"]')).to_be_focused()
