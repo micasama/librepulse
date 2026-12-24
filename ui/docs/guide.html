@@ -352,7 +352,8 @@ poste en haut de l'écran est alors gris, et la raison est écrite dans les Para
 <strong>CISA</strong>, les <strong>CVE critiques</strong> du NVD et les actualités du <strong>Monde Informatique</strong>. Il met devant celles qui concernent une
 marque trouvée sur le réseau.</p>
 <ul>
-<li><strong>Accueil</strong> : un bandeau bleu défile sous l'en-tête. Il laisse sa place au bandeau rouge si une boucle est détectée.</li>
+<li><strong>Accueil</strong> : un bandeau bleu défile sous l'en-tête. Il laisse sa place au bandeau rouge si une boucle est détectée.
+  Il s'éteint et se rallume dans <strong>Paramètres › Alertes et actualités</strong>, interrupteur « Page d'accueil ».</li>
 <li><strong>Page « Alertes de sécurité »</strong> (bouton du bandeau, ou bas de page) : le détail, les versions touchées, celles lues ici,
   « Marquer traitée ». Une alerte traitée revient si sa source la met à jour.</li>
 <li><strong>Mode TV</strong> : bandeau en bas de l'écran, une faille puis une actualité ; il disparaît pendant une panne.</li>
@@ -1228,6 +1229,8 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
   libre radio-browser.info, source modifiable et testable, source de secours, volume, horaires, coupure pendant une panne.
   Le navigateur lit la station directement chez la radio : la règle de sécurité de la page (CSP) autorise maintenant le son
   en <code>https:</code> et cet annuaire, rien d'autre. Relancer <code>install.sh</code> met à jour celle de nginx ou d'Apache.</li>
+<li><strong>Boutons « Plein écran » et « Quitter le mode TV »</strong> plus grands et plus visibles, dans le panneau de gauche au lieu d'être
+  collés à son bord. « Plein écran » disparaît quand l'écran l'est déjà.</li>
 <li><strong>Alertes de sécurité</strong> : CERT-FR (ANSSI), failles déjà exploitées de la CISA et CVE critiques, les marques trouvées sur le
   réseau d'abord. Bandeau bleu défilant sur l'accueil (il devient rouge pendant une boucle), page « Alertes de sécurité » avec
   les versions touchées et celles lues ici, « Marquer traitée », produits à suivre. « Marque vue ici » ne veut pas dire

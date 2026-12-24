@@ -293,12 +293,6 @@
       "mine"
      ]
     },
-    "news_hide": {
-     "enum": [
-      "next",
-      "day"
-     ]
-    },
     "news_done": {
      "type": "array",
      "items": {
