@@ -36,7 +36,7 @@ where `ha` always says what is known of high availability (`on`, `deduced`, `off
 link (`links.json`): `source` says where the ports come from, `inactive_ports` are only probable.
 
 Added in 1.3.0 (LibrePulse 3.1): document `loops`; `broadcast_in_per_second` of a port (faceplate).
-Also in 1.3.0: effects of the live map (`tv_effects`, `tv_effects_auto`, `tv_hive_seconds`, `tv_hive_open`) and
+Also in 1.3.0: effects of the live map (`tv_effects`, `tv_effects_auto`, `tv_hive_seconds`, `tv_hive_page`, `tv_hive_open`) and
 radio (`tv_radio` and `tv_radio_*`) in the values of `settings.json`; `classic` was missing from the values of `tv_layout`.
 
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as

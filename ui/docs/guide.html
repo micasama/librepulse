@@ -332,8 +332,9 @@ alerte pour tous les ports.</p>
 <p><img alt="Mode TV Classique" src="captures/mode-tv-classique.png"></p>
 <p><strong>Carte vivante.</strong> Les entités en rouge (switch hors ligne ou en panne, port en erreur) s'ouvrent d'abord, puis celles en
 orange (port à surveiller), puis les autres. <strong>Paramètres › Mode TV</strong> règle les effets (Aucun, Calme, Dynamique,
-Spectaculaire), le temps par entité et les entités ouvertes. Les effets baissent tout seuls sur un écran trop lent. Au-delà
-de 7 entités, la carte montre des cercles reliés ; une entité de plus de 32 switchs reste fermée.</p>
+Spectaculaire), le temps par entité et les entités ouvertes. Les effets baissent tout seuls sur un écran trop lent. Une
+entité de plus de 30 switchs environ s'affiche en plusieurs pages, les problèmes sur la première ; ce nombre se règle au même
+endroit (30, 45 ou 60). Au-delà de 30 entités, la carte montre des cercles reliés.</p>
 <p><strong>Radio.</strong> À activer dans <strong>Paramètres › Mode TV</strong>. L'écran lit la station directement chez la radio : il lui faut un accès à
 Internet et du son. Une source qui ne répond plus se change avec <strong>Modifier</strong> (à la main ou par l'annuaire), et une source de
 secours prend le relais toute seule. La radio se coupe quand un switch vient de tomber, et en dehors des horaires choisis : le
@@ -1158,8 +1159,9 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
   du système sont lus par la tâche root de LibrePulse et arrivent dans la minute ; <code>SYSTEM_LOGS = no</code> les désactive.</li>
 <li><strong>Mode TV, Carte vivante</strong> : les entités sont des hexagones, aux couleurs et avec l'icône de leur carte d'accueil. Chacune
   s'ouvre à tour de rôle, celles qui ont un problème d'abord, avec un petit hexagone par switch : nom, état, ports actifs.
-  Quand une entité tombe en panne, elle s'ouvre tout de suite. Au-delà de 7 entités, la carte garde ses cercles reliés ;
-  une entité de plus de 32 switchs reste fermée.</li>
+  Quand une entité tombe en panne, elle s'ouvre tout de suite. Une entité de plus de 30 switchs
+  environ s'affiche en plusieurs pages, les problèmes sur la première (30, 45 ou 60 au choix). Au-delà de 30 entités, la carte garde ses
+  cercles reliés.</li>
 <li><strong>Quatre niveaux d'effets</strong> (Paramètres › Mode TV) : Aucun, Calme, Dynamique, Spectaculaire. Le niveau baisse tout seul si
   l'écran n'est pas assez puissant. Temps par entité et entités ouvertes au choix.</li>
 <li><strong>Radio au Mode TV</strong>, désactivée par défaut : six stations de Radio France, d'autres à ajouter à la main ou par l'annuaire

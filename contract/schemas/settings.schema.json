@@ -170,6 +170,13 @@
       30
      ]
     },
+    "tv_hive_page": {
+     "enum": [
+      30,
+      45,
+      60
+     ]
+    },
     "tv_hive_open": {
      "enum": [
       "all",

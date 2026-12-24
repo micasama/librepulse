@@ -585,12 +585,12 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.problems, [])
         page.context.close()
 
-    def test_tv_map_keeps_its_circles_beyond_seven_sites(self):
-        names = [f'Site{i}' for i in range(8)]
+    def test_tv_map_keeps_its_circles_beyond_thirty_sites(self):
+        names = [f'Site{i}' for i in range(31)]
         page = self.tv_page(entities=names, faults=True)
         page.clock.install()
         self.visit(page, '#/tv?layout=map')
-        expect(page.locator('#tv-map .tv-node')).to_have_count(8)
+        expect(page.locator('#tv-map .tv-node')).to_have_count(17)
         expect(page.locator('#tv-map .tv-node.ko')).to_have_count(1)
         expect(page.locator('#tv-map')).to_contain_text('coupée')
         expect(page.locator('#tv-map animateMotion')).not_to_have_count(0)  # traffic on the links
@@ -604,7 +604,7 @@ class Browser(unittest.TestCase):
         page.tv['switches']['switches'] = everything
         page.clock.run_for(31000)
         expect(page.locator('.tv-hive')).to_have_count(0)
-        expect(page.locator('#tv-map .tv-node')).to_have_count(8)
+        expect(page.locator('#tv-map .tv-node')).to_have_count(17)
         self.assertEqual(page.problems, [])
         page.context.close()
 
@@ -623,14 +623,16 @@ class Browser(unittest.TestCase):
         self.visit(page, '#/tv?layout=map')
         hive = page.locator('.tv-hive')
         opened = lambda: page.evaluate("document.querySelector('.tv-hive').dataset.open")  # noqa: E731
+        shown = lambda: page.evaluate(  # noqa: E731
+            "[document.querySelector('.tv-hive').dataset].map((d) => d.open && d.open + ' ' + d.page)[0]"
+        )
         seen = []
-        for _ in range(40):
+        for _ in range(60):
             page.clock.run_for(500)
-            if not seen or seen[-1] != opened():
-                seen.append(opened())
-        # the worst first; « Labs » has 33 switches and stays closed; then the sites again
-        self.assertEqual(seen[:4], ['', 'HQ', 'Core', ''])
-        self.assertNotIn('Labs', seen)
+            if not seen or seen[-1] != shown():
+                seen.append(shown())
+        # the worst first; « Labs » has 33 switches, in two pages; then the sites again
+        self.assertEqual(seen[:6], ['', 'HQ 1', 'Core 1', 'Labs 1', 'Labs 2', ''])
         expect(hive).to_have_attribute('data-level', 'none')
         # a site that fails opens at once
         page.tv['switches']['switches'][3].update(reachable=False)
@@ -811,11 +813,29 @@ class Browser(unittest.TestCase):
         page.select_option('#set-radio-from', '7')
         page.click('[data-tv-effects="calm"]')
         page.select_option('#set-hive-seconds', '15')
+        page.select_option('#set-hive-page', '45')
         page.select_option('#set-hive-open', 'faults')
         kept = json.loads(page.evaluate("localStorage.getItem('librepulse.preferences.v1')"))
         self.assertEqual(
-            {k: kept[k] for k in ('tv_radio_days', 'tv_radio_from', 'tv_effects', 'tv_hive_seconds', 'tv_hive_open')},
-            dict(tv_radio_days='week', tv_radio_from=7, tv_effects='calm', tv_hive_seconds=15, tv_hive_open='faults'),
+            {
+                k: kept[k]
+                for k in (
+                    'tv_radio_days',
+                    'tv_radio_from',
+                    'tv_effects',
+                    'tv_hive_seconds',
+                    'tv_hive_page',
+                    'tv_hive_open',
+                )
+            },
+            dict(
+                tv_radio_days='week',
+                tv_radio_from=7,
+                tv_effects='calm',
+                tv_hive_seconds=15,
+                tv_hive_page=45,
+                tv_hive_open='faults',
+            ),
         )
         self.assertEqual([s['name'] for s in kept['tv_radio_stations']], ['France Musique', 'Mine'])
         self.assertEqual(kept['tv_radio_station'], kept['tv_radio_stations'][1]['id'])

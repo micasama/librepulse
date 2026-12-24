@@ -66,7 +66,7 @@ function network(sites, links) {
   const kept = new Set([...around].sort((a, b) => b.down.length - a.down.length || b.degree - a.degree).slice(0, MAX_AROUND));
   const shown = around.filter((n) => kept.has(n));
   const drawn = new Set([centre, ...shown].filter(Boolean).map((n) => n.id));
-  return { bySite, centre, around: shown, hidden: around.length - shown.length, pairs: pairs.filter((p) => drawn.has(p.a) && drawn.has(p.b)) };
+  return { bySite, centre, around: shown, hidden: around.length - shown.length, all: { around, pairs }, pairs: pairs.filter((p) => drawn.has(p.a) && drawn.has(p.b)) };
 }
 
 // Traffic of the last 24 hours before the last point: [{ t, in, out }], of a site or of the whole network.

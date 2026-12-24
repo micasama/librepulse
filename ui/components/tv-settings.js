@@ -2,10 +2,10 @@
 
 import { html, render } from '../core/html.js';
 import { t } from '../core/i18n.js';
-import { pref, TV_EFFECTS, TV_HIVE_OPEN, TV_HIVE_SECONDS, TV_RADIO_DAYS } from '../core/prefs.js';
+import { pref, TV_EFFECTS, TV_HIVE_OPEN, TV_HIVE_PAGES, TV_HIVE_SECONDS, TV_RADIO_DAYS } from '../core/prefs.js';
 import { answering, free, isBuiltIn, probe, radioState, searchDirectory, stations, station, validSource, withoutStation, withStation } from '../core/radio.js';
 import { dateTime } from '../core/format.js';
-import { MAX_SITES, MAX_SWITCHES } from './tv-hive.js';
+import { MAX_SITES } from './tv-hive.js';
 
 const options = (list, chosen, text) => html`${list.map((v) => html`<option value="${v}"${v === chosen ? html` selected` : ''}>${text(v)}</option>`)}`;
 
@@ -28,10 +28,11 @@ const EFFECT_SKETCHES = {
 };
 
 export function effects(box, { change, message }) {
-  render(box, html`<p class="settings-note">${t('settings.effects.help', { sites: MAX_SITES, switches: MAX_SWITCHES })}</p>
+  render(box, html`<p class="settings-note">${t('settings.effects.help', { sites: MAX_SITES })}</p>
     <div class="tv-effects" role="radiogroup" aria-label="${t('settings.effects.title')}">${TV_EFFECTS.map((name) => html`<button type="button" class="icon-choice${pref('tv_effects') === name ? ' active' : ''}" role="radio" aria-checked="${pref('tv_effects') === name}" data-tv-effects="${name}">
       <svg viewBox="0 0 120 70" aria-hidden="true">${EFFECT_SKETCHES[name]()}</svg><b>${t(`settings.effects.name.${name}`)}</b><small>${t(`settings.effects.what.${name}`)}</small></button>`)}</div>
     <div class="settings-pair"><label>${t('settings.effects.seconds')}<select id="set-hive-seconds" class="settings-select">${options(TV_HIVE_SECONDS, pref('tv_hive_seconds'), (count) => t('settings.effects.duration', { count }))}</select></label>
+      <label>${t('settings.effects.page')}<select id="set-hive-page" class="settings-select">${options(TV_HIVE_PAGES, pref('tv_hive_page'), String)}</select></label>
       <label>${t('settings.effects.open')}<select id="set-hive-open" class="settings-select">${options(TV_HIVE_OPEN, pref('tv_hive_open'), (v) => t(`settings.effects.opened.${v}`))}</select></label></div>
     <label class="settings-check"><input type="checkbox" id="set-effects-auto"${pref('tv_effects_auto') ? html` checked` : ''}> ${t('settings.effects.auto')}</label>`);
   const done = () => message(t('settings.effects.applied'));
@@ -45,6 +46,10 @@ export function effects(box, { change, message }) {
   }));
   box.querySelector('#set-hive-seconds').addEventListener('change', (event) => {
     change('tv_hive_seconds', Number(event.target.value));
+    done();
+  });
+  box.querySelector('#set-hive-page').addEventListener('change', (event) => {
+    change('tv_hive_page', Number(event.target.value));
     done();
   });
   box.querySelector('#set-hive-open').addEventListener('change', (event) => {

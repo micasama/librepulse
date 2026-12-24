@@ -12,13 +12,15 @@ import { offline } from './tv-model.js';
 import { loadText, still } from './tv-parts.js';
 import { outageToWatch } from './faceplate.js';
 
-export const MAX_SITES = 7;         // one in the middle and six around it
-export const MAX_SWITCHES = 32;     // of a site that opens: more would not be read from afar
+export const MAX_SITES = 30;        // more would not be read from afar
+
+const SPARE = 2;            // switches over the number per page that do not need one more page
 
 const [CALM, DYNAMIC, SPECTACULAR] = [1, 2, 3];   // TV_EFFECTS[0], « none »: 0
 const COLOURS = { ok: '52,211,153', warning: '253,186,116', critical: '251,113,133', ignored: '148,163,184' };
 const SOFT = { ok: '#c9f5df', warning: '#fed7aa', critical: '#fecdd3', ignored: '#cbd5e1' };   // text on a hexagon
 const RANKS = ['critical', 'warning', 'ok'];
+const STATES = [...RANKS, 'ignored'];
 
 // Seconds of the round.
 const GATHER = 0.62;       // the site comes to the middle, then it bursts
@@ -67,7 +69,12 @@ function switchCell(sw) {
 }
 
 // Same colours as the cards of the home page: red (offline, component down, ports in error), orange (ports to watch).
+// A site with many switches is shown in several pages, of nearly the same number of switches.
+const pageCount = (count) => Math.max(1, Math.ceil((count - SPARE) / pref('tv_hive_page')));
+
 function siteCell(site, entity, load) {
+  const cells = [...site.switches].sort((a, b) => a.reachable - b.reachable || a.name.localeCompare(b.name)).map(switchCell);
+  if (pageCount(cells.length) > 1) cells.sort((a, b) => STATES.indexOf(a.state) - STATES.indexOf(b.state));   // problems on the first page
   const sum = (count) => site.switches.reduce((n, sw) => n + count(sw), 0);
   const [failed, errors, watch] = [site.switches.filter(broken).length, sum(portsInError), sum(portsToWatch)];
   return {
@@ -80,13 +87,13 @@ function siteCell(site, entity, load) {
       errors && t('tv.hive.errors_count', { count: errors }),
       watch && t('tv.hive.watch_count', { count: watch }),
     ].filter(Boolean).slice(0, 2),
-    switches: [...site.switches].sort((a, b) => a.reachable - b.reachable || a.name.localeCompare(b.name)).map(switchCell),
+    switches: cells,
   };
 }
 
 // The most linked site first (it goes in the middle), then the others, with the load of their link to it.
 function sitesOf(m) {
-  const { centre, around, pairs, bySite } = m.network;
+  const { centre, bySite, all: { around, pairs } } = m.network;
   const entities = new Map(m.doc.entities.map((e) => [e.id, e]));
   const order = bySite ? [centre, ...around] : m.sites;
   return order.map((node) => {
@@ -107,13 +114,27 @@ const PLACES = {
   6: [[1, -1], [0, 1], [-1, 1], [0, -1], [1, 0], [-1, 0]],
 };
 
+// More than six around the middle: the nearest places, a little further on the long side of the box.
+function around(count, box) {
+  const stretch = clamp(box.width / box.height, 0.6, 1.7);
+  const places = [];
+  for (let s = -8; s <= 8; s += 1) {
+    for (let q = -12; q <= 12; q += 1) {
+      const [x, y] = [S3 * (q + s / 2), 1.5 * s];
+      if (q || s) places.push({ at: [q, s], far: Math.round(Math.hypot(x / stretch, y) * 100), angle: Math.atan2(y, x) });
+    }
+  }
+  return places.sort((a, b) => a.far - b.far || Math.abs(Math.sin(a.angle)) - Math.abs(Math.sin(b.angle)) || a.angle - b.angle).slice(0, count).map((p) => p.at);
+}
+
 // Centres and radius of the hexagons of the sites in a box { x, y, width, height } (x, y: its middle).
 function overview(count, box) {
-  const cells = [[0, 0], ...(PLACES[count - 1] || [])].map(([q, s]) => [S3 * 1.045 * (q + s / 2), 1.5 * 1.045 * s]);
+  const cells = [[0, 0], ...(PLACES[count - 1] || around(count - 1, box))].map(([q, s]) => [S3 * 1.045 * (q + s / 2), 1.5 * 1.045 * s]);
   const middle = (axis) => (Math.min(...cells.map((c) => c[axis])) + Math.max(...cells.map((c) => c[axis]))) / 2;
   const [mx, my] = [middle(0), middle(1)];
   const wide = 2 * Math.max(...cells.map((c) => Math.abs(c[0] - mx))) + S3;
-  const radius = Math.min(box.height * (count === 1 ? 0.3 : 0.19), (box.width * 0.94) / wide);
+  const tall = 2 * Math.max(...cells.map((c) => Math.abs(c[1] - my))) + 2;
+  const radius = Math.min(box.height * (count === 1 ? 0.3 : 0.19), (box.width * 0.94) / wide, (box.height * 0.94) / tall);
   return { radius, places: cells.map(([x, y]) => [box.x + radius * (x - mx), box.y + radius * (y - my)]) };
 }
 
@@ -141,6 +162,20 @@ function comb(count, width, height) {
   return { radius, places: places.slice(0, count).sort((a, b) => a.ring - b.ring || angle(a) - angle(b)) };
 }
 
+// Pages of a site, all with hexagons of the same size: the last one, if not full, keeps the places nearest to the middle.
+function pagesOf(count, width, height) {
+  const size = Math.ceil(count / pageCount(count));
+  const full = comb(size, width, height);
+  const near = [...full.places].sort((a, b) => a.distance - b.distance);
+  const pages = Array.from({ length: pageCount(count) }, (_, i) => {
+    const left = count - i * size;
+    if (left >= size || !i) return full.places;
+    const kept = new Set(near.slice(0, left));
+    return full.places.filter((p) => kept.has(p));
+  });
+  return { radius: full.radius, pages };
+}
+
 // A name on one line, or on two cut near its middle (after a dash, an underscore or a space).
 function nameLines(context, name, width) {
   if (context.measureText(name).width <= width) return [name];
@@ -161,7 +196,7 @@ export function hive(zone, main, mapBox) {
   let sites = [];
   let frozen = false;
   let view = null;        // sizes and places, for the size of the screen
-  let round = null;       // { began, first, order, starts, length, end }
+  let round = null;       // { began, first, order, starts, lengths, end }
   let lowered = 0;        // levels lost because the screen is slow
   let asked = '';
   let request = 0;
@@ -194,13 +229,19 @@ export function hive(zone, main, mapBox) {
 
   // ---- the round
 
-  const opens = (site) => site.switches.length <= MAX_SWITCHES && (pref('tv_hive_open') === 'all' || (pref('tv_hive_open') === 'faults' && site.state !== 'ok'));
+  const opens = (site) => pref('tv_hive_open') === 'all' || (pref('tv_hive_open') === 'faults' && site.state !== 'ok');
 
   const begin = (first) => {
     const order = frozen ? [] : sites.map((_, i) => i).filter((i) => opens(sites[i])).sort((a, b) => RANKS.indexOf(sites[a].state) - RANKS.indexOf(sites[b].state));
-    const length = pref('tv_hive_seconds') + GATHER;
-    const starts = sites.map((_, i) => (order.includes(i) ? first + order.indexOf(i) * (length - OVERLAP) : Infinity));
-    round = { began: performance.now(), first, order, starts, length, end: order.length ? first + (order.length - 1) * (length - OVERLAP) + length : Infinity };
+    const seconds = pref('tv_hive_seconds');   // of each page
+    const lengths = sites.map((s) => pageCount(s.switches.length) * seconds + GATHER);
+    const starts = sites.map(() => Infinity);
+    let end = first;
+    order.forEach((i, n) => {
+      starts[i] = end - (n ? OVERLAP : 0);
+      end = starts[i] + lengths[i];
+    });
+    round = { began: performance.now(), first, order, starts, lengths, seconds, end: order.length ? end : Infinity };
   };
 
   const measure = () => {
@@ -222,7 +263,7 @@ export function hive(zone, main, mapBox) {
       for (let i = -2; i < W / (S3 * r) + 2; i += 1) cells.push([S3 * r * (i + (j & 1 ? 0.5 : 0)), 1.5 * r * j]);
     }
     view = { W, H, scale, left: z.left, top: z.top, unit, box, middle: [W / 2, (H - 62 * unit) / 2 + 4 * unit], railY: H - 30 * unit, cells,
-      overview: overview(sites.length, box), combs: sites.map((s) => comb(Math.min(s.switches.length, MAX_SWITCHES), W, H - 70 * unit)),
+      overview: overview(sites.length, box), combs: sites.map((s) => pagesOf(s.switches.length, W, H - 70 * unit)),
       font: getComputedStyle(zone).fontFamily };
   };
 
@@ -406,20 +447,21 @@ export function hive(zone, main, mapBox) {
     if (cell.up) bar(x - r * 0.4, under + r * 0.41, Math.max(r * 0.05, ((r * 0.8 * cell.up) / Math.max(1, cell.total)) * filled), r * 0.05, '#34d399');
   };
 
-  // The switches of the open site: out from the middle, a light that goes over them, then back.
-  const switches = (index, u, L) => {
+  // One page of switches of the open site: out from the middle, a light that goes over them, then back.
+  const switches = (index, page, u, L) => {
     const [fx, fy] = view.middle;
-    const { radius, places } = view.combs[index];
+    const { radius, pages } = view.combs[index];
+    const places = pages[page];
     const n = places.length;
     const step = Math.min(0.04, 0.75 / n);
-    const leaving = round.length - GATHER - RETURN;
+    const leaving = round.seconds - RETURN;
     const at = (p, k) => {
       if (L < DYNAMIC) return [fx + p.x, fy + p.y];
       const angle = Math.atan2(p.y, p.x) - (1 - Math.min(1, k)) * 1.5;
       return [fx + p.distance * k * Math.cos(angle), fy + p.distance * k * Math.sin(angle)];
     };
     places.forEach((p, i) => {
-      const cell = sites[index].switches[i];
+      const cell = sites[index].switches[page * pages[0].length + i];
       const a = (u - 0.02 - i * step) / 0.68;
       const back = easeIn((u - leaving - (n - 1 - i) * Math.min(0.012, 0.3 / n)) / 0.42);
       if (!cell || a <= 0 || back >= 1) return;
@@ -491,8 +533,8 @@ export function hive(zone, main, mapBox) {
     sites.forEach((site, i) => {
       if (!site.load) return;
       const [x, y] = places[i];
-      const [cx, cy] = [(x + mx) / 2, (y + my) / 2];
-      const length = Math.hypot(x - mx, y - my);
+      const length = Math.hypot(x - mx, y - my);   // on the edge of the site, on the side of the middle
+      const [cx, cy] = [x + ((mx - x) / length) * radius * 0.905, y + ((my - y) / length) * radius * 0.905];
       const [dx, dy] = [((x - mx) / length) * radius * 0.2, ((y - my) / length) * radius * 0.2];
       X.strokeStyle = site.load.cut ? '#f87171' : '#7fe3ff';
       X.lineWidth = Math.max(3, radius * 0.033);
@@ -519,18 +561,20 @@ export function hive(zone, main, mapBox) {
 
   const draw = (time, L) => {
     const { W, H, unit, middle: [fx, fy], railY } = view;
-    const { order, starts, length, end } = round;
+    const { order, starts, lengths, seconds, end } = round;
     const ease = (v) => {
       const x = L ? clamp(v) : Number(v >= 0.5);
       return x < 0.5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2;
     };
     const together = 1 - ease((time - round.first) / 0.75) + ease((time - end + 0.35) / 0.9);   // 1: the sites side by side
     const open = 1 - together;
-    const current = starts.reduce((k, s, i) => (time >= s && time < s + length && (k < 0 || s > starts[k]) ? i : k), -1);
-    const forward = starts.map((s) => (s === Infinity ? 0 : ease((time - s) / 0.72) * (1 - ease((time - s - length + 0.52) / 0.52))));
+    const current = starts.reduce((k, s, i) => (time >= s && time < s + lengths[i] && (k < 0 || s > starts[k]) ? i : k), -1);
+    const forward = starts.map((s, i) => (s === Infinity ? 0 : ease((time - s) / 0.72) * (1 - ease((time - s - lengths[i] + 0.52) / 0.52))));
     const bursts = starts.map((s) => time - s - GATHER);
     const shown = current >= 0 ? `${sites[current].id ?? ''}` : '';
     if (canvas.dataset.open !== shown) canvas.dataset.open = shown;
+    const page = current >= 0 ? clamp(Math.floor(bursts[current] / seconds), 0, view.combs[current].pages.length - 1) : 0;
+    if (canvas.dataset.page !== String(page + 1)) canvas.dataset.page = page + 1;
     if (canvas.dataset.level !== TV_EFFECTS[L]) canvas.dataset.level = TV_EFFECTS[L];
 
     X.setTransform(view.scale, 0, 0, view.scale, 0, 0);
@@ -553,9 +597,9 @@ export function hive(zone, main, mapBox) {
     glow(gx, gy, W * 0.36, '56,189,248', 0.17);
 
     order.forEach((i) => {
-      if (time < starts[i] || time >= starts[i] + length) return;
+      if (time < starts[i] || time >= starts[i] + lengths[i]) return;
       burst(i, time - starts[i], bursts[i], L);
-      switches(i, bursts[i], L);
+      view.combs[i].pages.forEach((_, n) => switches(i, n, bursts[i] - n * seconds, L));
     });
 
     const slot = Math.min(62 * unit, (W * 0.9) / sites.length);
@@ -612,7 +656,15 @@ export function hive(zone, main, mapBox) {
       X.fillStyle = 'rgba(127,180,255,.18)';
       X.fillRect(W / 2 - width / 2, H - 2, width, 2);
       X.fillStyle = '#22d3ee';
-      X.fillRect(W / 2 - width / 2, H - 2, width * clamp((time - starts[current]) / length), 2);
+      X.fillRect(W / 2 - width / 2, H - 2, width * clamp((time - starts[current]) / lengths[current]), 2);
+      const { radius, pages } = view.combs[current];
+      const dot = radius * 0.09;
+      let x = fx - ((pages.length + 1) * dot + (pages.length - 1) * dot * 1.4 + dot) / 2;
+      for (let i = 0; pages.length > 1 && i < pages.length; i += 1) {   // page shown, under the text of the site
+        const long = i === page ? 3 * dot : dot;
+        bar(x, fy + radius * 1.32, long, dot, i === page ? '#fff' : 'rgba(255,255,255,.4)');
+        x += long + dot * 1.4;
+      }
     }
     X.restore();
   };
@@ -671,7 +723,7 @@ export function hive(zone, main, mapBox) {
     update(m) {
       const before = new Map(sites.map((s) => [s.id, s.state]));
       const places = sites.map((s) => s.id);
-      const settings = JSON.stringify([m.frozen, pref('tv_hive_open'), pref('tv_hive_seconds')]);
+      const settings = JSON.stringify([m.frozen, pref('tv_hive_open'), pref('tv_hive_seconds'), pref('tv_hive_page')]);
       const same = canvas.dataset.settings === settings;
       canvas.dataset.settings = settings;
       frozen = m.frozen;
@@ -680,8 +732,12 @@ export function hive(zone, main, mapBox) {
       measure();
       if (!view) return;
       const failed = before.size > 0 && sites.some((s) => s.state === 'critical' && before.get(s.id) !== 'critical');
-      const moved = sites.length !== places.length || sites.some((s, i) => s.id !== places[i]);
-      if (!round || !same || failed || moved || (!frozen && sites.some((s, i) => round.order.includes(i) !== opens(s)))) begin(failed ? SOON : pref('tv_hive_seconds'));
+      const pages = sites.map((s) => pageCount(s.switches.length)).join();
+      const moved = pages !== round?.pages || sites.length !== places.length || sites.some((s, i) => s.id !== places[i]);
+      if (!round || !same || failed || moved || (!frozen && sites.some((s, i) => round.order.includes(i) !== opens(s)))) {
+        begin(failed ? SOON : pref('tv_hive_seconds'));
+        round.pages = pages;
+      }
       halt();
       request = requestAnimationFrame(frame);
     },
