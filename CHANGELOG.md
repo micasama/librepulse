@@ -34,6 +34,9 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   une panne. Réglages communs dans Paramètres › Alertes et actualités.
 - **À savoir** : le serveur lit maintenant ces sources sur Internet toutes les heures (direct ou proxy). Rien du réseau n'est
   envoyé, le tri se fait sur le serveur. `NEWS = no` dans `librepulse.conf` l'arrête. Relancer `install.sh` ajoute la tâche.
+- **MySQL 8.0 et 8.4** essayés, mêmes données que sous MariaDB. L'installation échouait quand LibreNMS joint MySQL par
+  l'adresse 127.0.0.1 (`DB_HOST`) : la connexion passe désormais en chiffré, sans paquet de plus.
+- **Debian 12 et 13** essayés, avec nginx, avec Apache et en plugin.
 
 ## 3.0.4 — 22/12/2026
 

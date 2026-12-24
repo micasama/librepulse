@@ -670,8 +670,7 @@ en plus la liste privée <code>tests/mots_interdits.local</code> si elle est pr�
 </tr>
 </tbody>
 </table>
-<p>Essayé jusqu'à LibreNMS 26.12, PHP 8.4 et Ubuntu 25.10. Debian 12 et 13 fournissent les versions voulues, mais
-l'installation n'y a pas été essayée. MySQL n'a pas été essayé non plus. Aucun paquet pip, aucune compilation.</p>
+<p>Essayé jusqu'à LibreNMS 26.12, PHP 8.4, Ubuntu 25.10, Debian 12 et 13, MariaDB 11.8 et MySQL 8.4. Aucun paquet pip, aucune compilation.</p>
 <h2 id="f-qui-peut-faire-quoi">Qui peut faire quoi</h2>
 <table>
 <thead>
@@ -960,12 +959,18 @@ beside LibreNMS by its web server (nginx or Apache, the default), or as a LibreN
 </tr>
 <tr>
 <td>MariaDB</td>
-<td>10.6 (MySQL: not tried)</td>
 <td>10.6</td>
+<td>10.6</td>
+</tr>
+<tr>
+<td>or MySQL</td>
+<td>8.0</td>
+<td>8.0</td>
 </tr>
 </tbody>
 </table>
-<p>Tried from the installation to a signed-in page, on real copies of LibreNMS with an empty network:</p>
+<p>Tried from the installation to a signed-in page, on real copies of LibreNMS with an empty network (Debian and MySQL: with
+the anonymised copy of a real one):</p>
 <table>
 <thead>
 <tr>
@@ -1005,6 +1010,30 @@ beside LibreNMS by its web server (nginx or Apache, the default), or as a LibreN
 <td>8.4</td>
 <td>Ubuntu 25.10, MariaDB 11.8</td>
 <td>Apache, plugin</td>
+</tr>
+<tr>
+<td>24.10.1</td>
+<td>8.3</td>
+<td>Ubuntu 24.04, MySQL 8.0</td>
+<td>Apache, plugin</td>
+</tr>
+<tr>
+<td>26.12.2</td>
+<td>8.4</td>
+<td>Ubuntu 25.10, MySQL 8.4</td>
+<td>Apache, plugin</td>
+</tr>
+<tr>
+<td>24.10.1</td>
+<td>8.2</td>
+<td>Debian 12, MariaDB 10.11</td>
+<td>Apache, plugin</td>
+</tr>
+<tr>
+<td>26.12.2</td>
+<td>8.4</td>
+<td>Debian 13, MariaDB 11.8</td>
+<td>nginx, Apache, plugin</td>
 </tr>
 </tbody>
 </table>
@@ -1207,6 +1236,9 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
   une panne. Réglages communs dans Paramètres › Alertes et actualités.</li>
 <li><strong>À savoir</strong> : le serveur lit maintenant ces sources sur Internet toutes les heures (direct ou proxy). Rien du réseau n'est
   envoyé, le tri se fait sur le serveur. <code>NEWS = no</code> dans <code>librepulse.conf</code> l'arrête. Relancer <code>install.sh</code> ajoute la tâche.</li>
+<li><strong>MySQL 8.0 et 8.4</strong> essayés, mêmes données que sous MariaDB. L'installation échouait quand LibreNMS joint MySQL par
+  l'adresse 127.0.0.1 (<code>DB_HOST</code>) : la connexion passe désormais en chiffré, sans paquet de plus.</li>
+<li><strong>Debian 12 et 13</strong> essayés, avec nginx, avec Apache et en plugin.</li>
 </ul>
 <h2 id="h-304-22122026">3.0.4 — 22/12/2026</h2>
 <p><strong>À savoir avant de mettre à jour</strong>
