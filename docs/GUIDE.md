@@ -231,8 +231,9 @@ alerte pour tous les ports.
 
 **Carte vivante.** Les entités en rouge (switch hors ligne ou en panne, port en erreur) s'ouvrent d'abord, puis celles en
 orange (port à surveiller), puis les autres. **Paramètres › Mode TV** règle les effets (Aucun, Calme, Dynamique,
-Spectaculaire), le temps par entité et les entités ouvertes. Les effets baissent tout seuls sur un écran trop lent. Au-delà
-de 7 entités, la carte montre des cercles reliés ; une entité de plus de 32 switchs reste fermée.
+Spectaculaire), le temps par entité et les entités ouvertes. Les effets baissent tout seuls sur un écran trop lent. Une
+entité de plus de 30 switchs environ s'affiche en plusieurs pages, les problèmes sur la première ; ce nombre se règle au même
+endroit (30, 45 ou 60). Au-delà de 30 entités, la carte montre des cercles reliés.
 
 **Radio.** À activer dans **Paramètres › Mode TV**. L'écran lit la station directement chez la radio : il lui faut un accès à
 Internet et du son. Une source qui ne répond plus se change avec **Modifier** (à la main ou par l'annuaire), et une source de

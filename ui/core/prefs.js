@@ -20,6 +20,7 @@ const DEFAULTS = {
   tv_effects: 'spectacular', // effects of the live map: none | calm | dynamic | spectacular
   tv_effects_auto: true,     // fewer effects by itself on a screen that cannot follow
   tv_hive_seconds: 10,       // time given to each site of the live map
+  tv_hive_page: 30,          // switches shown together when a site opens, the others on the next pages
   tv_hive_open: 'all',       // sites that open: all | faults | none
   tv_radio: false,           // radio on the TV mode (radio.js)
   tv_radio_station: 'fip',   // station chosen (id)
@@ -68,6 +69,7 @@ const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v)
 export const TV_LAYOUTS = ['sober', 'control', 'map', 'wall', 'classic'];
 export const TV_EFFECTS = ['none', 'calm', 'dynamic', 'spectacular'];   // the least first
 export const TV_HIVE_SECONDS = [5, 10, 15, 20, 30];
+export const TV_HIVE_PAGES = [30, 45, 60];
 export const TV_HIVE_OPEN = ['all', 'faults', 'none'];
 export const TV_RADIO_DAYS = ['always', 'daily', 'week'];
 const CHOICES = {
@@ -78,6 +80,7 @@ const CHOICES = {
   tv_layout: TV_LAYOUTS,
   tv_effects: TV_EFFECTS,
   tv_hive_seconds: TV_HIVE_SECONDS,
+  tv_hive_page: TV_HIVE_PAGES,
   tv_hive_open: TV_HIVE_OPEN,
   tv_radio_days: TV_RADIO_DAYS,
   tv_radio_fault: ['cut', 'keep'],

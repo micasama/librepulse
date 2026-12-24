@@ -1938,7 +1938,7 @@
  "settings": {
   "effects": {
    "title": "Effects of the Live map",
-   "help": "The hexagons open one entity after the other, the ones with a problem first. The colours of the states are the same at every level. Beyond {sites} entities, the map keeps its linked circles; an entity with more than {switches} switches stays closed.",
+   "help": "The hexagons open one entity after the other, the ones with a problem first. The colours of the states are the same at every level. Beyond {sites} entities, the map keeps its linked circles; an entity with many switches is shown in several pages, the problems on the first one.",
    "name": {
     "none": "None",
     "calm": "Calm",
@@ -1952,6 +1952,7 @@
     "spectacular": "Burst, waves, particles"
    },
    "seconds": "Time per entity",
+   "page": "Switches per page",
    "duration": {
     "one": "{count} second",
     "other": "{count} seconds"

@@ -17,8 +17,9 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   du système sont lus par la tâche root de LibrePulse et arrivent dans la minute ; `SYSTEM_LOGS = no` les désactive.
 - **Mode TV, Carte vivante** : les entités sont des hexagones, aux couleurs et avec l'icône de leur carte d'accueil. Chacune
   s'ouvre à tour de rôle, celles qui ont un problème d'abord, avec un petit hexagone par switch : nom, état, ports actifs.
-  Quand une entité tombe en panne, elle s'ouvre tout de suite. Au-delà de 7 entités, la carte garde ses cercles reliés ;
-  une entité de plus de 32 switchs reste fermée.
+  Quand une entité tombe en panne, elle s'ouvre tout de suite. Une entité de plus de 30 switchs
+  environ s'affiche en plusieurs pages, les problèmes sur la première (30, 45 ou 60 au choix). Au-delà de 30 entités, la carte garde ses
+  cercles reliés.
 - **Quatre niveaux d'effets** (Paramètres › Mode TV) : Aucun, Calme, Dynamique, Spectaculaire. Le niveau baisse tout seul si
   l'écran n'est pas assez puissant. Temps par entité et entités ouvertes au choix.
 - **Radio au Mode TV**, désactivée par défaut : six stations de Radio France, d'autres à ajouter à la main ou par l'annuaire

@@ -1938,7 +1938,7 @@
  "settings": {
   "effects": {
    "title": "Effets de la Carte vivante",
-   "help": "Les hexagones s'ouvrent une entité après l'autre, celles qui ont un problème d'abord. Les couleurs des états sont les mêmes à tous les niveaux. Au-delà de {sites} entités, la carte garde ses cercles reliés ; une entité de plus de {switches} switchs reste fermée.",
+   "help": "Les hexagones s'ouvrent une entité après l'autre, celles qui ont un problème d'abord. Les couleurs des états sont les mêmes à tous les niveaux. Au-delà de {sites} entités, la carte garde ses cercles reliés ; une entité qui a beaucoup de switchs s'affiche en plusieurs pages, les problèmes sur la première.",
    "name": {
     "none": "Aucun",
     "calm": "Calme",
@@ -1952,6 +1952,7 @@
     "spectacular": "Éclatement, ondes, particules"
    },
    "seconds": "Temps par entité",
+   "page": "Switchs par page",
    "duration": {
     "one": "{count} seconde",
     "other": "{count} secondes"
