@@ -44,6 +44,10 @@
 .tv-live-map { grid-template-columns: minmax(0, 24%) minmax(0, 1fr) minmax(0, 21%); }
 .tv-map-panel { background: radial-gradient(circle at 50% 50%, rgba(34, 211, 238, .08), transparent 62%), rgba(255, 255, 255, .02); }
 .tv-map { flex: 1; width: 100%; min-height: 0; }
+/* the hexagons: one canvas over the whole screen, under the header, the red banner and the news */
+#tv > .tv-top, #tv > .tv-banner { z-index: 2; }
+.tv-hive { position: absolute; pointer-events: none; }
+.tv-live-map { position: relative; }
 .tv-live-map .tv-now { margin: .5em 0; }
 .tv-live-map .tv-rates { font-size: 1.15em; }
 .tv-live-map .tv-spark { width: 100%; height: 8vh; margin-top: .5em; }

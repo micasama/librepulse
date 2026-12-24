@@ -23,6 +23,7 @@ import { control } from '../components/tv-control.js';
 import { liveMap } from '../components/tv-map.js';
 import { wall } from '../components/tv-wall.js';
 import { classic } from '../components/tv-classic.js';
+import { tvRadio } from '../components/tv-radio.js';
 
 const LAYOUTS = { sober, control, map: liveMap, wall, classic };
 
@@ -37,7 +38,7 @@ export async function show(main, route) {
     <div class="tv-top">
       <div class="tv-brand"><img class="tv-logo" id="tv-logo" alt=""><div><h1 class="tv-title" id="tv-title"></h1><p id="tv-date"></p></div></div>
       <div class="tv-weather ok" id="tv-weather"></div>
-      <div class="tv-live" id="tv-live"><i></i><span>${t('tv.live')}</span></div>
+      <div class="tv-side"><div class="tv-radio" id="tv-radio" hidden></div><div class="tv-live" id="tv-live"><i></i><span>${t('tv.live')}</span></div></div>
       <div class="tv-time"><b id="tv-clock"></b><span id="tv-fresh"></span></div>
     </div>
     <div class="tv-banner" id="tv-banner" hidden></div>
@@ -46,6 +47,8 @@ export async function show(main, route) {
   applyAppearance();
   const $ = (id) => main.querySelector(`#${id}`);
   $('tv-logo').src = pref('logo') || DEFAULT_LOGO;   // the logo chosen in « Apparence », else the LibrePulse one
+
+  const radio = tvRadio($('tv-radio'));
 
   const chosen = () => (TV_LAYOUTS.includes(asked) ? asked : pref('tv_layout'));
   const mount = () => {
@@ -94,6 +97,7 @@ export async function show(main, route) {
     drawFrame(m);
     const state = `${docs.doc.generated_at} ${m.frozen}`;
     layout.update(m, state !== drawn);
+    radio.update(m);
     drawn = state;
   };
 
@@ -132,6 +136,7 @@ export async function show(main, route) {
     $('tv-clock').textContent = clock(now.getTime(), true);
     $('tv-date').textContent = new Intl.DateTimeFormat(language(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(now);
     layout?.tick?.();
+    if (docs) radio.tick();
   };
 
   // the commands disappear with the mouse pointer after 3.5 s
@@ -174,6 +179,7 @@ export async function show(main, route) {
   const timers = [setInterval(tick, 1000), setInterval(refresh, Math.max(15, Number(pref('tv_refresh_seconds')) || 30) * 1000)];
   return () => {
     timers.forEach(clearInterval);
+    radio.stop();
     layout?.stop?.();
     clearTimeout(calm);
     clearTimeout(resizing);

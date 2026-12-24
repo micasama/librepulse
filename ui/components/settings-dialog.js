@@ -19,6 +19,7 @@ import { downloadJson } from '../core/download.js';
 import { FAMILIES, familyName } from './faceplate.js';
 import { deviceType } from './ui.js';
 import { maintenance } from './maintenance.js';
+import { effects, radio } from './tv-settings.js';
 
 // the menu of 3.0.2: the tabs in three groups (name of the tab, then its icon)
 const GROUPS = [
@@ -343,7 +344,11 @@ function tv(box) {
       <svg viewBox="0 0 120 70" aria-hidden="true">${SKETCHES[name]()}</svg><b>${t(`settings.tv.${name}`)}</b><small>${t(`settings.tv_help.${name}`)}</small></button>`)}</div>
     <p class="settings-note">${t('settings.tv_address')} <code id="tv-address">${address()}</code></p>
     <label class="settings-label">${t('settings.refresh_tv')}</label>
-    <select id="set-refresh-tv" class="settings-select">${[15, 30, 60, 120].map((s) => html`<option value="${s}"${pref('tv_refresh_seconds') === s ? html` selected` : ''}>${every(s)}</option>`)}</select>`);
+    <select id="set-refresh-tv" class="settings-select">${[15, 30, 60, 120].map((s) => html`<option value="${s}"${pref('tv_refresh_seconds') === s ? html` selected` : ''}>${every(s)}</option>`)}</select>
+    <label class="settings-label">${t('settings.effects.title')}</label><div id="set-effects"></div>
+    <label class="settings-label">${t('settings.radio.title')}</label><div id="set-radio"></div>`);
+  effects(box.querySelector('#set-effects'), { change, message });
+  radio(box.querySelector('#set-radio'), { change, message, closing: (end) => dialog.addEventListener('close', end, { once: true }) });
   box.querySelectorAll('[data-tv-layout]').forEach((button) => button.addEventListener('click', () => {
     const name = button.dataset.tvLayout;
     change('tv_layout', name);

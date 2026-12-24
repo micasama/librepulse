@@ -13,7 +13,7 @@ location ^~ /librepulse/backups/ { include @CONF_DIR@/nginx-api.conf; }
 location ^~ /librepulse/ {
     alias @PREFIX@/ui/;
     location ~ \.php$ { return 404; }
-    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://de1.api.radio-browser.info; media-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'" always;
     add_header X-Content-Type-Options nosniff always;
     add_header Cache-Control "no-cache" always;
 }

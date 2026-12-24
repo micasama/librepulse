@@ -9,7 +9,9 @@ page and, later, inside a LibreNMS plugin.
 ## Principles
 
 - **Native ES modules, no build step.** The files of `ui/` are served as they are; no framework, no package to
-  install, no outside resource (fonts, icons and charts are drawn by the interface).
+  install, no outside resource (fonts, icons and charts are drawn by the interface). One exception, off by default: the
+  radio of the TV mode (`core/radio.js`), played by the browser from the station (`media-src https:`), and the directory
+  of radios asked from the settings (`connect-src https://de1.api.radio-browser.info`).
 - **No global variable.** `index.html` loads one module, `app.js`; every other file is imported.
 - **Escaped by default.** Every piece of markup is built with the `html` tagged template of `core/html.js`:
   interpolated values are escaped unless they come from `html` themselves. `render()` is the only function that
@@ -38,7 +40,7 @@ ui/
                    settings-dialog (the « Paramètres » dialog and its twelve tabs), maintenance (its LibreNMS commands), server-logs,
                    loop-band (red scrolling band « Alerte boucle »; `<body>` has the class `has-loop` and the document gets
                    the event `librepulse:loop` while it is shown),
-                   tv-* (model, shared pieces and one module per layout of the TV mode, tv-alerts for « Classique »)
+                   tv-* (model, shared pieces and one module per layout of the TV mode, tv-hive for the hexagons of « Carte vivante », tv-radio, tv-settings, tv-alerts for « Classique »)
   views/           one module per page: home, switch (+ port-sheet), search, map, access-points, firewalls, vlans, networks,
                    traffic, status, tv, settings; findings (notable ports, shared)
   i18n/            fr.json, en.json

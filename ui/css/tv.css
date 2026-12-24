@@ -24,6 +24,16 @@ body.tv-mode .app-header, body.tv-mode .app-footer { display: none; }
 .tv-weather.av .tv-weather-icon { background: #f59e0b; }
 .tv-weather.ko { border-color: rgba(248, 113, 113, .6); background: rgba(239, 68, 68, .14); }
 .tv-weather.ko .tv-weather-icon { background: #ef4444; animation: tv-pulse var(--lp-beat) infinite; }
+/* radio (3.1): only its bars move */
+.tv-side { display: flex; align-items: center; justify-self: end; gap: 1.2em; }
+.tv-radio { line-height: 0; margin: -.7em 0; }
+.tv-radio[hidden] { display: none; }
+.tv-radio svg { display: block; height: 3.5em; width: auto; }
+.tv-radio-bar { transform-box: fill-box; transform-origin: bottom; transform: scaleY(.36); animation: tv-radio 1.5s ease-in-out infinite alternate; }
+.tv-radio-bar:nth-of-type(3n+1) { animation-duration: 1.95s; animation-delay: -.8s; }
+.tv-radio-bar:nth-of-type(3n+2) { animation-duration: 1.2s; animation-delay: -1.7s; }
+.tv-radio-bar:nth-of-type(4n) { animation-delay: -2.6s; }
+@keyframes tv-radio { to { transform: scaleY(1); } }
 .tv-live { display: inline-flex; align-items: center; gap: .5em; padding: .35em .9em; border-radius: 999px; background: rgba(255, 255, 255, .06); color: #e5eaf3; border: 1px solid rgba(148, 163, 184, .25); font-weight: 700;
   letter-spacing: 1.5px; font-size: .85em; }
 .tv-live i { width: .7em; height: .7em; border-radius: 50%; background: #ef4444; animation: tv-pulse var(--lp-beat) infinite; }

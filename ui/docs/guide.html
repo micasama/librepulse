@@ -253,6 +253,13 @@ correction faite depuis la fiche d'un port l'emporte toujours sur la reconnaissa
 validée dans <strong>Paramètres › Appareils</strong> s'applique à tous les appareils qui la suivent. <code>#</code> remplace un chiffre :
 <code>pc-####</code> pour les postes, <code>mitel ####</code> pour les téléphones. Espaces, accents et autres signes sont acceptés, de 2 à
 40 caractères.</p>
+<p><strong>Boucles et tempêtes de broadcast</strong> : quand un port se met à recevoir une tempête de broadcast, un bandeau rouge
+« Alerte boucle » défile en haut de toutes les pages et du mode TV. Il nomme le port à débrancher, depuis quand, le débit
+de broadcast et son niveau habituel. « Masquer 1 h » le retire de ce navigateur pour cette boucle seulement. La vignette
+« Boucles » passe alors en tête de l'accueil avec le détail, et le port est entouré de rouge sur la façade. C'est un
+indice à vérifier sur place, limité par ce que LibreNMS relève : l'alerte arrive au relevé suivant (5 minutes en
+général), les switchs doivent compter le broadcast, et une boucle entre deux relevés passe inaperçue. Pendant la première
+heure, LibrePulse ne connaît pas encore le niveau habituel des ports.</p>
 <p><strong>Switchs de bureau</strong> : un petit switch repéré derrière une prise peut être confirmé ou rejeté (faux positif) par un
 administrateur ; le choix est gardé.</p>
 <p><strong>Façade d'un modèle inconnu</strong> : elle est construite à partir du modèle et des noms de ports. Si elle ne ressemble pas au
@@ -304,7 +311,7 @@ réglage.</p>
 <tr>
 <td>Carte vivante (par défaut)</td>
 <td><code>map</code></td>
-<td>les sites reliés, le trafic qui circule</td>
+<td>un hexagone par entité ; chacune s'ouvre à tour de rôle et montre ses switchs</td>
 </tr>
 <tr>
 <td>Mur de sites</td>
@@ -323,6 +330,22 @@ coupure d'un port à surveiller : elle se range seule après 5 minutes dans l'en
 clic ; la croix la supprime pour de bon. La touche <strong>T</strong> affiche une alerte d'essai, et <code>#/tv?layout=classic&amp;alerts=all</code>
 alerte pour tous les ports.</p>
 <p><img alt="Mode TV Classique" src="captures/mode-tv-classique.png"></p>
+<p><strong>Carte vivante.</strong> Les entités en rouge (switch hors ligne ou en panne, port en erreur) s'ouvrent d'abord, puis celles en
+orange (port à surveiller), puis les autres. <strong>Paramètres › Mode TV</strong> règle les effets (Aucun, Calme, Dynamique,
+Spectaculaire), le temps par entité et les entités ouvertes. Les effets baissent tout seuls sur un écran trop lent. Au-delà
+de 7 entités, la carte montre des cercles reliés ; une entité de plus de 32 switchs reste fermée.</p>
+<p><strong>Radio.</strong> À activer dans <strong>Paramètres › Mode TV</strong>. L'écran lit la station directement chez la radio : il lui faut un accès à
+Internet et du son. Une source qui ne répond plus se change avec <strong>Modifier</strong> (à la main ou par l'annuaire), et une source de
+secours prend le relais toute seule. La radio se coupe quand un switch vient de tomber, et en dehors des horaires choisis : le
+poste en haut de l'écran est alors gris, et la raison est écrite dans les Paramètres du même navigateur.</p>
+<p>Un navigateur refuse le son d'une page ouverte sans aucun geste. Pour un écran TV :</p>
+<ul>
+<li>ouvrir le Mode TV par son bouton suffit, jusqu'au prochain rechargement de la page ;</li>
+<li>écran qui démarre seul : autoriser le son pour l'adresse de LibrePulse dans les paramètres du site du navigateur ;</li>
+<li>navigateur Chrome ou Chromium lancé par une commande : ajouter <code>--autoplay-policy=no-user-gesture-required</code> ;</li>
+<li>sinon, n'importe quelle touche du clavier ou de la télécommande lance le son.</li>
+</ul>
+<p>Dans un lieu ouvert au public ou au personnel, la diffusion de musique se déclare (Sacem et Spré en France).</p>
 <h2 id="g-maintenance-librenms">Maintenance LibreNMS</h2>
 <p><strong>Paramètres › Maintenance LibreNMS</strong>, pour les administrateurs. Chaque bouton lance une commande de LibreNMS sur le serveur,
 dans la minute, une seule à la fois. Un terminal en lecture seule montre la commande, ce qu'elle répond et ce que cela veut
@@ -424,6 +447,10 @@ redémarrer. Les principales clés :</p>
 <tr>
 <td><code>POE</code>, <code>POE_MINUTES</code></td>
 <td>lecture de l'état PoE par LibreNMS, et son intervalle</td>
+</tr>
+<tr>
+<td><code>BROADCAST_STORM</code></td>
+<td>broadcast reçu par un port, en paquets par seconde, à partir duquel une boucle est suspectée (1000 par défaut) ; à relever si un réseau très chargé déclenche l'alerte à tort</td>
 </tr>
 <tr>
 <td><code>UNUSED_DAYS</code></td>
@@ -695,7 +722,8 @@ l'installation n'y a pas été essayée. MySQL n'a pas été essayé non plus. A
 </tr>
 </tbody>
 </table>
-<p>Rien d'autre ne sort du serveur, et la page ne charge rien depuis Internet.</p>
+<p>Rien d'autre ne sort du serveur, et la page ne charge rien depuis Internet, sauf la radio du Mode TV si elle est activée : le
+navigateur de l'écran lit alors la station chez la radio, et les Paramètres interrogent l'annuaire <code>de1.api.radio-browser.info</code>.</p>
 <h2 id="f-équipements-reconnus">Équipements reconnus</h2>
 <ul>
 <li><strong>Switchs</strong> : tous ceux que LibreNMS suit. La façade est construite avec le modèle et les noms de ports ; elle est plus
@@ -1118,10 +1146,26 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
 <code>librepulse/__init__.py</code> (la page le lit dans les données ; le contrat de données a son propre numéro).</p>
 <h2 id="h-à-venir-31">À venir (3.1)</h2>
 <ul>
+<li><strong>Boucles réseau et tempêtes de broadcast</strong> : LibrePulse trouve le port par lequel la tempête entre, avec les compteurs
+  que LibreNMS relève déjà. Un bandeau rouge « Alerte boucle » défile en haut de toutes les pages et du mode TV : port à
+  débrancher, depuis quand, broadcast par seconde et niveau habituel ; « Voir le port », « Masquer 1 h ». Vignette
+  « Boucles » (en tête toute seule pendant une tempête), ligne dans « À traiter maintenant », port entouré sur la façade,
+  broadcast reçu dans la fiche du port. Une liaison qui ne fait que transporter la tempête n'est jamais accusée. Seuil
+  réglable : <code>BROADCAST_STORM</code> (1000 paquets par seconde).</li>
 <li><strong>Logs du serveur</strong> dans Paramètres › Maintenance LibreNMS, pour les administrateurs : un menu déroulant choisit le log
   (LibreNMS, LibrePulse, ou système : serveur web, PHP, base de données, cron, erreurs du système), avec niveau, recherche,
   suivi en direct, copie et téléchargement. Lecture seule, liste fermée, mots de passe et communautés SNMP masqués. Les logs
   du système sont lus par la tâche root de LibrePulse et arrivent dans la minute ; <code>SYSTEM_LOGS = no</code> les désactive.</li>
+<li><strong>Mode TV, Carte vivante</strong> : les entités sont des hexagones, aux couleurs et avec l'icône de leur carte d'accueil. Chacune
+  s'ouvre à tour de rôle, celles qui ont un problème d'abord, avec un petit hexagone par switch : nom, état, ports actifs.
+  Quand une entité tombe en panne, elle s'ouvre tout de suite. Au-delà de 7 entités, la carte garde ses cercles reliés ;
+  une entité de plus de 32 switchs reste fermée.</li>
+<li><strong>Quatre niveaux d'effets</strong> (Paramètres › Mode TV) : Aucun, Calme, Dynamique, Spectaculaire. Le niveau baisse tout seul si
+  l'écran n'est pas assez puissant. Temps par entité et entités ouvertes au choix.</li>
+<li><strong>Radio au Mode TV</strong>, désactivée par défaut : six stations de Radio France, d'autres à ajouter à la main ou par l'annuaire
+  libre radio-browser.info, source modifiable et testable, source de secours, volume, horaires, coupure pendant une panne.
+  Le navigateur lit la station directement chez la radio : la règle de sécurité de la page (CSP) autorise maintenant le son
+  en <code>https:</code> et cet annuaire, rien d'autre. Relancer <code>install.sh</code> met à jour celle de nginx ou d'Apache.</li>
 </ul>
 <h2 id="h-304-22122026">3.0.4 — 22/12/2026</h2>
 <p><strong>À savoir avant de mettre à jour</strong>

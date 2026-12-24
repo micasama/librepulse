@@ -17,6 +17,18 @@ const DEFAULTS = {
   switch_order: [],          // switches placed by hand (device ids), the others follow
   tv_refresh_seconds: 30,     // the TV mode reads the data again every 15, 30, 60 or 120 s
   tv_layout: 'map',          // layout of the TV mode: sober | control | map | wall | classic
+  tv_effects: 'spectacular', // effects of the live map: none | calm | dynamic | spectacular
+  tv_effects_auto: true,     // fewer effects by itself on a screen that cannot follow
+  tv_hive_seconds: 10,       // time given to each site of the live map
+  tv_hive_open: 'all',       // sites that open: all | faults | none
+  tv_radio: false,           // radio on the TV mode (radio.js)
+  tv_radio_station: 'fip',   // station chosen (id)
+  tv_radio_stations: [],     // stations added, or whose source was changed ({ id, name, note, url, backup })
+  tv_radio_volume: 35,       // 0 to 100 %
+  tv_radio_days: 'always',   // always | daily | week (Monday to Friday), between the two hours below
+  tv_radio_from: 8,
+  tv_radio_to: 18,
+  tv_radio_fault: 'cut',     // when a switch has just gone offline: cut | keep
   map_places: {},            // switches placed by hand on the map
   dns_closed: {},            // DNS tests closed (network: time of the test), as in 2.10.1
   widgets: null,             // dashboard widgets of the home page (null: the « Volume de données » one)
@@ -54,18 +66,27 @@ export const SHARED_KEYS = Object.keys(DEFAULTS).filter((k) => !OWN.includes(k))
 const IMAGE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 export const TV_LAYOUTS = ['sober', 'control', 'map', 'wall', 'classic'];
+export const TV_EFFECTS = ['none', 'calm', 'dynamic', 'spectacular'];   // the least first
+export const TV_HIVE_SECONDS = [5, 10, 15, 20, 30];
+export const TV_HIVE_OPEN = ['all', 'faults', 'none'];
+export const TV_RADIO_DAYS = ['always', 'daily', 'week'];
 const CHOICES = {
   language: ['auto', 'fr', 'en'],
   theme: ['auto', 'dark', 'light'],
   refresh_seconds: [30, 60, 120, 300],
   tv_refresh_seconds: [15, 30, 60, 120],
   tv_layout: TV_LAYOUTS,
+  tv_effects: TV_EFFECTS,
+  tv_hive_seconds: TV_HIVE_SECONDS,
+  tv_hive_open: TV_HIVE_OPEN,
+  tv_radio_days: TV_RADIO_DAYS,
+  tv_radio_fault: ['cut', 'keep'],
   background_where: ['all', 'page', 'tv'],
   free_days: [30, 90],
   outage_threshold: [5, 10, 20],
   librenms_logo: ['auto', 'official', 'custom', 'none'],
 };
-const RANGES = { logo_size: [32, 80], background_dark: [0, 90], background_blur: [0, 20] };
+const RANGES = { logo_size: [32, 80], background_dark: [0, 90], background_blur: [0, 20], tv_radio_volume: [0, 100], tv_radio_from: [0, 23], tv_radio_to: [1, 24] };
 
 // A value read from the server, a file or the browser is used only when it has the type of its default.
 export function validValue(name, v) {

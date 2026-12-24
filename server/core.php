@@ -57,13 +57,16 @@ const SETTINGS = [
     'ignored_switches' => 'list', 'watched_ports' => 'list', 'single_power_switches' => 'list', 'single_power_models' => 'list', 'widgets' => 'list',
     'map_places' => 'object', 'slow_verdicts' => 'object', 'desk_verdicts' => 'object', 'watched_names' => 'object', 'faceplate_styles' => 'object', 'entity_icons' => 'object',
     'firewall_models' => 'object', 'tv_layout' => 'text', 'librenms_url' => 'text', 'librenms_logo' => 'text', 'librenms_logo_image' => 'image',
+    'tv_effects' => 'text', 'tv_effects_auto' => 'bool', 'tv_hive_seconds' => 'int', 'tv_hive_open' => 'text',
+    'tv_radio' => 'bool', 'tv_radio_station' => 'text', 'tv_radio_stations' => 'list', 'tv_radio_volume' => 'int',
+    'tv_radio_days' => 'text', 'tv_radio_from' => 'int', 'tv_radio_to' => 'int', 'tv_radio_fault' => 'text',
 ];
 const MAX_PENDING = 50;
 const MAX_DEVICES = 20000;
 const MAX_PATTERNS = 500;
 
 const DEFAULT_CONFIG = '/etc/librepulse/librepulse.conf';
-const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; "
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://de1.api.radio-browser.info; media-src 'self' https:; "
     . "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'";
 
 /** An answer: thrown by reply() and send_file(), sent by whoever serves the interface. */

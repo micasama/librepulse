@@ -18,6 +18,7 @@ import json
 import os
 import re
 import shutil
+import struct
 import sys
 import tempfile
 import threading
@@ -43,7 +44,8 @@ except ImportError:
 TRAP = '<img src=x onerror="window.__xss=1">'
 TRAP2 = '"><svg onload="window.__xss=2">'
 CSP = (
-    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; "
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+    "connect-src 'self' https://de1.api.radio-browser.info; media-src 'self' https:; "
     "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"
 )
 
@@ -356,7 +358,15 @@ class Browser(unittest.TestCase):
             docs[name]['generated_at'] = now
         model = docs['switches']['switches'][0]
         switches = [
-            dict(model, device_id=i + 1, name=f'sw-{entity}-{k}', entity=entity, findings=[], last_polled_at=now)
+            dict(
+                model,
+                device_id=i + 1,
+                name=f'sw-{entity}-{k}',
+                entity=entity,
+                findings=[],
+                last_polled_at=now,
+                health=dict(model['health'], state='ok', critical=0),
+            )
             for i, (entity, k) in enumerate((e, k) for e in entities for k in (1, 2))
         ]
         entity = docs['switches']['entities'][0]
@@ -422,9 +432,10 @@ class Browser(unittest.TestCase):
         expect(page.locator('.tv-load.ko')).to_contain_text('coupée')
         expect(page.locator('#tv-line circle')).to_have_count(3)  # switch, watched port, access point
         self.visit(page, '#/tv?layout=map')
-        expect(page.locator('#tv-map .tv-node')).to_have_count(2)
-        expect(page.locator('#tv-map .tv-node.ko')).to_have_count(1)
-        expect(page.locator('#tv-map')).to_contain_text('coupée')
+        expect(page.locator('.tv-hive')).to_have_attribute(
+            'aria-label', 'HQ : 1 / 2, 1 hors ligne ; Core : 2 / 2, 1 port à surveiller'
+        )
+        expect(page.locator('#tv-map .tv-node')).to_have_count(0)
         self.assertEqual(page.problems, [])
         page.context.close()
 
@@ -564,16 +575,256 @@ class Browser(unittest.TestCase):
         page.tv['switches']['switches'][1].update(reachable=False)
         page.clock.install()
         self.visit(page, '#/tv?layout=map')
-        nodes = page.locator('#tv-map .tv-node')
-        expect(nodes).to_have_count(2)  # its switches take the place of the sites
-        expect(page.locator('#tv-map')).to_contain_text('sw-HQ-2')
-        expect(page.locator('#tv-map animateMotion')).not_to_have_count(0)  # traffic on the link
+        hive = page.locator('.tv-hive')
+        expect(hive).to_have_attribute('aria-label', 'HQ : 1 / 2, 1 hors ligne')
         page.tv['switches']['switches'][1].update(reachable=True)
         page.tv['switches']['generated_at'] += 30
         page.clock.run_for(31000)
-        expect(page.locator('#tv-map .tv-node.ko')).to_have_count(0)
+        expect(hive).to_have_attribute('aria-label', 'HQ : 2 / 2')
         expect(page.locator('.tv-events li.ok')).to_contain_text('sw-HQ-2 revenu en ligne')
         self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_tv_map_keeps_its_circles_beyond_seven_sites(self):
+        names = [f'Site{i}' for i in range(8)]
+        page = self.tv_page(entities=names, faults=True)
+        page.clock.install()
+        self.visit(page, '#/tv?layout=map')
+        expect(page.locator('#tv-map .tv-node')).to_have_count(8)
+        expect(page.locator('#tv-map .tv-node.ko')).to_have_count(1)
+        expect(page.locator('#tv-map')).to_contain_text('coupée')
+        expect(page.locator('#tv-map animateMotion')).not_to_have_count(0)  # traffic on the links
+        expect(page.locator('.tv-hive')).to_have_count(0)
+        # one site less: the hexagons take the place of the circles, then give it back
+        everything = list(page.tv['switches']['switches'])
+        page.tv['switches']['switches'] = everything[:-2]
+        page.clock.run_for(31000)
+        expect(page.locator('.tv-hive')).to_have_count(1)
+        expect(page.locator('#tv-map .tv-node')).to_have_count(0)
+        page.tv['switches']['switches'] = everything
+        page.clock.run_for(31000)
+        expect(page.locator('.tv-hive')).to_have_count(0)
+        expect(page.locator('#tv-map .tv-node')).to_have_count(8)
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def preferences(self, page, **values):
+        page.add_init_script(
+            "localStorage.getItem('librepulse.preferences.v1') || "
+            f"localStorage.setItem('librepulse.preferences.v1', {json.dumps(json.dumps(values))})"
+        )
+
+    def test_tv_hexagons_open_in_turn(self):
+        page = self.tv_page(entities=('HQ', 'Core', 'Labs'), faults=True)  # HQ: offline, Core: port to watch
+        labs = page.tv['switches']['switches'][4]
+        page.tv['switches']['switches'] += [dict(labs, device_id=100 + i, name=f'sw-more-{i}') for i in range(31)]
+        self.preferences(page, tv_hive_seconds=5, tv_effects='none')
+        page.clock.install()
+        self.visit(page, '#/tv?layout=map')
+        hive = page.locator('.tv-hive')
+        opened = lambda: page.evaluate("document.querySelector('.tv-hive').dataset.open")  # noqa: E731
+        seen = []
+        for _ in range(40):
+            page.clock.run_for(500)
+            if not seen or seen[-1] != opened():
+                seen.append(opened())
+        # the worst first; « Labs » has 33 switches and stays closed; then the sites again
+        self.assertEqual(seen[:4], ['', 'HQ', 'Core', ''])
+        self.assertNotIn('Labs', seen)
+        expect(hive).to_have_attribute('data-level', 'none')
+        # a site that fails opens at once
+        page.tv['switches']['switches'][3].update(reachable=False)
+        seen = []
+        for _ in range(80):
+            page.clock.run_for(500)
+            if 'Core : 1 / 2' in hive.get_attribute('aria-label'):
+                seen.append(opened())
+            if len(seen) == 6:
+                break
+        self.assertIn(seen[-1], ('HQ', 'Core'))
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_tv_effects_go_down_on_a_slow_screen(self):
+        for auto, last in ((True, 'none'), (False, 'spectacular')):
+            with self.subTest(auto=auto):
+                page = self.tv_page()
+                self.preferences(page, tv_effects_auto=auto)
+                page.clock.install()
+                # pictures 60 ms apart, whatever this computer can do
+                page.add_init_script("""{ let at = 0; const later = window.setTimeout.bind(window);
+                  window.requestAnimationFrame = (f) => later(() => { at += 60; f(at); }, 60); }""")
+                self.visit(page, '#/tv?layout=map')
+                hive = page.locator('.tv-hive')
+                expect(hive).to_have_attribute('data-level', 'spectacular')
+                page.clock.run_for(22000)
+                expect(hive).to_have_attribute('data-level', last)
+                self.assertEqual(page.problems, [])
+                page.context.close()
+
+    def radio_page(self, faults=False, **values):
+        """TV page whose stations are a silent sound; `page.silent`: addresses that do not answer."""
+        page = self.tv_page(faults=faults)
+        page.silent = set()
+        page.asked = []
+        rate, seconds = 8000, 40
+        size = rate * seconds
+        header = b'RIFF' + struct.pack('<I', 36 + size) + b'WAVEfmt '
+        header += struct.pack('<IHHIIHH', 16, 1, 1, rate, rate, 1, 8) + b'data' + struct.pack('<I', size)
+        sound = header + bytes([128]) * size
+
+        def answer(route):
+            url = route.request.url
+            page.asked.append(url)
+            if any(part in url for part in page.silent):
+                route.fulfill(status=404, body='')
+            else:
+                route.fulfill(body=sound, content_type='audio/wav')
+
+        page.route(re.compile(r'^https://'), answer)
+        self.preferences(page, tv_radio=True, **values)
+        return page
+
+    def test_tv_radio(self):
+        page = self.radio_page()
+        self.visit(page, '#/tv')
+        radio = page.locator('#tv-radio svg')
+        expect(radio).to_have_attribute('aria-label', 'Radio : FIP')
+        expect(radio).to_contain_text('en direct')
+        self.assertEqual(page.problems, [])
+        # the first source no longer answers: the backup
+        page.silent.add('fip-midfi')
+        page.asked.clear()
+        page.reload()
+        expect(radio).to_have_attribute('aria-label', 'Radio : FIP')
+        self.assertIn('fip-hifi', page.asked[-1])
+        # neither does the backup: grey and empty, the reason only in the settings
+        page.silent.add('fip-hifi')
+        page.reload()
+        expect(radio).to_have_attribute('aria-label', 'Radio coupée')
+        self.assertEqual(radio.text_content().strip(), '')
+        page.wait_for_timeout(300)
+        self.visit(page, '#/settings/tv')
+        expect(page.locator('.radio-sound')).to_contain_text('la station ne répond pas')
+        page.context.close()
+
+    def test_tv_radio_silent(self):
+        off = '#/tv'
+        page = self.radio_page(faults=True)  # a switch has just gone offline
+        self.visit(page, off)
+        expect(page.locator('#tv-radio svg')).to_have_attribute('aria-label', 'Radio coupée')
+        self.assertEqual(page.asked, [])
+        self.assertIn('"failure"', page.evaluate("localStorage.getItem('librepulse.tv.radio')"))
+        page.context.close()
+        page = self.radio_page(faults=True, tv_radio_fault='keep')
+        self.visit(page, off)
+        expect(page.locator('#tv-radio svg')).to_have_attribute('aria-label', 'Radio : FIP')
+        page.context.close()
+        # sound refused by the browser until a key, whichever it is
+        page = self.radio_page()
+        page.add_init_script("""{ const play = HTMLMediaElement.prototype.play; let allowed = false;
+          document.addEventListener('keydown', () => { allowed = true; }, true);
+          HTMLMediaElement.prototype.play = function () {
+            return allowed ? play.call(this) : Promise.reject(new DOMException('', 'NotAllowedError')); }; }""")
+        self.visit(page, off)
+        expect(page.locator('#tv-radio svg')).to_have_attribute('aria-label', 'Radio coupée')
+        self.assertIn('"alone":false', page.evaluate("localStorage.getItem('librepulse.tv.radio')"))
+        page.keyboard.press('ArrowRight')
+        expect(page.locator('#tv-radio svg')).to_have_attribute('aria-label', 'Radio : FIP')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+        # radio not turned on: nothing in the header, nothing asked
+        page = self.radio_page()
+        page.add_init_script("localStorage.setItem('librepulse.preferences.v1', '{}')")
+        self.visit(page, off)
+        expect(page.locator('#tv-radio')).to_be_hidden()
+        self.visit(page, '#/settings/tv')
+        page.wait_for_timeout(300)
+        self.assertEqual(page.asked, [])
+        page.context.close()
+
+    def test_tv_radio_hours(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        result = page.evaluate("""async () => {
+          const { setPref } = await import('./core/prefs.js');
+          const { onAir, validSource } = await import('./core/radio.js');
+          const set = (days, from, to) => {
+            setPref('tv_radio_days', days); setPref('tv_radio_from', from); setPref('tv_radio_to', to); };
+          const at = (day, hour) => onAir(new Date(2026, 11, day, hour, 30));   // 21 December 2026: a Monday
+          set('week', 8, 18);
+          const out = [at(21, 7), at(21, 8), at(21, 17), at(21, 18), at(26, 10)];
+          set('week', 22, 6);    // the night from Friday to Saturday belongs to Friday
+          out.push(at(25, 23), at(26, 3), at(26, 23), at(28, 3), at(21, 12));
+          set('daily', 8, 24);
+          out.push(at(27, 23), at(27, 3));
+          const urls = ['https://a.example/x', 'http://a.example/x', 'javascript:1', 'https://u:p@localhost/', 'x'].map(validSource);
+          return [out, urls];
+        }""")
+        self.assertEqual(
+            result,
+            [
+                [False, True, True, False, False, True, True, False, False, False, True, False],
+                [True, False, False, False, False],
+            ],
+        )
+        page.context.close()
+
+    def test_tv_radio_settings(self):
+        page = self.radio_page()
+        page.silent.update(('francemusique', 'franceinter-midfi'))
+        found = [
+            dict(
+                stationuuid='1', name=TRAP, url_resolved='https://radio.example/trap', country=TRAP2, codec='MP3', hls=0
+            ),
+            dict(stationuuid='2', name='Plain', url_resolved='http://radio.example/plain', hls=0),
+            dict(stationuuid='3', name='France Musique', url_resolved='https://radio.example/new', codec='AAC', hls=0),
+        ]
+        page.route(re.compile(r'^https://de1\.api\.radio-browser\.info/'), lambda route: route.fulfill(json=found))
+        self.visit(page, '#/settings/tv')
+        badge = lambda name: page.locator(f'[data-answer="{name}"]')  # noqa: E731
+        expect(badge('fip')).to_have_text('Répond')
+        expect(badge('franceinter')).to_have_text('Sur la source de secours')
+        expect(badge('francemusique')).to_have_text('Ne répond plus')
+        # another source found in the directory; a http one cannot be played: not offered
+        page.click('[data-edit="francemusique"]')
+        page.click('[data-radio="other"]')
+        expect(page.locator('.radio-found')).to_have_count(2)
+        self.assertIsNone(page.evaluate('window.__xss'))
+        page.locator('[data-take]').first.click()  # the one of this very name comes first
+        expect(page.locator('#radio-url')).to_have_value('https://radio.example/new')
+        page.click('[data-radio="test"]')
+        expect(page.locator('#settings-message')).to_contain_text('La source répond.')
+        page.click('[data-radio="save"]')
+        expect(badge('francemusique')).to_have_text('Répond')
+        # a station by hand: complete address asked, Enter saves without closing the window
+        page.click('[data-radio="add"]')
+        page.fill('#radio-name', 'Mine')
+        page.fill('#radio-url', 'http://radio.example/mine')
+        page.press('#radio-url', 'Enter')
+        expect(page.locator('#settings-message')).to_contain_text('https://')
+        page.fill('#radio-url', 'https://radio.example/mine')
+        page.press('#radio-url', 'Enter')
+        expect(page.locator('.radio-line')).to_have_count(7)
+        page.locator('.radio-line', has_text='Mine').locator('input').check()
+        page.select_option('#set-radio-days', 'week')
+        page.select_option('#set-radio-from', '7')
+        page.click('[data-tv-effects="calm"]')
+        page.select_option('#set-hive-seconds', '15')
+        page.select_option('#set-hive-open', 'faults')
+        kept = json.loads(page.evaluate("localStorage.getItem('librepulse.preferences.v1')"))
+        self.assertEqual(
+            {k: kept[k] for k in ('tv_radio_days', 'tv_radio_from', 'tv_effects', 'tv_hive_seconds', 'tv_hive_open')},
+            dict(tv_radio_days='week', tv_radio_from=7, tv_effects='calm', tv_hive_seconds=15, tv_hive_open='faults'),
+        )
+        self.assertEqual([s['name'] for s in kept['tv_radio_stations']], ['France Musique', 'Mine'])
+        self.assertEqual(kept['tv_radio_station'], kept['tv_radio_stations'][1]['id'])
+        # back to the source of LibrePulse
+        page.click('[data-edit="francemusique"]')
+        page.click('[data-radio="restore"]')
+        expect(badge('francemusique')).to_have_text('Ne répond plus')
+        self.assertIsNone(page.evaluate('window.__xss'))
+        self.assertEqual([p for p in page.problems if '404' not in p], [])
         page.context.close()
 
     def test_tv_layout_chosen_in_the_settings(self):
