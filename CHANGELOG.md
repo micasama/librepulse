@@ -26,6 +26,8 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   libre radio-browser.info, source modifiable et testable, source de secours, volume, horaires, coupure pendant une panne.
   Le navigateur lit la station directement chez la radio : la règle de sécurité de la page (CSP) autorise maintenant le son
   en `https:` et cet annuaire, rien d'autre. Relancer `install.sh` met à jour celle de nginx ou d'Apache.
+- **Boutons « Plein écran » et « Quitter le mode TV »** plus grands et plus visibles, dans le panneau de gauche au lieu d'être
+  collés à son bord. « Plein écran » disparaît quand l'écran l'est déjà.
 - **Alertes de sécurité** : CERT-FR (ANSSI), failles déjà exploitées de la CISA et CVE critiques, les marques trouvées sur le
   réseau d'abord. Bandeau bleu défilant sur l'accueil (il devient rouge pendant une boucle), page « Alertes de sécurité » avec
   les versions touchées et celles lues ici, « Marquer traitée », produits à suivre. « Marque vue ici » ne veut pas dire

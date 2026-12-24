@@ -891,6 +891,22 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.problems, [])
         page.context.close()
 
+    def test_tv_buttons_inside_the_left_panel(self):
+        page = self.tv_page()
+        self.visit(page, '#/vlans')
+        self.visit(page, '#/tv?layout=map')
+        page.evaluate('document.fullscreenElement && document.exitFullscreen()')
+        page.mouse.move(700, 300)
+        buttons = page.locator('.tv-commands')
+        expect(buttons.locator('[data-tv="full"]')).to_be_visible()
+        box, panel = buttons.bounding_box(), page.locator('.tv-column').first.bounding_box()
+        self.assertGreater(box['x'], panel['x'] + 10)
+        self.assertLess(box['y'] + box['height'], panel['y'] + panel['height'] - 10)
+        page.click('[data-tv="leave"]')
+        expect(page.locator('#tv')).to_have_count(0)
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
     def test_tv_classic_alerts(self):
         """The layout of 2.10.1: counters, columns, band, alert window that shrinks after 5 minutes, cross for good."""
         page = self.tv_page(faults=True)
