@@ -70,6 +70,7 @@ Oldest versions tried with success (details: [docs/install.md](docs/install.md#m
 | Python | 3.9 (tried from 3.10) | 3.9 (tried from 3.10) |
 | PyMySQL (`python3-pymysql`) | 1.0.2 | 1.0.2 |
 | MariaDB | 10.6 | 10.6 |
+| or MySQL | 8.0 | 8.0 |
 | Web server | nginx 1.18 or Apache 2.4, with PHP-FPM | the one of LibreNMS |
 | System | Ubuntu 22.04 | Ubuntu 24.04 |
 

@@ -21,7 +21,7 @@ LibrePulse 3.0.4 en une page. Installation : [notice courte](NOTICE.md) ou [guid
 | Système | Ubuntu 22.04 | Ubuntu 24.04 |
 
 Essayé jusqu'à LibreNMS 26.12, PHP 8.4 et Ubuntu 25.10. Debian 12 et 13 fournissent les versions voulues, mais
-l'installation n'y a pas été essayée. MySQL n'a pas été essayé non plus. Aucun paquet pip, aucune compilation.
+l'installation n'y a pas été essayée. MySQL 8.0 et 8.4 ont été essayés. Aucun paquet pip, aucune compilation.
 
 ## Qui peut faire quoi
 

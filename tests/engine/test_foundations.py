@@ -18,7 +18,7 @@ sys.path.insert(0, ROOT)
 
 from librepulse import CONTRACT_VERSION, config  # noqa: E402
 from librepulse.anomalies import AnomalyLog, Severity  # noqa: E402
-from librepulse.librenms import ConfigurationError, settings  # noqa: E402
+from librepulse.librenms import ConfigurationError, Database, DatabaseUnavailable, database, settings  # noqa: E402
 from librepulse.librenms.schema import FEATURES, TABLES, SchemaReport, identifier  # noqa: E402
 from librepulse.sources import inputs, memory  # noqa: E402
 
@@ -108,6 +108,34 @@ class Settings(unittest.TestCase):
     def test_missing_env(self):
         with tempfile.TemporaryDirectory() as d, self.assertRaises(ConfigurationError):
             settings.load(d)
+
+
+@unittest.skipIf(database.pymysql is None, 'PyMySQL missing')
+class MySqlAccount(unittest.TestCase):
+    """MySQL 8 over TCP: without the `cryptography` package, the password goes through an encrypted connection."""
+
+    NEEDED = RuntimeError(
+        "'cryptography' package is required for sha256_password or caching_sha2_password auth methods"
+    )
+
+    def connect(self, *answers):
+        with mock.patch.object(database.pymysql, 'connect', side_effect=answers) as connect:
+            try:
+                Database._open({'host': '127.0.0.1'})
+            finally:
+                self.calls = [sorted(c.kwargs) for c in connect.call_args_list]
+
+    def test_plain_connection_first(self):
+        self.connect(object())
+        self.assertEqual(self.calls, [['host']])
+
+    def test_encrypted_when_needed(self):
+        self.connect(self.NEEDED, object())
+        self.assertEqual(self.calls, [['host'], ['host', 'ssl']])
+
+    def test_clear_message_when_impossible(self):
+        with self.assertRaisesRegex(DatabaseUnavailable, 'python3-cryptography'):
+            self.connect(self.NEEDED, self.NEEDED)
 
 
 class Schema(unittest.TestCase):

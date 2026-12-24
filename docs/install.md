@@ -15,7 +15,8 @@ The oldest versions tried with success. `install.sh --precheck` refuses anything
 | PHP | 8.1 | 8.2 |
 | Python | 3.9 (installed on 3.10 and later; 3.9 is the version the code is checked against) | same |
 | PyMySQL | 1.0.2 | 1.0.2 |
-| MariaDB | 10.6 (MySQL: not tried) | 10.6 |
+| MariaDB | 10.6 | 10.6 |
+| or MySQL | 8.0 | 8.0 |
 
 Tried from the installation to a signed-in page, on real copies of LibreNMS with an empty network:
 
@@ -26,6 +27,8 @@ Tried from the installation to a signed-in page, on real copies of LibreNMS with
 | 25.6.0 | 8.3 | Ubuntu 24.04 | nginx, over a LibrePulse 3.0.3 |
 | 26.1.1 | 8.3 | Ubuntu 24.04 | nginx, plugin |
 | 26.12.0 | 8.4 | Ubuntu 25.10, MariaDB 11.8 | Apache, plugin |
+| 24.10.1 | 8.3 | Ubuntu 24.04, MySQL 8.0 | Apache, plugin |
+| 26.12.2 | 8.4 | Ubuntu 25.10, MySQL 8.4 | Apache, plugin |
 
 LibreNMS asks for PHP 8.4 since 26.11. Two features depend on its version: optical levels need the `transceivers` table
 and the members of the aggregated links need the newer `ports_stack` columns. On 24.2.0 the first are off and the second
