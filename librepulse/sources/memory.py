@@ -7,6 +7,7 @@
     neighbours.json     {device_id: LLDP/CDP neighbours at the last run}
     snmp.json           {poe: {read_at, switches: {device_id: {ifIndex: state}}}, combo: {...: 'fiber' | 'copper'}}
     traffic.json        {points: [...]}                         7 days of totals
+    loops.json          {usual: {port_id: [rate, readings, at]}, topology, transitions, incidents}   broadcast storms
 
 A missing file is an empty memory. A damaged file is recorded as an anomaly and the engine starts again from an empty
 memory rather than stopping: memory only improves results, it never decides them.
@@ -23,7 +24,7 @@ from typing import Any
 
 from ..anomalies import AnomalyLog
 
-ARP, ACTIVITY, AP_PLACES, DNS_CACHE, NEIGHBOURS, SNMP, TRAFFIC = (
+ARP, ACTIVITY, AP_PLACES, DNS_CACHE, NEIGHBOURS, SNMP, TRAFFIC, LOOPS = (
     'arp.json',
     'port-activity.json',
     'ap-places.json',
@@ -31,7 +32,13 @@ ARP, ACTIVITY, AP_PLACES, DNS_CACHE, NEIGHBOURS, SNMP, TRAFFIC = (
     'neighbours.json',
     'snmp.json',
     'traffic.json',
+    'loops.json',
 )
+
+
+# what a loop remembered from an earlier run must have to be shown again
+INCIDENT_KEYS = {'id', 'device_id', 'switch', 'port_id', 'level', 'reason', 'since', 'seen', 'ended_at'}
+INCIDENT_KEYS |= {'broadcast_per_second', 'peak_broadcast_per_second'}
 
 
 def _numbers(v: Any, n: int) -> bool:
@@ -40,6 +47,23 @@ def _numbers(v: Any, n: int) -> bool:
 
 def _list(v: Any) -> list:
     return v if isinstance(v, list) else []
+
+
+def _points(v: Any) -> bool:
+    return isinstance(v, list) and all(_numbers(p, 2) for p in v)
+
+
+def _loops(d: dict[str, Any]) -> dict[str, dict]:
+    parts = {k: d[k] if isinstance(d.get(k), dict) else {} for k in ('usual', 'topology', 'transitions', 'incidents')}
+    keep: dict[str, Callable[[Any], bool]] = dict(
+        usual=lambda v: _numbers(v, 3),
+        topology=lambda v: (
+            isinstance(v, dict) and _points(v.get('points')) and (v.get('usual') is None or _numbers(v['usual'], 3))
+        ),
+        transitions=_points,
+        incidents=lambda v: isinstance(v, dict) and set(v) >= INCIDENT_KEYS and isinstance(v['seen'], (int, float)),
+    )
+    return {name: {k: v for k, v in part.items() if keep[name](v)} for name, part in parts.items()}
 
 
 # validators: keep the entries that have the expected shape
@@ -66,6 +90,7 @@ CLEAN: dict[str, Callable[[Any], Any]] = {
         for k, v in d.items()
         if k in ('poe', 'combo') and isinstance(v, dict) and isinstance(v.get('switches'), dict)
     },
+    LOOPS: _loops,
     TRAFFIC: lambda d: {
         'points': [p for p in _list(d.get('points')) if isinstance(p, dict) and isinstance(p.get('t'), int)]
     },

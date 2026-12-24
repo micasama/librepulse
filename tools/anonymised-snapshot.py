@@ -124,6 +124,7 @@ TABLES = {
         pagpEthcOperationMode='keep',
         pagpDeviceId='text',
     ),
+    'ports_statistics': dict(),
     'ports_fdb': dict(mac_address='mac'),
     'ports_vlans': dict(state='keep'),
     'ports_stp': dict(state='keep', enable='keep', designatedRoot='bridge', designatedBridge='bridge'),

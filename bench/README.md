@@ -9,6 +9,7 @@ kept as the non-regression reference for the rewrite.
 | `schema/librenms-patch.sql` | later LibreNMS migrations on those tables: column set of LibreNMS 26.12 |
 | `scenario.py` | deterministic dataset: devices, ports, links, MAC/ARP tables, events, sensors, SNMP answers, memory files |
 | `scenario_campus.py` | second network: Extreme, Aruba CX and one switch of each other brand, with the faceplate each must have |
+| `scenario_loop.py` | the reference network with a broadcast storm behind an unmanaged switch |
 | `SCENARIO.md` | every case of the dataset, and the 2.10.1 behaviours it brought out |
 | `fake_lnms.py` | stands in for `lnms snmp:walk` / `lnms config:get` |
 | `clock/sitecustomize.py` | freezes the wall clock of the program under test |
@@ -71,6 +72,7 @@ a VLAN has no VLAN row, a phone port has a phone).
 ```sh
 python3 bench/run_engine.py --out /tmp/engine [--desk-map fr]         # about 1 second; --desk-map: LibreNMS map too
 python3 bench/run_engine.py --scenario campus --out /tmp/campus       # the switches of other brands (scenario_campus.py)
+python3 bench/run_engine.py --scenario loop --out /tmp/loop           # a loop, for the red band (scenario_loop.py)
 python3 bench/translate_legacy.py bench/reference-2.10.1 /tmp/ref1    # 2.10.1 outputs in the contract 1.0
 python3 bench/compare_engine.py /tmp/ref1 /tmp/engine/data            # exit 0 = every difference expected
 ```

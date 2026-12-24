@@ -12,6 +12,7 @@ import { html } from '../core/html.js';
 import { t, code } from '../core/i18n.js';
 import { speed, bitRate } from '../core/format.js';
 import { deviceSymbol, icon, badgePicture } from '../core/icons.js';
+import { loopWord } from '../core/loops.js';
 import { deviceName } from './ui.js';
 import { aggregateOf, aggregateText } from './aggregates.js';
 
@@ -111,6 +112,12 @@ export function portBadge(kind, cx, cy) {
 
 // Pink outline of a port that belongs to an aggregate (3.0.4), also drawn in the legend; dashed when nothing is up on it.
 export const aggregateRing = (x, y, w, h, up = true) => html`<rect class="lag-ring" x="${x - 1.6}" y="${y - 1.6}" width="${w + 3.2}" height="${h + 3.2}" rx="4.4" fill="none" stroke="#D946EF" stroke-width="2.6" stroke-dasharray="${up ? 'none' : '4 3'}"/>`;
+// Red ring of a port in a loop (3.1), orange when it is only possible; around the number too, as wide as the port allows.
+const loopRing = (p, x, y, w, h, below, options) => {
+  const loop = options.loopOf(p);
+  return loop && loop.level !== 'held'
+    ? html`<rect class="loop-ring ${loop.level}" x="${x - 5}" y="${below ? y - 5 : y - 18}" width="${w + 10}" height="${h + 23}" rx="6"/>` : '';
+};
 const ring = (p, x, y, w, h) => (p.aggregate ? aggregateRing(x, y, w, h, p.oper_status === 'up') : '');
 
 // What is at the end of the cable, one badge at most: disabled port, access point, stack cable, link, desk switch.
@@ -155,7 +162,7 @@ function rj45(p, x, y, w, h, below, options) {
   return html`<g class="${portClasses(p, options.selectedId, options.freeDays, options.deviceId)}" data-port="${p.port_id}" data-key="${p.port_id}"${p.aggregate ? html` data-group="${p.aggregate}"` : ''} tabindex="0" role="button" aria-label="${p.short_name || p.name}">
     <rect class="frame${p.oper_status === 'up' ? ` glow ${speedName}` : ''}" x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${fill}"
       stroke="${errors ? '#F87171' : '#0B1118'}" stroke-width="${errors ? 2.4 : 1}"/>
-    <rect x="${x + w / 2 - 4}" y="${latchY}" width="8" height="5" fill="#0B1118"/>${ring(p, x, y, w, h)}${marks(p, x, y, w, h, below, options)}${number(p, x, y, w, h, below)}</g>`;
+    <rect x="${x + w / 2 - 4}" y="${latchY}" width="8" height="5" fill="#0B1118"/>${ring(p, x, y, w, h)}${loopRing(p, x, y, w, h, below, options)}${marks(p, x, y, w, h, below, options)}${number(p, x, y, w, h, below)}</g>`;
 }
 
 function cage(p, x, y, w, h, below, id, options) {
@@ -164,7 +171,7 @@ function cage(p, x, y, w, h, below, id, options) {
   return html`<g class="${portClasses(p, options.selectedId, options.freeDays, options.deviceId)}" data-port="${p.port_id}" data-key="${p.port_id}"${p.aggregate ? html` data-group="${p.aggregate}"` : ''} tabindex="0" role="button" aria-label="${p.short_name || p.name}">
     <rect class="frame" x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="url(#c${id})" stroke="${errors ? '#F87171' : '#CBD5E1'}" stroke-width="${errors ? 2.4 : 1.5}"/>
     <rect class="${p.oper_status === 'up' ? `glow ${speedName}` : ''}" x="${x + 3}" y="${y + 6}" width="${w - 6}" height="${h - 12}" rx="1.5" fill="${fill}"/>
-    ${ring(p, x, y, w, h)}${marks(p, x, y, w, h, below, options)}${number(p, x, y, w, h, below)}</g>`;
+    ${ring(p, x, y, w, h)}${loopRing(p, x, y, w, h, below, options)}${marks(p, x, y, w, h, below, options)}${number(p, x, y, w, h, below)}</g>`;
 }
 
 // Unused side of a mixed port (copper or cage): greyed, same port on click.
@@ -344,12 +351,13 @@ function memberDrawing(doc, member, ports, options) {
     ${upper.markup}${lower.markup}</svg>`;
 }
 
-// options: selectedId, names (devices shown on the faceplate), freeDays (30 or 90), switchLink(deviceId) -> href.
+// options: selectedId, names (devices shown on the faceplate), freeDays (30 or 90), switchLink(deviceId) -> href,
+// loopOf(port) -> its loop (core/loops.js) or null.
 export function faceplate(doc, options = {}) {
   const ports = doc.ports.filter((p) => p.medium !== 'management');
   const members = doc.members.length ? doc.members : [{ member: 1, copper_ports: 0 }];
   const stacked = members.length > 1;
-  const settings = { selectedId: null, names: false, freeDays: 30, switchLink: () => null, ...options, deviceId: doc.device.device_id, stacked,
+  const settings = { selectedId: null, names: false, freeDays: 30, switchLink: () => null, loopOf: () => null, ...options, deviceId: doc.device.device_id, stacked,
     ownCable: (p) => ownCable(doc, p) };
   return html`${members.map((m, index) => {
     const own = ports.filter((p) => (stacked ? p.member === m.member : true));
@@ -358,12 +366,12 @@ export function faceplate(doc, options = {}) {
 }
 
 // Summary shown in the bubble that follows the mouse over a port.
-export function portSummary(p, doc) {
+export function portSummary(p, doc, loop = null) {
   const aggregate = aggregateOf(doc, p);
   const network = networkNeighbour(p);
   const state = p.admin_status === 'down' ? t('faceplate.summary_disabled')
     : p.oper_status === 'up' ? `${t('faceplate.summary_up')} · ${speed(p.speed_bps)} ${p.duplex || ''}` : t('faceplate.summary_down');
-  return html`<b>${p.short_name || p.name}</b>${p.description ? ` · ${p.description}` : ''}<br>${state}
+  return html`<b>${p.short_name || p.name}</b>${p.description ? ` · ${p.description}` : ''}${loop ? html`<br><b>${loopWord(loop)}</b>` : ''}<br>${state}
     ${p.oper_status === 'up' ? html`<br>↓ ${bitRate(p.traffic_in_bps)} · ↑ ${bitRate(p.traffic_out_bps)}` : ''}
     ${accessPoints(p).map((a) => html`<br>${t('faceplate.access_point', { name: a.name })}${a.reachable === false ? ` · ${t('access_points.offline')}` : ''}`)}
     ${network ? html`<br>${ownCable(doc, p) ? `${ownCable(doc, p).text} (${network.port})` : `${t('port.neighbour')} : ${network.name}${network.port ? ` (${network.port})` : ''}`}`

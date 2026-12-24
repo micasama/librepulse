@@ -1,6 +1,6 @@
 # Data contract
 
-Version 1.2.0 — micasama — GPL-3.0-or-later
+Version 1.3.0 — micasama — GPL-3.0-or-later
 
 The collection engine writes JSON documents; the web interface only reads them. This contract is the only thing the
 two sides share: the interface never reads LibreNMS, the engine never builds HTML. A future LibreNMS plugin reuses
@@ -35,7 +35,8 @@ neighbour: its cable is not a link between switches. `present` of a connected de
 where `ha` always says what is known of high availability (`on`, `deduced`, `off`, `unknown`). `aggregates` of a switch and `aggregate` of a port (faceplate) and of the ends of a
 link (`links.json`): `source` says where the ports come from, `inactive_ports` are only probable.
 
-Added for LibrePulse 3.1: effects of the live map (`tv_effects`, `tv_effects_auto`, `tv_hive_seconds`, `tv_hive_open`) and
+Added in 1.3.0 (LibrePulse 3.1): document `loops`; `broadcast_in_per_second` of a port (faceplate).
+Also in 1.3.0: effects of the live map (`tv_effects`, `tv_effects_auto`, `tv_hive_seconds`, `tv_hive_open`) and
 radio (`tv_radio` and `tv_radio_*`) in the values of `settings.json`; `classic` was missing from the values of `tv_layout`.
 
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
@@ -66,6 +67,7 @@ Paths are relative to the data folder the engine writes and the interface reads.
 | `switches` | `switches.json` | one summary per switch, entities, notable ports (`findings`) for the home page |
 | `faceplate` | `devices/<device_id>.json` | one switch: device, stack members, ports, connected devices, neighbours, health |
 | `links` | `links.json` | network devices and the links between them (map) |
+| `loops` | `loops.json` | loops and broadcast storms: the ports to unplug, the links that carry the storm, those over for less than a day |
 | `access_points` | `access-points.json` | access points monitored by ping, with the switch port they hang from |
 | `endpoints` | `endpoints.json` | every device seen in the MAC tables in the last 7 days, once, at its nearest port. `port_devices`: that port leads to other equipment and shows this many devices, the exact socket is unknown |
 | `vlans` | `vlans.json` | per VLAN and switch: access, voice and trunk ports |
@@ -131,6 +133,17 @@ true for a link LLDP/CDP does not report: the spanning tree **and** the MAC tabl
 `mac_elsewhere`, `several_ports`, `other_neighbour` (another source says something else), `shared_port` (several switches
 behind the same port: an unknown device stands between). On a faceplate, such a neighbour has the protocol `STP`.
 
+**Loops** (`loops.json`) — found by `librepulse/analysis/loops.py` from the broadcast each port receives (read by LibreNMS
+at each poll), always clues to check on site. `level`: `probable` (the only one that raises the red band), `possible`,
+`held` (the spanning tree blocks a socket with no switch behind it: the loop does no harm). `reason`: `storm` (at least
+`threshold_per_second`, and 3 times the usual rate of the port), `jump` (20 times the usual rate, under the threshold),
+`own_cable` (cable back to the same switch), `flapping` (the port goes to forwarding 100 times a day or more), `blocked`.
+`port_id` is `null` when only a link shows the storm (`seen_on`): the place is somewhere under that switch. `transit`
+lists the links that carry it, never its source. `reading_lost`: the switch stopped answering, its last values are kept
+for an hour. `usual_*` is the average of about 7 days, `null` during the first hour. `ports_counted` at 0 means that no
+switch counts the broadcast: silence then proves nothing. `stranger` depends on the MAC tables, read at each discovery
+(6 hours by default): it is often missing at the beginning of a loop.
+
 ## Changes from 2.10.1
 
 The regression bench (`bench/`, reference 2.10.1) shows these as expected differences.
@@ -151,7 +164,7 @@ The regression bench (`bench/`, reference 2.10.1) shows these as expected differ
 Also:
 - all times are Unix seconds (2.10.1 mixed ISO text, `dd/mm HH:MM` text and Unix seconds);
 - 2.10.1 read `ifHighSpeed`, `ifInNUcastPkts_rate`, `ifOutNUcastPkts_rate` and `ifInBroadcastPkts_rate`, which no
-  LibreNMS version has: its broadcast rate was always 0 and is dropped;
+  LibreNMS version has: its broadcast rate was always 0 and is dropped (1.3.0 reads the right one, in `ports_statistics`);
 - `switch.mac` of 2.10.1 was the time the MAC table was last read: it is `mac_table_read_at`;
 - one-letter keys and positional arrays (`pe`, `pc`, `pl`, `sb`, `sa`, `sk`, `l10`, `l100`, `bornes[].c`...) are
   named objects;

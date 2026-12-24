@@ -5,6 +5,12 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 
 ## À venir (3.1)
 
+- **Boucles réseau et tempêtes de broadcast** : LibrePulse trouve le port par lequel la tempête entre, avec les compteurs
+  que LibreNMS relève déjà. Un bandeau rouge « Alerte boucle » défile en haut de toutes les pages et du mode TV : port à
+  débrancher, depuis quand, broadcast par seconde et niveau habituel ; « Voir le port », « Masquer 1 h ». Vignette
+  « Boucles » (en tête toute seule pendant une tempête), ligne dans « À traiter maintenant », port entouré sur la façade,
+  broadcast reçu dans la fiche du port. Une liaison qui ne fait que transporter la tempête n'est jamais accusée. Seuil
+  réglable : `BROADCAST_STORM` (1000 paquets par seconde).
 - **Logs du serveur** dans Paramètres › Maintenance LibreNMS, pour les administrateurs : un menu déroulant choisit le log
   (LibreNMS, LibrePulse, ou système : serveur web, PHP, base de données, cron, erreurs du système), avec niveau, recherche,
   suivi en direct, copie et téléchargement. Lecture seule, liste fermée, mots de passe et communautés SNMP masqués. Les logs

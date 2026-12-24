@@ -387,6 +387,50 @@ class LibreNMS:
             return []
         return self.db.rows("SELECT DISTINCT device_id, bridgeAddress FROM stp WHERE bridgeAddress <> ''")
 
+    def topology_changes(self) -> dict[int, int]:
+        """{device_id: topology changes since the switch started}, all its spanning tree instances together."""
+        if not self._has('stp', 'topChanges'):
+            return {}
+        return {
+            r['device_id']: int(r['n'] or 0)
+            for r in self.db.rows(
+                'SELECT device_id, SUM(topChanges) AS n FROM stp GROUP BY device_id ORDER BY device_id'
+            )
+        }
+
+    def forward_transitions(self) -> dict[int, int]:
+        """{port_id: times the port went to forwarding since the switch started}, read by LibreNMS at each discovery."""
+        if not self._has('ports_stp', 'forwardTransitions'):
+            return {}
+        return {
+            r['port_id']: int(r['n'] or 0)
+            for r in self.db.rows(
+                'SELECT port_id, SUM(forwardTransitions) AS n FROM ports_stp WHERE port_id > 0 '
+                'GROUP BY port_id ORDER BY port_id'
+            )
+        }
+
+    def broadcast_rates(self) -> dict[int, dict[str, Any]]:
+        """{port_id: {broadcast, multicast, discards, polled_at}}: packets received per second at the last poll, for the
+        ports whose switch counts its broadcast packets."""
+        if not self.schema.feature_on('storms'):
+            return {}
+        cols = self._columns('ports_statistics', ('ifInMulticastPkts_rate', 'ifInDiscards_rate'), 's')
+        rows = self.db.rows(
+            f"SELECT s.port_id, s.ifInBroadcastPkts_rate, {cols}, {self._columns('ports', ['poll_time'], 'p')} "
+            'FROM ports_statistics s JOIN ports p ON p.port_id = s.port_id '
+            'WHERE s.ifInBroadcastPkts_rate IS NOT NULL ORDER BY s.port_id'
+        )
+        return {
+            r['port_id']: dict(
+                broadcast=r['ifInBroadcastPkts_rate'],
+                multicast=r['ifInMulticastPkts_rate'],
+                discards=r['ifInDiscards_rate'],
+                polled_at=r['poll_time'],
+            )
+            for r in rows
+        }
+
     def aggregate_members(self) -> dict[int, int]:
         """{port_id: port_id of the aggregate it belongs to} (ifStackTable). Only the aggregates and their physical
         ports: a VLAN interface is stacked on ports and on aggregates too. LibreNMS keeps the upper layer, the aggregate,

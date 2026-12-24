@@ -7,6 +7,7 @@ import { html, render } from '../core/html.js';
 import { t, code } from '../core/i18n.js';
 import { bitRate, speed, number, percent, dateTime, duration } from '../core/format.js';
 import { link } from '../core/router.js';
+import { broadcast, loopSigns, loopTodo, loopWord, startedAt } from '../core/loops.js';
 import { librenmsPort, librenmsDevice, librenmsGraph } from '../core/settings.js';
 import { setDevice, DEVICE_TYPES, ApiError } from '../core/api.js';
 import { chip, normaliseMac, verdictButtons, deskButtons } from '../components/ui.js';
@@ -68,8 +69,20 @@ function deskBox(deviceId, p) {
   return html`<div class="alert-box${deskToCheck(p) ? '' : ' quiet'}">${text}<div class="verdict-line">${deskButtons(deviceId, p, p.short_name || p.name)}</div></div>`;
 }
 
+// Loop on this port (3.1): since when, the other signs and what to do.
+function loopBox(x) {
+  const facts = [x.since ? `${t('loops.since')} ${startedAt(x.since)}` : '', x.broadcast_per_second ? `${broadcast(x.broadcast_per_second)} ${t('loops.incoming')}` : '', ...loopSigns(x)];
+  return html`<div class="alert-box${x.level === 'held' ? ' quiet' : ' loop-box'}"><b>${loopWord(x)}</b>${facts.filter(Boolean).map((f) => ` · ${f}`)}<br>${t('loops.to_do')} ${loopTodo(x)}</div>`;
+}
+
+function broadcastFacts(p, threshold) {
+  const text = `${number(p.broadcast_in_per_second, p.broadcast_in_per_second < 10 ? 1 : 0)} ${t('port.per_second')}`;
+  return threshold && p.broadcast_in_per_second >= threshold ? html`<b class="critical-text">${text}</b>` : text;
+}
+
 // switchLink(deviceId): address of a followed switch, null for any other device (no faceplate to open).
-export function portSheet(doc, p, switchLink = () => null) {
+// loop: the loop on this port (core/loops.js), threshold: broadcast/s from which a storm is seen.
+export function portSheet(doc, p, switchLink = () => null, { loop = null, threshold = null } = {}) {
   const vlans = p.vlans.map((v, i) => html`${i ? ', ' : ''}<a href="${link(['vlans', v.vlan])}">${v.vlan}</a>${v.tagged ? html` <small>${t('port.tagged')}</small>` : ''}`);
   const native = p.vlans.find((v) => !v.tagged);
   const commands = family(doc.device);
@@ -83,6 +96,7 @@ export function portSheet(doc, p, switchLink = () => null) {
       <h2>${p.short_name || p.name}</h2><div class="panel-sub">${p.description || t('port.no_description')} · ${doc.device.name}</div>
       ${watchButton(doc, p)}</div>
     <div class="panel-body">
+    ${loop ? loopBox(loop) : ''}
     ${whoSection(doc, p, switchLink)}
     ${p.desk_switch && !network ? '' : deskBox(doc.device.device_id, p)}
     ${p.watch && !KNOWN_ABOVE.includes(p.watch.reason) ? html`<div class="alert-box">${t('port.watched')} : ${code('watch', p.watch.reason)}${p.watch.detail ? ` (${p.watch.detail})` : ''}</div>` : ''}
@@ -98,6 +112,7 @@ export function portSheet(doc, p, switchLink = () => null) {
       ${row(t('port.errors_short'), (p.errors_in_per_second || 0) + (p.errors_out_per_second || 0) > 0
         ? html`<b class="critical-text">${number(p.errors_in_per_second, 2)} / ${number(p.errors_out_per_second, 2)} ${t('port.per_second')}</b>${p.error_ratio_percent !== null ? ` · ${percent(p.error_ratio_percent, 2)}` : ''}` : t('port.no_errors'))}
       ${p.stale_errors_per_second ? row(t('port.stale_errors'), `${number(p.stale_errors_per_second, 1)} ${t('port.per_second')}`) : ''}
+      ${typeof p.broadcast_in_per_second === 'number' ? row(t('port.broadcast'), broadcastFacts(p, threshold)) : ''}
       ${row(t('port.outages'), p.outages_24h ? `${p.outages_24h} · ${t('port.last_outage', { date: dateTime(p.last_outage_at) })}` : '0')}
       ${row(t('port.last_change'), p.status_changed_at ? html`<span title="${dateTime(p.status_changed_at)}">${t('port.ago', { value: duration(Math.max(0, Date.now() / 1000 - p.status_changed_at)) })}</span>` : '—')}
       ${!up && p.idle_seconds ? row(t('port.idle'), p.never_up ? t('port.never_up') : duration(p.idle_seconds)) : ''}

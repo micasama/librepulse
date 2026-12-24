@@ -253,6 +253,13 @@ correction faite depuis la fiche d'un port l'emporte toujours sur la reconnaissa
 validée dans <strong>Paramètres › Appareils</strong> s'applique à tous les appareils qui la suivent. <code>#</code> remplace un chiffre :
 <code>pc-####</code> pour les postes, <code>mitel ####</code> pour les téléphones. Espaces, accents et autres signes sont acceptés, de 2 à
 40 caractères.</p>
+<p><strong>Boucles et tempêtes de broadcast</strong> : quand un port se met à recevoir une tempête de broadcast, un bandeau rouge
+« Alerte boucle » défile en haut de toutes les pages et du mode TV. Il nomme le port à débrancher, depuis quand, le débit
+de broadcast et son niveau habituel. « Masquer 1 h » le retire de ce navigateur pour cette boucle seulement. La vignette
+« Boucles » passe alors en tête de l'accueil avec le détail, et le port est entouré de rouge sur la façade. C'est un
+indice à vérifier sur place, limité par ce que LibreNMS relève : l'alerte arrive au relevé suivant (5 minutes en
+général), les switchs doivent compter le broadcast, et une boucle entre deux relevés passe inaperçue. Pendant la première
+heure, LibrePulse ne connaît pas encore le niveau habituel des ports.</p>
 <p><strong>Switchs de bureau</strong> : un petit switch repéré derrière une prise peut être confirmé ou rejeté (faux positif) par un
 administrateur ; le choix est gardé.</p>
 <p><strong>Façade d'un modèle inconnu</strong> : elle est construite à partir du modèle et des noms de ports. Si elle ne ressemble pas au
@@ -440,6 +447,10 @@ redémarrer. Les principales clés :</p>
 <tr>
 <td><code>POE</code>, <code>POE_MINUTES</code></td>
 <td>lecture de l'état PoE par LibreNMS, et son intervalle</td>
+</tr>
+<tr>
+<td><code>BROADCAST_STORM</code></td>
+<td>broadcast reçu par un port, en paquets par seconde, à partir duquel une boucle est suspectée (1000 par défaut) ; à relever si un réseau très chargé déclenche l'alerte à tort</td>
 </tr>
 <tr>
 <td><code>UNUSED_DAYS</code></td>
@@ -1135,6 +1146,12 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
 <code>librepulse/__init__.py</code> (la page le lit dans les données ; le contrat de données a son propre numéro).</p>
 <h2 id="h-à-venir-31">À venir (3.1)</h2>
 <ul>
+<li><strong>Boucles réseau et tempêtes de broadcast</strong> : LibrePulse trouve le port par lequel la tempête entre, avec les compteurs
+  que LibreNMS relève déjà. Un bandeau rouge « Alerte boucle » défile en haut de toutes les pages et du mode TV : port à
+  débrancher, depuis quand, broadcast par seconde et niveau habituel ; « Voir le port », « Masquer 1 h ». Vignette
+  « Boucles » (en tête toute seule pendant une tempête), ligne dans « À traiter maintenant », port entouré sur la façade,
+  broadcast reçu dans la fiche du port. Une liaison qui ne fait que transporter la tempête n'est jamais accusée. Seuil
+  réglable : <code>BROADCAST_STORM</code> (1000 paquets par seconde).</li>
 <li><strong>Logs du serveur</strong> dans Paramètres › Maintenance LibreNMS, pour les administrateurs : un menu déroulant choisit le log
   (LibreNMS, LibrePulse, ou système : serveur web, PHP, base de données, cron, erreurs du système), avec niveau, recherche,
   suivi en direct, copie et téléchargement. Lecture seule, liste fermée, mots de passe et communautés SNMP masqués. Les logs

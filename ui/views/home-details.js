@@ -11,6 +11,7 @@ import { pref } from '../core/prefs.js';
 import { icon, tileIcon } from '../core/icons.js';
 import { chip, deviceBadge, deviceName, proofLevel, unit, verdictButtons, deskButtons } from '../components/ui.js';
 import { outageWatchCount, OUTAGE_THRESHOLDS } from '../components/faceplate.js';
+import { broadcast, loopLink, loopNotes, loopTodo, loopsToSee, startedAt } from '../core/loops.js';
 import { collect, deskHint } from './findings.js';
 import { isIgnored, powerWanted, wantedSwitches, wantedModels, slowVerdict, deskSwitches } from '../core/choices.js';
 import { canWrite } from '../core/api.js';
@@ -67,6 +68,49 @@ const nothing = (text) => html`<div class="muted-text">${text}</div>`;
 function lines(items) {
   return items.length ? html`${items.slice(0, 200).map((l, i) => html`<a class="detail-line delay-${Math.min(i, 15)}" href="${l.href}"><b>${l.name}</b><span>${l.second}</span>
     <small>${l.small}</small><span class="detail-value">${l.value} →</span></a>`)}${items.length > 200 ? html`<p class="note">${t('home.first_rows', { shown: 200, count: items.length })}</p>` : ''}` : nothing(t('home.nothing'));
+}
+
+// ---- loops and broadcast storms (3.1): where to unplug first, then the links that only carry the storm
+
+const LOOP_CHIPS = { probable: 'critical', possible: 'warning', held: 'muted' };
+
+function loopRow(x) {
+  const ended = x.state === 'ended';
+  const level = ended ? 'muted' : LOOP_CHIPS[x.level];
+  const flaps = x.forward_transitions_24h ? t('home.loops.transitions', { count: x.forward_transitions_24h }) : '';
+  const notes = loopNotes(x);
+  const time = ended ? t('home.loops.over', { from: startedAt(x.since), to: startedAt(x.ended_at) }) : x.since ? `${t('loops.since')} ${startedAt(x.since)}` : '';
+  return row(loopLink(x), level, html`<td><a href="${loopLink(x)}"><b>${x.switch}</b></a><small class="sub">${x.port_id ? `${t('loops.port', { port: x.port })}${x.description ? ` · ${x.description}` : ''}` : t('home.loops.port_unknown')}</small></td>
+    <td>${x.connected_to || (x.desk_switch ? t('home.loops.desk') : '—')}${x.mac_count ? html`<small class="sub">${t('home.loops.macs', { count: x.mac_count })}</small>` : ''}</td>
+    <td class="num nowrap">${x.broadcast_per_second ? chip(level, broadcast(x.broadcast_per_second)) : '—'}${x.usual_broadcast_per_second !== null ? html`<small class="sub">${t('loops.usual', { rate: number(x.usual_broadcast_per_second, 0) })}</small>` : ''}</td>
+    <td>${x.topology_changes_1h ? t('loops.topology', { count: x.topology_changes_1h }) : '—'}${flaps ? html`<small class="sub">${flaps}</small>` : ''}</td>
+    <td>${x.stranger ? html`${t(`home.loops.role.${x.stranger.role}`)}<small class="sub">${x.stranger.name}</small>` : '—'}</td>
+    <td class="nowrap">${chip(level, t(ended ? 'home.loops.ended' : `home.loops.chip.${x.level}`))}${time ? html`<small class="sub">${time}</small>` : ''}</td>
+    <td class="lead">${ended ? t('home.loops.ended_lead') : loopTodo(x)}${notes.length ? html`<small class="sub">${notes.join(' · ')}</small>` : ''}</td>`);
+}
+
+function transitRow(x) {
+  return row(loopLink(x), 'muted', html`<td><a href="${loopLink(x)}"><b>${x.switch}</b></a><small class="sub">${x.port}${x.to ? ` → ${x.to}` : ''}</small></td>
+    <td>${t('home.loops.link')}</td><td class="num nowrap">${broadcast(x.broadcast_per_second)}</td><td>—</td><td>—</td>
+    <td>${chip('muted', t('home.loops.transit'))}</td><td class="lead">${t('home.loops.transit_lead')}</td>`);
+}
+
+function loopsBody(doc) {
+  const seen = loopsToSee(doc);
+  const list = doc ? doc.loops : [];
+  const held = list.filter((x) => x.state === 'active' && x.level === 'held');
+  const ended = list.filter((x) => x.state === 'ended');
+  const count = (level) => seen.filter((x) => x.level === level).length;
+  const head = [[t('home.loops.where')], [t('home.loops.behind')], [t('home.loops.broadcast'), 'num'], [t('home.loops.stp')], [t('home.loops.addresses')], [t('home.col.hint')], [t('home.col.lead')]];
+  const rows = [...seen.map(loopRow), ...(doc ? doc.transit : []).map(transitRow), ...ended.map(loopRow), ...held.map(loopRow)];
+  const chips = html`${['probable', 'possible'].map((level) => (count(level) ? chip(LOOP_CHIPS[level], t(`home.loops.count.${level}`, { count: count(level) })) : ''))}
+    ${held.length ? chip('muted', t('home.loops.count.held', { count: held.length })) : ''}${ended.length ? chip('muted', t('home.loops.count.ended', { count: ended.length })) : ''}
+    ${seen.length ? '' : chip('ok', t('home.loops.none'))}`;
+  return {
+    count: seen.length,
+    body: html`${summaryLine(chips, doc ? t('home.loops.legend', { rate: broadcast(doc.threshold_per_second) }) : '')}
+      ${doc && !doc.ports_counted ? html`<p class="note">${t('home.loops.uncounted')}</p>` : ''}${rows.length ? table(head, rows.slice(0, 200), rows.length) : ''}`,
+  };
 }
 
 // ---- errors
@@ -423,10 +467,11 @@ function thresholds(open) {
 }
 
 // { title, picture, help, body, count } of a detail; deviceTile: { type, name } for a tile of connected devices.
-export function detail(doc, endpoints, open, { picture, deviceTile, exportable, entityOrder }) {
+export function detail(doc, endpoints, open, { picture, deviceTile, exportable, entityOrder, loops }) {
   if (!open) return '';
   let part;
   if (deviceTile) part = devicesBody(doc, endpoints, deviceTile.type, deviceTile.name, entityOrder);
+  else if (open === 'loops') part = loopsBody(loops);
   else if (open === 'errors') part = errorsBody(doc);
   else if (open === 'outages') part = outagesBody(doc);
   else if (open === 'free') part = freeBody(doc, entityOrder);

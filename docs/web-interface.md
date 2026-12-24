@@ -32,25 +32,27 @@ ui/
   app.js           preferences, language, header and footer, views by address, new runs of the engine
   core/            html (escaping), i18n, format, data (documents, version check, new runs), router, prefs,
                    settings (attributes of the page), api (corrections), csv, icons, appearance (title, logo,
-                   background and entity icons chosen in « Paramètres »), motion (smooth dragging and resizing)
+                   background and entity icons chosen in « Paramètres »), loops (what is said of a loop), motion (smooth dragging and resizing)
   components/      ui (chips, bars, sortable tables...), faceplate (SVG drawing of a switch), chart (SVG lines),
                    chassis (SVG drawing of a firewall from a list of parts), firewall-models (their catalogue: add a model there),
                    commands (useful commands per switch family: dialog and port sheet lines, never run),
                    report (intervention sheet of a switch, printed from print/report.html),
                    settings-dialog (the « Paramètres » dialog and its twelve tabs), maintenance (its LibreNMS commands), server-logs,
+                   loop-band (red scrolling band « Alerte boucle »; `<body>` has the class `has-loop` and the document gets
+                   the event `librepulse:loop` while it is shown),
                    tv-* (model, shared pieces and one module per layout of the TV mode, tv-hive for the hexagons of « Carte vivante », tv-radio, tv-settings, tv-alerts for « Classique »)
   views/           one module per page: home, switch (+ port-sheet), search, map, access-points, firewalls, vlans, networks,
                    traffic, status, tv, settings; findings (notable ports, shared)
   i18n/            fr.json, en.json
-  css/             base, home, faceplate, port-sheet, map, firewalls, chart, lists, tv, tv-layouts, tv-classic, settings
+  css/             base, home, faceplate, port-sheet, map, firewalls, chart, lists, loops, tv, tv-layouts, tv-classic, settings
 ```
 
 ## Pages
 
 | Address | Page | Documents |
 |---|---|---|
-| `#/` | counters, notable ports behind each counter (`?show=desk_switch`, `outages`...), switches by entity | switches, schema |
-| `#/switch/<device_id>?port=<port_id>` | identity, health, faceplate, ports, sheet of a port, CSV export | switches, `devices/<id>.json` |
+| `#/` | counters, notable ports behind each counter (`?show=desk_switch`, `outages`...), switches by entity | switches, schema, loops |
+| `#/switch/<device_id>?port=<port_id>` | identity, health, faceplate, ports, sheet of a port, CSV export | switches, `devices/<id>.json`, loops |
 | `#/search?q=` | switches, connected devices (name, IP, MAC in any format, vendor), port descriptions | switches, endpoints |
 | `#/map` | links between network devices, firewalls (one node per pair) | links, firewalls |
 | `#/firewalls?view=boxes` | firewalls of every brand: one card per pair, both boxes drawn, switches behind them; table of the boxes, CSV export | firewalls |

@@ -5,6 +5,7 @@
 import { html, render } from '../core/html.js';
 import { t, code } from '../core/i18n.js';
 import { load, loadOptional } from '../core/data.js';
+import { loadLoops } from '../core/loops.js';
 import { duration } from '../core/format.js';
 import { link, replaceQuery, parseHash } from '../core/router.js';
 import { pref, setPref, resetPref, isChanged } from '../core/prefs.js';
@@ -16,7 +17,7 @@ import { setHeader } from '../components/header.js';
 import { countUp } from '../components/tiles.js';
 import { outageToWatch, outageWatchCount } from '../components/faceplate.js';
 import { openExport } from '../components/export.js';
-import { tiles, detail, describeTile, CATALOGUE, chosenTiles, isTile, needsEndpoints, FIREWALL_TILE, exportFindings } from './home-tiles.js';
+import { tiles, detail, shownTiles, describeTile, CATALOGUE, chosenTiles, isTile, needsEndpoints, FIREWALL_TILE, exportFindings } from './home-tiles.js';
 import { openTileDialog } from '../components/tile-dialog.js';
 import { freeDays } from './home-details.js';
 import { isIgnored, unreachableAlert, toggleIgnored, setPowerWanted, setSlowVerdict } from '../core/choices.js';
@@ -203,7 +204,7 @@ export async function show(main, route) {
   const asked = route.query.get('show') || '';
   let open = asked === 'unused' ? 'free' : isTile(asked) ? asked : '';   // « unused »: name of the finding
   let chosen = chosenTiles(pref('home_tiles'));
-  const [schema, traffic, links, firewalls] = await Promise.all(['schema', 'traffic', 'links', 'firewalls'].map(loadOptional));
+  const [schema, traffic, links, firewalls, loops] = await Promise.all([...['schema', 'traffic', 'links', 'firewalls'].map(loadOptional), loadLoops()]);
   let endpoints = needsEndpoints([...chosen, open]) ? await loadOptional('endpoints') : null;
   setHeader({ title: appTitle(doc.organisation), subtitle: appSubtitle(doc.switches.length), back: false });
   let query = (route.query.get('q') || '').trim().toLowerCase();
@@ -221,14 +222,14 @@ export async function show(main, route) {
   const filterChip = (id) => html`<button type="button" class="filter${filters.has(id) ? ' on' : ''}" data-filter="${id}">${t(`home.filter.${id}`)}</button>`;
   const remember = () => replaceQuery({ show: open, q: query, filter: [...filters].join(',') });
   const blocks = {
-    tiles: html`<div class="group-row"><div class="tiles" id="tiles">${tiles(doc, { endpoints, firewalls }, chosen, open)}</div>${organiseTile()}${addTileButton()}</div>
-      <div class="tile-detail${open ? ' open' : ''}" id="tile-detail"><div id="tile-detail-in">${detail(doc, endpoints, open, entityOrder)}</div></div>`,
+    tiles: html`<div class="group-row"><div class="tiles" id="tiles">${tiles(doc, { endpoints, firewalls, loops }, chosen, open)}</div>${organiseTile()}${addTileButton()}</div>
+      <div class="tile-detail${open ? ' open' : ''}" id="tile-detail"><div id="tile-detail-in">${detail(doc, { endpoints, loops }, open, entityOrder)}</div></div>`,
     entities: html`<div id="search-more">${searchMore(query)}</div><div class="group-row"><div id="entities">${entityCards(doc, query, filters, opened)}</div>${organiseTile()}</div>`,
     dashboard: html`<div class="group-row"><div class="widgets" id="widgets"></div>${organiseTile()}</div>`,
   };
 
   const heads = {
-    tiles: [tilesCount(chosen)],
+    tiles: [tilesCount(shownTiles(chosen, loops))],
     entities: [`${t('home.switches_count', { count: doc.switches.length })} · ${t('home.entities_count', { count: entityCount(doc) })}`],
     dashboard: ['', addWidget()],
   };
@@ -248,7 +249,7 @@ export async function show(main, route) {
       </span>
     </div>
     <div class="blocks" id="blocks">${blockOrder().map((id, index) => html`<section class="block" data-block="${id}">${groupHead(id, index, ...heads[id])}${blocks[id]}</section>`)}</div>`);
-  const drawTodo = mountDashboard(main, { traffic, links, switches: doc.switches, entities: doc.entities }, entityOrder);
+  const drawTodo = mountDashboard(main, { traffic, links, loops, switches: doc.switches, entities: doc.entities }, entityOrder);
   if (firstDraw) countUp(main);
   applyWidths(main);
   firstDraw = false;
@@ -267,11 +268,11 @@ export async function show(main, route) {
   };
 
   const drawTiles = () => {
-    main.querySelector('[data-block="tiles"] .group-head small').textContent = tilesCount(chosen);
-    render(main.querySelector('#tiles'), tiles(doc, { endpoints, firewalls }, chosen, open));
+    main.querySelector('[data-block="tiles"] .group-head small').textContent = tilesCount(shownTiles(chosen, loops));
+    render(main.querySelector('#tiles'), tiles(doc, { endpoints, firewalls, loops }, chosen, open));
     main.querySelectorAll('#tiles .appear').forEach((x) => x.classList.remove('appear'));   // they arrive once, with the page
     const box = main.querySelector('#tile-detail');
-    if (open) render(main.querySelector('#tile-detail-in'), detail(doc, endpoints, open, entityOrder));
+    if (open) render(main.querySelector('#tile-detail-in'), detail(doc, { endpoints, loops }, open, entityOrder));
     box.classList.toggle('open', open !== '');
   };
   const drawEntities = () => {
@@ -297,7 +298,7 @@ export async function show(main, route) {
   const saveTiles = (list) => {
     chosen = chosenTiles(list);
     setPref('home_tiles', chosen);
-    if (open && !chosen.includes(open)) {   // tile taken away: its detail closes
+    if (open && !shownTiles(chosen, loops).includes(open)) {   // tile taken away: its detail closes
       open = '';
       remember();
     }
@@ -510,7 +511,8 @@ export async function show(main, route) {
     group: (card) => card.parentNode.querySelectorAll(card.dataset.tileId ? '[data-tile-id]' : card.classList.contains('sw') ? '.sw' : '.entity'),
     dropped: (card) => {
       if (card.dataset.tileId) {
-        saveTiles([...main.querySelectorAll('#tiles [data-tile-id]')].map((x) => x.dataset.tileId));
+        const auto = shownTiles(chosen, loops).filter((id) => !chosen.includes(id));   // shown by itself: moving the others does not choose it
+        saveTiles([...main.querySelectorAll('#tiles [data-tile-id]')].map((x) => x.dataset.tileId).filter((id) => !auto.includes(id)));
       } else if (card.classList.contains('entity')) {
         setPref('entity_order', [...main.querySelectorAll('#entities .entity')].map((x) => x.dataset.entity));
       } else {

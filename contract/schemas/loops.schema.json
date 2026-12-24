@@ -1,0 +1,402 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/loops.schema.json",
+ "title": "Loops and broadcast storms (since 1.3.0)",
+ "description": "Ports where a loop is probable, possible or held by the spanning tree, the most serious first.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "type": "string",
+   "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+  },
+  "document": {
+   "const": "loops"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "threshold_per_second": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "BROADCAST_STORM of the configuration"
+  },
+  "ports_counted": {
+   "type": "integer",
+   "minimum": 0,
+   "description": "ports whose switch counts the broadcast it receives; 0: storms cannot be seen"
+  },
+  "loops": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "stays the same as long as the loop lasts; a later loop on the same port has another one"
+     },
+     "device_id": {
+      "$ref": "common.schema.json#/$defs/device_id"
+     },
+     "switch": {
+      "type": "string"
+     },
+     "port_id": {
+      "anyOf": [
+       {
+        "$ref": "common.schema.json#/$defs/port_id"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "null: somewhere under this switch, the port is not known"
+     },
+     "port": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "connected_to": {
+      "type": "string"
+     },
+     "level": {
+      "type": "string",
+      "enum": [
+       "probable",
+       "possible",
+       "held"
+      ],
+      "description": "a clue to check on site; held: the spanning tree blocks the port, the loop does no harm"
+     },
+     "reason": {
+      "type": "string",
+      "enum": [
+       "storm",
+       "jump",
+       "own_cable",
+       "flapping",
+       "blocked"
+      ]
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "active",
+       "ended"
+      ]
+     },
+     "since": {
+      "anyOf": [
+       {
+        "$ref": "common.schema.json#/$defs/unix_time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "first run that saw the storm; null when it has no known beginning"
+     },
+     "ended_at": {
+      "anyOf": [
+       {
+        "$ref": "common.schema.json#/$defs/unix_time"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "reading_lost": {
+      "type": "boolean",
+      "description": "the switch no longer answers (a storm can do that): last known values"
+     },
+     "broadcast_per_second": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "broadcast packets received per second at the last poll"
+     },
+     "usual_broadcast_per_second": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "usual rate of the port, null during its first hour"
+     },
+     "peak_broadcast_per_second": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "highest rate since the beginning"
+     },
+     "multicast_per_second": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "multicast packets received per second"
+     },
+     "discards_per_second": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "packets received and dropped per second"
+     },
+     "topology_changes_1h": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "spanning tree topology changes of the switch in the last hour"
+     },
+     "usual_topology_changes_1h": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "their usual number"
+     },
+     "forward_transitions_24h": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "times the port went to forwarding in the last 24 hours (read at each discovery)"
+     },
+     "own_cable": {
+      "type": "string",
+      "description": "port of the same switch the cable comes back to, or empty"
+     },
+     "desk_switch": {
+      "type": "boolean",
+      "description": "an unmanaged switch is suspected behind the port"
+     },
+     "mac_count": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "addresses seen on the port in 7 days"
+     },
+     "stranger": {
+      "anyOf": [
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "role": {
+          "type": "string",
+          "enum": [
+           "gateway",
+           "switch"
+          ]
+         }
+        },
+        "required": [
+         "name",
+         "role"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "gateway or switch of the network whose address came behind this port since the storm began"
+     },
+     "seen_on": {
+      "anyOf": [
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "device_id": {
+          "$ref": "common.schema.json#/$defs/device_id"
+         },
+         "switch": {
+          "type": "string"
+         },
+         "port_id": {
+          "$ref": "common.schema.json#/$defs/port_id"
+         },
+         "port": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "device_id",
+         "switch",
+         "port_id",
+         "port"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "link on which the storm is measured, when no port of the switch at its origin stands out"
+     }
+    },
+    "required": [
+     "id",
+     "device_id",
+     "switch",
+     "port_id",
+     "port",
+     "description",
+     "connected_to",
+     "level",
+     "reason",
+     "state",
+     "since",
+     "ended_at",
+     "reading_lost",
+     "broadcast_per_second",
+     "usual_broadcast_per_second",
+     "peak_broadcast_per_second",
+     "multicast_per_second",
+     "discards_per_second",
+     "topology_changes_1h",
+     "usual_topology_changes_1h",
+     "forward_transitions_24h",
+     "own_cable",
+     "desk_switch",
+     "mac_count",
+     "stranger",
+     "seen_on"
+    ]
+   }
+  },
+  "transit": {
+   "type": "array",
+   "description": "links that carry the storm: not the place to look",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "device_id": {
+      "$ref": "common.schema.json#/$defs/device_id"
+     },
+     "switch": {
+      "type": "string"
+     },
+     "port_id": {
+      "$ref": "common.schema.json#/$defs/port_id"
+     },
+     "port": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "connected_to": {
+      "type": "string"
+     },
+     "to_device_id": {
+      "anyOf": [
+       {
+        "$ref": "common.schema.json#/$defs/device_id"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "to": {
+      "type": "string"
+     },
+     "broadcast_per_second": {
+      "type": "number",
+      "minimum": 0
+     },
+     "usual_broadcast_per_second": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "usual rate of the port"
+     }
+    },
+    "required": [
+     "device_id",
+     "switch",
+     "port_id",
+     "port",
+     "description",
+     "connected_to",
+     "to_device_id",
+     "to",
+     "broadcast_per_second",
+     "usual_broadcast_per_second"
+    ]
+   }
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "threshold_per_second",
+  "ports_counted",
+  "loops",
+  "transit"
+ ]
+}

@@ -36,6 +36,8 @@ POE = yes
 POE_MINUTES = 15
 # A port down for this many days is listed as unused.
 UNUSED_DAYS = 30
+# Broadcast packets per second received by one port from which LibrePulse announces a loop (network storm).
+BROADCAST_STORM = 1000
 
 # ---------------------------------------------------------------- Server
 # Administrators may ask, from the interface, the restart of a stopped service (web server, PHP-FPM, database,
