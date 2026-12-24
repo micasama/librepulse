@@ -1057,19 +1057,22 @@ class Browser(unittest.TestCase):
         band.locator('.news-actions a').click()
         page.wait_for_selector('.alert-row')
         expect(band).to_have_count(0)
-        # hidden until another alert comes
+        # « Masquer » turns off the switch of the settings, and says so
         self.visit(page, '#/')
         band.locator('button').click()
-        expect(band).to_have_count(0)
+        self.assertIn('Paramètres › Alertes et actualités', band.inner_text())
+        band.locator('button').click()  # put back at once
+        expect(band.locator('.news-text').first).to_be_visible()
+        band.locator('button').click()
         page.reload()
         page.wait_for_selector('#tiles')
         page.wait_for_timeout(300)
         expect(band).to_have_count(0)
-        page.evaluate(
-            "localStorage.setItem('librepulse.news_hidden.v1', JSON.stringify({ids: ['CERTFR-2026-ALE-1@1'], until: 0}))"
-        )
-        page.reload()
-        expect(band).to_be_visible()
+        self.visit(page, '#/settings/news')
+        switch = page.locator('#set-news_home_on')
+        expect(switch).not_to_be_checked()
+        switch.click()
+        expect(band.locator('.news-text').first).to_be_visible()  # back at once, behind the dialog
         self.assertEqual(page.problems, [])
         page.context.close()
 

@@ -71,7 +71,6 @@ DYNAMIC_KEYS = {
     'settings.news': [
         *(f'home_speed.{v}' for v in ('slow', 'normal', 'fast')),
         *(f'filter.{v}' for v in ('all', 'mine')),
-        *(f'hide.{v}' for v in ('next', 'day')),
     ],
     'settings.news.content': ['alerts', 'all'],
     'settings.news.source': NEWS_SOURCES,

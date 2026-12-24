@@ -7,11 +7,11 @@ import { html, render } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
 import { number } from '../core/format.js';
-import { pref } from '../core/prefs.js';
+import { pref, setPref } from '../core/prefs.js';
 import { link } from '../core/router.js';
 import { alertTitle, bandAlerts, brandOf, loadNews, newsDate, sourceName } from '../core/news.js';
 
-const HIDDEN_KEY = 'librepulse.news_hidden.v1';
+const NOTE_SECONDS = 12;   // how long « bandeau masqué » says how to put the band back
 const SPEEDS = { slow: 26, normal: 42, fast: 68 };   // pixels per second
 const TECH_ITEMS = 5;
 let band = null;
@@ -19,36 +19,6 @@ let drawn = '';
 let resize = null;
 let wanted = false;
 let timer = null;
-
-// { ids, until }: alerts hidden, until a time or (0) until another one comes.
-let kept = null;   // same choice for this page when the browser refuses to store it
-function hidden() {
-  if (kept) return kept;
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(HIDDEN_KEY) || 'null');
-    return saved && Array.isArray(saved.ids) && typeof saved.until === 'number' ? saved : { ids: [], until: 0 };
-  } catch (error) {
-    if (!(error instanceof SyntaxError) && !(error instanceof DOMException)) throw error;
-    return { ids: [], until: 0 };
-  }
-}
-
-function hide(ids) {
-  kept = { ids, until: pref('news_hide') === 'day' ? Date.now() + 24 * 3600 * 1000 : 0 };
-  try {
-    window.localStorage.setItem(HIDDEN_KEY, JSON.stringify(kept));
-  } catch (error) {
-    if (!(error instanceof DOMException)) throw error;
-  }
-}
-
-function isHidden(ids) {
-  const h = hidden();
-  if (h.until) return h.until > Date.now();
-  return ids.every((id) => h.ids.includes(id));
-}
-
-const key = (a) => `${a.id}@${a.updated_at || 0}`;
 
 function flaw(doc, a) {
   const brand = brandOf(doc, a);
@@ -85,6 +55,22 @@ function remove() {
   drawn = '';
 }
 
+// « Masquer » turns off the switch « Page d'accueil » of the settings: the band is there, or it is off, nothing between.
+// Before leaving, it says where to turn it on again.
+function hide() {
+  setPref('news_home_on', false);
+  wanted = false;
+  render(band, html`<p class="news-note" role="status">${t('alerts.hidden')}</p><div class="news-actions"><a href="${link(['settings', 'news'])}">${t('alerts.settings')}</a><button type="button">${t('alerts.put_back')}</button></div>`);
+  drawn = '';
+  if (resize) resize.disconnect();
+  resize = null;
+  band.querySelector('button').addEventListener('click', () => {
+    setPref('news_home_on', true);
+    showNewsBand(true);
+  });
+  timer = setTimeout(remove, NOTE_SECONDS * 1000);
+}
+
 // Draws the band on the home page (`home`), or takes it away. Called after each page, each run and each setting.
 export async function showNewsBand(home) {
   wanted = home && pref('news_home_on');
@@ -97,12 +83,9 @@ export async function showNewsBand(home) {
   if (!wanted) return;   // another page meanwhile
   const alerts = doc ? bandAlerts(doc) : [];
   const news = doc && pref('news_home') === 'all' ? doc.tech.slice(0, TECH_ITEMS) : [];
-  const ids = [...alerts.map(key), ...(alerts.length ? [] : news.map((n) => n.url))];
   const header = document.querySelector('.app-header');
-  if (!header || !ids.length || isHidden(ids)) {
+  if (!header || !(alerts.length + news.length)) {
     remove();
-    const { until } = hidden();
-    if (until > Date.now()) timer = setTimeout(() => showNewsBand(wanted), Math.min(until - Date.now() + 500, 2 ** 31 - 1));
     return;
   }
   const content = html`<div class="news-label">${icon('shield', 17)}<span>${t(news.length ? 'alerts.band_all' : 'alerts.band')}</span></div>
@@ -119,8 +102,7 @@ export async function showNewsBand(home) {
     drawn = text;
     render(band, content);
     band.querySelector('button').addEventListener('click', () => {
-      hide(ids);
-      remove();
+      hide();
     });
   }
   const loop = header.parentElement.querySelector(':scope > .lp-loop-band');   // the red band stays right under the header
@@ -139,5 +121,5 @@ export async function showNewsBand(home) {
 }
 
 document.addEventListener('librepulse:loop', () => {
-  if (band) run();
+  if (band && drawn) run();
 });

@@ -2341,7 +2341,7 @@
   "news": {
    "where": "Où les afficher",
    "home_page": "Page d'accueil",
-   "home_note": "Bandeau bleu qui défile sous l'en-tête",
+   "home_note": "Bandeau bleu qui défile sous l'en-tête. « Masquer » l'éteint ici.",
    "tv_screen": "Écran TV",
    "tv_note": "Bandeau chaîne d'information, en bas de l'écran",
    "content": {
@@ -2362,11 +2362,6 @@
    "filter": {
     "all": "Toutes, mes marques d'abord",
     "mine": "Mes marques seulement"
-   },
-   "hide_label": "Bouton « Masquer »",
-   "hide": {
-    "next": "Jusqu'à la prochaine alerte",
-    "day": "Pendant 24 heures"
    },
    "products": "Produits suivis en plus des marques trouvées sur le réseau",
    "no_product": "Aucun pour le moment.",
@@ -3568,6 +3563,9 @@
   "tv_label": "Actualités",
   "tv_brief": "En bref",
   "tv_stale": "liste du {date}, Internet injoignable",
-  "nvd": "Les CVE critiques viennent du NVD : ce produit utilise l'API du NVD, sans être approuvé ni certifié par le NVD."
+  "nvd": "Les CVE critiques viennent du NVD : ce produit utilise l'API du NVD, sans être approuvé ni certifié par le NVD.",
+  "hidden": "Bandeau masqué. Il se remet dans Paramètres › Alertes et actualités.",
+  "settings": "Paramètres",
+  "put_back": "Remettre"
  }
 }
