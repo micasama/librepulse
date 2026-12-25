@@ -5,11 +5,12 @@
  "nav": {
   "label": "Menu principal",
   "skip": "Aller au contenu",
+  "to_top": "Haut de page",
   "home": "Switchs",
   "map": "Carte",
   "access_points": "Bornes Wi-Fi",
   "vlans": "VLAN",
-  "networks": "Réseaux",
+  "networks": "Réseaux et DNS",
   "traffic": "Trafic",
   "status": "État de LibrePulse",
   "tv": "Mode TV",
@@ -143,7 +144,8 @@
     "other": "{count} lents"
    }
   },
-  "search": "Rechercher un switch, un PC, une IP, une adresse MAC, une description de port…",
+  "search": "Switch, PC, IP, MAC…",
+  "search_help": "Rechercher un switch, un PC, une IP, une adresse MAC, une description de port…",
   "clear": "Effacer la recherche",
   "export": "Exporter",
   "button_help": {
@@ -614,6 +616,9 @@
   "widget": {
    "add": "Ajouter un widget",
    "add_word": "Ajouter",
+   "add_again": "Ajouter encore",
+   "placed": "Déjà en place",
+   "placed_many": "Déjà en place ({count} fois)",
    "kinds": {
     "todo": {
      "name": "À traiter maintenant",
@@ -2759,12 +2764,12 @@
   "mac": "Adresses MAC :",
   "mac_last": "dernier relevé {date}",
   "info": "État des services : tout ce dont LibreNMS et LibrePulse ont besoin pour fonctionner",
-  "collect": "Mettre à jour : relire LibreNMS maintenant au lieu d'attendre le passage des 5 minutes",
+  "collect": "Relit les données de LibreNMS tout de suite, sans attendre le passage des 5 minutes. LibrePulse lui-même n'est pas mis à jour.",
   "tv": "Écran de supervision pour une TV (plein écran, état en direct)",
   "theme": "Thème clair / sombre",
   "mac_oldest": "Relevé le plus ancien : {date} ({names}). LibreNMS relit les adresses MAC à chaque découverte (toutes les 6 heures) ; « Rafraîchir les MAC » le fait tout de suite.",
   "menu": "Menu : mettre à jour, paramètres, thème, langue",
-  "collect_short": "Mettre à jour maintenant",
+  "collect_short": "Relire les données LibreNMS",
   "settings": "Paramètres…",
   "theme_label": "Thème",
   "theme_auto": "Auto",

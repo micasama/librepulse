@@ -522,7 +522,16 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.locator('.faceplate g.port.pointed').count(), 1)
         port.hover()
         expect(label).to_have_class(re.compile('pointed'))
+        yellow = 'rgb(253, 224, 71)'
+        expect(label.locator('rect')).to_have_css('fill', yellow)
+        port.click()  # selected: the label stays lit without the mouse
         page.mouse.move(2, 2)
+        label = page.locator(f'.faceplate g.label[data-label="{key}"]')
+        expect(label.locator('rect')).to_have_css('fill', yellow)
+        inside = label.evaluate(
+            "l => l.querySelector('rect').getBBox().width - l.querySelector('text').getBBox().width"
+        )
+        self.assertGreater(inside, 8, 'the letters fill the label')
         expect(page.locator('.faceplate .pointed')).to_have_count(0)
         expect(page.locator('.bubble')).to_be_hidden()
         self.visit(page, '#/firewalls')
@@ -1320,8 +1329,15 @@ class Browser(unittest.TestCase):
         self.assertIn('Volume de données', page.inner_text('#widgets'))
         # « Ajouter un widget »: a second one, kept in this browser
         page.click('[data-wg-add]')
-        page.click('[data-wg-kind="traffic"]')
+        choice = page.locator('[data-wg-kind="traffic"]')  # 3.1: said to be in place, can still be added
+        expect(choice.locator('.add-placed')).to_have_text('✓ Déjà en place')
+        expect(choice.locator('.add-word')).to_have_text('Ajouter encore')
+        expect(page.locator('[data-wg-kind="top_links"] .add-placed')).to_have_count(0)
+        choice.click()
         page.wait_for_selector('[data-widget="w2"]')
+        page.click('[data-wg-add]')
+        expect(choice.locator('.add-placed')).to_have_text('✓ Déjà en place (2 fois)')
+        page.click('[data-wg-add]')
         self.assertIn('3 widgets', page.inner_text('#widget-count'))
         # period and customisation apply at once
         page.click('[data-widget="w2"] [data-wg-period="7d"]')
@@ -1728,11 +1744,42 @@ class Browser(unittest.TestCase):
         page.wait_for_timeout(600)
         after = field.bounding_box()
         self.assertGreater(after['width'], before['width'] + 100)
+        page.fill('#home-search', 'sw')  # 3.1: the magnifier stays white on its badge, in both themes
+        for theme in ('dark', 'light'):
+            page.evaluate('theme => { document.documentElement.dataset.theme = theme; }', theme)
+            expect(field.locator('> .icon')).to_have_css('color', 'rgb(255, 255, 255)')
+        page.fill('#home-search', '')
         # everything stays on the line of the field
-        for chosen in page.locator('.home-toolbar .filter, .home-toolbar .button').all():
+        for chosen in page.locator('.home-toolbar .button').all():
             box = chosen.bounding_box()
             self.assertLess(abs(box['y'] + box['height'] / 2 - after['y'] - after['height'] / 2), 6)
             self.assertLessEqual(box['x'] + box['width'], 1100)
+        page.context.close()
+
+    def test_filters_beside_the_list_of_the_switches(self):
+        with open(os.path.join(self.data, 'switches.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        first = doc['switches'][0]
+        doc['switches'] = [
+            dict(first, device_id=100 + n, name=f'sw-{n}', reachable=n > 0, status_reason='' if n else 'icmp')
+            for n in range(3)
+        ]
+        page = self.page('fr-FR')
+        page.route(re.compile(r'/data/switches\.json'), lambda route: route.fulfill(json=doc))
+        self.visit(page, '#/')
+        self.assertEqual(page.locator('.home-toolbar [data-filter]').count(), 0)
+        down = page.locator('[data-block="entities"] .group-head [data-filter="unreachable"]')
+        expect(down).to_contain_text('Injoignables')
+        expect(down.locator('b')).to_have_text('1')
+        down.click()
+        expect(down).to_have_attribute('aria-pressed', 'true')
+        self.assertIn('filter=unreachable', page.url)
+        text = page.locator('#entities').inner_text()
+        self.assertIn('sw-0', text)
+        self.assertNotIn('sw-1', text)
+        down.click()
+        expect(down).to_have_attribute('aria-pressed', 'false')
+        self.assertEqual(page.problems, [])
         page.context.close()
 
     def test_switch_page_easy_to_read(self):
@@ -2577,6 +2624,23 @@ class Browser(unittest.TestCase):
         for name, command in (('netgear', 'no poe\npoe'), ('ubiquiti', 'poe opmode shutdown\npoe opmode auto')):
             page.select_option('#commands-family', name)
             self.assertEqual(dialog.locator('.cmd-line code').all_inner_texts(), [command])
+        # 3.1: only the list scrolls, Enter in the search keeps the window, a click beside it closes it
+        page.fill('#commands-filter', '')
+        page.press('#commands-filter', 'Enter')
+        expect(dialog).to_be_visible()
+        self.assertEqual(dialog.evaluate('d => d.scrollHeight - d.clientHeight'), 0)
+        self.assertGreater(dialog.locator('#commands-body').evaluate('b => b.scrollHeight - b.clientHeight'), 100)
+        box = dialog.bounding_box()
+        page.mouse.move(box['x'] + 60, box['y'] + 30)  # a selection that ends outside
+        page.mouse.down()
+        page.mouse.move(5, 5)
+        page.mouse.up()
+        expect(dialog).to_be_visible()
+        page.mouse.click(5, 5)
+        expect(dialog).to_be_hidden()
+        page.click('.panel button[data-commands]')
+        dialog.locator('.dialog-close').click()
+        expect(dialog).to_be_hidden()
         self.assertEqual(page.problems, [])
         page.context.close()
 
@@ -2608,6 +2672,23 @@ class Browser(unittest.TestCase):
         self.assertIn('Tous les ports', text)
         self.assertIn('display interface brief', text)
         self.assertEqual(frame.locator('.faceplate-box svg').count() > 0, True)
+        logo = frame.locator('.head img.logo')
+        self.assertTrue(logo.get_attribute('src').endswith('img/logo.svg'))
+        self.assertGreater(logo.evaluate('i => i.naturalWidth'), 0)
+        # the logo of the settings instead; a white one gets a dark plate
+        for colour, pale in (('%23ffffff', True), ('%231e3a8a', False)):
+            picture = (
+                "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='40'%3E"
+                f"%3Ccircle cx='45' cy='20' r='18' fill='{colour}'/%3E%3C/svg%3E"
+            )
+            page.evaluate(
+                """async (logo) => (await import('./core/prefs.js')).setPref('logo', logo)""",
+                picture,
+            )
+            page.click('header [data-action="report"]')
+            expect(logo).to_have_attribute('src', picture)
+            frame.locator('html[data-printed="yes"]').wait_for(state='attached')
+            self.assertEqual('pale' in logo.get_attribute('class'), pale)
         self.assertEqual(page.problems, [])
         page.context.close()
 
@@ -2938,6 +3019,67 @@ class Browser(unittest.TestCase):
             expect(page.locator('.who-card.main')).to_contain_text('Hors ligne')
             self.assertEqual(page.problems, [])
             page.context.close()
+
+    def test_ports_without_scroll_bar_and_back_to_top(self):
+        # 3.1: the table of the ports has no scroll bar of its own, every page has a button back to its top
+        path = os.path.join(self.data, 'devices', '2.json')
+        with open(path, encoding='utf-8') as f:
+            doc = json.load(f)
+        doc['ports'] = [dict(p, port_id=p['port_id'] + 1000 * n) for n in range(30) for p in doc['ports']]
+        page = self.page('fr-FR')
+        page.route(re.compile(r'/data/devices/2\.json'), lambda route: route.fulfill(json=doc))
+        for width in (1600, 1300):
+            page.set_viewport_size({'width': width, 'height': 700})
+            self.visit(page, '#/switch/2')
+            wrap = page.locator('.ports-wrap')
+            self.assertGreater(wrap.bounding_box()['height'], 700)
+            self.assertLessEqual(wrap.evaluate('w => w.scrollHeight - w.clientHeight'), 0)
+        page.set_viewport_size({'width': 1600, 'height': 700})
+        button = page.locator('.back-to-top')
+        expect(button).to_be_hidden()
+        page.locator('#port-rows tr').nth(40).evaluate(
+            "r => r.scrollIntoView({ block: 'center', behavior: 'instant' })"
+        )
+        expect(button).to_be_visible()
+        # titles of the columns right under the header and the red banner
+        band = page.locator('.lp-loop-band').bounding_box()
+        title = page.locator('#ports th').first.bounding_box()
+        self.assertAlmostEqual(title['y'], band['y'] + band['height'], delta=1.5)
+        # at the very bottom, above the links of the footer
+        page.evaluate("window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' })")
+        page.wait_for_timeout(300)
+        box = button.bounding_box()
+        self.assertLessEqual(box['y'] + box['height'], page.locator('#footer').bounding_box()['y'])
+        button.click()
+        expect(button).to_be_hidden()
+        self.assertEqual(page.evaluate('window.scrollY'), 0)
+        self.visit(page, '#/tv')
+        expect(button).to_be_hidden()
+        self.assertEqual(page.problems, [])
+        page.goto(self.server.url + 'docs/guide.html')
+        expect(page.locator('.to-top')).to_be_hidden()
+        page.evaluate('window.scrollTo(0, 3000)')
+        page.locator('.to-top').click()
+        expect(page.locator('.to-top')).to_be_hidden()
+        self.assertEqual(page.evaluate('window.scrollY'), 0)
+        page.context.close()
+
+    def test_reading_librenms_again_is_last_in_the_menu(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        page.click('[data-action="menu"]')
+        last = page.locator('#header-menu > :last-child')
+        expect(last).to_have_attribute('data-action', 'collect')
+        expect(last.locator('span')).to_have_text('Relire les données LibreNMS')
+        self.assertLessEqual(last.evaluate('b => b.scrollWidth - b.clientWidth'), 0)
+        page.context.close()
+
+    def test_no_scroll_bar_out_of_style(self):
+        # 3.1: one drawing for every scroll bar (base.css); these two properties would cancel it in Chromium
+        for name in os.listdir(os.path.join(UI, 'css')):
+            with open(os.path.join(UI, 'css', name), encoding='utf-8') as f:
+                css = re.sub(r'@supports not selector\(::-webkit-scrollbar\).*', '', f.read())
+            self.assertEqual(re.findall(r'scrollbar-color:|scrollbar-width: *(?!none)\w+;', css), [], name)
 
     def test_docs_back_to_the_page(self):
         # 3.0.3: « ← Retour à LibrePulse » at the top of the « Code source » page leads to the page itself

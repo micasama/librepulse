@@ -164,7 +164,7 @@ moteur (toutes les 5 minutes).
 | **Pare-feux** (bouton rouge en haut) | chaque boîtier une seule fois, regroupé par paire, haute disponibilité (prouvée, déduite, coupée ou inconnue), avant et arrière du boîtier ; un administrateur confirme le modèle |
 | **Bornes Wi-Fi** | bornes suivies par LibreNMS, état, switch et port où chacune est branchée |
 | **VLAN** | liste des VLAN, filtre avec ou sans poste actif ; pour un VLAN, ses ports d'accès, de voix et ses liaisons sur tous les switchs |
-| **Réseaux** | réseaux IP vus et part des appareils nommés dans le DNS inverse ; un administrateur choisit le serveur DNS de chaque réseau, le teste, ou lance **Tester tous les réseaux** (récapitulatif à la fin) ; filtre, tri et choix d'affichage sont gardés d'une visite à l'autre |
+| **Réseaux et DNS** | réseaux IP vus et part des appareils nommés dans le DNS inverse ; un administrateur choisit le serveur DNS de chaque réseau, le teste, ou lance **Tester tous les réseaux** (récapitulatif à la fin) ; filtre, tri et choix d'affichage sont gardés d'une visite à l'autre |
 | **Trafic** | trafic total sur 7 jours, de tout le réseau ou d'une entité |
 | Recherche (en haut) | switch, appareil (nom, IP, adresse MAC dans n'importe quel format, constructeur), description de port |
 | **Mode TV** | bouton en forme de petite TV en haut de la page ; plein écran pour un écran mural ; cinq affichages, voir [plus bas](#mode-tv) ; « Données figées » si la collecte ne passe plus |

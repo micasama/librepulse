@@ -46,7 +46,14 @@ export function portBubble(root, contentOf) {
       if (content) render(bubble, content);
     }
     bubble.style.left = `${Math.max(0, Math.min(event.clientX + 16, window.innerWidth - bubble.offsetWidth - 10))}px`;
-    bubble.style.top = `${Math.max(0, Math.min(event.clientY + 16, window.innerHeight - bubble.offsetHeight - 10))}px`;
+    let top = Math.max(0, Math.min(event.clientY + 16, window.innerHeight - bubble.offsetHeight - 10));
+    const label = root.querySelector('.label.pointed');
+    if (label && !bubble.hidden && event.clientY > bubble.offsetHeight + 16) {   // never over the lit label: above the mouse instead (3.1)
+      bubble.style.top = `${top}px`;
+      const [a, b] = [bubble.getBoundingClientRect(), label.getBoundingClientRect()];
+      if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) top = event.clientY - bubble.offsetHeight - 16;
+    }
+    bubble.style.top = `${top}px`;
   });
   root.addEventListener('mouseleave', leave);
   root.addEventListener('focusin', (event) => point(event.target.closest(PARTS)));

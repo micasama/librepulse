@@ -14,6 +14,13 @@
 
 /* table of the ports */
 table.ports tbody tr { cursor: pointer; }
+/* whole table, no scroll bar of its own (3.1): the page scrolls. On a screen narrower than the table, sideways only. */
+.ports-wrap { max-height: none; overflow: auto hidden; }
+@media (min-width: 1480px) {   /* the table fits: its titles stay in sight under the header, and under the red banner */
+  .ports-wrap { overflow: visible; }
+  .ports-wrap table.ports th { top: var(--header-height, 0px); }
+  body:has(.lp-loop-band) .ports-wrap table.ports th { top: calc(var(--header-height, 0px) + 46px); }
+}
 /* 3.0.3: fixed column widths, whatever the filter or the switch; port, speed, rates and neighbour never on two lines */
 table.ports { table-layout: fixed; min-width: 1364px; }
 table.ports col.c-port { width: 120px; } table.ports col.c-desc { width: auto; } table.ports col.c-state { width: 224px; }
@@ -89,9 +96,22 @@ table.ports td:nth-child(3) .chip { vertical-align: top; }   /* the state is alw
 
 /* Command reference (dialog and port sheet), as 2.10.1 */
 dialog.commands { width: min(860px, 96vw); }
-.cmd-tools { display: flex; gap: 8px; margin: 6px 0 10px; }
-.cmd-tools input { flex: 1; }
+.cmd-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; }
+.cmd-tools .field { flex: 1 1 220px; } .cmd-tools .field input { width: 100%; }
+/* 3.1: the title, the cross and the search stay in place, only the list scrolls, with a round scroll bar inside the window */
+dialog.commands { overflow: hidden; }
+dialog.commands form { display: flex; flex-direction: column; max-height: min(86vh, 900px); padding: 18px 8px 14px 22px; }
+dialog.commands form > :not(#commands-body) { flex: none; margin-right: 14px; }
+dialog.commands .dialog-head h2 { min-width: 0; overflow-wrap: anywhere; }
+dialog.commands .dialog-close { flex: none; width: 36px; height: 36px; margin-left: 12px; padding: 0; display: grid; place-items: center; border-radius: 50%; color: var(--text);
+  background: rgba(148, 163, 184, .2); border: 1px solid rgba(148, 163, 184, .45); transition: background .2s, color .2s; }
+dialog.commands .dialog-close svg { stroke-width: 2.6; }
+dialog.commands .dialog-close:hover { background: #dc2626; border-color: #dc2626; color: #fff; }
+dialog.commands :is(.dialog-close, #commands-body):focus-visible { outline: 2px solid var(--accent2); outline-offset: 1px; }
+#commands-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 8px; border-radius: 10px; }
 .cmd-section h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin: 14px 0 6px; }
+#commands-body h3 { position: sticky; top: 0; z-index: 1; margin: 0; padding: 10px 0 7px; background: var(--card-solid); color: var(--accent2); }
+[data-theme="light"] #commands-body h3 { color: #0e7490; }
 .cmd-line { display: grid; grid-template-columns: minmax(150px, 34%) 1fr; gap: 10px; align-items: start; padding: 5px 0; border-bottom: 1px solid var(--border); }
 .cmd-line > span { font-size: 13px; }
 .cmd-line small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }

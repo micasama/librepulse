@@ -14,6 +14,18 @@
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
+/* scroll bars (3.1): blue to cyan as the logo, on a light rail, everywhere. No scrollbar-color nor scrollbar-width on an
+   element: Chromium would then ignore this drawing. Firefox has no gradient: its own thin bar, in the same blue. */
+::-webkit-scrollbar { width: 14px; height: 14px; }
+::-webkit-scrollbar-button { display: none; }
+::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-thumb { border: 3px solid transparent; background-clip: padding-box; border-radius: 999px; }
+::-webkit-scrollbar-track { background-color: rgba(139, 152, 174, .16); }
+::-webkit-scrollbar-thumb { background-image: linear-gradient(180deg, #4f8cff, #22d3ee); min-height: 44px; min-width: 44px; }
+::-webkit-scrollbar-thumb:horizontal { background-image: linear-gradient(90deg, #4f8cff, #22d3ee); }
+::-webkit-scrollbar-thumb:is(:hover, :active) { border-width: 2px; }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: #3fa6f5 rgba(139, 152, 174, .16); } }
+dialog.modal::-webkit-scrollbar-track { margin: 14px 0; }   /* clear of the round corners */
 body { margin: 0; font-family: var(--font); color: var(--text); font-size: 14px; background: var(--bg); min-height: 100vh;
   transition: background .4s, color .4s; display: flex; flex-direction: column; }
 body::before { content: ""; position: fixed; inset: -20%; z-index: -1; pointer-events: none;
@@ -37,6 +49,15 @@ code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-siz
 .shared-defs { position: absolute; width: 0; height: 0; }
 .stop-accent { stop-color: var(--accent); } .stop-accent2 { stop-color: var(--accent2); }
 [hidden] { display: none !important; }
+
+/* « Haut de page », on every page (components/back-to-top.js); --lift keeps it above the footer */
+.back-to-top { position: fixed; right: 22px; bottom: calc(22px + var(--lift, 0px)); z-index: 8; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  padding: 0; border: 0; color: #fff; cursor: pointer; background: linear-gradient(135deg, var(--accent), var(--violet)); box-shadow: 0 6px 18px rgba(15, 23, 42, .35);
+  opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity .2s, transform .2s, visibility .2s; }
+.back-to-top.on { opacity: 1; visibility: visible; transform: none; }
+.back-to-top:hover { filter: brightness(1.12); }
+.back-to-top:focus-visible { outline: 2px solid var(--accent2); outline-offset: 3px; }
+.tv-mode .back-to-top { display: none; }
 
 /* header */
 .app-header { position: sticky; top: 0; z-index: 10; backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass);
@@ -248,7 +269,7 @@ table.facts td { padding: 3px 0; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 @media print {
-  .app-header, .app-footer, .filters, .toolbar, .page-actions, .button { display: none !important; }
+  .app-header, .app-footer, .back-to-top, .filters, .toolbar, .page-actions, .button { display: none !important; }
   body { background: #fff; color: #000; }
   body::before { display: none; }
 }

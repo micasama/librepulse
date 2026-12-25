@@ -16,6 +16,7 @@ import { loadSession, canRequest, request, ApiError } from './core/api.js';
 import { setHeader, setHeaderDefaults, dataState, dataCompact } from './components/header.js';
 import { librenmsBase, UI_URL } from './core/settings.js';
 import { openSettings } from './components/settings-dialog.js';
+import { addBackToTop } from './components/back-to-top.js';
 import { showLoopBand } from './components/loop-band.js';
 import { showNewsBand } from './components/news-band.js';
 import { drawLibrenmsButton, firewallButton, settingsButton, tvButton } from './components/header-buttons.js';
@@ -39,6 +40,7 @@ const VIEWS = {
 
 let leaveView = null;
 let drawing = 0;
+let headerSize = null;
 
 function applyTheme() {
   const choice = pref('theme');
@@ -67,10 +69,10 @@ function frame() {
         <div class="header-menu-wrap">
           ${settingsButton()}
           <div class="header-menu" id="header-menu" role="menu" hidden>
-            <button type="button" role="menuitem" data-action="collect" title="${t('header.collect')}">${icon('refresh', 15)}<span>${t('header.collect_short')}</span><em id="menu-polled"></em></button>
             <button type="button" role="menuitem" data-action="settings">${icon('settings', 15)}<span>${t('header.settings')}</span></button>
             <div class="menu-row">${icon('moon', 15)}<span>${t('header.theme_label')}</span><span class="segmented">${['auto', 'light', 'dark'].map((v) => html`<button type="button" data-theme-choice="${v}" aria-pressed="${pref('theme') === v}">${t(`header.theme_${v}`)}</button>`)}</span></div>
             <div class="menu-row"><b class="menu-lang">${language().toUpperCase()}</b><span>${t('settings.language')}</span><span class="segmented">${['fr', 'en'].map((v) => html`<button type="button" data-lang-choice="${v}" aria-pressed="${language() === v}">${v.toUpperCase()}</button>`)}</span></div>
+            <button type="button" role="menuitem" data-action="collect" title="${t('header.collect')}">${icon('refresh', 15)}<span>${t('header.collect_short')}</span><em id="menu-polled"></em></button>
           </div>
         </div>
         <span class="librenms-slot" id="librenms-slot"></span>
@@ -82,6 +84,12 @@ function frame() {
     </defs></svg>
     <footer class="app-footer" id="footer"></footer>`);
   drawLibrenmsButton(document.querySelector('.app-header'));
+  addBackToTop();
+  if (headerSize) headerSize.disconnect();
+  headerSize = new ResizeObserver(([entry]) => {   // the titles of a long table stop under the header (table of the ports)
+    document.documentElement.style.setProperty('--header-height', `${Math.floor(entry.target.getBoundingClientRect().height)}px`);
+  });
+  headerSize.observe(document.querySelector('.app-header'));
 
   const menu = document.getElementById('header-menu');
   const menuButton = document.querySelector('[data-action="menu"]');

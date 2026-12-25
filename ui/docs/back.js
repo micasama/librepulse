@@ -1,4 +1,4 @@
-// back.js - « Retour à LibrePulse » of the « Code source » and « Guide » pages (written by tools/build-docs.py).
+// back.js - « Retour à LibrePulse » and « Haut de page » of the « Code source » and « Guide » pages (written by tools/build-docs.py).
 // micasama - GPL-3.0-or-later
 //
 // Beside LibreNMS these pages are in docs/ under the page itself: ../ is right. As a LibreNMS plugin they are served
@@ -7,6 +7,13 @@
 // of the plugin page is worked out from the address of these pages.
 (function () {
   'use strict';
+  document.addEventListener('DOMContentLoaded', function () {   // « Haut de page »: only once the page has scrolled
+    const top = document.querySelector('.to-top');
+    if (!top) return;
+    const show = function () { top.classList.toggle('off', window.scrollY <= 300); };
+    window.addEventListener('scroll', show, { passive: true });
+    show();
+  });
   let target = '';
   try {
     const noted = window.localStorage.getItem('librepulse.page_url') || '';

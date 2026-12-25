@@ -60,8 +60,8 @@ function byOrder(list, key, saved) {
 const entityOrder = (ids) => byOrder(ids, (id) => id, pref('entity_order'));
 
 // Title of a group, with what it holds and, while organising, the arrows that move the group; they keep their room.
-function groupHead(id, index, count, action = '') {
-  return html`<div class="group-head"><h2>${t(`home.blocks.${id}`)}</h2><small${id === 'dashboard' ? html` id="widget-count"` : ''}>${count}</small>
+function groupHead(id, index, count, action = '', filters = '') {
+  return html`<div class="group-head"><h2>${t(`home.blocks.${id}`)}</h2><small${id === 'dashboard' ? html` id="widget-count"` : ''}>${count}</small>${filters}
     <span class="block-moves"><button type="button" class="block-move" data-move="-1" title="${t('home.block_up')}" aria-label="${t('home.block_up')}"${index === 0 ? ' disabled' : ''}>${icon('chevron_up', 15)}</button>
     <button type="button" class="block-move" data-move="1" title="${t('home.block_down')}" aria-label="${t('home.block_down')}"${index === BLOCKS.length - 1 ? ' disabled' : ''}>${icon('chevron', 15)}</button></span>${action}</div>`;
 }
@@ -219,7 +219,11 @@ export async function show(main, route) {
 
   const warning = schema && schema.status !== 'ok'
     ? html`<a class="banner banner-${schema.status === 'blocking' ? 'critical' : 'warning'}" href="${link(['status'])}">${t(`status.schema_${schema.status}`)}</a>` : '';
-  const filterChip = (id) => html`<button type="button" class="filter${filters.has(id) ? ' on' : ''}" data-filter="${id}">${t(`home.filter.${id}`)}</button>`;
+  // « Avec alertes », « Injoignables » (3.1): beside the title of the list they filter, with the number of switches
+  const filterCounts = () => ({ alerts: doc.switches.filter(hasAlert).length, unreachable: doc.switches.filter(unreachableAlert).length });
+  const filterPill = (id, count) => html`<button type="button" class="home-filter is-${id}${filters.has(id) ? ' on' : ''}${count ? '' : ' none'}" data-filter="${id}" aria-pressed="${filters.has(id)}">
+    <i>${icon(id === 'alerts' ? 'alert' : 'unplugged', 15)}</i>${t(`home.filter.${id}`)}<b>${count}</b></button>`;
+  const filterPills = () => Object.entries(filterCounts()).map(([id, count]) => filterPill(id, count));
   const remember = () => replaceQuery({ show: open, q: query, filter: [...filters].join(',') });
   const blocks = {
     tiles: html`<div class="group-row"><div class="tiles" id="tiles">${tiles(doc, { endpoints, firewalls, loops }, chosen, open)}</div>${organiseTile()}${addTileButton()}</div>
@@ -230,16 +234,15 @@ export async function show(main, route) {
 
   const heads = {
     tiles: [tilesCount(shownTiles(chosen, loops))],
-    entities: [`${t('home.switches_count', { count: doc.switches.length })} · ${t('home.entities_count', { count: entityCount(doc) })}`],
+    entities: [`${t('home.switches_count', { count: doc.switches.length })} · ${t('home.entities_count', { count: entityCount(doc) })}`, '', html`<span class="home-filters" id="home-filters">${filterPills()}</span>`],
     dashboard: ['', addWidget()],
   };
 
   render(main, html`${warning}
     <div class="toolbar home-toolbar">
       <div class="field grow${query ? ' filled' : ''}">${icon('search', 14)}
-        <input id="home-search" type="search" autocomplete="off" value="${query}" placeholder="${t('home.search')}" aria-label="${t('search.label')}">
+        <input id="home-search" type="search" autocomplete="off" value="${query}" placeholder="${t('home.search')}" title="${t('home.search_help')}" aria-label="${t('search.label')}">
         <button type="button" class="clear" data-action="clear" title="${t('home.clear')}" aria-label="${t('home.clear')}">×</button></div>
-      ${filterChip('alerts')}${filterChip('unreachable')}
       <span class="toolbar-buttons">
         <a class="button teal" href="${link(['vlans'])}" title="${t('home.button_help.vlans')}">${icon('vlan', 15)}<span class="label">${t('nav.vlans')}</span></a>
         <a class="button teal" href="${link(['map'])}" title="${t('home.button_help.map')}">${icon('map', 15)}<span class="label">${t('nav.map')}</span></a>
@@ -275,8 +278,19 @@ export async function show(main, route) {
     if (open) render(main.querySelector('#tile-detail-in'), detail(doc, { endpoints, loops }, open, entityOrder));
     box.classList.toggle('open', open !== '');
   };
+  const drawFilters = () => {   // the buttons stay in place: the one just pressed keeps the focus of the keyboard
+    const counts = filterCounts();
+    main.querySelectorAll('#home-filters [data-filter]').forEach((b) => {
+      const id = b.dataset.filter;
+      b.classList.toggle('on', filters.has(id));
+      b.classList.toggle('none', counts[id] === 0);
+      b.setAttribute('aria-pressed', String(filters.has(id)));
+      b.querySelector('b').textContent = String(counts[id]);
+    });
+  };
   const drawEntities = () => {
     render(main.querySelector('#entities'), html`${entityCards(doc, query, filters, opened)}`);
+    drawFilters();
     render(main.querySelector('#search-more'), html`${searchMore(query)}`);
     applyWidths(main.querySelector('#entities'));
   };
