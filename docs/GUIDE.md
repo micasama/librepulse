@@ -22,8 +22,9 @@ LibrePulse s'installe **sur le serveur LibreNMS**, à côté de lui, sans modifi
 - LibreNMS **24.2** ou plus (**24.10** ou plus en plugin), servi par **nginx ou Apache** avec PHP-FPM ;
 - **PHP 8.1** ou plus (**8.2** en plugin ; LibreNMS exige lui-même PHP 8.4 depuis la 26.11) ;
 - `python3` 3.9 ou plus et le paquet `python3-pymysql` (l'installateur le propose ; aucun paquet pip) ;
-- MariaDB 10.6 ou plus, de préférence sur le même serveur (voir plus bas si la base est ailleurs) ;
-- Debian ou Ubuntu.
+- MariaDB 10.6 ou plus, ou MySQL 8.0 ou plus, de préférence sur le même serveur (voir plus bas si la base est ailleurs) ;
+- Ubuntu 22.04 ou plus (24.04 en plugin), ou Debian 12 ou plus ;
+- pour consulter la page : un navigateur Chromium (Chrome, Edge) ou Firefox récent.
 
 Les versions essayées sont dans [install.md](install.md#minimum-versions). Pour savoir si un serveur est prêt, sans
 rien y changer :
@@ -190,6 +191,10 @@ indice à vérifier sur place, limité par ce que LibreNMS relève : l'alerte ar
 général), les switchs doivent compter le broadcast, et une boucle entre deux relevés passe inaperçue. Pendant la première
 heure, LibrePulse ne connaît pas encore le niveau habituel des ports.
 
+![Alerte boucle](captures/boucle.png)
+
+![Port en boucle, entouré sur la façade](captures/boucle-facade.png)
+
 **Switchs de bureau** : un petit switch repéré derrière une prise peut être confirmé ou rejeté (faux positif) par un
 administrateur ; le choix est gardé.
 
@@ -204,6 +209,16 @@ Les demandes faites depuis la page (nouveau relevé, sauvegarde, relance d'un se
 serveur dans la minute par les tâches planifiées ; leur résultat apparaît dans **Serveur**.
 
 ![Fiche d'un port](captures/fiche-port.png)
+
+La **fiche d'intervention** (bouton sur la page d'un switch) s'imprime ou s'enregistre en PDF :
+
+![Fiche d'intervention](captures/fiche-intervention.png)
+
+Le **décor** se choisit dans le menu du bouton Paramètres :
+
+| Hiver | Automne, thème clair |
+|---|---|
+| ![Décor d'hiver](captures/decor.png) | ![Décor d'automne](captures/decor-automne.png) |
 
 | Bornes Wi-Fi | VLAN | État de LibrePulse |
 |---|---|---|
@@ -228,6 +243,14 @@ clic ; la croix la supprime pour de bon. La touche **T** affiche une alerte d'es
 alerte pour tous les ports.
 
 ![Mode TV Classique](captures/mode-tv-classique.png)
+
+| Carte vivante | Une entité ouverte |
+|---|---|
+| ![Carte vivante](captures/mode-tv.png) | ![Une entité ouverte](captures/mode-tv-ouverture.png) |
+
+| Pendant une boucle | Réglages du Mode TV |
+|---|---|
+| ![Mode TV pendant une boucle](captures/mode-tv-boucle.png) | ![Réglages du Mode TV](captures/parametres-tv.png) |
 
 **Carte vivante.** Les entités en rouge (switch hors ligne ou en panne, port en erreur) s'ouvrent d'abord, puis celles en
 orange (port à surveiller), puis les autres. Ses options apparaissent dans **Paramètres › Mode TV** quand elle est
@@ -270,6 +293,8 @@ Celui-ci doit joindre en HTTPS, directement ou par un proxy : `cert.cyber.gouv.f
 `services.nvd.nist.gov` et `www.lemondeinformatique.fr`. Sans Internet, tout le reste fonctionne ; `NEWS = no` dans
 `librepulse.conf` arrête ces lectures. La première lecture complète prend quelques passages.
 
+![Alertes de sécurité](captures/alertes.png)
+
 This product uses the NVD API but is not endorsed or certified by the NVD.
 
 ## Maintenance LibreNMS
@@ -288,7 +313,7 @@ dire. Aucune ne supprime d'appareil ni ne change la configuration d'un switch.
 
 ![Maintenance LibreNMS](captures/maintenance.png)
 
-**Logs du serveur**, en bas de la même page : un menu déroulant choisit le log, les plus récentes lignes sont en bas. On filtre
+**Logs du serveur**, en bas de la même page : un menu déroulant choisit le log, les lignes les plus récentes sont en bas. On filtre
 par niveau ou par mot (un switch, une adresse), on copie ou on télécharge ce qui est affiché.
 
 | Groupe | Logs |
@@ -296,6 +321,8 @@ par niveau ou par mot (un switch, une adresse), on copie ou on télécharge ce q
 | **LibreNMS** | erreurs et avertissements (`logs/librenms.log`), mise à jour de la nuit (`logs/daily.log`) |
 | **LibrePulse** | collecte, tâches, alertes et actualités, carte des switchs de bureau, installation (`/var/log/librepulse/`) |
 | **Système** | serveur web, PHP, base de données, cron, avertissements et erreurs du système |
+
+![Logs du serveur](captures/logs.png)
 
 Les logs du système arrivent dans la minute : seul root peut les lire, la tâche root de LibrePulse le fait à la demande et
 efface sa copie au bout d'une heure. Mots de passe, jetons et communautés SNMP reconnus sont masqués ; relire tout de même un

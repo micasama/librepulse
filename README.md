@@ -25,9 +25,17 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
 |---|---|
 | ![Pare-feux](docs/captures/pare-feux.png) | ![Recherche](docs/captures/recherche.png) |
 
-| Mode TV « Classique » | Maintenance LibreNMS |
+| Alerte boucle : le port à débrancher | Alertes de sécurité |
 |---|---|
-| ![Mode TV Classique](docs/captures/mode-tv-classique.png) | ![Maintenance LibreNMS](docs/captures/maintenance.png) |
+| ![Alerte boucle](docs/captures/boucle.png) | ![Alertes de sécurité](docs/captures/alertes.png) |
+
+| Mode TV : une entité ouverte | Décor d'hiver et menu Paramètres |
+|---|---|
+| ![Mode TV, entité ouverte](docs/captures/mode-tv-ouverture.png) | ![Décor d'hiver](docs/captures/decor.png) |
+
+| Mode TV « Classique » | Logs du serveur |
+|---|---|
+| ![Mode TV Classique](docs/captures/mode-tv-classique.png) | ![Logs du serveur](docs/captures/logs.png) |
 
 *(captures réalisées sur des données fictives)*
 
@@ -47,36 +55,59 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
   de câbles.
 - **Pare-feux** regroupés par paire, avec leur haute disponibilité (prouvée, déduite, coupée ou inconnue) et leur boîtier,
   avant et arrière : Stormshield, Fortinet, Palo Alto, Sophos, Netgate, Deciso.
+- **Boucles et tempêtes de broadcast** : un bandeau rouge nomme le port à débrancher, avec les compteurs que LibreNMS relève
+  déjà.
+- **Alertes de sécurité** : CERT-FR (ANSSI), failles déjà exploitées de la CISA et CVE critiques, les marques trouvées sur le
+  réseau d'abord. Rien du réseau n'est envoyé.
 - **Recherche** d'un appareil par son nom, son IP ou son adresse MAC.
 - **Vues** : bornes Wi-Fi, VLAN, réseaux IP et DNS inverse, trafic.
-- **Mode TV** pour l'écran de supervision, cinq affichages au choix.
+- **Mode TV** pour l'écran de supervision, cinq affichages au choix, dont la carte vivante en hexagones ; bandeau d'actualités et
+  radio en option.
 - **Conventions de nommage** : une forme de nom validée (`pc-####`, `mitel ####`) donne leur type à tous les appareils
   qui la suivent.
-- **Maintenance LibreNMS** : tester, réinterroger ou redécouvrir un switch, mettre à jour la liste des constructeurs et
-  vérifier l'installation, depuis la page (administrateurs).
+- **Maintenance LibreNMS** : tester, réinterroger ou redécouvrir un switch, mettre à jour la liste des constructeurs,
+  vérifier l'installation et lire les logs du serveur, depuis la page (administrateurs).
 - **Export** Excel, CSV ou PDF.
-- **Interface** en français et en anglais.
+- **Interface** en français et en anglais, thème clair ou sombre, décors de saison au choix.
 - **Sécurité** : seuls les administrateurs de LibreNMS et les comptes en lecture globale ouvrent la page, et seuls les
   administrateurs peuvent modifier. La base de LibreNMS est seulement lue.
 
-## Installer
+## Compatibilité
 
-### Prérequis minimum
+Chaque ligne a été essayée avec succès, de l'installation à la page ouverte. `sudo ./install.sh --precheck` dit en une
+minute si votre serveur convient, sans rien modifier.
 
-Versions les plus anciennes essayées avec succès (détail : [docs/install.md](docs/install.md#minimum-versions)).
+| | Minimum, page à côté de LibreNMS | Minimum, plugin LibreNMS | Essayé jusqu'à |
+|---|---|---|---|
+| **LibreNMS** | 24.2 | 24.10 | 26.12.2 |
+| **Ubuntu** | 22.04 | 24.04 | 26.04 |
+| **Debian** | 12 | 12 | 13 |
+| **PHP** | 8.1 | 8.2 | 8.5 |
+| **Python** | 3.9 (essayé à partir de 3.10) | 3.9 (essayé à partir de 3.10) | 3.14 |
+| **PyMySQL** (`python3-pymysql`) | 1.0.2 | 1.0.2 | celui d'Ubuntu 26.04 |
+| **MariaDB** | 10.6 | 10.6 | 11.8 |
+| **ou MySQL** | 8.0 | 8.0 | 8.4 |
+| **Serveur web** | nginx 1.18 ou Apache 2.4, avec PHP-FPM | celui de LibreNMS | nginx et Apache |
 
-| Logiciel | Page à côté de LibreNMS | Plugin LibreNMS |
+LibreNMS a ses propres exigences : PHP 8.2 depuis la 25.6 au plus tard, PHP 8.4 depuis la 26.11. Le détail des serveurs
+essayés est dans [docs/install.md](docs/install.md#minimum-versions).
+
+**Navigateurs** : Chrome, Edge et les autres navigateurs à base de Chromium (essais automatiques), Firefox (essayé avec la version
+ESR 153). Safari n'a pas été essayé. Le Mode TV est fait pour un grand écran, pas pour un téléphone.
+
+**Équipements** : LibrePulse ne parle pas aux équipements, il lit LibreNMS. Tout switch suivi par LibreNMS est affiché.
+
+| Équipement | Ce qui est reconnu | Comment c'est vérifié |
 |---|---|---|
-| LibreNMS | 24.2 | 24.10 |
-| PHP | 8.1 | 8.2 |
-| Python | 3.9 (essayé à partir de 3.10) | 3.9 (essayé à partir de 3.10) |
-| PyMySQL (`python3-pymysql`) | 1.0.2 | 1.0.2 |
-| MariaDB | 10.6 | 10.6 |
-| ou MySQL | 8.0 | 8.0 |
-| Serveur web | nginx 1.18 ou Apache 2.4, avec PHP-FPM | celui de LibreNMS |
-| Système | Ubuntu 22.04 | Ubuntu 24.04 |
+| Switchs HPE (Comware, ProCurve) | façade proche du vrai switch, commandes à copier | sur un vrai réseau en service |
+| Switchs Aruba (dont CX), Extreme, Cisco (Catalyst, Nexus, Business), Juniper, Dell, Netgear, Ubiquiti, Allied Telesis | façade proche du vrai switch, commandes à copier | données d'essai et documentation des fabricants, sans vrai switch à côté |
+| Autre marque ou modèle inconnu | façade construite avec les noms de ports | données d'essai |
+| Pare-feux Stormshield, Fortinet, Palo Alto, Sophos, Netgate (pfSense), Deciso (OPNsense) | boîtier avant et arrière, paires, haute disponibilité | données d'essai et documentation des fabricants ; le modèle se confirme sur la page |
 
-Debian 12 et 13 fournissent ces versions et ont été essayés. LibreNMS a ses propres exigences : PHP 8.2 depuis la 25.6 au plus tard, PHP 8.4 depuis la 26.11.
+Un switch mal dessiné ? **Paramètres › Façades** prépare un rapport sans nom ni adresse, à joindre à une
+[demande](https://github.com/micasama/librepulse/issues).
+
+## Installer
 
 ### En quatre étapes
 
@@ -98,12 +129,12 @@ le retirer : `sudo ./uninstall.sh`.
 
 ## Documentation
 
+- [Nouveautés de la 3.1 et historique des versions](CHANGELOG.md).
 - [Notice courte](docs/NOTICE.md) : installer le plugin sur un LibreNMS en service, vérifier, retirer.
 - [Fiche technique](docs/FICHE-TECHNIQUE.md) : versions, droits, flux réseau, équipements, fichiers, en une page.
 - [Guide](docs/GUIDE.md) : installation pas à pas, utilisation, réglages, dépannage (en français).
 - Documentation technique (en anglais) : [installation](docs/install.md), [moteur](docs/engine.md),
   [contrat de données](docs/data-contract.md), [interface](docs/web-interface.md).
-- [Historique des versions](CHANGELOG.md).
 
 ## Contribuer
 

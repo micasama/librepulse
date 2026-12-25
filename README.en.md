@@ -25,9 +25,17 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
 |---|---|
 | ![Firewalls](docs/captures/pare-feux.png) | ![Search](docs/captures/recherche.png) |
 
-| « Classic » TV mode | LibreNMS maintenance |
+| Loop alert: the port to unplug | Security alerts |
 |---|---|
-| ![Classic TV mode](docs/captures/mode-tv-classique.png) | ![LibreNMS maintenance](docs/captures/maintenance.png) |
+| ![Loop alert](docs/captures/boucle.png) | ![Security alerts](docs/captures/alertes.png) |
+
+| TV mode: an entity opened | Winter décor and Settings menu |
+|---|---|
+| ![TV mode, entity opened](docs/captures/mode-tv-ouverture.png) | ![Winter décor](docs/captures/decor.png) |
+
+| « Classic » TV mode | Server logs |
+|---|---|
+| ![Classic TV mode](docs/captures/mode-tv-classique.png) | ![Server logs](docs/captures/logs.png) |
 
 *(screenshots taken on fictitious data, French interface)*
 
@@ -45,36 +53,58 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
   the spanning tree and the MAC tables agree. An aggregate is a single line, with its number of cables.
 - **Firewalls** grouped by pair, with their high availability (proven, deduced, off or unknown) and their box, front and
   rear: Stormshield, Fortinet, Palo Alto, Sophos, Netgate, Deciso.
+- **Loops and broadcast storms**: a red band names the port to unplug, from the counters LibreNMS already reads.
+- **Security alerts**: CERT-FR (ANSSI), the known exploited vulnerabilities of CISA and critical CVEs, the brands found on the
+  network first. Nothing about the network is sent out.
 - **Search** for a device by name, IP or MAC address.
 - **Views**: Wi-Fi access points, VLANs, IP networks and reverse DNS, traffic.
-- **TV mode** for the monitoring screen, five layouts to choose from.
+- **TV mode** for the monitoring screen, five layouts to choose from, among them the live map in hexagons; news band and
+  radio as options.
 - **Naming patterns**: a name shape once accepted (`pc-####`, `mitel ####`) gives their type to all the devices that
   follow it.
-- **LibreNMS maintenance**: test, poll or rediscover a switch, update the vendor list and validate the installation, from
-  the page (administrators).
+- **LibreNMS maintenance**: test, poll or rediscover a switch, update the vendor list, validate the installation and read the
+  server logs, from the page (administrators).
 - **Export** to Excel, CSV or PDF.
-- **Interface** in French and English.
+- **Interface** in French and English, light or dark theme, seasonal décors as an option.
 - **Security**: only LibreNMS administrators and global read accounts can open the page, and only administrators can change things.
   The LibreNMS database is only read.
 
-## Install
+## Compatibility
 
-### Minimum versions
+Every line was tried with success, from the installation to the open page. `sudo ./install.sh --precheck` tells whether
+your server fits, without changing anything.
 
-Oldest versions tried with success (details: [docs/install.md](docs/install.md#minimum-versions)).
+| | Minimum, page beside LibreNMS | Minimum, LibreNMS plugin | Tried up to |
+|---|---|---|---|
+| **LibreNMS** | 24.2 | 24.10 | 26.12.2 |
+| **Ubuntu** | 22.04 | 24.04 | 26.04 |
+| **Debian** | 12 | 12 | 13 |
+| **PHP** | 8.1 | 8.2 | 8.5 |
+| **Python** | 3.9 (tried from 3.10) | 3.9 (tried from 3.10) | 3.14 |
+| **PyMySQL** (`python3-pymysql`) | 1.0.2 | 1.0.2 | the one of Ubuntu 26.04 |
+| **MariaDB** | 10.6 | 10.6 | 11.8 |
+| **or MySQL** | 8.0 | 8.0 | 8.4 |
+| **Web server** | nginx 1.18 or Apache 2.4, with PHP-FPM | the one of LibreNMS | nginx and Apache |
 
-| Software | Page beside LibreNMS | LibreNMS plugin |
+LibreNMS has its own requirements: PHP 8.2 since 25.6 at the latest, PHP 8.4 since 26.11. The servers tried are listed in
+[docs/install.md](docs/install.md#minimum-versions).
+
+**Browsers**: Chrome, Edge and the other Chromium browsers (automatic tests), Firefox (tried with ESR 153). Safari was not
+tried. The TV mode is made for a large screen, not for a phone.
+
+**Devices**: LibrePulse does not talk to the devices, it reads LibreNMS. Every switch monitored by LibreNMS is shown.
+
+| Device | What is recognised | How it is checked |
 |---|---|---|
-| LibreNMS | 24.2 | 24.10 |
-| PHP | 8.1 | 8.2 |
-| Python | 3.9 (tried from 3.10) | 3.9 (tried from 3.10) |
-| PyMySQL (`python3-pymysql`) | 1.0.2 | 1.0.2 |
-| MariaDB | 10.6 | 10.6 |
-| or MySQL | 8.0 | 8.0 |
-| Web server | nginx 1.18 or Apache 2.4, with PHP-FPM | the one of LibreNMS |
-| System | Ubuntu 22.04 | Ubuntu 24.04 |
+| HPE switches (Comware, ProCurve) | faceplate close to the real switch, commands to copy | on a real network in service |
+| Aruba (CX included), Extreme, Cisco (Catalyst, Nexus, Business), Juniper, Dell, Netgear, Ubiquiti, Allied Telesis switches | faceplate close to the real switch, commands to copy | test data and vendor documentation, without a real switch at hand |
+| Another brand or an unknown model | faceplate built from the port names | test data |
+| Stormshield, Fortinet, Palo Alto, Sophos, Netgate (pfSense), Deciso (OPNsense) firewalls | front and rear of the box, pairs, high availability | test data and vendor documentation; the model is confirmed on the page |
 
-Debian 12 and 13 ship these versions and were tried. LibreNMS has its own requirements: PHP 8.2 since 25.6 at the latest, PHP 8.4 since 26.11.
+A switch drawn wrong? **Settings › Faceplates** prepares a report without names or addresses, to attach to an
+[issue](https://github.com/micasama/librepulse/issues).
+
+## Install
 
 ### In four steps
 

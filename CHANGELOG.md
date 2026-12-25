@@ -3,18 +3,34 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
-## À venir (3.1)
+## 3.1.0 — 26/12/2026
 
+**À savoir avant de mettre à jour**
+- Mise à jour depuis la 3.0.x : relancer `install.sh` depuis la nouvelle archive. Réglages, données et façon d'afficher la
+  page (à côté de LibreNMS ou plugin) sont gardés. Mêmes versions minimum que la 3.0.4.
+- **Le serveur lit maintenant Internet toutes les heures** pour les alertes de sécurité et les actualités : `cert.cyber.gouv.fr`,
+  `raw.githubusercontent.com`, `services.nvd.nist.gov`, `www.lemondeinformatique.fr`, en direct ou par un proxy. Rien du
+  réseau n'est envoyé, le tri se fait sur le serveur. `NEWS = no` dans `librepulse.conf` l'arrête ; sans Internet, tout le
+  reste fonctionne.
+- La règle de sécurité de la page (CSP) change pour la radio du Mode TV : `install.sh` met à jour celle de nginx ou d'Apache.
+
+**Boucles réseau**
 - **Boucles réseau et tempêtes de broadcast** : LibrePulse trouve le port par lequel la tempête entre, avec les compteurs
   que LibreNMS relève déjà. Un bandeau rouge « Alerte boucle » défile en haut de toutes les pages et du mode TV : port à
   débrancher, depuis quand, broadcast par seconde et niveau habituel ; « Voir le port », « Masquer 1 h ». Vignette
   « Boucles » (en tête toute seule pendant une tempête), ligne dans « À traiter maintenant », port entouré sur la façade,
   broadcast reçu dans la fiche du port. Une liaison qui ne fait que transporter la tempête n'est jamais accusée. Seuil
   réglable : `BROADCAST_STORM` (1000 paquets par seconde).
-- **Logs du serveur** dans Paramètres › Maintenance LibreNMS, pour les administrateurs : un menu déroulant choisit le log
-  (LibreNMS, LibrePulse, ou système : serveur web, PHP, base de données, cron, erreurs du système), avec niveau, recherche,
-  suivi en direct, copie et téléchargement. Lecture seule, liste fermée, mots de passe et communautés SNMP masqués. Les logs
-  du système sont lus par la tâche root de LibrePulse et arrivent dans la minute ; `SYSTEM_LOGS = no` les désactive.
+
+**Alertes de sécurité et actualités**
+- **Alertes de sécurité** : CERT-FR (ANSSI), failles déjà exploitées de la CISA et CVE critiques, les marques trouvées sur le
+  réseau d'abord. Bandeau bleu défilant sur l'accueil (il devient rouge pendant une boucle), page « Alertes de sécurité » avec
+  les versions touchées et celles lues ici, « Marquer traitée », produits à suivre. « Marque vue ici » ne veut pas dire
+  « vulnérable » : la version reste à vérifier.
+- **Actualités au Mode TV** : bandeau de chaîne d'information, failles et actualités tech à tour de rôle ; il disparaît pendant
+  une panne. Réglages communs dans Paramètres › Alertes et actualités.
+
+**Mode TV**
 - **Mode TV, Carte vivante** : les entités sont des hexagones, aux couleurs et avec l'icône de leur carte d'accueil. Chacune
   s'ouvre à tour de rôle, celles qui ont un problème d'abord, avec un petit hexagone par switch : nom, état, ports actifs.
   Quand une entité tombe en panne, elle s'ouvre tout de suite. Une entité de plus de 30 switchs
@@ -28,15 +44,11 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   en `https:` et cet annuaire, rien d'autre. Relancer `install.sh` met à jour celle de nginx ou d'Apache.
 - **Boutons « Plein écran » et « Quitter le mode TV »** plus grands et plus visibles, dans le panneau de gauche au lieu d'être
   collés à son bord. « Plein écran » disparaît quand l'écran l'est déjà.
+
+**Pages**
 - **Filtres « Avec alertes » et « Injoignables »** à côté du titre « Switchs », avec une icône et le nombre de switchs.
 - **Bouton « Réseaux et DNS »** : le même nom que la page qu'il ouvre.
 - **Recherche de l'accueil** : loupe dans une pastille aux couleurs du logo, barre plus haute, texte d'aide qui n'est plus coupé.
-- **Décor** dans le menu du bouton Paramètres : hiver, printemps, été ou automne sur toutes les pages (guirlande, logo habillé,
-  neige, fleurs, sable ou feuilles sur les cartes). « Aucun » par défaut, choix gardé par chaque navigateur. Rien au Mode TV ni
-  à l'impression, rien pendant une alerte boucle ; tout reste immobile si le système demande moins de mouvements.
-- **Menu Paramètres** : « Mettre à jour maintenant » devient « Relire les données LibreNMS », en bas du menu.
-- **Ascenseurs** aux couleurs de LibrePulse (dégradé bleu vers cyan, arrondis), dans toutes les pages, tableaux et fenêtres.
-  Sous Firefox, qui ne permet pas le dégradé : fins et bleus.
 - **Page d'un switch** : la liste des ports s'affiche en entier, sans ascenseur à elle. Les titres des colonnes restent
   visibles sous l'en-tête quand la page défile (écrans d'au moins 1480 pixels de large).
 - **Façade** : l'étiquette du port pointé ou sélectionné passe en jaune, comme le port, et les autres étiquettes s'estompent.
@@ -45,17 +57,31 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **Commandes utiles** : le titre, la croix et la recherche restent en place, seule la liste défile, avec un ascenseur
   arrondi ; croix bien visible ; un clic à côté ferme la fenêtre ; la touche Entrée dans la recherche ne la ferme plus.
 - **Bouton « Haut de page »** en bas à droite de toutes les pages, sauf le mode TV, dès que la page a défilé.
-- **Alertes de sécurité** : CERT-FR (ANSSI), failles déjà exploitées de la CISA et CVE critiques, les marques trouvées sur le
-  réseau d'abord. Bandeau bleu défilant sur l'accueil (il devient rouge pendant une boucle), page « Alertes de sécurité » avec
-  les versions touchées et celles lues ici, « Marquer traitée », produits à suivre. « Marque vue ici » ne veut pas dire
-  « vulnérable » : la version reste à vérifier.
-- **Actualités au Mode TV** : bandeau de chaîne d'information, failles et actualités tech à tour de rôle ; il disparaît pendant
-  une panne. Réglages communs dans Paramètres › Alertes et actualités.
-- **À savoir** : le serveur lit maintenant ces sources sur Internet toutes les heures (direct ou proxy). Rien du réseau n'est
-  envoyé, le tri se fait sur le serveur. `NEWS = no` dans `librepulse.conf` l'arrête. Relancer `install.sh` ajoute la tâche.
+- **Ascenseurs** aux couleurs de LibrePulse (dégradé bleu vers cyan, arrondis), dans toutes les pages, tableaux et fenêtres.
+  Sous Firefox, qui ne permet pas le dégradé : fins et bleus.
+- **Décor** dans le menu du bouton Paramètres : hiver, printemps, été ou automne sur toutes les pages (guirlande, logo habillé,
+  neige, fleurs, sable ou feuilles sur les cartes). « Aucun » par défaut, choix gardé par chaque navigateur. Rien au Mode TV ni
+  à l'impression, rien pendant une alerte boucle ; tout reste immobile si le système demande moins de mouvements.
+- **Menu Paramètres** : « Mettre à jour maintenant » devient « Relire les données LibreNMS », en bas du menu.
+
+**Serveur**
+- **Logs du serveur** dans Paramètres › Maintenance LibreNMS, pour les administrateurs : un menu déroulant choisit le log
+  (LibreNMS, LibrePulse, ou système : serveur web, PHP, base de données, cron, erreurs du système), avec niveau, recherche,
+  suivi en direct, copie et téléchargement. Lecture seule, liste fermée, mots de passe et communautés SNMP masqués. Les logs
+  du système sont lus par la tâche root de LibrePulse et arrivent dans la minute ; `SYSTEM_LOGS = no` les désactive.
+
+**Compatibilité**
 - **MySQL 8.0 et 8.4** essayés, mêmes données que sous MariaDB. L'installation échouait quand LibreNMS joint MySQL par
   l'adresse 127.0.0.1 (`DB_HOST`) : la connexion passe désormais en chiffré, sans paquet de plus.
 - **Debian 12 et 13** essayés, avec nginx, avec Apache et en plugin.
+- **Ubuntu 26.04** essayé, avec PHP 8.5, Python 3.14 et MariaDB 11.8. LibreNMS essayé de la 24.3 à la 26.12.2.
+- **Firefox** essayé sur toutes les pages. Section « Compatibilité » dans le README : systèmes, versions, navigateurs, marques.
+
+**Corrections de la relecture finale**
+- Carte vivante : le tour des entités recommençait au début à chaque nouveau relevé ; il reprend où il en était.
+- Réglages de la radio : une adresse en cours de saisie n'est plus perdue quand la fenêtre se redessine.
+- Firefox : les ascenseurs restaient gris.
+- Page « État de LibrePulse » : la version de la base de données était écrite à côté du nom LibreNMS.
 
 ## 3.0.4 — 22/12/2026
 

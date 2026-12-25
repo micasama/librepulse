@@ -11,9 +11,9 @@
 </head>
 <body>
 <div class="topbar"><a class="back-to-page" href="../">← Retour à LibrePulse</a></div>
-<header><div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 12h.01M10 12h.01M14 12h.01M18 12h.01"/></svg></div><div><h1>Guide</h1><p>Installation, utilisation, configuration, sécurité · version 3.0.4</p></div></header>
+<header><div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 12h.01M10 12h.01M14 12h.01M18 12h.01"/></svg></div><div><h1>Guide</h1><p>Installation, utilisation, configuration, sécurité · version 3.1.0</p></div></header>
 <div class="layout">
-<nav><a class="n2" href="#g-guide-de-librepulse">Guide de LibrePulse</a><a class="n2" href="#g-avant-de-commencer">Avant de commencer</a><a class="n2" href="#g-installer">Installer</a><a class="n3" href="#g-ou-en-plugin-librenms">Ou en plugin LibreNMS</a><a class="n2" href="#g-vérifier">Vérifier</a><a class="n2" href="#g-reprendre-les-réglages-de-la-210">Reprendre les réglages de la 2.10</a><a class="n2" href="#g-utiliser-la-page">Utiliser la page</a><a class="n3" href="#g-mode-tv">Mode TV</a><a class="n3" href="#g-alertes-de-sécurité-et-actualités">Alertes de sécurité et actualités</a><a class="n2" href="#g-maintenance-librenms">Maintenance LibreNMS</a><a class="n2" href="#g-configuration">Configuration</a><a class="n2" href="#g-carte-switchs-de-bureau">Carte « Switchs de bureau »</a><a class="n2" href="#g-sauvegardes">Sauvegardes</a><a class="n2" href="#g-réinstaller-désinstaller">Réinstaller, désinstaller</a><a class="n2" href="#g-dépannage">Dépannage</a><a class="n2" href="#g-tests-et-contributions">Tests et contributions</a><a class="n2" href="#f-fiche-technique">Fiche technique</a><a class="n2" href="#f-versions-minimum">Versions minimum</a><a class="n2" href="#f-qui-peut-faire-quoi">Qui peut faire quoi</a><a class="n2" href="#f-ce-quil-lit-ce-quil-écrit">Ce qu&#x27;il lit, ce qu&#x27;il écrit</a><a class="n2" href="#f-flux-réseau">Flux réseau</a><a class="n2" href="#f-équipements-reconnus">Équipements reconnus</a><a class="n2" href="#f-maintenance-librenms">Maintenance LibreNMS</a><a class="n2" href="#f-sur-le-serveur">Sur le serveur</a><a class="n2" href="#n-notice-librepulse-en-plugin-sur-un-librenms-en-service">Notice : LibrePulse en plugin sur un LibreNMS en service</a><a class="n2" href="#n-ce-que-librepulse-fait-et-ne-fait-pas">Ce que LibrePulse fait, et ne fait pas</a><a class="n2" href="#n-avant">Avant</a><a class="n2" href="#n-1-vérifier-sans-rien-installer">1. Vérifier sans rien installer</a><a class="n2" href="#n-2-installer">2. Installer</a><a class="n2" href="#n-3-contrôler">3. Contrôler</a><a class="n2" href="#n-4-donner-accès">4. Donner accès</a><a class="n2" href="#n-mettre-à-jour-une-version-déjà-installée">Mettre à jour une version déjà installée</a><a class="n2" href="#n-couper-ou-retirer">Couper ou retirer</a><a class="n2" href="#n-si-un-modèle-de-switch-est-mal-dessiné">Si un modèle de switch est mal dessiné</a><a class="n2" href="#installation-installation">Installation</a><a class="n2" href="#installation-minimum-versions">Minimum versions</a><a class="n2" href="#installation-install">Install</a><a class="n2" href="#installation-as-a-librenms-plugin">As a LibreNMS plugin</a><a class="n2" href="#installation-where-things-go">Where things go</a><a class="n2" href="#installation-what-changes-in-librenms">What changes in LibreNMS</a><a class="n2" href="#installation-access">Access</a><a class="n2" href="#installation-settings-of-version-210">Settings of version 2.10</a><a class="n2" href="#installation-uninstall">Uninstall</a><a class="n2" href="#installation-lab">Lab</a><a class="n2" href="#h-historique-des-versions">Historique des versions</a><a class="n2" href="#h-à-venir-31">À venir (3.1)</a><a class="n2" href="#h-304-22122026">3.0.4 — 22/12/2026</a><a class="n2" href="#h-303-19122026">3.0.3 — 19/12/2026</a><a class="n2" href="#h-302-19122026">3.0.2 — 19/12/2026</a><a class="n2" href="#h-301-18122026">3.0.1 — 18/12/2026</a><a class="n2" href="#h-300-18122026">3.0.0 — 18/12/2026</a><a class="n2" href="#h-2101-13122026">2.10.1 — 13/12/2026</a><a class="n2" href="#h-2100-12122026">2.10.0 — 12/12/2026</a><a class="n2" href="#h-292-12122026">2.9.2 — 12/12/2026</a><a class="n2" href="#h-291-12122026">2.9.1 — 12/12/2026</a><a class="n2" href="#h-290-12122026">2.9.0 — 12/12/2026</a><a class="n2" href="#h-283-12122026">2.8.3 — 12/12/2026</a><a class="n2" href="#h-282-11122026">2.8.2 — 11/12/2026</a><a class="n2" href="#h-281-11122026">2.8.1 — 11/12/2026</a><a class="n2" href="#h-280-11122026">2.8.0 — 11/12/2026</a><a class="n2" href="#h-271-11122026">2.7.1 — 11/12/2026</a><a class="n2" href="#h-270-11122026">2.7.0 — 11/12/2026</a><a class="n2" href="#h-266-11122026">2.6.6 — 11/12/2026</a><a class="n2" href="#h-265-11122026">2.6.5 — 11/12/2026</a><a class="n2" href="#h-264-11122026">2.6.4 — 11/12/2026</a><a class="n2" href="#h-263-11122026">2.6.3 — 11/12/2026</a><a class="n2" href="#h-262-11122026">2.6.2 — 11/12/2026</a><a class="n2" href="#h-261-11122026">2.6.1 — 11/12/2026</a><a class="n2" href="#h-260-11122026">2.6.0 — 11/12/2026</a><a class="n2" href="#h-251-11122026">2.5.1 — 11/12/2026</a><a class="n2" href="#h-250-11122026">2.5.0 — 11/12/2026</a><a class="n2" href="#h-248-11122026">2.4.8 — 11/12/2026</a><a class="n2" href="#h-247-11122026">2.4.7 — 11/12/2026</a><a class="n2" href="#h-246-11122026">2.4.6 — 11/12/2026</a><a class="n2" href="#h-245-11122026">2.4.5 — 11/12/2026</a><a class="n2" href="#h-244-11122026">2.4.4 — 11/12/2026</a><a class="n2" href="#h-243-11122026">2.4.3 — 11/12/2026</a><a class="n2" href="#h-242-10122026">2.4.2 — 10/12/2026</a><a class="n2" href="#h-241-10122026">2.4.1 — 10/12/2026</a><a class="n2" href="#h-240-10122026">2.4.0 — 10/12/2026</a><a class="n2" href="#h-232-10122026">2.3.2 — 10/12/2026</a><a class="n2" href="#h-231-10122026">2.3.1 — 10/12/2026</a><a class="n2" href="#h-230-10122026">2.3.0 — 10/12/2026</a><a class="n2" href="#h-221-10122026">2.2.1 — 10/12/2026</a><a class="n2" href="#h-220-10122026">2.2.0 — 10/12/2026</a><a class="n2" href="#h-211-10122026">2.1.1 — 10/12/2026</a><a class="n2" href="#h-210-10122026">2.1.0 — 10/12/2026</a><a class="n2" href="#h-200-10122026">2.0.0 — 10/12/2026</a><a class="n2" href="#h-1x-décembre-2026-version-interne">1.x — décembre 2026 (version interne)</a></nav>
+<nav><a class="n2" href="#g-guide-de-librepulse">Guide de LibrePulse</a><a class="n2" href="#g-avant-de-commencer">Avant de commencer</a><a class="n2" href="#g-installer">Installer</a><a class="n3" href="#g-ou-en-plugin-librenms">Ou en plugin LibreNMS</a><a class="n2" href="#g-vérifier">Vérifier</a><a class="n2" href="#g-reprendre-les-réglages-de-la-210">Reprendre les réglages de la 2.10</a><a class="n2" href="#g-utiliser-la-page">Utiliser la page</a><a class="n3" href="#g-mode-tv">Mode TV</a><a class="n3" href="#g-alertes-de-sécurité-et-actualités">Alertes de sécurité et actualités</a><a class="n2" href="#g-maintenance-librenms">Maintenance LibreNMS</a><a class="n2" href="#g-configuration">Configuration</a><a class="n2" href="#g-carte-switchs-de-bureau">Carte « Switchs de bureau »</a><a class="n2" href="#g-sauvegardes">Sauvegardes</a><a class="n2" href="#g-réinstaller-désinstaller">Réinstaller, désinstaller</a><a class="n2" href="#g-dépannage">Dépannage</a><a class="n2" href="#g-tests-et-contributions">Tests et contributions</a><a class="n2" href="#f-fiche-technique">Fiche technique</a><a class="n2" href="#f-compatibilité">Compatibilité</a><a class="n2" href="#f-qui-peut-faire-quoi">Qui peut faire quoi</a><a class="n2" href="#f-ce-quil-lit-ce-quil-écrit">Ce qu&#x27;il lit, ce qu&#x27;il écrit</a><a class="n2" href="#f-flux-réseau">Flux réseau</a><a class="n2" href="#f-équipements-reconnus">Équipements reconnus</a><a class="n2" href="#f-maintenance-librenms">Maintenance LibreNMS</a><a class="n2" href="#f-sur-le-serveur">Sur le serveur</a><a class="n2" href="#n-notice-librepulse-en-plugin-sur-un-librenms-en-service">Notice : LibrePulse en plugin sur un LibreNMS en service</a><a class="n2" href="#n-ce-que-librepulse-fait-et-ne-fait-pas">Ce que LibrePulse fait, et ne fait pas</a><a class="n2" href="#n-avant">Avant</a><a class="n2" href="#n-1-vérifier-sans-rien-installer">1. Vérifier sans rien installer</a><a class="n2" href="#n-2-installer">2. Installer</a><a class="n2" href="#n-3-contrôler">3. Contrôler</a><a class="n2" href="#n-4-donner-accès">4. Donner accès</a><a class="n2" href="#n-mettre-à-jour-une-version-déjà-installée">Mettre à jour une version déjà installée</a><a class="n2" href="#n-couper-ou-retirer">Couper ou retirer</a><a class="n2" href="#n-si-un-modèle-de-switch-est-mal-dessiné">Si un modèle de switch est mal dessiné</a><a class="n2" href="#installation-installation">Installation</a><a class="n2" href="#installation-minimum-versions">Minimum versions</a><a class="n2" href="#installation-install">Install</a><a class="n2" href="#installation-as-a-librenms-plugin">As a LibreNMS plugin</a><a class="n2" href="#installation-where-things-go">Where things go</a><a class="n2" href="#installation-what-changes-in-librenms">What changes in LibreNMS</a><a class="n2" href="#installation-access">Access</a><a class="n2" href="#installation-settings-of-version-210">Settings of version 2.10</a><a class="n2" href="#installation-uninstall">Uninstall</a><a class="n2" href="#installation-lab">Lab</a><a class="n2" href="#h-historique-des-versions">Historique des versions</a><a class="n2" href="#h-310-26122026">3.1.0 — 26/12/2026</a><a class="n2" href="#h-304-22122026">3.0.4 — 22/12/2026</a><a class="n2" href="#h-303-19122026">3.0.3 — 19/12/2026</a><a class="n2" href="#h-302-19122026">3.0.2 — 19/12/2026</a><a class="n2" href="#h-301-18122026">3.0.1 — 18/12/2026</a><a class="n2" href="#h-300-18122026">3.0.0 — 18/12/2026</a><a class="n2" href="#h-2101-13122026">2.10.1 — 13/12/2026</a><a class="n2" href="#h-2100-12122026">2.10.0 — 12/12/2026</a><a class="n2" href="#h-292-12122026">2.9.2 — 12/12/2026</a><a class="n2" href="#h-291-12122026">2.9.1 — 12/12/2026</a><a class="n2" href="#h-290-12122026">2.9.0 — 12/12/2026</a><a class="n2" href="#h-283-12122026">2.8.3 — 12/12/2026</a><a class="n2" href="#h-282-11122026">2.8.2 — 11/12/2026</a><a class="n2" href="#h-281-11122026">2.8.1 — 11/12/2026</a><a class="n2" href="#h-280-11122026">2.8.0 — 11/12/2026</a><a class="n2" href="#h-271-11122026">2.7.1 — 11/12/2026</a><a class="n2" href="#h-270-11122026">2.7.0 — 11/12/2026</a><a class="n2" href="#h-266-11122026">2.6.6 — 11/12/2026</a><a class="n2" href="#h-265-11122026">2.6.5 — 11/12/2026</a><a class="n2" href="#h-264-11122026">2.6.4 — 11/12/2026</a><a class="n2" href="#h-263-11122026">2.6.3 — 11/12/2026</a><a class="n2" href="#h-262-11122026">2.6.2 — 11/12/2026</a><a class="n2" href="#h-261-11122026">2.6.1 — 11/12/2026</a><a class="n2" href="#h-260-11122026">2.6.0 — 11/12/2026</a><a class="n2" href="#h-251-11122026">2.5.1 — 11/12/2026</a><a class="n2" href="#h-250-11122026">2.5.0 — 11/12/2026</a><a class="n2" href="#h-248-11122026">2.4.8 — 11/12/2026</a><a class="n2" href="#h-247-11122026">2.4.7 — 11/12/2026</a><a class="n2" href="#h-246-11122026">2.4.6 — 11/12/2026</a><a class="n2" href="#h-245-11122026">2.4.5 — 11/12/2026</a><a class="n2" href="#h-244-11122026">2.4.4 — 11/12/2026</a><a class="n2" href="#h-243-11122026">2.4.3 — 11/12/2026</a><a class="n2" href="#h-242-10122026">2.4.2 — 10/12/2026</a><a class="n2" href="#h-241-10122026">2.4.1 — 10/12/2026</a><a class="n2" href="#h-240-10122026">2.4.0 — 10/12/2026</a><a class="n2" href="#h-232-10122026">2.3.2 — 10/12/2026</a><a class="n2" href="#h-231-10122026">2.3.1 — 10/12/2026</a><a class="n2" href="#h-230-10122026">2.3.0 — 10/12/2026</a><a class="n2" href="#h-221-10122026">2.2.1 — 10/12/2026</a><a class="n2" href="#h-220-10122026">2.2.0 — 10/12/2026</a><a class="n2" href="#h-211-10122026">2.1.1 — 10/12/2026</a><a class="n2" href="#h-210-10122026">2.1.0 — 10/12/2026</a><a class="n2" href="#h-200-10122026">2.0.0 — 10/12/2026</a><a class="n2" href="#h-1x-décembre-2026-version-interne">1.x — décembre 2026 (version interne)</a></nav>
 <main><section id="guide"><h1 id="g-guide-de-librepulse">Guide de LibrePulse</h1>
 <p>Installer sur un LibreNMS déjà en service : la <a href="#notice">notice courte</a> suffit. 
 Ce guide couvre le reste : installation, reprise des réglages de la 2.10, utilisation de la page, configuration,
@@ -33,8 +33,9 @@ La référence technique (en anglais) est dans <a href="#installation">install.m
 <li>LibreNMS <strong>24.2</strong> ou plus (<strong>24.10</strong> ou plus en plugin), servi par <strong>nginx ou Apache</strong> avec PHP-FPM ;</li>
 <li><strong>PHP 8.1</strong> ou plus (<strong>8.2</strong> en plugin ; LibreNMS exige lui-même PHP 8.4 depuis la 26.11) ;</li>
 <li><code>python3</code> 3.9 ou plus et le paquet <code>python3-pymysql</code> (l'installateur le propose ; aucun paquet pip) ;</li>
-<li>MariaDB 10.6 ou plus, de préférence sur le même serveur (voir plus bas si la base est ailleurs) ;</li>
-<li>Debian ou Ubuntu.</li>
+<li>MariaDB 10.6 ou plus, ou MySQL 8.0 ou plus, de préférence sur le même serveur (voir plus bas si la base est ailleurs) ;</li>
+<li>Ubuntu 22.04 ou plus (24.04 en plugin), ou Debian 12 ou plus ;</li>
+<li>pour consulter la page : un navigateur Chromium (Chrome, Edge) ou Firefox récent.</li>
 </ul>
 <p>Les versions essayées sont dans <a href="#installation-minimum-versions">install.md</a>. Pour savoir si un serveur est prêt, sans
 rien y changer :</p>
@@ -260,6 +261,8 @@ de broadcast et son niveau habituel. « Masquer 1 h » le retire de ce navigateu
 indice à vérifier sur place, limité par ce que LibreNMS relève : l'alerte arrive au relevé suivant (5 minutes en
 général), les switchs doivent compter le broadcast, et une boucle entre deux relevés passe inaperçue. Pendant la première
 heure, LibrePulse ne connaît pas encore le niveau habituel des ports.</p>
+<p><img alt="Alerte boucle" src="captures/boucle.png"></p>
+<p><img alt="Port en boucle, entouré sur la façade" src="captures/boucle-facade.png"></p>
 <p><strong>Switchs de bureau</strong> : un petit switch repéré derrière une prise peut être confirmé ou rejeté (faux positif) par un
 administrateur ; le choix est gardé.</p>
 <p><strong>Façade d'un modèle inconnu</strong> : elle est construite à partir du modèle et des noms de ports. Si elle ne ressemble pas au
@@ -270,6 +273,23 @@ ensuite les modifier pour lui seul.</p>
 <p>Les demandes faites depuis la page (nouveau relevé, sauvegarde, relance d'un service, test DNS) sont exécutées sur le
 serveur dans la minute par les tâches planifiées ; leur résultat apparaît dans <strong>Serveur</strong>.</p>
 <p><img alt="Fiche d'un port" src="captures/fiche-port.png"></p>
+<p>La <strong>fiche d'intervention</strong> (bouton sur la page d'un switch) s'imprime ou s'enregistre en PDF :</p>
+<p><img alt="Fiche d'intervention" src="captures/fiche-intervention.png"></p>
+<p>Le <strong>décor</strong> se choisit dans le menu du bouton Paramètres :</p>
+<table>
+<thead>
+<tr>
+<th>Hiver</th>
+<th>Automne, thème clair</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><img alt="Décor d'hiver" src="captures/decor.png"></td>
+<td><img alt="Décor d'automne" src="captures/decor-automne.png"></td>
+</tr>
+</tbody>
+</table>
 <table>
 <thead>
 <tr>
@@ -330,6 +350,34 @@ coupure d'un port à surveiller : elle se range seule après 5 minutes dans l'en
 clic ; la croix la supprime pour de bon. La touche <strong>T</strong> affiche une alerte d'essai, et <code>#/tv?layout=classic&amp;alerts=all</code>
 alerte pour tous les ports.</p>
 <p><img alt="Mode TV Classique" src="captures/mode-tv-classique.png"></p>
+<table>
+<thead>
+<tr>
+<th>Carte vivante</th>
+<th>Une entité ouverte</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><img alt="Carte vivante" src="captures/mode-tv.png"></td>
+<td><img alt="Une entité ouverte" src="captures/mode-tv-ouverture.png"></td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Pendant une boucle</th>
+<th>Réglages du Mode TV</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><img alt="Mode TV pendant une boucle" src="captures/mode-tv-boucle.png"></td>
+<td><img alt="Réglages du Mode TV" src="captures/parametres-tv.png"></td>
+</tr>
+</tbody>
+</table>
 <p><strong>Carte vivante.</strong> Les entités en rouge (switch hors ligne ou en panne, port en erreur) s'ouvrent d'abord, puis celles en
 orange (port à surveiller), puis les autres. Ses options apparaissent dans <strong>Paramètres › Mode TV</strong> quand elle est
 choisie : les effets (Aucun, Calme, Dynamique, Spectaculaire), le temps par entité et les entités ouvertes. Les effets baissent tout seuls sur un écran trop lent. Une
@@ -365,6 +413,7 @@ marque trouvée sur le réseau.</p>
 Celui-ci doit joindre en HTTPS, directement ou par un proxy : <code>cert.cyber.gouv.fr</code>, <code>raw.githubusercontent.com</code>,
 <code>services.nvd.nist.gov</code> et <code>www.lemondeinformatique.fr</code>. Sans Internet, tout le reste fonctionne ; <code>NEWS = no</code> dans
 <code>librepulse.conf</code> arrête ces lectures. La première lecture complète prend quelques passages.</p>
+<p><img alt="Alertes de sécurité" src="captures/alertes.png"></p>
 <p>This product uses the NVD API but is not endorsed or certified by the NVD.</p>
 <h2 id="g-maintenance-librenms">Maintenance LibreNMS</h2>
 <p><strong>Paramètres › Maintenance LibreNMS</strong>, pour les administrateurs. Chaque bouton lance une commande de LibreNMS sur le serveur,
@@ -401,7 +450,7 @@ dire. Aucune ne supprime d'appareil ni ne change la configuration d'un switch.</
 </tbody>
 </table>
 <p><img alt="Maintenance LibreNMS" src="captures/maintenance.png"></p>
-<p><strong>Logs du serveur</strong>, en bas de la même page : un menu déroulant choisit le log, les plus récentes lignes sont en bas. On filtre
+<p><strong>Logs du serveur</strong>, en bas de la même page : un menu déroulant choisit le log, les lignes les plus récentes sont en bas. On filtre
 par niveau ou par mot (un switch, une adresse), on copie ou on télécharge ce qui est affiché.</p>
 <table>
 <thead>
@@ -425,6 +474,7 @@ par niveau ou par mot (un switch, une adresse), on copie ou on télécharge ce q
 </tr>
 </tbody>
 </table>
+<p><img alt="Logs du serveur" src="captures/logs.png"></p>
 <p>Les logs du système arrivent dans la minute : seul root peut les lire, la tâche root de LibrePulse le fait à la demande et
 efface sa copie au bout d'une heure. Mots de passe, jetons et communautés SNMP reconnus sont masqués ; relire tout de même un
 log avant de le transmettre, il contient des adresses et des noms d'utilisateurs.</p>
@@ -602,7 +652,7 @@ jamais sur un serveur de production.</p>
 sur MariaDB sous Debian 13 (Python 3.13, PHP 8.4) et les tests de la page dans Chromium.</p>
 <p>Aucune donnée réelle dans le dépôt : adresses et noms fictifs seulement (le test <code>tests/test_privacy.py</code> le vérifie, avec
 en plus la liste privée <code>tests/mots_interdits.local</code> si elle est présente, jamais publiée).</p></section><section id="fiche"><h1 id="f-fiche-technique">Fiche technique</h1>
-<p>LibrePulse 3.0.4 en une page. Installation : <a href="#notice">notice courte</a> ou <a href="#guide">guide</a>.</p>
+<p>LibrePulse 3.1.0 en une page. Installation : <a href="#notice">notice courte</a> ou <a href="#guide">guide</a>.</p>
 <table>
 <thead>
 <tr>
@@ -629,13 +679,14 @@ en plus la liste privée <code>tests/mots_interdits.local</code> si elle est pr�
 </tr>
 </tbody>
 </table>
-<h2 id="f-versions-minimum">Versions minimum</h2>
+<h2 id="f-compatibilité">Compatibilité</h2>
 <table>
 <thead>
 <tr>
 <th>Logiciel</th>
-<th>À côté de LibreNMS</th>
-<th>En plugin</th>
+<th>Minimum, à côté de LibreNMS</th>
+<th>Minimum, en plugin</th>
+<th>Essayé jusqu'à</th>
 </tr>
 </thead>
 <tbody>
@@ -643,35 +694,53 @@ en plus la liste privée <code>tests/mots_interdits.local</code> si elle est pr�
 <td>LibreNMS</td>
 <td>24.2</td>
 <td>24.10</td>
+<td>26.12.2</td>
+</tr>
+<tr>
+<td>Ubuntu</td>
+<td>22.04</td>
+<td>24.04</td>
+<td>26.04</td>
+</tr>
+<tr>
+<td>Debian</td>
+<td>12</td>
+<td>12</td>
+<td>13</td>
 </tr>
 <tr>
 <td>PHP</td>
 <td>8.1</td>
 <td>8.2</td>
+<td>8.5</td>
 </tr>
 <tr>
-<td>Python, PyMySQL</td>
-<td>3.9, 1.0.2</td>
-<td>3.9, 1.0.2</td>
+<td>Python</td>
+<td>3.9</td>
+<td>3.9</td>
+<td>3.14</td>
 </tr>
 <tr>
-<td>MariaDB</td>
-<td>10.6</td>
-<td>10.6</td>
+<td>PyMySQL</td>
+<td>1.0.2</td>
+<td>1.0.2</td>
+<td>celui d'Ubuntu 26.04</td>
+</tr>
+<tr>
+<td>MariaDB, ou MySQL</td>
+<td>10.6, ou 8.0</td>
+<td>10.6, ou 8.0</td>
+<td>11.8, ou 8.4</td>
 </tr>
 <tr>
 <td>Serveur web</td>
 <td>nginx 1.18 ou Apache 2.4, avec PHP-FPM</td>
 <td>celui de LibreNMS</td>
-</tr>
-<tr>
-<td>Système</td>
-<td>Ubuntu 22.04</td>
-<td>Ubuntu 24.04</td>
+<td>nginx et Apache</td>
 </tr>
 </tbody>
 </table>
-<p>Essayé jusqu'à LibreNMS 26.12, PHP 8.4, Ubuntu 25.10, Debian 12 et 13, MariaDB 11.8 et MySQL 8.4. Aucun paquet pip, aucune compilation.</p>
+<p>Navigateurs : Chromium (Chrome, Edge) et Firefox ; Safari n'a pas été essayé. Aucun paquet pip, aucune compilation.</p>
 <h2 id="f-qui-peut-faire-quoi">Qui peut faire quoi</h2>
 <table>
 <thead>
@@ -683,7 +752,7 @@ en plus la liste privée <code>tests/mots_interdits.local</code> si elle est pr�
 <tbody>
 <tr>
 <td>Administrateur (<code>admin</code>)</td>
-<td>tout voir ; corriger un appareil, régler les DNS, enregistrer les réglages communs, sauvegardes, maintenance LibreNMS</td>
+<td>tout sauvegardes, maintenance LibreNMS, logs du serveur</td>
 </tr>
 <tr>
 <td>Lecture globale (<code>global-read</code>)</td>
@@ -707,6 +776,8 @@ en plus la liste privée <code>tests/mots_interdits.local</code> si elle est pr�
   copier à la main.</li>
 <li><strong>Croisement des sources</strong> : LLDP/CDP, spanning tree, tables MAC et ARP. Une liaison que personne n'annonce n'est tracée
   que si le spanning tree et les tables MAC sont d'accord.</li>
+<li><strong>Boucles et tempêtes de broadcast</strong> : déduites des compteurs de broadcast que LibreNMS relève sur chaque port. Alerte au
+  relevé suivant (5 minutes en général), seuil <code>BROADCAST_STORM</code> ; un switch qui ne compte pas le broadcast n'est pas couvert.</li>
 <li><strong>Agrégations de ports</strong> : lues dans <code>ports_stack</code> de LibreNMS. Sur HPE Comware, LibreNMS n'y met que les câbles actifs :
   un port inactif de même description est montré comme « probable ». Sans cette table, les ports sont déduits (même
   description ou mêmes VLAN, débits qui s'additionnent exactement) et marqués « déduit ».</li>
@@ -760,7 +831,8 @@ navigateur de l'écran lit alors la station chez la radio, et les Paramètres in
 <ul>
 <li><strong>Switchs</strong> : tous ceux que LibreNMS suit. La façade est construite avec le modèle et les noms de ports ; elle est plus
   proche du vrai switch pour HPE (Comware, ProCurve), Aruba (dont CX), Extreme, Cisco, Netgear, Dell, Juniper, Ubiquiti et Allied Telesis.
-  Les façades des autres marques que HPE sont faites d'après la documentation des fabricants, sans vrai switch à côté.</li>
+  HPE est vérifié sur un vrai réseau ; les autres marques, avec des données d'essai et la documentation des fabricants, sans
+  vrai switch à côté.</li>
 <li><strong>Pare-feux</strong> : Stormshield, Fortinet, Palo Alto, Sophos, Netgate (pfSense), Deciso (OPNsense), avant et arrière. Ils sont
   regroupés par paire, et leur haute disponibilité est dite prouvée, déduite, coupée ou inconnue.</li>
 <li><strong>Appareils branchés</strong> : type donné avec son niveau de preuve ; conventions de nommage (<code>pc-####</code>, <code>mitel ####</code>…) au
@@ -851,7 +923,9 @@ pas arrêté. Résumé en une page : <a href="#fiche">fiche technique</a>. Le d�
   un switch par LibreNMS, comme en ligne de commande.</li>
 <li>La page n'est ouverte qu'aux administrateurs de LibreNMS et aux comptes en lecture globale (<code>global-read</code>), parce
   qu'elle montre tout le réseau. Seuls les administrateurs peuvent changer un réglage.</li>
-<li>Rien n'est envoyé à l'extérieur.</li>
+<li>Toutes les heures, le serveur lit sur Internet des listes publiques d'alertes de sécurité et d'actualités (CERT-FR, CISA,
+  NVD, Le Monde Informatique). Rien du réseau n'est envoyé. <code>NEWS = no</code> dans les réglages arrête ces lectures ; sans
+  Internet, tout le reste fonctionne.</li>
 </ul>
 <h2 id="n-avant">Avant</h2>
 <table>
@@ -875,13 +949,18 @@ pas arrêté. Résumé en une page : <a href="#fiche">fiche technique</a>. Le d�
 <td>3.9, avec le paquet <code>python3-pymysql</code></td>
 </tr>
 <tr>
-<td>MariaDB</td>
-<td>10.6</td>
+<td>MariaDB, ou MySQL</td>
+<td>10.6, ou 8.0</td>
+</tr>
+<tr>
+<td>Système</td>
+<td>Ubuntu 24.04 ou Debian 12</td>
 </tr>
 </tbody>
 </table>
 <ul>
 <li>Un accès root au serveur, et une sauvegarde ou un instantané de la machine, comme avant toute intervention.</li>
+<li>Essayé jusqu'à LibreNMS 26.12.2, PHP 8.5, Ubuntu 26.04 et Debian 13.</li>
 <li>Un accès à Internet pour Composer (<code>repo.packagist.org</code>). Derrière un proxy, ajouter son adresse au début de la
   commande d'installation : <code>sudo HTTPS_PROXY=http://proxy:3128 ./install.sh --plugin</code>.</li>
 </ul>
@@ -911,7 +990,7 @@ globale</strong> (<code>global-read</code>) dans LibreNMS ; un compte limité à
 <h2 id="n-mettre-à-jour-une-version-déjà-installée">Mettre à jour une version déjà installée</h2>
 <p>Depuis le dossier de la nouvelle archive, les mêmes commandes : <code>sudo ./install.sh --precheck</code>, <code>sudo ./install.sh</code>, puis
 <code>sudo ./install.sh --check</code>. Les réglages, les données et la façon d'afficher la page (plugin ou à côté de LibreNMS) sont
-gardés. Depuis la 3.0.3, la page n'est plus ouverte qu'aux administrateurs et à la lecture globale : penser au compte de
+gardés. Depuis la 3.0.4, la page n'est plus ouverte qu'aux administrateurs et à la lecture globale : penser au compte de
 l'écran TV.</p>
 <h2 id="n-couper-ou-retirer">Couper ou retirer</h2>
 <ul>
@@ -970,8 +1049,8 @@ beside LibreNMS by its web server (nginx or Apache, the default), or as a LibreN
 </tr>
 </tbody>
 </table>
-<p>Tried from the installation to a signed-in page, on real copies of LibreNMS with an empty network (Debian and MySQL: with
-the anonymised copy of a real one):</p>
+<p>Tried with 3.1.0 from the installation to a signed-in page (administrator, global read, refused account), on real copies of
+LibreNMS with the anonymised database of a real network:</p>
 <table>
 <thead>
 <tr>
@@ -983,34 +1062,16 @@ the anonymised copy of a real one):</p>
 </thead>
 <tbody>
 <tr>
-<td>24.2.0</td>
+<td>24.3.0</td>
 <td>8.1</td>
 <td>Ubuntu 22.04, MariaDB 10.6</td>
-<td>nginx 1.18</td>
+<td>nginx, over a LibrePulse 3.0.4</td>
 </tr>
 <tr>
 <td>24.10.1</td>
-<td>8.3</td>
-<td>Ubuntu 24.04, MariaDB 10.11</td>
-<td>Apache, plugin</td>
-</tr>
-<tr>
-<td>25.6.0</td>
-<td>8.3</td>
-<td>Ubuntu 24.04</td>
-<td>nginx, over a LibrePulse 3.0.3</td>
-</tr>
-<tr>
-<td>26.1.1</td>
-<td>8.3</td>
-<td>Ubuntu 24.04</td>
-<td>nginx, plugin</td>
-</tr>
-<tr>
-<td>26.12.0</td>
-<td>8.4</td>
-<td>Ubuntu 25.10, MariaDB 11.8</td>
-<td>Apache, plugin</td>
+<td>8.2</td>
+<td>Debian 12, MariaDB 10.11</td>
+<td>Apache, plugin, over a 3.0.4</td>
 </tr>
 <tr>
 <td>24.10.1</td>
@@ -1019,25 +1080,38 @@ the anonymised copy of a real one):</p>
 <td>Apache, plugin</td>
 </tr>
 <tr>
+<td>25.12.0</td>
+<td>8.3</td>
+<td>Ubuntu 24.04, MariaDB 10.11</td>
+<td>Apache</td>
+</tr>
+<tr>
+<td>26.1.1</td>
+<td>8.3</td>
+<td>Ubuntu 24.04, MariaDB 10.11</td>
+<td>nginx, plugin, over a 3.0.4</td>
+</tr>
+<tr>
 <td>26.12.2</td>
 <td>8.4</td>
 <td>Ubuntu 25.10, MySQL 8.4</td>
-<td>Apache, plugin</td>
-</tr>
-<tr>
-<td>24.10.1</td>
-<td>8.2</td>
-<td>Debian 12, MariaDB 10.11</td>
-<td>Apache, plugin</td>
+<td>nginx</td>
 </tr>
 <tr>
 <td>26.12.2</td>
 <td>8.4</td>
 <td>Debian 13, MariaDB 11.8</td>
-<td>nginx, Apache, plugin</td>
+<td>nginx, plugin, over a 3.0.4; Apache</td>
+</tr>
+<tr>
+<td>26.12.2</td>
+<td>8.5</td>
+<td>Ubuntu 26.04, MariaDB 11.8</td>
+<td>Apache, plugin</td>
 </tr>
 </tbody>
 </table>
+<p>Tried with 3.0.4 only: LibreNMS 24.2.0 (Ubuntu 22.04, PHP 8.1, nginx 1.18) and 25.6.0 (Ubuntu 24.04, PHP 8.3, nginx).</p>
 <p>LibreNMS asks for PHP 8.4 since 26.11. Two features depend on its version: optical levels need the <code>transceivers</code> table
 and the members of the aggregated links need the newer <code>ports_stack</code> columns. On 24.2.0 the first are off and the second
 are deduced from the ports; the page « État de LibrePulse » says so.</p>
@@ -1206,60 +1280,77 @@ step (database rights, schema, first collection, nginx, Apache, Composer, tasks,
 over a 3.0.3: each time, files, web server settings and database rights were those of before.</p></section><section id="historique"><h1 id="h-historique-des-versions">Historique des versions</h1>
 <p>Numérotation : <code>majeure.mineure.correctif</code>. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 <code>librepulse/__init__.py</code> (la page le lit dans les données ; le contrat de données a son propre numéro).</p>
-<h2 id="h-à-venir-31">À venir (3.1)</h2>
-<ul>
-<li><strong>Boucles réseau et tempêtes de broadcast</strong> : LibrePulse trouve le port par lequel la tempête entre, avec les compteurs
+<h2 id="h-310-26122026">3.1.0 — 26/12/2026</h2>
+<p><strong>À savoir avant de mettre à jour</strong>
+- Mise à jour depuis la 3.0.x : relancer <code>install.sh</code> depuis la nouvelle archive. Réglages, données et façon d'afficher la
+  page (à côté de LibreNMS ou plugin) sont gardés. Mêmes versions minimum que la 3.0.4.
+- <strong>Le serveur lit maintenant Internet toutes les heures</strong> pour les alertes de sécurité et les actualités : <code>cert.cyber.gouv.fr</code>,
+  <code>raw.githubusercontent.com</code>, <code>services.nvd.nist.gov</code>, <code>www.lemondeinformatique.fr</code>, en direct ou par un proxy. Rien du
+  réseau n'est envoyé, le tri se fait sur le serveur. <code>NEWS = no</code> dans <code>librepulse.conf</code> l'arrête ; sans Internet, tout le
+  reste fonctionne.
+- La règle de sécurité de la page (CSP) change pour la radio du Mode TV : <code>install.sh</code> met à jour celle de nginx ou d'Apache.</p>
+<p><strong>Boucles réseau</strong>
+- <strong>Boucles réseau et tempêtes de broadcast</strong> : LibrePulse trouve le port par lequel la tempête entre, avec les compteurs
   que LibreNMS relève déjà. Un bandeau rouge « Alerte boucle » défile en haut de toutes les pages et du mode TV : port à
   débrancher, depuis quand, broadcast par seconde et niveau habituel ; « Voir le port », « Masquer 1 h ». Vignette
   « Boucles » (en tête toute seule pendant une tempête), ligne dans « À traiter maintenant », port entouré sur la façade,
   broadcast reçu dans la fiche du port. Une liaison qui ne fait que transporter la tempête n'est jamais accusée. Seuil
-  réglable : <code>BROADCAST_STORM</code> (1000 paquets par seconde).</li>
-<li><strong>Logs du serveur</strong> dans Paramètres › Maintenance LibreNMS, pour les administrateurs : un menu déroulant choisit le log
-  (LibreNMS, LibrePulse, ou système : serveur web, PHP, base de données, cron, erreurs du système), avec niveau, recherche,
-  suivi en direct, copie et téléchargement. Lecture seule, liste fermée, mots de passe et communautés SNMP masqués. Les logs
-  du système sont lus par la tâche root de LibrePulse et arrivent dans la minute ; <code>SYSTEM_LOGS = no</code> les désactive.</li>
-<li><strong>Mode TV, Carte vivante</strong> : les entités sont des hexagones, aux couleurs et avec l'icône de leur carte d'accueil. Chacune
+  réglable : <code>BROADCAST_STORM</code> (1000 paquets par seconde).</p>
+<p><strong>Alertes de sécurité et actualités</strong>
+- <strong>Alertes de sécurité</strong> : CERT-FR (ANSSI), failles déjà exploitées de la CISA et CVE critiques, les marques trouvées sur le
+  réseau d'abord. Bandeau bleu défilant sur l'accueil (il devient rouge pendant une boucle), page « Alertes de sécurité » avec
+  les versions touchées et celles lues ici, « Marquer traitée », produits à suivre. « Marque vue ici » ne veut pas dire
+  « vulnérable » : la version reste à vérifier.
+- <strong>Actualités au Mode TV</strong> : bandeau de chaîne d'information, failles et actualités tech à tour de rôle ; il disparaît pendant
+  une panne. Réglages communs dans Paramètres › Alertes et actualités.</p>
+<p><strong>Mode TV</strong>
+- <strong>Mode TV, Carte vivante</strong> : les entités sont des hexagones, aux couleurs et avec l'icône de leur carte d'accueil. Chacune
   s'ouvre à tour de rôle, celles qui ont un problème d'abord, avec un petit hexagone par switch : nom, état, ports actifs.
   Quand une entité tombe en panne, elle s'ouvre tout de suite. Une entité de plus de 30 switchs
   environ s'affiche en plusieurs pages, les problèmes sur la première (30, 45 ou 60 au choix). Au-delà de 30 entités, la carte garde ses
-  cercles reliés.</li>
-<li><strong>Quatre niveaux d'effets</strong> (Paramètres › Mode TV, quand la Carte vivante est choisie) : Aucun, Calme, Dynamique, Spectaculaire. Le niveau baisse tout seul si
-  l'écran n'est pas assez puissant. Temps par entité et entités ouvertes au choix.</li>
-<li><strong>Radio au Mode TV</strong>, désactivée par défaut : six stations de Radio France, d'autres à ajouter à la main ou par l'annuaire
+  cercles reliés.
+- <strong>Quatre niveaux d'effets</strong> (Paramètres › Mode TV, quand la Carte vivante est choisie) : Aucun, Calme, Dynamique, Spectaculaire. Le niveau baisse tout seul si
+  l'écran n'est pas assez puissant. Temps par entité et entités ouvertes au choix.
+- <strong>Radio au Mode TV</strong>, désactivée par défaut : six stations de Radio France, d'autres à ajouter à la main ou par l'annuaire
   libre radio-browser.info, source modifiable et testable, source de secours, volume, horaires, coupure pendant une panne.
   Le navigateur lit la station directement chez la radio : la règle de sécurité de la page (CSP) autorise maintenant le son
-  en <code>https:</code> et cet annuaire, rien d'autre. Relancer <code>install.sh</code> met à jour celle de nginx ou d'Apache.</li>
-<li><strong>Boutons « Plein écran » et « Quitter le mode TV »</strong> plus grands et plus visibles, dans le panneau de gauche au lieu d'être
-  collés à son bord. « Plein écran » disparaît quand l'écran l'est déjà.</li>
-<li><strong>Filtres « Avec alertes » et « Injoignables »</strong> à côté du titre « Switchs », avec une icône et le nombre de switchs.</li>
-<li><strong>Bouton « Réseaux et DNS »</strong> : le même nom que la page qu'il ouvre.</li>
-<li><strong>Recherche de l'accueil</strong> : loupe dans une pastille aux couleurs du logo, barre plus haute, texte d'aide qui n'est plus coupé.</li>
-<li><strong>Décor</strong> dans le menu du bouton Paramètres : hiver, printemps, été ou automne sur toutes les pages (guirlande, logo habillé,
+  en <code>https:</code> et cet annuaire, rien d'autre. Relancer <code>install.sh</code> met à jour celle de nginx ou d'Apache.
+- <strong>Boutons « Plein écran » et « Quitter le mode TV »</strong> plus grands et plus visibles, dans le panneau de gauche au lieu d'être
+  collés à son bord. « Plein écran » disparaît quand l'écran l'est déjà.</p>
+<p><strong>Pages</strong>
+- <strong>Filtres « Avec alertes » et « Injoignables »</strong> à côté du titre « Switchs », avec une icône et le nombre de switchs.
+- <strong>Bouton « Réseaux et DNS »</strong> : le même nom que la page qu'il ouvre.
+- <strong>Recherche de l'accueil</strong> : loupe dans une pastille aux couleurs du logo, barre plus haute, texte d'aide qui n'est plus coupé.
+- <strong>Page d'un switch</strong> : la liste des ports s'affiche en entier, sans ascenseur à elle. Les titres des colonnes restent
+  visibles sous l'en-tête quand la page défile (écrans d'au moins 1480 pixels de large).
+- <strong>Façade</strong> : l'étiquette du port pointé ou sélectionné passe en jaune, comme le port, et les autres étiquettes s'estompent.
+- <strong>Fiche d'intervention</strong> : le logo est en tête de la fiche, le logo personnalisé s'il y en a un, sinon celui de LibrePulse.
+- <strong>Ajouter un widget</strong> : le menu indique les widgets déjà en place, et combien de fois ; ils peuvent toujours être ajoutés.
+- <strong>Commandes utiles</strong> : le titre, la croix et la recherche restent en place, seule la liste défile, avec un ascenseur
+  arrondi ; croix bien visible ; un clic à côté ferme la fenêtre ; la touche Entrée dans la recherche ne la ferme plus.
+- <strong>Bouton « Haut de page »</strong> en bas à droite de toutes les pages, sauf le mode TV, dès que la page a défilé.
+- <strong>Ascenseurs</strong> aux couleurs de LibrePulse (dégradé bleu vers cyan, arrondis), dans toutes les pages, tableaux et fenêtres.
+  Sous Firefox, qui ne permet pas le dégradé : fins et bleus.
+- <strong>Décor</strong> dans le menu du bouton Paramètres : hiver, printemps, été ou automne sur toutes les pages (guirlande, logo habillé,
   neige, fleurs, sable ou feuilles sur les cartes). « Aucun » par défaut, choix gardé par chaque navigateur. Rien au Mode TV ni
-  à l'impression, rien pendant une alerte boucle ; tout reste immobile si le système demande moins de mouvements.</li>
-<li><strong>Menu Paramètres</strong> : « Mettre à jour maintenant » devient « Relire les données LibreNMS », en bas du menu.</li>
-<li><strong>Ascenseurs</strong> aux couleurs de LibrePulse (dégradé bleu vers cyan, arrondis), dans toutes les pages, tableaux et fenêtres.
-  Sous Firefox, qui ne permet pas le dégradé : fins et bleus.</li>
-<li><strong>Page d'un switch</strong> : la liste des ports s'affiche en entier, sans ascenseur à elle. Les titres des colonnes restent
-  visibles sous l'en-tête quand la page défile (écrans d'au moins 1480 pixels de large).</li>
-<li><strong>Façade</strong> : l'étiquette du port pointé ou sélectionné passe en jaune, comme le port, et les autres étiquettes s'estompent.</li>
-<li><strong>Fiche d'intervention</strong> : le logo est en tête de la fiche, le logo personnalisé s'il y en a un, sinon celui de LibrePulse.</li>
-<li><strong>Ajouter un widget</strong> : le menu indique les widgets déjà en place, et combien de fois ; ils peuvent toujours être ajoutés.</li>
-<li><strong>Commandes utiles</strong> : le titre, la croix et la recherche restent en place, seule la liste défile, avec un ascenseur
-  arrondi ; croix bien visible ; un clic à côté ferme la fenêtre ; la touche Entrée dans la recherche ne la ferme plus.</li>
-<li><strong>Bouton « Haut de page »</strong> en bas à droite de toutes les pages, sauf le mode TV, dès que la page a défilé.</li>
-<li><strong>Alertes de sécurité</strong> : CERT-FR (ANSSI), failles déjà exploitées de la CISA et CVE critiques, les marques trouvées sur le
-  réseau d'abord. Bandeau bleu défilant sur l'accueil (il devient rouge pendant une boucle), page « Alertes de sécurité » avec
-  les versions touchées et celles lues ici, « Marquer traitée », produits à suivre. « Marque vue ici » ne veut pas dire
-  « vulnérable » : la version reste à vérifier.</li>
-<li><strong>Actualités au Mode TV</strong> : bandeau de chaîne d'information, failles et actualités tech à tour de rôle ; il disparaît pendant
-  une panne. Réglages communs dans Paramètres › Alertes et actualités.</li>
-<li><strong>À savoir</strong> : le serveur lit maintenant ces sources sur Internet toutes les heures (direct ou proxy). Rien du réseau n'est
-  envoyé, le tri se fait sur le serveur. <code>NEWS = no</code> dans <code>librepulse.conf</code> l'arrête. Relancer <code>install.sh</code> ajoute la tâche.</li>
-<li><strong>MySQL 8.0 et 8.4</strong> essayés, mêmes données que sous MariaDB. L'installation échouait quand LibreNMS joint MySQL par
-  l'adresse 127.0.0.1 (<code>DB_HOST</code>) : la connexion passe désormais en chiffré, sans paquet de plus.</li>
-<li><strong>Debian 12 et 13</strong> essayés, avec nginx, avec Apache et en plugin.</li>
-</ul>
+  à l'impression, rien pendant une alerte boucle ; tout reste immobile si le système demande moins de mouvements.
+- <strong>Menu Paramètres</strong> : « Mettre à jour maintenant » devient « Relire les données LibreNMS », en bas du menu.</p>
+<p><strong>Serveur</strong>
+- <strong>Logs du serveur</strong> dans Paramètres › Maintenance LibreNMS, pour les administrateurs : un menu déroulant choisit le log
+  (LibreNMS, LibrePulse, ou système : serveur web, PHP, base de données, cron, erreurs du système), avec niveau, recherche,
+  suivi en direct, copie et téléchargement. Lecture seule, liste fermée, mots de passe et communautés SNMP masqués. Les logs
+  du système sont lus par la tâche root de LibrePulse et arrivent dans la minute ; <code>SYSTEM_LOGS = no</code> les désactive.</p>
+<p><strong>Compatibilité</strong>
+- <strong>MySQL 8.0 et 8.4</strong> essayés, mêmes données que sous MariaDB. L'installation échouait quand LibreNMS joint MySQL par
+  l'adresse 127.0.0.1 (<code>DB_HOST</code>) : la connexion passe désormais en chiffré, sans paquet de plus.
+- <strong>Debian 12 et 13</strong> essayés, avec nginx, avec Apache et en plugin.
+- <strong>Ubuntu 26.04</strong> essayé, avec PHP 8.5, Python 3.14 et MariaDB 11.8. LibreNMS essayé de la 24.3 à la 26.12.2.
+- <strong>Firefox</strong> essayé sur toutes les pages. Section « Compatibilité » dans le README : systèmes, versions, navigateurs, marques.</p>
+<p><strong>Corrections de la relecture finale</strong>
+- Carte vivante : le tour des entités recommençait au début à chaque nouveau relevé ; il reprend où il en était.
+- Réglages de la radio : une adresse en cours de saisie n'est plus perdue quand la fenêtre se redessine.
+- Firefox : les ascenseurs restaient gris.
+- Page « État de LibrePulse » : la version de la base de données était écrite à côté du nom LibreNMS.</p>
 <h2 id="h-304-22122026">3.0.4 — 22/12/2026</h2>
 <p><strong>À savoir avant de mettre à jour</strong>
 - LibrePulse ne fait plus que <strong>lire</strong> la base de LibreNMS par défaut. La carte « Switchs de bureau » dessinée dans
@@ -1985,7 +2076,7 @@ français, page en français et en anglais.</p>
 <p>Les versions 1.x comprenaient aussi la détection des boucles et les bulletins (<code>rapport_boucle.py</code>, <code>bulletin_infra.py</code>),
 reprises par Rapports Réseau.</p></section></main>
 </div>
-<footer>© 2026 micasama · LibrePulse 3.0.4 · licence GPL-3.0-or-later ·
+<footer>© 2026 micasama · LibrePulse 3.1.0 · licence GPL-3.0-or-later ·
 <a href="index.html">Code source</a> · <a href="guide.html">Guide</a> · <a class="back-to-page" href="../">← Retour à LibrePulse</a></footer>
 <a class="to-top" href="#" title="Haut de page" aria-label="Haut de page">↑</a>
 </body>

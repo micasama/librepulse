@@ -19,7 +19,7 @@ export async function show(main) {
       <tr><th scope="row">${t('status.duration')}</th><td>${number(meta.run.duration_seconds, 1)} s · ${t('status.queries', { count: meta.run.database_queries })}</td></tr>
       <tr><th scope="row">${t('status.scope')}</th><td>${code('run_scope', meta.run.scope)}</td></tr>
       <tr><th scope="row">${t('status.engine')}</th><td>${meta.generator.name} ${meta.generator.version} · ${t('footer.contract', { version: meta.contract_version })}</td></tr>
-      <tr><th scope="row">LibreNMS</th><td>${meta.librenms.server_version}${meta.librenms.librenms_migration ? html` · <code>${meta.librenms.librenms_migration}</code>` : ''}</td></tr>
+      <tr><th scope="row">${t('status.schema')}</th><td>${meta.librenms.server_version}${meta.librenms.librenms_migration ? html` · <code>${meta.librenms.librenms_migration}</code>` : ''}</td></tr>
       <tr><th scope="row">${t('status.anomalies')}</th><td>${['fatal', 'error', 'warning', 'info'].map((s) => (meta.anomalies[s] ? chip(LEVEL[s], `${meta.anomalies[s]} ${code('severity', s)}`) : ''))}
         ${Object.values(meta.anomalies).every((v) => !v) ? chip('ok', t('status.no_anomaly')) : ''}</td></tr>
     </tbody></table></section>` : html`<section class="card">${empty(t('status.no_meta'))}</section>`;

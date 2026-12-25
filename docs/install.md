@@ -18,20 +18,21 @@ The oldest versions tried with success. `install.sh --precheck` refuses anything
 | MariaDB | 10.6 | 10.6 |
 | or MySQL | 8.0 | 8.0 |
 
-Tried from the installation to a signed-in page, on real copies of LibreNMS with an empty network (Debian and MySQL: with
-the anonymised copy of a real one):
+Tried with 3.1.0 from the installation to a signed-in page (administrator, global read, refused account), on real copies of
+LibreNMS with the anonymised database of a real network:
 
 | LibreNMS | PHP | System | Page served by |
 |---|---|---|---|
-| 24.2.0 | 8.1 | Ubuntu 22.04, MariaDB 10.6 | nginx 1.18 |
-| 24.10.1 | 8.3 | Ubuntu 24.04, MariaDB 10.11 | Apache, plugin |
-| 25.6.0 | 8.3 | Ubuntu 24.04 | nginx, over a LibrePulse 3.0.3 |
-| 26.1.1 | 8.3 | Ubuntu 24.04 | nginx, plugin |
-| 26.12.0 | 8.4 | Ubuntu 25.10, MariaDB 11.8 | Apache, plugin |
+| 24.3.0 | 8.1 | Ubuntu 22.04, MariaDB 10.6 | nginx, over a LibrePulse 3.0.4 |
+| 24.10.1 | 8.2 | Debian 12, MariaDB 10.11 | Apache, plugin, over a 3.0.4 |
 | 24.10.1 | 8.3 | Ubuntu 24.04, MySQL 8.0 | Apache, plugin |
-| 26.12.2 | 8.4 | Ubuntu 25.10, MySQL 8.4 | Apache, plugin |
-| 24.10.1 | 8.2 | Debian 12, MariaDB 10.11 | Apache, plugin |
-| 26.12.2 | 8.4 | Debian 13, MariaDB 11.8 | nginx, Apache, plugin |
+| 25.12.0 | 8.3 | Ubuntu 24.04, MariaDB 10.11 | Apache |
+| 26.1.1 | 8.3 | Ubuntu 24.04, MariaDB 10.11 | nginx, plugin, over a 3.0.4 |
+| 26.12.2 | 8.4 | Ubuntu 25.10, MySQL 8.4 | nginx |
+| 26.12.2 | 8.4 | Debian 13, MariaDB 11.8 | nginx, plugin, over a 3.0.4; Apache |
+| 26.12.2 | 8.5 | Ubuntu 26.04, MariaDB 11.8 | Apache, plugin |
+
+Tried with 3.0.4 only: LibreNMS 24.2.0 (Ubuntu 22.04, PHP 8.1, nginx 1.18) and 25.6.0 (Ubuntu 24.04, PHP 8.3, nginx).
 
 LibreNMS asks for PHP 8.4 since 26.11. Two features depend on its version: optical levels need the `transceivers` table
 and the members of the aggregated links need the newer `ports_stack` columns. On 24.2.0 the first are off and the second

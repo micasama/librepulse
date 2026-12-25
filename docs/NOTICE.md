@@ -14,7 +14,9 @@ pas arrêté. Résumé en une page : [fiche technique](FICHE-TECHNIQUE.md). Le d
   un switch par LibreNMS, comme en ligne de commande.
 - La page n'est ouverte qu'aux administrateurs de LibreNMS et aux comptes en lecture globale (`global-read`), parce
   qu'elle montre tout le réseau. Seuls les administrateurs peuvent changer un réglage.
-- Rien n'est envoyé à l'extérieur.
+- Toutes les heures, le serveur lit sur Internet des listes publiques d'alertes de sécurité et d'actualités (CERT-FR, CISA,
+  NVD, Le Monde Informatique). Rien du réseau n'est envoyé. `NEWS = no` dans les réglages arrête ces lectures ; sans
+  Internet, tout le reste fonctionne.
 
 ## Avant
 
@@ -23,9 +25,11 @@ pas arrêté. Résumé en une page : [fiche technique](FICHE-TECHNIQUE.md). Le d
 | LibreNMS | 24.10 |
 | PHP | 8.2 (8.4 à partir de LibreNMS 26.11) |
 | Python | 3.9, avec le paquet `python3-pymysql` |
-| MariaDB | 10.6 |
+| MariaDB, ou MySQL | 10.6, ou 8.0 |
+| Système | Ubuntu 24.04 ou Debian 12 |
 
 - Un accès root au serveur, et une sauvegarde ou un instantané de la machine, comme avant toute intervention.
+- Essayé jusqu'à LibreNMS 26.12.2, PHP 8.5, Ubuntu 26.04 et Debian 13.
 - Un accès à Internet pour Composer (`repo.packagist.org`). Derrière un proxy, ajouter son adresse au début de la
   commande d'installation : `sudo HTTPS_PROXY=http://proxy:3128 ./install.sh --plugin`.
 
@@ -75,7 +79,7 @@ globale** (`global-read`) dans LibreNMS ; un compte limité à quelques appareil
 
 Depuis le dossier de la nouvelle archive, les mêmes commandes : `sudo ./install.sh --precheck`, `sudo ./install.sh`, puis
 `sudo ./install.sh --check`. Les réglages, les données et la façon d'afficher la page (plugin ou à côté de LibreNMS) sont
-gardés. Depuis la 3.0.3, la page n'est plus ouverte qu'aux administrateurs et à la lecture globale : penser au compte de
+gardés. Depuis la 3.0.4, la page n'est plus ouverte qu'aux administrateurs et à la lecture globale : penser au compte de
 l'écran TV.
 
 ## Couper ou retirer
