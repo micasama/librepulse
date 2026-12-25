@@ -9,8 +9,9 @@ import { duration, number } from '../core/format.js';
 import { load } from '../core/data.js';
 import { faceplate, isFree, ALERTS, outageToWatch } from './faceplate.js';
 import { reportCommands } from './commands.js';
+import { pref } from '../core/prefs.js';
 import { slowShown, slowVerdict, deskToCheck } from '../core/choices.js';
-import { appTitle } from '../core/appearance.js';
+import { appTitle, DEFAULT_LOGO } from '../core/appearance.js';
 
 const dateText = (date) => new Intl.DateTimeFormat(language(), { dateStyle: 'short', timeStyle: 'short' }).format(date);
 const speedText = (bps) => (!bps ? '' : bps >= 1e9 ? `${number(bps / 1e9, 1).replace(/[.,]0$/, '')}G` : `${Math.round(bps / 1e6)}M`);
@@ -79,7 +80,7 @@ function sheet(doc, entity, organisation, freeDays) {
   const commands = reportCommands(d);
   const subtitle = [organisation, entity ? entity.name + (entity.full_name && entity.full_name.toLowerCase() !== entity.name.toLowerCase() ? ` (${entity.full_name})` : '') : '']
     .filter(Boolean).join(' · ');
-  return html`<div class="head"><div><h1>${t('report.title', { name: d.name })}</h1><p>${subtitle}</p></div>
+  return html`<div class="head"><img class="logo" src="${pref('logo') || DEFAULT_LOGO}" alt=""><div><h1>${t('report.title', { name: d.name })}</h1><p>${subtitle}</p></div>
       <div class="date">${t('report.printed', { date: dateText(new Date()) })}<br>${t('report.polled', { date: d.last_polled_at ? dateText(new Date(d.last_polled_at * 1000)) : '—' })}</div></div>
     <div class="ident">${identity.map(([k, v]) => html`<div><span>${k}</span><b>${v}</b></div>`)}</div>
     <h2>${t('report.faceplate')}</h2><div class="faceplate-box">${P.length ? faceplate(doc, { freeDays }) : html`<p>${t('report.no_faceplate')}</p>`}</div>
@@ -108,6 +109,33 @@ function sheet(doc, entity, organisation, freeDays) {
     <p class="foot">${t('report.foot')}</p>`;
 }
 
+// A logo drawn in white for the dark page would not be seen on paper: it gets a dark plate.
+function isPale(img) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 48;
+  const context = canvas.getContext('2d');
+  context.drawImage(img, 0, 0, 48, 48);
+  const { data } = context.getImageData(0, 0, 48, 48);
+  let [sum, weight] = [0, 0];
+  for (let i = 0; i < data.length; i += 4) {
+    sum += (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) * data[i + 3];
+    weight += data[i + 3];
+  }
+  const full = weight / (255 * 48 * 48) > 0.97;   // a picture with its own background, white or not, is seen as it is
+  return weight > 0 && !full && sum / weight > 215;
+}
+
+// The logo is read before printing; one that cannot be read is left out.
+async function readLogo(img) {
+  try {
+    await img.decode();
+    img.classList.toggle('pale', isPale(img));
+  } catch (error) {
+    if (!(error instanceof DOMException)) throw error;
+    img.remove();
+  }
+}
+
 // Fills the hidden frame with the sheet and opens the print window.
 export async function printReport(doc, freeDays) {
   const switches = await load('switches');
@@ -119,13 +147,14 @@ export async function printReport(doc, freeDays) {
   frame.id = 'report-frame';
   frame.className = 'print-frame';
   frame.title = t('report.button');
-  frame.addEventListener('load', () => {
+  frame.addEventListener('load', async () => {
     const page = frame.contentDocument;
     page.documentElement.lang = language();
     page.title = `${t('report.title_short')} - ${doc.device.name} - ${dateText(new Date()).replace(/[/:]/g, '-')}`;
     render(page.body, sheet(doc, entity, appTitle(switches.organisation), freeDays));
     const widest = Math.max(0, ...[...page.querySelectorAll('.faceplate-box svg')].map((svg) => svg.viewBox.baseVal.width || 0));
     page.body.classList.toggle('wide', widest > 1300);   // very wide faceplate (48 SFP + QSFP...): landscape keeps the numbers readable
+    await readLogo(page.querySelector('.head .logo'));
     frame.contentWindow.focus();
     frame.contentWindow.print();
   }, { once: true });

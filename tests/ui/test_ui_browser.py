@@ -2634,6 +2634,23 @@ class Browser(unittest.TestCase):
         self.assertIn('Tous les ports', text)
         self.assertIn('display interface brief', text)
         self.assertEqual(frame.locator('.faceplate-box svg').count() > 0, True)
+        logo = frame.locator('.head img.logo')
+        self.assertTrue(logo.get_attribute('src').endswith('img/logo.svg'))
+        self.assertGreater(logo.evaluate('i => i.naturalWidth'), 0)
+        # the logo of the settings instead; a white one gets a dark plate
+        for colour, pale in (('%23ffffff', True), ('%231e3a8a', False)):
+            picture = (
+                "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='40'%3E"
+                f"%3Ccircle cx='45' cy='20' r='18' fill='{colour}'/%3E%3C/svg%3E"
+            )
+            page.evaluate(
+                """async (logo) => (await import('./core/prefs.js')).setPref('logo', logo)""",
+                picture,
+            )
+            page.click('header [data-action="report"]')
+            expect(logo).to_have_attribute('src', picture)
+            frame.locator('html[data-printed="yes"]').wait_for(state='attached')
+            self.assertEqual('pale' in logo.get_attribute('class'), pale)
         self.assertEqual(page.problems, [])
         page.context.close()
 
