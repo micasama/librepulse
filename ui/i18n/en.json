@@ -2759,6 +2759,13 @@
   "result": "Result",
   "requests_help": "Done by the server within a minute; restarts by root, checked again there."
  },
+ "decor": {
+  "none": "None",
+  "winter": "Winter",
+  "spring": "Spring",
+  "summer": "Summer",
+  "autumn": "Autumn"
+ },
  "header": {
   "updated": "Updated",
   "mac": "MAC addresses:",
@@ -2768,7 +2775,8 @@
   "tv": "Monitoring screen for a TV (full screen, live state)",
   "theme": "Light / dark theme",
   "mac_oldest": "Oldest reading: {date} ({names}). LibreNMS reads the MAC addresses at each discovery (every 6 hours); “Refresh the MACs” does it right away.",
-  "menu": "Menu: update, settings, theme, language",
+  "menu": "Menu: settings, theme, decoration, language, read the data again",
+  "decor": "Decoration",
   "collect_short": "Read LibreNMS data again",
   "settings": "Settings…",
   "theme_label": "Theme",

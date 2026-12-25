@@ -31,6 +31,9 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **Filtres « Avec alertes » et « Injoignables »** à côté du titre « Switchs », avec une icône et le nombre de switchs.
 - **Bouton « Réseaux et DNS »** : le même nom que la page qu'il ouvre.
 - **Recherche de l'accueil** : loupe dans une pastille aux couleurs du logo, barre plus haute, texte d'aide qui n'est plus coupé.
+- **Décor** dans le menu du bouton Paramètres : hiver, printemps, été ou automne sur toutes les pages (guirlande, logo habillé,
+  neige, fleurs, sable ou feuilles sur les cartes). « Aucun » par défaut, choix gardé par chaque navigateur. Rien au Mode TV ni
+  à l'impression, rien pendant une alerte boucle ; tout reste immobile si le système demande moins de mouvements.
 - **Menu Paramètres** : « Mettre à jour maintenant » devient « Relire les données LibreNMS », en bas du menu.
 - **Ascenseurs** aux couleurs de LibrePulse (dégradé bleu vers cyan, arrondis), dans toutes les pages, tableaux et fenêtres.
   Sous Firefox, qui ne permet pas le dégradé : fins et bleus.

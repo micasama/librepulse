@@ -2759,6 +2759,13 @@
   "result": "Résultat",
   "requests_help": "Faites par le serveur dans la minute ; les relances par root, après une nouvelle vérification."
  },
+ "decor": {
+  "none": "Aucun",
+  "winter": "Hiver",
+  "spring": "Printemps",
+  "summer": "Été",
+  "autumn": "Automne"
+ },
  "header": {
   "updated": "Mise à jour",
   "mac": "Adresses MAC :",
@@ -2768,7 +2775,8 @@
   "tv": "Écran de supervision pour une TV (plein écran, état en direct)",
   "theme": "Thème clair / sombre",
   "mac_oldest": "Relevé le plus ancien : {date} ({names}). LibreNMS relit les adresses MAC à chaque découverte (toutes les 6 heures) ; « Rafraîchir les MAC » le fait tout de suite.",
-  "menu": "Menu : mettre à jour, paramètres, thème, langue",
+  "menu": "Menu : paramètres, thème, décor, langue, relire les données",
+  "decor": "Décor",
   "collect_short": "Relire les données LibreNMS",
   "settings": "Paramètres…",
   "theme_label": "Thème",
