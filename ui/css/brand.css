@@ -160,6 +160,8 @@
 .header-menu > button em { margin-left: auto; font-style: normal; color: var(--muted); font-size: 12px; }
 .header-menu > button.busy svg { animation: spin 1s linear infinite; }
 .header-menu > button + .menu-row { border-top: 1px solid var(--border); border-radius: 0 0 9px 9px; }
+.header-menu > .menu-row + button { border-top: 1px solid var(--border); border-radius: 0 0 9px 9px; }
+.header-menu > button span { white-space: nowrap; } .header-menu > button em { white-space: nowrap; }
 .header-menu svg { flex: none; color: var(--muted); }
 .menu-lang { width: 15px; font-size: 10px; color: var(--muted); text-align: center; }
 .segmented { margin-left: auto; display: inline-flex; padding: 2px; border-radius: 8px; background: rgba(148, 163, 184, .12); }

@@ -3033,6 +3033,16 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.evaluate('window.scrollY'), 0)
         page.context.close()
 
+    def test_reading_librenms_again_is_last_in_the_menu(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        page.click('[data-action="menu"]')
+        last = page.locator('#header-menu > :last-child')
+        expect(last).to_have_attribute('data-action', 'collect')
+        expect(last.locator('span')).to_have_text('Relire les données LibreNMS')
+        self.assertLessEqual(last.evaluate('b => b.scrollWidth - b.clientWidth'), 0)
+        page.context.close()
+
     def test_no_scroll_bar_out_of_style(self):
         # 3.1: one drawing for every scroll bar (base.css); these two properties would cancel it in Chromium
         for name in os.listdir(os.path.join(UI, 'css')):
