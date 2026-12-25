@@ -299,8 +299,7 @@ body.mode-org .tile-add:is(:hover, :focus-visible) { background: rgba(79, 140, 2
 .widget-target select option, .widget-target select optgroup { background: var(--card); color: var(--text); }
 .widget-head .widget-target + .widget-periods { margin-left: 0; }
 /* lists: every row is shown; a scroll bar only beyond 60 % of the screen, or beyond the height chosen by the corner (3.0.4) */
-.widget-body:has(.wl-table) { height: auto; min-height: var(--widget-height); max-height: max(var(--widget-height), 60vh); overflow-y: auto; scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent; }
+.widget-body:has(.wl-table) { height: auto; min-height: var(--widget-height); max-height: max(var(--widget-height), 60vh); overflow-y: auto; }
 .widget-body:has(.wl-links) { max-height: none; overflow: visible; }   /* its five rows always fit */
 .widget { container-type: inline-size; }
 .wl-table { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }

@@ -3033,6 +3033,13 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.evaluate('window.scrollY'), 0)
         page.context.close()
 
+    def test_no_scroll_bar_out_of_style(self):
+        # 3.1: one drawing for every scroll bar (base.css); these two properties would cancel it in Chromium
+        for name in os.listdir(os.path.join(UI, 'css')):
+            with open(os.path.join(UI, 'css', name), encoding='utf-8') as f:
+                css = re.sub(r'@supports not selector\(::-webkit-scrollbar\).*', '', f.read())
+            self.assertEqual(re.findall(r'scrollbar-color:|scrollbar-width: *(?!none)\w+;', css), [], name)
+
     def test_docs_back_to_the_page(self):
         # 3.0.3: « ← Retour à LibrePulse » at the top of the « Code source » page leads to the page itself
         page = self.page('fr-FR')

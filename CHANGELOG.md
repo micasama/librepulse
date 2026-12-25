@@ -28,6 +28,8 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   en `https:` et cet annuaire, rien d'autre. Relancer `install.sh` met à jour celle de nginx ou d'Apache.
 - **Boutons « Plein écran » et « Quitter le mode TV »** plus grands et plus visibles, dans le panneau de gauche au lieu d'être
   collés à son bord. « Plein écran » disparaît quand l'écran l'est déjà.
+- **Ascenseurs** aux couleurs de LibrePulse (dégradé bleu vers cyan, arrondis), dans toutes les pages, tableaux et fenêtres.
+  Sous Firefox, qui ne permet pas le dégradé : fins et bleus.
 - **Page d'un switch** : la liste des ports s'affiche en entier, sans ascenseur à elle. Les titres des colonnes restent
   visibles sous l'en-tête quand la page défile (écrans d'au moins 1480 pixels de large).
 - **Façade** : l'étiquette du port pointé ou sélectionné passe en jaune, comme le port, et les autres étiquettes s'estompent.
