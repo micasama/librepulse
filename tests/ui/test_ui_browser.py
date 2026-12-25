@@ -1750,10 +1750,36 @@ class Browser(unittest.TestCase):
             expect(field.locator('> .icon')).to_have_css('color', 'rgb(255, 255, 255)')
         page.fill('#home-search', '')
         # everything stays on the line of the field
-        for chosen in page.locator('.home-toolbar .filter, .home-toolbar .button').all():
+        for chosen in page.locator('.home-toolbar .button').all():
             box = chosen.bounding_box()
             self.assertLess(abs(box['y'] + box['height'] / 2 - after['y'] - after['height'] / 2), 6)
             self.assertLessEqual(box['x'] + box['width'], 1100)
+        page.context.close()
+
+    def test_filters_beside_the_list_of_the_switches(self):
+        with open(os.path.join(self.data, 'switches.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        first = doc['switches'][0]
+        doc['switches'] = [
+            dict(first, device_id=100 + n, name=f'sw-{n}', reachable=n > 0, status_reason='' if n else 'icmp')
+            for n in range(3)
+        ]
+        page = self.page('fr-FR')
+        page.route(re.compile(r'/data/switches\.json'), lambda route: route.fulfill(json=doc))
+        self.visit(page, '#/')
+        self.assertEqual(page.locator('.home-toolbar [data-filter]').count(), 0)
+        down = page.locator('[data-block="entities"] .group-head [data-filter="unreachable"]')
+        expect(down).to_contain_text('Injoignables')
+        expect(down.locator('b')).to_have_text('1')
+        down.click()
+        expect(down).to_have_attribute('aria-pressed', 'true')
+        self.assertIn('filter=unreachable', page.url)
+        text = page.locator('#entities').inner_text()
+        self.assertIn('sw-0', text)
+        self.assertNotIn('sw-1', text)
+        down.click()
+        expect(down).to_have_attribute('aria-pressed', 'false')
+        self.assertEqual(page.problems, [])
         page.context.close()
 
     def test_switch_page_easy_to_read(self):
