@@ -10,7 +10,7 @@
   "map": "Carte",
   "access_points": "Bornes Wi-Fi",
   "vlans": "VLAN",
-  "networks": "Réseaux",
+  "networks": "Réseaux et DNS",
   "traffic": "Trafic",
   "status": "État de LibrePulse",
   "tv": "Mode TV",

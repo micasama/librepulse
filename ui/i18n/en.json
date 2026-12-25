@@ -10,7 +10,7 @@
   "map": "Map",
   "access_points": "Access points",
   "vlans": "VLANs",
-  "networks": "Networks",
+  "networks": "Networks and DNS",
   "traffic": "Traffic",
   "status": "LibrePulse status",
   "tv": "TV mode",
