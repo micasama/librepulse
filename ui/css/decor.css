@@ -1,0 +1,30 @@
+/* decor.css - decoration of the pages (components/decor.js), chosen in the menu of the « Paramètres » button.
+   micasama - GPL-3.0-or-later */
+.decor { pointer-events: none; overflow: visible; animation: decor-in .7s ease-out; }
+@keyframes decor-in { from { opacity: 0; } }
+.decor-sky { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; --decor-light: 20%;
+  background: radial-gradient(520px at 93% 10%, color-mix(in srgb, var(--decor-glow) var(--decor-light), transparent), transparent),
+              radial-gradient(620px at 10% 85%, color-mix(in srgb, var(--decor-glow) calc(var(--decor-light) * .6), transparent), transparent); }
+[data-theme="light"] .decor-sky { --decor-light: 28%; }
+/* above the cards, below the header, the bands, the menus and the windows */
+.decor-edges { position: absolute; left: 0; top: 0; z-index: 6; }
+[data-theme="light"] .decor-edges { filter: drop-shadow(0 0 .7px #64748b) drop-shadow(0 1px 1.5px rgba(100, 116, 139, .33)); }   /* white on white */
+.decor-garland { position: absolute; left: 0; top: calc(100% + var(--decor-under, 0px)); width: 100%; height: 30px; }
+.decor-hung { transform-box: fill-box; transform-origin: top; animation: decor-sway 4.4s ease-in-out infinite alternate; }
+.decor-hung:nth-child(even) { animation-delay: -2.1s; }
+.decor-hung:nth-child(3n) { animation-delay: -3.3s; }
+.still .decor-hung { animation: none; }
+@keyframes decor-sway { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+.logo:has(.decor-logo) { position: relative; }
+.decor-logo { position: absolute; left: 0; top: 0; width: 42px; height: 42px; }
+
+/* never on the TV mode nor on paper; an alert of a network loop is read without anything around it */
+body:is(.tv-mode, .has-loop) .decor { display: none; }
+@media print { .decor { display: none; } }
+@media (prefers-reduced-motion: reduce) { .decor, .decor-hung { animation: none; } }
+
+/* the choices in the menu: they go to a second line when there are more of them */
+.decor-row .segmented { flex-wrap: wrap; justify-content: flex-end; }
+.decor-choice { display: inline-grid; place-items: center; }
+.segmented .decor-choice { padding: 3px 7px; }
+.header-menu .decor-choice svg { color: inherit; }
