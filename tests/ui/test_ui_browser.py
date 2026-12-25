@@ -673,6 +673,22 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.problems, [])
         page.context.close()
 
+    def test_tv_round_goes_on_after_a_reading(self):
+        page = self.tv_page(entities=('HQ', 'Core', 'Labs'))
+        self.preferences(page, tv_hive_seconds=5, tv_effects='none', tv_refresh_seconds=120)
+        page.clock.install()
+        self.visit(page, '#/tv?layout=map')
+        seen = []
+        for _ in range(140):  # the round lasts about 22 s: the reading of the 120th second falls inside a later one
+            page.clock.run_for(1000)
+            seen.append(page.evaluate("document.querySelector('.tv-hive').dataset.open"))
+        opened = [s for i, s in enumerate(seen) if s and (not i or seen[i - 1] != s)]
+        order = opened[:3]
+        self.assertEqual(sorted(order), ['Core', 'HQ', 'Labs'])
+        self.assertEqual(opened, (order * 20)[: len(opened)])  # never back to the first one before the end
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
     def test_tv_effects_go_down_on_a_slow_screen(self):
         for auto, last in ((True, 'none'), (False, 'spectacular')):
             with self.subTest(auto=auto):
@@ -3078,7 +3094,7 @@ class Browser(unittest.TestCase):
         # 3.1: one drawing for every scroll bar (base.css); these two properties would cancel it in Chromium
         for name in os.listdir(os.path.join(UI, 'css')):
             with open(os.path.join(UI, 'css', name), encoding='utf-8') as f:
-                css = re.sub(r'@supports not selector\(::-webkit-scrollbar\).*', '', f.read())
+                css = re.sub(r'@supports \(-moz-appearance: none\).*', '', f.read())
             self.assertEqual(re.findall(r'scrollbar-color:|scrollbar-width: *(?!none)\w+;', css), [], name)
 
     def test_docs_back_to_the_page(self):

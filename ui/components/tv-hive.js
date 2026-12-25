@@ -196,7 +196,7 @@ export function hive(zone, main, mapBox) {
   let sites = [];
   let frozen = false;
   let view = null;        // sizes and places, for the size of the screen
-  let round = null;       // { began, first, order, starts, lengths, end }
+  let round = null;       // { began, first, order, starts, lengths, seconds, pages, end }
   let lowered = 0;        // levels lost because the screen is slow
   let asked = '';
   let request = 0;
@@ -231,6 +231,8 @@ export function hive(zone, main, mapBox) {
 
   const opens = (site) => pref('tv_hive_open') === 'all' || (pref('tv_hive_open') === 'faults' && site.state !== 'ok');
 
+  const pagesShown = () => sites.map((s) => pageCount(s.switches.length)).join();
+
   const begin = (first) => {
     const order = frozen ? [] : sites.map((_, i) => i).filter((i) => opens(sites[i])).sort((a, b) => RANKS.indexOf(sites[a].state) - RANKS.indexOf(sites[b].state));
     const seconds = pref('tv_hive_seconds');   // of each page
@@ -241,7 +243,7 @@ export function hive(zone, main, mapBox) {
       starts[i] = end - (n ? OVERLAP : 0);
       end = starts[i] + lengths[i];
     });
-    round = { began: performance.now(), first, order, starts, lengths, seconds, end: order.length ? end : Infinity };
+    round = { began: performance.now(), first, order, starts, lengths, seconds, pages: pagesShown(), end: order.length ? end : Infinity };
   };
 
   const measure = () => {
@@ -732,11 +734,9 @@ export function hive(zone, main, mapBox) {
       measure();
       if (!view) return;
       const failed = before.size > 0 && sites.some((s) => s.state === 'critical' && before.get(s.id) !== 'critical');
-      const pages = sites.map((s) => pageCount(s.switches.length)).join();
-      const moved = pages !== round?.pages || sites.length !== places.length || sites.some((s, i) => s.id !== places[i]);
+      const moved = pagesShown() !== round?.pages || sites.length !== places.length || sites.some((s, i) => s.id !== places[i]);
       if (!round || !same || failed || moved || (!frozen && sites.some((s, i) => round.order.includes(i) !== opens(s)))) {
         begin(failed ? SOON : pref('tv_hive_seconds'));
-        round.pages = pages;
       }
       halt();
       request = requestAnimationFrame(frame);
