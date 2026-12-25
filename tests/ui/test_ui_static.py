@@ -65,6 +65,7 @@ with open(os.path.join(ROOT, 'contract', 'schemas', 'loops.schema.json'), encodi
 LOOP_ROLES = LOOP['stranger']['anyOf'][0]['properties']['role']['enum']
 NEWS_SOURCES = ['certfr', 'cisa', 'cve', 'lmi']
 DYNAMIC_KEYS = {
+    'decor': ['none', 'winter', 'spring', 'summer', 'autumn'],
     'alerts': ['risk', 'touches', 'read_here'],
     'alerts.filter': ['all', 'mine', 'certfr', 'cisa', 'cve'],
     'alerts.section': ['mine', 'others', 'done'],

@@ -9,6 +9,7 @@ const KEY = 'librepulse.preferences.v1';
 const DEFAULTS = {
   language: 'auto',          // auto | fr | en
   theme: 'auto',             // auto | dark | light
+  decor: 'none',             // decoration of the pages: none, or an id of components/decor-catalogue.js
   refresh_seconds: 60,       // how often the interface checks for a new run
   open_entities: [],         // entity cards opened on the home page (closed by default, as in 2.10.1)
   home_tiles: ['switches', 'unreachable', 'ports', 'errors', 'outages', 'free', 'health'],   // tiles of the home page, in order
@@ -69,7 +70,7 @@ const DEFAULTS = {
 };
 
 // Kept by each browser, never part of the common settings.
-const OWN = ['language', 'theme', 'open_entities', 'dns_closed', 'dns_last'];
+const OWN = ['language', 'theme', 'decor', 'open_entities', 'dns_closed', 'dns_last'];
 export const SHARED_KEYS = Object.keys(DEFAULTS).filter((k) => !OWN.includes(k));
 
 const IMAGE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
@@ -113,6 +114,7 @@ export function validValue(name, v) {
   if (RANGES[name]) return Number.isInteger(v) && v >= RANGES[name][0] && v <= RANGES[name][1];
   if (name === 'librenms_url') return v === '' || (typeof v === 'string' && v.length <= 120 && /^(https?:\/\/[^\s/]+)?\/[^\s"'<>]*$/.test(v));
   if (name === 'logo' || name === 'background' || name === 'librenms_logo_image') return v === '' || (typeof v === 'string' && IMAGE.test(v));
+  if (name === 'decor') return typeof v === 'string' && /^[a-z][a-z0-9_]{0,30}$/.test(v);   // one that no longer exists: no decoration
   if (name === 'title') return typeof v === 'string' && v.length <= 60;
   if (name === 'subtitle') return typeof v === 'string' && v.length <= 120;
   if (name === 'widgets') return v === null || Array.isArray(v);

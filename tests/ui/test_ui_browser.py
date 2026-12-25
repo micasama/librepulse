@@ -3409,6 +3409,93 @@ class Browser(unittest.TestCase):
         expect(page.locator('#header-status')).to_be_visible()
         page.context.close()
 
+    def quiet_page(self):
+        """Page of a network without a loop: during an alert there is no decoration."""
+        with open(os.path.join(EXAMPLES, 'loops.json'), encoding='utf-8') as f:
+            doc = dict(json.load(f), loops=[])
+        page = self.page('fr-FR')
+        page.route(re.compile(r'/data/loops\.json'), lambda route: route.fulfill(json=doc))
+        return page
+
+    def test_decoration_of_the_pages(self):
+        page = self.quiet_page()
+        self.visit(page, '#/')
+        layers = page.locator('.decor')
+        expect(layers).to_have_count(0)  # none unless it is chosen
+        page.click('header [data-action="menu"]')
+        expect(page.locator('[data-decor-choice="none"]')).to_have_attribute('aria-pressed', 'true')
+        ids = page.evaluate("import('./components/decor-catalogue.js').then((m) => Object.keys(m.DECORS))")
+        self.assertEqual(ids, ['winter', 'spring', 'summer', 'autumn'])
+        for decor in ids:
+            with self.subTest(decor=decor):
+                choice = page.locator(f'[data-decor-choice="{decor}"]')
+                choice.click()
+                expect(choice).to_have_attribute('aria-pressed', 'true')
+                self.assertEqual(page.locator('.decor-choice[aria-pressed="true"]').count(), 1)
+                self.assertRegex(choice.get_attribute('title'), r'^[A-ZÉ][a-zé]+$')  # its name, translated
+                expect(layers).to_have_count(4)  # background, edges of the cards, garland, logo
+                page.wait_for_selector('.decor-edges > g > *', state='attached')
+                page.wait_for_selector('.decor-garland > *', state='attached')
+                self.assertNotRegex(page.inner_html('.decor-edges'), 'NaN|undefined')
+        row = page.locator('.decor-row')
+        self.assertLessEqual(row.evaluate('r => r.scrollWidth - r.clientWidth'), 0)
+
+        # it follows the cards of any page, takes no click, and does not make the page longer
+        placed = """() => {
+          const tops = [...document.querySelectorAll('.decor-edges > g')].map((g) => g.transform.baseVal[0].matrix.f - scrollY);
+          const cards = [...document.querySelectorAll('.tile, .entity, .widget, .card, .detail-card')]
+            .map((c) => c.getBoundingClientRect().top);
+          return tops.length > 0 && tops.every((y) => cards.some((c) => Math.abs(c - y) < 1.5));
+        }"""
+        for view in ('#/', '#/switch/2', '#/status'):
+            self.visit(page, view)
+            page.wait_for_function(placed)
+        self.assertEqual(
+            page.evaluate("[...document.querySelectorAll('.decor')].map((d) => getComputedStyle(d).pointerEvents)"),
+            ['none'] * 4,
+        )
+        height = 'document.documentElement.scrollHeight'
+        before = page.evaluate(height)
+        page.evaluate("document.querySelectorAll('.decor').forEach((d) => d.remove())")
+        self.assertEqual(page.evaluate(height), before)
+
+        # kept by this browser only; hidden by a loop alert and by the TV mode
+        page.reload()
+        page.wait_for_selector('.decor-edges > g > *', state='attached')
+        shared = page.evaluate("import('./core/prefs.js').then((m) => 'decor' in m.sharedValues())")
+        self.assertFalse(shared)
+        page.evaluate("document.body.classList.add('has-loop')")
+        self.assertEqual(page.locator('.decor:visible').count(), 0)
+        page.evaluate("document.body.classList.remove('has-loop')")
+        page.locator('.decor-garland').wait_for()
+        self.visit(page, '#/tv')
+        self.assertEqual(page.locator('.decor:visible').count(), 0)
+
+        # a decoration that no longer exists: none, without an error
+        self.visit(page, '#/')
+        page.evaluate("""localStorage.setItem('librepulse.preferences.v1', '{"decor": "gone"}')""")
+        page.reload()
+        page.wait_for_selector('main#view > :not(.loading)')
+        expect(layers).to_have_count(0)
+        expect(page.locator('[data-decor-choice="none"]')).to_have_attribute('aria-pressed', 'true')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_decoration_without_movement(self):
+        page = self.quiet_page()
+        page.emulate_media(reduced_motion='reduce')
+        self.visit(page, '#/')
+        page.click('header [data-action="menu"]')
+        page.click('[data-decor-choice="autumn"]')
+        page.wait_for_selector('.decor-garland.still > *', state='attached')
+        page.wait_for_selector('.decor-edges > g > *', state='attached')
+        self.assertEqual(page.evaluate("document.querySelector('.decor-hung').getAnimations().length"), 0)
+        empty = """() => { const c = document.querySelector('.decor-sky');
+          return !c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(Boolean); }"""
+        self.assertTrue(page.evaluate(empty), 'leaves fall')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
 
 if __name__ == '__main__':
     unittest.main()

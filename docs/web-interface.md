@@ -40,12 +40,13 @@ ui/
                    settings-dialog (the « Paramètres » dialog and its thirteen tabs), maintenance (its LibreNMS commands), server-logs,
                    loop-band (red scrolling band « Alerte boucle »; `<body>` has the class `has-loop` and the document gets
                    the event `librepulse:loop` while it is shown),
+                   decor (decoration of the pages, over the cards found in the page) and decor-catalogue (what each one draws: add one there and its name in `i18n`),
                    news-band (blue scrolling band of the home page, gives its place to loop-band), news-settings,
                    tv-* (model, shared pieces and one module per layout of the TV mode, tv-hive for the hexagons of « Carte vivante », tv-radio, tv-news, tv-settings, tv-alerts for « Classique »)
   views/           one module per page: home, switch (+ port-sheet), search, map, access-points, firewalls, alerts, vlans, networks,
                    traffic, status, tv, settings; findings (notable ports, shared)
   i18n/            fr.json, en.json
-  css/             base, home, faceplate, port-sheet, map, firewalls, chart, lists, loops, news, tv, tv-layouts, tv-classic, settings
+  css/             base, home, faceplate, port-sheet, map, firewalls, chart, lists, loops, news, tv, tv-layouts, tv-classic, settings, decor
 ```
 
 ## Pages
@@ -82,7 +83,7 @@ Set by whoever serves the page, as attributes of `<html>` (the installer sets `d
 | `data-api-url` | endpoint of the server (`server/api.php`); empty: read-only page, no session | empty |
 | `data-librenms-url` | base address of LibreNMS, for links to its device and port pages, its graphs and « Back to LibreNMS »; empty: none (an address set in « Paramètres > Apparence », `librenms_url`, wins) | empty |
 
-Preferences of a user (language, theme, refresh, folded entities, layout of the TV mode) stay in their browser (`localStorage`).
+Preferences of a user (language, theme, `decor`, refresh, folded entities, layout of the TV mode) stay in their browser (`localStorage`).
 
 ## Server endpoint
 
