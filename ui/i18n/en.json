@@ -144,7 +144,8 @@
     "other": "{count} slow"
    }
   },
-  "search": "Search a switch, a PC, an IP, a MAC address, a port description…",
+  "search": "Switch, PC, IP, MAC…",
+  "search_help": "Search a switch, a PC, an IP, a MAC address, a port description…",
   "clear": "Clear the search",
   "export": "Export",
   "button_help": {

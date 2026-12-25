@@ -1744,6 +1744,11 @@ class Browser(unittest.TestCase):
         page.wait_for_timeout(600)
         after = field.bounding_box()
         self.assertGreater(after['width'], before['width'] + 100)
+        page.fill('#home-search', 'sw')  # 3.1: the magnifier stays white on its badge, in both themes
+        for theme in ('dark', 'light'):
+            page.evaluate('theme => { document.documentElement.dataset.theme = theme; }', theme)
+            expect(field.locator('> .icon')).to_have_css('color', 'rgb(255, 255, 255)')
+        page.fill('#home-search', '')
         # everything stays on the line of the field
         for chosen in page.locator('.home-toolbar .filter, .home-toolbar .button').all():
             box = chosen.bounding_box()

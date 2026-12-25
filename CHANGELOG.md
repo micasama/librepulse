@@ -28,6 +28,7 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   en `https:` et cet annuaire, rien d'autre. Relancer `install.sh` met à jour celle de nginx ou d'Apache.
 - **Boutons « Plein écran » et « Quitter le mode TV »** plus grands et plus visibles, dans le panneau de gauche au lieu d'être
   collés à son bord. « Plein écran » disparaît quand l'écran l'est déjà.
+- **Recherche de l'accueil** : loupe dans une pastille aux couleurs du logo, barre plus haute, texte d'aide qui n'est plus coupé.
 - **Menu Paramètres** : « Mettre à jour maintenant » devient « Relire les données LibreNMS », en bas du menu.
 - **Ascenseurs** aux couleurs de LibrePulse (dégradé bleu vers cyan, arrondis), dans toutes les pages, tableaux et fenêtres.
   Sous Firefox, qui ne permet pas le dégradé : fins et bleus.

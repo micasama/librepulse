@@ -144,7 +144,8 @@
     "other": "{count} lents"
    }
   },
-  "search": "Rechercher un switch, un PC, une IP, une adresse MAC, une description de port…",
+  "search": "Switch, PC, IP, MAC…",
+  "search_help": "Rechercher un switch, un PC, une IP, une adresse MAC, une description de port…",
   "clear": "Effacer la recherche",
   "export": "Exporter",
   "button_help": {

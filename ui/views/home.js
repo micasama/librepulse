@@ -237,7 +237,7 @@ export async function show(main, route) {
   render(main, html`${warning}
     <div class="toolbar home-toolbar">
       <div class="field grow${query ? ' filled' : ''}">${icon('search', 14)}
-        <input id="home-search" type="search" autocomplete="off" value="${query}" placeholder="${t('home.search')}" aria-label="${t('search.label')}">
+        <input id="home-search" type="search" autocomplete="off" value="${query}" placeholder="${t('home.search')}" title="${t('home.search_help')}" aria-label="${t('search.label')}">
         <button type="button" class="clear" data-action="clear" title="${t('home.clear')}" aria-label="${t('home.clear')}">×</button></div>
       ${filterChip('alerts')}${filterChip('unreachable')}
       <span class="toolbar-buttons">
