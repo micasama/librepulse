@@ -1329,8 +1329,15 @@ class Browser(unittest.TestCase):
         self.assertIn('Volume de données', page.inner_text('#widgets'))
         # « Ajouter un widget »: a second one, kept in this browser
         page.click('[data-wg-add]')
-        page.click('[data-wg-kind="traffic"]')
+        choice = page.locator('[data-wg-kind="traffic"]')  # 3.1: said to be in place, can still be added
+        expect(choice.locator('.add-placed')).to_have_text('✓ Déjà en place')
+        expect(choice.locator('.add-word')).to_have_text('Ajouter encore')
+        expect(page.locator('[data-wg-kind="top_links"] .add-placed')).to_have_count(0)
+        choice.click()
         page.wait_for_selector('[data-widget="w2"]')
+        page.click('[data-wg-add]')
+        expect(choice.locator('.add-placed')).to_have_text('✓ Déjà en place (2 fois)')
+        page.click('[data-wg-add]')
         self.assertIn('3 widgets', page.inner_text('#widget-count'))
         # period and customisation apply at once
         page.click('[data-widget="w2"] [data-wg-period="7d"]')

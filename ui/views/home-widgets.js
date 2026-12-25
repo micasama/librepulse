@@ -489,8 +489,11 @@ export function mountDashboard(root, ctx, order) {
       menu.hidden = true;
       return;
     }
+    const placed = widgetList();
+    const count = (k) => placed.filter((w) => w.type === k).length;   // already on the dashboard: said, never refused (3.1)
+    const badge = (n) => (n ? html`<em class="add-placed">✓ ${n > 1 ? t('home.widget.placed_many', { count: n }) : t('home.widget.placed')}</em>` : '');
     render(menu, html`${Object.keys(KINDS).map((k) => html`<button type="button" class="add-choice" data-wg-kind="${k}"><span class="widget-icon">${tileIcon(KINDS[k].picture, 18)}</span>
-      <span><b>${kindName(k)}</b><small>${t(`home.widget.kinds.${k}.help`)}</small></span><span class="add-word">${t('home.widget.add_word')}</span></button>`)}
+      <span><b>${kindName(k)}</b>${badge(count(k))}<small>${t(`home.widget.kinds.${k}.help`)}</small></span><span class="add-word">${t(count(k) ? 'home.widget.add_again' : 'home.widget.add_word')}</span></button>`)}
 `);
     menu.hidden = false;
   };

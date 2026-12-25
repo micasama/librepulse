@@ -615,6 +615,9 @@
   "widget": {
    "add": "Add a widget",
    "add_word": "Add",
+   "add_again": "Add another",
+   "placed": "Already in place",
+   "placed_many": "Already in place ({count} times)",
    "kinds": {
     "todo": {
      "name": "To handle now",
