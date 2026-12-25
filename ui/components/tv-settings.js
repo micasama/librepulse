@@ -176,7 +176,7 @@ export function radio(box, { change, message, closing }) {
         message(t('settings.radio.not_heard', { name: s.name }), 'critical');
       }
     }
-    if (alive()) draw();
+    if (alive()) keep(draw);   // the answer comes later: what was typed meanwhile stays
   };
 
   // What is typed in the editor, checked. null: something is missing (said in the message line).
