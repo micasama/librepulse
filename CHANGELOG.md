@@ -28,6 +28,12 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   en `https:` et cet annuaire, rien d'autre. Relancer `install.sh` met à jour celle de nginx ou d'Apache.
 - **Boutons « Plein écran » et « Quitter le mode TV »** plus grands et plus visibles, dans le panneau de gauche au lieu d'être
   collés à son bord. « Plein écran » disparaît quand l'écran l'est déjà.
+- **Page d'un switch** : la liste des ports s'affiche en entier, sans ascenseur à elle. Les titres des colonnes restent
+  visibles sous l'en-tête quand la page défile (écrans d'au moins 1480 pixels de large).
+- **Façade** : l'étiquette du port pointé ou sélectionné passe en jaune, comme le port, et les autres étiquettes s'estompent.
+- **Commandes utiles** : le titre, la croix et la recherche restent en place, seule la liste défile, avec un ascenseur
+  arrondi ; croix bien visible ; un clic à côté ferme la fenêtre ; la touche Entrée dans la recherche ne la ferme plus.
+- **Bouton « Haut de page »** en bas à droite de toutes les pages, sauf le mode TV, dès que la page a défilé.
 - **Alertes de sécurité** : CERT-FR (ANSSI), failles déjà exploitées de la CISA et CVE critiques, les marques trouvées sur le
   réseau d'abord. Bandeau bleu défilant sur l'accueil (il devient rouge pendant une boucle), page « Alertes de sécurité » avec
   les versions touchées et celles lues ici, « Marquer traitée », produits à suivre. « Marque vue ici » ne veut pas dire

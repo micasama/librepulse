@@ -16,6 +16,7 @@ import { loadSession, canRequest, request, ApiError } from './core/api.js';
 import { setHeader, setHeaderDefaults, dataState, dataCompact } from './components/header.js';
 import { librenmsBase, UI_URL } from './core/settings.js';
 import { openSettings } from './components/settings-dialog.js';
+import { addBackToTop } from './components/back-to-top.js';
 import { showLoopBand } from './components/loop-band.js';
 import { showNewsBand } from './components/news-band.js';
 import { drawLibrenmsButton, firewallButton, settingsButton, tvButton } from './components/header-buttons.js';
@@ -39,6 +40,7 @@ const VIEWS = {
 
 let leaveView = null;
 let drawing = 0;
+let headerSize = null;
 
 function applyTheme() {
   const choice = pref('theme');
@@ -82,6 +84,12 @@ function frame() {
     </defs></svg>
     <footer class="app-footer" id="footer"></footer>`);
   drawLibrenmsButton(document.querySelector('.app-header'));
+  addBackToTop();
+  if (headerSize) headerSize.disconnect();
+  headerSize = new ResizeObserver(([entry]) => {   // the titles of a long table stop under the header (table of the ports)
+    document.documentElement.style.setProperty('--header-height', `${Math.floor(entry.target.getBoundingClientRect().height)}px`);
+  });
+  headerSize.observe(document.querySelector('.app-header'));
 
   const menu = document.getElementById('header-menu');
   const menuButton = document.querySelector('[data-action="menu"]');

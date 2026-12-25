@@ -522,7 +522,16 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.locator('.faceplate g.port.pointed').count(), 1)
         port.hover()
         expect(label).to_have_class(re.compile('pointed'))
+        yellow = 'rgb(253, 224, 71)'
+        expect(label.locator('rect')).to_have_css('fill', yellow)
+        port.click()  # selected: the label stays lit without the mouse
         page.mouse.move(2, 2)
+        label = page.locator(f'.faceplate g.label[data-label="{key}"]')
+        expect(label.locator('rect')).to_have_css('fill', yellow)
+        inside = label.evaluate(
+            "l => l.querySelector('rect').getBBox().width - l.querySelector('text').getBBox().width"
+        )
+        self.assertGreater(inside, 8, 'the letters fill the label')
         expect(page.locator('.faceplate .pointed')).to_have_count(0)
         expect(page.locator('.bubble')).to_be_hidden()
         self.visit(page, '#/firewalls')
@@ -2577,6 +2586,23 @@ class Browser(unittest.TestCase):
         for name, command in (('netgear', 'no poe\npoe'), ('ubiquiti', 'poe opmode shutdown\npoe opmode auto')):
             page.select_option('#commands-family', name)
             self.assertEqual(dialog.locator('.cmd-line code').all_inner_texts(), [command])
+        # 3.1: only the list scrolls, Enter in the search keeps the window, a click beside it closes it
+        page.fill('#commands-filter', '')
+        page.press('#commands-filter', 'Enter')
+        expect(dialog).to_be_visible()
+        self.assertEqual(dialog.evaluate('d => d.scrollHeight - d.clientHeight'), 0)
+        self.assertGreater(dialog.locator('#commands-body').evaluate('b => b.scrollHeight - b.clientHeight'), 100)
+        box = dialog.bounding_box()
+        page.mouse.move(box['x'] + 60, box['y'] + 30)  # a selection that ends outside
+        page.mouse.down()
+        page.mouse.move(5, 5)
+        page.mouse.up()
+        expect(dialog).to_be_visible()
+        page.mouse.click(5, 5)
+        expect(dialog).to_be_hidden()
+        page.click('.panel button[data-commands]')
+        dialog.locator('.dialog-close').click()
+        expect(dialog).to_be_hidden()
         self.assertEqual(page.problems, [])
         page.context.close()
 
@@ -2938,6 +2964,50 @@ class Browser(unittest.TestCase):
             expect(page.locator('.who-card.main')).to_contain_text('Hors ligne')
             self.assertEqual(page.problems, [])
             page.context.close()
+
+    def test_ports_without_scroll_bar_and_back_to_top(self):
+        # 3.1: the table of the ports has no scroll bar of its own, every page has a button back to its top
+        path = os.path.join(self.data, 'devices', '2.json')
+        with open(path, encoding='utf-8') as f:
+            doc = json.load(f)
+        doc['ports'] = [dict(p, port_id=p['port_id'] + 1000 * n) for n in range(30) for p in doc['ports']]
+        page = self.page('fr-FR')
+        page.route(re.compile(r'/data/devices/2\.json'), lambda route: route.fulfill(json=doc))
+        for width in (1600, 1300):
+            page.set_viewport_size({'width': width, 'height': 700})
+            self.visit(page, '#/switch/2')
+            wrap = page.locator('.ports-wrap')
+            self.assertGreater(wrap.bounding_box()['height'], 700)
+            self.assertLessEqual(wrap.evaluate('w => w.scrollHeight - w.clientHeight'), 0)
+        page.set_viewport_size({'width': 1600, 'height': 700})
+        button = page.locator('.back-to-top')
+        expect(button).to_be_hidden()
+        page.locator('#port-rows tr').nth(40).evaluate(
+            "r => r.scrollIntoView({ block: 'center', behavior: 'instant' })"
+        )
+        expect(button).to_be_visible()
+        # titles of the columns right under the header and the red banner
+        band = page.locator('.lp-loop-band').bounding_box()
+        title = page.locator('#ports th').first.bounding_box()
+        self.assertAlmostEqual(title['y'], band['y'] + band['height'], delta=1.5)
+        # at the very bottom, above the links of the footer
+        page.evaluate("window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' })")
+        page.wait_for_timeout(300)
+        box = button.bounding_box()
+        self.assertLessEqual(box['y'] + box['height'], page.locator('#footer').bounding_box()['y'])
+        button.click()
+        expect(button).to_be_hidden()
+        self.assertEqual(page.evaluate('window.scrollY'), 0)
+        self.visit(page, '#/tv')
+        expect(button).to_be_hidden()
+        self.assertEqual(page.problems, [])
+        page.goto(self.server.url + 'docs/guide.html')
+        expect(page.locator('.to-top')).to_be_hidden()
+        page.evaluate('window.scrollTo(0, 3000)')
+        page.locator('.to-top').click()
+        expect(page.locator('.to-top')).to_be_hidden()
+        self.assertEqual(page.evaluate('window.scrollY'), 0)
+        page.context.close()
 
     def test_docs_back_to_the_page(self):
         # 3.0.3: « ← Retour à LibrePulse » at the top of the « Code source » page leads to the page itself

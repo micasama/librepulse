@@ -5,6 +5,7 @@
  "nav": {
   "label": "Main menu",
   "skip": "Skip to content",
+  "to_top": "Back to top",
   "home": "Switches",
   "map": "Map",
   "access_points": "Access points",

@@ -38,6 +38,15 @@ code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-siz
 .stop-accent { stop-color: var(--accent); } .stop-accent2 { stop-color: var(--accent2); }
 [hidden] { display: none !important; }
 
+/* « Haut de page », on every page (components/back-to-top.js); --lift keeps it above the footer */
+.back-to-top { position: fixed; right: 22px; bottom: calc(22px + var(--lift, 0px)); z-index: 8; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  padding: 0; border: 0; color: #fff; cursor: pointer; background: linear-gradient(135deg, var(--accent), var(--violet)); box-shadow: 0 6px 18px rgba(15, 23, 42, .35);
+  opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity .2s, transform .2s, visibility .2s; }
+.back-to-top.on { opacity: 1; visibility: visible; transform: none; }
+.back-to-top:hover { filter: brightness(1.12); }
+.back-to-top:focus-visible { outline: 2px solid var(--accent2); outline-offset: 3px; }
+.tv-mode .back-to-top { display: none; }
+
 /* header */
 .app-header { position: sticky; top: 0; z-index: 10; backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass);
   background: linear-gradient(180deg, rgba(11, 18, 32, .85), rgba(11, 18, 32, .55)); border-bottom: 1px solid var(--border);
@@ -248,7 +257,7 @@ table.facts td { padding: 3px 0; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 @media print {
-  .app-header, .app-footer, .filters, .toolbar, .page-actions, .button { display: none !important; }
+  .app-header, .app-footer, .back-to-top, .filters, .toolbar, .page-actions, .button { display: none !important; }
   body { background: #fff; color: #000; }
   body::before { display: none; }
 }

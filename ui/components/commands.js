@@ -7,6 +7,7 @@
 // and note).
 // `port: true` = also listed in the port sheet.
 
+import { icon } from '../core/icons.js';
 import { html, render } from '../core/html.js';
 import { t, language } from '../core/i18n.js';
 
@@ -728,13 +729,17 @@ export function openCommands(switchName, name, port, vlan) {
     dialog.id = 'commands';
     dialog.className = 'modal commands';
     document.body.append(dialog);
+    // a click beside the window closes it; not a text selection that starts inside and ends outside
+    let pressedBeside = false;
+    dialog.addEventListener('pointerdown', (event) => { pressedBeside = event.target === dialog; });
+    dialog.addEventListener('click', (event) => { if (pressedBeside && event.target === dialog) dialog.close(); });
   }
   render(dialog, html`<form method="dialog">
-    <div class="dialog-head"><h2>${t('commands.title', { name: switchName })}</h2><button class="dialog-close" value="close" title="${t('common.close')}">×</button></div>
+    <div class="dialog-head"><h2>${t('commands.title', { name: switchName })}</h2><button class="dialog-close" value="close" title="${t('common.close')}" aria-label="${t('common.close')}">${icon('close', 18)}</button></div>
     <p class="dialog-note" id="commands-intro"></p>
-    <div class="cmd-tools"><input id="commands-filter" placeholder="${t('commands.filter')}" autocomplete="off">
+    <div class="cmd-tools"><div class="field">${icon('search', 14)}<input type="search" id="commands-filter" placeholder="${t('commands.filter')}" aria-label="${t('commands.filter')}" autocomplete="off"></div>
       <select id="commands-family" class="dialog-select">${Object.entries(FAMILIES).map(([k, f]) => html`<option value="${k}"${k === name ? ' selected' : ''}>${say(f.name).split(' (')[0]}</option>`)}</select></div>
-    <div id="commands-body"></div></form>`);
+    <div id="commands-body" tabindex="0"></div></form>`);
   const select = dialog.querySelector('#commands-family');
   const filter = dialog.querySelector('#commands-filter');
   const update = () => {
@@ -744,6 +749,9 @@ export function openCommands(switchName, name, port, vlan) {
   };
   select.addEventListener('change', update);
   filter.addEventListener('input', update);
+  filter.addEventListener('keydown', (event) => { if (event.key === 'Enter') event.preventDefault(); });   // Enter would send the form: the window would close
   update();
   dialog.showModal();
+  dialog.querySelector('#commands-body').scrollTop = 0;
+  filter.focus();
 }

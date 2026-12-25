@@ -5,6 +5,7 @@
  "nav": {
   "label": "Menu principal",
   "skip": "Aller au contenu",
+  "to_top": "Haut de page",
   "home": "Switchs",
   "map": "Carte",
   "access_points": "Bornes Wi-Fi",

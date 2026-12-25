@@ -234,12 +234,13 @@ function labels(list, top, width, options) {
     if (level < 0) level = ends.length;
     ends[level] = gx + lw;
     const yy = top ? -16 - level * LEVEL : 176 + level * LEVEL;
-    lines.push(html`<line data-label="${p.port_id}" class="${p.oper_status === 'up' ? 'flow' : ''}" x1="${x}" y1="${y}" x2="${x}" y2="${top ? yy + 4 : yy - 13}" stroke="${p.oper_status === 'up' ? '#60A5FA' : '#64748B'}" stroke-width="1.5"/>`);
+    const chosen = p.port_id === options.selectedId ? ' chosen' : '';   // its port is the selected one
+    lines.push(html`<line data-label="${p.port_id}" class="${p.oper_status === 'up' ? 'flow' : ''}${chosen}" x1="${x}" y1="${y}" x2="${x}" y2="${top ? yy + 4 : yy - 13}" stroke="${p.oper_status === 'up' ? '#60A5FA' : '#64748B'}" stroke-width="1.5"/>`);
     const colours = kind === 'ap' ? apColours(accessPointDown(p)) : LABEL_COLOURS[kind];
     const bubble = html`<rect x="${gx}" y="${yy - 13}" width="${lw}" height="18" rx="9" fill="${colours.fill}" stroke="${colours.stroke}"/>
       ${kind === 'ap' ? html`<g transform="translate(${gx + 7},${yy - 10.5})" color="${colours.text}">${icon('wifi_small', 12)}</g>` : ''}
       <text x="${gx + indent}" y="${yy}" font-size="11"${kind === 'ap' ? html` font-weight="700"` : ''} fill="${colours.text}">${shown}</text>`;
-    bubbles.push(html`<g class="label" data-label="${p.port_id}">${target ? html`<a href="${target}">${bubble}</a>` : bubble}</g>`);
+    bubbles.push(html`<g class="label${chosen}" data-label="${p.port_id}">${target ? html`<a href="${target}">${bubble}</a>` : bubble}</g>`);
   });
   return { markup: html`${lines}${bubbles}`, height: 16 + ends.length * LEVEL };
 }

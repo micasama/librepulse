@@ -360,7 +360,7 @@ export async function show(main, route) {
     <section class="card appear delay-table">
       <div class="toolbar"><div class="field">${icon('search', 14)}<input type="search" id="port-search" autocomplete="off" placeholder="${t('switch.port_search')}" aria-label="${t('switch.port_search')}"></div>
         <span id="port-filters">${['up', 'neighbours', ...(doc.ports.some((p) => accessPoints(p).length) ? ['ap'] : []), ...(doc.ports.some((p) => p.aggregate) ? ['lag'] : []), 'cp', 'er', 'au', 'free', 'poe'].map((f) => html`<button type="button" class="filter" data-filter="${f}" title="${t(`switch.filter_help.${f}`)}">${t(`switch.filter.${f}`)}</button>`)}</span></div>
-      <div class="table-wrap"><table class="data ports" id="ports">
+      <div class="table-wrap ports-wrap"><table class="data ports" id="ports">
         <colgroup><col class="c-port"><col class="c-desc"><col class="c-state"><col class="c-speed"><col class="c-rate"><col class="c-rate"><col class="c-use"><col class="c-vlan"><col class="c-neighbour"><col class="c-devices"><col class="c-signals"></colgroup><thead><tr>
         <th data-sort="number">${t('common.port')}</th><th data-sort="text">${t('common.description')}</th><th data-sort="text">${t('port.status')}</th>
         <th data-sort="number">${t('port.speed')}</th><th data-sort="number">↓ ${t('switch.in')}</th><th data-sort="number">↑ ${t('switch.out')}</th>

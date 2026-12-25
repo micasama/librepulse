@@ -78,8 +78,13 @@ rect.glow:not(.frame).s10g { filter: drop-shadow(0 0 4px #3b82f6); } rect.glow:n
 /* a port and its label, lit together under the mouse */
 .faceplate .port.pointed { transform: scale(1.22); opacity: 1 !important; }
 .faceplate .port.pointed .frame { stroke: #fde047; stroke-width: 3; stroke-dasharray: none; filter: drop-shadow(0 0 9px #fde047); }
-.faceplate line.pointed { stroke: #fde047; stroke-width: 2.4; }
-.faceplate .label.pointed rect, .faceplate .label:hover rect { filter: brightness(1.25) drop-shadow(0 0 5px rgba(79, 140, 255, .7)); }
+.faceplate line:is(.pointed, .chosen) { stroke: #fde047; stroke-width: 2.4; }
+/* 3.1: the label in the yellow of its port, dark letters, the other labels step back; its edge keeps the colour of its kind */
+.faceplate .label { transition: filter .2s; }
+.faceplate:has(.label:is(.pointed, .chosen)) .label:not(.pointed, .chosen) { filter: grayscale(.6) brightness(.55); }   /* still opaque: the lines behind stay hidden */
+.faceplate .label:is(.pointed, .chosen) rect { fill: #fde047; stroke-width: 2; filter: drop-shadow(0 0 7px rgba(253, 224, 71, .95)); }
+.faceplate .label:is(.pointed, .chosen) text { fill: #111827; }
+.faceplate .label:is(.pointed, .chosen) g { color: #111827; }
 .faceplate .label text { font-family: Arial, sans-serif; }
 
 /* highlight modes (« repérer »): the other ports fade, the chosen ones blink */

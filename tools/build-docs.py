@@ -32,6 +32,7 @@ POLICY = (
 # « Retour à LibrePulse »: ../ beside LibreNMS; back.js gives the real address of the page (plugin: /librepulse/,
 # while these pages are served from /plugins/librepulse/docs/)
 BACK = '<a class="back-to-page" href="../">← Retour à LibrePulse</a>'
+TOP = '<a class="to-top" href="#" title="Haut de page" aria-label="Haut de page">↑</a>'
 ICON = (
     '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">'
     '<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 12h.01M10 12h.01M14 12h.01M18 12h.01"/></svg>'
@@ -98,6 +99,7 @@ def page(title, subtitle, sections, name):
 </div>
 <footer>© 2026 micasama · LibrePulse {VERSION} · licence GPL-3.0-or-later ·
 <a href="index.html">Code source</a> · <a href="guide.html">Guide</a> · {BACK}</footer>
+{TOP}
 </body>
 </html>
 """
