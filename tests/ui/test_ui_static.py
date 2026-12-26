@@ -68,7 +68,12 @@ DYNAMIC_KEYS = {
     'decor': ['none', 'winter', 'spring', 'summer', 'autumn'],
     'alerts': ['risk', 'touches', 'read_here'],
     'alerts.filter': ['all', 'mine', 'certfr', 'cisa', 'cve'],
-    'alerts.section': ['mine', 'others', 'done'],
+    'alerts.section': ['mine', 'others', 'list', 'done'],
+    'alerts.kind': ['certfr_alert', 'certfr_notice', 'cisa', 'cve'],
+    'alerts.by': ['sort', 'level', 'days', 'brand'],
+    'alerts.sort': ['importance', 'newest', 'oldest', 'level', 'name', 'name_desc'],
+    'alerts.sorted': ['newest', 'oldest', 'level', 'name', 'name_desc'],
+    'alerts.level': ['all', 'exploited', 'ongoing', 'critical'],
     'settings.news': [
         *(f'home_speed.{v}' for v in ('slow', 'normal', 'fast')),
         *(f'filter.{v}' for v in ('all', 'mine')),

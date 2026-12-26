@@ -57,7 +57,13 @@ PAGES = {
     for p in (
         notice('CERTFR-2026-ALE-901', 'Vulnérabilité dans Cisco ASA', 'Cisco', 'ASA', 3, ['CVE-2026-900001']),
         notice('CERTFR-2026-ALE-902', 'Vulnérabilité dans Exemple', 'Exemple', '', 9, closed=iso(NOW - DAY)),
-        notice('CERTFR-2026-AVI-9001', '[MàJ] Multiples vulnérabilités dans les produits Axis', 'Axis', 'AXIS OS'),
+        notice(
+            'CERTFR-2026-AVI-9001',
+            '[MàJ] Multiples vulnérabilités dans les produits Axis',
+            'Axis',
+            'AXIS OS',
+            cves=[f'CVE-2026-90003{i}' for i in range(9)],
+        ),
         notice('CERTFR-2026-AVI-9002', 'Multiples vulnérabilités dans Inconnu', 'Inconnu', 'Rien'),
         notice('CERTFR-2026-AVI-9003', 'Vulnérabilité dans Microsoft Exchange', 'Microsoft', 'Exchange Server'),
     )
@@ -178,6 +184,7 @@ class News(unittest.TestCase):
         self.assertEqual((by_id['CVE-2026-900010']['title'], by_id['CVE-2026-900010']['cve_count']), ('Axis Camera', 2))
         self.assertNotIn('CVE-2026-900001', by_id, 'already told by CERT-FR')
         self.assertNotIn('CVE-2020-900012', by_id)
+        self.assertEqual(len(by_id['CERTFR-2026-AVI-9001']['cves']), 9, 'all of them: the page searches in them')
         self.assertEqual(by_id['CVE-2026-900020']['title'], 'Autre Produit: A flaw in it.')
         self.assertEqual(by_id['CVE-2026-900020']['cvss'], 9.8)
         self.assertNotIn('CVE-2026-900021', by_id, 'rejected')

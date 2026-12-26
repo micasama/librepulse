@@ -71,6 +71,50 @@ export function newsDate(at) {
 const rank = (a) => (isMine(a) ? 4 : 0) + (isAlert(a) ? 2 : 0) + (a.exploited ? 1 : 0);
 export const byImportance = (a, b) => rank(b) - rank(a) || (b.updated_at || 0) - (a.updated_at || 0);
 
+// ---- order, filters and search of the page
+const names = () => new Intl.Collator(language(), { numeric: true, sensitivity: 'base' }).compare;
+const at = (a) => a.updated_at || a.published_at || 0;
+const byDate = (a, b) => at(b) - at(a);
+// Used in attacks, then alerts of CERT-FR in progress, then the score: the sources seldom give one, no score is last.
+const byLevel = (a, b) => b.exploited - a.exploited || b.ongoing - a.ongoing || (b.cvss ?? -1) - (a.cvss ?? -1) || byDate(a, b);
+
+export const SORTS = {
+  importance: () => byImportance,
+  newest: () => byDate,
+  oldest: () => (a, b) => byDate(b, a),
+  level: () => byLevel,
+  name: () => { const compare = names(); return (a, b) => compare(alertTitle(a), alertTitle(b)) || byDate(a, b); },
+  name_desc: () => { const compare = names(); return (a, b) => compare(alertTitle(b), alertTitle(a)) || byDate(a, b); },
+};
+
+export const LEVELS = {
+  all: () => true,
+  exploited: (a) => a.exploited,
+  ongoing: (a) => a.ongoing,
+  critical: (a) => a.cvss !== null && a.cvss >= 9,
+};
+
+export const PERIODS = [7, 30, 90];   // days
+export const isWithin = (a, days, now = Date.now() / 1000) => at(a) >= now - days * DAY;
+
+// Words of a search, without case nor accents: « execution » finds « Exécution ».
+const folded = (text) => String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export const searchWords = (query) => folded(query).split(/\s+/).filter(Boolean);
+
+// Every word is somewhere in the alert: title, reference, source, brand, product, risks, versions touched, CVE.
+export function matches(doc, a, words) {
+  if (!words.length) return true;
+  const brand = brandOf(doc, a);
+  const text = folded([alertTitle(a), a.reference, sourceName(a.source), brand ? brand.name : '', a.product || '', ...a.risks, ...a.affected, ...a.cves].join(' '));
+  return words.every((w) => text.includes(w));
+}
+
+// The same list, what the search found first: a row only shows the first two.
+export function foundFirst(list, words) {
+  const found = (text) => words.some((w) => w.length > 2 && folded(text).includes(w));
+  return words.length ? [...list.filter(found), ...list.filter((x) => !found(x))] : list;
+}
+
 // What scrolls: alerts of CERT-FR in progress, and exploited flaws of the brands seen here, without those handled.
 export function bandAlerts(doc, now = Date.now() / 1000) {
   return doc.alerts.filter((a) => (a.updated_at || 0) > now - BAND_DAYS * DAY && !isDone(a)

@@ -3564,7 +3564,8 @@
    "others": "Les autres",
    "others_note": "aucune marque correspondante trouvée sur le réseau",
    "done": "Traitées",
-   "done_note": "une alerte mise à jour par sa source revient dans la liste"
+   "done_note": "une alerte mise à jour par sa source revient dans la liste",
+   "list": "Alertes"
   },
   "show_all": "Tout afficher ({count})",
   "nothing": "Rien à afficher ici.",
@@ -3573,6 +3574,53 @@
   "tv_label": "Actualités",
   "tv_brief": "En bref",
   "tv_stale": "liste du {date}, Internet injoignable",
-  "nvd": "Les CVE critiques viennent du NVD : ce produit utilise l'API du NVD, sans être approuvé ni certifié par le NVD."
+  "nvd": "Les CVE critiques viennent du NVD : ce produit utilise l'API du NVD, sans être approuvé ni certifié par le NVD.",
+  "search": "Rechercher : nom, marque, CVE, version…",
+  "by": {
+   "sort": "Trier",
+   "level": "Criticité",
+   "days": "Date",
+   "brand": "Marque"
+  },
+  "sort": {
+   "importance": "Vos marques d'abord",
+   "newest": "Plus récentes d'abord",
+   "oldest": "Plus anciennes d'abord",
+   "level": "Plus critiques d'abord",
+   "name": "Nom, de A à Z",
+   "name_desc": "Nom, de Z à A"
+  },
+  "sorted": {
+   "newest": "de la plus récente à la plus ancienne",
+   "oldest": "de la plus ancienne à la plus récente",
+   "level": "déjà exploitées, puis alertes CERT-FR en cours, puis note CVSS",
+   "name": "par nom, de A à Z",
+   "name_desc": "par nom, de Z à A"
+  },
+  "level": {
+   "all": "Toutes",
+   "exploited": "Déjà exploitées",
+   "ongoing": "Alertes en cours",
+   "critical": "CVSS 9 et plus"
+  },
+  "any_date": "Toutes",
+  "last_days": {
+   "one": "{count} dernier jour",
+   "other": "{count} derniers jours"
+  },
+  "any_brand": "Toutes",
+  "found": {
+   "one": "{count} alerte sur {total}",
+   "other": "{count} alertes sur {total}"
+  },
+  "clear": "Effacer les filtres",
+  "not_found": "Aucune alerte à traiter ne correspond à cette recherche.",
+  "kind": {
+   "certfr_alert": "Alerte",
+   "certfr_notice": "Avis",
+   "cisa": "Faille exploitée",
+   "cve": "CVE critique"
+  },
+  "brand_help": "Survoler pour voir ses alertes dans la liste, cliquer pour les garder"
  }
 }
