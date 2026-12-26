@@ -754,8 +754,6 @@
    },
    "resize": "Glisser pour changer la taille du widget (ou flèches du clavier)",
    "height_px": "Sur mesure ({px} px)",
-   "expand": "Agrandir",
-   "collapse": "Réduire",
    "off_scale": "pic {time} : {rate}, hors échelle"
   },
   "ignored": "ignoré",
