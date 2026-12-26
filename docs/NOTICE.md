@@ -15,8 +15,8 @@ pas arrêté. Résumé en une page : [fiche technique](FICHE-TECHNIQUE.md). Le d
 - La page n'est ouverte qu'aux administrateurs de LibreNMS et aux comptes en lecture globale (`global-read`), parce
   qu'elle montre tout le réseau. Seuls les administrateurs peuvent changer un réglage.
 - Toutes les heures, le serveur lit sur Internet des listes publiques d'alertes de sécurité et d'actualités (CERT-FR, CISA,
-  NVD, Le Monde Informatique). Rien du réseau n'est envoyé. `NEWS = no` dans les réglages arrête ces lectures ; sans
-  Internet, tout le reste fonctionne.
+  NVD, Le Monde Informatique), et toutes les six heures la dernière version publiée de LibrePulse (GitHub).
+  Rien du réseau n'est envoyé. `NEWS = no` dans les réglages arrête ces lectures ; sans Internet, tout le reste fonctionne.
 
 ## Avant
 

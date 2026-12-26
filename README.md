@@ -37,6 +37,10 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
 |---|---|
 | ![Mode TV Classique](docs/captures/mode-tv-classique.png) | ![Logs du serveur](docs/captures/logs.png) |
 
+| Onduleurs : un schéma par onduleur | Bornes Wi-Fi |
+|---|---|
+| ![Onduleurs](docs/captures/onduleurs.png) | ![Bornes Wi-Fi](docs/captures/bornes-wifi.png) |
+
 *(captures réalisées sur des données fictives)*
 
 ## Fonctions
@@ -52,13 +56,15 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
   d'intervention.
 - **Carte des liaisons** : LLDP/CDP, spanning tree, tables MAC et ARP sont croisés. Une liaison que personne n'annonce
   n'est tracée que si le spanning tree et les tables MAC sont d'accord. Une agrégation est un seul trait, avec son nombre
-  de câbles.
+  de câbles. Sous chaque switch, le nombre de bornes Wi-Fi et de caméras.
 - **Pare-feux** regroupés par paire, avec leur haute disponibilité (prouvée, déduite, coupée ou inconnue) et leur boîtier,
   avant et arrière : Stormshield, Fortinet, Palo Alto, Sophos, Netgate, Deciso.
+- **Onduleurs** suivis par LibreNMS, quelle que soit la marque : un schéma chacun, avec le secteur, le bypass, la charge par
+  phase, la batterie et son autonomie. Une valeur que LibreNMS ne relève pas est un tiret.
 - **Boucles et tempêtes de broadcast** : un bandeau rouge nomme le port à débrancher, avec les compteurs que LibreNMS relève
   déjà.
 - **Alertes de sécurité** : CERT-FR (ANSSI), failles déjà exploitées de la CISA et CVE critiques, les marques trouvées sur le
-  réseau d'abord. Rien du réseau n'est envoyé.
+  réseau d'abord ; recherche, tri et filtres. Rien du réseau n'est envoyé.
 - **Recherche** d'un appareil par son nom, son IP ou son adresse MAC.
 - **Vues** : bornes Wi-Fi, VLAN, réseaux IP et DNS inverse, trafic.
 - **Mode TV** pour l'écran de supervision, cinq affichages au choix, dont la carte vivante en hexagones ; bandeau d'actualités et

@@ -240,7 +240,7 @@ moteur (toutes les 5 minutes).</p>
 </tr>
 <tr>
 <td>Tableau de bord (accueil)</td>
-<td>widgets « À traiter maintenant » (un problème par ligne, le plus grave d'abord, pastille rouge avec le nombre), « Volume de données » (tout le réseau, une entité, un switch, un lien ou un port surveillé ; 24 h d'historique pour un switch, un lien ou un port), « Top 5 des liens chargés », « Ports surveillés ». Chaque widget se glisse par sa poignée et change de taille par son coin ; les autres glissent pour lui faire place, Échap annule. « Ajouter un widget » est à droite du titre « Santé des onduleurs » montre ceux cochés dans sa liste ; « Réduire » n'en garde qu'une ligne chacun (état, batterie, autonomie).</td>
+<td>widgets « À traiter maintenant » (un problème par ligne, le plus grave d'abord, pastille rouge avec le nombre), « Volume de données » (tout le réseau, une entité, un switch, un lien ou un port surveillé ; 24 h d'historique pour un switch, un lien ou un port), « Top 5 des liens chargés », « Ports surveillés ». Chaque widget se glisse par sa poignée et change de taille par son coin ; les autres glissent pour lui faire place, Échap annule. « Ajouter un widget » est à droite du titre. « Santé des onduleurs » montre ceux cochés dans sa liste ; « Réduire » n'en garde qu'une ligne chacun (état, batterie, autonomie).</td>
 </tr>
 <tr>
 <td><strong>Bouton Paramètres</strong> (engrenages, en haut)</td>
@@ -933,8 +933,8 @@ pas arrêté. Résumé en une page : <a href="#fiche">fiche technique</a>. Le d�
 <li>La page n'est ouverte qu'aux administrateurs de LibreNMS et aux comptes en lecture globale (<code>global-read</code>), parce
   qu'elle montre tout le réseau. Seuls les administrateurs peuvent changer un réglage.</li>
 <li>Toutes les heures, le serveur lit sur Internet des listes publiques d'alertes de sécurité et d'actualités (CERT-FR, CISA,
-  NVD, Le Monde Informatique). Rien du réseau n'est envoyé. <code>NEWS = no</code> dans les réglages arrête ces lectures ; sans
-  Internet, tout le reste fonctionne.</li>
+  NVD, Le Monde Informatique), et toutes les six heures la dernière version publiée de LibrePulse (GitHub).
+  Rien du réseau n'est envoyé. <code>NEWS = no</code> dans les réglages arrête ces lectures ; sans Internet, tout le reste fonctionne.</li>
 </ul>
 <h2 id="n-avant">Avant</h2>
 <table>
@@ -1294,8 +1294,8 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
 - Mise à jour depuis la 3.0.x : relancer <code>install.sh</code> depuis la nouvelle archive. Réglages, données et façon d'afficher la
   page (à côté de LibreNMS ou plugin) sont gardés. Mêmes versions minimum que la 3.0.4.
 - <strong>Le serveur lit maintenant Internet toutes les heures</strong> pour les alertes de sécurité et les actualités : <code>cert.cyber.gouv.fr</code>,
-  <code>raw.githubusercontent.com</code>, <code>services.nvd.nist.gov</code>, <code>www.lemondeinformatique.fr</code>, <code>api.github.com</code> (nouvelle version de LibrePulse), en direct ou par un proxy. Rien du
-  réseau n'est envoyé, le tri se fait sur le serveur. <code>NEWS = no</code> dans <code>librepulse.conf</code> l'arrête ; sans Internet, tout le
+  <code>raw.githubusercontent.com</code>, <code>services.nvd.nist.gov</code>, <code>www.lemondeinformatique.fr</code>, et toutes les six heures
+  <code>api.github.com</code> (nouvelle version de LibrePulse), en direct ou par un proxy. Rien du réseau n'est envoyé, le tri se fait sur le serveur. <code>NEWS = no</code> dans <code>librepulse.conf</code> l'arrête ; sans Internet, tout le
   reste fonctionne.
 - La règle de sécurité de la page (CSP) change pour la radio du Mode TV : <code>install.sh</code> met à jour celle de nginx ou d'Apache.</p>
 <p><strong>Boucles réseau</strong>

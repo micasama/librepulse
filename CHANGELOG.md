@@ -9,8 +9,8 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - Mise à jour depuis la 3.0.x : relancer `install.sh` depuis la nouvelle archive. Réglages, données et façon d'afficher la
   page (à côté de LibreNMS ou plugin) sont gardés. Mêmes versions minimum que la 3.0.4.
 - **Le serveur lit maintenant Internet toutes les heures** pour les alertes de sécurité et les actualités : `cert.cyber.gouv.fr`,
-  `raw.githubusercontent.com`, `services.nvd.nist.gov`, `www.lemondeinformatique.fr`, `api.github.com` (nouvelle version de LibrePulse), en direct ou par un proxy. Rien du
-  réseau n'est envoyé, le tri se fait sur le serveur. `NEWS = no` dans `librepulse.conf` l'arrête ; sans Internet, tout le
+  `raw.githubusercontent.com`, `services.nvd.nist.gov`, `www.lemondeinformatique.fr`, et toutes les six heures
+  `api.github.com` (nouvelle version de LibrePulse), en direct ou par un proxy. Rien du réseau n'est envoyé, le tri se fait sur le serveur. `NEWS = no` dans `librepulse.conf` l'arrête ; sans Internet, tout le
   reste fonctionne.
 - La règle de sécurité de la page (CSP) change pour la radio du Mode TV : `install.sh` met à jour celle de nginx ou d'Apache.
 

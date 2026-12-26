@@ -106,6 +106,20 @@ l'appareil branché dessus, sur une seule page.</p>
 </tr>
 </tbody>
 </table>
+<table>
+<thead>
+<tr>
+<th>Onduleurs : un schéma par onduleur</th>
+<th>Bornes Wi-Fi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><img alt="Onduleurs" src="captures/onduleurs.png"></td>
+<td><img alt="Bornes Wi-Fi" src="captures/bornes-wifi.png"></td>
+</tr>
+</tbody>
+</table>
 <p><em>(captures réalisées sur des données fictives)</em></p>
 <h2 id="l-fonctions">Fonctions</h2>
 <ul>
@@ -120,13 +134,15 @@ l'appareil branché dessus, sur une seule page.</p>
   d'intervention.</li>
 <li><strong>Carte des liaisons</strong> : LLDP/CDP, spanning tree, tables MAC et ARP sont croisés. Une liaison que personne n'annonce
   n'est tracée que si le spanning tree et les tables MAC sont d'accord. Une agrégation est un seul trait, avec son nombre
-  de câbles.</li>
+  de câbles. Sous chaque switch, le nombre de bornes Wi-Fi et de caméras.</li>
 <li><strong>Pare-feux</strong> regroupés par paire, avec leur haute disponibilité (prouvée, déduite, coupée ou inconnue) et leur boîtier,
   avant et arrière : Stormshield, Fortinet, Palo Alto, Sophos, Netgate, Deciso.</li>
+<li><strong>Onduleurs</strong> suivis par LibreNMS, quelle que soit la marque : un schéma chacun, avec le secteur, le bypass, la charge par
+  phase, la batterie et son autonomie. Une valeur que LibreNMS ne relève pas est un tiret.</li>
 <li><strong>Boucles et tempêtes de broadcast</strong> : un bandeau rouge nomme le port à débrancher, avec les compteurs que LibreNMS relève
   déjà.</li>
 <li><strong>Alertes de sécurité</strong> : CERT-FR (ANSSI), failles déjà exploitées de la CISA et CVE critiques, les marques trouvées sur le
-  réseau d'abord. Rien du réseau n'est envoyé.</li>
+  réseau d'abord ; recherche, tri et filtres. Rien du réseau n'est envoyé.</li>
 <li><strong>Recherche</strong> d'un appareil par son nom, son IP ou son adresse MAC.</li>
 <li><strong>Vues</strong> : bornes Wi-Fi, VLAN, réseaux IP et DNS inverse, trafic.</li>
 <li><strong>Mode TV</strong> pour l'écran de supervision, cinq affichages au choix, dont la carte vivante en hexagones ; bandeau d'actualités et

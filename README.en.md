@@ -37,6 +37,10 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
 |---|---|
 | ![Classic TV mode](docs/captures/mode-tv-classique.png) | ![Server logs](docs/captures/logs.png) |
 
+| UPSs: one drawing each | Wi-Fi access points |
+|---|---|
+| ![UPSs](docs/captures/onduleurs.png) | ![Wi-Fi access points](docs/captures/bornes-wifi.png) |
+
 *(screenshots taken on fictitious data, French interface)*
 
 ## Features
@@ -50,12 +54,15 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
 - **Port sheet**: connected devices, their name (reverse DNS, then LLDP) and type with a level of proof, neighbours,
   LibreNMS graphs, commands to copy for the brand of the switch. An intervention sheet can be printed.
 - **Link map**: LLDP/CDP, spanning tree, MAC and ARP tables are crossed. A link that nobody announces is drawn only when
-  the spanning tree and the MAC tables agree. An aggregate is a single line, with its number of cables.
+  the spanning tree and the MAC tables agree. An aggregate is a single line, with its number of cables. Under each
+  switch, how many access points and cameras it carries.
 - **Firewalls** grouped by pair, with their high availability (proven, deduced, off or unknown) and their box, front and
   rear: Stormshield, Fortinet, Palo Alto, Sophos, Netgate, Deciso.
+- **UPSs** followed by LibreNMS, whatever the brand: one drawing each, with the mains, the bypass, the load of each phase, the
+  battery and its runtime. A value LibreNMS does not read is a dash.
 - **Loops and broadcast storms**: a red band names the port to unplug, from the counters LibreNMS already reads.
 - **Security alerts**: CERT-FR (ANSSI), the known exploited vulnerabilities of CISA and critical CVEs, the brands found on the
-  network first. Nothing about the network is sent out.
+  network first; search, sort and filters. Nothing about the network is sent out.
 - **Search** for a device by name, IP or MAC address.
 - **Views**: Wi-Fi access points, VLANs, IP networks and reverse DNS, traffic.
 - **TV mode** for the monitoring screen, five layouts to choose from, among them the live map in hexagons; news band and

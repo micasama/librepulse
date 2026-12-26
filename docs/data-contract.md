@@ -40,7 +40,7 @@ Also in 1.3.0: effects of the live map (`tv_effects`, `tv_effects_auto`, `tv_hiv
 radio (`tv_radio` and `tv_radio_*`) in the values of `settings.json`; `classic` was missing from the values of `tv_layout`. Documents `news` and `news_settings`; `news_*` in the values of
 `settings.json` (where the alerts are shown, which ones, those marked as handled).
 
-Added in 1.4.0 (LibrePulse 3.2): document `ups`, the UPSs that LibreNMS follows.
+Added in 1.4.0 (LibrePulse 3.1): document `ups`, the UPSs that LibreNMS follows.
 
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.
