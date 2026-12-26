@@ -413,6 +413,23 @@ function devicesOf(list) {   // [[cards of one device]]
   return devices;
 }
 export const countDevices = (list) => devicesOf(list).length;
+// {device_id of a switch: { plugged, behind, ports }} for the devices of that type: `plugged` on its own access ports,
+// `behind` those only seen through a port that leads to other equipment (names in `ports`), where the exact socket is
+// unknown. All together they add up to the figure of the tile.
+export function countBySwitch(endpoints, type) {
+  const counts = new Map();
+  for (const [d] of devicesOf(endpoints ? endpoints.items.filter((e) => e.type === type) : [])) {
+    if (!d.switch) continue;
+    const c = counts.get(d.switch.device_id) || { plugged: 0, behind: 0, ports: [] };
+    counts.set(d.switch.device_id, c);
+    if (!d.port_devices) c.plugged += 1;
+    else {
+      c.behind += 1;
+      if (!c.ports.includes(d.port)) c.ports.push(d.port);
+    }
+  }
+  return counts;
+}
 // LibreNMS has not downloaded the list of the makers of network cards: most devices cannot be told apart.
 const noVendors = (endpoints) => endpoints.items.length > 0 && !endpoints.items.some((d) => d.vendor);
 const proofText = (p) => `${code('proof_source', p.source)}${p.detail && p.source !== 'default_hostname' ? ` ${p.detail}` : ''}`;

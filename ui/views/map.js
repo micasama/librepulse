@@ -1,6 +1,7 @@
 // map.js - map of the links between switches (links.json): one zone per entity, no switch on top of another
 // (core/map-layout.js), positions moved by hand kept in this browser, colour by speed, dashed when down, pink when loaded
-// or in error, dotted when deduced (spanning tree and MAC tables, not LLDP/CDP), Wi-Fi access points as a badge.
+// or in error, dotted when deduced (spanning tree and MAC tables, not LLDP/CDP), Wi-Fi access points and
+// cameras as badges.
 // Pointing at a switch keeps only its neighbours sharp and lists them.
 // Firewalls (core/map-firewalls.js) stand in the zone of their switch, the two boxes of a pair as one node.
 // Wheel: zoom; drag the background: move; drag a switch: place it; click: open it.
@@ -17,8 +18,9 @@ import { link } from '../core/router.js';
 import { pref, setPref } from '../core/prefs.js';
 import { isIgnored } from '../core/choices.js';
 import { fireWall, icon } from '../core/icons.js';
-import { accessPointChip, chip, empty } from '../components/ui.js';
+import { accessPointChip, cameraChip, chip, empty } from '../components/ui.js';
 import { setHeader } from '../components/header.js';
+import { countBySwitch } from './home-details.js';
 
 const PALETTE_SIZE = 10;   // entity colours: classes pal-0 ... pal-9 of map.css
 
@@ -44,16 +46,32 @@ function cablesPill(l, index, d) {
 // « Bridge-Aggregation1 ↔ Bridge-Aggregation2 »: what is known at each end.
 const aggregateNames = (l) => [l.a, l.b].map((end) => end.aggregate).filter(Boolean).map((g) => g.name).join(' ↔ ');
 
-// Access points hanging from a switch: a badge under its corner, amber as soon as one is offline.
-function accessPointBadge(ap, width) {
-  const label = ap.offline ? `${ap.total} · ${t('map.node_ap_offline', { count: ap.offline })}` : String(ap.total);
-  const w = 30 + label.length * (ap.offline ? 6.6 : 7.6);
-  return html`<g class="map-ap${ap.offline ? ' down' : ''}" transform="translate(${(width / 2 - w + 14).toFixed(1)},11)">
-    <rect width="${w}" height="21" rx="10.5"/><g transform="translate(6,3)">${icon('wifi', 15)}</g><text x="25" y="15">${label}</text></g>`;
+// What hangs from a switch: badges under its right corner, the access points (amber as soon as one is offline), then the
+// cameras on their left: solid when plugged into it, in outline when seen through a port that leads to other equipment.
+const BADGE_GAP = 4;
+const NO_CAMERA = { plugged: 0, behind: 0, ports: [] };
+function badges(ap, cameras, width) {
+  const list = [];
+  if (ap && ap.total) {
+    const label = ap.offline ? `${ap.total} · ${t('map.node_ap_offline', { count: ap.offline })}` : String(ap.total);
+    list.push({ kind: `map-ap${ap.offline ? ' down' : ''}`, picture: 'wifi', label, w: 30 + label.length * (ap.offline ? 6.6 : 7.6) });
+  }
+  [['map-camera', cameras.plugged], ['map-camera behind', cameras.behind]].filter(([, count]) => count).forEach(([kind, count]) => {
+    list.push({ kind, picture: 'camera_small', label: String(count), w: 30 + String(count).length * 7.6 });
+  });
+  let right = width / 2 + 14;
+  return list.map(({ kind, picture, label, w }) => {
+    const x = right - w;
+    right = x - BADGE_GAP;
+    return html`<g class="${kind}" transform="translate(${x.toFixed(1)},11)">
+    <rect width="${w}" height="21" rx="10.5"/><g transform="translate(6,3)">${icon(picture, 15)}</g><text x="25" y="15">${label}</text></g>`;
+  });
 }
 
 export async function show(main) {
-  const [cabling, switches, firewalls] = await Promise.all([load('links'), loadOptional('switches'), loadOptional('firewalls')]);
+  const [cabling, switches, firewalls, endpoints] = await Promise.all([load('links'), loadOptional('switches'), loadOptional('firewalls'), loadOptional('endpoints')]);
+  const cameras = countBySwitch(endpoints, 'camera');
+  const camerasOf = (n) => (!n.external && cameras.get(n.device_id)) || NO_CAMERA;
   const doc = withFirewalls(cabling, firewalls ? firewalls.firewalls : []);
   const isSwitch = (n) => !n.external && !n.firewall;
   const entities = switches ? switches.entities.map((e) => e.id) : [...new Set(doc.nodes.map((n) => n.entity).filter(Boolean))];
@@ -90,7 +108,9 @@ export async function show(main) {
       <span><i class="l-deduced"></i>${t('map.legend_deduced')}</span>
       ${doc.links.some((l) => l.a.aggregate || l.b.aggregate) ? html`<span><b class="lag-pill">×2</b> ${t('map.legend_aggregate')}</span>` : ''}
       ${doc.nodes.some((n) => n.firewall) ? html`<span class="l-firewall">${fireWall()} ${t('map.legend_firewall')}</span>` : ''}
-      <span>${accessPointChip({ total: 4, offline: 0 }, '4')} ${t('map.legend_ap')}</span><span>${t('map.help')}</span></div>`);
+      <span>${accessPointChip({ total: 4, offline: 0 }, '4')} ${t('map.legend_ap')}</span>
+      ${doc.nodes.some((n) => camerasOf(n).plugged) ? html`<span>${cameraChip(4, { text: '4' })} ${t('map.legend_cameras')}</span>` : ''}
+      ${doc.nodes.some((n) => camerasOf(n).behind) ? html`<span>${cameraChip(4, { text: '4', behind: true })} ${t('map.legend_cameras_behind')}</span>` : ''}<span>${t('map.help')}</span></div>`);
 
   const svg = main.querySelector('#map-svg');
   const view = main.querySelector('#map-view');
@@ -129,13 +149,12 @@ export async function show(main) {
       const p = positions[n.id];
       const w = boxWidth(n);
       const alert = (!n.reachable && !isIgnored(n)) || n.health_critical;   // an ignored test switch raises no alert (2.10.1)
-      const ap = n.access_points;
       return html`<g class="map-node ${n.external ? 'other' : n.firewall ? 'firewall' : palette(n.entity)}${alert ? ' alert' : ''}" data-node="${n.id}" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})">
         ${n.firewall && n.firewall.members.length > 1 ? html`<rect x="${-w / 2 + 4}" y="-18" width="${w}" height="28" rx="9"/>` : ''}
         <rect x="${-w / 2}" y="-14" width="${w}" height="28" rx="9"/><circle cx="${-w / 2 + 11}" cy="0" r="4" class="${n.unknown ? 'unknown' : n.reachable ? 'ok' : 'down'}"/>
         ${n.firewall ? html`<g transform="translate(${-w / 2 + 19},-10) scale(.72)">${fireWall()}</g>` : ''}
         <text x="${-w / 2 + (n.firewall ? 43 : 21)}" y="4">${n.name}</text>
-        ${ap && ap.total ? accessPointBadge(ap, w) : ''}</g>`;
+        ${badges(n.access_points, camerasOf(n), w)}</g>`;
     });
     render(view, html`<g>${areas}</g><g>${lines}</g><g>${pills}</g><g>${boxes}</g>`);
     const whole = shown.filter((l) => l.a.aggregate || l.b.aggregate).length;
@@ -145,6 +164,7 @@ export async function show(main) {
     const deduced = L.filter((l) => l.deduced).length;
     const doubts = doc.doubts || [];
     const ap = N.reduce((sum, n) => ({ total: sum.total + (n.access_points?.total || 0), offline: sum.offline + (n.access_points?.offline || 0) }), { total: 0, offline: 0 });
+    const [plugged, behind] = ['plugged', 'behind'].map((k) => N.reduce((sum, n) => sum + camerasOf(n)[k], 0));
     render(main.querySelector('#map-stats'), html`${chip('muted', t('map.stat_switches', { count: N.filter(isSwitch).length }))}
       ${chip('muted', t('map.stat_links', { count: shown.length }))}
       ${whole ? chip('muted', t('map.stat_aggregates', { count: whole }), t('map.stat_aggregates_help')) : ''}
@@ -154,6 +174,7 @@ export async function show(main) {
       ${deduced ? chip('info', t('map.stat_deduced', { count: deduced }), t('map.stat_deduced_help')) : ''}
       ${doubts.length ? chip('warning', t('map.stat_doubts', { count: doubts.length }), doubts.map(doubtText).join('\n')) : ''}
       ${ap.total ? accessPointChip(ap) : ''}
+      ${plugged ? cameraChip(plugged) : ''} ${behind ? cameraChip(behind, { behind: true }) : ''}
       ${lost.length ? chip('warning', t('map.stat_lost', { count: lost.length, names: lost.map((n) => n.name).slice(0, 3).join(', ') }), t('map.stat_lost_help')) : ''}`);
     render(main.querySelector('#map-entities'), html`${entities.map((e) => html`<button type="button" class="map-entity ${palette(e)}${state.filters.has(e) ? ' on' : ''}" data-entity="${e}"><i></i>${e}</button>`)}`);
     applyView();
@@ -193,6 +214,7 @@ export async function show(main) {
     if (!id) return;
     const n = nodeOf(id);
     const ap = n.access_points;
+    const seen = camerasOf(n);
     const rows = [...near].filter((x) => x !== id).map(nodeOf).sort((a, b) => Number(a.external) - Number(b.external) || a.name.localeCompare(b.name));
     const ports = (other) => mine.filter((l) => l.a.node === other.id || l.b.node === other.id).map((l) => (l.a.node === id && !l.firewall ? l.a : l.b).port).filter(Boolean).join(', ');
     render(panel, html`<h3>${n.name}</h3><p>${[n.model, n.entity].filter(Boolean).join(' · ')}</p>
@@ -201,7 +223,8 @@ export async function show(main) {
       <p>${t('map.neighbours', { count: rows.length })}</p>
       <ul>${rows.slice(0, PANEL_ROWS).map((x) => html`<li><b>${x.name}</b> <small>${ports(x)}</small></li>`)}</ul>
       ${rows.length > PANEL_ROWS ? html`<p>${t('map.more_neighbours', { count: rows.length - PANEL_ROWS })}</p>` : ''}
-      ${ap && ap.total ? accessPointChip(ap) : ''}`);
+      ${ap && ap.total ? accessPointChip(ap) : ''} ${seen.plugged ? cameraChip(seen.plugged) : ''}
+      ${seen.behind ? html`<p>${cameraChip(seen.behind, { behind: true })}<br><small>${t('map.cameras_ports', { ports: seen.ports.join(', ') })}</small></p>` : ''}`);
     panel.classList.toggle('left', positions[id].x * state.view.k + state.view.x > svg.clientWidth / 2);
   };
 

@@ -1354,6 +1354,19 @@
   "legend_25g": "25 Gb/s et plus",
   "legend_slow": "100 Mb/s ou moins",
   "legend_ap": "bornes Wi-Fi branchées (pas des liaisons)",
+  "legend_cameras": "caméras branchées",
+  "legend_cameras_behind": "caméras vues derrière un port partagé : prise exacte inconnue",
+  "cameras": {
+   "one": "{count} caméra branchée",
+   "other": "{count} caméras branchées"
+  },
+  "cameras_help": "Caméras branchées sur ces switchs, reconnues par leur fabricant ou leur nom",
+  "cameras_behind": {
+   "one": "{count} caméra derrière un port partagé",
+   "other": "{count} caméras derrière un port partagé"
+  },
+  "cameras_behind_help": "Caméras vues à travers un port qui mène à d'autres équipements : la prise exacte est inconnue",
+  "cameras_ports": "Par {ports} : prise exacte inconnue",
   "stat_switches": {
    "one": "{count} switch",
    "other": "{count} switchs"
