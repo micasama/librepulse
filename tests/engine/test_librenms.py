@@ -336,7 +336,8 @@ class Equivalence(unittest.TestCase):
                 f"AND s.sensor_class IN ({inlist})"
             )
             new = self.lnms.sensors(d, classes)
-            self.assertEqual(table(old), table([[v for k, v in r.items() if k != 'sensor_group'] for r in new]), d)
+            added = ('sensor_group', 'sensor_type', 'sensor_index')
+            self.assertEqual(table(old), table([[v for k, v in r.items() if k not in added] for r in new]), d)
 
     def test_librenms_health(self):
         r = legacy_sql(
