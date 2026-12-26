@@ -1119,6 +1119,25 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.problems, [])
         page.context.close()
 
+    def test_newer_version_in_the_footer(self):
+        page = self.page('fr')
+        self.visit(page, '#/')
+        update = page.locator('#footer a.update')
+        expect(update).to_have_text('Version 99.0.0 disponible')
+        self.assertTrue(update.get_attribute('href').startswith('https://github.com/micasama/'))
+        newer = '''async ([there, here]) => {
+            const { newerRelease } = await import('./core/news.js');
+            return newerRelease({ release: { version: there, url: '' } }, here) !== null; }'''
+        for there, here, expected in (
+            ('3.10.0', '3.9.2', True),
+            ('3.1.0', '3.1.0', False),
+            ('3.1', '3.1.0', False),
+            ('3.0.4', '3.1.0', False),
+            ('4.0.0', '3.9.9', True),
+        ):
+            with self.subTest(there=there, here=here):
+                self.assertEqual(page.evaluate(newer, [there, here]), expected)
+
     def test_news_band_without_movement(self):
         context = self.browser.new_context(locale='en-GB', reduced_motion='reduce')
         page = context.new_page()

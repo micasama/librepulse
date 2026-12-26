@@ -1,5 +1,5 @@
 """feeds.py - reads the public sources of security alerts and technology news: CERT-FR (ANSSI), the catalogue of
-exploited flaws of CISA, the critical CVE of the NVD, RSS or Atom feeds.
+exploited flaws of CISA, the critical CVE of the NVD, RSS or Atom feeds; and the last published version of LibrePulse.
 
 Nothing about the network ever leaves the server: every address asked is the same for everybody (whole lists, or a
 severity and dates), and the sorting by brand is done here afterwards. The answers are untrusted text: size limited,
@@ -33,6 +33,8 @@ KEV_PAGE = 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_c
 NVD = 'https://services.nvd.nist.gov/rest/json/cves/2.0'
 NVD_PAGE = 'https://nvd.nist.gov/vuln/detail/'
 LMI = 'https://www.lemondeinformatique.fr/rss.xml'
+RELEASE = 'https://api.github.com/repos/micasama/librepulse/releases/latest'  # without drafts and pre-releases
+RELEASE_PAGES = 'https://github.com/micasama/'
 
 TIMEOUT = 20
 MAX_BYTES = 24 * 1024 * 1024
@@ -361,6 +363,16 @@ def nvd_items(doc: Any) -> list[dict[str, Any]]:
 
 
 # ------------------------------------------------------------------------------------------------ RSS, Atom
+def release_item(doc: Any) -> dict[str, Any]:
+    """Last published version of LibrePulse: its number and the page that tells what changes."""
+    tag = doc.get('tag_name') if isinstance(doc, dict) else None
+    found = re.fullmatch(r'v?(\d{1,4}(?:\.\d{1,4}){1,2})', tag) if isinstance(tag, str) else None
+    url = link(doc.get('html_url')) if found else ''
+    if not found or not url.startswith(RELEASE_PAGES):
+        raise FeedError('format', 'release')
+    return dict(version=found[1], url=url)
+
+
 def feed_items(raw: bytes, now: int, since: int) -> tuple[str, list[dict[str, Any]]]:
     """(name of the feed, [{title, url, published_at}] newest first) of an RSS 2.0, RSS 1.0 or Atom feed."""
     if b'<!ENTITY' in raw or b'\x00' in raw:  # no feed declares entities: the only dangerous part of XML here

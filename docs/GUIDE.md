@@ -294,7 +294,8 @@ marque trouvée sur le réseau.
 
 **Rien de votre réseau n'est envoyé** : les listes demandées sont les mêmes pour tout le monde, le tri se fait sur le serveur.
 Celui-ci doit joindre en HTTPS, directement ou par un proxy : `cert.cyber.gouv.fr`, `raw.githubusercontent.com`,
-`services.nvd.nist.gov` et `www.lemondeinformatique.fr`. Sans Internet, tout le reste fonctionne ; `NEWS = no` dans
+`services.nvd.nist.gov`, `www.lemondeinformatique.fr` et `api.github.com` (pour signaler une nouvelle version de LibrePulse à
+côté du numéro de version, en bas de page). Sans Internet, tout le reste fonctionne ; `NEWS = no` dans
 `librepulse.conf` arrête ces lectures. La première lecture complète prend quelques passages.
 
 ![Alertes de sécurité](captures/alertes.png)

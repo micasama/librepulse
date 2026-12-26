@@ -36,7 +36,8 @@ FILE, SETTINGS = 'news.json', 'news-settings.json'
 STATE, CACHE = 'news-state.json', 'news-cache.json'  # when each source was read; what was read
 SOURCES = ('certfr', 'cisa', 'cve', 'lmi')  # in the order of the page; then the feeds added by hand
 SECURITY = ('certfr', 'cisa', 'cve')
-EVERY = dict(cve=7200)  # the NVD asks for two hours between automatic readings; the others: an hour
+RELEASE = 'release'  # last version of LibrePulse: always read with the others, not a source of the page
+EVERY = dict(cve=7200, release=21600)  # the NVD asks for two hours between automatic readings; the others: an hour
 EVERY_DEFAULT, RETRY = 3600, 900
 ALERT_DAYS, NOTICE_DAYS, CVE_DAYS, TECH_DAYS = 365, 90, 30, 30
 OTHERS_DAYS = 30  # exploited flaws of brands that are not here
@@ -117,14 +118,19 @@ def _run(ctx: Context, p: dict[str, str]) -> int:
         if changed:
             state['choices'] = digest
             files.write_json(state_path, state)
-            _write(p['DATA_DIR'], now, dict(enabled=False, sources=[], brands=[], products=[], alerts=[], tech=[]))
+            _write(
+                p['DATA_DIR'],
+                now,
+                dict(enabled=False, sources=[], brands=[], products=[], alerts=[], tech=[], release=None),
+            )
         return 0
     if state.get('proxy') != chosen.proxy:  # a corrected proxy is tried at once
         for s in state['sources'].values():
             if s.get('error'):
                 s['tried_at'] = 0
     state['proxy'] = chosen.proxy
-    due = [s for s in chosen.wanted() if _due(s, state['sources'].get(s), now)]
+    asked = [*chosen.wanted(), RELEASE]
+    due = [s for s in asked if _due(s, state['sources'].get(s), now)]
     if not due and not changed:
         return 0
     cache = files.read_json(cache_path)
@@ -142,7 +148,7 @@ def _run(ctx: Context, p: dict[str, str]) -> int:
             entry['error'] = err.code
             print(f'{time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now))} {source}: {err}')
         state['sources'][source] = entry
-    wanted = set(chosen.wanted())
+    wanted = set(asked)
     state['sources'] = {k: v for k, v in state['sources'].items() if k in wanted}
     cache = {k: v for k, v in cache.items() if k in wanted}
     state['choices'] = digest
@@ -164,7 +170,8 @@ def _due(source: str, entry: Any, now: int) -> bool:
         return True
     age = now - entry['tried_at']
     # a clock set back leaves a date in the future: read again
-    return age < 0 or age >= (RETRY if entry.get('error') else EVERY.get(source, EVERY_DEFAULT))
+    retry = entry.get('error') and source != RELEASE  # a new version can wait: no need to insist
+    return age < 0 or age >= (RETRY if retry else EVERY.get(source, EVERY_DEFAULT))
 
 
 # ------------------------------------------------------------------------------------------------ reading
@@ -183,6 +190,11 @@ def _read(ctx: Context, reader: Any, source: str, etag: str, cache: dict[str, An
         doc, _ = reader.json(feeds.nvd_address(now, CVE_DAYS))
         cache['cve'] = dict(items=feeds.nvd_items(doc))
         return ''
+    if source == RELEASE:
+        doc, etag = reader.json(feeds.RELEASE, etag)
+        if doc is not None:
+            cache[RELEASE] = feeds.release_item(doc)
+        return etag
     raw, etag = reader.get(feeds.LMI if source == 'lmi' else source, etag, feeds.MAX_FEED_BYTES)
     if raw is not None:
         name, items = feeds.feed_items(raw, now, now - TECH_DAYS * DAY)
@@ -273,6 +285,7 @@ def document(
         products=products,
         alerts=[_shown(i) for i in kept],
         tech=_tech(cache, chosen, now),
+        release=cache.get(RELEASE),
     )
 
 

@@ -142,6 +142,8 @@ switch or a firewall, that the notice names. It never says that a device is vuln
 flaws, one entry per product and day), `cve` (critical ones of the last days). Notices about nothing seen here are left out,
 except the exploited ones. `sources[].read_at` is the last reading that worked and `error` why the last one did not
 (`unreachable`, `refused`, `http`, `too_large`, `format`, `address`): the former list stays. `enabled` is false with `NEWS = no`.
+`release` is the last published version of LibrePulse, null when it was never read; the interface compares it with
+`generator.version` of `meta.json`.
 
 **Loops** (`loops.json`) — found by `librepulse/analysis/loops.py` from the broadcast each port receives (read by LibreNMS
 at each poll), always clues to check on site. `level`: `probable` (the only one that raises the red band), `possible`,

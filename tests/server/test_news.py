@@ -118,6 +118,8 @@ class FakeReader:
 
     def json(self, url, etag=''):
         self.get(url)
+        if url == feeds.RELEASE:
+            return dict(tag_name='3.9.0', html_url=feeds.RELEASE_PAGES + 'librepulse/releases/tag/3.9.0'), 'r'
         if url == feeds.KEV:
             return KEV, 'k'
         if url.startswith(feeds.NVD):
@@ -219,7 +221,7 @@ class News(unittest.TestCase):
         )
         self.run_news()
         self.assertEqual(FakeReader.asked, without, 'same addresses whatever the network and the products followed')
-        self.assertEqual(len(without), 2 + len(PAGES) + 3)
+        self.assertEqual(len(without), 2 + len(PAGES) + 3 + 1)
 
     def test_every_hour_and_only_the_pages_that_changed(self):
         self.run_news()
@@ -243,10 +245,23 @@ class News(unittest.TestCase):
         doc = self.run_news(after=900)
         self.assertEqual({s['error'] for s in doc['sources']}, {''})
 
+    def test_last_version_of_librepulse(self):
+        FakeReader.down = (feeds.RELEASE,)
+        self.assertIsNone(self.run_news()['release'])
+        FakeReader.down = ()
+        self.run_news(after=3600)
+        self.assertNotIn(feeds.RELEASE, FakeReader.asked, 'no insistence')
+        doc = self.run_news(after=18000)
+        self.assertEqual(doc['release']['version'], '3.9.0')
+        self.assertNotIn(news.RELEASE, [s['id'] for s in doc['sources']])
+        self.validate(doc)
+        FakeReader.down = (feeds.RELEASE,)
+        self.assertEqual(self.run_news(after=21600)['release'], doc['release'], 'the last one read is kept')
+
     def test_turned_off(self):
         self.conf.news = False
         doc = self.run_news()
-        self.assertEqual((doc['enabled'], doc['alerts'], FakeReader.asked), (False, [], []))
+        self.assertEqual((doc['enabled'], doc['alerts'], doc['release'], FakeReader.asked), (False, [], None, []))
 
     def test_settings_are_checked_again(self):
         path = os.path.join(self.data, 'news-settings.json')
@@ -320,6 +335,19 @@ class Feeds(unittest.TestCase):
                 feeds.kev_items(doc, 0)
             with self.subTest(doc=doc), self.assertRaises(feeds.FeedError):
                 feeds.nvd_items(doc)
+
+    def test_release(self):
+        url = feeds.RELEASE_PAGES + 'librepulse/releases/tag/v3.2.0'
+        self.assertEqual(feeds.release_item(dict(tag_name='v3.2.0', html_url=url)), dict(version='3.2.0', url=url))
+        for doc in (
+            None,
+            {},
+            dict(tag_name='3.2.0'),
+            dict(tag_name='3.2.0-rc1', html_url=url),
+            dict(tag_name='3.2.0', html_url='https://elsewhere.example/x'),
+        ):
+            with self.subTest(doc=doc), self.assertRaises(feeds.FeedError):
+                feeds.release_item(doc)
 
     def test_compressed_answer_is_limited(self):
         with self.assertRaises(feeds.FeedError) as err:

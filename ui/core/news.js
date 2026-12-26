@@ -23,6 +23,15 @@ export async function loadNews() {
   }
 }
 
+// The published version of LibrePulse when it is newer than the one installed, otherwise null.
+export function newerRelease(doc, installed) {
+  const release = doc && doc.release;
+  if (!release || !installed) return null;
+  const [there, here] = [release.version, installed].map((v) => v.split('.').map((n) => parseInt(n, 10) || 0));
+  const i = [0, 1, 2].find((n) => (there[n] || 0) !== (here[n] || 0));
+  return i !== undefined && (there[i] || 0) > (here[i] || 0) ? release : null;
+}
+
 // ---- alerts handled: « id@updated_at », so that an alert the source changes comes back
 const doneKey = (a) => `${a.id}@${a.updated_at || 0}`;
 export const isDone = (a) => pref('news_done').includes(doneKey(a));
