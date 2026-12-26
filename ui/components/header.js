@@ -24,7 +24,7 @@ function drawCompact(compact) {
   slot('header-compact', html`<i class="state-dot ${c.level}"></i><span>${c.text}</span>${c.late ? html`<i class="state-dot warning small" title="${c.late}"></i>` : ''}<span class="caret">▾</span>`);
 }
 
-// back: true shows « ← All switches » above the title (every view but the home page).
+// back: true shows « ← All switches » above the title (every view but the home page); { href, text }: another page above.
 // status: null keeps the state, '' puts back the state of the data, else the full state of this view (with `compact`).
 export function setHeader({ title = defaults.title, subtitle = defaults.subtitle, status = null, compact = null, back = false } = {}) {
   slot('header-title', title);
@@ -40,7 +40,11 @@ export function setHeader({ title = defaults.title, subtitle = defaults.subtitle
     drawCompact(compact);
   }
   const link = document.getElementById('header-back');
-  if (link) link.hidden = !back;
+  if (link) {
+    link.hidden = !back;
+    link.textContent = `← ${back && back.text ? back.text : t('switch.back')}`;
+    link.setAttribute('href', back && back.href ? back.href : '#/');
+  }
   if (title) document.title = `${title} · ${t('app.name')}`;
 }
 

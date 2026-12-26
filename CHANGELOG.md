@@ -3,6 +3,18 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
+## Prochaine version
+
+**Onduleurs**
+- **Page « Onduleurs »** : un schéma par onduleur suivi par LibreNMS, quelle que soit la marque. Entrée et sortie phase par
+  phase (tension, courant, puissance, charge), bypass, source de la sortie, batterie en dix barres avec autonomie, température
+  et tension, alarmes, dernier test, date de remplacement, prises et sondes. Une fiche par onduleur, avec la prise réseau, le
+  switch et le VLAN où sa carte est branchée. Une valeur que LibreNMS ne relève pas est un tiret, jamais un zéro.
+- **Vignette « Onduleurs »** : les onduleurs suivis d'abord, avec leur état et un lien vers leur fiche, puis ceux que les
+  switchs voient sur le réseau sans que LibreNMS les suive. La fiche d'un port mène aussi à celle de l'onduleur branché dessus.
+- **Widget « Santé des onduleurs »** : les onduleurs de votre choix en un coup d'œil. « Réduire » n'en garde qu'une ligne
+  chacun : état, batterie, autonomie.
+
 ## 3.1.0 — 26/12/2026
 
 **À savoir avant de mettre à jour**

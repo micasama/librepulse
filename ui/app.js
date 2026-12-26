@@ -29,6 +29,7 @@ const VIEWS = {
   map: () => import('./views/map.js'),
   'access-points': () => import('./views/access-points.js'),
   firewalls: () => import('./views/firewalls.js'),
+  ups: () => import('./views/ups.js'),
   vlans: () => import('./views/vlans.js'),
   networks: () => import('./views/networks.js'),
   traffic: () => import('./views/traffic.js'),

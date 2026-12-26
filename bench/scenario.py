@@ -260,18 +260,18 @@ class Scenario:
         )
 
     def sensor(self, dev, cls, descr, current, **kw):
+        kw.setdefault('sensor_index', str(self.db.next.get('sensors', 1)))
         return self.db.add(
             'sensors',
             device_id=dev,
             sensor_class=cls,
             sensor_descr=descr,
             sensor_current=current,
-            sensor_index=str(self.db.next.get('sensors', 1)),
             **kw,
         )
 
-    def state_sensor(self, dev, descr, value, index_id):
-        sid = self.sensor(dev, 'state', descr, value)
+    def state_sensor(self, dev, descr, value, index_id, **kw):
+        sid = self.sensor(dev, 'state', descr, value, **kw)
         self.db.add('sensors_to_state_indexes', sensor_id=sid, state_index_id=index_id)
 
     def walk(self, dev, oid, rows):
@@ -978,6 +978,8 @@ class Scenario:
         self.sensor(cx, 'humidity', 'Room', 45)
         self.sensor(cx, 'temperature', 'Inlet', 24)
 
+        self._ups()
+
         # ===== SNMP answers of the fake lnms
         poe = '1.3.6.1.2.1.105.1.1.1.6'
         rows = []
@@ -1008,6 +1010,69 @@ class Scenario:
                 (f'{mau}.24.1', '1.3.6.1.2.1.26.4.23'),
             ],
         )
+
+    def _ups(self):
+        """Two UPSs, one of the standard UPS-MIB on battery, one APC that does not answer any more, and an outlet strip."""
+        db = self.db
+        states = {}
+        for name, values in (
+            ('upsBatteryStatusState', ((2, 'Normal', 0), (3, 'Low', 1))),
+            ('upsOutputSourceState', ((3, 'Normal', 0), (5, 'Battery', 2))),
+            ('upsBasicOutputStatus', ((2, 'onLine', 0), (3, 'onBattery', 1))),
+        ):
+            states[name] = db.add('state_indexes', state_name=name)
+            for v, d, g in values:
+                db.add(
+                    'state_translations',
+                    state_index_id=states[name],
+                    state_descr=d,
+                    state_value=v,
+                    state_generic_value=g,
+                )
+        ups = self.device(
+            '10.98.10.61',
+            'ups-room',
+            type='power',
+            os='generex-ups',
+            hardware='Legrand Example 10',
+            location='Server room',
+        )
+        for cls, index, descr, value, limits in (
+            ('charge', '500', 'Battery charge remaining', 82, dict(sensor_limit_low=15, sensor_limit_low_warn=50)),
+            ('count', '0', 'UPS Alarms', 1, {}),
+            ('runtime', '100', 'Time on battery', 12, {}),
+            ('runtime', '200', 'Estimated battery time remaining', 95, {}),
+            ('temperature', '0', 'Battery', 27, dict(sensor_limit=40, sensor_limit_low=10)),
+            ('voltage', '1.2.5.0', 'Battery', 248.1, {}),
+            ('voltage', '101', 'Input Phase 1', 0, dict(sensor_limit=264, sensor_limit_low=196)),
+            ('voltage', '102', 'Input Phase 2', 0, dict(sensor_limit=264, sensor_limit_low=196)),
+            ('voltage', '103', 'Input Phase 3', 0, dict(sensor_limit=264, sensor_limit_low=196)),
+            ('voltage', '1', 'Output', 230, dict(sensor_limit=264, sensor_limit_low=196)),
+            ('current', '1', 'Output', 12.8, {}),
+            ('power', '301', 'Output', 2921, {}),
+            ('load', '501', 'Percentage load', 29, dict(sensor_limit=80)),
+            ('frequency', '4.2.0', 'Output', 50, {}),
+        ):
+            self.sensor(ups, cls, descr, value, sensor_type='rfc1628', sensor_index=index, **limits)
+        for name, descr, value in (
+            ('upsBatteryStatusState', 'Battery Status', 2),
+            ('upsOutputSourceState', 'Output Source', 5),
+        ):
+            self.state_sensor(ups, descr, value, states[name], sensor_type=name, sensor_index='0')
+        apc = self.device(
+            '10.98.10.62', 'ups-rack', type='power', os='apc', hardware='Smart-UPS 750', status=0, status_reason='snmp'
+        )
+        self.sensor(apc, 'charge', 'Battery Charge', 100, sensor_type='apc', sensor_index='0')
+        self.state_sensor(
+            apc,
+            'Output Status',
+            2,
+            states['upsBasicOutputStatus'],
+            sensor_type='upsBasicOutputStatus',
+            sensor_index='0',
+        )
+        strip = self.device('10.98.10.63', 'strip-rack', type='power', os='apc', hardware='AP8853')
+        self.sensor(strip, 'power', 'Total power', 640, sensor_type='rPDU2', sensor_index='1')
 
     # ---------------------------------------------------------------- files
     def config(self):

@@ -17,7 +17,8 @@
   "settings": "Settings",
   "server": "Server",
   "firewalls": "Firewalls",
-  "alerts": "Security alerts"
+  "alerts": "Security alerts",
+  "ups": "UPSs"
  },
  "common": {
   "unknown": "unknown",
@@ -103,7 +104,8 @@
    "slow_100": "Gigabit-capable ports negotiated at 100 Mb/s: often a cable that only carries 2 pairs out of 4. Ports that are 10/100 by design are not listed.",
    "lost_neighbours": "At the last discovery, LibreNMS read no LLDP/CDP neighbour for these switches although it knew some at the previous pass: most often the SNMP read timed out (busy switch, many ports). Their links are missing from the map until the next discovery (6 h). If it happens again, raise the SNMP timeout of the switch in LibreNMS (Device settings › SNMP). Run it now: sudo -u librenms /opt/librenms/lnms device:discover <switch> -m discovery-protocols (before LibreNMS 25.12: /opt/librenms/discovery.php -h <switch> -m discovery-protocols)",
    "device": "Devices seen by the switches in the last 7 days (MAC and ARP tables read by LibreNMS, name from DNS), once each, on their access port. Under each name, the proof level of the type: certain (LibreNMS, LLDP, name, naming pattern), high (vendor that only makes this type), probable (vendor with several trades). « Modify » corrects the type or the name (administrators); the correction always wins.",
-   "click_row": "Click a row to open the faceplate."
+   "click_row": "Click a row to open the faceplate.",
+   "ups": "UPSs that LibreNMS follows, with their battery, then those the switches see on the network but LibreNMS does not follow. “Add to LibreNMS” opens the page of LibreNMS that adds a device; “Edit” fixes the type or the name (administrators)."
   },
   "nothing": "Nothing to report.",
   "filter": {
@@ -154,7 +156,8 @@
    "access_points": "Monitored Wi-Fi access points: online, offline, switch and port they are plugged into",
    "networks": "IP networks, DNS servers and device names",
    "export": "Export the list of switches (CSV)",
-   "organise": "Put the tiles, entities, switches and groups in order (drag and drop)"
+   "organise": "Put the tiles, entities, switches and groups in order (drag and drop)",
+   "ups": "UPSs followed by LibreNMS: drawing, battery, runtime, switch port"
   },
   "tile": {
    "switches": {
@@ -248,7 +251,16 @@
     "of_access_points": {
      "one": "out of {count}",
      "other": "out of {count}"
-    }
+    },
+    "ups_followed": {
+     "one": "{count} followed",
+     "other": "{count} followed"
+    },
+    "ups_watch": "{count} to watch"
+   },
+   "ups": {
+    "one": "UPS",
+    "other": "UPSs"
    }
   },
   "detail": {
@@ -635,6 +647,10 @@
     "watched_ports": {
      "name": "Watched ports",
      "help": "The ports you chose (« Watch » button of the port sheet): state, speed, load, outages."
+    },
+    "ups": {
+     "name": "Health of the UPSs",
+     "help": "The UPSs of your choice at a glance: state, battery, runtime, load, temperature. “Reduce” keeps the essentials only."
     }
    },
    "grip": "Drag to move",
@@ -2653,6 +2669,33 @@
    "cisco": "Cisco",
    "juniper": "Juniper",
    "generic": "unknown brand"
+  },
+  "ups_source": {
+   "normal": "On mains",
+   "boost": "On mains, voltage raised",
+   "trim": "On mains, voltage lowered",
+   "battery": "On battery",
+   "bypass": "On bypass",
+   "off": "Output off",
+   "other": "Other mode",
+   "unknown": "Unknown source"
+  },
+  "ups_battery": {
+   "ok": "Normal",
+   "low": "Low",
+   "depleted": "Empty",
+   "replace": "To replace",
+   "failed": "Fault",
+   "unknown": "Unknown"
+  },
+  "ups_test": {
+   "ok": "Passed",
+   "warning": "Passed with a warning",
+   "failed": "Failed",
+   "aborted": "Aborted",
+   "running": "Running",
+   "never": "Never run",
+   "unknown": "Unknown"
   }
  },
  "server": {
@@ -3574,5 +3617,164 @@
   "tv_brief": "In brief",
   "tv_stale": "list of {date}, Internet unreachable",
   "nvd": "This product uses the NVD API but is not endorsed or certified by the NVD."
+ },
+ "ups": {
+  "one": "UPS",
+  "unnamed": "Unnamed UPS",
+  "offline": "Not answering",
+  "subtitle": {
+   "one": "{count} UPS followed by LibreNMS",
+   "other": "{count} UPSs followed by LibreNMS"
+  },
+  "back": "All UPSs",
+  "gone": "This UPS is no longer in the data.",
+  "nothing": "LibreNMS follows no UPS: once added to LibreNMS, their battery, load and alarms show here.",
+  "read_at": "read at {time}",
+  "open_librenms": "Open in LibreNMS",
+  "open": "Open",
+  "open_from_port": "Open the page of the UPS",
+  "all_drawings": "All drawings",
+  "card_version": "network card {version}",
+  "serial": "serial number {serial}",
+  "old": "LibreNMS gets no answer from this UPS any more. Values of the last reading: {time}.",
+  "old_since": "LibreNMS has had no answer from this UPS since {since} ({ago}). Values of the last reading: {time}.",
+  "fed": {
+   "normal": "the mains",
+   "boost": "the mains, raised",
+   "trim": "the mains, lowered",
+   "battery": "the battery",
+   "bypass": "the bypass",
+   "off": "nothing: off",
+   "other": "another mode",
+   "unknown": "unknown"
+  },
+  "health": {
+   "ok": "Healthy",
+   "warning": "To watch",
+   "critical": "Urgent",
+   "unknown": "Unknown",
+   "offline": "Not answering"
+  },
+  "reason": {
+   "offline": "not answering",
+   "output_off": "output off",
+   "on_battery": "on battery",
+   "battery_low": "battery low",
+   "battery_failed": "battery fault",
+   "overload": "load too high",
+   "bypass": "on bypass",
+   "alarms": {
+    "one": "{count} alarm",
+    "other": "{count} alarms"
+   },
+   "battery_replace": "battery to replace",
+   "test_failed": "last test failed",
+   "charge": "battery not full",
+   "temperature": "temperature out of limits",
+   "state": "state to check"
+  },
+  "drawing": "{name}: {state}",
+  "input_title": "Mains input",
+  "output_title": "Output to the equipment",
+  "input": "Input",
+  "output": "Output",
+  "phase": "Phase {n}",
+  "not_read": "Not read by LibreNMS",
+  "lamp": {
+   "mains": "Mains",
+   "battery": "Battery",
+   "bypass": "Bypass"
+  },
+  "fed_by": "The output is fed by",
+  "battery": "Battery",
+  "runtime": "Estimated runtime",
+  "temperature": "Temperature",
+  "temperature_inside": "Inside temperature",
+  "temperature_short": "Temperature",
+  "limits": "limits {low} to {high} °C",
+  "limits_plain": "limits {low} to {high}",
+  "voltage": "Voltage",
+  "doubtful": "doubtful reading, to check",
+  "battery_state_label": "State",
+  "load_of": "load {percent} %",
+  "total": "Total {power} W",
+  "range_key": "Green bar: normal voltage range (LibreNMS limits)",
+  "limit_key": "Red mark: load limit at {percent} %",
+  "hours_minutes": "{hours} h {minutes}",
+  "years": {
+   "one": "{count} year",
+   "other": "{count} years"
+  },
+  "months": {
+   "one": "{count} month",
+   "other": "{count} months"
+  },
+  "ago": "{duration} ago",
+  "fact": {
+   "alarms": "Alarms reported",
+   "test": "Last test",
+   "on_battery": "Time spent on battery",
+   "replaced": "Battery replaced on",
+   "replace_before": "Battery to replace before",
+   "packs": "External battery packs",
+   "probe": "External probe"
+  },
+  "none_f": "None",
+  "alarms_count": {
+   "one": "{count} active alarm",
+   "other": "{count} active alarms"
+  },
+  "alarms_help": "LibreNMS only gives how many",
+  "bad_packs": {
+   "one": "{count} faulty",
+   "other": "{count} faulty"
+  },
+  "outlet_on": "On",
+  "outlet_off": "Off",
+  "net": {
+   "card": "Network card of the UPS",
+   "plugged": "Plugged into port",
+   "through": "Seen through port",
+   "unseen": "Network port unknown: no followed switch has seen {address} in the last 7 days.",
+   "no_address": "Network port unknown: LibreNMS does not have the IP address of this UPS."
+  },
+  "stat": {
+   "followed": "UPSs followed",
+   "on_battery": "on battery or bypass",
+   "to_watch": "to watch",
+   "shortest": "shortest runtime",
+   "unfollowed": "not followed yet"
+  },
+  "col": {
+   "ups": "UPS",
+   "state": "State",
+   "battery": "Battery",
+   "runtime": "Runtime",
+   "load": "Load"
+  },
+  "group": {
+   "followed": "Followed by LibreNMS",
+   "followed_help": "click a line to open the page of the UPS",
+   "unfollowed": "Seen on the network, not followed yet",
+   "unfollowed_help": "their battery is unknown until they are in LibreNMS"
+  },
+  "add": "Add to LibreNMS",
+  "add_help": "Opens the page of LibreNMS that adds a device. Address to type there: {address}",
+  "widget": {
+   "chosen": {
+    "one": "{count} UPS chosen",
+    "other": "{count} UPSs chosen"
+   },
+   "choose": "UPSs to show",
+   "none_chosen": "No UPS chosen: tick some in the list above.",
+   "nothing": "nothing to report",
+   "fold": "Reduce",
+   "fold_help": "Keep the essentials only: one line per UPS",
+   "unfold": "Expand",
+   "unfold_help": "Show the load, the temperature and the details",
+   "foot": "A click opens the page of the UPS"
+  },
+  "and": " and ",
+  "minutes": "{count} min"
  }
 }

@@ -200,7 +200,7 @@ class SnapshotOfTheBench(unittest.TestCase):
         for w in REAL + ['jean.']:
             self.assertNotIn(w, text.lower())
         s = json.loads(text)
-        self.assertEqual(len(s['tables']['devices']['rows']), 19)
+        self.assertEqual(len(s['tables']['devices']['rows']), 22)
         self.assertIn('ENTITY = HQ ; ^sw-', s['librepulse_conf'])
         self.assertEqual(snap.check(s, REAL), [])
         self.assertNotIn('europa-1', text)  # the site word is replaced in names...

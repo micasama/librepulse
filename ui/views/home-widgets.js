@@ -2,7 +2,7 @@
 // customised (data, size, colours down to the frame), resized by their corner (3.0.4), kept in this browser. 3.0.3: « Top 5 des liens chargés »,
 // « Ports surveillés » (home-widget-lists.js) and the perimeter of « Volume de données » (network, entity, switch,
 // link or port: the traffic by switch and by port is kept 24 h by the collector, traffic.json by_device / by_port).
-// 3.0.4: « À traiter maintenant » (home-todo.js).
+// 3.0.4: « À traiter maintenant » (home-todo.js). 3.2: « Santé des onduleurs » (home-widget-ups.js).
 // micasama - GPL-3.0-or-later
 
 import { html, render } from '../core/html.js';
@@ -13,10 +13,11 @@ import { icon, tileIcon, grip } from '../core/icons.js';
 import { linkRows, linkName, fillTopLinks, fillWatchedPorts, watchedList } from './home-widget-lists.js';
 import { toggleWatched, saveCommon } from '../core/choices.js';
 import { fillTodo } from './home-todo.js';
+import { chosenUps, fillUps, upsTools } from './home-widget-ups.js';
 import { glide, grow, landing, sortable } from '../core/motion.js';
 
 // Kinds of widget.
-const OPTIONS = { period: '24h', scope: 'access', entity: '', mode: 'direction', target: '' };
+const OPTIONS = { period: '24h', scope: 'access', entity: '', mode: 'direction', target: '', ups: null, folded: false };
 const KINDS = {
   todo: {
     picture: 'error',
@@ -33,6 +34,10 @@ const KINDS = {
   watched_ports: {
     picture: 'ports',
     defaults: () => ({ width: 'half', height: 'm', title: '', options: { ...OPTIONS }, colors: {}, opacity: 100 }),
+  },
+  ups: {
+    picture: 'battery',
+    defaults: () => ({ width: 'full', height: 'm', title: '', options: { ...OPTIONS }, colors: {}, opacity: 100 }),
   },
 };
 // perimeter of « Volume de données »: '' (network), entity:<name>, device:<id>, link:<device|port>, port:<device|port>
@@ -51,6 +56,7 @@ const PICKER_DEFAULTS = { background: '#111827', border: '#334155', grid: '#3341
 const PALETTE = ['#4f8cff', '#22d3ee', '#a78bfa', '#f59e0b', '#34d399', '#f472b6', '#fb7185', '#facc15', '#60a5fa', '#2dd4bf'];
 const GAP = 900;   // seconds without a point: the line is broken
 const MAX_WIDGETS = 20;
+const MAX_UPS = 100;
 
 const safeColor = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : '');
 const safeText = (v, max) => String(v ?? '').replace(/\p{Cc}/gu, '').trim().slice(0, max);
@@ -85,6 +91,8 @@ function safeWidget(w, i) {
       entity: safeText(o.entity, 60),
       mode: MODES.includes(o.mode) ? o.mode : d.options.mode,
       target: typeof o.target === 'string' && TARGET.test(o.target) ? o.target : '',
+      ups: Array.isArray(o.ups) ? [...new Set(o.ups.filter((x) => Number.isInteger(x) && x > 0))].slice(0, MAX_UPS) : null,   // null: all
+      folded: o.folded === true,
     },
   };
 }
@@ -127,10 +135,10 @@ function frame(w, ctx, order) {
   const count = w.type === 'todo' ? html`<span class="todo-count"></span>` : '';
   const periods = w.type !== 'traffic' ? [] : Object.keys(PERIODS).map((p) => html`<button type="button" class="${w.options.period === p ? 'active' : ''}" data-wg-period="${p}">${t(`home.period.${p}`)}</button>`);
   const target = w.type === 'traffic' ? html`<label class="widget-target" title="${t('home.widget.target.help')}">${tileIcon('link', 14)}<select data-wg-target aria-label="${t('home.widget.target.label')}">${targetOptions(w, ctx, order)}</select></label>` : '';
-  return html`<article class="widget widget-${w.width}" data-widget="${w.id}">
+  return html`<article class="widget widget-${w.width}${w.type === 'ups' ? ' widget-ups' : ''}" data-widget="${w.id}">
     <div class="widget-head"><span class="widget-grip" title="${t('home.widget.grip')}">${grip()}</span>
       <span class="widget-icon">${tileIcon(KINDS[w.type].picture, 16)}</span><h3>${w.title || kindName(w.type)}</h3><div class="widget-figures"></div>${target}
-      ${periods.length ? html`<div class="widget-periods">${periods}</div>` : html`<span class="push"></span>`}${count}
+      ${periods.length ? html`<div class="widget-periods">${periods}</div>` : html`<span class="push"></span>`}${count}${w.type === 'ups' ? upsTools(w, ctx) : ''}
       <div class="widget-tools"><button type="button" class="widget-button" data-wg-action="custom" title="${t('home.widget.custom')}" aria-label="${t('home.widget.custom')}">${tileIcon('tuning', 15)}</button>
       <button type="button" class="widget-button" data-wg-action="remove" title="${t('home.widget.remove')}" aria-label="${t('home.widget.remove')}">×</button></div></div>
     <div class="widget-body"></div><div class="widget-foot"></div>
@@ -274,6 +282,10 @@ function fill(article, w, ctx, order) {
   }
   if (w.type === 'top_links') {
     fillTopLinks(article, w, ctx);
+    return;
+  }
+  if (w.type === 'ups') {
+    fillUps(article, w, ctx);
     return;
   }
   if (w.type === 'watched_ports') {
@@ -495,6 +507,31 @@ export function mountDashboard(root, ctx, order) {
     menu.hidden = false;
   };
 
+  // the list of the UPSs of a widget: open or closed, and one of them chosen or not (the list stays open)
+  const showPicker = (article, open) => {
+    article.querySelector('.ups-menu').hidden = !open;
+    article.querySelector('[data-ups-pick]').setAttribute('aria-expanded', String(open));
+  };
+  const closePickers = (except = null) => root.querySelectorAll('.ups-menu:not([hidden])').forEach((x) => x !== except && showPicker(x.closest('[data-widget]'), false));
+  root.addEventListener('change', (event) => {
+    const choice = event.target.closest('[data-ups-choice]');
+    if (!choice) return;
+    const { widget } = choice.closest('[data-widget]').dataset;
+    const id = Number(choice.dataset.upsChoice);
+    change(widget, (x) => {
+      const now = chosenUps(x, ctx).map((u) => u.device_id);
+      x.options.ups = choice.checked ? [...now, id] : now.filter((k) => k !== id);
+    });
+    showPicker(find(widget), true);
+    find(widget).querySelector(`[data-ups-choice="${id}"]`).focus();
+  });
+  root.addEventListener('keydown', (event) => {
+    const picker = event.key === 'Escape' && event.target.closest('.ups-pick');
+    if (!picker) return;
+    closePickers();
+    picker.querySelector('[data-ups-pick]').focus();
+  });
+
   root.addEventListener('change', (event) => {
     const select = event.target.closest('[data-wg-target]');
     if (!select) return;
@@ -535,6 +572,19 @@ export function mountDashboard(root, ctx, order) {
     const article = event.target.closest('[data-widget]');
     if (!article) return;
     const id = article.dataset.widget;
+    const pick = event.target.closest('[data-ups-pick]');
+    closePickers(event.target.closest('.ups-pick')?.querySelector('.ups-menu'));
+    if (pick) {
+      showPicker(pick.closest('[data-widget]'), pick.getAttribute('aria-expanded') !== 'true');
+      return;
+    }
+    const fold = event.target.closest('[data-ups-fold]');
+    if (fold) {
+      const { widget } = fold.closest('[data-widget]').dataset;
+      change(widget, (x) => (x.options.folded = !x.options.folded));
+      find(widget).querySelector('[data-ups-fold]').focus();
+      return;
+    }
     const period = event.target.closest('[data-wg-period]');
     if (period) {
       change(id, (w) => (w.options.period = period.dataset.wgPeriod));
@@ -559,6 +609,7 @@ export function mountDashboard(root, ctx, order) {
   });
   document.addEventListener('click', (event) => {
     if (!menu.hidden && !event.target.closest('#widget-menu')) menu.hidden = true;
+    if (!event.target.closest('#widgets')) closePickers();
   });
 
   // resized by the corner: the frame follows the pointer while the others make room, then settles in the nearest of the four
