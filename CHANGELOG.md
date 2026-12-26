@@ -53,6 +53,9 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   collés à son bord. « Plein écran » disparaît quand l'écran l'est déjà.
 
 **Pages**
+- **Caméras sur la carte des liaisons** : un badge violet avec leur nombre sous chaque switch qui en porte, à côté de celui des
+  bornes Wi-Fi ; total au-dessus de la carte, légende, et nombre dans l'encart du switch pointé. Badge plein : caméras branchées
+  sur le switch. Badge en pointillé : caméras vues derrière un port qui mène à d'autres équipements, prise exacte inconnue.
 - **Filtres « Avec alertes » et « Injoignables »** à côté du titre « Switchs », avec une icône et le nombre de switchs.
 - **Bouton « Réseaux et DNS »** : le même nom que la page qu'il ouvre.
 - **Recherche de l'accueil** : loupe dans une pastille aux couleurs du logo, barre plus haute, texte d'aide qui n'est plus coupé.

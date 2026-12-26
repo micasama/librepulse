@@ -1356,6 +1356,19 @@
   "legend_25g": "25 Gb/s and more",
   "legend_slow": "100 Mb/s or less",
   "legend_ap": "Wi-Fi access points plugged in (not links)",
+  "legend_cameras": "cameras plugged in",
+  "legend_cameras_behind": "cameras seen behind a shared port: exact socket unknown",
+  "cameras": {
+   "one": "{count} camera plugged in",
+   "other": "{count} cameras plugged in"
+  },
+  "cameras_help": "Cameras plugged into these switches, recognised by their vendor or their name",
+  "cameras_behind": {
+   "one": "{count} camera behind a shared port",
+   "other": "{count} cameras behind a shared port"
+  },
+  "cameras_behind_help": "Cameras seen through a port that leads to other equipment: the exact socket is unknown",
+  "cameras_ports": "Through {ports}: exact socket unknown",
   "stat_switches": {
    "one": "{count} switch",
    "other": "{count} switches"

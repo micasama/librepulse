@@ -9,6 +9,7 @@ const BADGE_PICTURES = {
   bolt: '<path d="M14 2.5 5 13.6h5.7L9.6 21.5 19 10h-5.9z"/>',
   link: '<path d="M1.5 12 8 5.5v4.2h8V5.5l6.5 6.5-6.5 6.5v-4.2H8v4.2z"/>',
   switch: '<path fill-rule="evenodd" d="M3 7.5h18A1.5 1.5 0 0 1 22.5 9v6a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 15V9A1.5 1.5 0 0 1 3 7.5zm2 2.8v3.4h3.2v-3.4zm5.4 0v3.4h3.2v-3.4zm5.4 0v3.4H19v-3.4z"/>',
+  camera: '<rect x="1.5" y="5.5" width="14" height="13" rx="3"/><path d="m17 10.6 5.5-3.9v10.6L17 13.4z"/>',
   cross: '<path d="M6.2 3.4 12 9.2l5.8-5.8 2.8 2.8-5.8 5.8 5.8 5.8-2.8 2.8-5.8-5.8-5.8 5.8-2.8-2.8L9.2 12 3.4 6.2z"/>',
 };
 
@@ -31,6 +32,7 @@ const PATHS = {
   wifi: '<path d="M2 9a15 15 0 0 1 20 0"/><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M12 19.5h.01"/>',
   // the same, solid, under 16 px
   wifi_small: `<g fill="currentColor" stroke="none">${BADGE_PICTURES.wifi}</g>`,
+  camera_small: `<g fill="currentColor" stroke="none">${BADGE_PICTURES.camera}</g>`,
   vlan: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="10" cy="18" r="1.6"/>',
   network: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M6.5 10v4.5h11V14M17.5 10V6.5H10"/>',
   traffic: '<path d="M3 17l5-6 4 4 8-9"/><path d="M15 6h5v5"/>',

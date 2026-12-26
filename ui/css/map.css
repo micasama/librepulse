@@ -34,9 +34,12 @@
 .map-node.other > rect { stroke-dasharray: 4 3; }
 .map-node.pale { opacity: .25; }
 .map-node.found > rect { stroke: #fde68a; stroke-width: 3.2; filter: drop-shadow(0 0 6px rgba(253, 230, 138, .8)); }
-.map-ap rect { fill: var(--ap); stroke: var(--ap-border); }
-.map-ap text { fill: var(--ap-text); font-size: 12.5px; font-weight: 800; }
-.map-ap .icon { color: var(--ap-text); stroke-width: 2.6; }
+:is(.map-ap, .map-camera) > rect { fill: var(--ap); stroke: var(--ap-border); }
+:is(.map-ap, .map-camera) text { fill: var(--ap-text); font-size: 12.5px; font-weight: 800; }
+:is(.map-ap, .map-camera) .icon { color: var(--ap-text); stroke-width: 2.6; }
+.map-camera.behind > rect { fill: var(--card-solid); stroke: var(--ap); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.map-camera.behind text { fill: var(--ap); }
+.map-camera.behind .icon { color: var(--ap); }
 .map-ap.down rect { fill: var(--ap-down); stroke: var(--ap-down-border); }
 .map-ap.down text { fill: var(--ap-down-text); }
 .map-ap.down .icon { color: var(--ap-down-text); }

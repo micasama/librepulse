@@ -19,6 +19,13 @@ export function accessPointChip({ total, offline }, text = '') {
   return html`<span class="chip chip-ap${offline ? ' down' : ''}" title="${t('access_points.badge_help')}">${icon('wifi_small', 13)}${label}</span>`;
 }
 
+// Cameras plugged into a switch, or (behind) only seen through a port that leads to other equipment. No state:
+// LibrePulse knows them from the MAC tables, nothing pings them.
+export function cameraChip(count, { behind = false, text = '' } = {}) {
+  const key = behind ? 'map.cameras_behind' : 'map.cameras';
+  return html`<span class="chip chip-camera${behind ? ' behind' : ''}" title="${t(`${key}_help`)}">${icon('camera_small', 13)}${text || t(key, { count })}</span>`;
+}
+
 export function loading() {
   return html`<div class="loading" role="status"><span class="sr-only">${t('common.loading')}</span><div class="skeleton"></div><div class="skeleton short"></div></div>`;
 }

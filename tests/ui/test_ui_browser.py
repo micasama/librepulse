@@ -3345,6 +3345,47 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.problems, [])
         page.context.close()
 
+    def test_cameras_on_the_map(self):
+        """A badge per switch: solid for the cameras plugged into it, in outline for those behind a shared port; the
+        cards of one camera count once, and the total is the one of the tile."""
+        with self.edited('endpoints.json') as (doc, save):
+            model = doc['items'][0]
+            doc['items'] = [
+                dict(
+                    model,
+                    mac=f'00:16:3b:00:00:{i:02x}',
+                    name=name,
+                    type=kind,
+                    switch=dict(device_id=device, name='x'),
+                    port=port,
+                    port_devices=behind,
+                )
+                for i, (name, kind, device, port, behind) in enumerate(
+                    [
+                        ('axis-1', 'camera', 2, 'GE1/0/1', None),
+                        ('axis-2', 'camera', 2, 'GE1/0/2', None),
+                        ('axis-2', 'camera', 2, 'GE1/0/2', None),
+                        ('axis-3', 'camera', 2, 'GE1/0/9', 40),
+                        ('axis-4', 'camera', 3, 'GE1/0/9', 40),
+                        ('pc-1', 'workstation', 1, 'GE1/0/1', None),
+                    ]
+                )
+            ]
+            save()
+            page = self.page('fr-FR')
+            self.visit(page, '#/map')
+            node = page.locator('.map-node[data-node="device:2"]')
+            expect(node.locator('.map-camera:not(.behind) text')).to_have_text('2')
+            expect(node.locator('.map-camera.behind text')).to_have_text('1')
+            expect(page.locator('.map-node[data-node="device:1"] .map-camera')).to_have_count(0)
+            expect(page.locator('#map-stats')).to_contain_text('2 caméras branchées')
+            expect(page.locator('#map-stats')).to_contain_text('2 caméras derrière un port partagé')
+            expect(page.locator('.map-legend .chip-camera')).to_have_count(2)
+            node.locator('.map-camera.behind').hover()
+            expect(page.locator('#map-panel')).to_contain_text('Par GE1/0/9 : prise exacte inconnue')
+            self.assertEqual(page.problems, [])
+            page.context.close()
+
     def test_map_layout_never_overlaps(self):
         """3.0.4: whatever the network (chains, stars, rings, loners, other devices), no switch covers another, each one
         is inside the zone of its entity, the zones are apart, and the same documents give the same map."""
