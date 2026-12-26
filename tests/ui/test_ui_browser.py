@@ -1475,13 +1475,13 @@ class Browser(unittest.TestCase):
         rows_of_page = page.evaluate(where)
         self.assertEqual(len(rows_of_page), 3)
         self.assertEqual(len({tuple(r[:4]) for r in rows_of_page}), 1, rows_of_page)
-        # reduced to one line, the number stays; kept in this browser
-        widget.get_by_role('button', name='Réduire').click()
-        expect(rows.first).to_be_hidden()
+        # no « Réduire » any more (3.1): a widget folded with an earlier version shows its rows again
+        expect(widget.get_by_role('button', name='Réduire')).to_have_count(0)
+        page.evaluate('''() => { const k = 'librepulse.preferences.v1', p = JSON.parse(localStorage.getItem(k) || '{}');
+            p.widgets = [{ id: 'w0', type: 'todo', collapsed: true }, { id: 'w1', type: 'traffic' }];
+            localStorage.setItem(k, JSON.stringify(p)); }''')
         page.reload()
         expect(badge).to_be_visible()
-        expect(rows.first).to_be_hidden()
-        widget.get_by_role('button', name='Agrandir').click()
         expect(rows.first).to_be_visible()
         # moved by its handle after the other widget, kept
         grip = page.locator('[data-widget="w0"] .widget-grip')
@@ -1514,7 +1514,7 @@ class Browser(unittest.TestCase):
         doc['switches'] = [switch(5)]
         page.reload()
         expect(widget).to_contain_text('rien à traiter')
-        expect(widget.locator('.widget-fold')).to_be_hidden()
+        expect(widget.locator('.widget-body')).to_be_hidden()
         page.context.close()
 
     def test_a_dashboard_saved_before_gets_the_new_widget_once(self):
