@@ -229,6 +229,8 @@ TABLES = [
             sensor_descr=R,
             sensor_current=R,
             sensor_id=OPT,
+            sensor_type=OPT,
+            sensor_index=OPT,
             sensor_limit=OPT,
             sensor_limit_warn=OPT,
             sensor_limit_low=OPT,
@@ -239,6 +241,8 @@ TABLES = [
         ),
         dict(
             sensor_id='state sensors are not translated',
+            sensor_type='the readings of a UPS are recognised by their name only',
+            sensor_index='the readings of a UPS are recognised by their name only',
             sensor_limit='no high limit',
             sensor_limit_warn='no high warning limit',
             sensor_limit_low='no low limit',

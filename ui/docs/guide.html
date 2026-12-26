@@ -235,8 +235,12 @@ moteur (toutes les 5 minutes).</p>
 <td>revient à LibreNMS ; adresse et logo trouvés seuls (adresse <code>APP_URL</code> de LibreNMS, logo personnalisé de LibreNMS s'il y en a un, sinon son logo officiel) ; une autre adresse et un autre logo (officiel, image choisie, aucun) se règlent dans Paramètres › Apparence</td>
 </tr>
 <tr>
+<td>Onduleurs</td>
+<td>bouton de l'accueil, présent dès que LibreNMS suit un onduleur (type d'appareil « power »), ou vignette « Onduleurs » : un schéma par onduleur (secteur, bypass, batterie, sortie, phase par phase), ce qui est à surveiller, la prise du switch. LibreNMS suit la batterie dans son ensemble, pas bloc par bloc, et donne le nombre d'alarmes sans dire lesquelles. Ceux vus sur le réseau mais absents de LibreNMS sont listés à part, avec « Ajouter à LibreNMS »</td>
+</tr>
+<tr>
 <td>Tableau de bord (accueil)</td>
-<td>widgets « À traiter maintenant » (un problème par ligne, le plus grave d'abord, pastille rouge avec le nombre), « Volume de données » (tout le réseau, une entité, un switch, un lien ou un port surveillé ; 24 h d'historique pour un switch, un lien ou un port), « Top 5 des liens chargés », « Ports surveillés ». Chaque widget se glisse par sa poignée et change de taille par son coin ; les autres glissent pour lui faire place, Échap annule. « Ajouter un widget » est à droite du titre</td>
+<td>widgets « À traiter maintenant » (un problème par ligne, le plus grave d'abord, pastille rouge avec le nombre), « Volume de données » (tout le réseau, une entité, un switch, un lien ou un port surveillé ; 24 h d'historique pour un switch, un lien ou un port), « Top 5 des liens chargés », « Ports surveillés ». Chaque widget se glisse par sa poignée et change de taille par son coin ; les autres glissent pour lui faire place, Échap annule. « Ajouter un widget » est à droite du titre « Santé des onduleurs » montre ceux cochés dans sa liste ; « Réduire » n'en garde qu'une ligne chacun (état, batterie, autonomie).</td>
 </tr>
 <tr>
 <td><strong>Bouton Paramètres</strong> (engrenages, en haut)</td>
@@ -1301,6 +1305,15 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
   « Boucles » (en tête toute seule pendant une tempête), ligne dans « À traiter maintenant », port entouré sur la façade,
   broadcast reçu dans la fiche du port. Une liaison qui ne fait que transporter la tempête n'est jamais accusée. Seuil
   réglable : <code>BROADCAST_STORM</code> (1000 paquets par seconde).</p>
+<p><strong>Onduleurs</strong>
+- <strong>Page « Onduleurs »</strong> : un schéma par onduleur suivi par LibreNMS, quelle que soit la marque. Entrée et sortie phase par
+  phase (tension, courant, puissance, charge), bypass, source de la sortie, batterie en dix barres avec autonomie, température
+  et tension, alarmes, dernier test, date de remplacement, prises et sondes. Une fiche par onduleur, avec la prise réseau, le
+  switch et le VLAN où sa carte est branchée. Une valeur que LibreNMS ne relève pas est un tiret, jamais un zéro.
+- <strong>Vignette « Onduleurs »</strong> : les onduleurs suivis d'abord, avec leur état et un lien vers leur fiche, puis ceux que les
+  switchs voient sur le réseau sans que LibreNMS les suive. La fiche d'un port mène aussi à celle de l'onduleur branché dessus.
+- <strong>Widget « Santé des onduleurs »</strong> : les onduleurs de votre choix en un coup d'œil. « Réduire » n'en garde qu'une ligne
+  chacun : état, batterie, autonomie.</p>
 <p><strong>Mise à jour disponible</strong>
 - Quand une version plus récente de LibrePulse est publiée, le bas de page l'indique à côté du numéro de version ; un clic
   ouvre la page de cette version. Lu toutes les six heures par le serveur ; rien n'est installé tout seul. Tant que les

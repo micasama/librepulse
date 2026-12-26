@@ -22,6 +22,16 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   broadcast reçu dans la fiche du port. Une liaison qui ne fait que transporter la tempête n'est jamais accusée. Seuil
   réglable : `BROADCAST_STORM` (1000 paquets par seconde).
 
+**Onduleurs**
+- **Page « Onduleurs »** : un schéma par onduleur suivi par LibreNMS, quelle que soit la marque. Entrée et sortie phase par
+  phase (tension, courant, puissance, charge), bypass, source de la sortie, batterie en dix barres avec autonomie, température
+  et tension, alarmes, dernier test, date de remplacement, prises et sondes. Une fiche par onduleur, avec la prise réseau, le
+  switch et le VLAN où sa carte est branchée. Une valeur que LibreNMS ne relève pas est un tiret, jamais un zéro.
+- **Vignette « Onduleurs »** : les onduleurs suivis d'abord, avec leur état et un lien vers leur fiche, puis ceux que les
+  switchs voient sur le réseau sans que LibreNMS les suive. La fiche d'un port mène aussi à celle de l'onduleur branché dessus.
+- **Widget « Santé des onduleurs »** : les onduleurs de votre choix en un coup d'œil. « Réduire » n'en garde qu'une ligne
+  chacun : état, batterie, autonomie.
+
 **Mise à jour disponible**
 - Quand une version plus récente de LibrePulse est publiée, le bas de page l'indique à côté du numéro de version ; un clic
   ouvre la page de cette version. Lu toutes les six heures par le serveur ; rien n'est installé tout seul. Tant que les

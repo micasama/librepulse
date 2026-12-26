@@ -1,0 +1,325 @@
+{
+ "contract_version": "1.4.0",
+ "document": "ups",
+ "generated_at": 1796126400,
+ "ups": [
+  {
+   "device_id": 63,
+   "name": "UPS annex",
+   "hostname": "10.98.10.63",
+   "address": "10.98.10.63",
+   "location": "Annex",
+   "brand": "Legrand",
+   "model": "Example 10",
+   "version": "CS141",
+   "serial": "",
+   "reachable": true,
+   "down_since": null,
+   "polled_at": 1796126400,
+   "source": "battery",
+   "input": [
+    {
+     "phase": 1,
+     "voltage_v": 0.0,
+     "current_a": 6.4,
+     "power_w": 1434.0,
+     "frequency_hz": 49.9,
+     "load_percent": null,
+     "voltage_low": 202.0,
+     "voltage_high": 273.0,
+     "load_limit": null
+    },
+    {
+     "phase": 2,
+     "voltage_v": 0.0,
+     "current_a": 6.4,
+     "power_w": 1434.0,
+     "frequency_hz": 49.9,
+     "load_percent": null,
+     "voltage_low": 202.0,
+     "voltage_high": 273.0,
+     "load_limit": null
+    },
+    {
+     "phase": 3,
+     "voltage_v": 0.0,
+     "current_a": 6.4,
+     "power_w": 1434.0,
+     "frequency_hz": 49.9,
+     "load_percent": null,
+     "voltage_low": 202.0,
+     "voltage_high": 273.0,
+     "load_limit": null
+    }
+   ],
+   "bypass": [],
+   "output": [
+    {
+     "phase": 1,
+     "voltage_v": 230.0,
+     "current_a": null,
+     "power_w": 1175.0,
+     "frequency_hz": 50.0,
+     "load_percent": 10.0,
+     "voltage_low": null,
+     "voltage_high": null,
+     "load_limit": 80.0
+    },
+    {
+     "phase": 2,
+     "voltage_v": 230.0,
+     "current_a": null,
+     "power_w": 1175.0,
+     "frequency_hz": 50.0,
+     "load_percent": 10.0,
+     "voltage_low": null,
+     "voltage_high": null,
+     "load_limit": 80.0
+    },
+    {
+     "phase": 3,
+     "voltage_v": 230.0,
+     "current_a": null,
+     "power_w": 1175.0,
+     "frequency_hz": 50.0,
+     "load_percent": 10.0,
+     "voltage_low": null,
+     "voltage_high": null,
+     "load_limit": 80.0
+    }
+   ],
+   "battery": {
+    "percent": 82.0,
+    "percent_low": 15.0,
+    "percent_warn": 50.0,
+    "state": "ok",
+    "runtime_minutes": 712.0,
+    "on_battery_minutes": 0.0,
+    "temperature_c": 28.0,
+    "temperature_low": 19.0,
+    "temperature_high": 49.0,
+    "voltage_v": 260.7,
+    "voltage_doubtful": false,
+    "current_a": null,
+    "replaced_at": null,
+    "replace_before": null,
+    "packs": null,
+    "bad_packs": null
+   },
+   "alarms": 0,
+   "test": "never",
+   "outlets": [],
+   "probes": [],
+   "states": [],
+   "reasons": [
+    {
+     "code": "on_battery",
+     "level": "critical"
+    }
+   ],
+   "health": "critical"
+  },
+  {
+   "device_id": 62,
+   "name": "UPS rack 2",
+   "hostname": "10.98.10.62",
+   "address": "10.98.10.62",
+   "location": "Annex",
+   "brand": "APC",
+   "model": "Smart-UPS 750",
+   "version": "AOS v5.1.3",
+   "serial": "BENCH-UPS-B",
+   "reachable": true,
+   "down_since": null,
+   "polled_at": 1796126400,
+   "source": "normal",
+   "input": [
+    {
+     "phase": 1,
+     "voltage_v": 236.0,
+     "current_a": null,
+     "power_w": null,
+     "frequency_hz": 50.0,
+     "load_percent": null,
+     "voltage_low": null,
+     "voltage_high": null,
+     "load_limit": null
+    }
+   ],
+   "bypass": [],
+   "output": [
+    {
+     "phase": 1,
+     "voltage_v": 235.0,
+     "current_a": 0.0,
+     "power_w": null,
+     "frequency_hz": null,
+     "load_percent": 0.0,
+     "voltage_low": null,
+     "voltage_high": null,
+     "load_limit": 80.0
+    }
+   ],
+   "battery": {
+    "percent": 100.0,
+    "percent_low": null,
+    "percent_warn": null,
+    "state": "ok",
+    "runtime_minutes": 270.0,
+    "on_battery_minutes": null,
+    "temperature_c": 34.1,
+    "temperature_low": null,
+    "temperature_high": null,
+    "voltage_v": 27.0,
+    "voltage_doubtful": false,
+    "current_a": null,
+    "replaced_at": 1796040000,
+    "replace_before": null,
+    "packs": 1,
+    "bad_packs": 0
+   },
+   "alarms": null,
+   "test": "ok",
+   "outlets": [
+    {
+     "name": "Main: UPS Outlets",
+     "on": true
+    }
+   ],
+   "probes": [
+    {
+     "name": "Port 1 Temp 1",
+     "kind": "temperature",
+     "value": 22.0,
+     "low": null,
+     "high": null
+    }
+   ],
+   "states": [
+    {
+     "name": "Last failure cause",
+     "text": "selfTest",
+     "level": "info"
+    }
+   ],
+   "reasons": [],
+   "health": "ok"
+  },
+  {
+   "device_id": 61,
+   "name": "UPS server room",
+   "hostname": "10.98.10.61",
+   "address": "10.98.10.61",
+   "location": "Building A, server room",
+   "brand": "Legrand",
+   "model": "Example 10",
+   "version": "CS141",
+   "serial": "",
+   "reachable": true,
+   "down_since": null,
+   "polled_at": 1796126400,
+   "source": "normal",
+   "input": [
+    {
+     "phase": 1,
+     "voltage_v": 236.0,
+     "current_a": 6.4,
+     "power_w": 1434.0,
+     "frequency_hz": 49.9,
+     "load_percent": null,
+     "voltage_low": 202.0,
+     "voltage_high": 273.0,
+     "load_limit": null
+    },
+    {
+     "phase": 2,
+     "voltage_v": 236.0,
+     "current_a": 6.4,
+     "power_w": 1434.0,
+     "frequency_hz": 49.9,
+     "load_percent": null,
+     "voltage_low": 202.0,
+     "voltage_high": 273.0,
+     "load_limit": null
+    },
+    {
+     "phase": 3,
+     "voltage_v": 236.0,
+     "current_a": 6.4,
+     "power_w": 1434.0,
+     "frequency_hz": 49.9,
+     "load_percent": null,
+     "voltage_low": 202.0,
+     "voltage_high": 273.0,
+     "load_limit": null
+    }
+   ],
+   "bypass": [],
+   "output": [
+    {
+     "phase": 1,
+     "voltage_v": 230.0,
+     "current_a": null,
+     "power_w": 1175.0,
+     "frequency_hz": 50.0,
+     "load_percent": 10.0,
+     "voltage_low": null,
+     "voltage_high": null,
+     "load_limit": 80.0
+    },
+    {
+     "phase": 2,
+     "voltage_v": 230.0,
+     "current_a": null,
+     "power_w": 1175.0,
+     "frequency_hz": 50.0,
+     "load_percent": 10.0,
+     "voltage_low": null,
+     "voltage_high": null,
+     "load_limit": 80.0
+    },
+    {
+     "phase": 3,
+     "voltage_v": 230.0,
+     "current_a": null,
+     "power_w": 1175.0,
+     "frequency_hz": 50.0,
+     "load_percent": 10.0,
+     "voltage_low": null,
+     "voltage_high": null,
+     "load_limit": 80.0
+    }
+   ],
+   "battery": {
+    "percent": 100.0,
+    "percent_low": 15.0,
+    "percent_warn": 50.0,
+    "state": "ok",
+    "runtime_minutes": 712.0,
+    "on_battery_minutes": 0.0,
+    "temperature_c": 28.0,
+    "temperature_low": 19.0,
+    "temperature_high": 49.0,
+    "voltage_v": 260.7,
+    "voltage_doubtful": false,
+    "current_a": null,
+    "replaced_at": null,
+    "replace_before": null,
+    "packs": null,
+    "bad_packs": null
+   },
+   "alarms": 1,
+   "test": "never",
+   "outlets": [],
+   "probes": [],
+   "states": [],
+   "reasons": [
+    {
+     "code": "alarms",
+     "level": "warning"
+    }
+   ],
+   "health": "warning"
+  }
+ ]
+}

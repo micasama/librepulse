@@ -73,6 +73,10 @@ VIEWS = [
     '#/firewalls/device%3A15',
     '#/firewalls/mac%3A00%3A16%3A3e%3A00%3A00%3A05',
     '#/firewalls/gone',
+    '#/ups',
+    '#/ups/61',
+    '#/ups/gone',
+    '#/?show=device_ups',
     '#/alerts',
     '#/alerts?show=mine',
     '#/alerts?q=cve&sort=level&days=30',
@@ -139,6 +143,9 @@ def trapped_examples(folder):
     box['interfaces'][0]['description'] = TRAP
     box['links'][0]['description'] = TRAP2
     docs['firewalls.json']['firewalls'][2]['name'] = TRAP2
+    ups = docs['ups.json']['ups']
+    ups[2]['name'] = ups[2]['version'] = ups[1]['outlets'][0]['name'] = ups[1]['states'][0]['text'] = TRAP
+    ups[2]['model'] = ups[2]['location'] = ups[1]['brand'] = ups[1]['probes'][0]['name'] = TRAP2
     docs['networks.json']['networks'][0]['example_name'] = TRAP
     loop = docs['loops.json']['loops'][0]
     loop['description'] = loop['stranger']['name'] = TRAP
@@ -346,7 +353,7 @@ class Browser(unittest.TestCase):
                     )
                     self.assertNotRegex(
                         text,
-                        r'\b(home|switch|port|status|settings|codes|errors|nav|firewalls|chassis|loops|alerts)\.[a-z_]+\b',
+                        r'\b(home|switch|port|status|settings|codes|errors|nav|firewalls|ups|chassis|loops|alerts)\.[a-z_]+\b',
                         'untranslated key',
                     )
                     self.assertEqual(page.problems, [])
@@ -3221,6 +3228,134 @@ class Browser(unittest.TestCase):
         top = page.locator('.topbar a.back-to-page')
         expect(top).to_have_text('← Retour à LibrePulse')
         expect(top).to_have_attribute('href', self.server.url)
+        page.context.close()
+
+    def ups_page(self, change=None, **prefs):
+        """A page whose UPSs hang from sw-hq-1: one alone on its port, one seen through a port that several devices share,
+        and one that LibreNMS does not follow."""
+        page = self.page('fr-FR')
+        with open(os.path.join(EXAMPLES, 'endpoints.json'), encoding='utf-8') as f:
+            seen = json.load(f)
+        model = dict(seen['items'][0], type='ups', name='', vendor='APC', port_description='')
+        seen['items'] = [
+            dict(model, ip=ip, mac=f'00:16:3a:00:01:{i:02x}', port=port, port_id=port_id)
+            for i, (ip, port, port_id) in enumerate(
+                [('10.98.10.61', 'GE1/0/1', 63), ('10.98.10.62', 'GE1/0/24', 86), ('10.98.10.99', 'GE1/0/24', 86)]
+            )
+        ]
+        page.route(re.compile(r'/data/endpoints\.json'), lambda route: route.fulfill(json=seen))
+        with open(os.path.join(EXAMPLES, 'ups.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        if change:
+            change({u['device_id']: u for u in doc['ups']})
+        page.route(re.compile(r'/data/ups\.json'), lambda route: route.fulfill(json=doc))
+        page.add_init_script(
+            "if (!localStorage.getItem('librepulse.preferences.v1')) "
+            f"localStorage.setItem('librepulse.preferences.v1', {json.dumps(json.dumps(prefs))})"
+        )
+        return page
+
+    def test_ups_drawing_and_port(self):
+        page = self.ups_page()
+        self.visit(page, '#/')
+        page.click('.toolbar-buttons a[href="#/ups"]')
+        page.wait_for_selector('.ups-card')
+        cards = page.locator('.ups-card')
+        self.assertEqual(cards.count(), 3)
+        # ten bars whatever the charge: 82 % fills eight of them and a part of the ninth
+        cut = cards.filter(has_text='UPS annex')
+        self.assertEqual((cut.locator('.ups-cell').count(), cut.locator('.ups-cell-full').count()), (10, 9))
+        self.assertIn('la batterie', cut.locator('.ups-from').text_content())
+        self.assertEqual(cut.locator('.ups-t.bad').all_text_contents(), ['0 V'] * 3)
+        self.assertEqual(cut.locator('.ups-net.none').count(), 1)
+        # shared port: nobody can say which socket
+        rack = cards.filter(has_text='UPS rack 2')
+        self.assertIn('2 appareils derrière ce port', rack.locator('.ups-net').inner_text())
+        self.assertEqual(rack.locator('.ups-jack.shared').count(), 1)
+        self.assertIn('10.98.10.99', page.inner_text('.ups-others'))
+
+        page.click('.ups-card h2 a:has-text("UPS server room")')
+        page.wait_for_selector('.ups-nav')
+        expect(page.locator('#header-back')).to_have_text('← Tous les onduleurs')
+        room = page.locator('.ups-card')
+        self.assertIn('1 alarme en cours', room.inner_text())
+        self.assertIn('1 Gbit/s · VLAN 10', room.locator('.ups-net').inner_text())
+        page.click('.ups-switch')
+        page.wait_for_selector('.who')
+        self.assertIn('port=63', page.url)
+        expect(page.locator('#header-back')).to_have_text(re.compile('Tous les switchs'))
+        self.assertEqual(page.locator('#header-back').get_attribute('href'), '#/')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_ups_unknown_values_are_not_zero(self):
+        def change(ups):
+            room = ups[61]
+            room.update(input=[], source='unknown', alarms=None, test='unknown', health='unknown', reasons=[])
+            room['battery'] = {k: None for k in room['battery']} | dict(state='unknown', voltage_doubtful=False)
+            ups[62].update(
+                reachable=False,
+                down_since=1796120000,
+                health='unknown',
+                reasons=[dict(code='offline', level='critical')],
+            )
+
+        page = self.ups_page(change)
+        self.visit(page, '#/ups/61')
+        self.assertEqual(page.locator('.ups-cell').count(), 0)
+        self.assertIn('Non relevée par LibreNMS', page.locator('.ups-svg').text_content())
+        self.assertNotIn('Alarmes', page.inner_text('.ups-card'))
+        self.visit(page, '#/ups/62')
+        self.assertIn('Ne répond plus', page.inner_text('.ups-head'))
+        self.assertIn('Valeurs du dernier relevé', page.inner_text('.ups-old'))
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_ups_tile_lists_followed_then_unfollowed(self):
+        page = self.ups_page(home_tiles=['device_ups'])
+        self.visit(page, '#/')
+        tile = page.locator('[data-tile-id="device_ups"]')
+        expect(tile).to_contain_text('4')  # the figure counts up
+        self.assertIn('3 suivis · 2 à surveiller', tile.inner_text())
+        tile.click()
+        tables = page.locator('.ups-table')
+        self.assertEqual([tables.nth(i).locator('tbody tr').count() for i in (0, 1)], [3, 1])
+        self.assertNotEqual(tables.first.locator('[data-w="82"]').evaluate('e => e.style.width'), '')
+        tables.first.locator('tbody tr', has_text='UPS rack 2').locator('td').nth(3).click()
+        page.wait_for_selector('.ups-nav')
+        self.assertIn('#/ups/62', page.url)
+        # from the port, back to the UPS
+        self.visit(page, '#/')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_ups_widget_chosen_and_reduced(self):
+        page = self.ups_page(widgets=[dict(id='w1', type='ups', since='3.0.4')])
+        self.visit(page, '#/')
+        widget = page.locator('.widget-ups')
+        self.assertEqual(widget.locator('.ups-health').count(), 3)  # nothing chosen yet: all of them
+        page.click('[data-ups-pick]')
+        page.uncheck('[data-ups-choice="62"]')
+        expect(widget.locator('.ups-health')).to_have_count(2)
+        expect(page.locator('.ups-menu')).to_be_visible()  # the list stays open for the next one
+        page.keyboard.press('Escape')
+        expect(page.locator('.ups-menu')).to_be_hidden()
+        full = widget.bounding_box()['height']
+        page.click('[data-ups-fold]')
+        expect(widget.locator('.ups-line')).to_have_count(2)
+        expect(widget.locator('.ups-health')).to_have_count(0)
+        page.wait_for_timeout(700)
+        self.assertLess(widget.bounding_box()['height'], full * 0.75)
+        line = widget.locator('.ups-line', has_text='UPS annex').inner_text()
+        for essential in ('Sur batterie', '82 %', '11 h 52'):
+            self.assertIn(essential, line)
+        page.reload()  # both choices are kept
+        expect(widget.locator('.ups-line')).to_have_count(2)
+        page.click('[data-ups-fold]')
+        expect(widget.locator('.ups-health')).to_have_count(2)
+        widget.locator('.ups-health').first.click()
+        page.wait_for_selector('.ups-nav')
+        self.assertEqual(page.problems, [])
         page.context.close()
 
     def test_firewalls_by_pair_and_model_kept(self):

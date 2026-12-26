@@ -1,0 +1,666 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/ups.schema.json",
+ "title": "UPSs (since 1.4.0)",
+ "description": "One entry per UPS followed by LibreNMS, from its sensors. A UPS only seen in the MAC tables is in `endpoints`.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "type": "string",
+   "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+  },
+  "document": {
+   "const": "ups"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "ups": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "device_id": {
+      "$ref": "common.schema.json#/$defs/device_id"
+     },
+     "name": {
+      "type": "string"
+     },
+     "hostname": {
+      "type": "string"
+     },
+     "address": {
+      "type": "string",
+      "description": "IP address LibreNMS polls, empty when unknown"
+     },
+     "location": {
+      "type": "string"
+     },
+     "brand": {
+      "type": "string",
+      "description": "empty when not recognised"
+     },
+     "model": {
+      "type": "string"
+     },
+     "version": {
+      "type": "string",
+      "description": "software of the network card"
+     },
+     "serial": {
+      "type": "string"
+     },
+     "reachable": {
+      "type": "boolean"
+     },
+     "down_since": {
+      "anyOf": [
+       {
+        "$ref": "common.schema.json#/$defs/unix_time"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "polled_at": {
+      "anyOf": [
+       {
+        "$ref": "common.schema.json#/$defs/unix_time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "time of the readings; those of a UPS that does not answer are its last ones"
+     },
+     "health": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "warning",
+       "critical",
+       "unknown"
+      ],
+      "description": "worst of `reasons`; unknown: does not answer, or LibreNMS has no reading"
+     },
+     "reasons": {
+      "type": "array",
+      "description": "what is to be looked at, the most serious first",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "type": "string",
+         "enum": [
+          "offline",
+          "output_off",
+          "on_battery",
+          "battery_low",
+          "battery_failed",
+          "overload",
+          "bypass",
+          "alarms",
+          "battery_replace",
+          "test_failed",
+          "charge",
+          "temperature",
+          "state"
+         ]
+        },
+        "level": {
+         "type": "string",
+         "enum": [
+          "critical",
+          "warning"
+         ]
+        }
+       },
+       "required": [
+        "code",
+        "level"
+       ]
+      }
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "normal",
+       "battery",
+       "bypass",
+       "boost",
+       "trim",
+       "off",
+       "other",
+       "unknown"
+      ],
+      "description": "what feeds the output. boost, trim: mains, raised or lowered by the UPS"
+     },
+     "input": {
+      "type": "array",
+      "description": "mains side, one entry per phase; empty: not read",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "phase": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "voltage_v": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "voltage_low": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "description": "normal range of LibreNMS (sensor limits)"
+        },
+        "voltage_high": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "current_a": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "power_w": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "frequency_hz": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "load_percent": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "minimum": 0,
+         "description": "output only: share of what the phase can give"
+        },
+        "load_limit": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "description": "% from which LibreNMS warns, output only"
+        }
+       },
+       "required": [
+        "phase",
+        "voltage_v",
+        "voltage_low",
+        "voltage_high",
+        "current_a",
+        "power_w",
+        "frequency_hz",
+        "load_percent",
+        "load_limit"
+       ]
+      }
+     },
+     "bypass": {
+      "type": "array",
+      "description": "bypass line, one entry per phase; empty: not read",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "phase": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "voltage_v": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "voltage_low": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "description": "normal range of LibreNMS (sensor limits)"
+        },
+        "voltage_high": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "current_a": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "power_w": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "frequency_hz": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "load_percent": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "minimum": 0,
+         "description": "output only: share of what the phase can give"
+        },
+        "load_limit": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "description": "% from which LibreNMS warns, output only"
+        }
+       },
+       "required": [
+        "phase",
+        "voltage_v",
+        "voltage_low",
+        "voltage_high",
+        "current_a",
+        "power_w",
+        "frequency_hz",
+        "load_percent",
+        "load_limit"
+       ]
+      }
+     },
+     "output": {
+      "type": "array",
+      "description": "towards the equipment, one entry per phase; empty: not read",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "phase": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "voltage_v": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "voltage_low": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "description": "normal range of LibreNMS (sensor limits)"
+        },
+        "voltage_high": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "current_a": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "power_w": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "frequency_hz": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "load_percent": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "minimum": 0,
+         "description": "output only: share of what the phase can give"
+        },
+        "load_limit": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "description": "% from which LibreNMS warns, output only"
+        }
+       },
+       "required": [
+        "phase",
+        "voltage_v",
+        "voltage_low",
+        "voltage_high",
+        "current_a",
+        "power_w",
+        "frequency_hz",
+        "load_percent",
+        "load_limit"
+       ]
+      }
+     },
+     "battery": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "percent": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "minimum": 0
+       },
+       "percent_low": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "charge under which LibreNMS alerts"
+       },
+       "percent_warn": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "state": {
+        "type": "string",
+        "enum": [
+         "ok",
+         "low",
+         "depleted",
+         "replace",
+         "failed",
+         "unknown"
+        ]
+       },
+       "runtime_minutes": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "minimum": 0,
+        "description": "time left at the present load, estimated by the UPS"
+       },
+       "on_battery_minutes": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "minimum": 0,
+        "description": "time already spent on battery; 0: on mains"
+       },
+       "temperature_c": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "battery, or inside of the case (APC)"
+       },
+       "temperature_low": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "temperature_high": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "voltage_v": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "voltage_doubtful": {
+        "type": "boolean",
+        "description": "under 10 V: no UPS has such a battery, the reading is wrong"
+       },
+       "current_a": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "replaced_at": {
+        "anyOf": [
+         {
+          "$ref": "common.schema.json#/$defs/unix_time"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "replace_before": {
+        "anyOf": [
+         {
+          "$ref": "common.schema.json#/$defs/unix_time"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "packs": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "minimum": 0,
+        "description": "external battery packs"
+       },
+       "bad_packs": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "minimum": 0
+       }
+      },
+      "required": [
+       "percent",
+       "percent_low",
+       "percent_warn",
+       "state",
+       "runtime_minutes",
+       "on_battery_minutes",
+       "temperature_c",
+       "temperature_low",
+       "temperature_high",
+       "voltage_v",
+       "voltage_doubtful",
+       "current_a",
+       "replaced_at",
+       "replace_before",
+       "packs",
+       "bad_packs"
+      ],
+      "description": "the battery as a whole: LibreNMS does not follow its blocks"
+     },
+     "alarms": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0,
+      "description": "number of alarms the UPS reports, without saying which; null: not read"
+     },
+     "test": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "warning",
+       "failed",
+       "aborted",
+       "running",
+       "never",
+       "unknown"
+      ],
+      "description": "last test of the UPS"
+     },
+     "outlets": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "on": {
+         "type": [
+          "boolean",
+          "null"
+         ]
+        }
+       },
+       "required": [
+        "name",
+        "on"
+       ]
+      }
+     },
+     "probes": {
+      "type": "array",
+      "description": "external probes",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "kind": {
+         "type": "string",
+         "enum": [
+          "temperature",
+          "humidity"
+         ]
+        },
+        "value": {
+         "type": "number"
+        },
+        "low": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "high": {
+         "type": [
+          "number",
+          "null"
+         ]
+        }
+       },
+       "required": [
+        "name",
+        "kind",
+        "value",
+        "low",
+        "high"
+       ]
+      }
+     },
+     "states": {
+      "type": "array",
+      "description": "other states LibreNMS reads, in the words of the brand",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "text": {
+         "type": "string"
+        },
+        "level": {
+         "type": "string",
+         "enum": [
+          "critical",
+          "warning",
+          "info",
+          "ok"
+         ]
+        }
+       },
+       "required": [
+        "name",
+        "text",
+        "level"
+       ]
+      }
+     }
+    },
+    "required": [
+     "device_id",
+     "name",
+     "hostname",
+     "address",
+     "location",
+     "brand",
+     "model",
+     "version",
+     "serial",
+     "reachable",
+     "down_since",
+     "polled_at",
+     "health",
+     "reasons",
+     "source",
+     "input",
+     "bypass",
+     "output",
+     "battery",
+     "alarms",
+     "test",
+     "outlets",
+     "probes",
+     "states"
+    ]
+   }
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "ups"
+ ]
+}

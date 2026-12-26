@@ -27,6 +27,7 @@ librepulse/
     cabling        links between switches: LLDP/CDP, spanning tree, MAC and ARP tables crossed
     firewalls      firewalls: every box once, pairs, high availability
     loops          loops and broadcast storms: the port to unplug, usual broadcast of each port
+    ups            UPSs: battery, phases, alarms, whatever the brand (UPS-MIB and APC by index, the others by their words)
     brands         brands seen on the network, and whether a security notice is about one of them
     topology       map of the links, traffic history, access points and where they hang from
     faceplate      one switch: from the LibreNMS rows to its faceplate document and home page summary
