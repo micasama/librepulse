@@ -45,6 +45,8 @@
   "days_hours": "{days} d {hours} h"
  },
  "footer": {
+  "update": "Version {version} available",
+  "update_help": "A newer version of LibrePulse is published: see what changes and download it",
   "data": "Data of {date} ({ago})",
   "contract": "data contract {version}",
   "no_data": "No data yet: the collection engine has not written its documents.",

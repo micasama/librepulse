@@ -47,7 +47,7 @@ python3 -m librepulse news [--config FILE]
 python3 -m librepulse desk-map --data <folder> [--lang en|fr] [--dry-run] [--librenms-dir DIR] [--account-file FILE]
 ```
 
-`news` (every minute from cron, reads each source at most once an hour, the NVD every two hours, 15 minutes after a failure)
+`news` (every minute from cron, reads each source at most once an hour, the NVD every two hours, the last version of LibrePulse every six hours, 15 minutes after a failure)
 writes `news.json`. **Nothing about the network leaves the server**: the addresses asked are the same whatever the network and
 the products followed (whole lists of CERT-FR and CISA, critical CVE between two dates), the sorting by brand is done here.
 `tests/server/test_news.py` checks it. A feed added by hand must be public and in `https`; the answers are limited in size and

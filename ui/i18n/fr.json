@@ -45,6 +45,8 @@
   "days_hours": "{days} j {hours} h"
  },
  "footer": {
+  "update": "Version {version} disponible",
+  "update_help": "Une version plus récente de LibrePulse est publiée : voir ce qui change et la télécharger",
   "data": "Données du {date} ({ago})",
   "contract": "contrat de données {version}",
   "no_data": "Pas encore de données : le moteur de collecte n'a pas écrit ses documents.",

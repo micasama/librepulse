@@ -49,7 +49,7 @@ SYSTEM_LOGS = yes
 # Draws the "desk switches" map in LibreNMS every Monday: the only thing LibrePulse can write there. Off by default;
 # sudo ./install.sh --desk-map turns it on and gives the database account the rights on these map tables.
 DESK_MAP = no
-# Security alerts (CERT-FR, CISA, critical CVE of the NVD) and technology news, read every hour from the Internet by this
+# Security alerts (CERT-FR, CISA, critical CVE of the NVD), technology news and last version of LibrePulse, read every hour from the Internet by this
 # server. The lists read are the same for everybody: nothing about the network is sent. no: nothing is ever read.
 NEWS = yes
 # Proxy of these readings, when it needs a password (http://user:password@proxy:3128); otherwise simpler to set in
