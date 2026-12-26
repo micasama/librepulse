@@ -56,6 +56,7 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **Façade** : l'étiquette du port pointé ou sélectionné passe en jaune, comme le port, et les autres étiquettes s'estompent.
 - **Fiche d'intervention** : le logo est en tête de la fiche, le logo personnalisé s'il y en a un, sinon celui de LibrePulse.
 - **Ajouter un widget** : le menu indique les widgets déjà en place, et combien de fois ; ils peuvent toujours être ajoutés.
+- **« À traiter maintenant »** : plus de bouton « Réduire », la liste est toujours affichée en entier.
 - **Commandes utiles** : le titre, la croix et la recherche restent en place, seule la liste défile, avec un ascenseur
   arrondi ; croix bien visible ; un clic à côté ferme la fenêtre ; la touche Entrée dans la recherche ne la ferme plus.
 - **Bouton « Haut de page »** en bas à droite de toutes les pages, sauf le mode TV, dès que la page a défilé.

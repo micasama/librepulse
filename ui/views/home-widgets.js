@@ -74,7 +74,6 @@ function safeWidget(w, i) {
     id: /^w[0-9a-z]{1,12}$/.test(w.id) ? w.id : `w${i + 1}`,
     type: w.type,
     since: '3.0.4',   // saved by this version: « À traiter maintenant » missing from the list was taken away on purpose
-    collapsed: w.collapsed === true,
     width: WIDTHS.includes(w.width) ? w.width : d.width,
     height: validHeight(w.height) ? w.height : d.height,
     title: safeText(w.title, 60),
@@ -125,15 +124,13 @@ function targetOptions(w, ctx, order) {
 }
 
 function frame(w, ctx, order) {
-  const word = t(w.collapsed ? 'home.widget.expand' : 'home.widget.collapse');
-  const fold = w.type === 'todo' ? html`<span class="todo-count"></span>
-      <button type="button" class="widget-fold" data-wg-action="fold" aria-expanded="${!w.collapsed}">${icon(w.collapsed ? 'chevron' : 'chevron_up', 14)}${word}</button>` : '';
+  const count = w.type === 'todo' ? html`<span class="todo-count"></span>` : '';
   const periods = w.type !== 'traffic' ? [] : Object.keys(PERIODS).map((p) => html`<button type="button" class="${w.options.period === p ? 'active' : ''}" data-wg-period="${p}">${t(`home.period.${p}`)}</button>`);
   const target = w.type === 'traffic' ? html`<label class="widget-target" title="${t('home.widget.target.help')}">${tileIcon('link', 14)}<select data-wg-target aria-label="${t('home.widget.target.label')}">${targetOptions(w, ctx, order)}</select></label>` : '';
-  return html`<article class="widget widget-${w.width}${w.collapsed ? ' collapsed' : ''}" data-widget="${w.id}">
+  return html`<article class="widget widget-${w.width}" data-widget="${w.id}">
     <div class="widget-head"><span class="widget-grip" title="${t('home.widget.grip')}">${grip()}</span>
       <span class="widget-icon">${tileIcon(KINDS[w.type].picture, 16)}</span><h3>${w.title || kindName(w.type)}</h3><div class="widget-figures"></div>${target}
-      ${periods.length ? html`<div class="widget-periods">${periods}</div>` : html`<span class="push"></span>`}${fold}
+      ${periods.length ? html`<div class="widget-periods">${periods}</div>` : html`<span class="push"></span>`}${count}
       <div class="widget-tools"><button type="button" class="widget-button" data-wg-action="custom" title="${t('home.widget.custom')}" aria-label="${t('home.widget.custom')}">${tileIcon('tuning', 15)}</button>
       <button type="button" class="widget-button" data-wg-action="remove" title="${t('home.widget.remove')}" aria-label="${t('home.widget.remove')}">×</button></div></div>
     <div class="widget-body"></div><div class="widget-foot"></div>
@@ -546,10 +543,6 @@ export function mountDashboard(root, ctx, order) {
     const action = event.target.closest('[data-wg-action]');
     if (!action) return;
     if (action.dataset.wgAction === 'custom') customise(id);
-    else if (action.dataset.wgAction === 'fold') {
-      change(id, (w) => (w.collapsed = !w.collapsed));
-      find(id).querySelector('.widget-fold').focus();
-    }
     else if (!action.classList.contains('confirm')) {   // two clicks: no removal by mistake
       action.classList.add('confirm');
       action.textContent = t('home.widget.remove_confirm');
@@ -599,7 +592,7 @@ export function mountDashboard(root, ctx, order) {
       landing({ x: r.left + r.width / 2, y: r.top + r.height / 2, width: r.width, height: r.height });
       if (Math.abs(down) >= HEIGHT_STEP) article.style.setProperty('--widget-height', `${Math.max(HEIGHT_MIN, Math.min(HEIGHT_MAX, start.height + down))}px`);
       if (!narrow) article.style.setProperty('width', `${Math.max(zone.clientWidth / 4, Math.min(zone.clientWidth, start.width + across))}px`);
-      if (w.type === 'traffic' && !w.collapsed) fill(article, { ...w, height: body.offsetHeight }, ctx, order);
+      if (w.type === 'traffic') fill(article, { ...w, height: body.offsetHeight }, ctx, order);
     };
     const move = (e) => {
       Object.assign(pointer, { x: e.clientX, y: e.clientY });

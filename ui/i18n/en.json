@@ -754,8 +754,6 @@
    },
    "resize": "Drag to resize the widget (or use the arrow keys)",
    "height_px": "Custom ({px} px)",
-   "expand": "Expand",
-   "collapse": "Collapse",
    "off_scale": "peak {time}: {rate}, off the scale"
   },
   "ignored": "ignored",
