@@ -59,7 +59,7 @@ ui/
 | `#/map` | links between network devices, firewalls (one node per pair) | links, firewalls |
 | `#/firewalls?view=boxes` | firewalls of every brand: one card per pair, both boxes drawn, switches behind them; table of the boxes, CSV export | firewalls |
 | `#/firewalls/<box id>` | front and rear of a box, model and modules to confirm (choice kept in `firewall_models`), interfaces, links | firewalls |
-| `#/alerts?show=mine` | security alerts: brands of the network and products followed first (`show`: `mine`, `certfr`, `cisa`, `cve`; `id`: one alert) | news |
+| `#/alerts?show=mine` | security alerts: brands of the network and products followed first (`show`: `mine`, `certfr`, `cisa`, `cve`; `q`: search; `sort`: `newest`, `oldest`, `level`, `name`, `name_desc`; `level`: `exploited`, `ongoing`, `critical`; `days`: 7, 30, 90; `brand`; `id`: one alert) | news |
 | `#/access-points` | access points, state, where they hang from | access_points |
 | `#/vlans`, `#/vlans/<vlan>` | VLANs, ports of each VLAN on every switch | vlans |
 | `#/networks` | IP networks, share of named devices | networks |

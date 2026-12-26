@@ -296,9 +296,9 @@ def _shown(i: dict[str, Any]) -> dict[str, Any]:
         brand=i['brand'],
         product=i['product'],
         risks=i['risks'],
-        affected=i['affected'][:4],
+        affected=i['affected'],  # all of them, and all the CVE: the page searches in them
         affected_count=len(i['affected']),
-        cves=i['cves'][:5],
+        cves=i['cves'],
         cve_count=len(i['cves']),
     )
 

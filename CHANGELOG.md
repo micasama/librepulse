@@ -26,7 +26,9 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **Alertes de sécurité** : CERT-FR (ANSSI), failles déjà exploitées de la CISA et CVE critiques, les marques trouvées sur le
   réseau d'abord. Bandeau bleu défilant sur l'accueil (il devient rouge pendant une boucle), page « Alertes de sécurité » avec
   les versions touchées et celles lues ici, « Marquer traitée », produits à suivre. « Marque vue ici » ne veut pas dire
-  « vulnérable » : la version reste à vérifier.
+  « vulnérable » : la version reste à vérifier. Recherche (nom, marque, CVE, version touchée), tri par date, nom ou criticité,
+  filtres par criticité, date et marque ; l'adresse de la page garde les choix. Survoler une marque montre ses alertes, un
+  clic les garde. Chaque type d'alerte a sa couleur, son dessin et le nom de l'organisme.
 - **Actualités au Mode TV** : bandeau de chaîne d'information, failles et actualités tech à tour de rôle ; il disparaît pendant
   une panne. Réglages communs dans Paramètres › Alertes et actualités.
 

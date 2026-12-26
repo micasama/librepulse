@@ -75,6 +75,7 @@ VIEWS = [
     '#/firewalls/gone',
     '#/alerts',
     '#/alerts?show=mine',
+    '#/alerts?q=cve&sort=level&days=30',
     '#/settings/news',
     '#/vlans',
     '#/vlans/10',
@@ -155,6 +156,7 @@ def trapped_examples(folder):
     news['tech'][0]['source'] = news['brands'][0]['name'] = TRAP2
     news['alerts'][0]['title'] = news['alerts'][0]['risks'][0] = TRAP
     news['alerts'][0]['affected'][0] = news['products'][0] = news['alerts'][1]['title'] = TRAP2
+    news['alerts'][1]['product'] = TRAP2
     docs['news-settings.json']['products'][0] = TRAP2
     docs['anomalies.json']['items'][0]['message'] = TRAP
     docs['anomalies.json']['items'][1]['subject'] = TRAP2
@@ -1153,6 +1155,101 @@ class Browser(unittest.TestCase):
         # one alert asked by the band
         self.visit(page, f'#/alerts?id={name.removeprefix("alert-")}')
         expect(page.locator(f'#{name}.asked')).to_be_visible()
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_alerts_search_sort_filters(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/alerts')
+        rows, search = page.locator('.alert-row'), page.locator('#alert-search')
+
+        def ids():
+            return [
+                x.removeprefix('alert-') for x in page.eval_on_selector_all('.alert-row', '(l) => l.map((a) => a.id)')
+            ]
+
+        total = rows.count()
+        self.assertEqual(total, 6)
+        # one list in the order asked, kept in the address
+        for sort, first, last in (
+            ('newest', 'CERTFR-2026-ALE-901', 'CERTFR-2026-AVI-9001'),
+            ('oldest', 'CERTFR-2026-AVI-9001', 'CERTFR-2026-ALE-901'),
+            ('level', 'CERTFR-2026-ALE-901', 'CERTFR-2026-AVI-9001'),
+        ):
+            page.select_option('[data-choice="sort"]', sort)
+            page.wait_for_url(f'**#/alerts?sort={sort}')
+            self.assertEqual((ids()[0], ids()[-1], len(ids())), (first, last, total))
+        page.select_option('[data-choice="sort"]', 'name')
+        names = ids()
+        self.assertLess(names.index('CERTFR-2026-AVI-9001'), names.index('CERTFR-2026-ALE-903'))  # Axis, Fortinet
+        page.select_option('[data-choice="sort"]', 'name_desc')
+        self.assertEqual(ids(), names[::-1])
+        page.select_option('[data-choice="sort"]', 'importance')
+        # words in any order, without accents; the CVE found is the one shown, and the field keeps the focus
+        search.press_sequentially('privileges elevation')
+        expect(rows).to_have_count(1)
+        expect(search).to_be_focused()
+        search.fill('cve-2026-900007')
+        expect(rows).to_have_count(1)
+        expect(rows).to_contain_text('CVE-2026-900007, CVE-2026-900006')
+        expect(page.locator('.alert-count')).to_contain_text('1 alerte sur 6')
+        page.reload()
+        expect(rows).to_have_count(1)
+        expect(search).to_have_value('cve-2026-900007')
+        # a handled alert is found too
+        rows.locator('[data-done]').click()
+        expect(page.locator('.alert-row.done')).to_have_count(1)
+        page.locator('.alert-row.done [data-done]').click()
+        search.fill('introuvable')
+        expect(page.locator('#alert-list')).to_contain_text('Aucune alerte à traiter ne correspond')
+        page.locator('[data-clear="all"]').click()
+        expect(rows).to_have_count(total)
+        # filters together
+        page.select_option('[data-choice="level"]', 'exploited')
+        expect(rows).to_have_count(3)
+        page.select_option('[data-choice="brand"]', 'cisco')
+        expect(rows).to_have_count(1)
+        page.select_option('[data-choice="brand"]', '')
+        page.select_option('[data-choice="days"]', '7')
+        self.assertEqual(ids(), ['CERTFR-2026-ALE-901'])
+        # each kind has its mark and its label
+        page.locator('[data-clear="all"]').click()
+        kinds = page.eval_on_selector_all(
+            '.alert-row', '(l) => l.map((a) => [a.dataset.kind, a.querySelector(".alert-source span").textContent])'
+        )
+        self.assertEqual(
+            {tuple(k) for k in kinds},
+            {
+                ('certfr_alert', 'Alerte'),
+                ('certfr_notice', 'Avis'),
+                ('cisa', 'Faille exploitée'),
+                ('cve', 'CVE critique'),
+            },
+        )
+        self.assertEqual(page.locator('.alert-source svg').count(), total)
+        # a brand under the pointer shows its alerts; the list stays while it is read, a click keeps the choice
+        brand = page.locator('[data-brand="axis"]')
+        brand.hover()
+        expect(rows).to_have_count(1)
+        self.assertEqual(ids(), ['CERTFR-2026-AVI-9001'])
+        self.assertNotIn('brand=', page.url)
+        rows.first.hover()
+        page.wait_for_timeout(900)
+        expect(rows).to_have_count(1)
+        page.locator('.alert-sources').hover()
+        expect(rows).to_have_count(total)
+        brand.click()
+        page.wait_for_url('**#/alerts?brand=axis')
+        expect(brand).to_have_attribute('aria-pressed', 'true')
+        expect(page.locator('[data-choice="brand"]')).to_have_value('axis')
+        page.locator('.alert-sources').hover()
+        page.wait_for_timeout(900)
+        expect(rows).to_have_count(1)
+        page.locator('[data-brand^="product:"]').first.click()
+        expect(rows).to_have_count(1)
+        # the band asks for an alert the filters hide: they give way
+        self.visit(page, '#/alerts?level=exploited&id=CERTFR-2026-AVI-9001')
+        expect(page.locator('.alert-row.asked')).to_have_count(1)
         self.assertEqual(page.problems, [])
         page.context.close()
 

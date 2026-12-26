@@ -223,3 +223,17 @@ export function gears() {
 export function tvSet() {
   return trustedMarkup(TV_SET);
 }
+
+// Marks of the public sources of the alerts, drawn here: an official logo is protected (the one of ANSSI needs its
+// written agreement), so none is shipped, and the name is always written beside.
+const FRENCH_MARK = '<path d="M4 4h8v24H4z" fill="#1d3fbb"/><path d="M12 4h8v24h-8z" fill="#fff"/><path d="M20 4h8v24h-8z" fill="#e1323f"/><path d="m16 8 7 2.5v5.2c0 4-2.9 6.9-7 8.3-4.1-1.4-7-4.3-7-8.3v-5.2z" fill="#0b1733"/><path d="m12.8 16 2.3 2.3 4.2-4.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+const SOURCE_MARKS = {
+  certfr_alert: FRENCH_MARK,
+  certfr_notice: FRENCH_MARK,
+  cisa: '<path d="M4 4h24v24H4z" fill="#12386b"/><path d="m16 7.5 2.2 5.5 5.9.4-4.5 3.8 1.4 5.8-5-3.2-5 3.2 1.4-5.8-4.5-3.8 5.9-.4z" fill="#fff"/>',
+  cve: '<path d="M4 4h24v24H4z" fill="#0e7490"/><g fill="none" stroke="#fff" stroke-width="1.8"><ellipse cx="16" cy="11" rx="6.5" ry="2.6"/><path d="M9.5 11v10c0 1.4 2.9 2.6 6.5 2.6s6.5-1.2 6.5-2.6V11M9.5 16c0 1.4 2.9 2.6 6.5 2.6s6.5-1.2 6.5-2.6"/></g>',
+};
+
+export function sourceMark(source, size = 40) {
+  return trustedMarkup(`<svg class="source-mark" width="${Number(size)}" height="${Number(size)}" viewBox="4 4 24 24" aria-hidden="true">${SOURCE_MARKS[source] || SOURCE_MARKS.cve}</svg>`);
+}

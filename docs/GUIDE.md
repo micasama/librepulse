@@ -281,7 +281,11 @@ marque trouvée sur le réseau.
 - **Accueil** : un bandeau bleu défile sous l'en-tête. Il laisse sa place au bandeau rouge si une boucle est détectée.
   Il s'éteint et se rallume dans **Paramètres › Alertes et actualités**, interrupteur « Page d'accueil ».
 - **Page « Alertes de sécurité »** (bouton du bandeau, ou bas de page) : le détail, les versions touchées, celles lues ici,
-  « Marquer traitée ». Une alerte traitée revient si sa source la met à jour.
+  « Marquer traitée ». Une alerte traitée revient si sa source la met à jour. La recherche regarde le nom, la marque, les CVE,
+  les risques et les versions touchées ; le tri se fait par date, nom ou criticité, et les filtres par criticité, date ou marque.
+  Survoler une marque montre ses alertes dans la liste, un clic les garde. Couleur et dessin à gauche disent la source et le
+  type : alerte ou avis du CERT-FR, faille exploitée (CISA), CVE critique (NVD).
+  « Plus critiques d'abord » : failles déjà exploitées, puis alertes CERT-FR en cours, puis note CVSS (souvent absente).
 - **Mode TV** : bandeau en bas de l'écran, une faille puis une actualité ; il disparaît pendant une panne.
 - **Paramètres › Alertes et actualités** : où les afficher, sources, autres flux RSS, proxy, et produits à suivre qui ne se
   voient pas sur le réseau (Exchange, un logiciel métier…).

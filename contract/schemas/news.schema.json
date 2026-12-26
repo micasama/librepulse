@@ -247,7 +247,7 @@
       "items": {
        "type": "string"
       },
-      "description": "first products and versions touched"
+      "description": "products and versions touched"
      },
      "affected_count": {
       "type": "integer",
@@ -259,7 +259,7 @@
        "type": "string",
        "pattern": "^CVE-\\d{4}-\\d{4,8}$"
       },
-      "description": "first ones"
+      "description": "all of them, searched by the page"
      },
      "cve_count": {
       "type": "integer",

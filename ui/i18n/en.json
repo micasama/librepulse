@@ -3566,7 +3566,8 @@
    "others": "Others",
    "others_note": "no matching brand found on the network",
    "done": "Handled",
-   "done_note": "an alert updated by its source comes back to the list"
+   "done_note": "an alert updated by its source comes back to the list",
+   "list": "Alerts"
   },
   "show_all": "Show all ({count})",
   "nothing": "Nothing to show here.",
@@ -3575,6 +3576,53 @@
   "tv_label": "News",
   "tv_brief": "In brief",
   "tv_stale": "list of {date}, Internet unreachable",
-  "nvd": "This product uses the NVD API but is not endorsed or certified by the NVD."
+  "nvd": "This product uses the NVD API but is not endorsed or certified by the NVD.",
+  "search": "Search: name, brand, CVE, version…",
+  "by": {
+   "sort": "Sort",
+   "level": "Severity",
+   "days": "Date",
+   "brand": "Brand"
+  },
+  "sort": {
+   "importance": "Your brands first",
+   "newest": "Newest first",
+   "oldest": "Oldest first",
+   "level": "Most critical first",
+   "name": "Name, A to Z",
+   "name_desc": "Name, Z to A"
+  },
+  "sorted": {
+   "newest": "from the newest to the oldest",
+   "oldest": "from the oldest to the newest",
+   "level": "already exploited, then ongoing CERT-FR alerts, then CVSS score",
+   "name": "by name, A to Z",
+   "name_desc": "by name, Z to A"
+  },
+  "level": {
+   "all": "All",
+   "exploited": "Already exploited",
+   "ongoing": "Ongoing alerts",
+   "critical": "CVSS 9 and above"
+  },
+  "any_date": "All",
+  "last_days": {
+   "one": "Last {count} day",
+   "other": "Last {count} days"
+  },
+  "any_brand": "All",
+  "found": {
+   "one": "{count} alert out of {total}",
+   "other": "{count} alerts out of {total}"
+  },
+  "clear": "Clear the filters",
+  "not_found": "No alert left to handle matches this search.",
+  "kind": {
+   "certfr_alert": "Alert",
+   "certfr_notice": "Notice",
+   "cisa": "Exploited flaw",
+   "cve": "Critical CVE"
+  },
+  "brand_help": "Point to see its alerts in the list, click to keep them"
  }
 }
