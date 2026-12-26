@@ -11,6 +11,7 @@ import { deskText } from '../components/ui.js';
 import { tile as pastelTile } from '../components/tiles.js';
 import { outageToWatch } from '../components/faceplate.js';
 import { isIgnored, unreachableAlert, powerReminder, slowVerdict, deskSwitches } from '../core/choices.js';
+import { toWatch, unfollowed, worst } from '../core/ups.js';
 import { loopTitle, loopsToSee, probableLoops } from '../core/loops.js';
 import { collect, findingsCsv } from './findings.js';
 import { detail as detailCard, freeDays, freeFindings, firmwares, countDevices } from './home-details.js';
@@ -26,7 +27,7 @@ const BASE_PICTURES = { switches: 'switch', unreachable: 'error', ports: 'ports'
 const DEVICE_PICTURES = {
   workstation: 'computer', laptop: 'laptop', phone: 'phone', printer: 'printer', camera: 'camera', access_point: 'wifi', server: 'server',
   storage: 'disk', virtual_machine: 'chip', virtual_host: 'server', building_automation: 'tuning', payment_terminal: 'payment', access_control: 'lock',
-  audio_video: 'screen', firewall: 'shield', isp_router: 'box', switch: 'switch', ups: 'load', mobile: 'phone', iot: 'chip', office_equipment: 'desk',
+  audio_video: 'screen', firewall: 'shield', isp_router: 'box', switch: 'switch', ups: 'battery', mobile: 'phone', iot: 'chip', office_equipment: 'desk',
   mini_pc: 'chip', management_card: 'tuning', wifi_controller: 'wifi', network_device: 'ports', wifi_client: 'wifi', unknown: 'ports',
 };
 
@@ -63,6 +64,16 @@ const slowRows = (doc, mbps) => collect(doc, 'slow').filter(({ sw, f }) => f.spe
 export const FIREWALL_TILE = 'device_firewall';
 const devicesOf = (endpoints, type) => (endpoints ? endpoints.items.filter((d) => d.type === type) : []);
 
+// « Onduleurs »: those LibreNMS follows, whose state is known, and those only seen on the network (ups.json, endpoints.json).
+export const UPS_TILE = 'device_ups';
+function upsTile(id, { endpoints, ups }, options) {
+  const others = countDevices(unfollowed(ups, endpoints));
+  const n = ups.ups.length + others;
+  const watch = ups.ups.filter(toWatch).length;
+  const note = [t('home.tile.note.ups_followed', { count: ups.ups.length }), watch ? t('home.tile.note.ups_watch', { count: watch }) : ''].filter(Boolean).join(' · ');
+  return tile(id, n, t('home.tile.ups', { count: n }), options({ note, level: { critical: 'alert', warning: 'warning' }[worst(ups.ups)] || '', clickable: true }));
+}
+
 // One tile: value, title, short note under it, picture; grey at zero (nothing to look at); clickable (data-tile) when it has something to show, as in 2.10.1.
 function tile(id, value, text, { note = '', level = '', suffix = '', open = '', clickable: something = false, fixed = false } = {}) {
   const clickable = something || open === id;   // open with nothing left to show: a click still closes it
@@ -74,11 +85,12 @@ function tile(id, value, text, { note = '', level = '', suffix = '', open = '', 
 
 const nothing = () => t('home.tile.note.nothing');
 
-function make(id, doc, { endpoints, firewalls, loops }, open, fixed) {
+function make(id, doc, { endpoints, firewalls, loops, ups }, open, fixed) {
   const all = doc.switches;
   const sum = (fn) => all.reduce((n, sw) => n + fn(sw), 0);
   const options = (more = {}) => ({ open, fixed, ...more });
   const type = deviceTypeOf(id);
+  if (id === UPS_TILE && ups && ups.ups.length) return upsTile(id, { endpoints, ups }, options);
   if (type) {
     const n = id === FIREWALL_TILE && firewalls ? firewalls.firewalls.flatMap((f) => f.members).length : countDevices(devicesOf(endpoints, type));
     const name = tileName(id);
@@ -187,11 +199,11 @@ export function exportFindings(doc, open) {
   return findingsCsv(findingRows(doc, open) || []);
 }
 
-export function detail(doc, { endpoints, loops }, open, entityOrder) {
+export function detail(doc, { endpoints, loops, ups }, open, entityOrder) {
   if (!open) return '';
   const type = deviceTypeOf(open);
   return detailCard(doc, endpoints, open, { picture: picture(open), deviceTile: type ? { type, name: tileName(open) } : null,
-    exportable: findingRows(doc, open) !== null, entityOrder, loops });
+    exportable: findingRows(doc, open) !== null, entityOrder, loops, ups });
 }
 
 export const needsEndpoints = (ids) => ids.some((id) => deviceTypeOf(id) !== '');

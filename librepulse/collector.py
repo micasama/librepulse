@@ -28,6 +28,7 @@ from .analysis import loops as L
 from .analysis import networks as N
 from .analysis import ports as P
 from .analysis import topology as T
+from .analysis import ups as U
 from .analysis import vlans as V
 from .analysis.chassis import has_combo_ports
 from .analysis.recognition import LIBRENMS_TYPES, Context, bare_mac
@@ -235,6 +236,7 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
         ),
     )
     writer.write('firewalls', 'firewalls.json', dict(firewalls=_firewalls(lnms, switches, net)))
+    writer.write('ups', 'ups.json', dict(ups=_ups(lnms)))
     writer.write('links', 'links.json', T.link_map(switches, wiring))
 
     traffic = T.traffic_history(
@@ -455,6 +457,24 @@ def _firewalls(lnms: LibreNMS, switches: list, net: F.Network) -> list[dict[str,
         switches=switches,
     )
     return W.firewalls(sources, ctx, net.ouis, net.dns_name)
+
+
+def _ups(lnms: LibreNMS) -> list[dict[str, Any]]:
+    devices = lnms.power_devices()
+    if not devices:
+        return []
+    addresses, down = lnms.management_addresses(), lnms.open_device_outages()
+    found = (
+        U.ups_of(
+            d,
+            lnms.sensors(d['device_id'], U.SENSOR_CLASSES, silenced=True),
+            addresses.get(d['device_id'], ''),
+            lnms.location(d.get('location_id')),
+            down.get(d['device_id']),
+        )
+        for d in devices
+    )
+    return sorted((u for u in found if u), key=lambda u: (u['name'].lower(), u['device_id']))
 
 
 def _read_switch(lnms: LibreNMS, dev: int, activity: dict) -> F.SwitchData | None:

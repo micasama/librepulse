@@ -33,6 +33,7 @@ DOCUMENTS_NOT_COMPARED = {
     'corrections.json',
     'firewalls.json',
     'loops.json',
+    'ups.json',
 }  # not in 2.10.1
 DROPPED = {'contract_version', 'document', 'generated_at', 'if_index', 'broadcast_in_per_second'}
 STATE_ORDER = {'critical': 0, 'warning': 1, 'info': 2, 'ok': 3}

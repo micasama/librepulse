@@ -221,6 +221,21 @@ class LibreNMS:
             f"SELECT {cols} FROM devices WHERE type = 'firewall' AND disabled = 0{ignore} ORDER BY device_id"
         )
 
+    # -- UPSs --------------------------------------------------------------------------------------------------------
+    def power_devices(self) -> list[dict[str, Any]]:
+        """Devices LibreNMS types as « power » (UPSs, and also outlet strips, transfer switches...): rows of `devices`
+        (DEVICE_COLUMNS), last_polled_ts in Unix seconds."""
+        ignore = ' AND `ignore` = 0' if self._has('devices', 'ignore') else ''
+        cols = self._columns('devices', DEVICE_COLUMNS)
+        extra = 'UNIX_TIMESTAMP(last_polled)' if self._has('devices', 'last_polled') else 'NULL'
+        rows = self.db.rows(
+            f"SELECT {cols}, {extra} AS last_polled_ts FROM devices WHERE type = 'power' AND disabled = 0{ignore} "
+            'ORDER BY device_id'
+        )
+        for r in rows:
+            r['last_polled_ts'] = unix(r['last_polled_ts'])
+        return rows
+
     def arp_of_devices(self, device_ids: Iterable[Any]) -> list[dict[str, Any]]:
         """ARP tables of these devices: [{device_id, port_id, mac_address, ipv4_address}]."""
         ids = _ids(device_ids)
@@ -672,10 +687,11 @@ class LibreNMS:
             sql += " AND (mempool_class = 'system' OR mempool_class IS NULL)"
         return [float(v) for v in self.db.column(sql, [int(device_id)]) if v is not None]
 
-    def sensors(self, device_id: int, classes: Iterable[str]) -> list[dict[str, Any]]:
-        """Sensors of these classes: [{sensor_class, sensor_descr, sensor_current, sensor_limit, sensor_limit_warn,
-        sensor_limit_low, sensor_limit_low_warn, sensor_group, state_descr, state_generic_value}]. Sensors deleted in LibreNMS or
-        whose alerts are turned off there are left out. state_* are None when LibreNMS has no translation."""
+    def sensors(self, device_id: int, classes: Iterable[str], silenced: bool = False) -> list[dict[str, Any]]:
+        """Sensors of these classes: [{sensor_class, sensor_type, sensor_index, sensor_descr, sensor_current, sensor_limit,
+        sensor_limit_warn, sensor_limit_low, sensor_limit_low_warn, sensor_group, state_descr, state_generic_value}]. Sensors
+        deleted in LibreNMS are left out, and those whose alerts are turned off there unless `silenced`. state_* are None when
+        LibreNMS has no translation."""
         classes = sorted(set(classes))
         if not classes or not self._has('sensors', 'device_id', 'sensor_class', 'sensor_descr', 'sensor_current'):
             return []
@@ -694,11 +710,13 @@ class LibreNMS:
         where = ''
         if self._has('sensors', 'sensor_deleted'):
             where += ' AND s.sensor_deleted = 0'
-        if self._has('sensors', 'sensor_alert'):
+        if self._has('sensors', 'sensor_alert') and not silenced:
             where += ' AND s.sensor_alert = 1'
         order = 's.sensor_id' if self._has('sensors', 'sensor_id') else 's.sensor_descr'
         cols = self._columns(
-            'sensors', ('sensor_class', 'sensor_descr', 'sensor_current', 'group') + SENSOR_LIMITS, 's'
+            'sensors',
+            ('sensor_class', 'sensor_type', 'sensor_index', 'sensor_descr', 'sensor_current', 'group') + SENSOR_LIMITS,
+            's',
         )
         rows = self.db.rows(
             f'SELECT {cols}, {state_cols} FROM sensors s {join} WHERE s.device_id = %s{where} '

@@ -20,6 +20,7 @@ import { addBackToTop } from './components/back-to-top.js';
 import { applyDecor, decorChoices } from './components/decor.js';
 import { showLoopBand } from './components/loop-band.js';
 import { showNewsBand } from './components/news-band.js';
+import { loadNews, newerRelease } from './core/news.js';
 import { drawLibrenmsButton, firewallButton, settingsButton, tvButton } from './components/header-buttons.js';
 
 const VIEWS = {
@@ -29,6 +30,7 @@ const VIEWS = {
   map: () => import('./views/map.js'),
   'access-points': () => import('./views/access-points.js'),
   firewalls: () => import('./views/firewalls.js'),
+  ups: () => import('./views/ups.js'),
   vlans: () => import('./views/vlans.js'),
   networks: () => import('./views/networks.js'),
   traffic: () => import('./views/traffic.js'),
@@ -165,10 +167,10 @@ function madeWith() {
   return html`<span class="made">${before}<span class="love">❤\ufe0e</span>${after}</span>`;
 }
 
-function footer(version, level = 'muted') {
+function footer(version, level = 'muted', release = null) {
   const base = librenmsBase();
   const librenms = base ? html`<a class="text-link" href="${base.href}">LibreNMS</a>` : html`<b>LibreNMS</b>`;
-  return html`<div>© micasama · <b>${t('app.name')}</b> ${version ? html`<span class="version">${version}</span>` : ''} · ${t('footer.from')} ${librenms} · ${madeWith()}</div>
+  return html`<div>© micasama · <b>${t('app.name')}</b> ${version ? html`<span class="version">${version}</span>` : ''}${release ? html` <a class="update" href="${release.url}" target="_blank" rel="noopener noreferrer" title="${t('footer.update_help')}">${icon('download', 12)}${t('footer.update', { version: release.version })}</a>` : ''} · ${t('footer.from')} ${librenms} · ${madeWith()}</div>
     <nav><a href="${new URL('docs/index.html', UI_URL).href}">${icon('code', 14)}${t('footer.source')}</a>
       <a href="${new URL('docs/guide.html', UI_URL).href}">${icon('book', 14)}${t('footer.guide')}</a>
       <a href="${link(['alerts'])}" data-nav="alerts">${icon('shield', 14)}${t('nav.alerts')}</a>
@@ -179,7 +181,7 @@ function footer(version, level = 'muted') {
 async function updateFrame() {
   const box = document.getElementById('footer');
   try {
-    const [switches, meta] = await Promise.all([load('switches'), loadOptional('meta')]);
+    const [switches, meta, news] = await Promise.all([load('switches'), loadOptional('meta'), loadNews()]);
     const readings = switches.switches.filter((s) => s.mac_table_read_at);
     const macRead = Math.max(0, ...readings.map((s) => s.mac_table_read_at));
     const first = Math.min(...readings.map((s) => s.mac_table_read_at));
@@ -192,7 +194,8 @@ async function updateFrame() {
     const level = !meta ? 'muted'
       : meta.librenms.schema_status === 'blocking' || counts.fatal ? 'critical'
         : counts.error || meta.librenms.schema_status === 'degraded' ? 'warning' : 'ok';
-    render(box, footer(meta ? meta.generator.version : '', level));
+    const version = meta ? meta.generator.version : '';
+    render(box, footer(version, level, newerRelease(news, version)));
   } catch (error) {
     if (!(error instanceof DataError)) throw error;
     render(box, footer(''));

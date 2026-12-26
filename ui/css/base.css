@@ -110,6 +110,7 @@ main:focus { outline: none; }
 .app-footer .made { white-space: nowrap; }
 .app-footer .love { color: #ef4444; }
 .app-footer .version { padding: 1px 8px; border-radius: 999px; background: rgba(79, 140, 255, .15); color: var(--accent2); font-weight: 600; font-size: 11.5px; }
+.app-footer a.update { vertical-align: middle; gap: 5px; padding: 1px 9px; border-color: rgba(34, 197, 94, .5); background: rgba(34, 197, 94, .14); font-weight: 600; font-size: 11.5px; }
 
 /* cards and appearance */
 .card { background: var(--card); backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass); border: 1px solid var(--border);
@@ -152,10 +153,14 @@ main:focus { outline: none; }
 .chip-free { color: var(--accent2); background: rgba(34, 211, 238, .12); }
 /* Wi-Fi access points: solid badge, the same on the map, the cards and the faceplates */
 .chip-ap, .map-ap { --ap: #22d3ee; --ap-text: #083344; --ap-border: #0e7490; --ap-down: #fbbf24; --ap-down-text: #451a03; --ap-down-border: #92400e; }
+/* cameras: the same badge, in the purple of their tile */
+.chip-camera, .map-camera { --ap: #c084fc; --ap-text: #2e1065; --ap-border: #7e22ce; }
+[data-theme="light"] :is(.chip-camera, .map-camera) { --ap: #9333ea; --ap-text: #fff; --ap-border: #6b21a8; }
+.chip-camera.behind { color: var(--ap); background: none; box-shadow: inset 0 0 0 1.5px var(--ap); }
 [data-theme="light"] :is(.chip-ap, .map-ap) { --ap: #0891b2; --ap-text: #fff; --ap-border: #155e75; --ap-down: #d97706; --ap-down-text: #fff; }
-.chip-ap { gap: 5px; padding: 3px 9px 3px 7px; font-weight: 750; color: var(--ap-text); background: var(--ap); }
-.chip-ap::before { display: none; }
-.chip-ap .icon { stroke-width: 2.6; }
+.chip-ap, .chip-camera { gap: 5px; padding: 3px 9px 3px 7px; font-weight: 750; color: var(--ap-text); background: var(--ap); }
+:is(.chip-ap, .chip-camera)::before { display: none; }
+:is(.chip-ap, .chip-camera) .icon { stroke-width: 2.6; }
 .chip-ap.down { color: var(--ap-down-text); background: var(--ap-down); }
 /* light theme: darker chip texts, readable on the pale cards */
 [data-theme="light"] .chip-ok { color: #047857; }

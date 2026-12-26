@@ -1,6 +1,6 @@
 # Data contract
 
-Version 1.3.0 — micasama — GPL-3.0-or-later
+Version 1.4.0 — micasama — GPL-3.0-or-later
 
 The collection engine writes JSON documents; the web interface only reads them. This contract is the only thing the
 two sides share: the interface never reads LibreNMS, the engine never builds HTML. A future LibreNMS plugin reuses
@@ -40,6 +40,8 @@ Also in 1.3.0: effects of the live map (`tv_effects`, `tv_effects_auto`, `tv_hiv
 radio (`tv_radio` and `tv_radio_*`) in the values of `settings.json`; `classic` was missing from the values of `tv_layout`. Documents `news` and `news_settings`; `news_*` in the values of
 `settings.json` (where the alerts are shown, which ones, those marked as handled).
 
+Added in 1.4.0 (LibrePulse 3.1): document `ups`, the UPSs that LibreNMS follows.
+
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.
 
@@ -69,6 +71,7 @@ Paths are relative to the data folder the engine writes and the interface reads.
 | `faceplate` | `devices/<device_id>.json` | one switch: device, stack members, ports, connected devices, neighbours, health |
 | `links` | `links.json` | network devices and the links between them (map) |
 | `loops` | `loops.json` | loops and broadcast storms: the ports to unplug, the links that carry the storm, those over for less than a day |
+| `ups` | `ups.json` | UPSs followed by LibreNMS, from their sensors: what feeds the output, phases of the input, bypass and output, battery as a whole, alarms, last test, outlets, probes, and `reasons`: what is to be looked at |
 | `access_points` | `access-points.json` | access points monitored by ping, with the switch port they hang from |
 | `endpoints` | `endpoints.json` | every device seen in the MAC tables in the last 7 days, once, at its nearest port. `port_devices`: that port leads to other equipment and shows this many devices, the exact socket is unknown |
 | `vlans` | `vlans.json` | per VLAN and switch: access, voice and trunk ports |
@@ -142,6 +145,8 @@ switch or a firewall, that the notice names. It never says that a device is vuln
 flaws, one entry per product and day), `cve` (critical ones of the last days). Notices about nothing seen here are left out,
 except the exploited ones. `sources[].read_at` is the last reading that worked and `error` why the last one did not
 (`unreachable`, `refused`, `http`, `too_large`, `format`, `address`): the former list stays. `enabled` is false with `NEWS = no`.
+`release` is the last published version of LibrePulse, null when it was never read; the interface compares it with
+`generator.version` of `meta.json`.
 
 **Loops** (`loops.json`) — found by `librepulse/analysis/loops.py` from the broadcast each port receives (read by LibreNMS
 at each poll), always clues to check on site. `level`: `probable` (the only one that raises the red band), `possible`,

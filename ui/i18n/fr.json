@@ -17,7 +17,8 @@
   "settings": "Paramètres",
   "server": "Serveur",
   "firewalls": "Pare-feux",
-  "alerts": "Alertes de sécurité"
+  "alerts": "Alertes de sécurité",
+  "ups": "Onduleurs"
  },
  "common": {
   "unknown": "inconnu",
@@ -45,6 +46,8 @@
   "days_hours": "{days} j {hours} h"
  },
  "footer": {
+  "update": "Version {version} disponible",
+  "update_help": "Une version plus récente de LibrePulse est publiée : voir ce qui change et la télécharger",
   "data": "Données du {date} ({ago})",
   "contract": "contrat de données {version}",
   "no_data": "Pas encore de données : le moteur de collecte n'a pas écrit ses documents.",
@@ -103,7 +106,8 @@
    "slow_100": "Ports capables du Gigabit mais négociés à 100 Mb/s : souvent un câble qui ne fait passer que 2 paires sur 4. Les ports 10/100 par construction ne sont pas listés.",
    "lost_neighbours": "À la dernière découverte, LibreNMS n'a relu aucun voisin LLDP/CDP pour ces switchs alors qu'il en connaissait au passage précédent : le plus souvent, la lecture SNMP a expiré (switch chargé, beaucoup de ports). Leurs liaisons manquent sur la carte jusqu'à la découverte suivante (6 h). Si cela se répète, augmenter le délai SNMP du switch dans LibreNMS (Paramètres de l'équipement › SNMP). Relancer tout de suite : sudo -u librenms /opt/librenms/lnms device:discover <switch> -m discovery-protocols (avant LibreNMS 25.12 : /opt/librenms/discovery.php -h <switch> -m discovery-protocols)",
    "device": "Appareils vus par les switchs ces 7 derniers jours (tables MAC et ARP relevées par LibreNMS, nom par le DNS), une fois chacun, sur leur port d'accès, ou sur le port qui mène à eux quand un équipement non supervisé est entre les deux. Sous chaque nom, le niveau de preuve du type : certain (LibreNMS, LLDP, nom, motif de nommage), sûr (constructeur qui ne fait que ce type), probable (constructeur à plusieurs métiers). « Modifier » corrige le type ou le nom (administrateurs) ; la correction prime toujours.",
-   "click_row": "Cliquer sur une ligne pour ouvrir la façade."
+   "click_row": "Cliquer sur une ligne pour ouvrir la façade.",
+   "ups": "Onduleurs que LibreNMS suit, avec leur batterie, puis ceux que les switchs voient sur le réseau sans que LibreNMS les suive. « Ajouter à LibreNMS » ouvre la page d'ajout de LibreNMS ; « Modifier » corrige le type ou le nom (administrateurs)."
   },
   "nothing": "Rien à signaler.",
   "filter": {
@@ -154,7 +158,8 @@
    "access_points": "Bornes Wi-Fi suivies : en ligne, hors ligne, switch et port de branchement",
    "networks": "Réseaux IP, serveurs DNS et noms des appareils",
    "export": "Exporter la liste des switchs (CSV)",
-   "organise": "Ranger les vignettes, les entités, les switchs et les groupes (glisser-déposer)"
+   "organise": "Ranger les vignettes, les entités, les switchs et les groupes (glisser-déposer)",
+   "ups": "Onduleurs suivis par LibreNMS : schéma, batterie, autonomie, port du switch"
   },
   "tile": {
    "switches": {
@@ -248,7 +253,16 @@
     "of_access_points": {
      "one": "sur {count}",
      "other": "sur {count}"
-    }
+    },
+    "ups_followed": {
+     "one": "{count} suivi",
+     "other": "{count} suivis"
+    },
+    "ups_watch": "{count} à surveiller"
+   },
+   "ups": {
+    "one": "onduleur",
+    "other": "onduleurs"
    }
   },
   "detail": {
@@ -635,6 +649,10 @@
     "watched_ports": {
      "name": "Ports surveillés",
      "help": "Les ports que vous avez choisis (bouton « Surveiller » de la fiche du port) : état, vitesse, charge, coupures."
+    },
+    "ups": {
+     "name": "Santé des onduleurs",
+     "help": "Les onduleurs de votre choix en un coup d'œil : état, batterie, autonomie, charge, température. « Réduire » ne garde que l'essentiel."
     }
    },
    "grip": "Glisser pour déplacer",
@@ -1354,6 +1372,19 @@
   "legend_25g": "25 Gb/s et plus",
   "legend_slow": "100 Mb/s ou moins",
   "legend_ap": "bornes Wi-Fi branchées (pas des liaisons)",
+  "legend_cameras": "caméras branchées",
+  "legend_cameras_behind": "caméras vues derrière un port partagé : prise exacte inconnue",
+  "cameras": {
+   "one": "{count} caméra branchée",
+   "other": "{count} caméras branchées"
+  },
+  "cameras_help": "Caméras branchées sur ces switchs, reconnues par leur fabricant ou leur nom",
+  "cameras_behind": {
+   "one": "{count} caméra derrière un port partagé",
+   "other": "{count} caméras derrière un port partagé"
+  },
+  "cameras_behind_help": "Caméras vues à travers un port qui mène à d'autres équipements : la prise exacte est inconnue",
+  "cameras_ports": "Par {ports} : prise exacte inconnue",
   "stat_switches": {
    "one": "{count} switch",
    "other": "{count} switchs"
@@ -2653,6 +2684,33 @@
    "cisco": "Cisco",
    "juniper": "Juniper",
    "generic": "marque inconnue"
+  },
+  "ups_source": {
+   "normal": "Sur secteur",
+   "boost": "Sur secteur, tension relevée",
+   "trim": "Sur secteur, tension abaissée",
+   "battery": "Sur batterie",
+   "bypass": "Sur bypass",
+   "off": "Sortie coupée",
+   "other": "Autre mode",
+   "unknown": "Source inconnue"
+  },
+  "ups_battery": {
+   "ok": "Normal",
+   "low": "Faible",
+   "depleted": "Vide",
+   "replace": "À remplacer",
+   "failed": "En défaut",
+   "unknown": "Inconnu"
+  },
+  "ups_test": {
+   "ok": "Réussi",
+   "warning": "Réussi, avec réserve",
+   "failed": "En échec",
+   "aborted": "Interrompu",
+   "running": "En cours",
+   "never": "Jamais lancé",
+   "unknown": "Inconnu"
   }
  },
  "server": {
@@ -3564,7 +3622,8 @@
    "others": "Les autres",
    "others_note": "aucune marque correspondante trouvée sur le réseau",
    "done": "Traitées",
-   "done_note": "une alerte mise à jour par sa source revient dans la liste"
+   "done_note": "une alerte mise à jour par sa source revient dans la liste",
+   "list": "Alertes"
   },
   "show_all": "Tout afficher ({count})",
   "nothing": "Rien à afficher ici.",
@@ -3573,6 +3632,212 @@
   "tv_label": "Actualités",
   "tv_brief": "En bref",
   "tv_stale": "liste du {date}, Internet injoignable",
-  "nvd": "Les CVE critiques viennent du NVD : ce produit utilise l'API du NVD, sans être approuvé ni certifié par le NVD."
+  "nvd": "Les CVE critiques viennent du NVD : ce produit utilise l'API du NVD, sans être approuvé ni certifié par le NVD.",
+  "search": "Rechercher : nom, marque, CVE, version…",
+  "by": {
+   "sort": "Trier",
+   "level": "Criticité",
+   "days": "Date",
+   "brand": "Marque"
+  },
+  "sort": {
+   "importance": "Vos marques d'abord",
+   "newest": "Plus récentes d'abord",
+   "oldest": "Plus anciennes d'abord",
+   "level": "Plus critiques d'abord",
+   "name": "Nom, de A à Z",
+   "name_desc": "Nom, de Z à A"
+  },
+  "sorted": {
+   "newest": "de la plus récente à la plus ancienne",
+   "oldest": "de la plus ancienne à la plus récente",
+   "level": "déjà exploitées, puis alertes CERT-FR en cours, puis note CVSS",
+   "name": "par nom, de A à Z",
+   "name_desc": "par nom, de Z à A"
+  },
+  "level": {
+   "all": "Toutes",
+   "exploited": "Déjà exploitées",
+   "ongoing": "Alertes en cours",
+   "critical": "CVSS 9 et plus"
+  },
+  "any_date": "Toutes",
+  "last_days": {
+   "one": "{count} dernier jour",
+   "other": "{count} derniers jours"
+  },
+  "any_brand": "Toutes",
+  "found": {
+   "one": "{count} alerte sur {total}",
+   "other": "{count} alertes sur {total}"
+  },
+  "clear": "Effacer les filtres",
+  "not_found": "Aucune alerte à traiter ne correspond à cette recherche.",
+  "kind": {
+   "certfr_alert": "Alerte",
+   "certfr_notice": "Avis",
+   "cisa": "Faille exploitée",
+   "cve": "CVE critique"
+  },
+  "brand_help": "Survoler pour voir ses alertes dans la liste, cliquer pour les garder"
+ },
+ "ups": {
+  "one": "Onduleur",
+  "unnamed": "Onduleur sans nom",
+  "offline": "Ne répond plus",
+  "subtitle": {
+   "one": "{count} onduleur suivi par LibreNMS",
+   "other": "{count} onduleurs suivis par LibreNMS"
+  },
+  "back": "Tous les onduleurs",
+  "gone": "Cet onduleur n'est plus dans les données.",
+  "nothing": "LibreNMS ne suit aucun onduleur : une fois ajoutés dans LibreNMS, leur batterie, leur charge et leurs alarmes s'affichent ici.",
+  "read_at": "relevé à {time}",
+  "open_librenms": "Ouvrir dans LibreNMS",
+  "open": "Voir la fiche",
+  "open_from_port": "Voir la fiche de l'onduleur",
+  "all_drawings": "Tous les schémas",
+  "card_version": "carte réseau {version}",
+  "serial": "n° de série {serial}",
+  "old": "LibreNMS ne reçoit plus de réponse de cet onduleur. Valeurs du dernier relevé : {time}.",
+  "old_since": "LibreNMS ne reçoit plus de réponse de cet onduleur depuis le {since} ({ago}). Valeurs du dernier relevé : {time}.",
+  "fed": {
+   "normal": "le secteur",
+   "boost": "le secteur, relevé",
+   "trim": "le secteur, abaissé",
+   "battery": "la batterie",
+   "bypass": "le bypass",
+   "off": "rien : coupée",
+   "other": "un autre mode",
+   "unknown": "inconnue"
+  },
+  "health": {
+   "ok": "Bonne santé",
+   "warning": "À surveiller",
+   "critical": "Urgent",
+   "unknown": "Inconnue",
+   "offline": "Ne répond plus"
+  },
+  "reason": {
+   "offline": "ne répond plus",
+   "output_off": "sortie coupée",
+   "on_battery": "sur batterie",
+   "battery_low": "batterie faible",
+   "battery_failed": "batterie en défaut",
+   "overload": "charge trop haute",
+   "bypass": "sur bypass",
+   "alarms": {
+    "one": "{count} alarme",
+    "other": "{count} alarmes"
+   },
+   "battery_replace": "batterie à remplacer",
+   "test_failed": "dernier test en échec",
+   "charge": "batterie pas pleine",
+   "temperature": "température hors limites",
+   "state": "état à vérifier"
+  },
+  "drawing": "{name} : {state}",
+  "input_title": "Entrée secteur",
+  "output_title": "Sortie vers les équipements",
+  "input": "Entrée",
+  "output": "Sortie",
+  "phase": "Phase {n}",
+  "not_read": "Non relevée par LibreNMS",
+  "lamp": {
+   "mains": "Secteur",
+   "battery": "Batterie",
+   "bypass": "Bypass"
+  },
+  "fed_by": "La sortie est alimentée par",
+  "battery": "Batterie",
+  "runtime": "Autonomie estimée",
+  "temperature": "Température",
+  "temperature_inside": "Température interne",
+  "temperature_short": "Température",
+  "limits": "seuils {low} à {high} °C",
+  "limits_plain": "seuils {low} à {high}",
+  "voltage": "Tension",
+  "doubtful": "relevé douteux, à vérifier",
+  "battery_state_label": "État",
+  "load_of": "charge {percent} %",
+  "total": "Total {power} W",
+  "range_key": "Barre verte : plage de tension normale (seuils LibreNMS)",
+  "limit_key": "Trait rouge : seuil de charge à {percent} %",
+  "hours_minutes": "{hours} h {minutes}",
+  "years": {
+   "one": "{count} an",
+   "other": "{count} ans"
+  },
+  "months": {
+   "one": "{count} mois",
+   "other": "{count} mois"
+  },
+  "ago": "il y a {duration}",
+  "fact": {
+   "alarms": "Alarmes signalées",
+   "test": "Dernier test",
+   "on_battery": "Temps passé sur batterie",
+   "replaced": "Batterie remplacée le",
+   "replace_before": "Batterie à remplacer avant le",
+   "packs": "Packs de batteries externes",
+   "probe": "Sonde externe"
+  },
+  "none_f": "Aucune",
+  "alarms_count": {
+   "one": "{count} alarme en cours",
+   "other": "{count} alarmes en cours"
+  },
+  "alarms_help": "LibreNMS n'en donne que le nombre",
+  "bad_packs": {
+   "one": "{count} défectueux",
+   "other": "{count} défectueux"
+  },
+  "outlet_on": "Allumée",
+  "outlet_off": "Éteinte",
+  "net": {
+   "card": "Carte réseau de l'onduleur",
+   "plugged": "Branché sur le port",
+   "through": "Vu à travers le port",
+   "unseen": "Port réseau inconnu : aucun switch suivi n'a vu {address} ces 7 derniers jours.",
+   "no_address": "Port réseau inconnu : LibreNMS n'a pas l'adresse IP de cet onduleur."
+  },
+  "stat": {
+   "followed": "onduleurs suivis",
+   "on_battery": "sur batterie ou bypass",
+   "to_watch": "à surveiller",
+   "shortest": "autonomie la plus courte",
+   "unfollowed": "pas encore suivis"
+  },
+  "col": {
+   "ups": "Onduleur",
+   "state": "État",
+   "battery": "Batterie",
+   "runtime": "Autonomie",
+   "load": "Charge"
+  },
+  "group": {
+   "followed": "Suivis par LibreNMS",
+   "followed_help": "cliquer sur une ligne ouvre la fiche de l'onduleur",
+   "unfollowed": "Vus sur le réseau, pas encore suivis",
+   "unfollowed_help": "leur batterie n'est pas connue tant qu'ils ne sont pas dans LibreNMS"
+  },
+  "add": "Ajouter à LibreNMS",
+  "add_help": "Ouvre la page d'ajout de LibreNMS. Adresse à y saisir : {address}",
+  "widget": {
+   "chosen": {
+    "one": "{count} onduleur choisi",
+    "other": "{count} onduleurs choisis"
+   },
+   "choose": "Onduleurs à afficher",
+   "none_chosen": "Aucun onduleur choisi : la liste au-dessus permet d'en cocher.",
+   "nothing": "rien à signaler",
+   "fold": "Réduire",
+   "fold_help": "Ne garder que l'essentiel : une ligne par onduleur",
+   "unfold": "Déplier",
+   "unfold_help": "Afficher la charge, la température et le détail",
+   "foot": "Un clic ouvre la fiche de l'onduleur"
+  },
+  "and": " et ",
+  "minutes": "{count} min"
  }
 }

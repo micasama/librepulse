@@ -9,6 +9,7 @@ const BADGE_PICTURES = {
   bolt: '<path d="M14 2.5 5 13.6h5.7L9.6 21.5 19 10h-5.9z"/>',
   link: '<path d="M1.5 12 8 5.5v4.2h8V5.5l6.5 6.5-6.5 6.5v-4.2H8v4.2z"/>',
   switch: '<path fill-rule="evenodd" d="M3 7.5h18A1.5 1.5 0 0 1 22.5 9v6a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 15V9A1.5 1.5 0 0 1 3 7.5zm2 2.8v3.4h3.2v-3.4zm5.4 0v3.4h3.2v-3.4zm5.4 0v3.4H19v-3.4z"/>',
+  camera: '<rect x="1.5" y="5.5" width="14" height="13" rx="3"/><path d="m17 10.6 5.5-3.9v10.6L17 13.4z"/>',
   cross: '<path d="M6.2 3.4 12 9.2l5.8-5.8 2.8 2.8-5.8 5.8 5.8 5.8-2.8 2.8-5.8-5.8-5.8 5.8-2.8-2.8L9.2 12 3.4 6.2z"/>',
 };
 
@@ -31,6 +32,7 @@ const PATHS = {
   wifi: '<path d="M2 9a15 15 0 0 1 20 0"/><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M12 19.5h.01"/>',
   // the same, solid, under 16 px
   wifi_small: `<g fill="currentColor" stroke="none">${BADGE_PICTURES.wifi}</g>`,
+  camera_small: `<g fill="currentColor" stroke="none">${BADGE_PICTURES.camera}</g>`,
   vlan: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="10" cy="18" r="1.6"/>',
   network: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M6.5 10v4.5h11V14M17.5 10V6.5H10"/>',
   traffic: '<path d="M3 17l5-6 4 4 8-9"/><path d="M15 6h5v5"/>',
@@ -104,6 +106,7 @@ export function deviceSymbol(type) {
 
 // Big tile pictures of 2.10.1 (filled shape plus outline), drawn as a tilted watermark in the corner of each tile.
 const TILE_PATHS = {
+  battery: '<rect x="2" y="7" width="17" height="10" rx="2.5"/><path d="M22 11v2M11 8.8 8.5 12.4h4L10 15.6"/>',
   disk: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
   payment: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6 15h4"/>',
   lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
@@ -222,4 +225,18 @@ export function gears() {
 
 export function tvSet() {
   return trustedMarkup(TV_SET);
+}
+
+// Marks of the public sources of the alerts, drawn here: an official logo is protected (the one of ANSSI needs its
+// written agreement), so none is shipped, and the name is always written beside.
+const FRENCH_MARK = '<path d="M4 4h8v24H4z" fill="#1d3fbb"/><path d="M12 4h8v24h-8z" fill="#fff"/><path d="M20 4h8v24h-8z" fill="#e1323f"/><path d="m16 8 7 2.5v5.2c0 4-2.9 6.9-7 8.3-4.1-1.4-7-4.3-7-8.3v-5.2z" fill="#0b1733"/><path d="m12.8 16 2.3 2.3 4.2-4.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+const SOURCE_MARKS = {
+  certfr_alert: FRENCH_MARK,
+  certfr_notice: FRENCH_MARK,
+  cisa: '<path d="M4 4h24v24H4z" fill="#12386b"/><path d="m16 7.5 2.2 5.5 5.9.4-4.5 3.8 1.4 5.8-5-3.2-5 3.2 1.4-5.8-4.5-3.8 5.9-.4z" fill="#fff"/>',
+  cve: '<path d="M4 4h24v24H4z" fill="#0e7490"/><g fill="none" stroke="#fff" stroke-width="1.8"><ellipse cx="16" cy="11" rx="6.5" ry="2.6"/><path d="M9.5 11v10c0 1.4 2.9 2.6 6.5 2.6s6.5-1.2 6.5-2.6V11M9.5 16c0 1.4 2.9 2.6 6.5 2.6s6.5-1.2 6.5-2.6"/></g>',
+};
+
+export function sourceMark(source, size = 40) {
+  return trustedMarkup(`<svg class="source-mark" width="${Number(size)}" height="${Number(size)}" viewBox="4 4 24 24" aria-hidden="true">${SOURCE_MARKS[source] || SOURCE_MARKS.cve}</svg>`);
 }

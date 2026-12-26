@@ -9,8 +9,8 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - Mise à jour depuis la 3.0.x : relancer `install.sh` depuis la nouvelle archive. Réglages, données et façon d'afficher la
   page (à côté de LibreNMS ou plugin) sont gardés. Mêmes versions minimum que la 3.0.4.
 - **Le serveur lit maintenant Internet toutes les heures** pour les alertes de sécurité et les actualités : `cert.cyber.gouv.fr`,
-  `raw.githubusercontent.com`, `services.nvd.nist.gov`, `www.lemondeinformatique.fr`, en direct ou par un proxy. Rien du
-  réseau n'est envoyé, le tri se fait sur le serveur. `NEWS = no` dans `librepulse.conf` l'arrête ; sans Internet, tout le
+  `raw.githubusercontent.com`, `services.nvd.nist.gov`, `www.lemondeinformatique.fr`, et toutes les six heures
+  `api.github.com` (nouvelle version de LibrePulse), en direct ou par un proxy. Rien du réseau n'est envoyé, le tri se fait sur le serveur. `NEWS = no` dans `librepulse.conf` l'arrête ; sans Internet, tout le
   reste fonctionne.
 - La règle de sécurité de la page (CSP) change pour la radio du Mode TV : `install.sh` met à jour celle de nginx ou d'Apache.
 
@@ -22,11 +22,28 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   broadcast reçu dans la fiche du port. Une liaison qui ne fait que transporter la tempête n'est jamais accusée. Seuil
   réglable : `BROADCAST_STORM` (1000 paquets par seconde).
 
+**Onduleurs**
+- **Page « Onduleurs »** : un schéma par onduleur suivi par LibreNMS, quelle que soit la marque. Entrée et sortie phase par
+  phase (tension, courant, puissance, charge), bypass, source de la sortie, batterie en dix barres avec autonomie, température
+  et tension, alarmes, dernier test, date de remplacement, prises et sondes. Une fiche par onduleur, avec la prise réseau, le
+  switch et le VLAN où sa carte est branchée. Une valeur que LibreNMS ne relève pas est un tiret, jamais un zéro.
+- **Vignette « Onduleurs »** : les onduleurs suivis d'abord, avec leur état et un lien vers leur fiche, puis ceux que les
+  switchs voient sur le réseau sans que LibreNMS les suive. La fiche d'un port mène aussi à celle de l'onduleur branché dessus.
+- **Widget « Santé des onduleurs »** : les onduleurs de votre choix en un coup d'œil. « Réduire » n'en garde qu'une ligne
+  chacun : état, batterie, autonomie.
+
+**Mise à jour disponible**
+- Quand une version plus récente de LibrePulse est publiée, le bas de page l'indique à côté du numéro de version ; un clic
+  ouvre la page de cette version. Lu toutes les six heures par le serveur ; rien n'est installé tout seul. Tant que les
+  versions de LibrePulse ne sont pas publiques sur GitHub, rien ne s'affiche.
+
 **Alertes de sécurité et actualités**
 - **Alertes de sécurité** : CERT-FR (ANSSI), failles déjà exploitées de la CISA et CVE critiques, les marques trouvées sur le
   réseau d'abord. Bandeau bleu défilant sur l'accueil (il devient rouge pendant une boucle), page « Alertes de sécurité » avec
   les versions touchées et celles lues ici, « Marquer traitée », produits à suivre. « Marque vue ici » ne veut pas dire
-  « vulnérable » : la version reste à vérifier.
+  « vulnérable » : la version reste à vérifier. Recherche (nom, marque, CVE, version touchée), tri par date, nom ou criticité,
+  filtres par criticité, date et marque ; l'adresse de la page garde les choix. Survoler une marque montre ses alertes, un
+  clic les garde. Chaque type d'alerte a sa couleur, son dessin et le nom de l'organisme.
 - **Actualités au Mode TV** : bandeau de chaîne d'information, failles et actualités tech à tour de rôle ; il disparaît pendant
   une panne. Réglages communs dans Paramètres › Alertes et actualités.
 
@@ -46,6 +63,9 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   collés à son bord. « Plein écran » disparaît quand l'écran l'est déjà.
 
 **Pages**
+- **Caméras sur la carte des liaisons** : un badge violet avec leur nombre sous chaque switch qui en porte, à côté de celui des
+  bornes Wi-Fi ; total au-dessus de la carte, légende, et nombre dans l'encart du switch pointé. Badge plein : caméras branchées
+  sur le switch. Badge en pointillé : caméras vues derrière un port qui mène à d'autres équipements, prise exacte inconnue.
 - **Filtres « Avec alertes » et « Injoignables »** à côté du titre « Switchs », avec une icône et le nombre de switchs.
 - **Bouton « Réseaux et DNS »** : le même nom que la page qu'il ouvre.
 - **Recherche de l'accueil** : loupe dans une pastille aux couleurs du logo, barre plus haute, texte d'aide qui n'est plus coupé.

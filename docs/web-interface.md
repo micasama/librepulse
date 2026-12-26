@@ -33,7 +33,7 @@ ui/
   core/            html (escaping), i18n, format, data (documents, version check, new runs), router, prefs,
                    settings (attributes of the page), api (corrections), csv, icons, appearance (title, logo,
                    background and entity icons chosen in « Paramètres »), loops (what is said of a loop), news (which alerts, in which order), motion (smooth dragging and resizing)
-  components/      ui (chips, bars, sortable tables...), faceplate (SVG drawing of a switch), chart (SVG lines),
+  components/      ups-drawing (SVG drawing of a UPS), ui (chips, bars, sortable tables...), faceplate (SVG drawing of a switch), chart (SVG lines),
                    chassis (SVG drawing of a firewall from a list of parts), firewall-models (their catalogue: add a model there),
                    commands (useful commands per switch family: dialog and port sheet lines, never run),
                    report (intervention sheet of a switch, printed from print/report.html),
@@ -43,10 +43,10 @@ ui/
                    decor (decoration of the pages, over the cards found in the page) and decor-catalogue (what each one draws: add one there and its name in `i18n`),
                    news-band (blue scrolling band of the home page, gives its place to loop-band), news-settings,
                    tv-* (model, shared pieces and one module per layout of the TV mode, tv-hive for the hexagons of « Carte vivante », tv-radio, tv-news, tv-settings, tv-alerts for « Classique »)
-  views/           one module per page: home, switch (+ port-sheet), search, map, access-points, firewalls, alerts, vlans, networks,
+  views/           one module per page: home, switch (+ port-sheet), search, map, access-points, firewalls, ups (+ ups-list), alerts, vlans, networks,
                    traffic, status, tv, settings; findings (notable ports, shared)
   i18n/            fr.json, en.json
-  css/             base, home, faceplate, port-sheet, map, firewalls, chart, lists, loops, news, tv, tv-layouts, tv-classic, settings, decor
+  css/             base, home, faceplate, port-sheet, map, firewalls, ups, chart, lists, loops, news, tv, tv-layouts, tv-classic, settings, decor
 ```
 
 ## Pages
@@ -59,7 +59,8 @@ ui/
 | `#/map` | links between network devices, firewalls (one node per pair) | links, firewalls |
 | `#/firewalls?view=boxes` | firewalls of every brand: one card per pair, both boxes drawn, switches behind them; table of the boxes, CSV export | firewalls |
 | `#/firewalls/<box id>` | front and rear of a box, model and modules to confirm (choice kept in `firewall_models`), interfaces, links | firewalls |
-| `#/alerts?show=mine` | security alerts: brands of the network and products followed first (`show`: `mine`, `certfr`, `cisa`, `cve`; `id`: one alert) | news |
+| `#/ups`, `#/ups/<device_id>` | UPSs: one drawing each, what is to be looked at, the switch port; those not followed by LibreNMS | ups, endpoints, switches, `devices/<id>.json` |
+| `#/alerts?show=mine` | security alerts: brands of the network and products followed first (`show`: `mine`, `certfr`, `cisa`, `cve`; `q`: search; `sort`: `newest`, `oldest`, `level`, `name`, `name_desc`; `level`: `exploited`, `ongoing`, `critical`; `days`: 7, 30, 90; `brand`; `id`: one alert) | news |
 | `#/access-points` | access points, state, where they hang from | access_points |
 | `#/vlans`, `#/vlans/<vlan>` | VLANs, ports of each VLAN on every switch | vlans |
 | `#/networks` | IP networks, share of named devices | networks |

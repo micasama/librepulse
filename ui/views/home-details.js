@@ -15,6 +15,7 @@ import { broadcast, loopLink, loopNotes, loopTodo, loopsToSee, startedAt } from 
 import { collect, deskHint } from './findings.js';
 import { isIgnored, powerWanted, wantedSwitches, wantedModels, slowVerdict, deskSwitches } from '../core/choices.js';
 import { canWrite } from '../core/api.js';
+import { upsBody } from './ups-list.js';
 
 export const freeDays = () => (pref('free_days') === 90 ? 90 : 30);
 
@@ -413,6 +414,23 @@ function devicesOf(list) {   // [[cards of one device]]
   return devices;
 }
 export const countDevices = (list) => devicesOf(list).length;
+// {device_id of a switch: { plugged, behind, ports }} for the devices of that type: `plugged` on its own access ports,
+// `behind` those only seen through a port that leads to other equipment (names in `ports`), where the exact socket is
+// unknown. All together they add up to the figure of the tile.
+export function countBySwitch(endpoints, type) {
+  const counts = new Map();
+  for (const [d] of devicesOf(endpoints ? endpoints.items.filter((e) => e.type === type) : [])) {
+    if (!d.switch) continue;
+    const c = counts.get(d.switch.device_id) || { plugged: 0, behind: 0, ports: [] };
+    counts.set(d.switch.device_id, c);
+    if (!d.port_devices) c.plugged += 1;
+    else {
+      c.behind += 1;
+      if (!c.ports.includes(d.port)) c.ports.push(d.port);
+    }
+  }
+  return counts;
+}
 // LibreNMS has not downloaded the list of the makers of network cards: most devices cannot be told apart.
 const noVendors = (endpoints) => endpoints.items.length > 0 && !endpoints.items.some((d) => d.vendor);
 const proofText = (p) => `${code('proof_source', p.source)}${p.detail && p.source !== 'default_hostname' ? ` ${p.detail}` : ''}`;
@@ -467,10 +485,12 @@ function thresholds(open) {
 }
 
 // { title, picture, help, body, count } of a detail; deviceTile: { type, name } for a tile of connected devices.
-export function detail(doc, endpoints, open, { picture, deviceTile, exportable, entityOrder, loops }) {
+export function detail(doc, endpoints, open, { picture, deviceTile, exportable, entityOrder, loops, ups }) {
   if (!open) return '';
   let part;
-  if (deviceTile) part = devicesBody(doc, endpoints, deviceTile.type, deviceTile.name, entityOrder);
+  const followed = deviceTile && deviceTile.type === 'ups' ? upsBody(ups, endpoints) : null;
+  if (followed) part = followed;
+  else if (deviceTile) part = devicesBody(doc, endpoints, deviceTile.type, deviceTile.name, entityOrder);
   else if (open === 'loops') part = loopsBody(loops);
   else if (open === 'errors') part = errorsBody(doc);
   else if (open === 'outages') part = outagesBody(doc);
@@ -483,10 +503,10 @@ export function detail(doc, endpoints, open, { picture, deviceTile, exportable, 
   else if (open === 'firmware') part = firmwareBody(doc);
   else return '';
   const title = deviceTile ? deviceTile.name : t(`home.detail.${open}`);
-  const help = deviceTile ? t('home.help.device') : open === 'free' ? t('home.help.free', { days: freeDays() }) : t(`home.help.${open}`);
+  const help = followed ? t('home.help.ups') : deviceTile ? t('home.help.device') : open === 'free' ? t('home.help.free', { days: freeDays() }) : t(`home.help.${open}`);
   return html`<div class="detail-card">
     <div class="detail-title">${tileIcon(picture, 18)}<h2>${title}</h2><small>${part.count}</small>${thresholds(open)}
       ${exportable ? html`<button type="button" class="button small push" data-action="export">${icon('download', 14)}${t('common.export_csv')}</button>` : ''}</div>
-    <div class="detail-help">${help} ${t('home.help.click_row')}</div>
+    <div class="detail-help">${help}${followed ? '' : html` ${t('home.help.click_row')}`}</div>
     ${part.body}</div>`;
 }

@@ -247,7 +247,7 @@
       "items": {
        "type": "string"
       },
-      "description": "first products and versions touched"
+      "description": "products and versions touched"
      },
      "affected_count": {
       "type": "integer",
@@ -259,7 +259,7 @@
        "type": "string",
        "pattern": "^CVE-\\d{4}-\\d{4,8}$"
       },
-      "description": "first ones"
+      "description": "all of them, searched by the page"
      },
      "cve_count": {
       "type": "integer",
@@ -317,6 +317,32 @@
     ]
    },
    "description": "newest first"
+  },
+  "release": {
+   "anyOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "version": {
+       "type": "string",
+       "pattern": "^[0-9]+(\\.[0-9]+){1,2}$"
+      },
+      "url": {
+       "type": "string",
+       "pattern": "^https://"
+      }
+     },
+     "required": [
+      "version",
+      "url"
+     ]
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "description": "last published version of LibrePulse, whatever the one installed; null when it was never read"
   }
  },
  "required": [
@@ -328,6 +354,7 @@
   "brands",
   "products",
   "alerts",
-  "tech"
+  "tech",
+  "release"
  ]
 }

@@ -19,6 +19,13 @@ export function accessPointChip({ total, offline }, text = '') {
   return html`<span class="chip chip-ap${offline ? ' down' : ''}" title="${t('access_points.badge_help')}">${icon('wifi_small', 13)}${label}</span>`;
 }
 
+// Cameras plugged into a switch, or (behind) only seen through a port that leads to other equipment. No state:
+// LibrePulse knows them from the MAC tables, nothing pings them.
+export function cameraChip(count, { behind = false, text = '' } = {}) {
+  const key = behind ? 'map.cameras_behind' : 'map.cameras';
+  return html`<span class="chip chip-camera${behind ? ' behind' : ''}" title="${t(`${key}_help`)}">${icon('camera_small', 13)}${text || t(key, { count })}</span>`;
+}
+
 export function loading() {
   return html`<div class="loading" role="status"><span class="sr-only">${t('common.loading')}</span><div class="skeleton"></div><div class="skeleton short"></div></div>`;
 }
@@ -143,7 +150,7 @@ export function applyWidths(root) {
 const TYPE_PICTURES = {
   workstation: 'computer', laptop: 'laptop', phone: 'phone', printer: 'printer', camera: 'camera', access_point: 'wifi', server: 'server',
   storage: 'disk', virtual_machine: 'chip', virtual_host: 'server', building_automation: 'tuning', payment_terminal: 'payment', access_control: 'lock',
-  audio_video: 'screen', firewall: 'shield', isp_router: 'box', switch: 'switch', ups: 'load', mobile: 'phone', iot: 'chip', office_equipment: 'desk',
+  audio_video: 'screen', firewall: 'shield', isp_router: 'box', switch: 'switch', ups: 'battery', mobile: 'phone', iot: 'chip', office_equipment: 'desk',
   mini_pc: 'chip', management_card: 'tuning', wifi_controller: 'wifi', network_device: 'ports', wifi_client: 'wifi', unknown: 'ports',
 };
 // Vendor detection table: a short, readable name for the tag of the badge.
@@ -151,7 +158,7 @@ const VENDOR_MARKS = [[/mitel|aastra/i, 'Mitel'], [/hewlett|\bhp\b|hp inc/i, 'HP
   [/cisco/i, 'Cisco'], [/aruba/i, 'Aruba'], [/ruckus/i, 'Ruckus'], [/hikvision/i, 'Hikvision'], [/\baxis\b/i, 'Axis'], [/brother/i, 'Brother'],
   [/canon/i, 'Canon'], [/xerox/i, 'Xerox'], [/kyocera/i, 'Kyocera'], [/ricoh/i, 'Ricoh'], [/samsung/i, 'Samsung'], [/intel/i, 'Intel'],
   [/microsoft/i, 'Microsoft'], [/vmware/i, 'VMware'], [/yealink/i, 'Yealink'], [/polycom|\bpoly\b/i, 'Poly'], [/asus/i, 'Asus'], [/fujitsu/i, 'Fujitsu'],
-  [/\bacer\b/i, 'Acer'], [/\bapc\b|schneider/i, 'APC'], [/eaton/i, 'Eaton'], [/epson/i, 'Epson'], [/lexmark/i, 'Lexmark'], [/konica/i, 'Konica'],
+  [/\bacer\b/i, 'Acer'], [/\bapc\b|schneider|american power/i, 'APC'], [/eaton/i, 'Eaton'], [/epson/i, 'Epson'], [/lexmark/i, 'Lexmark'], [/konica/i, 'Konica'],
   [/sharp/i, 'Sharp'], [/synology/i, 'Synology'], [/raspberry/i, 'Raspberry']];
 
 export function deviceBadge(type, vendor = '', size = 40) {

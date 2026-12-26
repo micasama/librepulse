@@ -73,8 +73,13 @@ VIEWS = [
     '#/firewalls/device%3A15',
     '#/firewalls/mac%3A00%3A16%3A3e%3A00%3A00%3A05',
     '#/firewalls/gone',
+    '#/ups',
+    '#/ups/61',
+    '#/ups/gone',
+    '#/?show=device_ups',
     '#/alerts',
     '#/alerts?show=mine',
+    '#/alerts?q=cve&sort=level&days=30',
     '#/settings/news',
     '#/vlans',
     '#/vlans/10',
@@ -138,6 +143,9 @@ def trapped_examples(folder):
     box['interfaces'][0]['description'] = TRAP
     box['links'][0]['description'] = TRAP2
     docs['firewalls.json']['firewalls'][2]['name'] = TRAP2
+    ups = docs['ups.json']['ups']
+    ups[2]['name'] = ups[2]['version'] = ups[1]['outlets'][0]['name'] = ups[1]['states'][0]['text'] = TRAP
+    ups[2]['model'] = ups[2]['location'] = ups[1]['brand'] = ups[1]['probes'][0]['name'] = TRAP2
     docs['networks.json']['networks'][0]['example_name'] = TRAP
     loop = docs['loops.json']['loops'][0]
     loop['description'] = loop['stranger']['name'] = TRAP
@@ -155,6 +163,7 @@ def trapped_examples(folder):
     news['tech'][0]['source'] = news['brands'][0]['name'] = TRAP2
     news['alerts'][0]['title'] = news['alerts'][0]['risks'][0] = TRAP
     news['alerts'][0]['affected'][0] = news['products'][0] = news['alerts'][1]['title'] = TRAP2
+    news['alerts'][1]['product'] = TRAP2
     docs['news-settings.json']['products'][0] = TRAP2
     docs['anomalies.json']['items'][0]['message'] = TRAP
     docs['anomalies.json']['items'][1]['subject'] = TRAP2
@@ -344,7 +353,7 @@ class Browser(unittest.TestCase):
                     )
                     self.assertNotRegex(
                         text,
-                        r'\b(home|switch|port|status|settings|codes|errors|nav|firewalls|chassis|loops|alerts)\.[a-z_]+\b',
+                        r'\b(home|switch|port|status|settings|codes|errors|nav|firewalls|ups|chassis|loops|alerts)\.[a-z_]+\b',
                         'untranslated key',
                     )
                     self.assertEqual(page.problems, [])
@@ -1117,6 +1126,25 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.problems, [])
         page.context.close()
 
+    def test_newer_version_in_the_footer(self):
+        page = self.page('fr')
+        self.visit(page, '#/')
+        update = page.locator('#footer a.update')
+        expect(update).to_have_text('Version 99.0.0 disponible')
+        self.assertTrue(update.get_attribute('href').startswith('https://github.com/micasama/'))
+        newer = '''async ([there, here]) => {
+            const { newerRelease } = await import('./core/news.js');
+            return newerRelease({ release: { version: there, url: '' } }, here) !== null; }'''
+        for there, here, expected in (
+            ('3.10.0', '3.9.2', True),
+            ('3.1.0', '3.1.0', False),
+            ('3.1', '3.1.0', False),
+            ('3.0.4', '3.1.0', False),
+            ('4.0.0', '3.9.9', True),
+        ):
+            with self.subTest(there=there, here=here):
+                self.assertEqual(page.evaluate(newer, [there, here]), expected)
+
     def test_news_band_without_movement(self):
         context = self.browser.new_context(locale='en-GB', reduced_motion='reduce')
         page = context.new_page()
@@ -1153,6 +1181,101 @@ class Browser(unittest.TestCase):
         # one alert asked by the band
         self.visit(page, f'#/alerts?id={name.removeprefix("alert-")}')
         expect(page.locator(f'#{name}.asked')).to_be_visible()
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_alerts_search_sort_filters(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/alerts')
+        rows, search = page.locator('.alert-row'), page.locator('#alert-search')
+
+        def ids():
+            return [
+                x.removeprefix('alert-') for x in page.eval_on_selector_all('.alert-row', '(l) => l.map((a) => a.id)')
+            ]
+
+        total = rows.count()
+        self.assertEqual(total, 6)
+        # one list in the order asked, kept in the address
+        for sort, first, last in (
+            ('newest', 'CERTFR-2026-ALE-901', 'CERTFR-2026-AVI-9001'),
+            ('oldest', 'CERTFR-2026-AVI-9001', 'CERTFR-2026-ALE-901'),
+            ('level', 'CERTFR-2026-ALE-901', 'CERTFR-2026-AVI-9001'),
+        ):
+            page.select_option('[data-choice="sort"]', sort)
+            page.wait_for_url(f'**#/alerts?sort={sort}')
+            self.assertEqual((ids()[0], ids()[-1], len(ids())), (first, last, total))
+        page.select_option('[data-choice="sort"]', 'name')
+        names = ids()
+        self.assertLess(names.index('CERTFR-2026-AVI-9001'), names.index('CERTFR-2026-ALE-903'))  # Axis, Fortinet
+        page.select_option('[data-choice="sort"]', 'name_desc')
+        self.assertEqual(ids(), names[::-1])
+        page.select_option('[data-choice="sort"]', 'importance')
+        # words in any order, without accents; the CVE found is the one shown, and the field keeps the focus
+        search.press_sequentially('privileges elevation')
+        expect(rows).to_have_count(1)
+        expect(search).to_be_focused()
+        search.fill('cve-2026-900007')
+        expect(rows).to_have_count(1)
+        expect(rows).to_contain_text('CVE-2026-900007, CVE-2026-900006')
+        expect(page.locator('.alert-count')).to_contain_text('1 alerte sur 6')
+        page.reload()
+        expect(rows).to_have_count(1)
+        expect(search).to_have_value('cve-2026-900007')
+        # a handled alert is found too
+        rows.locator('[data-done]').click()
+        expect(page.locator('.alert-row.done')).to_have_count(1)
+        page.locator('.alert-row.done [data-done]').click()
+        search.fill('introuvable')
+        expect(page.locator('#alert-list')).to_contain_text('Aucune alerte à traiter ne correspond')
+        page.locator('[data-clear="all"]').click()
+        expect(rows).to_have_count(total)
+        # filters together
+        page.select_option('[data-choice="level"]', 'exploited')
+        expect(rows).to_have_count(3)
+        page.select_option('[data-choice="brand"]', 'cisco')
+        expect(rows).to_have_count(1)
+        page.select_option('[data-choice="brand"]', '')
+        page.select_option('[data-choice="days"]', '7')
+        self.assertEqual(ids(), ['CERTFR-2026-ALE-901'])
+        # each kind has its mark and its label
+        page.locator('[data-clear="all"]').click()
+        kinds = page.eval_on_selector_all(
+            '.alert-row', '(l) => l.map((a) => [a.dataset.kind, a.querySelector(".alert-source span").textContent])'
+        )
+        self.assertEqual(
+            {tuple(k) for k in kinds},
+            {
+                ('certfr_alert', 'Alerte'),
+                ('certfr_notice', 'Avis'),
+                ('cisa', 'Faille exploitée'),
+                ('cve', 'CVE critique'),
+            },
+        )
+        self.assertEqual(page.locator('.alert-source svg').count(), total)
+        # a brand under the pointer shows its alerts; the list stays while it is read, a click keeps the choice
+        brand = page.locator('[data-brand="axis"]')
+        brand.hover()
+        expect(rows).to_have_count(1)
+        self.assertEqual(ids(), ['CERTFR-2026-AVI-9001'])
+        self.assertNotIn('brand=', page.url)
+        rows.first.hover()
+        page.wait_for_timeout(900)
+        expect(rows).to_have_count(1)
+        page.locator('.alert-sources').hover()
+        expect(rows).to_have_count(total)
+        brand.click()
+        page.wait_for_url('**#/alerts?brand=axis')
+        expect(brand).to_have_attribute('aria-pressed', 'true')
+        expect(page.locator('[data-choice="brand"]')).to_have_value('axis')
+        page.locator('.alert-sources').hover()
+        page.wait_for_timeout(900)
+        expect(rows).to_have_count(1)
+        page.locator('[data-brand^="product:"]').first.click()
+        expect(rows).to_have_count(1)
+        # the band asks for an alert the filters hide: they give way
+        self.visit(page, '#/alerts?level=exploited&id=CERTFR-2026-AVI-9001')
+        expect(page.locator('.alert-row.asked')).to_have_count(1)
         self.assertEqual(page.problems, [])
         page.context.close()
 
@@ -3107,6 +3230,134 @@ class Browser(unittest.TestCase):
         expect(top).to_have_attribute('href', self.server.url)
         page.context.close()
 
+    def ups_page(self, change=None, **prefs):
+        """A page whose UPSs hang from sw-hq-1: one alone on its port, one seen through a port that several devices share,
+        and one that LibreNMS does not follow."""
+        page = self.page('fr-FR')
+        with open(os.path.join(EXAMPLES, 'endpoints.json'), encoding='utf-8') as f:
+            seen = json.load(f)
+        model = dict(seen['items'][0], type='ups', name='', vendor='APC', port_description='')
+        seen['items'] = [
+            dict(model, ip=ip, mac=f'00:16:3a:00:01:{i:02x}', port=port, port_id=port_id)
+            for i, (ip, port, port_id) in enumerate(
+                [('10.98.10.61', 'GE1/0/1', 63), ('10.98.10.62', 'GE1/0/24', 86), ('10.98.10.99', 'GE1/0/24', 86)]
+            )
+        ]
+        page.route(re.compile(r'/data/endpoints\.json'), lambda route: route.fulfill(json=seen))
+        with open(os.path.join(EXAMPLES, 'ups.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        if change:
+            change({u['device_id']: u for u in doc['ups']})
+        page.route(re.compile(r'/data/ups\.json'), lambda route: route.fulfill(json=doc))
+        page.add_init_script(
+            "if (!localStorage.getItem('librepulse.preferences.v1')) "
+            f"localStorage.setItem('librepulse.preferences.v1', {json.dumps(json.dumps(prefs))})"
+        )
+        return page
+
+    def test_ups_drawing_and_port(self):
+        page = self.ups_page()
+        self.visit(page, '#/')
+        page.click('.toolbar-buttons a[href="#/ups"]')
+        page.wait_for_selector('.ups-card')
+        cards = page.locator('.ups-card')
+        self.assertEqual(cards.count(), 3)
+        # ten bars whatever the charge: 82 % fills eight of them and a part of the ninth
+        cut = cards.filter(has_text='UPS annex')
+        self.assertEqual((cut.locator('.ups-cell').count(), cut.locator('.ups-cell-full').count()), (10, 9))
+        self.assertIn('la batterie', cut.locator('.ups-from').text_content())
+        self.assertEqual(cut.locator('.ups-t.bad').all_text_contents(), ['0 V'] * 3)
+        self.assertEqual(cut.locator('.ups-net.none').count(), 1)
+        # shared port: nobody can say which socket
+        rack = cards.filter(has_text='UPS rack 2')
+        self.assertIn('2 appareils derrière ce port', rack.locator('.ups-net').inner_text())
+        self.assertEqual(rack.locator('.ups-jack.shared').count(), 1)
+        self.assertIn('10.98.10.99', page.inner_text('.ups-others'))
+
+        page.click('.ups-card h2 a:has-text("UPS server room")')
+        page.wait_for_selector('.ups-nav')
+        expect(page.locator('#header-back')).to_have_text('← Tous les onduleurs')
+        room = page.locator('.ups-card')
+        self.assertIn('1 alarme en cours', room.inner_text())
+        self.assertIn('1 Gbit/s · VLAN 10', room.locator('.ups-net').inner_text())
+        page.click('.ups-switch')
+        page.wait_for_selector('.who')
+        self.assertIn('port=63', page.url)
+        expect(page.locator('#header-back')).to_have_text(re.compile('Tous les switchs'))
+        self.assertEqual(page.locator('#header-back').get_attribute('href'), '#/')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_ups_unknown_values_are_not_zero(self):
+        def change(ups):
+            room = ups[61]
+            room.update(input=[], source='unknown', alarms=None, test='unknown', health='unknown', reasons=[])
+            room['battery'] = {k: None for k in room['battery']} | dict(state='unknown', voltage_doubtful=False)
+            ups[62].update(
+                reachable=False,
+                down_since=1796120000,
+                health='unknown',
+                reasons=[dict(code='offline', level='critical')],
+            )
+
+        page = self.ups_page(change)
+        self.visit(page, '#/ups/61')
+        self.assertEqual(page.locator('.ups-cell').count(), 0)
+        self.assertIn('Non relevée par LibreNMS', page.locator('.ups-svg').text_content())
+        self.assertNotIn('Alarmes', page.inner_text('.ups-card'))
+        self.visit(page, '#/ups/62')
+        self.assertIn('Ne répond plus', page.inner_text('.ups-head'))
+        self.assertIn('Valeurs du dernier relevé', page.inner_text('.ups-old'))
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_ups_tile_lists_followed_then_unfollowed(self):
+        page = self.ups_page(home_tiles=['device_ups'])
+        self.visit(page, '#/')
+        tile = page.locator('[data-tile-id="device_ups"]')
+        expect(tile).to_contain_text('4')  # the figure counts up
+        self.assertIn('3 suivis · 2 à surveiller', tile.inner_text())
+        tile.click()
+        tables = page.locator('.ups-table')
+        self.assertEqual([tables.nth(i).locator('tbody tr').count() for i in (0, 1)], [3, 1])
+        self.assertNotEqual(tables.first.locator('[data-w="82"]').evaluate('e => e.style.width'), '')
+        tables.first.locator('tbody tr', has_text='UPS rack 2').locator('td').nth(3).click()
+        page.wait_for_selector('.ups-nav')
+        self.assertIn('#/ups/62', page.url)
+        # from the port, back to the UPS
+        self.visit(page, '#/')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_ups_widget_chosen_and_reduced(self):
+        page = self.ups_page(widgets=[dict(id='w1', type='ups', since='3.0.4')])
+        self.visit(page, '#/')
+        widget = page.locator('.widget-ups')
+        self.assertEqual(widget.locator('.ups-health').count(), 3)  # nothing chosen yet: all of them
+        page.click('[data-ups-pick]')
+        page.uncheck('[data-ups-choice="62"]')
+        expect(widget.locator('.ups-health')).to_have_count(2)
+        expect(page.locator('.ups-menu')).to_be_visible()  # the list stays open for the next one
+        page.keyboard.press('Escape')
+        expect(page.locator('.ups-menu')).to_be_hidden()
+        full = widget.bounding_box()['height']
+        page.click('[data-ups-fold]')
+        expect(widget.locator('.ups-line')).to_have_count(2)
+        expect(widget.locator('.ups-health')).to_have_count(0)
+        page.wait_for_timeout(700)
+        self.assertLess(widget.bounding_box()['height'], full * 0.75)
+        line = widget.locator('.ups-line', has_text='UPS annex').inner_text()
+        for essential in ('Sur batterie', '82 %', '11 h 52'):
+            self.assertIn(essential, line)
+        page.reload()  # both choices are kept
+        expect(widget.locator('.ups-line')).to_have_count(2)
+        page.click('[data-ups-fold]')
+        expect(widget.locator('.ups-health')).to_have_count(2)
+        widget.locator('.ups-health').first.click()
+        page.wait_for_selector('.ups-nav')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
     def test_firewalls_by_pair_and_model_kept(self):
         page = self.page('fr-FR')
         self.visit(page, '#/')
@@ -3228,6 +3479,47 @@ class Browser(unittest.TestCase):
         page.wait_for_url('**#/firewalls/device**')
         self.assertEqual(page.problems, [])
         page.context.close()
+
+    def test_cameras_on_the_map(self):
+        """A badge per switch: solid for the cameras plugged into it, in outline for those behind a shared port; the
+        cards of one camera count once, and the total is the one of the tile."""
+        with self.edited('endpoints.json') as (doc, save):
+            model = doc['items'][0]
+            doc['items'] = [
+                dict(
+                    model,
+                    mac=f'00:16:3b:00:00:{i:02x}',
+                    name=name,
+                    type=kind,
+                    switch=dict(device_id=device, name='x'),
+                    port=port,
+                    port_devices=behind,
+                )
+                for i, (name, kind, device, port, behind) in enumerate(
+                    [
+                        ('axis-1', 'camera', 2, 'GE1/0/1', None),
+                        ('axis-2', 'camera', 2, 'GE1/0/2', None),
+                        ('axis-2', 'camera', 2, 'GE1/0/2', None),
+                        ('axis-3', 'camera', 2, 'GE1/0/9', 40),
+                        ('axis-4', 'camera', 3, 'GE1/0/9', 40),
+                        ('pc-1', 'workstation', 1, 'GE1/0/1', None),
+                    ]
+                )
+            ]
+            save()
+            page = self.page('fr-FR')
+            self.visit(page, '#/map')
+            node = page.locator('.map-node[data-node="device:2"]')
+            expect(node.locator('.map-camera:not(.behind) text')).to_have_text('2')
+            expect(node.locator('.map-camera.behind text')).to_have_text('1')
+            expect(page.locator('.map-node[data-node="device:1"] .map-camera')).to_have_count(0)
+            expect(page.locator('#map-stats')).to_contain_text('2 caméras branchées')
+            expect(page.locator('#map-stats')).to_contain_text('2 caméras derrière un port partagé')
+            expect(page.locator('.map-legend .chip-camera')).to_have_count(2)
+            node.locator('.map-camera.behind').hover()
+            expect(page.locator('#map-panel')).to_contain_text('Par GE1/0/9 : prise exacte inconnue')
+            self.assertEqual(page.problems, [])
+            page.context.close()
 
     def test_map_layout_never_overlaps(self):
         """3.0.4: whatever the network (chains, stars, rings, loners, other devices), no switch covers another, each one

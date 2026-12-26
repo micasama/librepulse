@@ -172,7 +172,8 @@ moteur (toutes les 5 minutes).
 | **État de LibrePulse** | dernier passage du moteur, contrôle de la base LibreNMS, anomalies rencontrées |
 | **Serveur** | services dont LibreNMS et LibrePulse ont besoin, relevés LibreNMS, certificat HTTPS, sauvegardes, demandes faites depuis la page |
 | **Retour vers LibreNMS** (en haut à droite) | revient à LibreNMS ; adresse et logo trouvés seuls (adresse `APP_URL` de LibreNMS, logo personnalisé de LibreNMS s'il y en a un, sinon son logo officiel) ; une autre adresse et un autre logo (officiel, image choisie, aucun) se règlent dans Paramètres › Apparence |
-| Tableau de bord (accueil) | widgets « À traiter maintenant » (un problème par ligne, le plus grave d'abord, pastille rouge avec le nombre), « Volume de données » (tout le réseau, une entité, un switch, un lien ou un port surveillé ; 24 h d'historique pour un switch, un lien ou un port), « Top 5 des liens chargés », « Ports surveillés ». Chaque widget se glisse par sa poignée et change de taille par son coin ; les autres glissent pour lui faire place, Échap annule. « Ajouter un widget » est à droite du titre |
+| Onduleurs | bouton de l'accueil, présent dès que LibreNMS suit un onduleur (type d'appareil « power »), ou vignette « Onduleurs » : un schéma par onduleur (secteur, bypass, batterie, sortie, phase par phase), ce qui est à surveiller, la prise du switch. LibreNMS suit la batterie dans son ensemble, pas bloc par bloc, et donne le nombre d'alarmes sans dire lesquelles. Ceux vus sur le réseau mais absents de LibreNMS sont listés à part, avec « Ajouter à LibreNMS » |
+| Tableau de bord (accueil) | widgets « À traiter maintenant » (un problème par ligne, le plus grave d'abord, pastille rouge avec le nombre), « Volume de données » (tout le réseau, une entité, un switch, un lien ou un port surveillé ; 24 h d'historique pour un switch, un lien ou un port), « Top 5 des liens chargés », « Ports surveillés ». Chaque widget se glisse par sa poignée et change de taille par son coin ; les autres glissent pour lui faire place, Échap annule. « Ajouter un widget » est à droite du titre. « Santé des onduleurs » montre ceux cochés dans sa liste ; « Réduire » n'en garde qu'une ligne chacun (état, batterie, autonomie). |
 | **Bouton Paramètres** (engrenages, en haut) | ouvre un menu : Paramètres, thème (auto, clair, sombre), décor (aucun, hiver, printemps, été, automne ; propre à chaque navigateur, jamais au Mode TV ni pendant une alerte boucle), langue, relire les données LibreNMS ; à côté, la pastille d'état des données (détail au survol) |
 | **Fenêtre Paramètres** (bouton Paramètres, puis « Paramètres… ») | menu à gauche en trois groupes (Affichage, Données, Serveur), réglages en cartes titrées : apparence (titre, description, logo — celui de LibrePulse par défaut, « Revenir au logo LibrePulse » après un logo personnalisé —, fond d'écran), actualisation, style des façades par modèle, icône des entités, conventions de nommage des appareils, réseaux et DNS, [maintenance LibreNMS](#maintenance-librenms), vérification des fichiers publiés, contrôle HTTPS, enregistrement des réglages communs sur le serveur, sauvegardes |
 
@@ -281,7 +282,11 @@ marque trouvée sur le réseau.
 - **Accueil** : un bandeau bleu défile sous l'en-tête. Il laisse sa place au bandeau rouge si une boucle est détectée.
   Il s'éteint et se rallume dans **Paramètres › Alertes et actualités**, interrupteur « Page d'accueil ».
 - **Page « Alertes de sécurité »** (bouton du bandeau, ou bas de page) : le détail, les versions touchées, celles lues ici,
-  « Marquer traitée ». Une alerte traitée revient si sa source la met à jour.
+  « Marquer traitée ». Une alerte traitée revient si sa source la met à jour. La recherche regarde le nom, la marque, les CVE,
+  les risques et les versions touchées ; le tri se fait par date, nom ou criticité, et les filtres par criticité, date ou marque.
+  Survoler une marque montre ses alertes dans la liste, un clic les garde. Couleur et dessin à gauche disent la source et le
+  type : alerte ou avis du CERT-FR, faille exploitée (CISA), CVE critique (NVD).
+  « Plus critiques d'abord » : failles déjà exploitées, puis alertes CERT-FR en cours, puis note CVSS (souvent absente).
 - **Mode TV** : bandeau en bas de l'écran, une faille puis une actualité ; il disparaît pendant une panne.
 - **Paramètres › Alertes et actualités** : où les afficher, sources, autres flux RSS, proxy, et produits à suivre qui ne se
   voient pas sur le réseau (Exchange, un logiciel métier…).
@@ -290,7 +295,8 @@ marque trouvée sur le réseau.
 
 **Rien de votre réseau n'est envoyé** : les listes demandées sont les mêmes pour tout le monde, le tri se fait sur le serveur.
 Celui-ci doit joindre en HTTPS, directement ou par un proxy : `cert.cyber.gouv.fr`, `raw.githubusercontent.com`,
-`services.nvd.nist.gov` et `www.lemondeinformatique.fr`. Sans Internet, tout le reste fonctionne ; `NEWS = no` dans
+`services.nvd.nist.gov`, `www.lemondeinformatique.fr` et `api.github.com` (pour signaler une nouvelle version de LibrePulse à
+côté du numéro de version, en bas de page). Sans Internet, tout le reste fonctionne ; `NEWS = no` dans
 `librepulse.conf` arrête ces lectures. La première lecture complète prend quelques passages.
 
 ![Alertes de sécurité](captures/alertes.png)
