@@ -1,6 +1,6 @@
 # Data contract
 
-Version 1.4.0 — micasama — GPL-3.0-or-later
+Version 1.5.0 — micasama — GPL-3.0-or-later
 
 The collection engine writes JSON documents; the web interface only reads them. This contract is the only thing the
 two sides share: the interface never reads LibreNMS, the engine never builds HTML. A future LibreNMS plugin reuses
@@ -42,6 +42,8 @@ radio (`tv_radio` and `tv_radio_*`) in the values of `settings.json`; `classic` 
 
 Added in 1.4.0 (LibrePulse 3.1): document `ups`, the UPSs that LibreNMS follows.
 
+Added in 1.5.0 (LibrePulse 3.2): document `equipment`, the servers, storage and Wi-Fi controllers that LibreNMS follows.
+
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.
 
@@ -72,6 +74,7 @@ Paths are relative to the data folder the engine writes and the interface reads.
 | `links` | `links.json` | network devices and the links between them (map) |
 | `loops` | `loops.json` | loops and broadcast storms: the ports to unplug, the links that carry the storm, those over for less than a day |
 | `ups` | `ups.json` | UPSs followed by LibreNMS, from their sensors: what feeds the output, phases of the input, bypass and output, battery as a whole, alarms, last test, outlets, probes, and `reasons`: what is to be looked at |
+| `equipment` | `equipment.json` | servers, storage and Wi-Fi controllers followed by LibreNMS: processor, memory, volumes, and from their sensors disks, arrays, power supplies, fans, memory modules, probes; `reasons`: what is to be looked at |
 | `access_points` | `access-points.json` | access points monitored by ping, with the switch port they hang from |
 | `endpoints` | `endpoints.json` | every device seen in the MAC tables in the last 7 days, once, at its nearest port. `port_devices`: that port leads to other equipment and shows this many devices, the exact socket is unknown |
 | `vlans` | `vlans.json` | per VLAN and switch: access, voice and trunk ports |
@@ -147,6 +150,12 @@ except the exploited ones. `sources[].read_at` is the last reading that worked a
 (`unreachable`, `refused`, `http`, `too_large`, `format`, `address`): the former list stays. `enabled` is false with `NEWS = no`.
 `release` is the last published version of LibrePulse, null when it was never read; the interface compares it with
 `generator.version` of `meta.json`.
+
+**Equipment** (`equipment.json`) — one entry per machine. A server and its management card (iDRAC, iLO...) are two devices of
+LibreNMS: they are one entry only when both give the same serial number, never because their names look alike. `hardware_from`
+is the one whose sensors describe the parts. The level of a part is the one LibreNMS gives to its state; `unknown` is an empty
+slot or a state the brand does not explain. A volume is `warning` from 90 % and `critical` from 97 %. The parts of a device that
+does not answer any more are its last readings: they are not counted in `reasons`. `detailed` is false when LibreNMS only pings it.
 
 **Loops** (`loops.json`) — found by `librepulse/analysis/loops.py` from the broadcast each port receives (read by LibreNMS
 at each poll), always clues to check on site. `level`: `probable` (the only one that raises the red band), `possible`,

@@ -8,6 +8,7 @@ import { load, loadOptional } from '../core/data.js';
 import { loadLoops } from '../core/loops.js';
 import { ageBanner } from '../core/age.js';
 import { loadUps } from '../core/ups.js';
+import { loadEquipment } from '../core/equipment.js';
 import { duration } from '../core/format.js';
 import { link, replaceQuery, parseHash } from '../core/router.js';
 import { pref, setPref, resetPref, isChanged } from '../core/prefs.js';
@@ -206,7 +207,7 @@ export async function show(main, route) {
   const asked = route.query.get('show') || '';
   let open = asked === 'unused' ? 'free' : isTile(asked) ? asked : '';   // « unused »: name of the finding
   let chosen = chosenTiles(pref('home_tiles'));
-  const [schema, traffic, links, firewalls, loops, ups] = await Promise.all([...['schema', 'traffic', 'links', 'firewalls'].map(loadOptional), loadLoops(), loadUps()]);
+  const [schema, traffic, links, firewalls, loops, ups, equipment] = await Promise.all([...['schema', 'traffic', 'links', 'firewalls'].map(loadOptional), loadLoops(), loadUps(), loadEquipment()]);
   let endpoints = needsEndpoints([...chosen, open]) ? await loadOptional('endpoints') : null;
   setHeader({ title: appTitle(doc.organisation), subtitle: appSubtitle(doc.switches.length), back: false });
   let query = (route.query.get('q') || '').trim().toLowerCase();
@@ -229,7 +230,7 @@ export async function show(main, route) {
   const remember = () => replaceQuery({ show: open, q: query, filter: [...filters].join(',') });
   const blocks = {
     tiles: html`<div class="group-row"><div class="tiles" id="tiles">${tiles(doc, { endpoints, firewalls, loops, ups }, chosen, open)}</div>${organiseTile()}${addTileButton()}</div>
-      <div class="tile-detail${open ? ' open' : ''}" id="tile-detail"><div id="tile-detail-in">${detail(doc, { endpoints, loops, ups }, open, entityOrder)}</div></div>`,
+      <div class="tile-detail${open ? ' open' : ''}" id="tile-detail"><div id="tile-detail-in">${detail(doc, { endpoints, loops, ups, equipment }, open, entityOrder)}</div></div>`,
     entities: html`<div id="search-more">${searchMore(query)}</div><div class="group-row"><div id="entities">${entityCards(doc, query, filters, opened)}</div>${organiseTile()}</div>`,
     dashboard: html`<div class="group-row"><div class="widgets" id="widgets"></div>${organiseTile()}</div>`,
   };
@@ -251,11 +252,12 @@ export async function show(main, route) {
         <a class="button teal" href="${link(['access-points'])}" title="${t('home.button_help.access_points')}">${icon('wifi', 15)}<span class="label">${t('nav.access_points')}</span></a>
         <a class="button teal" href="${link(['networks'])}" title="${t('home.button_help.networks')}">${icon('network', 15)}<span class="label">${t('nav.networks')}</span></a>
         ${ups && ups.ups.length ? html`<a class="button teal" href="${link(['ups'])}" title="${t('home.button_help.ups')}">${tileIcon('battery', 15)}<span class="label">${t('nav.ups')}</span></a>` : ''}
+        ${equipment && equipment.equipment.length ? html`<a class="button teal" href="${link(['equipment'])}" title="${t('home.button_help.equipment')}">${tileIcon('server', 15)}<span class="label">${t('nav.equipment')}</span></a>` : ''}
         <button type="button" class="button" data-action="export-all" title="${t('home.button_help.export')}">${icon('download', 15)}<span class="label">${t('home.export')}</span></button>
       </span>
     </div>
     <div class="blocks" id="blocks">${blockOrder().map((id, index) => html`<section class="block" data-block="${id}">${groupHead(id, index, ...heads[id])}${blocks[id]}</section>`)}</div>`);
-  const drawTodo = mountDashboard(main, { traffic, links, loops, ups, switches: doc.switches, entities: doc.entities }, entityOrder);
+  const drawTodo = mountDashboard(main, { traffic, links, loops, ups, equipment, switches: doc.switches, entities: doc.entities }, entityOrder);
   if (firstDraw) countUp(main);
   applyWidths(main);
   firstDraw = false;
@@ -278,7 +280,7 @@ export async function show(main, route) {
     render(main.querySelector('#tiles'), tiles(doc, { endpoints, firewalls, loops, ups }, chosen, open));
     main.querySelectorAll('#tiles .appear').forEach((x) => x.classList.remove('appear'));   // they arrive once, with the page
     const box = main.querySelector('#tile-detail');
-    if (open) render(main.querySelector('#tile-detail-in'), detail(doc, { endpoints, loops, ups }, open, entityOrder));
+    if (open) render(main.querySelector('#tile-detail-in'), detail(doc, { endpoints, loops, ups, equipment }, open, entityOrder));
     applyWidths(box);
     box.classList.toggle('open', open !== '');
   };

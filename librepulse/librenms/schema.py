@@ -53,6 +53,7 @@ FEATURES = [
     Feature('health', 'Processor, memory and sensors of the switches'),
     Feature('sensor_states', 'State sensors (power supplies, fans) translated by LibreNMS'),
     Feature('optics', 'Optical modules and their light levels'),
+    Feature('volumes', 'Volumes of the servers and storage (space used)', informative=True),
     Feature('locations', 'Location of the devices'),
     Feature('vendors', 'Manufacturer of each MAC address (OUI table)'),
     Feature('wifi_controllers', 'Wi-Fi controllers known to LibreNMS'),
@@ -210,14 +211,20 @@ TABLES = [
     Table('ports_stack', 'aggregates', dict(device_id=R, high_port_id=R, low_port_id=R)),
     Table('eventlog', 'port_outages', dict(device_id=R, reference=R, message=R, datetime=R)),
     Table('device_outages', 'device_outages', dict(device_id=R, going_down=R, up_again=R)),
-    Table('processors', 'health', dict(device_id=R, processor_usage=R)),
+    Table(
+        'processors',
+        'health',
+        dict(device_id=R, processor_usage=R, processor_descr=OPT),
+        dict(processor_descr='the model of the processors of a server is not shown'),
+    ),
     Table(
         'mempools',
         'health',
-        dict(device_id=R, mempool_perc=R, mempool_deleted=OPT, mempool_class=OPT),
+        dict(device_id=R, mempool_perc=R, mempool_deleted=OPT, mempool_class=OPT, mempool_total=OPT),
         dict(
             mempool_deleted='memory pools deleted in LibreNMS are counted',
             mempool_class='every memory pool counts, not only the system memory',
+            mempool_total='the size of the memory of a server is not shown',
         ),
     ),
     Table(
@@ -263,6 +270,12 @@ TABLES = [
         'optics',
         dict(device_id=R, port_id=R, vendor=OPT, model=OPT),
         dict(vendor='optical modules have no vendor', model='optical modules have no model'),
+    ),
+    Table(
+        'storage',
+        'volumes',
+        dict(device_id=R, storage_descr=R, storage_size=R, storage_used=R, storage_perc=OPT),
+        dict(storage_perc='the space used is computed from the sizes'),
     ),
     Table('locations', 'locations', dict(id=R, location=R)),
     Table('vendor_ouis', 'vendors', dict(oui=R, vendor=R)),

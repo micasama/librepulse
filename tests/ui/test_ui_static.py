@@ -63,6 +63,8 @@ DEVICE_TYPES = [
 with open(os.path.join(ROOT, 'contract', 'schemas', 'loops.schema.json'), encoding='utf-8') as f:
     LOOP = json.load(f)['properties']['loops']['items']['properties']
 LOOP_ROLES = LOOP['stranger']['anyOf'][0]['properties']['role']['enum']
+with open(os.path.join(ROOT, 'contract', 'schemas', 'equipment.schema.json'), encoding='utf-8') as f:
+    MACHINE = json.load(f)['properties']['equipment']['items']['properties']
 NEWS_SOURCES = ['certfr', 'cisa', 'cve', 'lmi']
 DYNAMIC_KEYS = {
     'decor': ['none', 'winter', 'spring', 'summer', 'autumn'],
@@ -142,6 +144,16 @@ DYNAMIC_KEYS = {
         'temperature',
         'state',
     ],
+    'equipment.col': ['disk', 'state', 'temperature', 'endurance', 'sectors'],
+    'equipment.followed': ['server', 'storage', 'wifi_controller'],
+    'equipment.health': ['ok', 'warning', 'critical', 'unknown', 'offline', 'ping'],
+    'equipment.kind': ['server', 'storage', 'wifi_controller'],
+    'equipment.kinds': ['server', 'storage', 'wifi_controller'],
+    'equipment.part': ['disks', 'supplies'],
+    'equipment.reason': MACHINE['reasons']['items']['properties']['code']['enum'],
+    'equipment.role': ['system', 'card'],
+    'equipment.stat': ['followed', 'to_watch', 'offline', 'ping', 'power'],
+    'equipment.unit': ['mb', 'gb', 'tb', 'pb'],
     'ups.stat': ['followed', 'on_battery', 'to_watch', 'shortest', 'unfollowed'],
     'chassis': ['reset', 'default', 'alarm'],
     'firewalls': ['front', 'rear', 'cpu', 'memory', 'cpu_help', 'memory_help'],
@@ -257,7 +269,7 @@ DYNAMIC_KEYS = {
         'outages',
         'desk_switch',
     ],
-    'home.widget.kinds': ['todo', 'traffic', 'top_links', 'watched_ports', 'ups'],
+    'home.widget.kinds': ['todo', 'traffic', 'top_links', 'watched_ports', 'ups', 'equipment'],
     'home.widget.target': ['network', 'entities', 'devices', 'links', 'ports'],
     'home.tile.note': ['slow_10', 'slow_100'],
     'home.tile_dialog.category': ['all', 'ports', 'switches', 'wifi', 'devices'],
@@ -601,6 +613,7 @@ class Markup(unittest.TestCase):
             'home-widget-lists.js',
             'home-todo.js',
             'home-widget-ups.js',
+            'home-widget-equipment.js',
             'ups-list.js',
         }
         for path in glob.glob(os.path.join(UI, 'views', '*.js')):

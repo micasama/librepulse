@@ -611,6 +611,28 @@ CREATE TABLE `state_translations` (
   UNIQUE KEY `state_translations_state_index_id_state_value_unique` (`state_index_id`,`state_value`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE `storage` (
+  `storage_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `device_id` int(10) unsigned NOT NULL,
+  `type` varchar(16) NOT NULL,
+  `storage_index` varchar(64) DEFAULT NULL,
+  `storage_type` varchar(32) DEFAULT NULL,
+  `storage_descr` text NOT NULL,
+  `storage_size` bigint(20) NOT NULL,
+  `storage_size_oid` varchar(255) DEFAULT NULL,
+  `storage_units` int(11) NOT NULL,
+  `storage_used` bigint(20) NOT NULL DEFAULT 0,
+  `storage_used_oid` varchar(255) DEFAULT NULL,
+  `storage_free` bigint(20) NOT NULL DEFAULT 0,
+  `storage_free_oid` varchar(255) DEFAULT NULL,
+  `storage_perc` int(11) NOT NULL DEFAULT 0,
+  `storage_perc_oid` varchar(255) DEFAULT NULL,
+  `storage_perc_warn` int(11) DEFAULT 60,
+  PRIMARY KEY (`storage_id`),
+  UNIQUE KEY `storage_device_id_storage_mib_storage_index_unique` (`device_id`,`type`,`storage_index`),
+  KEY `storage_device_id_index` (`device_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE `transceivers` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `created_at` timestamp NULL DEFAULT NULL,

@@ -16,6 +16,7 @@ import { collect, deskHint } from './findings.js';
 import { isIgnored, powerWanted, wantedSwitches, wantedModels, slowVerdict, deskSwitches } from '../core/choices.js';
 import { canWrite } from '../core/api.js';
 import { upsBody } from './ups-list.js';
+import { followedLink } from '../core/equipment.js';
 
 export const freeDays = () => (pref('free_days') === 90 ? 90 : 30);
 
@@ -485,7 +486,7 @@ function thresholds(open) {
 }
 
 // { title, picture, help, body, count } of a detail; deviceTile: { type, name } for a tile of connected devices.
-export function detail(doc, endpoints, open, { picture, deviceTile, exportable, entityOrder, loops, ups }) {
+export function detail(doc, endpoints, open, { picture, deviceTile, exportable, entityOrder, loops, ups, equipment }) {
   if (!open) return '';
   let part;
   const followed = deviceTile && deviceTile.type === 'ups' ? upsBody(ups, endpoints) : null;
@@ -504,9 +505,10 @@ export function detail(doc, endpoints, open, { picture, deviceTile, exportable, 
   else return '';
   const title = deviceTile ? deviceTile.name : t(`home.detail.${open}`);
   const help = followed ? t('home.help.ups') : deviceTile ? t('home.help.device') : open === 'free' ? t('home.help.free', { days: freeDays() }) : t(`home.help.${open}`);
+  const machines = deviceTile ? followedLink(equipment, deviceTile.type) : null;
   return html`<div class="detail-card">
     <div class="detail-title">${tileIcon(picture, 18)}<h2>${title}</h2><small>${part.count}</small>${thresholds(open)}
       ${exportable ? html`<button type="button" class="button small push" data-action="export">${icon('download', 14)}${t('common.export_csv')}</button>` : ''}</div>
     <div class="detail-help">${help}${followed ? '' : html` ${t('home.help.click_row')}`}</div>
-    ${part.body}</div>`;
+    ${machines ? html`<p class="eq-followed"><a class="ups-open" href="${machines.href}">${machines.text} →</a></p>` : ''}${part.body}</div>`;
 }

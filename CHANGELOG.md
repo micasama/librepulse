@@ -3,6 +3,17 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
+## Prochaine version
+
+**Équipements**
+- **Page « Équipements »** : les serveurs, stockages et contrôleurs Wi-Fi suivis par LibreNMS, quelle que soit la marque. Un
+  schéma par machine : disques, grappes RAID, ventilateurs, processeurs, barrettes, alimentations, puis processeur, mémoire et
+  volumes. Un serveur et sa carte de gestion (iDRAC, iLO…) sont réunis quand leur numéro de série est le même. Une fiche par
+  machine, avec ses sondes et le port de switch où elle est branchée. Une valeur que LibreNMS ne relève pas n'est pas affichée,
+  jamais remplacée par un zéro. Une machine seulement testée par ping est listée à part.
+- La fiche d'un port et les vignettes « Serveurs », « Stockage » et « Contrôleurs Wi-Fi » mènent à cette page.
+- **Widget « Santé des équipements »** : les machines de votre choix, une ligne chacune, à déplier pour voir les chiffres.
+
 ## 3.1.0 — 26/12/2026
 
 **À savoir avant de mettre à jour**

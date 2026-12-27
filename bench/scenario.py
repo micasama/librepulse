@@ -979,6 +979,7 @@ class Scenario:
         self.sensor(cx, 'temperature', 'Inlet', 24)
 
         self._ups()
+        self._equipment()
 
         # ===== SNMP answers of the fake lnms
         poe = '1.3.6.1.2.1.105.1.1.1.6'
@@ -1073,6 +1074,83 @@ class Scenario:
         )
         strip = self.device('10.98.10.63', 'strip-rack', type='power', os='apc', hardware='AP8853')
         self.sensor(strip, 'power', 'Total power', 640, sensor_type='rPDU2', sensor_index='1')
+
+    def _equipment(self):
+        """A server and its management card (same serial number, one failed disk), a NAS that fills up, a server behind ping."""
+        db = self.db
+        states = {}
+        for name, values in (
+            ('physicalDiskState', ((3, 'online', 0), (5, 'failed', 2))),
+            ('memoryDeviceStatus', ((3, 'ok', 0),)),
+            ('IDRAC-MIB-SMIv2::powerSupplyStatus', ((3, 'ok', 0),)),
+            ('diskStatusState', ((1, 'Normal', 0),)),
+        ):
+            states[name] = db.add('state_indexes', state_name=name)
+            for v, d, g in values:
+                db.add(
+                    'state_translations',
+                    state_index_id=states[name],
+                    state_descr=d,
+                    state_value=v,
+                    state_generic_value=g,
+                )
+
+        def state(dev, name, index, descr, value=3):
+            self.state_sensor(dev, descr, value, states[name], sensor_type=name, sensor_index=index)
+
+        host = self.device(
+            '10.98.10.71',
+            'host-1',
+            type='server',
+            os='vmware-esxi',
+            hardware='Dell Inc. PowerEdge R6715',
+            serial='BENCH71',
+        )
+        db.add('mempools', device_id=host, mempool_class='system', mempool_perc=29, mempool_total=549_027_020_800)
+        card = self.device(
+            '10.98.10.72', 'host-1-card', type='management', os='drac', hardware='PowerEdge R6715', serial='BENCH71'
+        )
+        for i in (1, 2):
+            state(card, 'physicalDiskState', str(i), f'Solid State Disk 0:1:{i - 1}', 5 if i == 2 else 3)
+            state(card, 'IDRAC-MIB-SMIv2::powerSupplyStatus', f'powerSupplyStatus.1.{i}', f'PS{i} Status')
+            state(card, 'memoryDeviceStatus', f'1.{i}', f'DIMM.Socket.A{i}')
+            self.sensor(
+                card,
+                'voltage',
+                f'PS{i} Status',
+                229,
+                sensor_type='drac',
+                sensor_index=f'powerSupplyCurrentInputVoltage.1.{i}',
+            )
+        self.sensor(card, 'fanspeed', 'Fan1A_1', 7800, sensor_type='drac', sensor_index='1.1')
+        self.sensor(card, 'power', 'System Board Pwr Consumption', 181, sensor_type='drac', sensor_index='1.3')
+        nas = self.device('10.98.10.73', 'nas-1', type='storage', os='dsm', hardware='DS920+', serial='BENCH73')
+        for i in (0, 1):
+            state(nas, 'diskStatusState', str(i), f'Disk {i + 1} EXAMPLE', 1)
+            self.sensor(
+                nas,
+                'temperature',
+                f'Disk {i + 1} EXAMPLE',
+                33 + i,
+                sensor_type='dsm',
+                sensor_index=str(i),
+                sensor_limit=53,
+            )
+        for i, (path, size, used) in enumerate((('/volume1', 4 * 10**12, 3_720_000_000_000), ('/run', 10**9, 10**9))):
+            db.add(
+                'storage',
+                device_id=nas,
+                type='hrstorage',
+                storage_index=str(i),
+                storage_type='hrStorageFixedDisk',
+                storage_descr=path,
+                storage_size=size,
+                storage_units=1,
+                storage_used=used,
+                storage_free=size - used,
+                storage_perc=100 * used // size,
+            )
+        self.device('10.98.10.74', 'srv-ping', type='server', os='ping', hardware='')
 
     # ---------------------------------------------------------------- files
     def config(self):

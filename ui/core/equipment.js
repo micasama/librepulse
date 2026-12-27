@@ -1,0 +1,68 @@
+// equipment.js - servers, storage and Wi-Fi controllers followed by LibreNMS (equipment.json): state in words and colours, and
+// the figures every view shows (page, widget, list of a tile, port of a switch).
+// micasama - GPL-3.0-or-later
+
+import { t } from './i18n.js';
+import { loadOptional, DataError } from './data.js';
+import { compare, number } from './format.js';
+import { link } from './router.js';
+
+export async function loadEquipment() {
+  try {
+    const doc = await loadOptional('equipment');
+    return doc && Array.isArray(doc.equipment) ? doc : null;
+  } catch (error) {
+    if (!(error instanceof DataError)) throw error;
+    return null;
+  }
+}
+
+export const KINDS = ['server', 'storage', 'wifi_controller'];
+export const PICTURES = { server: 'server', storage: 'disk', wifi_controller: 'wifi' };
+
+export const machineLink = (m) => link(['equipment', m.device_id]);
+export const machineName = (m) => m.name || m.model || t('equipment.unnamed');
+const ORDER = { critical: 0, warning: 1, ok: 2, unknown: 3 };
+// the most serious first, then by name
+export const sorted = (list) => [...list].sort((a, b) => (ORDER[a.health] ?? 4) - (ORDER[b.health] ?? 4) || compare(machineName(a), machineName(b)));
+export const machineModel = (m) => [m.brand, m.model].filter(Boolean).join(' ');
+export const systemOf = (m) => m.members.filter((x) => x.role === 'system').map((x) => x.system).find(Boolean) || '';
+
+const LEVELS = { ok: 'ok', warning: 'warning', critical: 'critical', unknown: 'muted' };
+export const levelOf = (health) => LEVELS[health] || 'muted';
+// A machine that only answers ping is there, nobody knows how it is.
+export function machineHealth(m) {
+  if (!m.reachable) return { level: 'critical', text: t('equipment.health.offline') };
+  return { level: levelOf(m.health), text: t(`equipment.health.${m.detailed || m.health !== 'unknown' ? m.health : 'ping'}`) };
+}
+
+const REASONS = ['offline', 'card_offline', 'disk', 'array', 'supply', 'fan', 'module', 'processor', 'sectors', 'endurance', 'temperature', 'volume', 'licences', 'state'];
+// « 1 disque en défaut : Disk 3 »
+export function reasonText(reason) {
+  if (!REASONS.includes(reason.code)) return reason.code;
+  const text = t(`equipment.reason.${reason.code}`, { count: reason.count });
+  if (reason.code.endsWith('offline') || !reason.names.length) return text;
+  return t('equipment.reason_names', { reason: text, names: `${reason.names.join(', ')}${reason.count > reason.names.length ? '…' : ''}` });
+}
+export const otherReasons = (m) => m.reasons.filter((r) => r.code !== 'offline');
+export const toWatch = (m) => m.reasons.length > 0;
+
+export const gaugeLevel = (percent, high = 90, full = 97) => (percent >= full ? 'critical' : percent >= high ? 'warning' : 'ok');
+export const known = (value, unit, digits = 0) => (value === null || value === undefined ? '–' : `${number(value, digits)} ${unit}`);
+
+// Decimal for disks and volumes, as their makers count; binary for the memory.
+export function size(bytes, step = 1000) {
+  if (bytes === null) return '–';
+  const units = ['mb', 'gb', 'tb', 'pb'];
+  let [value, i] = [bytes / step ** 2, 0];
+  while (value >= step && i < units.length - 1) [value, i] = [value / step, i + 1];
+  return `${number(value, value < 10 ? 1 : 0)} ${t(`equipment.unit.${units[i]}`)}`;
+}
+
+// Tiles of the home page whose devices may be followed machines: the way to their page, with how many there are.
+const TILE_KINDS = { server: 'server', virtual_host: 'server', management_card: 'server', storage: 'storage', wifi_controller: 'wifi_controller' };
+export function followedLink(doc, type) {
+  const kind = TILE_KINDS[type];
+  const count = doc && kind ? doc.equipment.filter((m) => m.kind === kind).length : 0;
+  return count ? { href: link(['equipment'], { kind }), text: t(`equipment.followed.${kind}`, { count }) } : null;
+}

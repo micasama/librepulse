@@ -159,6 +159,16 @@ TABLES = {
         mempool_total_oid='oid',
         polling_method='keep',
     ),
+    'storage': dict(
+        type='keep',
+        storage_index='oid',
+        storage_type='keep',
+        storage_descr='text',
+        storage_size_oid='oid',
+        storage_used_oid='oid',
+        storage_free_oid='oid',
+        storage_perc_oid='oid',
+    ),
     'processors': dict(processor_oid='oid', processor_index='oid', processor_type='keep', processor_descr='tech'),
     'sensors': dict(
         sensor_class='keep',

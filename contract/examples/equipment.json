@@ -1,0 +1,968 @@
+{
+ "contract_version": "1.5.0",
+ "document": "equipment",
+ "generated_at": 1796126400,
+ "equipment": [
+  {
+   "device_id": 72,
+   "kind": "server",
+   "name": "files-1",
+   "brand": "",
+   "model": "",
+   "serial": "",
+   "location": "Headquarters",
+   "reachable": true,
+   "members": [
+    {
+     "device_id": 72,
+     "role": "system",
+     "name": "files-1",
+     "address": "10.98.10.72",
+     "system": "Windows",
+     "version": "Server 2022",
+     "uptime_seconds": 1987200,
+     "reachable": true,
+     "down_since": null,
+     "polled_at": 1796126400
+    }
+   ],
+   "hardware_from": 72,
+   "cpu_percent": 12.0,
+   "cpu_count": 8,
+   "cpu_model": "Example CPU",
+   "memory_percent": 74.0,
+   "memory_bytes": 34359738368,
+   "swap_percent": 5.0,
+   "volumes": [
+    {
+     "name": "D:",
+     "size_bytes": 2000000000000,
+     "used_bytes": 1260000000000,
+     "percent": 63.0
+    },
+    {
+     "name": "C:",
+     "size_bytes": 120000000000,
+     "used_bytes": 71000000000,
+     "percent": 59.0
+    }
+   ],
+   "wifi": null,
+   "disks": [],
+   "arrays": [],
+   "supplies": [],
+   "fans": [],
+   "modules": [],
+   "processors": [],
+   "temperatures": [],
+   "states": [],
+   "power_w": null,
+   "detailed": true,
+   "reasons": [],
+   "health": "ok"
+  },
+  {
+   "device_id": 70,
+   "kind": "server",
+   "name": "hypervisor-1",
+   "brand": "Dell",
+   "model": "PowerEdge R6715",
+   "serial": "EXAMPLE70",
+   "location": "Headquarters",
+   "reachable": true,
+   "members": [
+    {
+     "device_id": 70,
+     "role": "system",
+     "name": "hypervisor-1",
+     "address": "10.98.10.70",
+     "system": "VMware ESXi",
+     "version": "8.0.3",
+     "uptime_seconds": 9676800,
+     "reachable": true,
+     "down_since": null,
+     "polled_at": 1796126400
+    },
+    {
+     "device_id": 80,
+     "role": "card",
+     "name": "hypervisor-1-card",
+     "address": "10.98.10.80",
+     "system": "iDRAC",
+     "version": "1.20",
+     "uptime_seconds": 17280000,
+     "reachable": true,
+     "down_since": null,
+     "polled_at": 1796126400
+    }
+   ],
+   "hardware_from": 80,
+   "cpu_percent": 18.0,
+   "cpu_count": 48,
+   "cpu_model": "Example 24-Core Processor",
+   "memory_percent": 61.0,
+   "memory_bytes": 824633720832,
+   "swap_percent": null,
+   "volumes": [],
+   "wifi": null,
+   "disks": [
+    {
+     "name": "Solid State Disk 0:1:0",
+     "level": "ok",
+     "text": "online",
+     "temperature_c": null,
+     "temperature_high": null,
+     "endurance_percent": 97.0,
+     "bad_sectors": null
+    },
+    {
+     "name": "Solid State Disk 0:1:1",
+     "level": "ok",
+     "text": "online",
+     "temperature_c": null,
+     "temperature_high": null,
+     "endurance_percent": 96.0,
+     "bad_sectors": null
+    },
+    {
+     "name": "Solid State Disk 0:1:2",
+     "level": "ok",
+     "text": "online",
+     "temperature_c": null,
+     "temperature_high": null,
+     "endurance_percent": 95.0,
+     "bad_sectors": null
+    },
+    {
+     "name": "Solid State Disk 0:1:3",
+     "level": "ok",
+     "text": "online",
+     "temperature_c": null,
+     "temperature_high": null,
+     "endurance_percent": 94.0,
+     "bad_sectors": null
+    },
+    {
+     "name": "Solid State Disk 0:1:4",
+     "level": "ok",
+     "text": "online",
+     "temperature_c": null,
+     "temperature_high": null,
+     "endurance_percent": 93.0,
+     "bad_sectors": null
+    },
+    {
+     "name": "Solid State Disk 0:1:5",
+     "level": "critical",
+     "text": "failed",
+     "temperature_c": null,
+     "temperature_high": null,
+     "endurance_percent": 92.0,
+     "bad_sectors": null
+    },
+    {
+     "name": "Solid State Disk 0:1:6",
+     "level": "ok",
+     "text": "online",
+     "temperature_c": null,
+     "temperature_high": null,
+     "endurance_percent": 91.0,
+     "bad_sectors": null
+    },
+    {
+     "name": "Solid State Disk 0:1:7",
+     "level": "ok",
+     "text": "online",
+     "temperature_c": null,
+     "temperature_high": null,
+     "endurance_percent": 90.0,
+     "bad_sectors": null
+    }
+   ],
+   "arrays": [
+    {
+     "name": "VD-OS",
+     "level": "ok",
+     "text": "online",
+     "kind": "array"
+    },
+    {
+     "name": "VD-DATA",
+     "level": "warning",
+     "text": "degraded",
+     "kind": "array"
+    },
+    {
+     "name": "RAID controller",
+     "level": "ok",
+     "text": "ok",
+     "kind": "controller"
+    }
+   ],
+   "supplies": [
+    {
+     "name": "PS1",
+     "level": "ok",
+     "text": "ok",
+     "voltage_v": 229.0,
+     "current_a": 0.7,
+     "power_w": null
+    },
+    {
+     "name": "PS2",
+     "level": "ok",
+     "text": "ok",
+     "voltage_v": 228.0,
+     "current_a": 0.7,
+     "power_w": null
+    }
+   ],
+   "fans": [
+    {
+     "name": "Fan1",
+     "level": "ok",
+     "text": "",
+     "speed": 7800.0,
+     "unit": "rpm"
+    },
+    {
+     "name": "Fan2",
+     "level": "ok",
+     "text": "",
+     "speed": 7860.0,
+     "unit": "rpm"
+    },
+    {
+     "name": "Fan3",
+     "level": "ok",
+     "text": "",
+     "speed": 7920.0,
+     "unit": "rpm"
+    },
+    {
+     "name": "Fan4",
+     "level": "ok",
+     "text": "",
+     "speed": 7980.0,
+     "unit": "rpm"
+    },
+    {
+     "name": "Fan5",
+     "level": "ok",
+     "text": "",
+     "speed": 8040.0,
+     "unit": "rpm"
+    },
+    {
+     "name": "Fan6",
+     "level": "ok",
+     "text": "",
+     "speed": 8100.0,
+     "unit": "rpm"
+    }
+   ],
+   "modules": [
+    {
+     "name": "A1",
+     "level": "ok",
+     "text": "ok"
+    },
+    {
+     "name": "A2",
+     "level": "ok",
+     "text": "ok"
+    },
+    {
+     "name": "A3",
+     "level": "ok",
+     "text": "ok"
+    },
+    {
+     "name": "A4",
+     "level": "ok",
+     "text": "ok"
+    },
+    {
+     "name": "A5",
+     "level": "ok",
+     "text": "ok"
+    },
+    {
+     "name": "A6",
+     "level": "ok",
+     "text": "ok"
+    },
+    {
+     "name": "A7",
+     "level": "ok",
+     "text": "ok"
+    },
+    {
+     "name": "A8",
+     "level": "ok",
+     "text": "ok"
+    }
+   ],
+   "processors": [
+    {
+     "name": "CPU1",
+     "level": "ok",
+     "text": "ok",
+     "model": "Example 24-Core Processor",
+     "temperature_c": 51.0,
+     "temperature_high": 100.0
+    },
+    {
+     "name": "CPU2",
+     "level": "ok",
+     "text": "ok",
+     "model": "Example 24-Core Processor",
+     "temperature_c": 52.0,
+     "temperature_high": 100.0
+    }
+   ],
+   "temperatures": [
+    {
+     "name": "Inlet",
+     "value": 22.0,
+     "high": 42.0
+    },
+    {
+     "name": "Exhaust",
+     "value": 36.0,
+     "high": 75.0
+    }
+   ],
+   "states": [
+    {
+     "name": "Global System",
+     "text": "critical",
+     "level": "critical",
+     "overall": true
+    },
+    {
+     "name": "ROMB Battery",
+     "text": "ok",
+     "level": "ok",
+     "overall": false
+    }
+   ],
+   "power_w": 312.0,
+   "detailed": true,
+   "reasons": [
+    {
+     "code": "disk",
+     "level": "critical",
+     "count": 1,
+     "names": [
+      "Solid State Disk 0:1:5"
+     ]
+    },
+    {
+     "code": "array",
+     "level": "warning",
+     "count": 1,
+     "names": [
+      "VD-DATA"
+     ]
+    }
+   ],
+   "health": "critical"
+  },
+  {
+   "device_id": 71,
+   "kind": "server",
+   "name": "hypervisor-2",
+   "brand": "Dell",
+   "model": "PowerEdge R6715",
+   "serial": "EXAMPLE71",
+   "location": "Headquarters",
+   "reachable": true,
+   "members": [
+    {
+     "device_id": 71,
+     "role": "system",
+     "name": "hypervisor-2",
+     "address": "10.98.10.71",
+     "system": "VMware ESXi",
+     "version": "8.0.3",
+     "uptime_seconds": 9676800,
+     "reachable": true,
+     "down_since": null,
+     "polled_at": 1796126400
+    },
+    {
+     "device_id": 81,
+     "role": "card",
+     "name": "hypervisor-2-card",
+     "address": "10.98.10.81",
+     "system": "iDRAC",
+     "version": "1.20",
+     "uptime_seconds": 17280000,
+     "reachable": true,
+     "down_since": null,
+     "polled_at": 1796126400
+    }
+   ],
+   "hardware_from": 81,
+   "cpu_percent": 23.0,
+   "cpu_count": 48,
+   "cpu_model": "Example 24-Core Processor",
+   "memory_percent": 70.0,
+   "memory_bytes": 824633720832,
+   "swap_percent": null,
+   "volumes": [],
+   "wifi": null,
+   "disks": [
+    {
+     "name": "Solid State Disk 0:1:0",
+     "level": "ok",
+     "text": "online",
+     "temperature_c": null,
+     "temperature_high": null,
+     "endurance_percent": 97.0,
+     "bad_sectors": null
+    },
+    {
+     "name": "Solid State Disk 0:1:1",
+     "level": "ok",
+     "text": "online",
+     "temperature_c": null,
+     "temperature_high": null,
+     "endurance_percent": 96.0,
+     "bad_sectors": null
+    },
+    {
+     "name": "Solid State Disk 0:1:2",
+     "level": "ok",
+     "text": "online",
+     "temperature_c": null,
+     "temperature_high": null,
+     "endurance_percent": 95.0,
+     "bad_sectors": null
+    },
+    {
+     "name": "Solid State Disk 0:1:3",
+     "level": "ok",
+     "text": "online",
+     "temperature_c": null,
+     "temperature_high": null,
+     "endurance_percent": 94.0,
+     "bad_sectors": null
+    },
+    {
+     "name": "Solid State Disk 0:1:4",
+     "level": "ok",
+     "text": "online",
+     "temperature_c": null,
+     "temperature_high": null,
+     "endurance_percent": 93.0,
+     "bad_sectors": null
+    },
+    {
+     "name": "Solid State Disk 0:1:5",
+     "level": "ok",
+     "text": "online",
+     "temperature_c": null,
+     "temperature_high": null,
+     "endurance_percent": 92.0,
+     "bad_sectors": null
+    },
+    {
+     "name": "Solid State Disk 0:1:6",
+     "level": "ok",
+     "text": "online",
+     "temperature_c": null,
+     "temperature_high": null,
+     "endurance_percent": 91.0,
+     "bad_sectors": null
+    },
+    {
+     "name": "Solid State Disk 0:1:7",
+     "level": "ok",
+     "text": "online",
+     "temperature_c": null,
+     "temperature_high": null,
+     "endurance_percent": 90.0,
+     "bad_sectors": null
+    }
+   ],
+   "arrays": [
+    {
+     "name": "VD-OS",
+     "level": "ok",
+     "text": "online",
+     "kind": "array"
+    },
+    {
+     "name": "VD-DATA",
+     "level": "ok",
+     "text": "online",
+     "kind": "array"
+    },
+    {
+     "name": "RAID controller",
+     "level": "ok",
+     "text": "ok",
+     "kind": "controller"
+    }
+   ],
+   "supplies": [
+    {
+     "name": "PS1",
+     "level": "ok",
+     "text": "ok",
+     "voltage_v": 229.0,
+     "current_a": 0.7,
+     "power_w": null
+    },
+    {
+     "name": "PS2",
+     "level": "ok",
+     "text": "ok",
+     "voltage_v": 228.0,
+     "current_a": 0.7,
+     "power_w": null
+    }
+   ],
+   "fans": [
+    {
+     "name": "Fan1",
+     "level": "ok",
+     "text": "",
+     "speed": 7800.0,
+     "unit": "rpm"
+    },
+    {
+     "name": "Fan2",
+     "level": "ok",
+     "text": "",
+     "speed": 7860.0,
+     "unit": "rpm"
+    },
+    {
+     "name": "Fan3",
+     "level": "ok",
+     "text": "",
+     "speed": 7920.0,
+     "unit": "rpm"
+    },
+    {
+     "name": "Fan4",
+     "level": "ok",
+     "text": "",
+     "speed": 7980.0,
+     "unit": "rpm"
+    },
+    {
+     "name": "Fan5",
+     "level": "ok",
+     "text": "",
+     "speed": 8040.0,
+     "unit": "rpm"
+    },
+    {
+     "name": "Fan6",
+     "level": "ok",
+     "text": "",
+     "speed": 8100.0,
+     "unit": "rpm"
+    }
+   ],
+   "modules": [
+    {
+     "name": "A1",
+     "level": "ok",
+     "text": "ok"
+    },
+    {
+     "name": "A2",
+     "level": "ok",
+     "text": "ok"
+    },
+    {
+     "name": "A3",
+     "level": "ok",
+     "text": "ok"
+    },
+    {
+     "name": "A4",
+     "level": "ok",
+     "text": "ok"
+    },
+    {
+     "name": "A5",
+     "level": "ok",
+     "text": "ok"
+    },
+    {
+     "name": "A6",
+     "level": "ok",
+     "text": "ok"
+    },
+    {
+     "name": "A7",
+     "level": "ok",
+     "text": "ok"
+    },
+    {
+     "name": "A8",
+     "level": "ok",
+     "text": "ok"
+    }
+   ],
+   "processors": [
+    {
+     "name": "CPU1",
+     "level": "ok",
+     "text": "ok",
+     "model": "Example 24-Core Processor",
+     "temperature_c": 51.0,
+     "temperature_high": 100.0
+    },
+    {
+     "name": "CPU2",
+     "level": "ok",
+     "text": "ok",
+     "model": "Example 24-Core Processor",
+     "temperature_c": 52.0,
+     "temperature_high": 100.0
+    }
+   ],
+   "temperatures": [
+    {
+     "name": "Inlet",
+     "value": 22.0,
+     "high": 42.0
+    },
+    {
+     "name": "Exhaust",
+     "value": 36.0,
+     "high": 75.0
+    }
+   ],
+   "states": [
+    {
+     "name": "Global System",
+     "text": "ok",
+     "level": "ok",
+     "overall": true
+    },
+    {
+     "name": "ROMB Battery",
+     "text": "ok",
+     "level": "ok",
+     "overall": false
+    }
+   ],
+   "power_w": 268.0,
+   "detailed": true,
+   "reasons": [],
+   "health": "ok"
+  },
+  {
+   "device_id": 76,
+   "kind": "server",
+   "name": "print-server",
+   "brand": "",
+   "model": "",
+   "serial": "",
+   "location": "Headquarters",
+   "reachable": true,
+   "members": [
+    {
+     "device_id": 76,
+     "role": "system",
+     "name": "print-server",
+     "address": "10.98.10.76",
+     "system": "",
+     "version": "",
+     "uptime_seconds": null,
+     "reachable": true,
+     "down_since": null,
+     "polled_at": 1796126400
+    }
+   ],
+   "hardware_from": 76,
+   "cpu_percent": null,
+   "cpu_count": null,
+   "cpu_model": "",
+   "memory_percent": null,
+   "memory_bytes": null,
+   "swap_percent": null,
+   "volumes": [],
+   "wifi": null,
+   "disks": [],
+   "arrays": [],
+   "supplies": [],
+   "fans": [],
+   "modules": [],
+   "processors": [],
+   "temperatures": [],
+   "states": [],
+   "power_w": null,
+   "detailed": false,
+   "reasons": [],
+   "health": "unknown"
+  },
+  {
+   "device_id": 74,
+   "kind": "storage",
+   "name": "archive-nas",
+   "brand": "QNAP",
+   "model": "TS-873A",
+   "serial": "",
+   "location": "Headquarters",
+   "reachable": false,
+   "members": [
+    {
+     "device_id": 74,
+     "role": "system",
+     "name": "archive-nas",
+     "address": "10.98.10.74",
+     "system": "QTS",
+     "version": "",
+     "uptime_seconds": null,
+     "reachable": false,
+     "down_since": 1795694400,
+     "polled_at": 1795694400
+    }
+   ],
+   "hardware_from": 74,
+   "cpu_percent": null,
+   "cpu_count": null,
+   "cpu_model": "",
+   "memory_percent": null,
+   "memory_bytes": null,
+   "swap_percent": null,
+   "volumes": [
+    {
+     "name": "/data",
+     "size_bytes": 50000000000000,
+     "used_bytes": 21000000000000,
+     "percent": 42.0
+    }
+   ],
+   "wifi": null,
+   "disks": [],
+   "arrays": [],
+   "supplies": [],
+   "fans": [],
+   "modules": [],
+   "processors": [],
+   "temperatures": [],
+   "states": [],
+   "power_w": null,
+   "detailed": true,
+   "reasons": [
+    {
+     "code": "offline",
+     "level": "critical",
+     "count": 1,
+     "names": [
+      "archive-nas"
+     ]
+    }
+   ],
+   "health": "critical"
+  },
+  {
+   "device_id": 73,
+   "kind": "storage",
+   "name": "backup-nas",
+   "brand": "Synology",
+   "model": "RS1221+",
+   "serial": "EXAMPLE73",
+   "location": "Headquarters",
+   "reachable": true,
+   "members": [
+    {
+     "device_id": 73,
+     "role": "system",
+     "name": "backup-nas",
+     "address": "10.98.10.73",
+     "system": "DSM",
+     "version": "DSM 7.2",
+     "uptime_seconds": 5270400,
+     "reachable": true,
+     "down_since": null,
+     "polled_at": 1796126400
+    }
+   ],
+   "hardware_from": 73,
+   "cpu_percent": 7.0,
+   "cpu_count": 4,
+   "cpu_model": "",
+   "memory_percent": 38.0,
+   "memory_bytes": 8589934592,
+   "swap_percent": null,
+   "volumes": [
+    {
+     "name": "/volume1",
+     "size_bytes": 21000000000000,
+     "used_bytes": 19400000000000,
+     "percent": 92.0
+    },
+    {
+     "name": "/",
+     "size_bytes": 2400000000,
+     "used_bytes": 1300000000,
+     "percent": 54.0
+    }
+   ],
+   "wifi": null,
+   "disks": [
+    {
+     "name": "Disk 1 EX-8000",
+     "level": "ok",
+     "text": "Normal",
+     "temperature_c": 33.0,
+     "temperature_high": 53.0,
+     "endurance_percent": null,
+     "bad_sectors": 0
+    },
+    {
+     "name": "Disk 2 EX-8000",
+     "level": "ok",
+     "text": "Normal",
+     "temperature_c": 34.0,
+     "temperature_high": 53.0,
+     "endurance_percent": null,
+     "bad_sectors": 0
+    },
+    {
+     "name": "Disk 3 EX-8000",
+     "level": "ok",
+     "text": "Normal",
+     "temperature_c": 35.0,
+     "temperature_high": 53.0,
+     "endurance_percent": null,
+     "bad_sectors": 0
+    },
+    {
+     "name": "Disk 4 EX-8000",
+     "level": "ok",
+     "text": "Normal",
+     "temperature_c": 36.0,
+     "temperature_high": 53.0,
+     "endurance_percent": null,
+     "bad_sectors": 0
+    }
+   ],
+   "arrays": [
+    {
+     "name": "Volume 1",
+     "level": "ok",
+     "text": "Normal",
+     "kind": "array"
+    }
+   ],
+   "supplies": [
+    {
+     "name": "Power",
+     "level": "ok",
+     "text": "Normal",
+     "voltage_v": null,
+     "current_a": null,
+     "power_w": null
+    }
+   ],
+   "fans": [
+    {
+     "name": "FAN - System",
+     "level": "ok",
+     "text": "Normal",
+     "speed": null,
+     "unit": "rpm"
+    },
+    {
+     "name": "FAN - CPU",
+     "level": "ok",
+     "text": "Normal",
+     "speed": null,
+     "unit": "rpm"
+    }
+   ],
+   "modules": [],
+   "processors": [],
+   "temperatures": [
+    {
+     "name": "System",
+     "value": 41.0,
+     "high": 68.0
+    }
+   ],
+   "states": [
+    {
+     "name": "System",
+     "text": "Normal",
+     "level": "ok",
+     "overall": true
+    }
+   ],
+   "power_w": null,
+   "detailed": true,
+   "reasons": [
+    {
+     "code": "volume",
+     "level": "warning",
+     "count": 1,
+     "names": [
+      "/volume1"
+     ]
+    }
+   ],
+   "health": "warning"
+  },
+  {
+   "device_id": 75,
+   "kind": "wifi_controller",
+   "name": "wifi-controller",
+   "brand": "Ruckus",
+   "model": "SZ144",
+   "serial": "",
+   "location": "Headquarters",
+   "reachable": true,
+   "members": [
+    {
+     "device_id": 75,
+     "role": "system",
+     "name": "wifi-controller",
+     "address": "10.98.10.75",
+     "system": "SmartZone",
+     "version": "7.1",
+     "uptime_seconds": 7603200,
+     "reachable": true,
+     "down_since": null,
+     "polled_at": 1796126400
+    }
+   ],
+   "hardware_from": 75,
+   "cpu_percent": 21.0,
+   "cpu_count": 4,
+   "cpu_model": "",
+   "memory_percent": 55.0,
+   "memory_bytes": 17179869184,
+   "swap_percent": null,
+   "volumes": [],
+   "wifi": {
+    "access_points": 242,
+    "licences_total": 300,
+    "licences_used": 242,
+    "licences_left": 58
+   },
+   "disks": [],
+   "arrays": [],
+   "supplies": [],
+   "fans": [],
+   "modules": [],
+   "processors": [],
+   "temperatures": [],
+   "states": [],
+   "power_w": null,
+   "detailed": true,
+   "reasons": [],
+   "health": "ok"
+  }
+ ]
+}
