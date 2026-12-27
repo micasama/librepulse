@@ -229,7 +229,13 @@ Le **décor** se choisit dans le menu du bouton Paramètres :
 |---|---|---|
 | ![Bornes Wi-Fi](captures/bornes-wifi.png) | ![VLAN](captures/vlans.png) | ![État](captures/etat.png) |
 
+| Équipements | Fiche d'un équipement | Modifier |
+|---|---|---|
+| ![Équipements](captures/equipements.png) | ![Fiche d'un équipement](captures/fiche-equipement.png) | ![Modifier](captures/modifier.png) |
+
 ### Tableaux de bord par utilisateur
+
+![Mon tableau de bord](captures/tableaux.png)
 
 Chacun se connecte avec son compte LibreNMS et retrouve son accueil sur tous ses postes. Le bouton à côté de la recherche
 porte son nom et celui du tableau affiché ; son menu permet de changer de tableau, d'en créer un (vingt au plus) et de régler

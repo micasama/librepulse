@@ -41,9 +41,17 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
 |---|---|
 | ![Onduleurs](docs/captures/onduleurs.png) | ![Bornes Wi-Fi](docs/captures/bornes-wifi.png) |
 
-| Équipements : serveurs, stockages, systèmes | Réseaux et VLAN |
+| Équipements : tout retrouver d'un coup | Serveurs physiques, avant et arrière |
 |---|---|
-| ![Équipements](docs/captures/equipements.png) | ![VLAN](docs/captures/vlans.png) |
+| ![Équipements](docs/captures/equipements.png) | ![Serveurs physiques](docs/captures/serveurs.png) |
+
+| Fiche d'un équipement | Nom, lieu, marque et modèle à la main |
+|---|---|
+| ![Fiche d'un équipement](docs/captures/fiche-equipement.png) | ![Modifier un équipement](docs/captures/modifier.png) |
+
+| Un accueil par compte | Réseaux et VLAN |
+|---|---|
+| ![Tableaux de bord par utilisateur](docs/captures/tableaux.png) | ![VLAN](docs/captures/vlans.png) |
 
 *(captures réalisées sur des données fictives)*
 
