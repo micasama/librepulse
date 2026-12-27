@@ -3,7 +3,7 @@
 // « Ports surveillés » (home-widget-lists.js) and the perimeter of « Volume de données » (network, entity, switch,
 // link or port: the traffic by switch and by port is kept 24 h by the collector, traffic.json by_device / by_port).
 // 3.0.4: « À traiter maintenant » (home-todo.js). 3.1: « Santé des onduleurs » (home-widget-ups.js).
-// 3.2: « Santé des équipements » (home-widget-equipment.js).
+// 3.1: « Santé des équipements » (home-widget-equipment.js).
 // micasama - GPL-3.0-or-later
 
 import { html, render } from '../core/html.js';

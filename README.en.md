@@ -41,6 +41,10 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
 |---|---|
 | ![UPSs](docs/captures/onduleurs.png) | ![Wi-Fi access points](docs/captures/bornes-wifi.png) |
 
+| Equipment: servers, storage, Wi-Fi controllers | Networks and VLANs |
+|---|---|
+| ![Equipment](docs/captures/equipements.png) | ![VLANs](docs/captures/vlans.png) |
+
 *(screenshots taken on fictitious data, French interface)*
 
 ## Features
@@ -60,6 +64,8 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
   rear: Stormshield, Fortinet, Palo Alto, Sophos, Netgate, Deciso.
 - **UPSs** followed by LibreNMS, whatever the brand: one drawing each, with the mains, the bypass, the load of each phase, the
   battery and its runtime. A value LibreNMS does not read is a dash.
+- **Equipment** followed by LibreNMS (servers, storage, Wi-Fi controllers): disks, power supplies, fans, processors, memory and
+  volumes of each machine. A server and its management card (iDRAC, iLO...) become one when their serial number is the same.
 - **Loops and broadcast storms**: a red band names the port to unplug, from the counters LibreNMS already reads.
 - **Security alerts**: CERT-FR (ANSSI), the known exploited vulnerabilities of CISA and critical CVEs, the brands found on the
   network first; search, sort and filters. Nothing about the network is sent out.

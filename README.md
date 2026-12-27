@@ -41,6 +41,10 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
 |---|---|
 | ![Onduleurs](docs/captures/onduleurs.png) | ![Bornes Wi-Fi](docs/captures/bornes-wifi.png) |
 
+| Équipements : serveurs, stockages, contrôleurs Wi-Fi | Réseaux et VLAN |
+|---|---|
+| ![Équipements](docs/captures/equipements.png) | ![VLAN](docs/captures/vlans.png) |
+
 *(captures réalisées sur des données fictives)*
 
 ## Fonctions
@@ -61,6 +65,9 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
   avant et arrière : Stormshield, Fortinet, Palo Alto, Sophos, Netgate, Deciso.
 - **Onduleurs** suivis par LibreNMS, quelle que soit la marque : un schéma chacun, avec le secteur, le bypass, la charge par
   phase, la batterie et son autonomie. Une valeur que LibreNMS ne relève pas est un tiret.
+- **Équipements** suivis par LibreNMS (serveurs, stockages, contrôleurs Wi-Fi) : disques, alimentations, ventilateurs,
+  processeurs, mémoire et volumes de chaque machine. Un serveur et sa carte de gestion (iDRAC, iLO…) sont réunis quand leur
+  numéro de série est le même.
 - **Boucles et tempêtes de broadcast** : un bandeau rouge nomme le port à débrancher, avec les compteurs que LibreNMS relève
   déjà.
 - **Alertes de sécurité** : CERT-FR (ANSSI), failles déjà exploitées de la CISA et CVE critiques, les marques trouvées sur le
