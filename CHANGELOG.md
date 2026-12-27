@@ -3,6 +3,15 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
+## 3.1.1 — 27/12/2026
+
+- **Onglet resté ouvert pendant une mise à jour** : il gardait l'ancienne page, avec de nouvelles données, et les nouveautés
+  (bouton « Équipements » par exemple) n'y apparaissaient pas. La page se recharge maintenant toute seule quand LibrePulse
+  change de version, sauf pendant une saisie, une fenêtre ouverte ou le Mode TV en plein écran.
+- **Installation pendant une collecte** : `install.sh` attend la fin de la collecte en cours, cinq minutes au plus, puis lit
+  les données avec la nouvelle version. Il ne la relançait pas : les nouveautés manquaient jusqu'au passage suivant.
+- `install.sh --check` dit si les données de la page viennent de la version installée.
+
 ## 3.1.0 — 27/12/2026
 
 **À savoir avant de mettre à jour**

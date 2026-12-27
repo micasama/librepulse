@@ -253,7 +253,10 @@ if [ $CHECK -eq 1 ]; then
   stop_if_problems
   bad=0
   check() { if eval "$2"; then ok "$1"; else warn "$1: NO"; bad=1; fi; }
-  check "software in $PREFIX ($(sed -n "s/^VERSION = '\([^']*\)'.*/\1/p" "$PREFIX/librepulse/__init__.py" 2>/dev/null))" "[ -f '$PREFIX/server/api.php' ]"
+  installed=$(sed -n "s/^VERSION = '\([^']*\)'.*/\1/p" "$PREFIX/librepulse/__init__.py" 2>/dev/null || true)
+  check "software in $PREFIX ($installed)" "[ -f '$PREFIX/server/api.php' ]"
+  written=$(as_user "$PYTHON" -c 'import json, sys; print(json.load(open(sys.argv[1]))["generator"]["version"])' "$VAR/data/meta.json" 2>/dev/null || true)
+  check "data of the page written by this version (${written:-none}; just updated: wait 10 minutes)" "[ '$written' = '$installed' ]"
   check "settings $CONF (root:$RUN_USER 640)" "[ \"\$(stat -c '%U:%G %a' '$CONF' 2>/dev/null)\" = 'root:$RUN_USER 640' ]"
   check "database account $ACCOUNT" "[ -f '$ACCOUNT' ]"
   check "scheduled tasks $CRON" "[ -f '$CRON' ]"
@@ -472,13 +475,20 @@ else
 fi
 rm -f "$LOG_DIR/check-schema.txt"; as_user tee "$LOG_DIR/check-schema.txt" < "$WORK/schema.txt" >/dev/null
 set +e
-as_user "$BIN" collect --quick --progress --config "$CONF" 2> "$WORK/collect.log" | sed -u 's/^/         /'
-code=${PIPESTATUS[0]}
+# the scheduled collection may be running, with the software of before: its data lack what this version adds. Five minutes
+# at most are waited for its end.
+for attempt in $(seq 60); do
+  as_user "$BIN" collect --quick --progress --config "$CONF" 2> "$WORK/collect.log" | sed -u 's/^/         /'
+  code=${PIPESTATUS[0]}
+  [ "$code" -eq 4 ] || break
+  [ "$attempt" -gt 1 ] || note "a collection is already running: waiting for its end (5 minutes at most)"
+  sleep 5
+done
 set -e
 log_to collect.log < "$WORK/collect.log"
 case $code in
   0) ok "first collection done; PoE and the remaining device names come with the next ones" ;;
-  4) ok "a collection was already running" ;;
+  4) warn "a collection is still running: the new functions appear in the page after the next one (5 to 10 minutes)" ;;
   *) tail -5 "$WORK/collect.log" | sed 's/^/         /'; fail "the first collection failed" ;;
 esac
 if as_user grep -qs '"librenms.no_vendors"' "$VAR/data/anomalies.json"; then

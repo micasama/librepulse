@@ -937,6 +937,35 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.problems, [])
         page.context.close()
 
+    def test_an_open_tab_takes_the_new_version(self):
+        """LibrePulse updated while a tab is open: the tab loads the new page, but not under someone who types."""
+        meta = json.load(open(os.path.join(EXAMPLES, 'meta.json'), encoding='utf-8'))
+        meta['generator']['version'] = '3.1.0'
+        page = self.page('fr-FR')
+        page.route('**/data/meta.json*', lambda route: route.fulfill(json=meta))
+        page.clock.install()
+        self.visit(page, '#/')
+        expect(page.locator('#footer .version')).to_have_text('3.1.0')
+        page.evaluate('window.sameTab = true')
+        meta['generated_at'] += 300  # a new run of the same version: nothing is loaded again
+        page.clock.run_for(61000)
+        self.assertTrue(page.evaluate('window.sameTab === true'))
+        page.wait_for_timeout(500)  # the view is drawn again: a new search field
+        page.locator('main input').first.focus()
+        meta['generator']['version'] = '3.1.1'
+        meta['generated_at'] += 300
+        page.clock.run_for(61000)
+        expect(page.locator('#footer .version')).to_have_text('3.1.1')
+        self.assertTrue(page.evaluate('window.sameTab === true'))
+        page.evaluate('document.activeElement.blur()')
+        meta['generated_at'] += 300
+        with page.expect_event('load', timeout=5000):
+            page.clock.run_for(61000)
+        self.assertTrue(page.evaluate('window.sameTab === undefined'))
+        expect(page.locator('#footer .version')).to_have_text('3.1.1')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
     def test_tv_buttons_inside_the_left_panel(self):
         page = self.tv_page()
         self.visit(page, '#/vlans')

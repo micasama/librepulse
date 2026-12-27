@@ -197,6 +197,7 @@ async function updateFrame() {
       : meta.librenms.schema_status === 'blocking' || counts.fatal ? 'critical'
         : counts.error || meta.librenms.schema_status === 'degraded' ? 'warning' : 'ok';
     const version = meta ? meta.generator.version : '';
+    program = program || version;
     render(box, footer(version, level, newerRelease(news, version)));
   } catch (error) {
     if (!(error instanceof DataError)) throw error;
@@ -254,10 +255,23 @@ async function draw({ keepScroll = false } = {}) {
 }
 
 let stopWatching = null;
+let program = '';   // version that wrote the first data read by this tab
+
+// LibrePulse was updated while this tab was open: it still runs the old page, without the new functions, over new data.
+// True when the page is loaded again. Not while someone types, has a window open, or shows the TV mode in full screen
+// (the browser would leave it): the next run asks again.
+function renewed(version) {
+  if (!program || !version || version === program) return false;
+  const active = document.activeElement;
+  if (document.querySelector('dialog[open]') || document.fullscreenElement || (active && active.matches('input, textarea, select'))) return false;
+  window.location.reload();
+  return true;
+}
 
 function watch() {
   if (stopWatching) stopWatching();
-  stopWatching = watchRuns(Number(pref('refresh_seconds')) || 60, () => {
+  stopWatching = watchRuns(Number(pref('refresh_seconds')) || 60, (meta) => {
+    if (renewed(meta.generator.version)) return;
     updateFrame();
     draw({ keepScroll: true });
   });
