@@ -1,6 +1,6 @@
 # Data contract
 
-Version 1.6.0 — micasama — GPL-3.0-or-later
+Version 1.7.0 — micasama — GPL-3.0-or-later
 
 The collection engine writes JSON documents; the web interface only reads them. This contract is the only thing the
 two sides share: the interface never reads LibreNMS, the engine never builds HTML. A future LibreNMS plugin reuses
@@ -47,6 +47,9 @@ Added in 1.5.0 (LibrePulse 3.1): document `equipment`, the servers, storage and 
 Added in 1.6.0 (LibrePulse 3.2): document `brands`; `os`, `memory_pools`, `ports`, `outages_30d`, `dhcp`, `guests`, `sessions` and
 `processes` of a machine (`equipment.json`); `brand_logos` in the values of `settings.json`. The engine always writes them; a
 document of an older engine has none.
+
+Added in 1.7.0 (LibrePulse 3.2): kinds `printer` and `other`, and `consumables` (toners, drums, paper) in `equipment.json`, which now has
+every device LibreNMS follows that is in no other document (switches, firewalls, UPSs, access points).
 
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.
@@ -164,6 +167,8 @@ does not answer any more are its last readings: they are not counted in `reasons
 `os.hypervisor` is only given when every network card has an address of that hypervisor, or when the model names it: empty does not
 prove a real machine. `ports[].slot` is the PCI bus: it groups the ports of one card, it is not the number of the slot at the rear.
 `dhcp` comes from the Windows DHCP server, `guests` from the hosts LibreNMS lists the virtual machines of (VMware, Proxmox, libvirt, XCP-ng).
+`other` is a device whose LibreNMS type is none of the above: router, box, controller, often behind ping. In `consumables` a toner is
+`warning` from 10 % left and a paper tray when empty; a drum or a waste box is `unknown`: the brands do not agree on what 0 % means.
 
 **Loops** (`loops.json`) — found by `librepulse/analysis/loops.py` from the broadcast each port receives (read by LibreNMS
 at each poll), always clues to check on site. `level`: `probable` (the only one that raises the red band), `possible`,

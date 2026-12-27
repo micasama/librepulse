@@ -6,8 +6,15 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 ## Prochaine version
 
 **Équipements**
-- **Une seule page, cinq onglets** : serveurs physiques, stockage, VM et systèmes, onduleurs, bornes Wi-Fi. Les boutons
-  « Onduleurs » et « Bornes Wi-Fi » quittent l'accueil ; leurs anciennes adresses ouvrent le bon onglet.
+- **Tout le réseau sur une page** : la vue d'ensemble a une vignette par sorte d'équipement, rangées en quatre familles
+  (serveurs et infrastructure, postes et impression, bâtiment et sécurité, réseau), et ce qui est à regarder en premier. Y sont tous
+  les appareils que LibreNMS suit, y compris ceux qui n'apparaissaient nulle part (routeurs, box, sites distants en ping), et tous
+  ceux que les switchs voient. Un appareil présent des deux côtés n'est compté qu'une fois.
+- **Recherche** par nom, adresse IP, MAC, marque, modèle, switch, port ou description, sans se soucier des accents, avec des
+  filtres (état, marque, entité, sorte d'équipement). La recherche reste dans l'adresse de la page et s'exporte en CSV.
+- **Imprimantes** : celles que LibreNMS suit montrent leurs toners et leur papier ; les autres sont en liste avec leur port.
+- **Vignettes de l'accueil** : celles des appareils (serveurs, imprimantes, caméras…) ouvrent leur page dans Équipements.
+- Les boutons « Onduleurs » et « Bornes Wi-Fi » quittent l'accueil ; leurs anciennes adresses ouvrent le bon onglet.
 - **Avant et arrière plus vrais** pour les Dell PowerEdge 1U, PowerStore et Data Domain, les Synology de bureau et les QNAP 1U à
   quatre baies : disques à leur place, alimentations, ports réseau allumés ou éteints, et l'intérieur du serveur sur sa fiche.
   Un voyant rouge est un défaut signalé par LibreNMS. L'emplacement des cartes et le nombre de baies vides sont indicatifs.
@@ -17,7 +24,7 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   XCP-ng) sur la fiche de cet hôte. Ce que LibreNMS ne relève pas n'est pas affiché. Filtre par système.
 - **Logos des marques** : ceux que le LibreNMS de l'installation possède déjà. Pour une marque qu'il n'a pas, ou pour changer un
   logo : Paramètres › Apparence › Logos des marques.
-- Contrat de données 1.6.0 : document `brands.json`, nouvelles clés facultatives dans `equipment.json`.
+- Contrat de données 1.7.0 : document `brands.json`, nouvelles clés facultatives et nouvelles sortes dans `equipment.json`.
 
 ## 3.1.1 — 27/12/2026
 

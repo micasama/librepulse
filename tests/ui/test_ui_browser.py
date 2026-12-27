@@ -601,7 +601,7 @@ class Browser(unittest.TestCase):
         page.click('[data-tile="device_workstation"]')
         expect(page.locator('main')).to_contain_text('maintenance:fetch-ouis')
         expect(page.locator('main')).to_contain_text('900 appareils derrière ce port')
-        expect(page.locator('main')).to_contain_text('800 premières lignes sur 9')  # a list cut short says so
+        expect(page.locator('main')).to_contain_text('Afficher 180 de plus (reste 8')  # a list cut short says so
         page.context.close()
 
     def test_nothing_wider_than_the_screen(self):
@@ -3363,7 +3363,7 @@ class Browser(unittest.TestCase):
             page.locator('.toolbar-buttons a[href="#/ups"], .toolbar-buttons a[href="#/access-points"]')
         ).to_have_count(0)
         page.click('.toolbar-buttons a[href="#/equipment"]')
-        page.click('.rk-tabs a:has-text("Onduleurs")')
+        page.click('.eq-kind[data-kind="ups"]')
         page.wait_for_selector('.ups-scroll')
         cards = page.locator('.ups-card')
         self.assertEqual(cards.count(), 3)
@@ -3422,8 +3422,14 @@ class Browser(unittest.TestCase):
         tile = page.locator('[data-tile-id="device_ups"]')
         expect(tile).to_contain_text('4')  # the figure counts up
         self.assertIn('3 suivis · 2 à surveiller', tile.inner_text())
-        tile.click()
-        tables = page.locator('.ups-table')
+        tile.click()  # the tile leads to the page: the UPSs drawn, then those only seen on the network
+        page.wait_for_selector('.ups-scroll')
+        self.assertIn('kind=ups', page.url)
+        self.assertEqual(page.locator('.ups-card').count(), 3)
+        self.assertEqual(page.locator('.ups-others tbody tr').count(), 1)
+        # the detail of 3.1 is still at its address
+        self.visit(page, '#/?show=device_ups')
+        tables = page.locator('#tile-detail .ups-table')
         self.assertEqual([tables.nth(i).locator('tbody tr').count() for i in (0, 1)], [3, 1])
         self.assertNotEqual(tables.first.locator('[data-w="82"]').evaluate('e => e.style.width'), '')
         tables.first.locator('tbody tr', has_text='UPS rack 2').locator('td').nth(3).click()
@@ -3493,8 +3499,9 @@ class Browser(unittest.TestCase):
         page = self.equipment_page()
         self.visit(page, '#/')
         page.click('.toolbar-buttons a[href="#/equipment"]')
+        page.click('.eq-kind[data-kind="physical"]')
         page.wait_for_selector('.eq-card')
-        self.assertEqual(page.locator('.eq-card').count(), 2)  # the first tab: the physical servers
+        self.assertEqual(page.locator('.eq-card').count(), 2)
         broken = page.locator('.eq-card', has_text='hypervisor-1')
         self.assertIn('1 disque en défaut : Solid State Disk 0:1:5', broken.inner_text())
         self.assertEqual(broken.locator('svg.rk').count(), 2)  # front and rear, drawn after the model
@@ -3521,6 +3528,40 @@ class Browser(unittest.TestCase):
         self.assertIn('port=63', page.url)
         page.click('a[href="#/equipment/70"]', timeout=5000)
         page.wait_for_selector('.eq-alone')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_equipment_overview_and_search(self):
+        page = self.equipment_page()
+        self.visit(page, '#/equipment')
+        self.assertIn('hypervisor-1', page.inner_text('.eq-look'))  # what is at fault comes first
+        self.assertEqual(page.locator('.eq-family').count(), 3)  # a family without any device is not shown
+        page.fill('#equipment-search', 'SOLID backup')
+        self.assertIn('Aucun équipement', page.inner_text('#equipment-found'))
+        expect(page.locator('#equipment-body')).to_be_hidden()
+        page.fill('#equipment-search', 'BACKUP-nas')  # neither capitals nor order count
+        rows = page.locator('.eq-found tbody tr')
+        expect(rows).to_have_count(1)
+        self.assertIn('q=BACKUP-nas', page.url)
+        rows.locator('td').first.click()
+        page.wait_for_selector('.eq-alone')
+        self.assertIn('#/equipment/73', page.url)
+        page.go_back()  # the search is in the address
+        expect(rows).to_have_count(1)
+        page.click('[data-find-clear]')
+        expect(page.locator('.eq-kind').first).to_be_visible()
+        page.select_option('[data-find="state"]', 'followed')
+        everything = rows.count()
+        page.locator('#equipment-kinds [data-find-kind="printer"]').click()
+        expect(rows).to_have_count(1)
+        self.assertGreater(everything, 1)
+        with page.expect_download() as download:
+            page.click('[data-find-export]')
+        self.assertTrue(download.value.suggested_filename.endswith('.csv'))
+        # a printer LibreNMS follows: its toners and paper
+        self.visit(page, '#/equipment?kind=printer')
+        self.assertIn('1 toner à remplacer bientôt', page.inner_text('.eq-card'))
+        self.assertNotEqual(page.locator('.pr-bar.cyan u').evaluate('e => e.style.width'), '')
         self.assertEqual(page.problems, [])
         page.context.close()
 
@@ -3555,7 +3596,17 @@ class Browser(unittest.TestCase):
         with open(os.path.join(EXAMPLES, 'equipment.json'), encoding='utf-8') as f:
             doc = json.load(f)
         for m in doc['equipment']:
-            for key in ('os', 'memory_pools', 'ports', 'outages_30d', 'dhcp', 'guests', 'sessions', 'processes'):
+            for key in (
+                'os',
+                'memory_pools',
+                'ports',
+                'outages_30d',
+                'dhcp',
+                'guests',
+                'sessions',
+                'processes',
+                'consumables',
+            ):
                 m.pop(key)
         page.unroute(re.compile(r'/data/equipment\.json'))
         page.route(re.compile(r'/data/equipment\.json'), lambda route: route.fulfill(json=doc))
@@ -3595,7 +3646,7 @@ class Browser(unittest.TestCase):
         page = self.equipment_page(widgets=[dict(id='w1', type='equipment', since='3.1.0', options=dict(folded=True))])
         self.visit(page, '#/')
         widget = page.locator('[data-widget="w1"]')
-        expect(widget.locator('.ups-line')).to_have_count(6)  # one line each; those only pinged are not chosen at first
+        expect(widget.locator('.ups-line')).to_have_count(7)  # one line each; those only pinged are not chosen at first
         self.assertIn('1 disque en défaut', widget.locator('.ups-line', has_text='hypervisor-1').inner_text())
         widget.locator('[data-ups-pick]').click()
         widget.locator('[data-ups-choice="71"]').uncheck()
@@ -3604,9 +3655,9 @@ class Browser(unittest.TestCase):
         expect(widget.locator('.ups-line', has_text='print-server')).to_have_count(1)
         page.keyboard.press('Escape')
         widget.locator('[data-ups-fold]').click()
-        expect(widget.locator('.ups-health')).to_have_count(6)
+        expect(widget.locator('.ups-health')).to_have_count(7)
         page.reload()  # both choices are kept
-        expect(widget.locator('.ups-health')).to_have_count(6)
+        expect(widget.locator('.ups-health')).to_have_count(7)
         widget.locator('.ups-health', has_text='backup-nas').click()
         page.wait_for_selector('.eq-alone')
         self.assertIn('#/equipment/73', page.url)

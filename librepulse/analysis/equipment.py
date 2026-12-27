@@ -1,5 +1,5 @@
-"""equipment.py - servers, storage and Wi-Fi controllers followed by LibreNMS, of every brand: disks, arrays, power supplies,
-fans, memory modules, processors, temperatures, volumes, load. Pure functions over the rows of LibreNMS.
+"""equipment.py - servers, storage, printers, Wi-Fi controllers and the other devices LibreNMS follows, of every brand: disks,
+arrays, power supplies, fans, memory modules, processors, temperatures, volumes, load. Pure functions over the rows of LibreNMS.
 
 A server and its management card (iDRAC, iLO...) are two devices of LibreNMS: they become one machine when both give the same
 serial number, never on the likeness of their names. The parts are read from the sensors, by the names of the MIBs and the
@@ -41,6 +41,19 @@ BRANDS = (
     ('TrueNAS', r'truenas|freenas'),
     ('Ruckus', r'ruckus|smartzone|zonedirector'),
     ('Aruba', r'aruba'),
+    ('Canon', r'\bcanon\b|imagerunner'),
+    ('Lexmark', r'lexmark'),
+    ('Konica Minolta', r'konica|minolta|bizhub'),
+    ('Brother', r'\bbrother\b'),
+    ('Epson', r'\bepson\b'),
+    ('Ricoh', r'\bricoh\b|\baficio\b|\bnrg\b|lanier|savin|gestetner'),
+    ('Kyocera', r'kyocera|ecosys|taskalfa'),
+    ('Xerox', r'xerox|workcentre|versalink|altalink|phaser'),
+    ('Toshiba', r'toshiba|e-studio'),
+    ('Sharp', r'\bsharp\b'),
+    ('Zebra', r'\bzebra\b'),
+    ('Samsung', r'samsung'),
+    ('OKI', r'\boki(data)?\b|okilan'),
     ('Zyxel', r'zyxel'),
 )
 SYSTEMS = {  # os of LibreNMS -> name of the system, when it is not the brand of the box
@@ -442,12 +455,15 @@ def reasons(m: dict[str, Any]) -> list[dict[str, Any]]:
             'critical' if any(v['percent'] >= VOLUME_CRITICAL for v in full) else 'warning',
             [v['name'] for v in full],
         )
+        for code in ('toner', 'paper'):
+            low = [c for c in m['consumables'] if c['kind'] == code and c['level'] == 'warning']
+            add(code, 'warning', [c['name'] for c in low])
         add('licences', 'warning', [''] if m['wifi'] and m['wifi']['licences_left'] == 0 else [])
     return sorted(out, key=lambda r: SEVERITY.index(r['level']))
 
 
 NO_SYSTEM: dict[str, Any] = dict(
-    os=None, memory_pools=[], ports=[], outages_30d=None, dhcp=[], guests=[], sessions=None, processes=None
+    os=None, memory_pools=[], ports=[], outages_30d=None, dhcp=[], guests=[], sessions=None, processes=None, consumables=[]
 )  # fmt: skip
 
 
@@ -479,7 +495,7 @@ def machine(kind: str, group: list[dict[str, Any]]) -> dict[str, Any]:
         **main.get('inner', NO_SYSTEM),
     )
     m['detailed'] = bool(
-        any(m[k] for k in (*HARDWARE, 'states', 'volumes', 'wifi'))
+        any(m[k] for k in (*HARDWARE, 'states', 'volumes', 'wifi', 'consumables'))
         or m['cpu_percent'] is not None
         or m['memory_percent'] is not None
     )
@@ -488,17 +504,23 @@ def machine(kind: str, group: list[dict[str, Any]]) -> dict[str, Any]:
     return m
 
 
+KINDS = ('server', 'storage', 'printer', 'wifi_controller', 'other')
+FAMILIES = {  # type of LibreNMS -> kind
+    'server': 'server', 'management': 'server', 'storage': 'storage', 'printer': 'printer', 'wireless': 'wifi_controller',
+}  # fmt: skip
+
+
 def machines(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Every machine, from the rows [{device, member, parts, load, volumes, wifi, location}]: a card joins the server that has its
-    serial number. A « management » device that shows no hardware (KVM, console server) is left out."""
+    serial number. A « management » device that shows no hardware (KVM, console server) is one of the « other » devices."""
     groups: dict[Any, list[dict[str, Any]]] = {}
     for r in rows:
         kind, serial = r['device'].get('type'), serial_of(r['device'])
         if kind == 'management' and not any(r['parts'][k] for k in HARDWARE):
-            continue
+            kind = 'other'
         if kind == 'wireless' and r['wifi'] is None:
             continue
-        family = {'management': 'server', 'wireless': 'wifi_controller'}.get(kind, kind)
+        family = FAMILIES.get(kind, 'other')
         groups.setdefault((family, serial or r['device']['device_id']), []).append(r)
     out = []
     for (family, _), group in groups.items():
@@ -509,5 +531,5 @@ def machines(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             out += [machine(family, [x]) for x in group]
     return sorted(
         out,
-        key=lambda m: (('server', 'storage', 'wifi_controller').index(m['kind']), m['name'].lower(), m['device_id']),
+        key=lambda m: (KINDS.index(m['kind']), m['name'].lower(), m['device_id']),
     )

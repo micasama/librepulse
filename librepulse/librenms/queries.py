@@ -230,13 +230,22 @@ class LibreNMS:
     def devices_of_types(self, types: Iterable[str]) -> list[dict[str, Any]]:
         """Enabled devices of these LibreNMS types: rows of `devices` (DEVICE_COLUMNS), last_polled_ts in Unix seconds."""
         types = sorted(set(types))
+        return self._followed(f'type IN ({placeholders(types)})', types)
+
+    def devices_but(self, types: Iterable[str], device_ids: Iterable[Any]) -> list[dict[str, Any]]:
+        """Every other enabled device: neither of these types nor one of these devices, same rows. The type can be missing."""
+        types, ids = sorted(set(types)), _ids(device_ids)
+        rows = self._followed(f'(type IS NULL OR type NOT IN ({placeholders(types)}))', types)
+        return [r for r in rows if r['device_id'] not in set(ids)]
+
+    def _followed(self, where: str, args: list[Any]) -> list[dict[str, Any]]:
         ignore = ' AND `ignore` = 0' if self._has('devices', 'ignore') else ''
         cols = self._columns('devices', DEVICE_COLUMNS)
         extra = 'UNIX_TIMESTAMP(last_polled)' if self._has('devices', 'last_polled') else 'NULL'
         rows = self.db.rows(
-            f'SELECT {cols}, {extra} AS last_polled_ts FROM devices WHERE type IN ({placeholders(types)}) '
+            f'SELECT {cols}, {extra} AS last_polled_ts FROM devices WHERE {where} '
             f'AND disabled = 0{ignore} ORDER BY device_id',
-            types,
+            args,
         )
         for r in rows:
             r['last_polled_ts'] = unix(r['last_polled_ts'])
@@ -722,6 +731,16 @@ class LibreNMS:
         cols = self._columns('vminfo', ('vmwVmDisplayName', 'vmwVmGuestOS', 'vmwVmMemSize', 'vmwVmCpus', 'vmwVmState'))
         return self.db.rows(
             f'SELECT {cols} FROM vminfo WHERE device_id = %s ORDER BY vmwVmDisplayName', [int(device_id)]
+        )
+
+    def printer_supplies(self, device_id: int) -> list[dict[str, Any]]:
+        """Toners, drums and paper trays of a printer: rows of `printer_supplies`."""
+        if not self.schema.feature_on('consumables'):
+            return []
+        cols = self._columns('printer_supplies', ('supply_type', 'supply_descr', 'supply_current'))
+        return self.db.rows(
+            f'SELECT {cols} FROM printer_supplies WHERE device_id = %s ORDER BY supply_type, supply_descr, supply_id',
+            [int(device_id)],
         )
 
     def host_activity(self) -> dict[int, dict[str, int | None]]:

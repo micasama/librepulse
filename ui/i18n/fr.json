@@ -159,7 +159,7 @@
    "networks": "Réseaux IP, serveurs DNS et noms des appareils",
    "export": "Exporter la liste des switchs (CSV)",
    "organise": "Ranger les vignettes, les entités, les switchs et les groupes (glisser-déposer)",
-   "equipment": "Serveurs, stockage, machines virtuelles, onduleurs et bornes Wi-Fi suivis par LibreNMS"
+   "equipment": "Tous les équipements du réseau : recherche, serveurs, stockage, onduleurs, bornes Wi-Fi, imprimantes, caméras, postes…"
   },
   "tile": {
    "switches": {
@@ -3855,11 +3855,13 @@
   "kind": {
    "server": "Serveur",
    "storage": "Stockage",
-   "wifi_controller": "Contrôleur Wi-Fi"
+   "wifi_controller": "Contrôleur Wi-Fi",
+   "printer": "Imprimante",
+   "other": "Autre appareil"
   },
   "back": "Tous les équipements",
   "gone": "Cet équipement n'est plus dans les données.",
-  "nothing": "LibreNMS ne suit aucun serveur, stockage ou contrôleur Wi-Fi : une fois ajoutés dans LibreNMS, leurs disques, leurs alimentations et leurs volumes s'affichent ici.",
+  "nothing": "Rien à montrer : LibreNMS ne suit aucun équipement et les switchs n'en voient aucun.",
   "open_from_port": "Voir la fiche de l'équipement",
   "followed": {
    "server": {
@@ -3930,6 +3932,14 @@
    "state": {
     "one": "{count} état à vérifier",
     "other": "{count} états à vérifier"
+   },
+   "toner": {
+    "one": "{count} toner à remplacer bientôt",
+    "other": "{count} toners à remplacer bientôt"
+   },
+   "paper": {
+    "one": "{count} bac sans papier",
+    "other": "{count} bacs sans papier"
    }
   },
   "reason_names": "{reason} : {names}",
@@ -4035,7 +4045,9 @@
    "storage": "Stockage",
    "system": "VM et systèmes",
    "ups": "Onduleurs",
-   "wifi": "Bornes Wi-Fi"
+   "wifi": "Bornes Wi-Fi",
+   "printer": "Imprimantes",
+   "other": "Autres appareils suivis"
   },
   "side": {
    "front": "Avant",
@@ -4119,6 +4131,99 @@
     "solaris": "Solaris",
     "aix": "AIX"
    }
+  },
+  "printer": {
+   "toner": "Toners et encres",
+   "paper": "Papier",
+   "parts": "Pièces d'usure",
+   "drum": "Tambour",
+   "waste": "Bac de récupération",
+   "other": "Consommable"
+  },
+  "find": {
+   "label": "Rechercher un équipement",
+   "placeholder": "Nom, adresse IP, MAC, marque, modèle, switch, port…",
+   "placeholder_kind": "Chercher dans : {name}",
+   "every": "Tous",
+   "by_state": "État",
+   "by_brand": "Marque",
+   "by_entity": "Entité",
+   "clear": "Effacer",
+   "state": {
+    "watch": "À surveiller",
+    "offline": "Ne répond plus",
+    "followed": "Suivis par LibreNMS",
+    "seen": "Vus par les switchs seulement"
+   },
+   "answers": "En ligne",
+   "seen": "Vu sur un port",
+   "nothing": "Aucun équipement ne correspond. Essayez un mot de moins ou effacez un filtre.",
+   "found": {
+    "one": "{count} équipement",
+    "other": "{count} équipements"
+   },
+   "more": "Afficher {count} de plus (reste {left})",
+   "col": {
+    "device": "Équipement",
+    "address": "IP / MAC",
+    "brand": "Marque",
+    "place": "Branché sur",
+    "entity": "Entité ou lieu",
+    "state": "État"
+   },
+   "csv": {
+    "device": "Équipement",
+    "type": "Type",
+    "address": "Adresse IP",
+    "mac": "Adresse MAC",
+    "brand": "Marque",
+    "switch": "Switch",
+    "port": "Port",
+    "description": "Description du port",
+    "entity": "Entité",
+    "state": "État"
+   }
+  },
+  "home": {
+   "title": "Vue d'ensemble",
+   "subtitle": "Tout ce qui est suivi par LibreNMS ou vu par les switchs",
+   "calm": "Aucun équipement suivi n'est en défaut",
+   "look": "À regarder",
+   "look_all": {
+    "one": "Voir l'équipement",
+    "other": "Voir les équipements concernés"
+   },
+   "family": {
+    "infra": "Serveurs et infrastructure",
+    "desk": "Postes et impression",
+    "building": "Bâtiment et sécurité",
+    "network": "Réseau et autres"
+   },
+   "followed": {
+    "one": "{count} suivi",
+    "other": "{count} suivis"
+   },
+   "offline": {
+    "one": "{count} ne répond plus",
+    "other": "{count} ne répondent plus"
+   },
+   "watch": {
+    "one": "{count} à surveiller",
+    "other": "{count} à surveiller"
+   },
+   "seen": "vus par les switchs",
+   "own_page": "voir leur page",
+   "switches": "Switchs suivis",
+   "stat": {
+    "all": "équipements en tout",
+    "followed": "suivis par LibreNMS",
+    "seen": "vus par les switchs seulement"
+   },
+   "others": {
+    "one": "{count} autre est vu par les switchs sans être suivi par LibreNMS.",
+    "other": "{count} autres sont vus par les switchs sans être suivis par LibreNMS."
+   },
+   "others_show": "Voir la liste"
   }
  },
  "age": {

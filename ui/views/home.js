@@ -9,6 +9,7 @@ import { loadLoops } from '../core/loops.js';
 import { ageBanner } from '../core/age.js';
 import { loadUps } from '../core/ups.js';
 import { loadEquipment } from '../core/equipment.js';
+import { kindOf } from '../core/inventory.js';
 import { duration } from '../core/format.js';
 import { link, replaceQuery, parseHash } from '../core/router.js';
 import { pref, setPref, resetPref, isChanged } from '../core/prefs.js';
@@ -20,7 +21,7 @@ import { setHeader } from '../components/header.js';
 import { countUp } from '../components/tiles.js';
 import { outageToWatch, outageWatchCount } from '../components/faceplate.js';
 import { openExport } from '../components/export.js';
-import { tiles, detail, shownTiles, describeTile, CATALOGUE, chosenTiles, isTile, needsEndpoints, FIREWALL_TILE, exportFindings } from './home-tiles.js';
+import { tiles, detail, shownTiles, describeTile, CATALOGUE, chosenTiles, deviceTypeOf, isTile, needsEndpoints, FIREWALL_TILE, exportFindings } from './home-tiles.js';
 import { openTileDialog } from '../components/tile-dialog.js';
 import { freeDays } from './home-details.js';
 import { isIgnored, unreachableAlert, toggleIgnored, setPowerWanted, setSlowVerdict } from '../core/choices.js';
@@ -250,7 +251,7 @@ export async function show(main, route) {
         <a class="button teal" href="${link(['vlans'])}" title="${t('home.button_help.vlans')}">${icon('vlan', 15)}<span class="label">${t('nav.vlans')}</span></a>
         <a class="button teal" href="${link(['map'])}" title="${t('home.button_help.map')}">${icon('map', 15)}<span class="label">${t('nav.map')}</span></a>
         <a class="button teal" href="${link(['networks'])}" title="${t('home.button_help.networks')}">${icon('network', 15)}<span class="label">${t('nav.networks')}</span></a>
-        ${(equipment && equipment.equipment.length) || (ups && ups.ups.length) || doc.switches.some((s) => s.access_points) ? html`<a class="button teal" href="${link(['equipment'])}" title="${t('home.button_help.equipment')}">${tileIcon('server', 15)}<span class="label">${t('nav.equipment')}</span></a>` : ''}
+        ${doc.switches.length ? html`<a class="button teal" href="${link(['equipment'])}" title="${t('home.button_help.equipment')}">${tileIcon('server', 15)}<span class="label">${t('nav.equipment')}</span></a>` : ''}
         <button type="button" class="button" data-action="export-all" title="${t('home.button_help.export')}">${icon('download', 15)}<span class="label">${t('home.export')}</span></button>
       </span>
     </div>
@@ -322,6 +323,11 @@ export async function show(main, route) {
     }
   };
   const openTile = (id) => {
+    const type = deviceTypeOf(id);
+    if (type && id !== FIREWALL_TILE) {   // the devices have their page (3.2)
+      window.location.hash = link(['equipment'], { kind: kindOf(type) });
+      return;
+    }
     const page = { access_points: 'access-points', [FIREWALL_TILE]: 'firewalls' }[id];
     if (page) {
       window.location.hash = link([page]);

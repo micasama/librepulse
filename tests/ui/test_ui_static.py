@@ -153,8 +153,25 @@ DYNAMIC_KEYS = {
     ],
     'equipment.followed': ['server', 'storage', 'wifi_controller'],
     'equipment.health': ['ok', 'warning', 'critical', 'unknown', 'offline', 'ping'],
-    'equipment.kind': ['server', 'storage', 'wifi_controller'],
-    'equipment.tab': ['physical', 'storage', 'system', 'ups', 'wifi'],
+    'equipment.kind': MACHINE['kind']['enum'],
+    'equipment.tab': ['physical', 'storage', 'system', 'ups', 'wifi', 'printer', 'other'],
+    'equipment.home.family': ['infra', 'desk', 'building', 'network'],
+    'equipment.home.stat': ['all', 'followed', 'seen'],
+    'equipment.find.state': ['watch', 'offline', 'followed', 'seen'],
+    'equipment.find.col': ['device', 'address', 'brand', 'place', 'entity', 'state'],
+    'equipment.find.csv': [
+        'device',
+        'type',
+        'address',
+        'mac',
+        'brand',
+        'switch',
+        'port',
+        'description',
+        'entity',
+        'state',
+    ],  # fmt: skip
+    'equipment.printer': MACHINE['consumables']['items']['properties']['kind']['enum'],
     'equipment.side': ['front', 'rear', 'inside'],
     'equipment.os.family': sorted(
         {*(f for f, _ in systems.FAMILIES), *(f for f, _ in systems.NAMES.values()), 'windows', 'linux'}

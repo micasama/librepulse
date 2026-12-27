@@ -240,7 +240,7 @@ moteur (toutes les 5 minutes).</p>
 </tr>
 <tr>
 <td>Équipements</td>
-<td>bouton de l'accueil, présent dès que LibreNMS suit un serveur, un stockage, un onduleur ou une borne Wi-Fi. Cinq onglets : <strong>serveurs physiques</strong> et <strong>stockage</strong> (avant et arrière dessinés pour les Dell PowerEdge 1U, PowerStore, Data Domain, Synology de bureau et QNAP 1U à quatre baies ; un schéma des composants pour les autres), <strong>VM et systèmes</strong> (icône du système, version, processeur, mémoire, débit, coupures, étendues DHCP, filtre par système), onduleurs, bornes Wi-Fi. Sur un dessin, les voyants viennent de LibreNMS, l'emplacement des cartes et le nombre de baies vides sont indicatifs. Un serveur et sa carte de gestion (iDRAC, iLO…) ne font qu'une carte quand LibreNMS lit le même numéro de série sur les deux. Volume à surveiller dès 90 %, critique dès 97 %. Une machine suivie seulement par ping n'a pas de détail : ajoutez-la en SNMP dans LibreNMS</td>
+<td>bouton de l'accueil. <strong>Vue d'ensemble</strong> : une vignette par sorte d'équipement, suivi par LibreNMS ou vu par les switchs, et ce qui est à regarder en premier. <strong>Recherche</strong> par nom, adresse IP, MAC, marque, modèle, switch, port ou description, filtres par état, marque et entité, export CSV. Une page par sorte : <strong>serveurs physiques</strong> et <strong>stockage</strong> (avant et arrière dessinés pour les Dell PowerEdge 1U, PowerStore, Data Domain, Synology de bureau et QNAP 1U à quatre baies ; un schéma des composants pour les autres), <strong>VM et systèmes</strong> (icône du système, version, processeur, mémoire, débit, coupures, étendues DHCP, filtre par système), onduleurs, bornes Wi-Fi. Sur un dessin, les voyants viennent de LibreNMS, l'emplacement des cartes et le nombre de baies vides sont indicatifs. Un serveur et sa carte de gestion (iDRAC, iLO…) ne font qu'une carte quand LibreNMS lit le même numéro de série sur les deux. Volume à surveiller dès 90 %, critique dès 97 %. Une machine suivie seulement par ping n'a pas de détail : ajoutez-la en SNMP dans LibreNMS</td>
 </tr>
 <tr>
 <td>Logos des marques</td>
@@ -1312,8 +1312,15 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
 <code>librepulse/__init__.py</code> (la page le lit dans les données ; le contrat de données a son propre numéro).</p>
 <h2 id="h-prochaine-version">Prochaine version</h2>
 <p><strong>Équipements</strong>
-- <strong>Une seule page, cinq onglets</strong> : serveurs physiques, stockage, VM et systèmes, onduleurs, bornes Wi-Fi. Les boutons
-  « Onduleurs » et « Bornes Wi-Fi » quittent l'accueil ; leurs anciennes adresses ouvrent le bon onglet.
+- <strong>Tout le réseau sur une page</strong> : la vue d'ensemble a une vignette par sorte d'équipement, rangées en quatre familles
+  (serveurs et infrastructure, postes et impression, bâtiment et sécurité, réseau), et ce qui est à regarder en premier. Y sont tous
+  les appareils que LibreNMS suit, y compris ceux qui n'apparaissaient nulle part (routeurs, box, sites distants en ping), et tous
+  ceux que les switchs voient. Un appareil présent des deux côtés n'est compté qu'une fois.
+- <strong>Recherche</strong> par nom, adresse IP, MAC, marque, modèle, switch, port ou description, sans se soucier des accents, avec des
+  filtres (état, marque, entité, sorte d'équipement). La recherche reste dans l'adresse de la page et s'exporte en CSV.
+- <strong>Imprimantes</strong> : celles que LibreNMS suit montrent leurs toners et leur papier ; les autres sont en liste avec leur port.
+- <strong>Vignettes de l'accueil</strong> : celles des appareils (serveurs, imprimantes, caméras…) ouvrent leur page dans Équipements.
+- Les boutons « Onduleurs » et « Bornes Wi-Fi » quittent l'accueil ; leurs anciennes adresses ouvrent le bon onglet.
 - <strong>Avant et arrière plus vrais</strong> pour les Dell PowerEdge 1U, PowerStore et Data Domain, les Synology de bureau et les QNAP 1U à
   quatre baies : disques à leur place, alimentations, ports réseau allumés ou éteints, et l'intérieur du serveur sur sa fiche.
   Un voyant rouge est un défaut signalé par LibreNMS. L'emplacement des cartes et le nombre de baies vides sont indicatifs.
@@ -1323,7 +1330,7 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
   XCP-ng) sur la fiche de cet hôte. Ce que LibreNMS ne relève pas n'est pas affiché. Filtre par système.
 - <strong>Logos des marques</strong> : ceux que le LibreNMS de l'installation possède déjà. Pour une marque qu'il n'a pas, ou pour changer un
   logo : Paramètres › Apparence › Logos des marques.
-- Contrat de données 1.6.0 : document <code>brands.json</code>, nouvelles clés facultatives dans <code>equipment.json</code>.</p>
+- Contrat de données 1.7.0 : document <code>brands.json</code>, nouvelles clés facultatives et nouvelles sortes dans <code>equipment.json</code>.</p>
 <h2 id="h-311-27122026">3.1.1 — 27/12/2026</h2>
 <ul>
 <li><strong>Onglet resté ouvert pendant une mise à jour</strong> : il gardait l'ancienne page, avec de nouvelles données, et les nouveautés

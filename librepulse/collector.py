@@ -28,6 +28,7 @@ from .analysis import firewalls as W
 from .analysis import loops as L
 from .analysis import networks as N
 from .analysis import ports as P
+from .analysis import printers as R
 from .analysis import systems as S
 from .analysis import topology as T
 from .analysis import ups as U
@@ -242,7 +243,9 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
         ),
     )
     writer.write('firewalls', 'firewalls.json', dict(firewalls=_firewalls(lnms, switches, net)))
-    ups, equipment = _ups(lnms), _equipment(lnms)
+    ups = _ups(lnms)
+    drawn = [sw['summary']['device_id'] for sw in switches] + [u['device_id'] for u in ups]
+    equipment = _equipment(lnms, drawn)
     writer.write('ups', 'ups.json', dict(ups=ups))
     writer.write('equipment', 'equipment.json', dict(equipment=equipment))
     brands = {x['brand'] for x in ups + equipment}
@@ -501,11 +504,12 @@ def _ups(lnms: LibreNMS) -> list[dict[str, Any]]:
     return sorted((u for u in found if u), key=lambda u: (u['name'].lower(), u['device_id']))
 
 
-def _equipment(lnms: LibreNMS) -> list[dict[str, Any]]:
-    """Servers, storage and Wi-Fi controllers. Of the « wireless » devices, most are access points followed by ping."""
+def _equipment(lnms: LibreNMS, elsewhere: list[int]) -> list[dict[str, Any]]:
+    """Every device LibreNMS follows but those that have their own document: the firewalls and `elsewhere` (switches, UPSs). Of the
+    « wireless » devices, most are access points followed by ping: they are in access-points.json."""
     devices = [
         d
-        for d in lnms.devices_of_types(('server', 'management', 'storage', 'wireless'))
+        for d in lnms.devices_but(('firewall',), [*elsewhere, *(r['device_id'] for r in lnms.switches())])
         if d['type'] != 'wireless' or d.get('os') not in ('ping', '', None)
     ]
     if not devices:
@@ -540,6 +544,7 @@ def _equipment(lnms: LibreNMS) -> list[dict[str, Any]]:
                     outages_30d=outages.get(dev, 0) if counted else None,
                     dhcp=S.dhcp(sensors),
                     guests=S.guests(lnms.guests(dev)),
+                    consumables=R.consumables(lnms.printer_supplies(dev)) if d['type'] == 'printer' else [],
                     **activity.get(dev, dict(sessions=None, processes=None)),
                 ),
             )

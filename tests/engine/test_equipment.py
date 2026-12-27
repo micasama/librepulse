@@ -14,6 +14,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 from librepulse.analysis import equipment as Q  # noqa: E402
+from librepulse.analysis import printers as R  # noqa: E402
 from librepulse.analysis import systems as S  # noqa: E402
 from librepulse.sources import brands as B  # noqa: E402
 
@@ -384,7 +385,33 @@ class Machines(unittest.TestCase):
         )
         self.assertEqual(m['wifi'], dict(access_points=263, licences_total=263, licences_used=263, licences_left=0))
         self.assertEqual(Q.machines([row(type='wireless', os='unifi')]), [])  # one access point, not a controller
-        self.assertEqual(Q.machines([row(type='management', os='opengear')]), [])  # console server
+        console = Q.machines([row(type='management', os='opengear')])
+        self.assertEqual([m['kind'] for m in console], ['other'])  # a console server is no server
+
+
+class Printers(unittest.TestCase):
+    def test_supplies(self):
+        """The words of several brands; a waste box and a drum are never judged, an unread level is left out."""
+        rows = [
+            dict(supply_type='tonerCartridge', supply_descr='Toner noir', supply_current=10),
+            dict(supply_type='toner', supply_descr='Yellow Toner  S/N:1', supply_current=11),
+            dict(supply_type='toner', supply_descr='Waste Toner Container', supply_current=100),
+            dict(supply_type='opc', supply_descr='Drum Unit (Cyan)', supply_current=0),
+            dict(supply_type='input', supply_descr='Bac 2', supply_current=0),
+            dict(supply_type='other', supply_descr='Kit de maintenance', supply_current=3),
+            dict(supply_type='toner', supply_descr='Magenta', supply_current=None),
+        ]
+        self.assertEqual(
+            [(c['name'], c['kind'], c['colour'], c['level']) for c in R.consumables(rows)],
+            [
+                ('Toner noir', 'toner', 'black', 'warning'),
+                ('Yellow Toner S/N:1', 'toner', 'yellow', 'ok'),
+                ('Drum Unit (Cyan)', 'drum', 'cyan', 'unknown'),
+                ('Waste Toner Container', 'waste', '', 'unknown'),
+                ('Bac 2', 'paper', '', 'warning'),
+                ('Kit de maintenance', 'other', '', 'unknown'),
+            ],
+        )
 
 
 if __name__ == '__main__':
