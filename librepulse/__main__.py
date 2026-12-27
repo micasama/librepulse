@@ -109,7 +109,7 @@ def check_schema(args) -> int:
 def collect(args) -> int:
     from .collector import Options, run
 
-    settings_of(args)
+    paths = settings_of(args).paths
     if not args.data or not args.state:
         print('collect needs --data and --state, or --config', file=sys.stderr)
         return 1
@@ -123,6 +123,7 @@ def collect(args) -> int:
             librenms_dir=args.librenms_dir,
             account_file=args.account_file,
             dns_settings_file=args.dns_settings,
+            users_dir=paths['USERS_DIR'] if args.config else None,
             echo=args.verbose,
             quick=args.quick,
             progress=(lambda text: print(text, flush=True)) if args.progress else lambda text: None,

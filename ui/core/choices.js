@@ -5,6 +5,7 @@
 
 import { pref, setPref, resetPref, setShared } from './prefs.js';
 import { loadOptional, forget, DataError } from './data.js';
+import { accountActive } from './account.js';
 import { canWrite, saveSettings, ApiError } from './api.js';
 
 const MAX = 2000;
@@ -69,7 +70,7 @@ export function watchedPorts() {
 
 export const isWatched = (deviceId, portId) => list('watched_ports').includes(`${deviceId}|${portId}`);
 
-// Returns the new list and names, for the server.
+// Returns the new list and names, for the server; null when the account keeps them.
 export function toggleWatched(deviceId, portId, label) {
   const key = `${deviceId}|${portId}`;
   const on = !isWatched(deviceId, portId);
@@ -81,6 +82,8 @@ export function toggleWatched(deviceId, portId, label) {
   } else delete names[key];
   setPref('watched_ports', keys.slice(-MAX_WATCHED));
   setPref('watched_names', names);
+  // 3.2: the list belongs to the account, the collector reads it there: nobody else's list changes
+  if (accountActive()) return null;
   return { watched_ports: keys.slice(-MAX_WATCHED), watched_names: names };
 }
 

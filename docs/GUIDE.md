@@ -176,7 +176,8 @@ moteur (toutes les 5 minutes).
 | Équipements | bouton de l'accueil, présent dès que LibreNMS suit un serveur, un stockage, un onduleur ou une borne Wi-Fi. Cinq onglets : **serveurs physiques** et **stockage** (avant et arrière dessinés pour les Dell PowerEdge 1U, PowerStore, Data Domain, Synology de bureau et QNAP 1U à quatre baies ; un schéma des composants pour les autres), **VM et systèmes** (icône du système, version, processeur, mémoire, débit, coupures, étendues DHCP, filtre par système), onduleurs, bornes Wi-Fi. Sur un dessin, les voyants viennent de LibreNMS, l'emplacement des cartes et le nombre de baies vides sont indicatifs. Un serveur et sa carte de gestion (iDRAC, iLO…) ne font qu'une carte quand LibreNMS lit le même numéro de série sur les deux. Volume à surveiller dès 90 %, critique dès 97 %. Une machine suivie seulement par ping n'a pas de détail : ajoutez-la en SNMP dans LibreNMS |
 | Logos des marques | repris du LibreNMS installé. Une marque qu'il n'a pas est écrite en lettres : Paramètres › Apparence › Logos des marques permet de choisir une image, enregistrée pour tous avec les réglages communs |
 | Tableau de bord (accueil) | widgets « À traiter maintenant » (un problème par ligne, le plus grave d'abord, pastille rouge avec le nombre), « Volume de données » (tout le réseau, une entité, un switch, un lien ou un port surveillé ; 24 h d'historique pour un switch, un lien ou un port), « Top 5 des liens chargés », « Ports surveillés ». Chaque widget se glisse par sa poignée et change de taille par son coin ; les autres glissent pour lui faire place, Échap annule. « Ajouter un widget » est à droite du titre. « Santé des onduleurs » montre ceux cochés dans sa liste ; « Réduire » n'en garde qu'une ligne chacun (état, batterie, autonomie). |
-| **Bouton Paramètres** (engrenages, en haut) | ouvre un menu : Paramètres, thème (auto, clair, sombre), décor (aucun, hiver, printemps, été, automne ; propre à chaque navigateur, jamais au Mode TV ni pendant une alerte boucle), langue, relire les données LibreNMS ; à côté, la pastille d'état des données (détail au survol) |
+| **Mon tableau de bord** (à côté de la recherche) | un accueil par compte LibreNMS, voir [plus bas](#tableaux-de-bord-par-utilisateur) |
+| **Bouton Paramètres** (engrenages, en haut) | ouvre un menu : Paramètres, thème (auto, clair, sombre), décor (aucun, hiver, printemps, été, automne ; propre à chaque compte, jamais au Mode TV ni pendant une alerte boucle), langue, relire les données LibreNMS ; à côté, la pastille d'état des données (détail au survol) |
 | **Fenêtre Paramètres** (bouton Paramètres, puis « Paramètres… ») | menu à gauche en trois groupes (Affichage, Données, Serveur), réglages en cartes titrées : apparence (titre, description, logo — celui de LibrePulse par défaut, « Revenir au logo LibrePulse » après un logo personnalisé —, fond d'écran), actualisation, style des façades par modèle, icône des entités, conventions de nommage des appareils, réseaux et DNS, [maintenance LibreNMS](#maintenance-librenms), vérification des fichiers publiés, contrôle HTTPS, enregistrement des réglages communs sur le serveur, sauvegardes |
 
 **Niveau de preuve** : chaque appareil branché porte un type (poste, téléphone, imprimante, borne…) et la force de
@@ -206,7 +207,8 @@ switch, le rapport de **Paramètres › Façades** liste les modèles non reconn
 
 Les réglages faits dans **Paramètres** sont gardés dans le navigateur. Un administrateur LibreNMS les enregistre sur le
 serveur (page « Enregistrement ») pour qu'ils s'appliquent à tous les postes et à la TV ; chaque navigateur peut
-ensuite les modifier pour lui seul.
+ensuite les modifier pour lui seul. L'accueil, le thème, le décor, la langue et les ports surveillés suivent le compte :
+voir [Tableaux de bord par utilisateur](#tableaux-de-bord-par-utilisateur).
 
 Les demandes faites depuis la page (nouveau relevé, sauvegarde, relance d'un service, test DNS) sont exécutées sur le
 serveur dans la minute par les tâches planifiées ; leur résultat apparaît dans **Serveur**.
@@ -226,6 +228,24 @@ Le **décor** se choisit dans le menu du bouton Paramètres :
 | Bornes Wi-Fi | VLAN | État de LibrePulse |
 |---|---|---|
 | ![Bornes Wi-Fi](captures/bornes-wifi.png) | ![VLAN](captures/vlans.png) | ![État](captures/etat.png) |
+
+### Tableaux de bord par utilisateur
+
+Chacun se connecte avec son compte LibreNMS et retrouve son accueil sur tous ses postes. Le bouton à côté de la recherche
+porte son nom et celui du tableau affiché ; son menu permet de changer de tableau, d'en créer un (vingt au plus) et de régler
+celui de l'écran.
+
+- **Personnaliser** : comme avant, avec « Organiser » et « Ajouter un widget ». Chaque changement s'enregistre tout seul dans le
+  compte. L'accueil des autres ne change pas, même entre administrateurs.
+- **Sites affichés** : limite l'accueil à certaines entités (vignettes, switchs, widgets). Les pare-feux, les onduleurs, la page
+  Équipements, la recherche et les autres pages montrent toujours tout le réseau : ce choix allège l'écran, ce n'est pas un droit
+  d'accès.
+- **Qui peut le voir** : « Moi seul », ou « Tout le monde ». Un tableau partagé se regarde et se copie ; seul son
+  propriétaire le modifie.
+- **L'afficher quand j'ouvre LibrePulse** : le tableau ouvert en premier.
+
+À la première connexion, l'accueil déjà arrangé dans le navigateur devient « Mon tableau de bord ». Le titre, le logo, le fond
+d'écran et le Mode TV restent communs. Si un enregistrement échoue, un message le dit et la page réessaie tant qu'elle est ouverte.
 
 ### Mode TV
 
@@ -386,7 +406,7 @@ Après `--no-desk-map`, la carte déjà dessinée reste dans LibreNMS : supprime
 ## Sauvegardes
 
 Chaque jour, le logiciel sauvegarde ce qui ne peut pas être reconstruit depuis LibreNMS : la configuration, les
-corrections manuelles, les réglages DNS et la mémoire du moteur (historique ARP, activité des ports, emplacements des
+corrections manuelles, les réglages DNS, les tableaux de bord de chaque utilisateur et la mémoire du moteur (historique ARP, activité des ports, emplacements des
 bornes). Archives : `/var/lib/librepulse/backups/librepulse-backup-AAAA-MM-JJ.tar.gz`, `BACKUP_DAYS` gardées. Un
 administrateur peut en faire une tout de suite, la télécharger ou la supprimer depuis **Serveur**. Le mot de passe
 du compte de base de données n'est **jamais** dans une sauvegarde.
@@ -397,6 +417,7 @@ Restaurer sur une nouvelle installation (après `sudo ./install.sh`) :
 mkdir /tmp/restauration && tar xzf librepulse-backup-AAAA-MM-JJ.tar.gz -C /tmp/restauration
 sudo install -o root -g librenms -m 640 /tmp/restauration/etc/librepulse.conf /etc/librepulse/librepulse.conf
 sudo install -o librenms -g librenms -m 640 /tmp/restauration/data/*.json /var/lib/librepulse/data/
+sudo install -o librenms -g librenms -m 640 /tmp/restauration/users/*.json /var/lib/librepulse/users/
 sudo install -o librenms -g librenms -m 640 /tmp/restauration/state/*.json /var/lib/librepulse/state/
 sudo ./install.sh --check
 ```

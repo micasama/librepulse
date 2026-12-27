@@ -1,6 +1,7 @@
 """backup.py - daily backup of what cannot be rebuilt from LibreNMS: settings, manual corrections, DNS settings, common
-settings of the page, memory of the engine (ARP history, port activity, access point places). The database account file
-is never put in a backup (a secret); restore it with install.sh. Archives: <BACKUP_DIR>/librepulse-backup-YYYY-MM-DD.tar.gz.
+settings of the page, dashboards of each user, memory of the engine (ARP history, port activity, access point places).
+The database account file is never put in a backup (a secret); restore it with install.sh.
+Archives: <BACKUP_DIR>/librepulse-backup-YYYY-MM-DD.tar.gz.
 
 micasama - GPL-3.0-or-later
 """
@@ -69,13 +70,14 @@ def create(config_file: str | None, paths: dict[str, str], now: float, keep: int
         for n in DATA_INPUTS:
             if _add(tar, os.path.join(paths['DATA_DIR'], n), f'data/{n}'):
                 files.append(f'data/{n}')
-        try:
-            state_names = sorted(os.listdir(paths['STATE_DIR']))
-        except OSError:
-            state_names = []
-        for n in state_names:
-            if n.endswith('.json') and _add(tar, os.path.join(paths['STATE_DIR'], n), f'state/{n}'):
-                files.append(f'state/{n}')
+        for key, inside in (('USERS_DIR', 'users'), ('STATE_DIR', 'state')):
+            try:
+                names = sorted(os.listdir(paths[key]))
+            except OSError:
+                names = []
+            for n in names:
+                if n.endswith('.json') and _add(tar, os.path.join(paths[key], n), f'{inside}/{n}'):
+                    files.append(f'{inside}/{n}')
         about = json.dumps(
             dict(software='librepulse', version=version, created_at=int(now), files=files), indent=1
         ).encode()

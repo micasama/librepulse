@@ -888,6 +888,45 @@
    "uncounted": "LibreNMS n'a aucun compteur de broadcast pour ces switchs : une tempête ne peut pas être vue."
   }
  },
+ "boards": {
+  "first_name": "Mon tableau de bord",
+  "button_help": "Changer de tableau de bord, en créer un, le partager",
+  "mine": "Mes tableaux de bord",
+  "others": "Partagés avec moi",
+  "by": "par {owner}",
+  "opening_short": "à l'ouverture",
+  "shared_short": "partagé",
+  "new": "Nouveau tableau de bord",
+  "edit": "Régler « {name} »",
+  "admin": "compte LibreNMS · administrateur",
+  "reader": "compte LibreNMS · lecture globale",
+  "locked": "« {name} » est partagé par {owner}. Vous pouvez l'essayer ; vos changements ne seront pas gardés. Copiez-le pour le modifier.",
+  "copy": "Copier dans mes tableaux de bord",
+  "copy_name": "{name} (copie)",
+  "shown_entities": "Sites affichés",
+  "no_entity": "Autres switchs",
+  "not_saved": "Le tableau de bord n'a pas pu être enregistré sur le serveur. Nouvel essai dans quelques instants.",
+  "shared_help": "L'accueil de chacun (tableaux de bord, thème, décor, langue, ports surveillés) reste dans son compte LibreNMS : l'enregistrement commun n'y touche pas.",
+  "dialog": {
+   "edit": "Régler le tableau de bord",
+   "new": "Nouveau tableau de bord",
+   "note": "Les vignettes, les widgets et leur ordre se changent sur l'accueil et s'enregistrent tout seuls.",
+   "name": "Nom",
+   "name_example": "Site principal, astreinte, Wi-Fi…",
+   "entities": "Sites affichés",
+   "entities_help": "Tout coché : les sites ajoutés plus tard s'afficheront aussi. Ce choix allège l'écran, il ne limite pas l'accès aux autres pages.",
+   "who": "Qui peut le voir",
+   "private": "Moi seul",
+   "private_help": "personne d'autre ne le voit",
+   "shared": "Tout le monde",
+   "shared_help": "les autres le regardent ou le copient, sans le modifier",
+   "opening": "L'afficher quand j'ouvre LibrePulse",
+   "duplicate": "Dupliquer",
+   "remove": "Supprimer",
+   "save": "Enregistrer",
+   "create": "Créer"
+  }
+ },
  "loops": {
   "band": "Alerte boucle",
   "see_port": "Voir le port",
@@ -2337,11 +2376,13 @@
   "backup_part": {
    "config": "configuration",
    "data": "corrections, réglages DNS et réglages communs",
+   "users": "tableaux de bord de chaque utilisateur",
    "state": "mémoires et historiques du moteur"
   },
   "backup_files": {
    "config": "etc/librepulse.conf",
    "data": "data/corrections.json · data/dns-settings.json · data/news-settings.json · data/settings.json",
+   "users": "users/*.json",
    "state": "state/*.json"
   },
   "backup_secret": "Non sauvegardé : le compte de la base de données (un secret), refait par install.sh",

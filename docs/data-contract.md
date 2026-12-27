@@ -26,7 +26,8 @@ engine or saved by an older page (`settings`, `corrections`) stays valid. Added 
 link (`links.json`); `by_device` {device id: [in, out]} and `by_port` {"deviceId|portId": [in, out]} in the points of
 `traffic.json` (bit/s, every switch, the ports of the links between devices and the ports chosen in the « Ports
 surveillés » widget, kept 24 hours only so that the history stays small); `watched_ports` and `watched_names` in the
-values of `settings.json` (ports chosen with « Surveiller », read by the collector).
+values of `settings.json` (ports chosen with « Surveiller », read by the collector; since 3.2 also `watched_ports` of each
+account, see « Dashboards of each account » in `web-interface.md`).
 
 Added in 1.2.0 (LibrePulse 3.0.4): `deduced` and `sources` of a link and the `doubts` list (`links.json`), the protocol
 `STP` of a neighbour (faceplate); `name_source` of a connected device; `access_points` of a switch and of a port,

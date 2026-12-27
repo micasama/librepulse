@@ -63,6 +63,7 @@ class Options:
     librenms_dir: str | None = None
     account_file: str | None = None
     dns_settings_file: str | None = None
+    users_dir: str | None = None  # dashboards of each LibreNMS user: the ports they watch
     db_options: dict = dataclasses.field(default_factory=dict)  # bench and tests: frozen clock of the session
     clock: Callable[[], float] = time.time
     dns_lookup: Callable | None = None  # bench and tests: no network
@@ -253,7 +254,9 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
         mem.load(M.TRAFFIC).get('points', []),
         T.traffic_totals(switches, lambda n: conf.entity_of(n).id),
         now,
-        T.traffic_details(switches, inputs.watched_ports(os.path.join(opt.data_dir, 'settings.json'), log)),
+        T.traffic_details(
+            switches, inputs.watched_ports(os.path.join(opt.data_dir, 'settings.json'), log, opt.users_dir)
+        ),
     )
     writer.write('traffic', 'traffic.json', dict(step_seconds=T.TRAFFIC_STEP, points=traffic))
 

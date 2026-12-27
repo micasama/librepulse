@@ -38,13 +38,14 @@ class Api(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.mkdtemp()
-        cls.dirs = {k: os.path.join(cls.tmp, k) for k in ('data', 'requests', 'backups', 'logs', 'root')}
+        cls.dirs = {k: os.path.join(cls.tmp, k) for k in ('data', 'users', 'requests', 'backups', 'logs', 'root')}
         for d in cls.dirs.values():
             os.makedirs(d)
         cls.conf = os.path.join(cls.tmp, 'librepulse.conf')
         with open(cls.conf, 'w', encoding='utf-8') as f:
             f.write(
                 f"LIBRENMS_DIR = {os.path.join(HERE, 'stub_librenms')}\nDATA_DIR = {cls.dirs['data']}\n"
+                f"USERS_DIR = {cls.dirs['users']}\n"
                 f"REQUESTS_DIR = {cls.dirs['requests']}\nBACKUP_DIR = {cls.dirs['backups']}\n"
                 f"UI_DIR = {os.path.join(ROOT, 'ui')}\nRESTART_SERVICES = yes\n"
                 f"LOG_DIR = {cls.dirs['logs']}\nROOT_DIR = {cls.dirs['root']}\n"
@@ -77,8 +78,9 @@ class Api(unittest.TestCase):
         shutil.rmtree(cls.tmp)
 
     def setUp(self):
-        for n in os.listdir(self.dirs['requests']):
-            os.unlink(os.path.join(self.dirs['requests'], n))
+        for d in ('requests', 'users'):
+            for n in os.listdir(self.dirs[d]):
+                os.unlink(os.path.join(self.dirs[d], n))
 
     def call(self, path, who=None, body=None, headers=None, method=None):
         h = {'Cookie': f'stub_session={who}'} if who else {}
@@ -232,12 +234,86 @@ class Api(unittest.TestCase):
                     'admin': False,
                     'restart_enabled': True,
                     'librenms_logo': 'images/custom-logo.svg',
+                    'user_id': 2,
+                    'account': None,
+                    'shared_boards': [],
                     'ok': True,
                 },
             ),
         )
         self.assertEqual(self.api({'action': 'whoami'}, 'admin')[1]['admin'], True)
         self.assertEqual(self.api({'action': 'whoami'}, None)[0], 401)
+
+    # ------------------------------------------------------------------ dashboards of each user
+    A, B = 'b00000001', 'b00000002'
+
+    def account(self, who):
+        return self.api({'action': 'whoami'}, who)[1]
+
+    def change(self, who='reader', **changes):
+        return self.api({'action': 'set_account', **changes}, who)
+
+    def test_each_account_has_its_own_dashboards(self):
+        """A reader keeps his own; nobody can name another account; a reload gives back what was saved."""
+        values = {'home_tiles': ['switches'], 'widgets': [{'id': 'w1', 'type': 'todo'}]}
+        board = {'create': True, 'name': 'Site 1', 'entities': ['HQ'], 'values': values}
+        self.assertEqual(self.change(boards={self.A: board}, prefs={'theme': 'dark'}, user_id=1)[0], 200)
+        self.assertEqual(os.listdir(self.dirs['users']).count('1.json'), 0)
+        account = self.account('reader')['account']
+        self.assertEqual(account['opening'], self.A)
+        self.assertEqual(
+            account['boards'], {self.A: {'name': 'Site 1', 'shared': False, 'entities': ['HQ'], 'values': values}}
+        )
+        self.assertEqual(account['prefs'], {'theme': 'dark'})
+        self.assertIsNone(self.account('admin')['account'])
+        self.assertEqual(self.account('admin')['shared_boards'], [], 'private')
+        self.assertEqual(self.change('user', boards={self.A: board})[0], 403)
+        self.assertEqual(self.change(None, boards={self.A: board})[0], 401)
+
+    def test_two_pages_do_not_undo_each_other(self):
+        self.change(boards={self.A: {'create': True, 'name': 'One'}, self.B: {'create': True, 'name': 'Two'}})
+        self.change(boards={self.A: {'values': {'home_tiles': ['ports']}}})
+        self.change(boards={self.A: {'values': {'entity_order': ['HQ']}}}, opening=self.B)
+        self.change(boards={self.A: {'values': {'home_tiles': None}}})
+        account = self.account('reader')['account']
+        self.assertEqual((account['boards'][self.A]['values'], account['opening']), ({'entity_order': ['HQ']}, self.B))
+        self.change(boards={self.B: None})
+        self.change(boards={self.B: {'values': {'home_tiles': ['ports']}}})
+        account = self.account('reader')['account']
+        self.assertEqual((list(account['boards']), account['opening']), ([self.A], self.A), 'removed: stays removed')
+
+    def test_a_shared_dashboard_is_read_by_the_others_only(self):
+        self.change(boards={self.A: {'create': True, 'name': 'On call', 'shared': True}})
+        shared = self.account('admin')['shared_boards']
+        self.assertEqual(
+            [(b['owner'], b['owner_name'], b['id'], b['name'], b['values']) for b in shared],
+            [(2, 'stub-reader', self.A, 'On call', {})],
+        )
+        self.assertEqual(self.account('reader')['shared_boards'], [])
+        self.change('admin', boards={self.A: {'name': 'Mine now'}})
+        self.assertEqual(self.account('reader')['account']['boards'][self.A]['name'], 'On call')
+        self.change(boards={self.A: {'shared': False}})
+        self.assertEqual(self.account('admin')['shared_boards'], [])
+
+    def test_dashboards_are_checked(self):
+        many = {f'b{i:08x}': {'create': True, 'name': 'x'} for i in range(21)}
+        for body in (
+            {'boards': {'../1': {'create': True, 'name': 'x'}}},
+            {'boards': {self.A: {'create': True, 'name': ' '}}},
+            {'boards': {self.A: {'create': True, 'name': 'x' * 41}}},
+            {'boards': {self.A: {'create': True, 'name': 'x', 'entities': [1]}}},
+            {'boards': {self.A: {'create': True, 'name': 'x', 'values': {'title': 'x'}}}},
+            {'boards': {self.A: {'create': True, 'name': 'x', 'values': {'home_tiles': 'x'}}}},
+            {'boards': {self.A: {'create': True, 'name': 'x', 'values': {'home_tiles': ['x' * 600000]}}}},
+            {'boards': many},
+            {'boards': 'x'},
+            {'prefs': {'logo': ''}},
+            {'prefs': {'theme': ['dark']}},
+            {'opening': 3},
+        ):
+            with self.subTest(body=str(body)[:80]):
+                self.assertEqual(self.change(**body)[0], 400)
+        self.assertIsNone(self.account('reader')['account'])
 
     def test_changes_are_for_administrators(self):
         for body in (

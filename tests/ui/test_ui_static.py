@@ -70,6 +70,7 @@ with open(os.path.join(ROOT, 'contract', 'schemas', 'equipment.schema.json'), en
     MACHINE = json.load(f)['properties']['equipment']['items']['properties']
 NEWS_SOURCES = ['certfr', 'cisa', 'cve', 'lmi']
 DYNAMIC_KEYS = {
+    'boards.dialog': ['private', 'private_help', 'shared', 'shared_help'],
     'decor': ['none', 'winter', 'spring', 'summer', 'autumn'],
     'alerts': ['risk', 'touches', 'read_here'],
     'alerts.filter': ['all', 'mine', 'certfr', 'cisa', 'cve'],
@@ -424,8 +425,8 @@ DYNAMIC_KEYS = {
     'logs.problem': ['refused', 'failed'],
     'settings.brand_from': ['chosen', 'librenms', 'none'],
     'settings.where': ['all', 'page', 'tv'],
-    'settings.backup_part': ['config', 'data', 'state'],
-    'settings.backup_files': ['config', 'data', 'state'],
+    'settings.backup_part': ['config', 'data', 'users', 'state'],
+    'settings.backup_files': ['config', 'data', 'users', 'state'],
     'entity_icon': ['i_mairie', 'site'],
     'status': ['schema_ok', 'schema_degraded', 'schema_blocking'],
     'switch.filter': ['up', 'lag', 'neighbours', 'cp', 'er', 'au', 'free', 'poe'],

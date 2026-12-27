@@ -221,6 +221,8 @@ class Server:
         self.posts = []
         self.logs, self.log_answers = [], {}
         self.admin = True
+        self.user, self.accounts = 1, None  # {user id: account} once the server keeps the dashboards (3.2)
+        self.account_status = 200
         self.data_query = False  # documents asked as data?document=<path>, as the LibreNMS plugin does
         self.data_asked = []
         server = self
@@ -260,6 +262,12 @@ class Server:
                 body = json.loads(self.rfile.read(length))
                 if body.get('action') == 'whoami':
                     answer = dict(ok=True, user='someone', admin=server.admin, restart_enabled=True)
+                    if server.accounts is not None:
+                        answer |= server.account_state()
+                elif body.get('action') == 'set_account' and server.account_status != 200:
+                    self.send_response(server.account_status)
+                    self.end_headers()
+                    return
                 elif body.get('action') == 'log':  # asked again every few seconds: not kept among the posts
                     server.logs.append(body)
                     answer = dict(
@@ -269,6 +277,8 @@ class Server:
                 else:
                     server.posts.append((self.path, dict(self.headers), body))
                     answer = dict(ok=True, request='20261213-120000-0123abcd')
+                    if body.get('action') == 'set_account':
+                        server.set_account(body)
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/json')
                 self.end_headers()
@@ -280,6 +290,31 @@ class Server:
         self.httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
         self.url = f'http://127.0.0.1:{self.httpd.server_address[1]}/'
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+
+    def account_state(self):
+        shared = [
+            dict(board, owner=owner, owner_name=f'user{owner}', id=i)
+            for owner, account in self.accounts.items()
+            for i, board in account['boards'].items()
+            if board['shared'] and owner != self.user
+        ]
+        return dict(user_id=self.user, account=self.accounts.get(self.user), shared_boards=shared)
+
+    def set_account(self, body):
+        """As change_account() of server/accounts.php (tried by tests/server/test_api.py)."""
+        account = self.accounts.setdefault(self.user, dict(opening='', boards={}, prefs={}))
+        for i, change in body.get('boards', {}).items():
+            if change is None:
+                account['boards'].pop(i, None)
+            elif i in account['boards'] or change.get('create'):
+                board = account['boards'].setdefault(i, dict(name='', shared=False, entities=[], values={}))
+                board.update({k: v for k, v in change.items() if k in ('name', 'shared', 'entities')})
+                values = board['values'] | change.get('values', {})
+                board['values'] = {k: v for k, v in values.items() if v is not None}
+        account['prefs'] = {k: v for k, v in (account['prefs'] | body.get('prefs', {})).items() if v is not None}
+        account['opening'] = body.get('opening', account['opening'])
+        if account['opening'] not in account['boards']:
+            account['opening'] = next(iter(account['boards']), '')
 
     def close(self):
         self.httpd.shutdown()
@@ -3170,6 +3205,191 @@ class Browser(unittest.TestCase):
             page.context.close()
         finally:
             self.server.admin = True
+
+    # ------------------------------------------------------------------ dashboards of each account (3.2)
+    def account_page(self, accounts=None, prefs=None, locale='fr-FR'):
+        """Home page of a server that keeps the dashboards, with a second entity; accounts: {user id: account}."""
+        self.server.user, self.server.accounts, self.server.account_status = 1, accounts or {}, 200
+
+        def restore():
+            self.server.user, self.server.accounts, self.server.account_status = 1, None, 200
+
+        self.addCleanup(restore)
+        page = self.page(locale)
+        if prefs:
+            page.add_init_script(
+                "if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); "
+                f"localStorage.setItem('librepulse.preferences.v1', JSON.stringify({json.dumps(prefs)})); }}"
+            )
+
+        def switches(route):
+            with open(os.path.join(EXAMPLES, 'switches.json'), encoding='utf-8') as f:
+                doc = json.load(f)
+            doc['entities'].append(dict(id='Annex', name='Annex', full_name='', icon='offices'))
+            doc['switches'].append(dict(doc['switches'][0], device_id=99, name='sw-annex', entity='Annex', findings=[]))
+            route.fulfill(json=doc)
+
+        page.route('**/data/switches.json', switches)
+        self.without_loops(page)
+        self.visit(page, '#/')
+        page.wait_for_selector('#widgets .widget')
+        return page
+
+    def saved(self, check, user=1):
+        """Waits until the account kept by the server passes the check."""
+        for _ in range(60):
+            account = self.server.accounts.get(user)
+            if account and check(account):
+                return account
+            time.sleep(0.1)
+        self.fail(f'not saved: {self.server.accounts}')
+
+    TILES = '#tiles [data-tile-id]'
+    HERE = '.board-button .board-title b'
+
+    def tile_ids(self, page):
+        return page.eval_on_selector_all(self.TILES, 'x => x.map(e => e.dataset.tileId)')
+
+    def test_the_home_page_of_the_browser_becomes_the_first_dashboard(self):
+        page = self.account_page(prefs=dict(home_tiles=['ports', 'switches'], theme='light', free_days=90))
+        expect(page.locator(self.HERE)).to_have_text('Mon tableau de bord')
+        expect(page.locator('.board-button small')).to_have_text('someone')
+        self.assertEqual(self.tile_ids(page), ['ports', 'switches'])
+        account = self.saved(lambda a: a['boards'])
+        (board,) = account['boards'].values()
+        self.assertEqual((board['values'], board['shared']), ({'home_tiles': ['ports', 'switches']}, False))
+        self.assertEqual(account['prefs'], {'theme': 'light'})
+        # the browser keeps its own settings and the look only: the next person here does not get this home page
+        page.wait_for_timeout(200)
+        kept = json.loads(page.evaluate("localStorage.getItem('librepulse.preferences.v1')"))
+        self.assertEqual(kept, {'free_days': 90, 'theme': 'light'})
+        self.server.user = 2
+        page.reload()
+        page.wait_for_selector('#widgets .widget')
+        self.assertGreater(len(self.tile_ids(page)), 5)
+        self.saved(lambda a: a['boards'], user=2)
+        self.assertEqual([b['values'] for b in self.server.accounts[2]['boards'].values()], [{}])
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_dashboards_made_limited_shared_and_removed(self):
+        page = self.account_page()
+        expect(page.locator('#entities .entity')).to_have_count(2)
+        page.click('[data-board-menu]')
+        page.click('[data-board-new]')
+        page.click('.board-save')
+        self.assertTrue(page.is_visible('#board-dialog'), 'a name is needed')
+        page.fill('#board-name', 'Annexe')
+        page.locator('.board-chip', has_text='HQ').click()
+        page.locator('.board-choice', has_text='Tout le monde').click()
+        page.click('.board-save')
+        expect(page.locator(self.HERE)).to_have_text('Annexe')
+        expect(page.locator('#entities .entity')).to_have_count(1)
+        expect(page.locator('#tiles [data-tile-id="switches"]')).to_contain_text(re.compile(r'^\s*1switch'))
+        # a change goes to this dashboard only
+        page.click('.organise-tile >> nth=0')
+        page.click('[data-remove="ports"]')
+        page.click('[data-mode-action="done"]')
+        account = self.saved(lambda a: any(b['values'].get('home_tiles') for b in a['boards'].values()))
+        first, second = account['boards'].values()
+        self.assertEqual((first['values'], second['entities'], second['shared']), ({}, ['Annex'], True))
+        self.assertNotIn('ports', second['values']['home_tiles'])
+        # loaded again: still on it, though the other one is opened first
+        page.reload()
+        expect(page.locator(self.HERE)).to_have_text('Annexe')
+        page.click('[data-board-menu]')
+        expect(page.locator('.board-line.on')).to_contain_text('Annexe')
+        page.locator('.board-line', has_text='Mon tableau de bord').click()
+        expect(page.locator('#entities .entity')).to_have_count(2)
+        expect(page.locator('#tiles [data-tile-id="ports"]')).to_have_count(1)
+        # removed in two clicks; the last one stays
+        page.click('[data-board-menu]')
+        page.locator('.board-line', has_text='Annexe').click()
+        expect(page.locator(self.HERE)).to_have_text('Annexe')
+        page.click('[data-board-menu]')
+        page.click('[data-board-edit]')
+        page.click('#board-remove')
+        page.click('#board-remove')
+        expect(page.locator(self.HERE)).to_have_text('Mon tableau de bord')
+        self.saved(lambda a: len(a['boards']) == 1)
+        page.click('[data-board-menu]')
+        page.click('[data-board-edit]')
+        expect(page.locator('#board-remove')).to_be_disabled()
+        page.keyboard.press('Escape')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_a_dashboard_shared_by_someone_else_is_looked_at_and_copied(self):
+        theirs = dict(name=TRAP, shared=True, entities=[], values=dict(home_tiles=['health', 'free']))
+        page = self.account_page({2: dict(opening='b00000002', boards={'b00000002': theirs}, prefs={})})
+        page.click('[data-board-menu]')
+        expect(page.locator('.board-line em').last).to_have_text('par user2')
+        page.locator('.board-line', has_text='onerror').click()
+        page.wait_for_selector('.board-note')
+        self.assertEqual(self.tile_ids(page), ['health', 'free'])
+        for tool in ('.organise-tile', '.dashboard-add', '.widget-tools'):
+            expect(page.locator(tool).first).to_be_hidden()
+        mine = self.saved(lambda a: a['boards'])
+        before = json.dumps(self.server.accounts)
+        page.click('[data-wg-period="7d"]')  # tried here, kept nowhere
+        expect(page.locator('[data-wg-period="7d"]')).to_have_class('active')
+        page.wait_for_timeout(1200)
+        self.assertEqual(json.dumps(self.server.accounts), before)
+        page.click('[data-board-copy]')
+        expect(page.locator('.board-note')).to_have_count(0)
+        self.assertEqual(self.tile_ids(page), ['health', 'free'])
+        self.saved(lambda a: len(a['boards']) == 2)
+        self.assertFalse(list(mine['boards'].values())[-1]['shared'])
+        self.assertIsNone(page.evaluate('window.__xss || null'))
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_a_dashboard_the_server_did_not_take_is_not_lost(self):
+        page = self.account_page(prefs=dict(home_tiles=['ports']))
+        self.saved(lambda a: a['boards'])
+        self.server.account_status = 500
+        page.click('.organise-tile >> nth=0')
+        page.click('[data-remove="ports"]')
+        page.click('[data-mode-action="done"]')
+        expect(page.locator('#home-toast')).to_contain_text("n'a pas pu être enregistré")
+        self.server.account_status = 200
+        page.click('[data-action="menu"]')
+        page.click('[data-theme-choice="light"]')  # the next change takes the waiting one along
+        account = self.saved(lambda a: a['prefs'].get('theme') == 'light')
+        (board,) = account['boards'].values()
+        self.assertEqual(board['values']['home_tiles'], [])
+        page.context.close()
+
+    def test_common_settings_leave_the_dashboards_alone(self):
+        page = self.account_page(prefs=dict(home_tiles=['ports'], free_days=90))
+        self.saved(lambda a: a['boards'])
+        self.server.posts.clear()
+        self.visit(page, '#/settings/shared')
+        page.click('#set-server-save')
+        page.click('#set-server-save')
+        for _ in range(50):
+            sent = [b for _, _, b in self.server.posts if b['action'] == 'set_settings']
+            if sent:
+                break
+            time.sleep(0.1)
+        self.assertEqual(sent[0]['values']['free_days'], 90)
+        for name in ('home_tiles', 'widgets', 'entity_order', 'watched_ports'):
+            self.assertNotIn(name, sent[0]['values'])
+        page.context.close()
+
+    def test_dashboard_button_on_every_width(self):
+        page = self.account_page(locale='en-GB')
+        for width in (360, 760, 1000, 1081, 1200, 1300, 1700):
+            page.set_viewport_size({'width': width, 'height': 800})
+            wide = page.evaluate('document.documentElement.scrollWidth')
+            page.click('[data-board-menu]')
+            self.assertEqual(page.evaluate('document.documentElement.scrollWidth'), wide, width)
+            for part in ('.board-button', '.board-menu'):
+                box = page.locator(part).bounding_box()
+                self.assertGreaterEqual(box['x'], 0, (width, part))
+                self.assertLessEqual(box['x'] + box['width'], width, (width, part))
+            page.keyboard.press('Escape')
+        page.context.close()
 
     def test_other_major_version_is_refused(self):
         path = os.path.join(self.data, 'switches.json')

@@ -85,7 +85,28 @@ Set by whoever serves the page, as attributes of `<html>` (the installer sets `d
 | `data-api-url` | endpoint of the server (`server/api.php`); empty: read-only page, no session | empty |
 | `data-librenms-url` | base address of LibreNMS, for links to its device and port pages, its graphs and « Back to LibreNMS »; empty: none (an address set in « Paramètres > Apparence », `librenms_url`, wins) | empty |
 
-Preferences of a user (language, theme, `decor`, refresh, folded entities, layout of the TV mode) stay in their browser (`localStorage`).
+Preferences are read in layers, the last one wins (`core/prefs.js`): defaults, common settings (`settings.json`), browser
+(`localStorage`: refresh, layout of the TV mode...), then the account of the signed-in user.
+
+### Dashboards of each account
+
+Since 3.2 the home page belongs to the LibreNMS account (`core/account.js`, `components/boards.js`, `server/accounts.php`).
+One file per LibreNMS user id in `USERS_DIR` (`/var/lib/librepulse/users/<id>.json`), outside the published documents;
+nothing is written in LibreNMS:
+
+- `boards`: `{id: {name, shared, entities, values}}`, `values` holding the keys of `BOARD_KEYS` (blocks, tiles, widgets,
+  order); `entities` empty means every entity, also those added later;
+- `prefs`: the keys of `ACCOUNT_KEYS` (language, theme, decor, open entities, watched ports), the same on every board;
+- `opening`: the board shown first.
+
+A user writes only their own file: the id comes from the LibreNMS session, never from the request. A shared board is sent to
+the other users to look at or copy; it carries the layout only, and the data stay subject to the rights of the reader.
+`entities` is a display filter of the home page (`core/perimeter.js`), **not an access right**: accounts limited to some
+devices will need the documents themselves to be filtered by the server.
+
+At the first sign-in the layout of the browser becomes the first board; the browser forgets it once the server has kept it.
+Changes are sent 0.7 s after the last one, and again after 30 s when it failed. When `whoami` has no `account` (page
+without endpoint), everything stays in the browser as before.
 
 ## Server endpoint
 
@@ -109,8 +130,9 @@ it); a foreign `Origin` is refused. Body at most 256 KiB, `{"action": ..., ...}`
 
 | Action | Who | Effect |
 |---|---|---|
-| `whoami` | reader | `{"user", "admin", "restart_enabled", "librenms_logo"}` (`librenms_logo`: custom logo of LibreNMS, its `title_image` setting, `""` when none), read at start: buttons of administrators are hidden otherwise |
+| `whoami` | reader | `{"user", "admin", "restart_enabled", "librenms_logo", "user_id", "account", "shared_boards"}` (`account`: null at the first sign-in; `librenms_logo`: custom logo of LibreNMS, its `title_image` setting, `""` when none), read at start: buttons of administrators are hidden otherwise |
 | `collect` | reader | queues a collection now |
+| `set_account` `{boards: {id: {create, name, shared, entities, values} or null}, opening, prefs}` | reader | changes the dashboards of the signed-in user, only what is sent; a null board is removed, a null value goes back to the default; at most 20 boards and 512 KiB |
 | `set_device` `{mac, name, type}` / `remove_device` `{mac}` | admin | writes `corrections.json` |
 | `set_naming_pattern` `{pattern, type}` (2 to 40 characters, any but control ones) / `remove_naming_pattern` `{pattern}` | admin | writes `corrections.json` |
 | `set_dns` `{servers: [{ip, name, replicas}], networks: {cidr: server ip}}` | admin | writes `dns-settings.json` |

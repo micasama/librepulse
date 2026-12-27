@@ -35,7 +35,7 @@ namespace App\Facades {
 }
 namespace StubLibreNMS {
     class User {
-        public function __construct(public string $username, private string $role) {}
+        public function __construct(public string $username, private string $role, public int $user_id = 0) {}
         public function hasRole(string $role): bool { return $role === $this->role; }
         public function can(string $ability): bool { return $ability === 'global-read' && $this->role !== 'user'; }
     }
@@ -58,7 +58,7 @@ namespace StubLibreNMS {
                 return new Response(403);
             }
             if (in_array($who, ['admin', 'reader', 'user'], true)) {
-                $request->who = new User("stub-$who", $who);
+                $request->who = new User("stub-$who", $who, ['admin' => 1, 'reader' => 2, 'user' => 3][$who]);
                 return new Response(200);
             }
             return new Response(401);
