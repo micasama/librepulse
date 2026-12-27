@@ -14,7 +14,7 @@ import { bitRate, dateTime, duration, number, speed, time } from '../core/format
 import { icon, tileIcon } from '../core/icons.js';
 import { brandPlate, loadBrands } from '../core/brands.js';
 import { osIcon } from '../core/os-icons.js';
-import { librenmsDevice } from '../core/settings.js';
+import { librenmsAdd, librenmsDevice } from '../core/settings.js';
 import { loadUps, placeOf } from '../core/ups.js';
 import { PICTURES, TABS, known, levelOf, loadEquipment, machineHealth, machineLink, machineModel, machineName, otherReasons, reasonText, size, sorted, systemOf, tabsOf, toWatch } from '../core/equipment.js';
 import { picture as devicePicture, tileName } from './home-tiles.js';
@@ -24,7 +24,8 @@ import { mountFinder } from '../components/equipment-finder.js';
 import { supplies } from '../components/printer-card.js';
 import { setHeader } from '../components/header.js';
 import { gauges, machineDrawing, volumeGauge } from '../components/equipment-drawing.js';
-import { drawingOf, inside, isTower, opens } from '../components/rack.js';
+import { drawingOf, inside, isGenerated, isTower, opens } from '../components/rack.js';
+import { boxDrawing, hasBox, printerDrawing } from '../components/device-drawing.js';
 import { rackDefs } from '../components/rack-parts.js';
 import { dhcpScopes, guestList, meters, osDetail, osName, systemCard, systemFacts, virtualTag } from '../components/system-card.js';
 import { show as showUps } from './ups.js';
@@ -66,9 +67,10 @@ function pills(m) {
 
 function drawing(m, alone = false) {
   const draw = drawingOf(m);
-  if (m.kind === 'printer') return supplies(m);
+  const side = (name, picture) => (picture ? html`<figure>${picture}<figcaption>${t(`equipment.side.${name}`)}${isGenerated(m) ? ` · ${t('equipment.made')}` : ''}</figcaption></figure>` : '');
+  if (m.kind === 'printer') return html`<div class="pr-machine">${printerDrawing(m)}<div>${supplies(m)}</div></div>`;
+  if (hasBox(m)) return html`<div class="rk-views${m.reachable ? '' : ' away'}">${boxDrawing(m)}</div>${machineDrawing(m, alone)}`;
   if (!draw) return m.detailed ? machineDrawing(m, alone) : '';
-  const side = (name, picture) => html`<figure>${picture}<figcaption>${t(`equipment.side.${name}`)}</figcaption></figure>`;
   return html`<div class="rk-views${isTower(m) ? ' tower' : ''}${m.reachable ? '' : ' away'}">${['front', 'rear'].map((name) => side(name, draw(m, name)))}${alone && opens(m) ? side('inside', inside(m)) : ''}</div>
     ${m.detailed ? pills(m) : ''}${alone ? '' : volumes(m, 3)}`;
 }
@@ -133,7 +135,7 @@ const systemPart = (m, endpoints) => (m.os && m.detailed ? html`<div class="eq-s
 function page(m, endpoints) {
   const drawn = drawingOf(m);
   return html`<section class="card ups-card eq-card eq-alone level-${levelOf(m.health)}">${head(m, true)}${old(m)}${m.detailed ? '' : html`<p class="note">${t(drawn ? 'equipment.ping_drawn' : 'equipment.ping_help')}</p>`}
-    ${drawing(m, true)}${drawn ? html`<p class="note rk-note">${t('equipment.indicative')}</p>` : ''}${drawn && !m.os ? gauges(m, true) : ''}
+    ${drawing(m, true)}${drawn ? html`<p class="note rk-note">${t(isGenerated(m) ? 'equipment.made_note' : 'equipment.indicative')}</p>` : ''}${drawn && !m.os ? gauges(m, true) : ''}
     ${systemPart(m, endpoints)}${dhcpScopes(m, true)}${guestList(m)}
     ${m.volumes.length ? html`<h3 class="eq-title">${t('equipment.volumes')}</h3>${volumes(m)}` : ''}
     ${diskTable(m)}${portTable(m)}${facts(m)}${members(m, endpoints)}
@@ -220,7 +222,7 @@ function overview({ items }, doc, firewalls) {
     const own = list.filter((x) => x.followed);
     const [bad, watch] = [own.filter((x) => x.state === 'offline').length, own.filter((x) => x.state === 'watch').length];
     const note = [own.length ? t('equipment.home.followed', { count: own.length }) : '', bad ? t('equipment.home.offline', { count: bad }) : '', watch ? t('equipment.home.watch', { count: watch }) : ''].filter(Boolean).join(' · ') || t('equipment.home.seen');
-    return html`<a class="eq-kind${bad || watch ? ' alert' : ''}" data-kind="${kind}" href="${link(['equipment'], { kind })}"><i>${tileIcon(kindPicture(kind), 26)}</i><span><b>${number(list.length)}</b><em>${kindName(kind)}</em><small>${note}</small></span></a>`;
+    return html`<a class="eq-kind${bad ? ' alert' : watch ? ' alert watch' : ''}" data-kind="${kind}" href="${link(['equipment'], { kind })}"><i>${tileIcon(kindPicture(kind), 26)}</i><span><b>${number(list.length)}</b><em>${kindName(kind)}</em><small>${note}</small></span></a>`;
   };
   const page = (href, picture, n, name) => (n ? html`<a class="eq-kind" href="${href}"><i>${tileIcon(picture, 26)}</i><span><b>${number(n)}</b><em>${name}</em><small>${t('equipment.home.own_page')}</small></span></a>` : '');
   const more = { network: [page('#/', 'switch', doc.switches.length, t('equipment.home.switches')), page(link(['firewalls']), 'shield', firewalls ? firewalls.firewalls.length : 0, t('nav.firewalls'))] };
@@ -246,7 +248,7 @@ export async function show(main, route) {
   const kind = KINDS.includes(asked) ? asked : '';
   const of = Object.fromEntries(TABS.map((tab) => [tab, list.filter((m) => tabsOf(m).includes(tab))]));
   const total = (k) => stock.items.filter((x) => inKind(x, k)).length;
-  const watch = (k) => stock.items.some((x) => x.followed && inKind(x, k) && ['watch', 'offline'].includes(x.state));
+  const watch = (k) => ['offline', 'watch'].find((state) => stock.items.some((x) => x.followed && inKind(x, k) && x.state === state));
   setHeader({ title: t('nav.equipment'), subtitle: kind ? `${kindName(kind)} · ${number(total(kind))}` : t('equipment.home.subtitle'), back: kind ? { href: link(['equipment']), text: t('equipment.back') } : true });
   if (!stock.items.length) {
     render(main, html`<section class="card">${empty(t('equipment.nothing'))}</section>`);
@@ -255,11 +257,11 @@ export async function show(main, route) {
 
   const family = Object.keys(FAMILIES).find((f) => FAMILIES[f].includes(kind));
   const tabs = kind ? FAMILIES[family].filter((k) => k === kind || (total(k) && !(k === 'firewall' && firewalls && firewalls.firewalls.length))) : [];
-  const tab = (k) => html`<a class="${k === kind ? 'on' : ''}" href="${link(['equipment'], { kind: k })}"${k === kind ? html` aria-current="page"` : ''}>${tileIcon(kindPicture(k), 18)}<span>${kindName(k)}</span><b>${number(total(k))}</b>${watch(k) ? html`<i class="rk-alert" title="${t('equipment.stat.to_watch')}"></i>` : ''}</a>`;
+  const tab = (k) => html`<a class="${k === kind ? 'on' : ''}" href="${link(['equipment'], { kind: k })}"${k === kind ? html` aria-current="page"` : ''}>${tileIcon(kindPicture(k), 18)}<span>${kindName(k)}</span><b>${number(total(k))}</b>${watch(k) ? html`<i class="rk-alert ${watch(k)}" title="${t('equipment.stat.to_watch')}"></i>` : ''}</a>`;
   const bodies = { physical: () => drawnList(of.physical), storage: () => drawnList(of.storage), system: () => systemList(of.system, endpoints, route.query.get('os')), wifi: () => of.wifi.map(controller), printer: () => drawnList(of.printer), other: () => drawnList(of.other) };
   const drawn = kind && (kind === 'ups' ? ups && ups.ups.length : kind === 'wifi' ? of.wifi.length || points.length : TABS.includes(kind) && of[kind].some((m) => m.detailed || drawingOf(m) || !['printer', 'other'].includes(kind)));
   render(main, html`${kind ? html`<nav class="rk-tabs${tabs.length > 5 ? ' many' : ''}" aria-label="${t('nav.equipment')}"><a href="${link(['equipment'])}">${icon('organise', 18)}<span>${t('equipment.home.title')}</span></a>${tabs.map(tab)}</nav>` : ''}
-    <div id="equipment-finder"></div>${endpoints && endpoints.items.length && !endpoints.items.some((d) => d.vendor) ? html`<p class="note">${t('home.devices.no_vendors')}</p>` : ''}<div id="equipment-body">${kind ? (drawn && bodies[kind] ? bodies[kind]() : '') : overview(stock, switches, firewalls)}<div id="equipment-tab"></div></div>`);
+    ${kind === 'switch' ? html`<section class="card eq-others"><span>${t('equipment.add_switches')}</span>${librenmsAdd() ? html`<a class="button ghost small" href="${librenmsAdd()}" target="_blank" rel="noopener">${t('who.relay.add_link')} ↗</a>` : ''}</section>` : ''}<div id="equipment-finder"></div>${endpoints && endpoints.items.length && !endpoints.items.some((d) => d.vendor) ? html`<p class="note">${t('home.devices.no_vendors')}</p>` : ''}<div id="equipment-body">${kind ? (drawn && bodies[kind] ? bodies[kind]() : '') : overview(stock, switches, firewalls)}<div id="equipment-tab"></div></div>`);
   applyWidths(main);
   const body = main.querySelector('#equipment-body');
   const below = main.querySelector('#equipment-tab');

@@ -26,6 +26,7 @@ SEVERITY = ('critical', 'warning', 'info', 'ok', 'unknown')
 
 BRANDS = (
     ('Dell', r'\bdell\b|poweredge|powervault|data ?domain|\bemc\b|equallogic|compellent|\bdrac\b'),
+    ('HP', r'laserjet|officejet|designjet|pagewide|jetdirect'),
     ('HPE', r'\bhpe?\b|hewlett|proliant|nimble|\bilo\b'),
     ('Synology', r'synology|\bdsm\b|^(ds|rs)\d{3,4}'),
     ('QNAP', r'qnap|^(ts|tvs|tes)-\d'),
@@ -55,6 +56,20 @@ BRANDS = (
     ('Samsung', r'samsung'),
     ('OKI', r'\boki(data)?\b|okilan'),
     ('Zyxel', r'zyxel'),
+    ('Buffalo', r'\bbuffalo\b|terastation|linkstation'),
+    ('Netgear', r'netgear|readynas'),
+    ('Asustor', r'asustor'),
+    ('Infortrend', r'infortrend|eonstor'),
+    ('Nutanix', r'nutanix'),
+    ('Inspur', r'inspur'),
+    ('ASUS', r'\basus\b'),
+    ('Gigabyte', r'gigabyte'),
+    ('Quantum', r'\bquantum\b|scalar i\d'),
+    ('Hitachi', r'hitachi'),
+    ('MikroTik', r'mikrotik|routeros'),
+    ('Juniper', r'juniper|junos'),
+    ('Ubiquiti', r'ubiquiti|\bubnt\b|edgeos|\bunifi\b'),
+    ('Teltonika', r'teltonika'),
 )
 SYSTEMS = {  # os of LibreNMS -> name of the system, when it is not the brand of the box
     'windows': 'Windows', 'linux': 'Linux', 'vmware-esxi': 'VMware ESXi', 'vmware-vcsa': 'VMware vCenter',

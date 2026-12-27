@@ -46,6 +46,7 @@
 .eq-kind em { font-style: normal; font-weight: 600; font-size: 13.5px; }
 .eq-kind small { color: var(--muted); font-size: 12px; }
 .eq-kind.alert::after { content: ""; position: absolute; top: 12px; right: 12px; width: 9px; height: 9px; border-radius: 50%; background: #f87171; }
+.eq-kind.alert.watch::after { background: #fbbf24; }
 @media (prefers-reduced-motion: reduce) { .eq-kind, .eq-kind:hover { transition: none; transform: none; } }
 
 /* printer */
@@ -62,3 +63,10 @@
 .pr-bar.magenta u { background: #db2777; }
 .pr-bar.yellow u { background: #eab308; }
 .pr-bar.paper u { background: #60a5fa; }
+
+/* a printer: its drawing beside its toners and its paper */
+.pr-machine { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 22px; align-items: center; margin-top: 10px; }
+.pr-machine .rk { width: 100%; max-height: 250px; }
+.eq-alone .pr-machine { grid-template-columns: 260px minmax(0, 1fr); }
+.eq-alone .pr-machine .rk { max-height: 360px; }
+@media (max-width: 640px) { .pr-machine, .eq-alone .pr-machine { grid-template-columns: minmax(0, 1fr); } }

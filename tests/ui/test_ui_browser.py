@@ -3512,11 +3512,9 @@ class Browser(unittest.TestCase):
         page.click('.rk-tabs a:has-text("Stockage")')
         nas = page.locator('.eq-card', has_text='backup-nas')
         expect(nas).to_have_count(1)
-        self.assertEqual(
-            nas.locator('.eq-bay b').all_inner_texts(), ['1', '2', '3', '4']
-        )  # not the number of the model
+        self.assertEqual(nas.locator('svg.rk').count(), 2)  # from the catalogue: eight bays, four disks
+        self.assertEqual(nas.locator('svg.rk').first.locator('g > title').count(), 4)
         self.assertNotEqual(nas.locator('.eq-gauge.level-warning [data-w="92"]').evaluate('e => e.style.width'), '')
-        self.assertEqual(nas.locator('svg.rk').count(), 0)  # a model that is not drawn keeps the diagram
 
         self.visit(page, '#/equipment/80')  # the card leads to its server
         self.assertIn('hypervisor-1', page.inner_text('.ups-head'))
@@ -3562,6 +3560,69 @@ class Browser(unittest.TestCase):
         self.visit(page, '#/equipment?kind=printer')
         self.assertIn('1 toner à remplacer bientôt', page.inner_text('.eq-card'))
         self.assertNotEqual(page.locator('.pr-bar.cyan u').evaluate('e => e.style.width'), '')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_boxes_of_the_makers_and_generated_one(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        found = page.evaluate("""async () => {
+          const { chassisOf } = await import('./components/rack-chassis.js');
+          const { printerShape } = await import('./components/device-drawing.js');
+          const parts = { supplies: [], fans: [], processors: [], disks: [] };
+          const box = (brand, model, disks, kind = 'server') => {
+            const b = chassisOf({ kind, brand, model, ...parts }, disks);
+            return b && (b.nas ? `nas ${b.nas}` : `${b.blade ? 'blade' : b.u} ${b.form} ${b.count}`);
+          };
+          const unknown = chassisOf({ kind: 'server', brand: '', model: 'Example', ...parts, supplies: [1, 2] }, 14);
+          return [
+            [box('Dell', 'PowerEdge R760', 10), box('Dell', 'PowerEdge T440', 4), box('Dell', 'PowerVault ME5084', 84, 'storage'),
+              box('HPE', 'ProLiant DL360 Gen10', 8), box('HPE', 'ProLiant DL380 Gen10', 0), box('HPE', 'ProLiant BL460c Gen9', 2),
+              box('Lenovo', 'ThinkSystem SR650 V2', 20), box('Cisco', 'UCSC-C220-M5SX', 9), box('Supermicro', 'SYS-6029P-TRT', 12),
+              box('Supermicro', 'SYS-1029P', 2), box('Supermicro', 'SYS-620P-TRT', 3), box('Synology', 'RS1221+', 8, 'storage'),
+              box('QNAP', 'TS-1283XU-RP', 12, 'storage'), box('QNAP', 'TS-453D', 4, 'storage'),
+              box('NetApp', 'FAS2750', 24, 'storage')],
+            [unknown.u, unknown.count, unknown.psus, unknown.generated], box('', 'Example', 0),
+            ['Canon iR-ADV C3525', 'HP LaserJet MFP M428fdw', 'Brother HL-L5100DN', 'Zebra ZT410', 'HP DesignJet T1700']
+              .map((model) => printerShape({ brand: '', model })),
+          ];
+        }""")
+        self.assertEqual(
+            found[0],
+            ['2 sff 16', '0 sff 8', '5 lff 84', '1 sff 8', '2 sff 8', 'blade sff 2', '2 sff 24', '1 sff 10', '2 lff 12',
+             '1 sff 8', '2 lff 8', '2 lff 8', '2 lff 12', 'nas 4', '2 sff 24'],
+        )  # fmt: skip
+        self.assertEqual(found[1:], [[2, 14, 2, True], None, ['copier', 'mfp', 'desk', 'label', 'large']])
+        page.context.close()
+
+    def test_port_that_leads_to_a_switch_not_followed(self):
+        page = self.page('fr-FR')
+        with open(os.path.join(EXAMPLES, 'faceplate.json'), encoding='utf-8') as f:
+            port = json.load(f)['ports'][0]
+        seen = dict(mac='28:c6:8e:00:00:01', ip='10.98.1.4', name='', vendor='Netgear')
+        port.update(
+            neighbours=[], access_points=[], desk_switch=None, mac_count=30,
+            relay=dict(reason='optical', announced=0, switches=[seen], switches_total=1),
+        )  # fmt: skip
+        self.visit(page, '#/')
+        text = page.evaluate(
+            """async (port) => {
+              const { whoSection } = await import('./components/port-who.js');
+              const { render } = await import('./core/html.js');
+              const box = document.createElement('div');
+              render(box, whoSection({ device: { device_id: 1, mac_table_read_at: null }, ports: [port] }, port, () => null));
+              return box.textContent;
+            }""",
+            port,
+        )
+        for expected in (
+            'Switch non suivi par LibreNMS',
+            '10.98.1.4',
+            'Netgear',
+            'lnms device:add --v2c',
+            'Derrière cet appareil',
+        ):
+            self.assertIn(expected, text)
         self.assertEqual(page.problems, [])
         page.context.close()
 

@@ -395,6 +395,69 @@
        }
       ]
      },
+     "relay": {
+      "anyOf": [
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "reason": {
+          "type": "string",
+          "enum": [
+           "announced",
+           "optical",
+           "count"
+          ]
+         },
+         "announced": {
+          "type": "integer"
+         },
+         "switches": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "additionalProperties": false,
+           "properties": {
+            "mac": {
+             "type": "string"
+            },
+            "ip": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "name": {
+             "type": "string"
+            },
+            "vendor": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "mac",
+            "ip",
+            "name",
+            "vendor"
+           ]
+          }
+         },
+         "switches_total": {
+          "type": "integer"
+         }
+        },
+        "required": [
+         "reason",
+         "announced",
+         "switches",
+         "switches_total"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "watch": {
       "anyOf": [
        {

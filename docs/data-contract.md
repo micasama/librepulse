@@ -49,7 +49,8 @@ Added in 1.6.0 (LibrePulse 3.2): document `brands`; `os`, `memory_pools`, `ports
 document of an older engine has none.
 
 Added in 1.7.0 (LibrePulse 3.2): kinds `printer` and `other`, and `consumables` (toners, drums, paper) in `equipment.json`, which now has
-every device LibreNMS follows that is in no other document (switches, firewalls, UPSs, access points).
+every device LibreNMS follows that is in no other document (switches, firewalls, UPSs, access points). `relay` of a port
+(`devices/<id>.json`): the port leads to a switch or a device LibreNMS does not follow, with the switches seen behind it.
 
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.

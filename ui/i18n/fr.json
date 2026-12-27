@@ -3515,7 +3515,8 @@
    "host": "Sur cet hôte",
    "one": "Aussi vu sur ce port",
    "several": "Sur ce port",
-   "none": "Vu avant sur ce port"
+   "none": "Vu avant sur ce port",
+   "relay": "Derrière cet appareil"
   },
   "count": {
    "one": "{count} appareil présent",
@@ -3557,7 +3558,37 @@
    "one": "{count} adresse d'une autre borne vue en passant, pas branchée ici.",
    "other": "{count} adresses d'autres bornes vues en passant, pas branchées ici."
   },
-  "read": "Dernier relevé des adresses MAC : {date}"
+  "read": "Dernier relevé des adresses MAC : {date}",
+  "relay": {
+   "switch": "Switch non suivi par LibreNMS",
+   "between": "Appareil intermédiaire non suivi par LibreNMS",
+   "likely": "probable",
+   "optical": {
+    "one": "{count} adresse vue sur ce port optique en 7 jours, et aucun voisin annoncé (LLDP, CDP)",
+    "other": "{count} adresses vues sur ce port optique en 7 jours, et aucun voisin annoncé (LLDP, CDP)"
+   },
+   "count": {
+    "one": "{count} adresse vue sur ce port en 7 jours, et aucun voisin annoncé (LLDP, CDP)",
+    "other": "{count} adresses vues sur ce port en 7 jours, et aucun voisin annoncé (LLDP, CDP)"
+   },
+   "announced": {
+    "one": "{count} appareil s'annonce sur ce port",
+    "other": "{count} appareils s'annoncent sur le même port : ce qui les relie (petit switch, convertisseur, pont radio) ne s'annonce pas"
+   },
+   "candidates": {
+    "one": "Sans doute celui-ci, vu derrière le port :",
+    "other": "Sans doute l'un de ces {count} switchs vus derrière le port :"
+   },
+   "how": "Comment en savoir plus ?",
+   "add": "Activez SNMP sur {ip}, puis ajoutez-le dans LibreNMS :",
+   "add_link": "page « Ajouter un appareil »",
+   "community": "COMMUNAUTÉ",
+   "find": "Aucun switch n'a été reconnu derrière ce port : suivez la fibre ou le câble, ou l'étiquette du port, pour trouver l'appareil.",
+   "ask": "Demandez à {switch} ce qu'il voit : les commandes « voisins LLDP » et « module optique » sont dans « Toutes les commandes », plus bas.",
+   "then": "Avec LLDP activé des deux côtés et l'appareil suivi par LibreNMS, la liaison se dessine toute seule ici et sur la carte.",
+   "through": "À travers un appareil que LibreNMS ne suit pas",
+   "through_one": "Sans doute à travers un switch non suivi : {name}"
+  }
  },
  "alerts": {
   "title": "Alertes de sécurité",
@@ -4224,7 +4255,10 @@
     "other": "{count} autres sont vus par les switchs sans être suivis par LibreNMS."
    },
    "others_show": "Voir la liste"
-  }
+  },
+  "made": "dessin généré",
+  "made_note": "Ce modèle n'est pas dans le catalogue des façades : le boîtier est dessiné d'après ce que LibreNMS relève (disques, alimentations, ventilateurs, ports). Sa hauteur et la place des pièces sont indicatives.",
+  "add_switches": "Ces switchs sont vus derrière un port, LibreNMS ne les suit pas. Ajoutés en SNMP, ils auraient leur façade, leurs ports et leur place sur la carte."
  },
  "age": {
   "polled": "LibreNMS ne relève plus les switchs depuis le {date}.",

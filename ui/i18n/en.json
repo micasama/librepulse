@@ -3515,7 +3515,8 @@
    "host": "On this host",
    "one": "Also seen on this port",
    "several": "On this port",
-   "none": "Seen on this port before"
+   "none": "Seen on this port before",
+   "relay": "Behind this device"
   },
   "count": {
    "one": "{count} device present",
@@ -3557,7 +3558,37 @@
    "one": "{count} address of another access point seen in passing, not plugged in here.",
    "other": "{count} addresses of other access points seen in passing, not plugged in here."
   },
-  "read": "Last reading of the MAC addresses: {date}"
+  "read": "Last reading of the MAC addresses: {date}",
+  "relay": {
+   "switch": "Switch not followed by LibreNMS",
+   "between": "Device in between, not followed by LibreNMS",
+   "likely": "likely",
+   "optical": {
+    "one": "{count} address seen on this optical port in 7 days, and no announced neighbour (LLDP, CDP)",
+    "other": "{count} addresses seen on this optical port in 7 days, and no announced neighbour (LLDP, CDP)"
+   },
+   "count": {
+    "one": "{count} address seen on this port in 7 days, and no announced neighbour (LLDP, CDP)",
+    "other": "{count} addresses seen on this port in 7 days, and no announced neighbour (LLDP, CDP)"
+   },
+   "announced": {
+    "one": "{count} device announces itself on this port",
+    "other": "{count} devices announce themselves on the same port: what links them (small switch, media converter, radio bridge) does not"
+   },
+   "candidates": {
+    "one": "Most likely this one, seen behind the port:",
+    "other": "Most likely one of these {count} switches seen behind the port:"
+   },
+   "how": "How to know more?",
+   "add": "Turn SNMP on on {ip}, then add it to LibreNMS:",
+   "add_link": "“Add device” page",
+   "community": "COMMUNITY",
+   "find": "No switch was recognised behind this port: follow the fibre or the cable, or the label of the port, to find the device.",
+   "ask": "Ask {switch} what it sees: the “LLDP neighbours” and “optical module” commands are in “All commands”, below.",
+   "then": "With LLDP on at both ends and the device followed by LibreNMS, the link draws itself here and on the map.",
+   "through": "Through a device LibreNMS does not follow",
+   "through_one": "Most likely through a switch that is not followed: {name}"
+  }
  },
  "alerts": {
   "title": "Security alerts",
@@ -4224,7 +4255,10 @@
     "other": "{count} others are seen by the switches but not followed by LibreNMS."
    },
    "others_show": "See the list"
-  }
+  },
+  "made": "generated drawing",
+  "made_note": "This model is not in the catalogue of faceplates: its box is drawn from what LibreNMS reads (disks, power supplies, fans, ports). Its height and the place of the parts are indicative.",
+  "add_switches": "These switches are seen behind a port; LibreNMS does not follow them. Added over SNMP, they would have their faceplate, their ports and their place on the map."
  },
  "age": {
   "polled": "LibreNMS has not read the switches since {date}.",

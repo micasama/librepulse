@@ -1,6 +1,6 @@
 // rack.js - front, rear and inside of a physical server or storage, drawn after its model, with what LibreNMS reads: disks, power
-// supplies, network cards, processors, memory, fans. Only for the models below, drawn from the guides of their makers; every
-// other one keeps the diagram of equipment-drawing.js. The number of empty bays and the place of the cards are indicative.
+// supplies, network cards, processors, memory, fans. The models below are drawn from the guides of their makers; the others get the
+// box of rack-chassis.js, or one made from what is read. The number of empty bays and the place of the cards are indicative.
 // micasama - GPL-3.0-or-later
 
 import { html } from '../core/html.js';
@@ -8,6 +8,8 @@ import { t } from '../core/i18n.js';
 import { faceMark } from '../core/brands.js';
 import { known, machineName } from '../core/equipment.js';
 import { diskLevel, diskTitle, shortName } from './equipment-drawing.js';
+import { chassisOf } from './rack-chassis.js';
+import { blade, front, heightOf, nameplate, rear, towerFront, towerRear } from './rack-generic.js';
 import { LIGHT, R, T, fan, led, lying, lying35, psu, psuName, ring, rj45, screw, serial, sfp, standing, usb, vent, vga } from './rack-parts.js';
 
 // ---- disks in their bays
@@ -81,20 +83,21 @@ function qnap1u(m, side) {
 }
 
 // Bays of a desktop model, from its name: DS920+ takes four disks, DS1522+ five. 0: not known.
-const DS_BAYS = [[/^DS1\d\d\b/, 1], [/^DS[27]\d\d/, 2], [/^DS[49]\d\d/, 4], [/^DS15\d\d/, 5], [/^DS16\d\d/, 6], [/^DS18\d\d/, 8]];
+const DS_BAYS = [[/^DS620slim/i, 6], [/^DS1\d\d(?!\d)/, 1], [/^DS[27]\d\d(?!\d)/, 2], [/^DS[49]\d\d(?!\d)/, 4], [/^DS(10|15)\d\d/, 5], [/^DS16\d\d/, 6], [/^DS18\d\d/, 8], [/^DS(2[14]|36)\d\d/, 12]];
 function dsBays(m) {
   const found = DS_BAYS.find(([test]) => test.test(m.model));
   return found && m.disks.length <= found[1] ? found[1] : m.disks.length <= 8 ? m.disks.length : 0;
 }
 
-function synology(m, side) {
+// a storage that stands on a desk, of any maker; bays: how many
+function desktop(m, side, bays) {
   const slim = /slim/i.test(m.model);
-  const list = inBays(m.disks, dsBays(m), 1);
+  const list = inBays(m.disks, bays, 1);
   const [w, h] = slim ? [330, 290] : [Math.max(300, 88 + list.length * 88), 366];
   const inner = w - 88;
   if (side === 'front') {
     const bw = inner / list.length;
-    return frame(w, h, html`${R(0, 0, w, h, 'url(#rk-black)', slim ? 16 : 12, '#0B0E12', 2)}${faceMark('synology', 20, 11, 92, 27)}${T(w - 18, 30, m.model, 13, '#94A3B8', { a: 'end' })}
+    return frame(w, h, html`${R(0, 0, w, h, 'url(#rk-black)', slim ? 16 : 12, '#0B0E12', 2)}${nameplate(m, 20, 11, 92, 27)}${T(w - 18, 30, m.model, 13, '#94A3B8', { a: 'end' })}
       ${list.map((d, i) => html`<g><title>${d ? d.title : ''}</title>${R(18 + i * bw, 46, bw - 6, h - 70, 'url(#rk-tray)', 4, '#050608')}<rect x="${24 + i * bw}" y="58" width="${bw - 18}" height="${h - 168}" fill="url(#rk-slit)" opacity=".9"/>${R(24 + i * bw, h - 98, bw - 18, 60, '#15191F', 4, '#4B5563')}${T(15 + i * bw + bw / 2, h - 62, d ? d.n : '', 20, '#E5EAF3', { w: 700 })}${led(15 + i * bw + bw / 2, h - 48, d ? d.level : 'off', 3)}${d ? ring(18 + i * bw, 46, bw - 6, h - 70, d.level) : ''}</g>`)}
       ${T(w - 30, 62, 'STATUS', 8.5)}${led(w - 30, 72, m.reachable ? 'ok' : 'off')}${list.slice(0, 5).map((d, i) => html`${T(w - 37, 97 + i * 21, `DISK ${i + 1}`, 8.5)}${led(w - 12, 94 + i * 21, m.reachable && d ? d.level : 'off')}`)}${usb(w - 42, h - 98)}<circle cx="${w - 30}" cy="${h - 48}" r="13" fill="#1B2027" stroke="${m.reachable ? '#3B82F6' : '#475569'}" stroke-width="2.5"/>`, m, side);
   }
@@ -131,12 +134,29 @@ const MODELS = [
   [(m) => m.brand === 'Dell' && /^PowerEdge R([2-4]\d0|6\d\d5?)(xs|xa)?$/.test(m.model) && inBox(m).length <= 10 && m.supplies.length <= 2, dell1u],
   [(m) => m.brand === 'Dell' && /^PowerStore/.test(m.model) && count(m, 25), powerStore],
   [(m) => m.brand === 'Dell' && m.members.some((x) => x.system === 'Data Domain'), dataDomain],
-  [(m) => m.brand === 'Synology' && /^DS\d/.test(m.model) && dsBays(m) > 0, synology],
   [(m) => m.brand === 'QNAP' && /^TS-4\d\dU/.test(m.model) && count(m, 4), qnap1u],
 ];
-export const drawingOf = (m) => (MODELS.find(([test]) => test(m)) || [])[1] || null;
-export const isTower = (m) => drawingOf(m) === synology;
-export const opens = (m) => drawingOf(m) === dell1u && m.processors.length > 0;   // inside() has something to show
+
+// The box of a machine: { draw(m, side), tower, generated }, null when nothing is known of it. draw gives null for a side that is
+// not to be seen (the rear of a blade).
+function boxOf(m) {
+  if (!['server', 'storage'].includes(m.kind)) return null;
+  const known = MODELS.find(([test]) => test(m));
+  if (known) return { draw: known[1] };
+  if (m.brand === 'Synology' && /^DS\d/.test(m.model) && dsBays(m) > 0) return { draw: (x, side) => desktop(x, side, dsBays(x)), tower: true };
+  const disks = inBox(m);
+  const box = chassisOf(m, disks.length);
+  if (!box) return null;
+  if (box.nas) return { draw: (x, side) => desktop(x, side, box.nas), tower: true };
+  const list = inBays(disks, box.count, 1);
+  if (box.blade) return { draw: (x, side) => (side === 'front' ? frame(1000, 130, blade(x, list), x, side) : null) };
+  if (!box.u) return { draw: (x, side) => frame(300, 420, side === 'front' ? towerFront(x, box, list) : towerRear(x, box), x, side), tower: true };
+  return { draw: (x, side) => frame(1000, heightOf(box.u), side === 'front' ? front(x, box, list) : rear(x, box), x, side), generated: box.generated };
+}
+export const drawingOf = (m) => (boxOf(m) || {}).draw || null;
+export const isTower = (m) => Boolean((boxOf(m) || {}).tower);
+export const isGenerated = (m) => Boolean((boxOf(m) || {}).generated);
+export const opens = (m) => m.kind === 'server' && Boolean(boxOf(m)) && !isTower(m) && m.processors.length > 0;   // inside() has something to show
 
 export function inside(m) {
   const H = 470;

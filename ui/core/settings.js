@@ -44,6 +44,9 @@ export function librenmsBase() {
   return LIBRENMS_URL;
 }
 
+// The page of LibreNMS that adds a device.
+export const librenmsAdd = () => (librenmsBase() ? new URL('addhost', librenmsBase()).href : null);
+
 export function librenmsDevice(deviceId) {
   if (!librenmsBase() || !Number.isInteger(deviceId)) return null;
   return new URL(`device/device=${deviceId}/`, librenmsBase()).href;

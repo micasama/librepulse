@@ -9,6 +9,7 @@
 .rk-tabs a.on { color: #fff; background: linear-gradient(135deg, #2f6fe4, #6d4be0); }
 .rk-tabs a.on b { background: rgba(255, 255, 255, .22); }
 .rk-alert { width: 8px; height: 8px; border-radius: 50%; background: #f87171; }
+.rk-alert.watch { background: #fbbf24; }
 
 /* faceplates: dark metal in both themes */
 .rk-views { display: grid; gap: 10px; margin: 8px 0 12px; }

@@ -8,6 +8,7 @@ import { dateTime, shortDate } from '../core/format.js';
 import { link } from '../core/router.js';
 import { icon } from '../core/icons.js';
 import { canWrite } from '../core/api.js';
+import { librenmsAdd } from '../core/settings.js';
 import { chip, proofLevel, deviceBadge, deskButtons, normaliseMac } from './ui.js';
 import { deskToCheck } from '../core/choices.js';
 import { accessPoints, ownCable } from './faceplate.js';
@@ -21,7 +22,7 @@ const isPhone = ({ device, neighbour }) => (device ? device.type === 'phone' : /
 const same = (a, b) => Boolean(a && b) && a.toLowerCase() === b.toLowerCase();
 
 // {kind, cable: [{device, neighbour, point}], behind: [device], passing: number of addresses of other access points}
-// kind: link (another switch), host (virtual machines), ap, phone, desk (small switch), one, several, none.
+// kind: link (another switch), relay (something LibreNMS does not follow, several devices behind), host (virtual machines), ap, phone, desk (small switch), one, several, none.
 export function whoIsThere(p) {
   const rest = [...p.devices];
   const take = (test) => { const i = rest.findIndex(test); return i < 0 ? null : rest.splice(i, 1)[0]; };
@@ -40,6 +41,10 @@ export function whoIsThere(p) {
   if (p.desk_switch) {
     const box = take((d) => d.type === 'switch');
     return { kind: 'desk', cable: [{ desk: true, device: box }], behind: [...announced.map((c) => c.device || standIn(c)), ...rest], passing: 0 };
+  }
+  if (p.relay) {
+    const box = p.relay.switches.length === 1 ? take((d) => same(d.mac, p.relay.switches[0].mac)) : null;
+    return { kind: 'relay', cable: [{ relay: true, device: box }], behind: [...announced.map((c) => c.device || standIn(c)), ...rest], passing: 0 };
   }
   if (announced.length > 1) return { kind: 'several', cable: [], behind: [...announced.map((c) => c.device || standIn(c)), ...rest], passing: 0 };
   if (points.length) {
@@ -98,8 +103,24 @@ export function noteEquipment(doc) {
 
 const plate = (name, tone = '') => html`<span class="who-icon ${tone}">${icon(name, 24)}</span>`;
 
+// What stands between this port and the devices behind it, how it is known, and how to know more.
+function relayCard(doc, p) {
+  const { reason, announced, switches, switches_total: total } = p.relay;
+  const add = librenmsAdd();
+  const one = (s) => html`<li><b>${s.name || s.ip || s.mac}</b> ${facts([s.ip && s.ip !== (s.name || s.ip) ? s.ip : '', s.ip || s.name ? s.mac : '', s.vendor])}</li>`;
+  const first = switches.find((s) => s.ip);
+  return html`<div class="who-device">${plate('switch', 'warn')}<div class="neighbour-text"><b>${t(reason === 'announced' ? 'who.relay.between' : 'who.relay.switch')}</b> ${chip('warning', t('who.relay.likely'))}
+      ${facts([t(`who.relay.${reason}`, { count: reason === 'announced' ? announced : p.mac_count })])}</div></div>
+    ${switches.length ? html`<div class="who-relay"><b>${t('who.relay.candidates', { count: total })}</b><ul>${switches.map(one)}</ul></div>` : ''}
+    <details class="who-how"${switches.length ? '' : html` open`}><summary>${t('who.relay.how')}</summary><ol>
+      ${first ? html`<li>${t('who.relay.add', { ip: first.ip })} ${add ? html`<a href="${add}" target="_blank" rel="noopener">${t('who.relay.add_link')} ↗</a>` : ''}<code>lnms device:add --v2c -c ${t('who.relay.community')} ${first.ip}</code></li>` : html`<li>${t('who.relay.find')}</li>`}
+      <li>${t('who.relay.ask', { switch: doc.device.name || t('common.switch') })}</li><li>${t('who.relay.then')}</li></ol></details>
+    <div class="verdict-line">${deskButtons(doc.device.device_id, p, p.short_name || p.name)}</div>`;
+}
+
 function cableCard(c, kind, doc, p, switchLink) {
   const n = c.neighbour;
+  if (c.relay) return relayCard(doc, p);
   if (c.desk) {
     const checked = !deskToCheck(p);
     const d = c.device;
@@ -131,7 +152,7 @@ function cableCard(c, kind, doc, p, switchLink) {
 function list(devices, kind, doc) {
   const there = devices.filter(isThere);
   const gone = devices.filter((d) => !isThere(d)).sort((a, b) => (b.last_seen || 0) - (a.last_seen || 0));
-  const small = kind === 'link' || kind === 'host' || there.length > SHOWN;
+  const small = kind === 'link' || kind === 'relay' || kind === 'host' || there.length > SHOWN;
   const some = (items, compact) => html`${items.slice(0, SHOWN).map((d) => deviceCard(d, { small: compact }))}
     ${items.length > SHOWN ? html`<details class="who-more"><summary>${t('who.others', { count: items.length - SHOWN })}</summary>${items.slice(SHOWN).map((d) => deviceCard(d, { small: compact }))}</details>` : ''}`;
   return html`${some(there, small)}${gone.length ? html`<details class="who-gone"><summary>${t(there.length ? 'who.gone_others' : 'who.gone_list', { count: gone.length, date: dateTime(doc.device.mac_table_read_at) })}</summary>${some(gone, true)}</details>` : ''}`;
@@ -149,7 +170,7 @@ export function whoSection(doc, p, switchLink) {
     ${cable.length || nothing ? html`<h3>${t('who.cable')}</h3><div class="who-card main">${cable.map((c) => cableCard(c, kind, doc, p, switchLink))}${nothing ? html`<div class="muted-text">${nothing}</div>` : ''}</div>` : ''}
     ${behind.length || summary || passing ? html`<h3>${t(`who.behind.${kind}`)} <span class="who-count">${summary ? '' : count}</span></h3>
       <div class="who-card">${summary ? html`<div class="muted-text">${summary}</div>` : list(behind, kind, doc)}
-      ${kind === 'link' && behind.length ? html`<div class="who-note">${t('who.link_note')}</div>` : ''}
+      ${['link', 'relay'].includes(kind) && behind.length ? html`<div class="who-note">${t('who.link_note')}</div>` : ''}
       ${passing ? html`<div class="who-note">${t('who.passing', { count: passing })}</div>` : ''}</div>` : ''}
     ${read && (p.devices.length || nothing) ? html`<div class="who-read">${t('who.read', { date: dateTime(read) })}</div>` : ''}</section>`;
 }

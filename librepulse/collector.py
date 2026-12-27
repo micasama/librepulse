@@ -35,6 +35,7 @@ from .analysis import ups as U
 from .analysis import vlans as V
 from .analysis.chassis import has_combo_ports
 from .analysis.recognition import LIBRENMS_TYPES, Context, bare_mac
+from .analysis.relays import relay
 from .anomalies import AnomalyLog
 from .librenms import LibreNMS, LibreNMSError, open_librenms
 from .librenms import settings as db_settings
@@ -195,6 +196,7 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
     )
 
     behind, random_addresses = _behind_shared_ports(lnms, net, switches, lldp)
+    _relays(switches, behind)
 
     opt.progress('names of the devices (DNS)')
     dns_stats = dns.resolve_pending(min(opt.dns_budget, QUICK_DNS_SECONDS) if opt.quick else opt.dns_budget)
@@ -607,6 +609,16 @@ def _snmp(
             combo['read_at'] = now
             mem.save(M.SNMP, dict(poe=poe, combo=combo))
     return (poe['switches'] if conf.poe else {}), (combo['switches'] if conf.poe else {})
+
+
+def _relays(switches: list[dict[str, Any]], behind: list[dict[str, Any]]) -> None:
+    """Marks the ports that lead to something LibreNMS does not follow (port['relay'])."""
+    by_port: dict[int, list[dict[str, Any]]] = {}
+    for d in behind:
+        by_port.setdefault(d['port_id'], []).append(d)
+    for sw in switches:
+        for p in sw['ports']:
+            p['relay'] = relay(p, p['devices'] or by_port.get(p['port_id'], []))
 
 
 def _behind_shared_ports(

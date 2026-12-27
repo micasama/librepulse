@@ -89,7 +89,8 @@ DYNAMIC_KEYS = {
     'settings.news.access': ['direct', 'proxy'],
     'settings.news.error': ['unreachable', 'refused', 'http', 'too_large', 'format', 'address'],
     'aggregates': ['deduced', 'deduced_help', 'probable', 'probable_help', 'unknown', 'unknown_help'],
-    'who.behind': ['ap', 'desk', 'host', 'link', 'none', 'one', 'phone', 'several'],
+    'who.behind': ['ap', 'desk', 'host', 'link', 'none', 'one', 'phone', 'several', 'relay'],
+    'who.relay': ['announced', 'optical', 'count'],
     'firewalls.stat': ['alerts', 'alone', 'boxes', 'pairs', 'to_confirm', 'unfollowed'],
     'firewalls.col': [
         'address',
