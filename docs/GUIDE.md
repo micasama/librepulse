@@ -426,6 +426,7 @@ La carte « Switchs de bureau » reste dans LibreNMS : supprimez-la depuis *Maps
 | Page vide ou « données absentes » | `/var/log/librepulse/collect.log` ; lancer un passage à la main : `sudo -u librenms librepulse collect --config /etc/librepulse/librepulse.conf --verbose` |
 | Une fonction manque (voisins, VLAN, PoE…) | **État de LibrePulse** ou `check-schema` : il dit quelle table ou colonne de LibreNMS manque |
 | Pas d'alertes de sécurité | **Paramètres › Alertes et actualités** dit quelle source ne répond pas ; détail dans `/var/log/librepulse/news.log` |
+| Une nouveauté n'apparaît pas après une mise à jour | recharger la page (F5) : un onglet ouvert avant la 3.1.1 garde l'ancienne. Puis `sudo ./install.sh --check` : la version installée et celle des données doivent être les mêmes |
 | Données anciennes | `/etc/cron.d/librepulse` présent ? `grep librepulse /var/log/syslog` ; un autre passage en cours garde le verrou (code 4) |
 | Vignettes d'appareils à « – », bandeau « LibreNMS ne relève plus » ou « tables MAC » | LibreNMS lui-même a cessé de lire les switchs : poller et découverte (`./validate.php`, module `fdb-table`). Les appareils sont comptés sur 7 jours. Normal sur un LibreNMS de test rempli avec une copie |
 | Demandes de la page sans effet | `/var/log/librepulse/tasks.log` ; les relances de services sont dans le journal système (`journalctl -t librepulse`) |
