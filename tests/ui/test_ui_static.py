@@ -18,6 +18,9 @@ import unittest
 
 sys.dont_write_bytecode = True
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, ROOT)
+from librepulse.analysis import systems  # noqa: E402
+
 UI = os.path.join(ROOT, 'ui')
 SCHEMAS = os.path.join(ROOT, 'contract', 'schemas')
 with open(os.path.join(SCHEMAS, 'maintenance.schema.json'), encoding='utf-8') as _f:
@@ -144,12 +147,24 @@ DYNAMIC_KEYS = {
         'temperature',
         'state',
     ],
-    'equipment.col': ['disk', 'state', 'temperature', 'endurance', 'sectors'],
+    'equipment.col': [
+        *('disk', 'state', 'temperature', 'endurance', 'sectors'),
+        *('card', 'speed', 'received', 'sent', 'errors', 'mac'),
+    ],
     'equipment.followed': ['server', 'storage', 'wifi_controller'],
     'equipment.health': ['ok', 'warning', 'critical', 'unknown', 'offline', 'ping'],
     'equipment.kind': ['server', 'storage', 'wifi_controller'],
-    'equipment.kinds': ['server', 'storage', 'wifi_controller'],
-    'equipment.part': ['disks', 'supplies'],
+    'equipment.tab': ['physical', 'storage', 'system', 'ups', 'wifi'],
+    'equipment.side': ['front', 'rear', 'inside'],
+    'equipment.os.family': sorted(
+        {*(f for f, _ in systems.FAMILIES), *(f for f, _ in systems.NAMES.values()), 'windows', 'linux'}
+    ),
+    'equipment.os.fact': [
+        *('address', 'uptime', 'processor', 'swap', 'committed', 'cached'),
+        *('card', 'sessions', 'processes', 'outages', 'seen_by'),
+    ],
+    'equipment.os.state': MACHINE['guests']['items']['properties']['state']['enum'],
+    'equipment.part': ['disks', 'supplies', 'fans', 'modules'],
     'equipment.reason': MACHINE['reasons']['items']['properties']['code']['enum'],
     'equipment.role': ['system', 'card'],
     'equipment.stat': ['followed', 'to_watch', 'offline', 'ping', 'power'],
@@ -407,6 +422,7 @@ DYNAMIC_KEYS = {
     'logs.levels': ['all', 'warning', 'critical'],
     'logs.state': ['waiting', 'absent', 'unreadable', 'off'],
     'logs.problem': ['refused', 'failed'],
+    'settings.brand_from': ['chosen', 'librenms', 'none'],
     'settings.where': ['all', 'page', 'tv'],
     'settings.backup_part': ['config', 'data', 'state'],
     'settings.backup_files': ['config', 'data', 'state'],
@@ -615,6 +631,8 @@ class Markup(unittest.TestCase):
             'home-widget-ups.js',
             'home-widget-equipment.js',
             'ups-list.js',
+            'ups.js',  # tabs of equipment.js
+            'access-points.js',
         }
         for path in glob.glob(os.path.join(UI, 'views', '*.js')):
             name = os.path.basename(path)

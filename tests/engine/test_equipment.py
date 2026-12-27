@@ -8,11 +8,14 @@ micasama - GPL-3.0-or-later
 
 import os
 import sys
+import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 from librepulse.analysis import equipment as Q  # noqa: E402
+from librepulse.analysis import systems as S  # noqa: E402
+from librepulse.sources import brands as B  # noqa: E402
 
 NOW = 1_796_126_400
 
@@ -79,6 +82,115 @@ def one(*args, **kw):
 
 def codes(m):
     return [(r['code'], r['level'], r['names']) for r in m['reasons']]
+
+
+class Systems(unittest.TestCase):
+    """What analysis/systems.py reads. The texts have the shapes LibreNMS stores."""
+
+    CARD = dict(ifName='eth0', ifDescr='eth0', ifType='ethernetCsmacd', ifOperStatus='up', ifSpeed=10**9)
+
+    def os(self, mac='0a0000000001', **device):
+        return S.system(dict(type='server', **device), S.network([dict(self.CARD, ifPhysAddress=mac)]))
+
+    def test_operating_systems(self):
+        w = self.os(
+            os='windows', version='Server 2022 (21H2)', sysDescr='Software: Windows Version 6.3 (Build 20348 x)',
+            mac='00:50:56:0a:00:01',
+        )  # fmt: skip
+        self.assertEqual(
+            (w['family'], w['name'], w['release'], w['build'], w['hypervisor']),
+            ('windows', 'Windows Server 2022', '21H2', '20348', 'vmware'),
+        )
+        for features, description, expected in (
+            ('Debian 13.8', '', ('debian', 'Debian 13.8')),
+            ('Ubuntu 24.04', '', ('ubuntu', 'Ubuntu 24.04')),
+            ('Rocky Linux 9.4', '', ('rocky', 'Rocky Linux 9.4')),
+            ('', 'Linux host-1 6.12 #1 SMP Debian 6.12.1-1 x86_64', ('debian', 'Debian')),
+            ('', 'Linux host-1 5.10 x86_64', ('linux', 'Linux')),
+        ):
+            x = self.os(os='linux', version='6.12.1', features=features, sysDescr=description)
+            self.assertEqual((x['family'], x['name'], x['kernel']), (*expected, '6.12.1'))
+        self.assertEqual(self.os(os='vmware-esxi', version='8.0.3', hardware='VMware x')['hypervisor'], '')
+        self.assertIsNone(self.os(os='ping'))
+        self.assertIsNone(S.system(dict(type='management', os='drac'), []))
+
+    def test_virtual_only_when_proven(self):
+        def of(*macs, hardware=''):
+            cards = S.network([dict(self.CARD, ifPhysAddress=m) for m in macs])
+            return S.hypervisor(dict(os='linux', hardware=hardware), cards)
+
+        self.assertEqual(of('005056000001'), 'vmware')
+        self.assertEqual(of('525400000001'), 'kvm')
+        self.assertEqual(of('005056000001', '0a0000000001'), '')  # a real card: the machine is not proven virtual
+        self.assertEqual(of(), '')
+        self.assertEqual(of(hardware='VMware Virtual Platform'), 'vmware')
+
+    def test_network_cards(self):
+        def card(name, descr='', mac='0a0000000001', **more):
+            return dict(self.CARD, ifName=name, ifDescr=descr or name, ifPhysAddress=mac, **more)
+
+        host = S.network([
+            card('vmnic0', 'Device vmnic0 at 129:00.0 bnxtnet', ifInOctets_rate=100, ifOutOctets_rate=50),
+            card('vmnic4', 'Device vmnic4 at 193:00.0 bnxtnet'),
+            card('Servers', 'vSwitch0') | dict(ifType='ieee8023adLag'),  # a port group of ESXi, which is not a card
+        ])  # fmt: skip
+        self.assertEqual([(p['name'], p['slot'], p['mac']) for p in host],
+                         [('vmnic0', '129', '0a:00:00:00:00:01'), ('vmnic4', '193', '0a:00:00:00:00:01')])  # fmt: skip
+        self.assertEqual((host[0]['in_bps'], host[0]['out_bps'], host[0]['errors_per_second']), (800, 400, None))
+        found = S.network([
+            card('eth0', ifInErrors_rate=0.5, ifOutErrors_rate=None),
+            card('Ethernet0-WFP Native MAC Layer LightWeight Filter-0000'),
+            card('docker0'), card('lo'), card('eth9', mac='000000000000'), card('vmk0') | dict(ifType='propVirtual'),
+            card('eth1') | dict(ifOperStatus='down'),
+        ])  # fmt: skip
+        self.assertEqual([(p['name'], p['up']) for p in found], [('eth0', True), ('eth1', False)])
+        self.assertEqual((found[0]['errors_per_second'], found[1]['speed_bps']), (0.5, None))
+
+    def test_dhcp_and_memory(self):
+        scopes = S.dhcp([
+            sensor('count', 'x', 3, 'noAddInUse.10.98.1.0'), sensor('count', 'x', 9, 'noAddInUse.10.98.2.0'),
+            sensor('count', 'x', 7, 'noAddFree.10.98.1.0'), sensor('count', 'x', 1, 'licenses.total'),
+        ])  # fmt: skip
+        self.assertEqual([(s['network'], s['used'], s['free']) for s in scopes],
+                         [('10.98.2.0', 9, None), ('10.98.1.0', 3, 7)])  # fmt: skip
+        pools = [dict(mempool_class=c, mempool_perc=p, mempool_total=t) for c, p, t in
+                 (('system', 50, 10), ('swap', 1, 8), ('swap', 9, 9), ('virtual', 5, 0))]  # fmt: skip
+        self.assertEqual(S.memory(pools), [dict(kind='swap', percent=1, used_bytes=None, total_bytes=8)])
+
+    def test_guests(self):
+        for text, expected in (
+            ('windows2019srv_64Guest', ('windows', 'Windows Server 2019')),
+            ('windows2019srvNext_64Guest', ('windows', 'Windows Server 2022')),
+            ('windows9Server64Guest', ('windows', 'Windows Server 2016')),
+            ('Microsoft Windows Server 2016 or later (64-bit)', ('windows', 'Windows Server 2016 or later')),
+            ('debian12_64Guest', ('debian', 'Debian 12')),
+            ('rhel9_64Guest', ('redhat', 'Red Hat 9')),
+            ('Debian GNU/Linux 12 (64-bit)', ('debian', 'Debian GNU/Linux 12')),
+            ('E: tools not installed', ('', '')),
+            (None, ('', '')),
+        ):
+            self.assertEqual(S.guest_system(text), expected, text)
+        rows = [dict(vmwVmDisplayName=n, vmwVmState=s, vmwVmMemSize=2048, vmwVmCpus=0) for n, s in
+                (('off', 0), ('b', 1), ('a', 'powered on'), ('odd', 9))]  # fmt: skip
+        self.assertEqual([(g['name'], g['state']) for g in S.guests(rows)],
+                         [('a', 'on'), ('b', 'on'), ('odd', 'unknown'), ('off', 'off')])  # fmt: skip
+        self.assertEqual((S.guests(rows)[0]['memory_bytes'], S.guests(rows)[0]['cpus']), (2 * 1024**3, None))
+
+
+class Logos(unittest.TestCase):
+    def test_taken_from_librenms(self):
+        with tempfile.TemporaryDirectory() as root:
+            folder = os.path.join(root, 'html', 'images', 'os')
+            os.makedirs(folder)
+            for name, data in (('dell.svg', b'<svg/>'), ('hp.png', b'png'), ('qnap.svg', b'<svg onload="x"/>'),
+                               ('eaton.svg', b'<svg/>' * 20_000)):  # fmt: skip
+                with open(os.path.join(folder, name), 'wb') as f:
+                    f.write(data)
+            found = {x['brand']: x['image'] for x in B.logos(root, ['HPE', 'Dell', 'QNAP', 'Eaton', 'Legrand', ''])}
+        self.assertEqual(list(found), ['Dell', 'Eaton', 'HPE', 'Legrand', 'QNAP'])
+        self.assertTrue(found['Dell'].startswith('data:image/svg+xml;base64,'))
+        self.assertTrue(found['HPE'].startswith('data:image/png;base64,'))
+        self.assertEqual([found[b] for b in ('QNAP', 'Eaton', 'Legrand')], ['', '', ''])  # active, too big, not there
 
 
 class Parts(unittest.TestCase):

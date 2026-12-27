@@ -446,9 +446,14 @@ def reasons(m: dict[str, Any]) -> list[dict[str, Any]]:
     return sorted(out, key=lambda r: SEVERITY.index(r['level']))
 
 
+NO_SYSTEM: dict[str, Any] = dict(
+    os=None, memory_pools=[], ports=[], outages_30d=None, dhcp=[], guests=[], sessions=None, processes=None
+)  # fmt: skip
+
+
 def machine(kind: str, group: list[dict[str, Any]]) -> dict[str, Any]:
-    """One entry of the `equipment` document from the devices of one box: [{device, member, parts, load, volumes, wifi, location}],
-    the system before its management card."""
+    """One entry of the `equipment` document from the devices of one box: [{device, member, parts, load, volumes, wifi, location,
+    inner}] (inner: what analysis/systems.py reads), the system before its management card."""
     group = sorted(group, key=lambda x: (x['member']['role'] == 'card', x['device']['device_id']))
     main = group[0]
     # the box is described by the one that reads the most of it: the card when there is one
@@ -471,6 +476,7 @@ def machine(kind: str, group: list[dict[str, Any]]) -> dict[str, Any]:
         volumes=next((g['volumes'] for g in group if g['volumes']), []),
         wifi=main['wifi'],
         **source['parts'],
+        **main.get('inner', NO_SYSTEM),
     )
     m['detailed'] = bool(
         any(m[k] for k in (*HARDWARE, 'states', 'volumes', 'wifi'))

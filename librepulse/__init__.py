@@ -5,6 +5,6 @@ Rewrite of Supervision Réseau 2.x, the former name of the software.
 micasama - GPL-3.0-or-later
 """
 
-CONTRACT_VERSION = '1.5.0'  # version of the data contract (docs/data-contract.md, contract/)
+CONTRACT_VERSION = '1.6.0'  # version of the data contract (docs/data-contract.md, contract/)
 VERSION = '3.1.1'  # version of the engine (meta.generator); the only place it is written
 GENERATOR = 'librepulse'

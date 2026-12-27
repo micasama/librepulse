@@ -7,17 +7,29 @@ import { loadOptional, DataError } from './data.js';
 import { compare, number } from './format.js';
 import { link } from './router.js';
 
+// Keys of the contract 1.6.0, absent from the document of an older engine.
+const SINCE_1_6 = { os: null, memory_pools: [], ports: [], outages_30d: null, dhcp: [], guests: [], sessions: null, processes: null };
+
 export async function loadEquipment() {
   try {
     const doc = await loadOptional('equipment');
-    return doc && Array.isArray(doc.equipment) ? doc : null;
+    return doc && Array.isArray(doc.equipment) ? { ...doc, equipment: doc.equipment.map((m) => ({ ...SINCE_1_6, ...m })) } : null;
   } catch (error) {
     if (!(error instanceof DataError)) throw error;
     return null;
   }
 }
 
-export const KINDS = ['server', 'storage', 'wifi_controller'];
+// The tabs of the page. A server is a physical one when its parts are read, or when it hosts virtual machines; it is among the
+// systems when its operating system is known, and when nothing says it is a physical one. So one can be in both.
+export const TABS = ['physical', 'storage', 'system', 'ups', 'wifi'];
+const hosts = (m) => m.guests.length > 0 || (m.os !== null && m.os.family === 'vmware' && m.os.name.endsWith('ESXi'));
+const isPhysical = (m) => hosts(m) || m.members.some((x) => x.role === 'card') || ['disks', 'supplies', 'fans', 'processors', 'modules'].some((k) => m[k].length);
+export function tabsOf(m) {
+  if (m.kind !== 'server') return [m.kind === 'storage' ? 'storage' : 'wifi'];
+  const physical = isPhysical(m);
+  return [...(physical ? ['physical'] : []), ...(!physical || (m.os && !hosts(m)) ? ['system'] : [])];
+}
 export const PICTURES = { server: 'server', storage: 'disk', wifi_controller: 'wifi' };
 
 export const machineLink = (m) => link(['equipment', m.device_id]);
@@ -64,5 +76,5 @@ const TILE_KINDS = { server: 'server', virtual_host: 'server', management_card: 
 export function followedLink(doc, type) {
   const kind = TILE_KINDS[type];
   const count = doc && kind ? doc.equipment.filter((m) => m.kind === kind).length : 0;
-  return count ? { href: link(['equipment'], { kind }), text: t(`equipment.followed.${kind}`, { count }) } : null;
+  return count ? { href: link(['equipment'], { kind: type === 'virtual_host' || type === 'management_card' ? 'physical' : kind }), text: t(`equipment.followed.${kind}`, { count }) } : null;
 }

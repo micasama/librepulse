@@ -1,5 +1,5 @@
 {
- "contract_version": "1.5.0",
+ "contract_version": "1.6.0",
  "document": "equipment",
  "generated_at": 1796126400,
  "equipment": [
@@ -59,7 +59,55 @@
    "power_w": null,
    "detailed": true,
    "reasons": [],
-   "health": "ok"
+   "health": "ok",
+   "os": {
+    "family": "windows",
+    "name": "Windows Server 2022",
+    "release": "21H2",
+    "build": "20348",
+    "kernel": "",
+    "hypervisor": "vmware"
+   },
+   "memory_pools": [
+    {
+     "kind": "virtual",
+     "percent": 44,
+     "used_bytes": 6442450944,
+     "total_bytes": 15032385536
+    }
+   ],
+   "ports": [
+    {
+     "name": "Ethernet0",
+     "description": "",
+     "slot": "",
+     "aggregate": false,
+     "mac": "00:50:56:00:a2:01",
+     "up": true,
+     "speed_bps": 10000000000,
+     "in_bps": 98000,
+     "out_bps": 56000,
+     "errors_per_second": 0
+    }
+   ],
+   "outages_30d": 1,
+   "dhcp": [
+    {
+     "network": "10.98.20.0",
+     "used": 169,
+     "free": 71,
+     "pending": 0
+    },
+    {
+     "network": "10.98.30.0",
+     "used": 0,
+     "free": 240,
+     "pending": 0
+    }
+   ],
+   "guests": [],
+   "sessions": 2,
+   "processes": 146
   },
   {
    "device_id": 70,
@@ -367,7 +415,144 @@
      ]
     }
    ],
-   "health": "critical"
+   "health": "critical",
+   "os": {
+    "family": "vmware",
+    "name": "VMware ESXi",
+    "release": "8.0.3",
+    "build": "",
+    "kernel": "",
+    "hypervisor": ""
+   },
+   "memory_pools": [],
+   "ports": [
+    {
+     "name": "vmnic0",
+     "description": "",
+     "slot": "129",
+     "aggregate": false,
+     "mac": "0a:00:00:00:70:00",
+     "up": true,
+     "speed_bps": 25000000000,
+     "in_bps": 400000000,
+     "out_bps": 300000000,
+     "errors_per_second": 0
+    },
+    {
+     "name": "vmnic1",
+     "description": "",
+     "slot": "129",
+     "aggregate": false,
+     "mac": "0a:00:00:00:70:01",
+     "up": true,
+     "speed_bps": 25000000000,
+     "in_bps": 400000000,
+     "out_bps": 300000000,
+     "errors_per_second": 0
+    },
+    {
+     "name": "vmnic2",
+     "description": "",
+     "slot": "129",
+     "aggregate": false,
+     "mac": "0a:00:00:00:70:02",
+     "up": false,
+     "speed_bps": null,
+     "in_bps": 0,
+     "out_bps": 0,
+     "errors_per_second": 0
+    },
+    {
+     "name": "vmnic3",
+     "description": "",
+     "slot": "129",
+     "aggregate": false,
+     "mac": "0a:00:00:00:70:03",
+     "up": false,
+     "speed_bps": null,
+     "in_bps": 0,
+     "out_bps": 0,
+     "errors_per_second": 0
+    },
+    {
+     "name": "vmnic4",
+     "description": "",
+     "slot": "193",
+     "aggregate": false,
+     "mac": "0a:00:00:00:70:04",
+     "up": true,
+     "speed_bps": 25000000000,
+     "in_bps": 400000000,
+     "out_bps": 300000000,
+     "errors_per_second": 0
+    },
+    {
+     "name": "vmnic5",
+     "description": "",
+     "slot": "193",
+     "aggregate": false,
+     "mac": "0a:00:00:00:70:05",
+     "up": true,
+     "speed_bps": 25000000000,
+     "in_bps": 400000000,
+     "out_bps": 300000000,
+     "errors_per_second": 0
+    },
+    {
+     "name": "vmnic6",
+     "description": "",
+     "slot": "193",
+     "aggregate": false,
+     "mac": "0a:00:00:00:70:06",
+     "up": false,
+     "speed_bps": null,
+     "in_bps": 0,
+     "out_bps": 0,
+     "errors_per_second": 0
+    },
+    {
+     "name": "vmnic7",
+     "description": "",
+     "slot": "193",
+     "aggregate": false,
+     "mac": "0a:00:00:00:70:07",
+     "up": false,
+     "speed_bps": null,
+     "in_bps": 0,
+     "out_bps": 0,
+     "errors_per_second": 0
+    }
+   ],
+   "outages_30d": 0,
+   "dhcp": [],
+   "guests": [
+    {
+     "name": "files-1",
+     "family": "windows",
+     "system": "Windows Server 2022",
+     "cpus": 4,
+     "memory_bytes": 12884901888,
+     "state": "on"
+    },
+    {
+     "name": "monitoring",
+     "family": "debian",
+     "system": "Debian 13",
+     "cpus": 4,
+     "memory_bytes": 12884901888,
+     "state": "on"
+    },
+    {
+     "name": "old-intranet",
+     "family": "",
+     "system": "",
+     "cpus": 2,
+     "memory_bytes": 4294967296,
+     "state": "off"
+    }
+   ],
+   "sessions": null,
+   "processes": null
   },
   {
    "device_id": 71,
@@ -658,7 +843,119 @@
    "power_w": 268.0,
    "detailed": true,
    "reasons": [],
-   "health": "ok"
+   "health": "ok",
+   "os": {
+    "family": "vmware",
+    "name": "VMware ESXi",
+    "release": "8.0.3",
+    "build": "",
+    "kernel": "",
+    "hypervisor": ""
+   },
+   "memory_pools": [],
+   "ports": [
+    {
+     "name": "vmnic0",
+     "description": "",
+     "slot": "129",
+     "aggregate": false,
+     "mac": "0a:00:00:00:71:00",
+     "up": true,
+     "speed_bps": 25000000000,
+     "in_bps": 400000000,
+     "out_bps": 300000000,
+     "errors_per_second": 0
+    },
+    {
+     "name": "vmnic1",
+     "description": "",
+     "slot": "129",
+     "aggregate": false,
+     "mac": "0a:00:00:00:71:01",
+     "up": true,
+     "speed_bps": 25000000000,
+     "in_bps": 400000000,
+     "out_bps": 300000000,
+     "errors_per_second": 0
+    },
+    {
+     "name": "vmnic2",
+     "description": "",
+     "slot": "129",
+     "aggregate": false,
+     "mac": "0a:00:00:00:71:02",
+     "up": false,
+     "speed_bps": null,
+     "in_bps": 0,
+     "out_bps": 0,
+     "errors_per_second": 0
+    },
+    {
+     "name": "vmnic3",
+     "description": "",
+     "slot": "129",
+     "aggregate": false,
+     "mac": "0a:00:00:00:71:03",
+     "up": false,
+     "speed_bps": null,
+     "in_bps": 0,
+     "out_bps": 0,
+     "errors_per_second": 0
+    },
+    {
+     "name": "vmnic4",
+     "description": "",
+     "slot": "193",
+     "aggregate": false,
+     "mac": "0a:00:00:00:71:04",
+     "up": true,
+     "speed_bps": 25000000000,
+     "in_bps": 400000000,
+     "out_bps": 300000000,
+     "errors_per_second": 0
+    },
+    {
+     "name": "vmnic5",
+     "description": "",
+     "slot": "193",
+     "aggregate": false,
+     "mac": "0a:00:00:00:71:05",
+     "up": true,
+     "speed_bps": 25000000000,
+     "in_bps": 400000000,
+     "out_bps": 300000000,
+     "errors_per_second": 0
+    },
+    {
+     "name": "vmnic6",
+     "description": "",
+     "slot": "193",
+     "aggregate": false,
+     "mac": "0a:00:00:00:71:06",
+     "up": false,
+     "speed_bps": null,
+     "in_bps": 0,
+     "out_bps": 0,
+     "errors_per_second": 0
+    },
+    {
+     "name": "vmnic7",
+     "description": "",
+     "slot": "193",
+     "aggregate": false,
+     "mac": "0a:00:00:00:71:07",
+     "up": false,
+     "speed_bps": null,
+     "in_bps": 0,
+     "out_bps": 0,
+     "errors_per_second": 0
+    }
+   ],
+   "outages_30d": 0,
+   "dhcp": [],
+   "guests": [],
+   "sessions": null,
+   "processes": null
   },
   {
    "device_id": 76,
@@ -703,7 +1000,15 @@
    "power_w": null,
    "detailed": false,
    "reasons": [],
-   "health": "unknown"
+   "health": "unknown",
+   "os": null,
+   "memory_pools": [],
+   "ports": [],
+   "outages_30d": 0,
+   "dhcp": [],
+   "guests": [],
+   "sessions": null,
+   "processes": null
   },
   {
    "device_id": 74,
@@ -764,7 +1069,15 @@
      ]
     }
    ],
-   "health": "critical"
+   "health": "critical",
+   "os": null,
+   "memory_pools": [],
+   "ports": [],
+   "outages_30d": 0,
+   "dhcp": [],
+   "guests": [],
+   "sessions": null,
+   "processes": null
   },
   {
    "device_id": 73,
@@ -912,7 +1225,47 @@
      ]
     }
    ],
-   "health": "warning"
+   "health": "warning",
+   "os": null,
+   "memory_pools": [
+    {
+     "kind": "cached",
+     "percent": 61,
+     "used_bytes": 2576980377,
+     "total_bytes": 4294967296
+    }
+   ],
+   "ports": [
+    {
+     "name": "eth0",
+     "description": "",
+     "slot": "",
+     "aggregate": false,
+     "mac": "0a:00:00:00:73:00",
+     "up": true,
+     "speed_bps": 1000000000,
+     "in_bps": 98000,
+     "out_bps": 56000,
+     "errors_per_second": 0
+    },
+    {
+     "name": "eth1",
+     "description": "",
+     "slot": "",
+     "aggregate": false,
+     "mac": "0a:00:00:00:73:01",
+     "up": false,
+     "speed_bps": null,
+     "in_bps": 0,
+     "out_bps": 0,
+     "errors_per_second": 0
+    }
+   ],
+   "outages_30d": 0,
+   "dhcp": [],
+   "guests": [],
+   "sessions": null,
+   "processes": null
   },
   {
    "device_id": 75,
@@ -962,7 +1315,15 @@
    "power_w": null,
    "detailed": true,
    "reasons": [],
-   "health": "ok"
+   "health": "ok",
+   "os": null,
+   "memory_pools": [],
+   "ports": [],
+   "outages_30d": 0,
+   "dhcp": [],
+   "guests": [],
+   "sessions": null,
+   "processes": null
   }
  ]
 }

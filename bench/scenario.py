@@ -1107,6 +1107,28 @@ class Scenario:
             serial='BENCH71',
         )
         db.add('mempools', device_id=host, mempool_class='system', mempool_perc=29, mempool_total=549_027_020_800)
+        for n in (0, 4):
+            self.port(
+                host,
+                n + 1,
+                f'vmnic{n}',
+                ifDescr=f'Device vmnic{n} at {129 if n < 4 else 193}:00.0',
+                ifPhysAddress=f'0a0000710{n:03x}',
+            )
+        for n, (name, system, power) in enumerate(
+            (('srv-files', 'windows2019srvNext_64Guest', 1), ('srv-old', 'guest tools not running', 0))
+        ):
+            db.add(
+                'vminfo',
+                device_id=host,
+                vm_type='vmware',
+                vmwVmVMID=n + 1,
+                vmwVmDisplayName=name,
+                vmwVmGuestOS=system,
+                vmwVmMemSize=8192,
+                vmwVmCpus=4,
+                vmwVmState=power,
+            )
         card = self.device(
             '10.98.10.72', 'host-1-card', type='management', os='drac', hardware='PowerEdge R6715', serial='BENCH71'
         )
@@ -1151,6 +1173,31 @@ class Scenario:
                 storage_perc=100 * used // size,
             )
         self.device('10.98.10.74', 'srv-ping', type='server', os='ping', hardware='')
+        srv = self.device(
+            '10.98.10.75',
+            'srv-files',
+            type='server',
+            os='windows',
+            hardware='AMD x64',
+            version='Server 2022 (21H2)',
+            sysDescr='Hardware: AMD64 - Software: Windows Version 6.3 (Build 20348 Multiprocessor Free)',
+        )
+        self.port(srv, 1, 'Ethernet0', ifDescr='vmxnet3 Ethernet Adapter', ifPhysAddress='00505600a275')
+        self.port(srv, 2, 'Ethernet0-WFP Native MAC Layer LightWeight Filter-0000', ifPhysAddress='00505600a275')
+        for i, (cls, perc, total) in enumerate((('system', 54, 12), ('virtual', 44, 14))):
+            db.add(
+                'mempools',
+                device_id=srv,
+                mempool_index=str(i),
+                mempool_class=cls,
+                mempool_perc=perc,
+                mempool_total=total * 1024**3,
+                mempool_used=total * 1024**3 * perc // 100,
+            )
+        db.add('hrSystem', device_id=srv, hrSystemNumUsers=2, hrSystemProcesses=146)
+        for word, value in (('noAddInUse', 169), ('noAddFree', 71), ('noPendingOffers', 0)):
+            index = f'{word}.10.98.20.0'
+            self.sensor(srv, 'count', f'IP Addresses {word}', value, sensor_type='windows', sensor_index=index)
 
     # ---------------------------------------------------------------- files
     def config(self):

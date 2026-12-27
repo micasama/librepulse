@@ -1,4 +1,5 @@
-// access-points.js - access points monitored by ping, with the switch port they hang from.
+// access-points.js - access points monitored by ping, with the switch port they hang from: a tab of « Équipements »
+// (views/equipment.js), which writes the page header.
 // micasama - GPL-3.0-or-later
 
 import { html, render } from '../core/html.js';
@@ -8,7 +9,7 @@ import { relative, dateTime } from '../core/format.js';
 import { link } from '../core/router.js';
 import { downloadCsv } from '../core/csv.js';
 import { icon } from '../core/icons.js';
-import { chip, pageHeader, makeSortable, empty } from '../components/ui.js';
+import { chip, makeSortable, empty } from '../components/ui.js';
 
 const FILTERS = {
   all: () => true,
@@ -23,8 +24,7 @@ export async function show(main, route) {
   const items = doc.items.filter(FILTERS[filter]);
   const offline = doc.items.filter((a) => !a.reachable).length;
   const unlocated = doc.items.filter((a) => !a.location).length;
-  render(main, html`${pageHeader(t('access_points.title'), t('access_points.subtitle', { total: doc.items.length, offline, unlocated }),
-      html`<button type="button" class="button ghost" data-action="export">${icon('download', 14)}${t('common.export_csv')}</button>`)}
+  render(main, html`<div class="page-actions"><p class="note">${t('access_points.subtitle', { total: doc.items.length, offline, unlocated })}</p><button type="button" class="button ghost" data-action="export">${icon('download', 14)}${t('common.export_csv')}</button></div>
     <div class="filters">${Object.keys(FILTERS).map((f) => html`<a class="filter${f === filter ? ' on' : ''}" href="${link(['access-points'], f === 'all' ? {} : { filter: f })}">${t(`access_points.filter.${f}`)}</a>`)}</div>
     ${items.length ? html`<div class="card table-wrap"><table class="data"><thead><tr>
       <th data-sort="text">${t('access_points.name')}</th><th data-sort="text">IP</th><th data-sort="text">${t('port.status')}</th>

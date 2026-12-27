@@ -249,10 +249,8 @@ export async function show(main, route) {
       <span class="toolbar-buttons">
         <a class="button teal" href="${link(['vlans'])}" title="${t('home.button_help.vlans')}">${icon('vlan', 15)}<span class="label">${t('nav.vlans')}</span></a>
         <a class="button teal" href="${link(['map'])}" title="${t('home.button_help.map')}">${icon('map', 15)}<span class="label">${t('nav.map')}</span></a>
-        <a class="button teal" href="${link(['access-points'])}" title="${t('home.button_help.access_points')}">${icon('wifi', 15)}<span class="label">${t('nav.access_points')}</span></a>
         <a class="button teal" href="${link(['networks'])}" title="${t('home.button_help.networks')}">${icon('network', 15)}<span class="label">${t('nav.networks')}</span></a>
-        ${ups && ups.ups.length ? html`<a class="button teal" href="${link(['ups'])}" title="${t('home.button_help.ups')}">${tileIcon('battery', 15)}<span class="label">${t('nav.ups')}</span></a>` : ''}
-        ${equipment && equipment.equipment.length ? html`<a class="button teal" href="${link(['equipment'])}" title="${t('home.button_help.equipment')}">${tileIcon('server', 15)}<span class="label">${t('nav.equipment')}</span></a>` : ''}
+        ${(equipment && equipment.equipment.length) || (ups && ups.ups.length) || doc.switches.some((s) => s.access_points) ? html`<a class="button teal" href="${link(['equipment'])}" title="${t('home.button_help.equipment')}">${tileIcon('server', 15)}<span class="label">${t('nav.equipment')}</span></a>` : ''}
         <button type="button" class="button" data-action="export-all" title="${t('home.button_help.export')}">${icon('download', 15)}<span class="label">${t('home.export')}</span></button>
       </span>
     </div>

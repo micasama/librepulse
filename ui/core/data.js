@@ -18,6 +18,7 @@ export const DOCUMENTS = {
   firewalls: 'firewalls.json',
   ups: 'ups.json',
   equipment: 'equipment.json',
+  brands: 'brands.json',
   loops: 'loops.json',
   access_points: 'access-points.json',
   endpoints: 'endpoints.json',

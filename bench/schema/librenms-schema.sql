@@ -224,6 +224,16 @@ CREATE TABLE `eventlog` (
   KEY `eventlog_datetime_index` (`datetime`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE `hrSystem` (
+  `hrSystem_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `device_id` int(10) unsigned NOT NULL,
+  `hrSystemNumUsers` int(11) DEFAULT NULL,
+  `hrSystemProcesses` int(11) DEFAULT NULL,
+  `hrSystemMaxProcesses` int(11) DEFAULT NULL,
+  PRIMARY KEY (`hrSystem_id`),
+  KEY `hrsystem_device_id_index` (`device_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE `ipv4_mac` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `port_id` int(10) unsigned NOT NULL,
@@ -665,6 +675,21 @@ CREATE TABLE `vendor_ouis` (
   `oui` varchar(12) NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `vendor_ouis_oui_unique` (`oui`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `vminfo` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `device_id` int(10) unsigned NOT NULL,
+  `vm_type` varchar(16) NOT NULL DEFAULT 'vmware',
+  `vmwVmVMID` int(11) NOT NULL,
+  `vmwVmDisplayName` varchar(128) NOT NULL,
+  `vmwVmGuestOS` varchar(256) DEFAULT NULL,
+  `vmwVmMemSize` int(11) NOT NULL,
+  `vmwVmCpus` int(11) NOT NULL,
+  `vmwVmState` smallint(5) unsigned NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `vminfo_device_id_index` (`device_id`),
+  KEY `vminfo_vmwvmvmid_index` (`vmwVmVMID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `vlans` (

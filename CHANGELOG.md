@@ -3,6 +3,22 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
+## Prochaine version
+
+**Équipements**
+- **Une seule page, cinq onglets** : serveurs physiques, stockage, VM et systèmes, onduleurs, bornes Wi-Fi. Les boutons
+  « Onduleurs » et « Bornes Wi-Fi » quittent l'accueil ; leurs anciennes adresses ouvrent le bon onglet.
+- **Avant et arrière plus vrais** pour les Dell PowerEdge 1U, PowerStore et Data Domain, les Synology de bureau et les QNAP 1U à
+  quatre baies : disques à leur place, alimentations, ports réseau allumés ou éteints, et l'intérieur du serveur sur sa fiche.
+  Un voyant rouge est un défaut signalé par LibreNMS. L'emplacement des cartes et le nombre de baies vides sont indicatifs.
+  Les autres modèles gardent le schéma d'avant.
+- **VM et systèmes** : icône et version du système, processeur, mémoire, débit, swap, coupures en 30 jours, port du switch,
+  sessions et processus, étendues d'un serveur DHCP Windows ; les machines virtuelles d'un hôte (VMware, Proxmox, libvirt,
+  XCP-ng) sur la fiche de cet hôte. Ce que LibreNMS ne relève pas n'est pas affiché. Filtre par système.
+- **Logos des marques** : ceux que le LibreNMS de l'installation possède déjà. Pour une marque qu'il n'a pas, ou pour changer un
+  logo : Paramètres › Apparence › Logos des marques.
+- Contrat de données 1.6.0 : document `brands.json`, nouvelles clés facultatives dans `equipment.json`.
+
 ## 3.1.1 — 27/12/2026
 
 - **Onglet resté ouvert pendant une mise à jour** : il gardait l'ancienne page, avec de nouvelles données, et les nouveautés

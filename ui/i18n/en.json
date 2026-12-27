@@ -156,12 +156,10 @@
   "button_help": {
    "vlans": "By VLAN: pick a VLAN and see every port carrying it, on every switch",
    "map": "Map of the links between switches (LLDP/CDP): speed, state and load of each link",
-   "access_points": "Monitored Wi-Fi access points: online, offline, switch and port they are plugged into",
    "networks": "IP networks, DNS servers and device names",
    "export": "Export the list of switches (CSV)",
    "organise": "Put the tiles, entities, switches and groups in order (drag and drop)",
-   "ups": "UPSs followed by LibreNMS: drawing, battery, runtime, switch port",
-   "equipment": "Servers, storage and Wi-Fi controllers followed by LibreNMS: disks, power supplies, memory, volumes"
+   "equipment": "Servers, storage, virtual machines, UPSs and access points followed by LibreNMS"
   },
   "tile": {
    "switches": {
@@ -1501,7 +1499,6 @@
   "stp": "state of the aggregate"
  },
  "access_points": {
-  "title": "Access points",
   "subtitle": "{total} access points, {offline} offline, {unlocated} not located",
   "name": "Access point",
   "online": "Online",
@@ -2448,7 +2445,16 @@
    "bad_feed": "Address refused: it must start with https://.",
    "bad_product": "Name too short or too long.",
    "bad_proxy": "Proxy address refused. Example: http://proxy:3128, without password (otherwise NEWS_PROXY in librepulse.conf)."
-  }
+  },
+  "brands_label": "Brand logos",
+  "brands_help": "Shown in “Equipment”. Those of LibreNMS are used as they are; for a brand it does not have, or to change a logo, choose a picture.",
+  "brand_from": {
+   "chosen": "picture chosen here",
+   "librenms": "logo of LibreNMS",
+   "none": "no logo in LibreNMS"
+  },
+  "brand_reset": "Remove",
+  "brand_applied": "Logo of {brand} saved."
  },
  "settings_panel": {
   "groups": "Settings sections",
@@ -3692,10 +3698,6 @@
   "one": "UPS",
   "unnamed": "Unnamed UPS",
   "offline": "Not answering",
-  "subtitle": {
-   "one": "{count} UPS followed by LibreNMS",
-   "other": "{count} UPSs followed by LibreNMS"
-  },
   "back": "All UPSs",
   "gone": "This UPS is no longer in the data.",
   "nothing": "LibreNMS follows no UPS: once added to LibreNMS, their battery, load and alarms show here.",
@@ -3849,16 +3851,7 @@
  },
  "equipment": {
   "unnamed": "Unnamed machine",
-  "subtitle": {
-   "one": "{count} machine followed by LibreNMS",
-   "other": "{count} machines followed by LibreNMS"
-  },
   "all": "All",
-  "kinds": {
-   "server": "Servers",
-   "storage": "Storage",
-   "wifi_controller": "Wi-Fi controllers"
-  },
   "kind": {
    "server": "Server",
    "storage": "Storage",
@@ -4001,7 +3994,13 @@
    "state": "State",
    "temperature": "Temperature",
    "endurance": "Endurance left",
-   "sectors": "Bad sectors"
+   "sectors": "Bad sectors",
+   "card": "Card",
+   "speed": "Speed",
+   "received": "Received",
+   "sent": "Sent",
+   "errors": "Errors",
+   "mac": "MAC address"
   },
   "network": "Network connection",
   "plugged": "Plugged into port",
@@ -4030,6 +4029,96 @@
     "other": "{count} access points"
    },
    "memory": "memory {percent}%"
+  },
+  "tab": {
+   "physical": "Physical servers",
+   "storage": "Storage",
+   "system": "VMs and systems",
+   "ups": "UPSs",
+   "wifi": "Access points"
+  },
+  "side": {
+   "front": "Front",
+   "rear": "Rear",
+   "inside": "Inside, lid open"
+  },
+  "load": "Load",
+  "ports": "Network ports",
+  "ports_up": "{up} of {total} up",
+  "cards": "Network cards",
+  "port_up": "Up",
+  "port_down": "Not connected",
+  "per_second": "{value} per s",
+  "indicative": "Drawn after the model: the lights come from LibreNMS, the place of the cards and the number of empty bays are indicative.",
+  "ping_drawn": "Followed by ping only: the drawing comes from the model, the state of the disks is not read. Added in SNMP, it would have its lights.",
+  "cpus_short": {
+   "one": "{count} core",
+   "other": "{count} cores"
+  },
+  "os": {
+   "build": "build {value}",
+   "kernel": "kernel {value}",
+   "virtual": "{host} VM",
+   "unknown_system": "System not given",
+   "link": "{speed} link",
+   "share": "{percent}% of {size}",
+   "families": "Filter by system",
+   "fact": {
+    "address": "Address",
+    "uptime": "Up for",
+    "processor": "Model",
+    "swap": "Swap",
+    "committed": "Committed memory",
+    "cached": "Cached memory",
+    "card": "Network card",
+    "sessions": "Open sessions",
+    "processes": "Processes",
+    "outages": "Outages in 30 days",
+    "seen_by": "Seen by"
+   },
+   "dhcp": {
+    "one": "DHCP server · {count} scope",
+    "other": "DHCP server · {count} scopes"
+   },
+   "leases": {
+    "one": "{count} address leased",
+    "other": "{count} addresses leased"
+   },
+   "guests": "Virtual machines of this host",
+   "guests_on": "{on} of {total} running",
+   "vcpus": {
+    "one": "{count} vCPU",
+    "other": "{count} vCPUs"
+   },
+   "state": {
+    "on": "Running",
+    "off": "Off",
+    "suspended": "Suspended",
+    "unknown": "Unknown state"
+   },
+   "family": {
+    "windows": "Windows",
+    "debian": "Debian",
+    "ubuntu": "Ubuntu",
+    "redhat": "Red Hat",
+    "almalinux": "AlmaLinux",
+    "rocky": "Rocky Linux",
+    "centos": "CentOS",
+    "fedora": "Fedora",
+    "opensuse": "SUSE",
+    "alpine": "Alpine",
+    "oracle": "Oracle Linux",
+    "raspberry": "Raspberry Pi OS",
+    "proxmox": "Proxmox",
+    "linux": "Linux",
+    "vmware": "VMware",
+    "freebsd": "FreeBSD",
+    "openbsd": "OpenBSD",
+    "netbsd": "NetBSD",
+    "apple": "macOS",
+    "solaris": "Solaris",
+    "aix": "AIX"
+   }
   }
  },
  "age": {
