@@ -20,6 +20,11 @@
   .home-toolbar { flex-wrap: nowrap; }
   .home-toolbar .toolbar-buttons { flex: none; flex-wrap: nowrap; }
 }
+@media (min-width: 1081px) and (max-width: 1320px) {   /* seven buttons and the field on one line */
+  .home-toolbar .field { min-width: 160px; }
+  .home-toolbar .toolbar-buttons { gap: 5px; }
+  .home-toolbar .toolbar-buttons .button { padding-left: 9px; padding-right: 9px; gap: 5px; font-size: 12.5px; }
+}
 @media (min-width: 1081px) and (max-width: 1280px) {   /* while searching the buttons keep their icon, their name is in the tooltip */
   .home-toolbar:has(.field:focus-within, .field.filled) .label { max-width: 0; opacity: 0; }
   .home-toolbar:has(.field:focus-within, .field.filled) .toolbar-buttons .button { gap: 0; padding-left: 11px; padding-right: 11px; }

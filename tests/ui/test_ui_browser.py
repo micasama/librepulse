@@ -602,7 +602,7 @@ class Browser(unittest.TestCase):
     def test_nothing_wider_than_the_screen(self):
         page = self.tv_page()
         page.unroute_all()
-        for width in (390, 768, 1000, 1100, 1300):
+        for width in (390, 768, 1000, 1085, 1100, 1300, 1325):
             page.set_viewport_size({'width': width, 'height': 900})
             for view in ('#/', '#/networks', '#/vlans'):
                 with self.subTest(width=width, view=view):
