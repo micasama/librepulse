@@ -1368,16 +1368,26 @@
   "vendor": "Constructeur",
   "last_seen": "Vu",
   "wifi_client": "Wi-Fi",
-  "correct": "Corriger le type ou le nom",
+  "correct": "Corriger le type, le nom, la marque ou le lieu",
   "correct_title": "Corriger l'appareil {mac}",
-  "saved": "Enregistré. Le changement apparaît après le prochain passage du moteur.",
+  "saved": "Enregistré. Un nouveau type compte partout après la prochaine lecture de LibreNMS.",
   "edit": "Modifier",
   "dialog_title": "Corriger un appareil",
   "dialog_mac": "Adresse MAC",
   "dialog_help": ": la correction prime sur la détection automatique, pour tous les postes, et suit l'appareil s'il change de port ou d'adresse IP.",
-  "shown_name": "Nom affiché (facultatif)",
-  "name_placeholder": "Copieur accueil RDC",
-  "back_auto": "Revenir à la détection automatique"
+  "shown_name": "Nom affiché",
+  "back_auto": "Revenir à la détection automatique",
+  "brand": "Marque",
+  "location": "Lieu",
+  "model": "Modèle",
+  "not_given": "Non donné par l'appareil",
+  "type_auto": "Reconnu automatiquement",
+  "type_found": "Reconnu automatiquement ({type})",
+  "saved_now": "Enregistré pour tous les postes.",
+  "followed_title": "Modifier l'équipement",
+  "followed_button": "Changer le nom, le lieu, la marque ou le modèle affichés",
+  "followed_help": "Pour ce que l'équipement ne donne pas par SNMP, ou donne mal. Un champ vide reprend la valeur de LibreNMS, écrite en gris. LibreNMS lui-même n'est pas modifié.",
+  "back_librenms": "Reprendre les valeurs de LibreNMS"
  },
  "api": {
   "read_only": "Les corrections sont en lecture seule sur ce serveur.",
@@ -4238,7 +4248,7 @@
   },
   "find": {
    "label": "Rechercher un équipement",
-   "placeholder": "Nom, adresse IP, MAC, marque, modèle, switch, port…",
+   "placeholder": "Nom, lieu, adresse IP, MAC, marque, modèle, switch, port…",
    "placeholder_kind": "Chercher dans : {name}",
    "every": "Tous",
    "by_state": "État",
@@ -4277,7 +4287,8 @@
     "port": "Port",
     "description": "Description du port",
     "entity": "Entité",
-    "state": "État"
+    "state": "État",
+    "place": "Lieu"
    }
   },
   "home": {

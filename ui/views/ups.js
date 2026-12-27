@@ -15,7 +15,7 @@ import { loadUps, minutes, otherReasons, placeOf, reasonText, toWatch, unfollowe
 import { chip, empty, applyWidths } from '../components/ui.js';
 import { setHeader } from '../components/header.js';
 import { upsDrawing } from '../components/ups-drawing.js';
-import { openDeviceDialog } from '../components/device-dialog.js';
+import { bindFollowed, followedButton, openDeviceDialog } from '../components/device-dialog.js';
 import { unfollowedTable } from './ups-list.js';
 
 // ---- under the drawing: what it does not show
@@ -78,7 +78,7 @@ function card(ups, places, alone) {
   const list = facts(ups);
   const old = ups.reachable ? '' : html`<p class="ups-old">${t(ups.down_since ? 'ups.old_since' : 'ups.old', { since: dateTime(ups.down_since), ago: ups.down_since ? duration(Date.now() / 1000 - ups.down_since) : '', time: dateTime(ups.polled_at) })}</p>`;
   return html`<section class="card ups-card level-${ups.reachable ? ups.health : 'critical'}"><div class="ups-head">${brandPlate(ups.brand, html`<span class="ups-icon">${tileIcon('battery', 19)}</span>`)}<h2>${alone ? upsName(ups) : html`<a href="${upsLink(ups)}">${upsName(ups)}</a>`}</h2>
-      <span class="ups-model">${upsModel(ups)}</span>${chip(state.level, state.text)}${ups.reachable ? otherReasons(ups).map((r) => chip(r.level, reasonText(r, ups))) : ''}</div>
+      <span class="ups-model">${upsModel(ups)}</span>${chip(state.level, state.text)}${ups.reachable ? otherReasons(ups).map((r) => chip(r.level, reasonText(r, ups))) : ''}${followedButton(ups, 'modify-button push')}</div>
     <p class="ups-facts">${about.join(' · ')}</p>${old}<div class="ups-scroll">${upsDrawing(ups)}</div>${network(ups, place, port)}
     ${list.length ? html`<div class="ups-tiles">${list.map((f) => html`<div class="ups-tile ${f.level}"><span>${f.name}</span><b>${f.value}</b>${f.help ? html`<small>${f.help}</small>` : ''}</div>`)}</div>` : ''}</section>`;
 }
@@ -135,8 +135,9 @@ export async function show(main, route) {
     <div class="ups-list">${shown.map((u) => card(u, places, Boolean(one)))}</div>
     ${!one && others.length ? html`<section class="card ups-others">${unfollowedTable(others)}</section>` : ''}`);
   applyWidths(main);
+  bindFollowed(main, (id) => list.find((u) => String(u.device_id) === id));
   main.addEventListener('click', (event) => {
     const modify = event.target.closest('[data-modify]');
-    if (modify) openDeviceDialog({ mac: modify.dataset.modify, type: modify.dataset.type, name: modify.dataset.name, manual: Boolean(modify.dataset.manual) });
+    if (modify) openDeviceDialog({ mac: modify.dataset.modify, type: modify.dataset.type, name: modify.dataset.name, vendor: modify.dataset.vendor });
   });
 }

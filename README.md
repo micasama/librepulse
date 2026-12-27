@@ -69,6 +69,7 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
   (état, marque, entité). Serveurs physiques et stockages dessinés avant et arrière pour plusieurs modèles, VM et systèmes avec
   l'icône de leur système, onduleurs, bornes Wi-Fi, imprimantes avec leurs toners et leur papier quand LibreNMS les suit. Disques, alimentations, ventilateurs,
   processeurs, mémoire et volumes de chaque machine. Chaque port mène à celui du switch : câbles dessinés, fiche au clic.
+  Nom, lieu, marque et modèle s'écrivent à la main quand SNMP ne les donne pas.
   Un serveur et sa carte de gestion (iDRAC, iLO…) sont réunis quand leur
   numéro de série est le même.
 - **Boucles et tempêtes de broadcast** : un bandeau rouge nomme le port à débrancher, avec les compteurs que LibreNMS relève

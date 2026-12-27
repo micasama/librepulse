@@ -1465,7 +1465,7 @@ class Browser(unittest.TestCase):
         )
         self.visit(page, '#/')
         tile = page.locator('[data-tile="desk_switch"]')
-        self.assertIn('switchs de bureau', tile.inner_text())
+        self.assertIn('switchs non suivis', tile.inner_text())
         # the number counts up on the first display
         expect(tile).to_have_text(re.compile(r'^1'), use_inner_text=True)
         tile.click()
@@ -1553,7 +1553,7 @@ class Browser(unittest.TestCase):
             with page.expect_response(lambda r: r.request.method == 'POST'):
                 page.click('#tile-detail [data-desk="2|73|confirmed"]')
             expect(tile).not_to_have_class(re.compile('warning'))
-            self.assertIn('switchs de bureau confirmés', tile.inner_text())
+            self.assertIn('switchs non suivis confirmés', tile.inner_text())
             self.assertNotIn('switch/', page.url)  # the button does not open the row
             self.assertEqual(saved()['2|73']['verdict'], 'confirmed')
             self.assertEqual(self.server.posts[-1][2]['values']['refresh_seconds'], 60)  # the rest is sent back
@@ -2280,6 +2280,74 @@ class Browser(unittest.TestCase):
         finally:
             with open(path, 'w', encoding='utf-8') as f:
                 f.write(original)
+
+    def test_name_location_and_brand_by_hand(self):
+        path = os.path.join(self.data, 'corrections.json')
+        with open(path, encoding='utf-8') as f:
+            original = f.read()
+
+        def restore():
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(original)
+
+        self.addCleanup(restore)
+        page = self.page('fr-FR')
+        page.set_default_timeout(8000)
+        self.visit(page, '#/equipment/72')
+        page.click('.ups-facts [data-followed]')
+        page.locator('dialog.device-dialog').wait_for()
+        self.assertEqual(page.input_value('#device-name'), '')
+        self.assertEqual(page.get_attribute('#device-name', 'placeholder'), 'files-1')
+        self.assertEqual(page.locator('#device-auto').count(), 0)
+        page.fill('#device-name', 'Serveur de fichiers')
+        page.fill('#device-location', TRAP)
+        page.fill('#device-brand', 'Dell')
+        # the server writes corrections.json (tests/server/test_api.py)
+        values = {'name': 'Serveur de fichiers', 'location': TRAP, 'brand': 'Dell'}
+        printer = {'brand': 'Lexmark', 'location': 'Accueil'}
+        with open(path, 'w', encoding='utf-8') as f:
+            doc = json.loads(original)
+            json.dump(
+                {
+                    **doc,
+                    'followed': {'72': values, '61': {'name': 'Onduleur B'}},
+                    'devices': {'00:16:3a:00:00:67': printer},
+                },
+                f,
+            )
+        page.press('#device-brand', 'Enter')
+        page.locator('#device-message.ok').wait_for()
+        self.assertEqual(self.server.posts[-1][2], {'action': 'set_followed', 'device_id': 72, 'model': '', **values})
+        expect(page.locator('#header-title')).to_have_text('Serveur de fichiers')  # drawn again at once
+        page.locator('dialog.device-dialog').wait_for(state='detached')
+        self.assertIn(TRAP, page.inner_text('.ups-facts >> nth=0'))
+        page.click('.ups-facts [data-followed]')
+        self.assertEqual(page.input_value('#device-name'), 'Serveur de fichiers')
+        self.assertEqual(page.get_attribute('#device-name', 'placeholder'), 'files-1', 'what LibreNMS says')
+        page.click('#device-auto')
+        page.locator('#device-message.ok').wait_for()
+        self.assertEqual(self.server.posts[-1][2], {'action': 'set_followed', 'device_id': 72})
+        # found by what was written, whatever the kind of device
+        for asked, row in (('serveur de fichiers', 'Dell'), ('onduleur b', 'Onduleur B'), ('accueil', 'Lexmark')):
+            self.visit(page, '#/equipment?' + urllib.parse.urlencode({'q': asked}))
+            self.assertIn(row, page.inner_text('#equipment-found tbody tr'), asked)
+        page.click('#equipment-found [data-modify]')
+        page.locator('dialog.device-dialog').wait_for()
+        self.assertEqual((page.input_value('#device-type'), page.input_value('#device-location')), ('', 'Accueil'))
+        page.click('.dialog-close')
+        for view in ('#/ups/61', '#/access-points', '#/switch/2'):  # each page has its button
+            self.visit(page, view)
+            page.locator('[data-followed]').first.click()
+            page.locator('dialog.device-dialog #device-location').wait_for()
+            page.click('.dialog-close')
+        self.assertIsNone(page.evaluate('window.__xss'))
+        self.assertEqual(page.problems, [])
+        self.server.admin = False
+        self.addCleanup(setattr, self.server, 'admin', True)
+        page.reload()
+        self.visit(page, '#/equipment/72')
+        self.assertEqual(page.locator('[data-followed]').count(), 0, 'administrators only')
+        page.context.close()
 
     def test_modify_device_from_a_tile(self):
         page = self.page('fr-FR')

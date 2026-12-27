@@ -43,7 +43,7 @@ export function unfollowedTable(list) {
     <div class="detail-scroll"><table class="detail-table ups-table off"><thead><tr>${[t('ups.col.ups'), t('home.devices.ip_mac'), t('common.switch'), t('common.port'), ''].map((x) => html`<th>${x}</th>`)}</tr></thead>
     <tbody>${rows.map((d) => html`<tr><td><span class="ups-who">${deviceBadge(d.type, d.vendor, 28)}<span><b>${d.name ? deviceName(d) : t('ups.one')}</b><small class="sub">${[d.vendor, code('proof_level', d.proof_level)].filter(Boolean).join(' · ')}</small></span></span></td>
       <td class="nowrap">${d.ip || '—'}<small class="sub">${d.mac}</small></td>${portCells(d.switch ? d : null)}
-      <td class="ups-end">${write && d.mac ? html`<button type="button" class="modify-button" data-modify="${d.mac}" data-type="${d.type}" data-name="${d.name || ''}" data-manual="${d.proof_level === 'manual' ? '1' : ''}" title="${t('device.correct')}">${t('device.edit')}</button>` : ''}
+      <td class="ups-end">${write && d.mac ? html`<button type="button" class="modify-button" data-modify="${d.mac}" data-type="${d.type}" data-name="${d.name || ''}" data-vendor="${d.vendor || ''}" title="${t('device.correct')}">${t('device.edit')}</button>` : ''}
         ${write && base ? html`<a class="ups-add" href="${new URL('addhost', base).href}" target="_blank" rel="noopener" title="${t('ups.add_help', { address: d.ip || '—' })}">${t('ups.add')} ↗</a>` : ''}</td></tr>`)}</tbody></table></div>`;
 }
 

@@ -5,6 +5,8 @@ fake command runner, no network, no database.
 micasama - GPL-3.0-or-later
 """
 
+import contextlib
+import io
 import json
 import os
 import re
@@ -281,6 +283,18 @@ class Tasks(Folders):
             {c['id'] for c in doc['checks']} >= {'web_server', 'php_fpm', 'collect', 'backup', 'librenms_database'},
             True,
         )
+
+    def test_a_request_that_goes_wrong(self):
+        def broken():
+            raise ValueError('nobody expected this')
+
+        self.request('20261213-100000-00000001', 'collect')
+        self.request('20261213-100001-00000002', 'backup')
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(tasks.run(self.context(collect=broken)), 0)
+        requests = {r['action']: (r['state'], r['message']) for r in self.server_document()['requests']}
+        self.assertEqual(requests['collect'], ('failed', 'ValueError: nobody expected this'))
+        self.assertEqual(requests['backup'][0], 'done')
 
     def test_dns_test_of_every_network(self):
         with open(os.path.join(self.conf.paths['STATE_DIR'], 'arp.json'), 'w') as f:

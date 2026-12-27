@@ -42,7 +42,7 @@ const DEVICE_TYPES = [
     'wifi_controller', 'network_device', 'wifi_client', 'unknown',
 ];
 const USER_ACTIONS = ['whoami', 'collect', 'set_account'];
-const ADMIN_ACTIONS = ['set_device', 'remove_device', 'set_naming_pattern', 'remove_naming_pattern', 'set_dns', 'set_news', 'set_settings', 'remove_settings',
+const ADMIN_ACTIONS = ['set_device', 'remove_device', 'set_followed', 'set_naming_pattern', 'remove_naming_pattern', 'set_dns', 'set_news', 'set_settings', 'remove_settings',
     'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart', 'log'];
 const QUEUED = ['collect', 'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart'];
 // LibreNMS commands an administrator may run (librepulse/server/maintenance.py): name => takes a switch
@@ -68,6 +68,8 @@ const SETTINGS = [
 const NEWS_SOURCES = ['certfr', 'cisa', 'cve', 'lmi'];
 const MAX_PENDING = 50;
 const MAX_DEVICES = 20000;
+// corrections.json: devices by MAC address, devices of LibreNMS by id, naming patterns validated
+const CORRECTIONS = ['devices' => 'object', 'followed' => 'object', 'naming_patterns' => 'object'];
 const MAX_PATTERNS = 500;
 const MAX_LOGOS = 60;
 
@@ -270,6 +272,10 @@ function api(array $s, array $user, array $server, callable $read): never
         change_account($s, $user, $body);
         reply(200);
     }
+    if ($action === 'set_followed') {
+        followed($s['DATA_DIR'], $body);
+        reply(200);
+    }
     if (in_array($action, ['set_device', 'remove_device', 'set_naming_pattern', 'remove_naming_pattern'], true)) {
         corrections($s['DATA_DIR'], $body);
         reply(200);
@@ -406,17 +412,23 @@ function corrections(string $data, array $body): void
         $m = mac($body['mac'] ?? null);
         $name = $action === 'set_device' ? text($body['name'] ?? '', 64) : '';
         $type = $action === 'set_device' ? ($body['type'] ?? '') : '';
-        if ($m === '' || $name === null || !is_string($type) || ($type !== '' && !in_array($type, DEVICE_TYPES, true))) {
+        // brand and location: kept as they are when the page does not send them (form of a port, older page)
+        $brand = $action === 'set_device' ? text($body['brand'] ?? '', 40) : '';
+        $location = $action === 'set_device' ? text($body['location'] ?? '', 120) : '';
+        if ($m === '' || $name === null || $brand === null || $location === null || !is_string($type) || ($type !== '' && !in_array($type, DEVICE_TYPES, true))) {
             reply(400, ['error' => 'invalid']);
         }
-        update_document($data, 'corrections.json', 'corrections', ['devices' => 'object', 'naming_patterns' => 'object'],
-            function (array $doc) use ($m, $name, $type) {
+        update_document($data, 'corrections.json', 'corrections', CORRECTIONS,
+            function (array $doc) use ($m, $name, $type, $brand, $location, $body, $action) {
+                $old = $action === 'set_device' && is_array($doc['devices'][$m] ?? null) ? $doc['devices'][$m] : [];
+                $more = array_filter(['type' => $type, 'brand' => isset($body['brand']) ? $brand : (string)($old['brand'] ?? ''),
+                    'location' => isset($body['location']) ? $location : (string)($old['location'] ?? '')], fn (string $v) => $v !== '');
                 unset($doc['devices'][$m]);
-                if ($name !== '' || $type !== '') {
+                if ($name !== '' || $more !== []) {
                     if (count($doc['devices']) >= MAX_DEVICES) {
                         reply(400, ['error' => 'too_many']);
                     }
-                    $doc['devices'][$m] = $type === '' ? ['name' => $name] : ['name' => $name, 'type' => $type];
+                    $doc['devices'][$m] = ['name' => $name] + $more;
                 }
                 ksort($doc['devices']);
                 return $doc;
@@ -430,7 +442,7 @@ function corrections(string $data, array $body): void
             && (!str_contains($pattern, '#') || !in_array($type, DEVICE_TYPES, true)))) {
         reply(400, ['error' => 'invalid']);
     }
-    update_document($data, 'corrections.json', 'corrections', ['devices' => 'object', 'naming_patterns' => 'object'],
+    update_document($data, 'corrections.json', 'corrections', CORRECTIONS,
         function (array $doc) use ($pattern, $type) {
             unset($doc['naming_patterns'][$pattern]);
             if ($type !== '') {
@@ -440,6 +452,32 @@ function corrections(string $data, array $body): void
                 $doc['naming_patterns'][$pattern] = $type;
             }
             ksort($doc['naming_patterns']);
+            return $doc;
+        });
+}
+
+/** Name, location, brand and model of a device LibreNMS follows, when SNMP gives none or a wrong one. All empty: back to LibreNMS. */
+function followed(string $data, array $body): void
+{
+    $id = $body['device_id'] ?? null;
+    $values = [];
+    foreach (['name' => 64, 'location' => 120, 'brand' => 40, 'model' => 80] as $key => $max) {
+        $values[$key] = text($body[$key] ?? '', $max);
+    }
+    if (!is_int($id) || $id <= 0 || $id >= 1000000000 || in_array(null, $values, true)) {
+        reply(400, ['error' => 'invalid']);
+    }
+    $values = array_filter($values, fn (string $v) => $v !== '');
+    update_document($data, 'corrections.json', 'corrections', CORRECTIONS,
+        function (array $doc) use ($id, $values) {
+            unset($doc['followed'][$id]);
+            if ($values !== []) {
+                if (count($doc['followed']) >= MAX_DEVICES) {
+                    reply(400, ['error' => 'too_many']);
+                }
+                $doc['followed'][$id] = $values;
+            }
+            ksort($doc['followed']);
             return $doc;
         });
 }

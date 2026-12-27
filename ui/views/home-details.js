@@ -444,7 +444,7 @@ function devicesBody(doc, endpoints, type, name, entityOrder) {
       <td class="nowrap">${d.ip || '—'}<small class="sub">${d.mac}</small></td><td>${d.vendor || '—'}<small class="sub">${d.proof ? proofText(d.proof) : ''}</small></td>
       ${sw ? switchCell(doc, sw) : html`<td>${d.switch ? d.switch.name : '—'}</td>`}
       <td><b class="port-name">${d.port}</b>${d.port_description ? html`<small class="sub">${d.port_description}</small>` : ''}${d.port_devices ? html`<small class="sub">${t('device.behind_port', { count: d.port_devices })}</small>` : ''}</td>
-      <td class="nowrap">${editable && d.mac ? html`<button type="button" class="modify-button" data-modify="${d.mac}" data-type="${d.type}" data-name="${d.name || ''}" data-manual="${d.proof_level === 'manual' ? '1' : ''}" title="${t('device.correct')}">${t('device.edit')}</button>` : ''}</td>${where ? go : html`<td></td>`}</tr>`;
+      <td class="nowrap">${editable && d.mac ? html`<button type="button" class="modify-button" data-modify="${d.mac}" data-type="${d.type}" data-name="${d.name || ''}" data-vendor="${d.vendor || ''}" title="${t('device.correct')}">${t('device.edit')}</button>` : ''}</td>${where ? go : html`<td></td>`}</tr>`;
   });
   return {
     count: devices,

@@ -398,6 +398,44 @@ class Api(unittest.TestCase):
         for shape in shapes:
             self.assertEqual(self.api({'action': 'remove_naming_pattern', 'pattern': shape})[0], 200, shape)
 
+    def test_brand_and_location_by_hand(self):
+        def saved():
+            with open(os.path.join(self.dirs['data'], 'corrections.json'), encoding='utf-8') as f:
+                return json.load(f)
+
+        device = {'action': 'set_device', 'mac': 'aa:bb:cc:00:01:01', 'name': 'Copier', 'type': 'printer'}
+        self.assertEqual(self.api({**device, 'brand': 'Ricoh', 'location': 'Hall'})[0], 200)
+        self.assertEqual(self.api({**device, 'name': 'Copier 2'})[0], 200)  # form of a port: without them
+        whole = {'name': 'Copier 2', 'type': 'printer', 'brand': 'Ricoh', 'location': 'Hall'}
+        self.assertEqual(saved()['devices']['aa:bb:cc:00:01:01'], whole)
+        machine = {
+            'action': 'set_followed',
+            'device_id': 12,
+            'name': ' NAS\x07',
+            'location': 'Salle « é »',
+            'brand': '',
+            'model': 'X1',
+        }
+        self.assertEqual(self.api(machine, 'reader')[0], 403)
+        self.assertEqual(self.api(machine)[0], 200)
+        doc = saved()
+        self.assertEqual(doc['followed'], {'12': {'name': 'NAS', 'location': 'Salle « é »', 'model': 'X1'}})
+        self.assertEqual(doc['devices']['aa:bb:cc:00:01:01'], whole, 'the rest is kept')
+        for bad in (
+            {'device_id': '12'},
+            {'device_id': 0},
+            {'device_id': 1.5},
+            {'name': 'x' * 65},
+            {'brand': ['x']},
+            {'location': 'x' * 121},
+        ):
+            with self.subTest(body=bad):
+                self.assertEqual(self.api({**machine, **bad})[0], 400)
+        self.assertEqual(self.api({'action': 'remove_device', 'mac': 'aa:bb:cc:00:01:01'})[0], 200)
+        self.assertEqual(saved()['followed'], doc['followed'])
+        self.assertEqual(self.api({'action': 'set_followed', 'device_id': 12})[0], 200)
+        self.assertEqual(saved()['followed'], {})
+
     def test_common_settings(self):
         logo = 'data:image/png;base64,iVBORw0KGgo='
         values = {

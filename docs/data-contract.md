@@ -52,6 +52,9 @@ document of an older engine has none.
 Added in 1.7.0 (LibrePulse 3.2): kinds `printer` and `other`, and `consumables` (toners, drums, paper) in `equipment.json`, which now has
 every device LibreNMS follows that is in no other document (switches, firewalls, UPSs, access points). `relay` of a port
 (`devices/<id>.json`): the port leads to a switch or a device LibreNMS does not follow, with the switches seen behind it.
+`corrections.json`: `brand` and `location` of a device, and `followed` ({device_id: {name, location, brand, model}}), written by hand
+where SNMP gives nothing or a wrong value. The engine leaves its own documents as LibreNMS reads them (it only looks for the logos of
+these brands); a reader puts these values in their place, as `ui/core/written.js` does.
 
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.
@@ -90,7 +93,7 @@ Paths are relative to the data folder the engine writes and the interface reads.
 | `vlans` | `vlans.json` | per VLAN and switch: access, voice and trunk ports |
 | `networks` | `networks.json` | IP networks seen, reverse DNS coverage |
 | `traffic` | `traffic.json` | total traffic, one point per run, 7 days (by switch and by port: 24 hours) |
-| `corrections` | `corrections.json` | **input**: names and types fixed by hand, naming patterns, written by the interface |
+| `corrections` | `corrections.json` | **input**: names, types, brands, locations and models fixed by hand, naming patterns, written by the interface |
 | `dns_settings` | `dns-settings.json` | **input**: DNS servers (with their replicas) and the server of each network, written by the interface |
 | `settings` | `settings.json` | **input**: common settings of the page (appearance, refresh, home page and alert choices), saved by an administrator from « Paramètres > Enregistrement »; each browser can change them for itself. The engine reads `watched_ports` (traffic history) and `desk_verdicts` (LibreNMS map « Desk switches ») |
 | `server` | `server.json` | written by `librepulse tasks`: state of the services, of LibreNMS and of LibrePulse, certificate, backups, last requests of the page and their results, DNS tests |

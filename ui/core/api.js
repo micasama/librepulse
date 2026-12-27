@@ -89,9 +89,15 @@ export function saveAccount(changes, last = false) {
   return send({ action: 'set_account', ...changes }, last && JSON.stringify(changes).length < 20000);
 }
 
-export function setDevice(mac, name, type) {
+// more: { brand, location }, kept as they are on the server when absent.
+export function setDevice(mac, name, type, more = {}) {
   if (!validDevice(mac, name, type)) return Promise.reject(new ApiError('invalid'));
-  return send({ action: 'set_device', mac, name: name.trim(), type });
+  return send({ action: 'set_device', mac, name: name.trim(), type, ...more });
+}
+
+// A device LibreNMS follows: values = { name, location, brand, model }, '' for what LibreNMS gives.
+export function setFollowed(deviceId, values) {
+  return send({ action: 'set_followed', device_id: Number(deviceId), ...values });
 }
 
 export function removeDevice(mac) {

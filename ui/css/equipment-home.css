@@ -14,7 +14,7 @@
 .eq-choice option { background: var(--card-solid); color: var(--text); }
 .eq-find-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
 .eq-find-kinds:not(:empty) { margin-top: 12px; }
-.eq-find-kinds b { opacity: .7; font-weight: 600; }
+.eq-find-kinds b { margin-left: 5px; opacity: .7; font-weight: 600; }
 .eq-found .port-name { color: inherit; }
 .eq-found a { color: var(--text); }
 .eq-more { display: block; margin: 14px auto 0; }

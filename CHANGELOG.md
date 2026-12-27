@@ -3,7 +3,12 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
-## Prochaine version
+## 3.2.0 — 28/12/2026
+
+**À savoir avant de mettre à jour**
+- Mise à jour depuis la 3.0.x ou la 3.1.x : relancer `install.sh` depuis la nouvelle archive. Réglages, données et façon d'afficher la
+  page (à côté de LibreNMS ou plugin) sont gardés. Mêmes versions minimum que la 3.1.
+- Une page restée ouverte depuis une version d'avant la 3.1.1 est à recharger une fois (F5).
 
 **Tableaux de bord par utilisateur**
 - **Un accueil par compte LibreNMS** : vignettes, widgets, ordre, sites affichés, thème, décor, langue et ports surveillés
@@ -20,8 +25,12 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   (serveurs et infrastructure, postes et impression, bâtiment et sécurité, réseau), et ce qui est à regarder en premier. Y sont tous
   les appareils que LibreNMS suit, y compris ceux qui n'apparaissaient nulle part (routeurs, box, sites distants en ping), et tous
   ceux que les switchs voient. Un appareil présent des deux côtés n'est compté qu'une fois.
-- **Recherche** par nom, adresse IP, MAC, marque, modèle, switch, port ou description, sans se soucier des accents, avec des
+- **Recherche** par nom, lieu, adresse IP, MAC, marque, modèle, switch, port ou description, sans se soucier des accents, avec des
   filtres (état, marque, entité, sorte d'équipement). La recherche reste dans l'adresse de la page et s'exporte en CSV.
+- **Nom, lieu, marque et modèle à la main** : le bouton « Modifier » (administrateurs) complète ou corrige ce que SNMP ne donne pas,
+  pour tout appareil : serveur, stockage, onduleur, borne Wi-Fi, imprimante, pare-feu (nom et lieu), switch, et tout ce que les switchs
+  voient. Le changement se voit aussitôt sur tous les postes et se retrouve dans la recherche. Un champ vide reprend la valeur de
+  LibreNMS, qui n'est jamais modifié.
 - **Imprimantes** : celles que LibreNMS suit montrent leurs toners et leur papier ; les autres sont en liste avec leur port.
 - **Façades** pour les serveurs et stockages Dell, HPE, Lenovo, IBM, Cisco, Fujitsu, Huawei, Supermicro, Oracle, NetApp, Pure Storage,
   Synology, QNAP, Netgear, Buffalo, Asustor et d'autres, en rack, en tour, en lame ou de bureau. Un modèle qui n'est pas dans le catalogue a
@@ -45,10 +54,26 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 **Ports**
 - **Port qui mène à un switch non suivi** : un port optique ou très chargé, sans voisin annoncé, n'est plus présenté comme un
   téléphone ou un poste. Sa fiche dit qu'un switch ou un appareil intermédiaire est probable, nomme celui qui est vu derrière et explique
-  comment l'ajouter dans LibreNMS. La fiche d'un onduleur le dit aussi.
+  comment l'ajouter dans LibreNMS. La fiche d'un onduleur le dit aussi. L'accueil donne la liste de ces ports.
+- **Noms de ports de plus de marques** : TP-Link, FS, SONiC (Edgecore, Dell), Moxa, Extreme VOSS, 3Com, Siemens, Supermicro, Ruijie et ports
+  2,5 Gbit/s. Les ports sont mieux comptés et mieux placés sur la façade ; ports console et RS-232 n'y sont plus.
+
+**Marques**
+- Vérifié sur 1 603 relevés publiés par LibreNMS (toutes marques confondues) : aucune erreur de lecture. Marques mieux reconnues pour les
+  switchs, serveurs, stockages, onduleurs (ABB, Eltek, Generex, Ubiquiti, Delta) et imprimantes.
+
+**Corrections**
+- **Fausses alertes en moins** : bac d'alimentation manuelle vide d'une imprimante, emplacement inutilisé d'un serveur, ventilateur sans mesure,
+  volumes internes d'une imprimante ou d'une borne.
+- **Un appareil aux relevés inattendus** est laissé de côté et signalé dans « État », sans priver la page du reste.
+- « Collecter maintenant » gardait en mémoire le trafic des ports surveillés par les réglages communs seulement ; ceux de chaque compte y sont.
+- Une demande au serveur qui échoue est dite « en échec » : elle pouvait rester « en cours ».
+- Corriger un appareil : le type reconnu automatiquement reste proposé. Changer seulement le nom d'un appareil non identifié en faisait un
+  ordinateur.
 
 **Données**
-- Contrat de données 1.7.0 : document `brands.json`, nouvelles clés facultatives et nouvelles sortes dans `equipment.json`, `relay` sur les ports.
+- Contrat de données 1.7.0 : document `brands.json`, nouvelles clés facultatives et nouvelles sortes dans `equipment.json`, `relay` sur les ports,
+  `followed`, `brand` et `location` dans `corrections.json`.
 
 **Interface**
 - **Lien de retour plus visible** : « Tous les switchs », « Tous les onduleurs », « Pare-feux »… en pastille bleue avec sa flèche,

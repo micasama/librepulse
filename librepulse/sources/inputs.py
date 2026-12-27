@@ -65,6 +65,18 @@ def corrections(path: str, log: AnomalyLog) -> tuple[dict[str, dict], dict[str, 
     return devices, patterns
 
 
+def brands(path: str) -> set[str]:
+    """Brands written by hand on devices (corrections document), whose logos are wanted too. The rest of what is written by
+    hand on a device LibreNMS follows is applied by the interface, at once."""
+    try:
+        with open(path, encoding='utf-8') as f:
+            data = _object(json.load(f))
+    except (OSError, ValueError):  # already reported by corrections()
+        return set()
+    entries = [*_object(data.get('devices')).values(), *_object(data.get('followed')).values()]
+    return {v['brand'] for v in entries if isinstance(v, dict) and isinstance(v.get('brand'), str)}
+
+
 def dns_settings(path: str | None, log: AnomalyLog) -> tuple[list[dict[str, Any]], dict[str, str]]:
     """(servers [{ip, name, replicas}], {network: server ip}) from the DNS settings file
     {"servers": [{"ip", "name", "replicas": [ip]}], "networks": {"10.98.20.0/24": "10.98.0.53"}}."""
@@ -72,7 +84,8 @@ def dns_settings(path: str | None, log: AnomalyLog) -> tuple[list[dict[str, Any]
     if not isinstance(data, dict):
         return [], {}
     servers, seen = [], set()
-    for s in (data.get('servers') or [])[:MAX_DNS_SERVERS]:
+    declared = data.get('servers')
+    for s in declared[:MAX_DNS_SERVERS] if isinstance(declared, list) else []:
         ip = ipv4(s.get('ip')) if isinstance(s, dict) else ''
         if not ip or ip in seen:
             continue

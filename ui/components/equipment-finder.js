@@ -12,7 +12,7 @@ import { downloadCsv } from '../core/csv.js';
 import { link, replaceQuery } from '../core/router.js';
 import { STATES, inKind, ordered, search } from '../core/inventory.js';
 import { chip, deviceBadge, empty } from './ui.js';
-import { openDeviceDialog } from './device-dialog.js';
+import { followedButton, openDeviceDialog, openFollowedDialog } from './device-dialog.js';
 
 const PAGE = 60;
 const FILTERS = ['q', 'state', 'brand', 'entity'];
@@ -26,9 +26,9 @@ function line(x, entities, editable) {
     <td class="nowrap">${x.addresses[0] || '—'}<small class="sub">${x.macs[0] || ''}</small></td>
     <td>${x.brand || '—'}</td>
     <td>${at ? html`<a href="${port}"><b class="port-name">${at.port}</b> · ${at.name}</a><small class="sub">${[at.description, at.behind ? t('device.behind_port', { count: at.behind }) : ''].filter(Boolean).join(' · ')}</small>` : '—'}</td>
-    <td>${entities.get(x.entity) || x.place || '—'}</td>
+    <td>${entities.get(x.entity) || x.place || '—'}${entities.get(x.entity) && x.place ? html`<small class="sub">${x.place}</small>` : ''}</td>
     <td>${chip(x.level, x.stateText)}</td>
-    <td>${editable && d ? html`<button type="button" class="modify-button" data-modify="${d.mac}" data-type="${d.type}" data-name="${d.name || ''}" data-manual="${d.proof_level === 'manual' ? '1' : ''}" title="${t('device.correct')}">${t('device.edit')}</button>` : ''}</td></tr>`;
+    <td>${editable && d ? html`<button type="button" class="modify-button" data-modify="${d.mac}" data-type="${d.type}" title="${t('device.correct')}">${t('device.edit')}</button>` : x.own ? followedButton(x.own, 'modify-button') : ''}</td></tr>`;
 }
 
 const count = (items, of) => {
@@ -111,9 +111,12 @@ export function mountFinder(root, { items, entities }, { kind = '', kindName = (
       change('q', '');
       input.focus();
     } else if ('findExport' in d) {
-      downloadCsv(`${kind || 'equipment'}.csv`, ['device', 'type', 'address', 'mac', 'brand', 'switch', 'port', 'description', 'entity', 'state'].map((c) => t(`equipment.find.csv.${c}`)),
-        ordered(found()).map((x) => [x.name, code('device_type', x.type), x.addresses.join(' '), x.macs.join(' '), x.brand, x.where ? x.where.name : '', x.where ? x.where.port : '', x.where ? x.where.description : '', entities.get(x.entity) || '', x.stateText]));
-    } else if (d.modify) openDeviceDialog({ mac: d.modify, type: d.type, name: d.name, manual: Boolean(d.manual) });
+      downloadCsv(`${kind || 'equipment'}.csv`, ['device', 'type', 'address', 'mac', 'brand', 'switch', 'port', 'description', 'entity', 'place', 'state'].map((c) => t(`equipment.find.csv.${c}`)),
+        ordered(found()).map((x) => [x.name, code('device_type', x.type), x.addresses.join(' '), x.macs.join(' '), x.brand, x.where ? x.where.name : '', x.where ? x.where.port : '', x.where ? x.where.description : '', entities.get(x.entity) || '', x.place, x.stateText]));
+    } else if (d.modify) {
+      const { device } = all.find((x) => x.device && x.device.mac === d.modify);
+      openDeviceDialog(device);
+    } else if (d.followed) openFollowedDialog(all.find((x) => x.own && String(x.own.device_id) === d.followed).own);
   });
   draw();
 }

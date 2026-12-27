@@ -20,6 +20,7 @@ import { PICTURES, TABS, known, levelOf, loadEquipment, machineHealth, machineLi
 import { picture as devicePicture, tileName } from './home-tiles.js';
 import { FAMILIES, KINDS, inKind, inventory, kindOf } from '../core/inventory.js';
 import { applyWidths, chip, empty } from '../components/ui.js';
+import { bindFollowed, followedButton } from '../components/device-dialog.js';
 import { mountFinder } from '../components/equipment-finder.js';
 import { supplies } from '../components/printer-card.js';
 import { setHeader } from '../components/header.js';
@@ -48,7 +49,7 @@ function head(m, alone) {
   const about = [m.os ? '' : systemOf(m), ...m.members.filter((x) => x.role === 'card').map((x) => t('equipment.with_card', { card: roleName(x) })), main.address, m.location === main.address ? '' : m.location, main.uptime_seconds && main.reachable ? t('equipment.up_for', { duration: duration(main.uptime_seconds) }) : ''].filter(Boolean);
   return html`<div class="ups-head">${brandPlate(m.brand, html`<span class="ups-icon eq-icon ${m.kind}">${tileIcon(PICTURES[m.kind] || 'server', 19)}</span>`)}<h2>${alone ? machineName(m) : html`<a href="${machineLink(m)}">${machineName(m)}</a>`}</h2>
       <span class="ups-model">${machineModel(m)}</span>${chip(health.level, health.text)}${otherReasons(m).map((r) => chip(r.level, reasonText(r)))}${osLine(m)}</div>
-    <p class="ups-facts">${about.join(' · ')}</p>`;
+    <p class="ups-facts">${about.join(' · ')} ${followedButton(m, 'modify-button')}</p>`;
 }
 
 const worst = (list) => ['critical', 'warning', 'ok'].find((level) => list.some((x) => x.level === level)) || 'muted';
@@ -151,6 +152,7 @@ function showOne(main, asked, list, endpoints) {
     : { title: t('nav.equipment'), subtitle: '', back });
   render(main, one ? html`${page(one, endpoints)}${rackDefs}` : html`<section class="card">${empty(t('equipment.gone'))}<a class="button ghost" href="${back.href}">${back.text}</a></section>`);
   applyWidths(main);
+  bindFollowed(main, () => one);
   return one ? bindLinks(main, () => one, endpoints) : undefined;
 }
 
@@ -194,7 +196,7 @@ function controller(m) {
   const cell = (value, text) => html`<span><b>${value}</b><small>${text}</small></span>`;
   const { wifi } = m;
   return html`<section class="card wf-control">${brandPlate(m.brand, html`<span class="ups-icon eq-icon wifi_controller">${tileIcon('wifi', 19)}</span>`)}<div><h2><a href="${machineLink(m)}">${machineName(m)}</a> <small>${t('equipment.kind.wifi_controller')} ${machineModel(m)}</small></h2><p>${chip(machineHealth(m).level, machineHealth(m).text)} ${otherReasons(m).map((r) => chip(r.level, reasonText(r)))}</p></div>
-    ${wifi && wifi.access_points !== null ? cell(number(wifi.access_points), t('equipment.access_points', { count: wifi.access_points })) : ''}${wifi && wifi.licences_total ? cell(t('equipment.licences_used', { used: number(wifi.licences_used), total: number(wifi.licences_total) }), t('equipment.licences')) : ''}
+    ${followedButton(m, 'modify-button')}${wifi && wifi.access_points !== null ? cell(number(wifi.access_points), t('equipment.access_points', { count: wifi.access_points })) : ''}${wifi && wifi.licences_total ? cell(t('equipment.licences_used', { used: number(wifi.licences_used), total: number(wifi.licences_total) }), t('equipment.licences')) : ''}
     ${m.cpu_percent === null ? '' : cell(known(m.cpu_percent, '%'), t('equipment.cpu'))}${m.memory_percent === null ? '' : cell(known(m.memory_percent, '%'), t('equipment.memory'))}</section>`;
 }
 
@@ -271,6 +273,7 @@ export async function show(main, route) {
   if (drawn && kind === 'ups') await showUps(below, { parts: ['ups'], query: route.query });
   if (drawn && kind === 'wifi' && aps) await showAccessPoints(below, { parts: ['access-points'], query: route.query });
   mountFinder(main.querySelector('#equipment-finder'), stock, { kind, kindName, always: Boolean(kind) && !drawn, query: route.query, onSearch: (on) => { body.hidden = on; } });
+  bindFollowed(body, (id) => list.find((m) => String(m.device_id) === id));
   const open = (event) => {
     const row = event.target.closest('tr[data-href]');
     if (row && !event.target.closest('a, button')) window.location.hash = row.dataset.href;

@@ -65,6 +65,22 @@ class DamagedFiles(unittest.TestCase):
             path = self.write(json.dumps(dict(devices={}, naming_patterns=wrong)).encode())
             self.assertEqual(inputs.corrections(path, AnomalyLog()), ({}, {}), wrong)
 
+    def test_brands_written_by_hand(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'corrections.json')
+            self.assertEqual(inputs.brands(path), set())
+            devices = {'00:11:22:33:44:55': {'name': 'x', 'brand': 'Ricoh'}, '00:11:22:33:44:56': ['bad']}
+            with open(path, 'w', encoding='utf-8') as f:
+                json.dump({'devices': devices, 'followed': {'12': {'brand': 'Dell'}, '13': {'name': 'y'}}}, f)
+            self.assertEqual(inputs.brands(path), {'Ricoh', 'Dell'})
+            # a device with a brand and no type is still recognised by the engine
+            self.assertEqual(inputs.corrections(path, AnomalyLog())[0], {'001122334455': {'name': 'x', 'type': None}})
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'dns-settings.json')
+            with open(path, 'w', encoding='utf-8') as f:
+                json.dump({'servers': 12, 'networks': []}, f)
+            self.assertEqual(inputs.dns_settings(path, AnomalyLog()), ([], {}))
+
     def test_traffic_memory(self):
         for wrong in (5, 'x', None, {}):
             folder, name = os.path.split(self.write(json.dumps(dict(points=wrong)).encode()))

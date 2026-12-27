@@ -424,7 +424,7 @@ export async function show(main, route) {
     const modify = event.target.closest('[data-modify]');
     if (modify) {   // « Modifier » of 2.10.1: type and name of a device, kept for every computer
       event.stopPropagation();
-      openDeviceDialog({ mac: modify.dataset.modify, type: modify.dataset.type, name: modify.dataset.name, manual: Boolean(modify.dataset.manual) });
+      openDeviceDialog({ mac: modify.dataset.modify, type: modify.dataset.type, name: modify.dataset.name, vendor: modify.dataset.vendor });
       return;
     }
     const rowLink = event.target.closest('tr[data-href]');

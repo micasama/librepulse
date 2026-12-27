@@ -6,6 +6,8 @@ on a few lines of data each: no database, no network, no clock. A few seconds.
 micasama - GPL-3.0-or-later
 """
 
+import contextlib
+import io
 import json
 import os
 import re
@@ -535,6 +537,7 @@ class Health(unittest.TestCase):
                 state_generic_value=2,
             ),
             dict(sensor_class='temperature', sensor_descr='Te1/0/28 Module', sensor_current=50),
+            dict(sensor_class='fanspeed', sensor_descr='Fan 2', sensor_current=None, sensor_limit_low=1000),  # not read
         ]
         h = health.device_health([92], [], sensors)
         states = {c['name']: c['state'] for c in h['components']}
@@ -709,6 +712,21 @@ class Sources(unittest.TestCase):
 
 
 class Run(unittest.TestCase):
+    def test_one_unexpected_device_never_costs_the_others(self):
+        from librepulse.collector import _one_by_one
+        from librepulse.librenms import DatabaseUnavailable
+
+        log = AnomalyLog()
+        with contextlib.redirect_stderr(io.StringIO()):
+            read = _one_by_one([dict(device_id=1, n=0), dict(device_id=2, n=4)], lambda d: 8 / d['n'], log)
+        self.assertEqual((read, [(a.code, a.device_id) for a in log]), ([2.0], [('device.unreadable', 1)]))
+
+        def lost(_):
+            raise DatabaseUnavailable('gone')
+
+        with self.assertRaises(DatabaseUnavailable):
+            _one_by_one([dict(device_id=1)], lost, log)
+
     def test_old_mac_tables_are_said(self):
         from types import SimpleNamespace
 

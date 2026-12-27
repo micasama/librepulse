@@ -14,8 +14,9 @@ import dataclasses
 import fcntl
 import os
 import time
+import traceback
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Any
 
 from . import GENERATOR, VERSION
@@ -144,8 +145,28 @@ def _finish(writer: Writer, log: AnomalyLog, lnms: LibreNMS | None, started: flo
     )
 
 
-def _device_error(log: AnomalyLog, device_id: int, err: LibreNMSError) -> None:
-    log.error('device.unreadable', f'switch left out of this run: {err}', source='librenms.db', device_id=device_id)
+# what a reading of a shape nobody expected raises
+UNEXPECTED = (ArithmeticError, AttributeError, LookupError, TypeError, ValueError)
+
+
+def _device_error(log: AnomalyLog, device_id: int, err: Exception) -> None:
+    what = err if isinstance(err, LibreNMSError) else f'{type(err).__name__}: {err}'
+    log.error('device.unreadable', f'device left out of this run: {what}', source='librenms.db', device_id=device_id)
+
+
+def _one_by_one(devices: Iterable[dict[str, Any]], read: Callable, log: AnomalyLog) -> list[Any]:
+    """read(device) of each one. A device whose readings nobody expected is left out, and said: it never costs the others, nor
+    the rest of the page. A lost database still stops the run."""
+    out = []
+    for d in devices:
+        try:
+            out.append(read(d))
+        except LibreNMSError:
+            raise
+        except UNEXPECTED as err:
+            traceback.print_exc()
+            _device_error(log, d['device_id'], err)
+    return out
 
 
 def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer, now: int, librenms_dir: str) -> None:
@@ -246,12 +267,12 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
         ),
     )
     writer.write('firewalls', 'firewalls.json', dict(firewalls=_firewalls(lnms, switches, net)))
-    ups = _ups(lnms)
+    ups = _ups(lnms, log)
     drawn = [sw['summary']['device_id'] for sw in switches] + [u['device_id'] for u in ups]
-    equipment = _equipment(lnms, drawn)
+    equipment = _equipment(lnms, drawn, log)
     writer.write('ups', 'ups.json', dict(ups=ups))
     writer.write('equipment', 'equipment.json', dict(equipment=equipment))
-    brands = {x['brand'] for x in ups + equipment}
+    brands = {x['brand'] for x in ups + equipment} | inputs.brands(os.path.join(opt.data_dir, 'corrections.json'))
     writer.write('brands', 'brands.json', dict(brands=logos(librenms_dir, brands)))
     writer.write('links', 'links.json', T.link_map(switches, wiring))
 
@@ -407,7 +428,10 @@ def _switches(
         data.poe = poe.get(str(dev), {})
         data.combo_media = combo.get(str(dev), {})
         data.mac_table_read_at = read_at.get(dev)
-        body, summary, extra = F.analyse(data, net)
+        analysed = _one_by_one([data.device], lambda _, data=data: F.analyse(data, net), log)
+        if not analysed:
+            continue
+        ((body, summary, extra),) = analysed
         neighbour_counts[dev] = extra['neighbour_count']
         switches.append(
             dict(
@@ -491,25 +515,26 @@ def _firewalls(lnms: LibreNMS, switches: list, net: F.Network) -> list[dict[str,
     return W.firewalls(sources, ctx, net.ouis, net.dns_name)
 
 
-def _ups(lnms: LibreNMS) -> list[dict[str, Any]]:
+def _ups(lnms: LibreNMS, log: AnomalyLog) -> list[dict[str, Any]]:
     devices = lnms.power_devices()
     if not devices:
         return []
     addresses, down = lnms.management_addresses(), lnms.open_device_outages()
-    found = (
-        U.ups_of(
+
+    def read(d: dict[str, Any]) -> dict[str, Any] | None:
+        return U.ups_of(
             d,
             lnms.sensors(d['device_id'], U.SENSOR_CLASSES, silenced=True),
             addresses.get(d['device_id'], ''),
             lnms.location(d.get('location_id')),
             down.get(d['device_id']),
         )
-        for d in devices
-    )
+
+    found = _one_by_one(devices, read, log)
     return sorted((u for u in found if u), key=lambda u: (u['name'].lower(), u['device_id']))
 
 
-def _equipment(lnms: LibreNMS, elsewhere: list[int]) -> list[dict[str, Any]]:
+def _equipment(lnms: LibreNMS, elsewhere: list[int], log: AnomalyLog) -> list[dict[str, Any]]:
     """Every device LibreNMS follows but those that have their own document: the firewalls and `elsewhere` (switches, UPSs). Of the
     « wireless » devices, most are access points followed by ping: they are in access-points.json."""
     devices = [
@@ -526,35 +551,34 @@ def _equipment(lnms: LibreNMS, elsewhere: list[int]) -> list[dict[str, Any]]:
     )
     outages, activity = lnms.device_outage_counts(OUTAGE_DAYS * 86400), lnms.host_activity()
     counted = lnms.schema.feature_on('device_outages')
-    rows = []
-    for d in devices:
+
+    def read(d: dict[str, Any]) -> dict[str, Any]:
         dev = d['device_id']
         sensors = lnms.sensors(dev, Q.SENSOR_CLASSES, silenced=True)
         pools = lnms.memory_pools(dev)
         # the ports of a management card are its own, not those of the server
         ports = [] if d['type'] == 'management' else S.network(lnms.ports(dev))
-        rows.append(
-            dict(
-                device=d,
-                member=Q.member(d, addresses.get(dev, ''), down.get(dev)),
-                parts=Q.parts(sensors),
-                load=Q.load(lnms.processors(dev), pools),
-                volumes=Q.volumes(lnms.volumes(dev)),
-                wifi=Q.wifi(sensors, dev in controllers) if d['type'] == 'wireless' else None,
-                location=lnms.location(d.get('location_id')),
-                inner=dict(
-                    os=S.system(d, ports),
-                    memory_pools=S.memory(pools),
-                    ports=ports,
-                    outages_30d=outages.get(dev, 0) if counted else None,
-                    dhcp=S.dhcp(sensors),
-                    guests=S.guests(lnms.guests(dev)),
-                    consumables=R.consumables(lnms.printer_supplies(dev)) if d['type'] == 'printer' else [],
-                    **activity.get(dev, dict(sessions=None, processes=None)),
-                ),
-            )
+        return dict(
+            device=d,
+            member=Q.member(d, addresses.get(dev, ''), down.get(dev)),
+            parts=Q.parts(sensors),
+            load=Q.load(lnms.processors(dev), pools),
+            volumes=Q.volumes(lnms.volumes(dev)),
+            wifi=Q.wifi(sensors, dev in controllers) if d['type'] == 'wireless' else None,
+            location=lnms.location(d.get('location_id')),
+            inner=dict(
+                os=S.system(d, ports),
+                memory_pools=S.memory(pools),
+                ports=ports,
+                outages_30d=outages.get(dev, 0) if counted else None,
+                dhcp=S.dhcp(sensors),
+                guests=S.guests(lnms.guests(dev)),
+                consumables=R.consumables(lnms.printer_supplies(dev)) if d['type'] == 'printer' else [],
+                **activity.get(dev, dict(sessions=None, processes=None)),
+            ),
         )
-    return Q.machines(rows)
+
+    return Q.machines(_one_by_one(devices, read, log))
 
 
 def _read_switch(lnms: LibreNMS, dev: int, activity: dict) -> F.SwitchData | None:

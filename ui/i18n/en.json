@@ -1368,16 +1368,26 @@
   "vendor": "Vendor",
   "last_seen": "Last seen",
   "wifi_client": "Wi-Fi",
-  "correct": "Correct the type or the name",
+  "correct": "Correct the type, the name, the brand or the location",
   "correct_title": "Correct device {mac}",
-  "saved": "Saved. The change appears after the next run of the engine.",
+  "saved": "Saved. A new type counts everywhere after the next reading of LibreNMS.",
   "edit": "Edit",
   "dialog_title": "Correct a device",
   "dialog_mac": "MAC address",
   "dialog_help": ": the correction wins over the automatic recognition, for every computer, and follows the device if it changes port or IP address.",
-  "shown_name": "Shown name (optional)",
-  "name_placeholder": "Reception copier",
-  "back_auto": "Back to automatic recognition"
+  "shown_name": "Shown name",
+  "back_auto": "Back to automatic recognition",
+  "brand": "Brand",
+  "location": "Location",
+  "model": "Model",
+  "not_given": "Not given by the device",
+  "type_auto": "Recognised automatically",
+  "type_found": "Recognised automatically ({type})",
+  "saved_now": "Saved for every computer.",
+  "followed_title": "Edit the equipment",
+  "followed_button": "Change the name, location, brand or model shown",
+  "followed_help": "For what the equipment does not give by SNMP, or gives wrong. An empty field goes back to the value of LibreNMS, written in grey. LibreNMS itself is not changed.",
+  "back_librenms": "Back to the values of LibreNMS"
  },
  "api": {
   "read_only": "Corrections are read-only on this server.",
@@ -4238,7 +4248,7 @@
   },
   "find": {
    "label": "Find an equipment",
-   "placeholder": "Name, IP address, MAC, brand, model, switch, port…",
+   "placeholder": "Name, location, IP address, MAC, brand, model, switch, port…",
    "placeholder_kind": "Search in: {name}",
    "every": "All",
    "by_state": "State",
@@ -4277,7 +4287,8 @@
     "port": "Port",
     "description": "Port description",
     "entity": "Entity",
-    "state": "State"
+    "state": "State",
+    "place": "Location"
    }
   },
   "home": {

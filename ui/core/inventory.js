@@ -44,12 +44,12 @@ export function devicesOf(list) {   // [[cards of one device]]
 }
 
 const TYPE_OF_TAB = { physical: 'server', storage: 'storage', system: 'virtual_machine', printer: 'printer', wifi: 'wifi_controller', other: 'network_device' };
-const whereOf = (d) => (d && d.switch ? { id: d.switch.device_id, name: d.switch.name, port: d.port, port_id: d.port_id, description: d.port_description || '', behind: d.port_devices || 0 } : null);
+const whereOf = (d) => (d && d.switch ? { id: d.switch.device_id, name: d.switch.name, port: d.port, port_id: d.port_id, description: d.port_description || '', behind: d.port_devices > 1 ? d.port_devices : 0 } : null);
 // Without accents nor capitals: « médiathèque » is found with « mediatheque ».
 export const plain = (text) => String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-// [{ key, kind, type, name, addresses, macs, brand, model, place, entity, where, followed, state, level, stateText, href, device }]
-// state: watch, offline, ok, seen. device: the line of endpoints.json, when it can be corrected.
+// [{ key, kind, type, name, addresses, macs, brand, model, place, entity, where, followed, state, level, stateText, href, device, own }]
+// state: watch, offline, ok, seen. device: the line of endpoints.json, own: the device LibreNMS follows, when they can be corrected.
 export function inventory({ equipment, ups, points, endpoints, switches }) {
   const entities = new Map((switches ? switches.entities : []).map((e) => [e.id, e.full_name || e.name]));
   const entityOf = new Map((switches ? switches.switches : []).map((s) => [s.device_id, s.entity]));
@@ -60,7 +60,7 @@ export function inventory({ equipment, ups, points, endpoints, switches }) {
   const out = [];
   const add = (x) => {
     const entity = x.where ? entityOf.get(x.where.id) || '' : '';
-    const item = { model: '', place: '', device: null, ...x, entity };
+    const item = { model: '', place: '', device: null, own: null, ...x, entity };
     const where = item.where ? [item.where.name, item.where.port, item.where.description] : [];
     item.text = plain([item.name, ...item.addresses, ...item.macs, item.macs.join(' ').replace(/:/g, ''), item.brand, item.model, item.place, code('device_type', item.type), entities.get(entity) || '', ...where].join(' '));
     out.push(item);
@@ -79,24 +79,24 @@ export function inventory({ equipment, ups, points, endpoints, switches }) {
     const kind = tabsOf(m)[0];
     const where = whereOf(at || own);
     add({ key: `m${m.device_id}`, kind, kinds: tabsOf(m), type: kind === 'other' && at && at.type !== 'unknown' ? at.type : TYPE_OF_TAB[kind], name: machineName(m), addresses, macs: at ? [at.mac] : m.ports.slice(0, 1).map((p) => p.mac), brand: m.brand, model: machineModel(m),
-      place: m.location && !addresses.includes(m.location) ? m.location : '', where, followed: true, href: machineLink(m), ...health(machineHealth(m), m.reachable) });
+      place: m.location && !addresses.includes(m.location) ? m.location : '', where, followed: true, own: m, href: machineLink(m), ...health(machineHealth(m), m.reachable) });
   }
   for (const u of ups ? ups.ups : []) {
     const at = seenAt([u.address].filter(Boolean));
-    add({ key: `u${u.device_id}`, kind: 'ups', type: 'ups', name: upsName(u), addresses: [u.address].filter(Boolean), macs: at ? [at.mac] : [], brand: u.brand, model: upsModel(u), place: u.location || '', where: whereOf(at), followed: true, href: upsLink(u), ...health(upsHealth(u), u.reachable) });
+    add({ key: `u${u.device_id}`, kind: 'ups', type: 'ups', name: upsName(u), addresses: [u.address].filter(Boolean), macs: at ? [at.mac] : [], brand: u.brand, model: upsModel(u), place: u.location || '', where: whereOf(at), followed: true, own: u, href: upsLink(u), ...health(upsHealth(u), u.reachable) });
   }
   for (const a of points) {
     if (a.mac) known.add(a.mac);
     const seenPort = a.location && a.location.switch ? { switch: a.location.switch, port: a.location.port, port_id: a.location.port_id } : null;
     const at = seenAt([a.ip].filter(Boolean));
     const where = whereOf(seenPort || at);
-    add({ key: `a${a.device_id}`, kind: 'wifi', type: 'access_point', name: a.name, addresses: [a.ip].filter(Boolean), macs: a.mac ? [a.mac] : [], brand: at ? at.vendor : '', where, followed: true,
+    add({ key: `a${a.device_id}`, kind: 'wifi', type: 'access_point', name: a.name, addresses: [a.ip].filter(Boolean), macs: a.mac ? [a.mac] : [], brand: a.brand || (at ? at.vendor : ''), model: a.model || '', place: a.place || '', where, followed: true, own: { ...a, location: a.place || '', brand: a.brand || '', found: a.found },
       href: where ? link(['switch', where.id], { port: where.port_id }) : link(['equipment'], { kind: 'wifi' }), state: a.reachable ? 'ok' : 'offline', level: a.reachable ? 'ok' : 'critical', stateText: t(a.reachable ? 'equipment.find.answers' : 'equipment.health.offline') });
   }
   for (const cards of devicesOf(seen.filter((d) => !known.has(d.mac)))) {
     const d = cards.find((x) => x.switch) || cards[0];
     const where = whereOf(d);
-    add({ key: `d${d.mac}`, kind: kindOf(d.type), type: d.type, name: d.name || '', addresses: cards.map((x) => x.ip).filter(Boolean), macs: cards.map((x) => x.mac), brand: d.vendor || '', where, followed: false,
+    add({ key: `d${d.mac}`, kind: kindOf(d.type), type: d.type, name: d.name || '', addresses: cards.map((x) => x.ip).filter(Boolean), macs: cards.map((x) => x.mac), brand: d.vendor || '', place: d.place || '', where, followed: false,
       href: where ? link(['switch', where.id], { port: where.port_id }) : '', state: 'seen', level: 'muted', stateText: t('equipment.find.seen'), device: d });
   }
   return { items: out, entities };

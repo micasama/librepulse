@@ -16,7 +16,7 @@ import { downloadCsv } from '../core/csv.js';
 import { applyWidths, chip, empty, makeSortable, pageHeader } from '../components/ui.js';
 import { backLabel } from '../components/header.js';
 import { portBubble } from '../components/bubble.js';
-import { openDeviceDialog } from '../components/device-dialog.js';
+import { bindFollowed, followedButton, openDeviceDialog } from '../components/device-dialog.js';
 import { MODULES, bayCount, face, likelyModules, modelById, modelNamed, modelsOf, portSide, socketsOf } from '../components/firewall-models.js';
 
 const brandName = (brand) => code('firewall_brand', brand);
@@ -203,7 +203,7 @@ function faces(box, draft) {
 function actions(box) {
   const page = box.followed ? librenmsDevice(box.device_id) : null;
   const add = !box.followed && librenmsBase() ? new URL('addhost', librenmsBase()).href : null;
-  return html`${page ? html`<a class="button ghost" href="${page}">${icon('external', 14)}${t('firewalls.librenms')}</a>` : ''}${add ? html`<a class="button ghost" href="${add}">${icon('external', 14)}${t('firewalls.add')}</a>` : ''}
+  return html`${box.followed ? followedButton(box, 'button ghost') : ''}${page ? html`<a class="button ghost" href="${page}">${icon('external', 14)}${t('firewalls.librenms')}</a>` : ''}${add ? html`<a class="button ghost" href="${add}">${icon('external', 14)}${t('firewalls.add')}</a>` : ''}
     ${canWrite() && !box.followed && box.macs.length ? html`<button type="button" class="button ghost" data-act="not-firewall">${t('firewalls.not_firewall')}</button>` : ''}`;
 }
 
@@ -215,7 +215,7 @@ function boxPage(main, firewall, box) {
   };
   reset();
   const other = firewall.members.find((m) => m !== box);
-  const subtitle = [brandName(box.brand), box.hostname || box.addresses[0], box.version].filter(Boolean).join(' · ');
+  const subtitle = [brandName(box.brand), box.hostname || box.addresses[0], box.place, box.version].filter(Boolean).join(' · ');
   render(main, html`<a class="back-link" href="${link(['firewalls'])}">${backLabel(t('nav.firewalls'))}</a>${pageHeader(boxName(box), subtitle, actions(box))}
     <div class="fw-head">${roleBadge(box, firewall.members.length === 1)}${box.followed ? chip(box.reachable === false ? 'critical' : 'ok', stateText(box)) : chip('warning', stateText(box))}${haChip(firewall)}
       ${other ? html`<span class="fw-other">${t('firewalls.other_box')} <a href="${boxLink(other)}">${boxName(other)}</a></span>` : ''}${alertChips(box)}</div>
@@ -258,8 +258,9 @@ function boxPage(main, firewall, box) {
     else if (button.dataset.act === 'change') {
       reset(true);
       draw();
-    } else if (button.dataset.act === 'not-firewall') openDeviceDialog({ mac: box.macs[0], type: 'unknown', name: box.name, manual: false });
+    } else if (button.dataset.act === 'not-firewall') openDeviceDialog({ mac: box.macs[0], type: 'firewall', name: box.name, chosen: 'unknown' });
   });
+  bindFollowed(main, () => ({ ...box, location: box.place || '', found: box.found }), ['name', 'location']);
   makeSortable(main);
   draw();
 }

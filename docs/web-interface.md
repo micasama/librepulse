@@ -134,7 +134,8 @@ it); a foreign `Origin` is refused. Body at most 256 KiB, `{"action": ..., ...}`
 | `whoami` | reader | `{"user", "admin", "restart_enabled", "librenms_logo", "user_id", "account", "shared_boards"}` (`account`: null at the first sign-in; `librenms_logo`: custom logo of LibreNMS, its `title_image` setting, `""` when none), read at start: buttons of administrators are hidden otherwise |
 | `collect` | reader | queues a collection now |
 | `set_account` `{boards: {id: {create, name, shared, entities, values} or null}, opening, prefs}` | reader | changes the dashboards of the signed-in user, only what is sent; a null board is removed, a null value goes back to the default; at most 20 boards and 512 KiB |
-| `set_device` `{mac, name, type}` / `remove_device` `{mac}` | admin | writes `corrections.json` |
+| `set_device` `{mac, name, type, brand, location}` / `remove_device` `{mac}` | admin | writes `corrections.json`; `brand` and `location` stay as they are when they are not sent |
+| `set_followed` `{device_id, name, location, brand, model}` | admin | what is shown for a device LibreNMS follows, in `corrections.json`; an empty value goes back to the one of LibreNMS, all empty removes the entry |
 | `set_naming_pattern` `{pattern, type}` (2 to 40 characters, any but control ones) / `remove_naming_pattern` `{pattern}` | admin | writes `corrections.json` |
 | `set_dns` `{servers: [{ip, name, replicas}], networks: {cidr: server ip}}` | admin | writes `dns-settings.json` |
 | `set_news` `{sources, feeds, products, proxy}` | admin | writes `news-settings.json`; feeds in `https`, proxy without password |

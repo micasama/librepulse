@@ -30,9 +30,43 @@
      },
      "type": {
       "$ref": "common.schema.json#/$defs/device_type"
+     },
+     "brand": {
+      "type": "string",
+      "description": "Maker fixed by hand (since 1.7.0)"
+     },
+     "location": {
+      "type": "string",
+      "description": "Where the device is, fixed by hand (since 1.7.0)"
      }
     },
     "required": []
+   }
+  },
+  "followed": {
+   "type": "object",
+   "description": "Devices LibreNMS follows, by device_id: what an administrator wrote where SNMP gives nothing or a wrong value. Shown by the interface in place of the value of the other documents (since 1.7.0)",
+   "propertyNames": {
+    "type": "string",
+    "pattern": "^[1-9][0-9]{0,8}$"
+   },
+   "additionalProperties": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "location": {
+      "type": "string"
+     },
+     "brand": {
+      "type": "string"
+     },
+     "model": {
+      "type": "string"
+     }
+    }
    }
   },
   "naming_patterns": {
