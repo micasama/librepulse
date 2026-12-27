@@ -1008,9 +1008,10 @@ class Browser(unittest.TestCase):
 
     def test_tv_buttons_inside_the_left_panel(self):
         page = self.tv_page()
+        # the view asks for the full screen, granted late on a slow computer: it hides the button this test looks at
+        page.add_init_script('Element.prototype.requestFullscreen = () => Promise.reject(new Error())')
         self.visit(page, '#/vlans')
         self.visit(page, '#/tv?layout=map')
-        page.evaluate('document.fullscreenElement && document.exitFullscreen()')
         page.mouse.move(700, 300)
         buttons = page.locator('.tv-commands')
         expect(buttons.locator('[data-tv="full"]')).to_be_visible()
