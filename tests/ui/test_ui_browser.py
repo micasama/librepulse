@@ -3602,7 +3602,7 @@ class Browser(unittest.TestCase):
 
         page.click('.ups-card h2 a:has-text("UPS server room")')
         page.wait_for_selector('.ups-nav')
-        expect(page.locator('#header-back')).to_have_text('← Tous les onduleurs')
+        expect(page.locator('#header-back')).to_have_text('Tous les onduleurs')
         room = page.locator('.ups-card')
         self.assertIn('1 alarme en cours', room.inner_text())
         self.assertIn('1 Gbit/s · VLAN 10', room.locator('.ups-net').inner_text())
@@ -3611,6 +3611,7 @@ class Browser(unittest.TestCase):
         self.assertIn('port=63', page.url)
         expect(page.locator('#header-back')).to_have_text(re.compile('Tous les switchs'))
         self.assertEqual(page.locator('#header-back').get_attribute('href'), '#/')
+        expect(page.locator('#header-back svg')).to_be_visible()  # 3.2: the arrow of the blue pill
         self.assertEqual(page.problems, [])
         page.context.close()
 

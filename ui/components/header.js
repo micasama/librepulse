@@ -7,6 +7,7 @@
 
 import { html, render } from '../core/html.js';
 import { t, language } from '../core/i18n.js';
+import { icon } from '../core/icons.js';
 
 let defaults = { title: '', subtitle: '', status: '', compact: null };
 
@@ -24,7 +25,10 @@ function drawCompact(compact) {
   slot('header-compact', html`<i class="state-dot ${c.level}"></i><span>${c.text}</span>${c.late ? html`<i class="state-dot warning small" title="${c.late}"></i>` : ''}<span class="caret">▾</span>`);
 }
 
-// back: true shows « ← All switches » above the title (every view but the home page); { href, text }: another page above.
+// Inside of a link back to the page above (class « back-link »): the arrow and the name of that page.
+export const backLabel = (text) => html`${icon('arrow_left', 15)}<span>${text}</span>`;
+
+// back: true shows the link « All switches » above the title (every view but the home page); { href, text }: another page above.
 // status: null keeps the state, '' puts back the state of the data, else the full state of this view (with `compact`).
 export function setHeader({ title = defaults.title, subtitle = defaults.subtitle, status = null, compact = null, back = false } = {}) {
   slot('header-title', title);
@@ -42,7 +46,7 @@ export function setHeader({ title = defaults.title, subtitle = defaults.subtitle
   const link = document.getElementById('header-back');
   if (link) {
     link.hidden = !back;
-    link.textContent = `← ${back && back.text ? back.text : t('switch.back')}`;
+    render(link, backLabel(back && back.text ? back.text : t('switch.back')));
     link.setAttribute('href', back && back.href ? back.href : '#/');
   }
   if (title) document.title = `${title} · ${t('app.name')}`;

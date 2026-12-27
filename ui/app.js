@@ -15,7 +15,7 @@ import { errorBox, loading } from './components/ui.js';
 import { openAccount, flushAccount } from './core/account.js';
 import { toast } from './components/toast.js';
 import { loadSession, canRequest, request, ApiError } from './core/api.js';
-import { setHeader, setHeaderDefaults, dataState, dataCompact } from './components/header.js';
+import { backLabel, setHeader, setHeaderDefaults, dataState, dataCompact } from './components/header.js';
 import { librenmsBase, UI_URL } from './core/settings.js';
 import { openSettings } from './components/settings-dialog.js';
 import { addBackToTop } from './components/back-to-top.js';
@@ -63,7 +63,7 @@ function frame() {
       <a class="logo-custom" href="#/" title="${t('nav.home')}"><img class="custom-logo" alt="${t('settings.logo_alt')}" hidden></a>
       <a class="logo" href="#/" title="${t('nav.home')}"><img class="default-logo" src="${DEFAULT_LOGO}" alt="${t('app.name')}"></a>
       <div class="header-titles">
-        <a class="header-back" id="header-back" href="#/" hidden>← ${t('switch.back')}</a>
+        <a class="back-link" id="header-back" href="#/" hidden>${backLabel(t('switch.back'))}</a>
         <h1 id="header-title">${t('app.name')}</h1><div class="subtitle" id="header-subtitle"></div>
       </div>
       <div class="header-right">

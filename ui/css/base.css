@@ -71,8 +71,14 @@ code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-siz
 .app-header h1 { margin: 0; font-size: 21px; font-weight: 650; letter-spacing: -.2px; }
 .app-header .subtitle { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
 .app-header .subtitle a { color: var(--accent2); text-decoration: none; }
-.header-back { color: var(--muted); text-decoration: none; font-size: 12px; display: inline-flex; gap: 6px; align-items: center; transition: color .2s; }
-.header-back:hover { color: var(--text); }
+/* link back to the page above (3.2): a blue pill, filled when pointed */
+.back-link { display: inline-flex; align-items: center; gap: 7px; margin-bottom: 5px; padding: 4px 13px 4px 9px; border: 1px solid rgba(79, 140, 255, .5); border-radius: 999px;
+  color: #a9c8ff; background: rgba(79, 140, 255, .16); font-size: 13px; font-weight: 600; text-decoration: none; }
+.back-link svg { transition: transform .2s; }
+[data-theme="light"] .back-link { color: #1d4ed8; background: rgba(79, 140, 255, .13); border-color: rgba(37, 99, 235, .45); }
+.back-link:is(:hover, :focus-visible), [data-theme="light"] .back-link:is(:hover, :focus-visible) { color: #fff; border-color: transparent; background: linear-gradient(135deg, #2563eb, #0e7490) border-box; }
+.back-link:hover svg { transform: translateX(-3px); }
+.back-link:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
 .header-right { margin-left: auto; display: flex; gap: 14px; align-items: center; font-size: 12.5px; color: var(--muted); text-align: right; flex-wrap: wrap; justify-content: flex-end; }
 .header-status b { color: var(--text); }
 .header-mac { margin-top: 3px; }
@@ -121,8 +127,6 @@ main:focus { outline: none; }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 .subtitle { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; }
 .page-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
-.back { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); text-decoration: none; font-size: 12.5px; margin-bottom: 6px; }
-.back:hover { color: var(--text); }
 .card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 8px; }
 .card-head h2 { margin: 0; }
 .card-head .help { flex: 1 1 300px; margin: 0; }
