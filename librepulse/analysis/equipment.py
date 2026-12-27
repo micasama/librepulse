@@ -236,9 +236,13 @@ def parts(sensors: list[dict[str, Any]]) -> dict[str, Any]:
                 s = _find(supplies, number, f'PSU {number}' if number not in supplies else '', supply)
                 if s[field] is None:
                     s[field] = _round(value, 2)
-            elif cls == 'power' and re.search(r'\bpwr\b|consumption|total|input power', descr, re.I):
-                if total is None and not re.search(r'idle|peak|potential|max', descr, re.I):
-                    total = _round(value, 0)
+            elif (
+                cls == 'power'
+                and total is None
+                and re.search(r'\bpwr\b|consumption|total|input power', descr, re.I)
+                and not re.search(r'idle|peak|potential|max', descr, re.I)
+            ):
+                total = _round(value, 0)
 
     # the temperature of each processor, when there is one for each: some brands count them from 0, others from 1
     numbered = {}
