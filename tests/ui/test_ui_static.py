@@ -70,6 +70,7 @@ with open(os.path.join(ROOT, 'contract', 'schemas', 'equipment.schema.json'), en
     MACHINE = json.load(f)['properties']['equipment']['items']['properties']
 NEWS_SOURCES = ['certfr', 'cisa', 'cve', 'lmi']
 DYNAMIC_KEYS = {
+    'device': ['shown_name', 'location', 'brand', 'model'],
     'boards.dialog': ['private', 'private_help', 'shared', 'shared_help'],
     'decor': ['none', 'winter', 'spring', 'summer', 'autumn'],
     'alerts': ['risk', 'touches', 'read_here'],
@@ -172,6 +173,7 @@ DYNAMIC_KEYS = {
         'port',
         'description',
         'entity',
+        'place',
         'state',
     ],  # fmt: skip
     'equipment.printer': MACHINE['consumables']['items']['properties']['kind']['enum'],
