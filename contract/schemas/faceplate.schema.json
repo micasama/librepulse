@@ -406,6 +406,8 @@
           "enum": [
            "announced",
            "optical",
+           "described",
+           "seen",
            "count"
           ]
          },

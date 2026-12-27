@@ -126,13 +126,13 @@ export function withDeskVerdicts(doc) {
   }) };
 }
 
-// The desk switches of the network: to check, confirmed (detected or not today) and rejected, as rows { sw, f }.
+// The switches LibreNMS does not follow, on the desks (desk_switch) or behind a link (relay): to check, confirmed (detected or not today) and rejected, as rows { sw, f }.
 export function deskSwitches(switchesDoc) {
   const verdicts = deskVerdicts();
   const out = { check: [], confirmed: [], rejected: [] };
   const place = (sw, f, verdict) => out[verdict || 'check'].push({ sw, f: verdict === 'confirmed' ? { ...f, level: 'confirmed' } : f });
   switchesDoc.switches.forEach((sw) => {
-    const found = sw.findings.filter((f) => f.kind === 'desk_switch');
+    const found = sw.findings.filter((f) => f.kind === 'desk_switch' || f.kind === 'relay');
     found.forEach((f) => place(sw, f, verdicts[`${sw.device_id}|${f.port_id}`]?.verdict));
     const seen = new Set(found.map((f) => `${sw.device_id}|${f.port_id}`));
     Object.entries(verdicts).filter(([key, v]) => key.startsWith(`${sw.device_id}|`) && v.verdict === 'confirmed' && !seen.has(key)).forEach(([key, v]) => place(sw,

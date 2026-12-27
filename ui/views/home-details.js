@@ -12,7 +12,7 @@ import { icon, tileIcon } from '../core/icons.js';
 import { chip, deviceBadge, deviceName, proofLevel, unit, verdictButtons, deskButtons } from '../components/ui.js';
 import { outageWatchCount, OUTAGE_THRESHOLDS } from '../components/faceplate.js';
 import { broadcast, loopLink, loopNotes, loopTodo, loopsToSee, startedAt } from '../core/loops.js';
-import { collect, deskHint } from './findings.js';
+import { collect, suspicion } from './findings.js';
 import { isIgnored, powerWanted, wantedSwitches, wantedModels, slowVerdict, deskSwitches } from '../core/choices.js';
 import { canWrite } from '../core/api.js';
 import { upsBody } from './ups-list.js';
@@ -309,7 +309,7 @@ function healthBody(doc) {
   };
 }
 
-// ---- desk switches
+// ---- desk switches, and the other switches LibreNMS does not follow
 
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -317,7 +317,7 @@ function deskBody(doc) {
   const { check, confirmed, rejected } = deskSwitches(doc);
   const head = [[t('common.switch')], [t('home.col.location')], [t('common.port')], [t('home.col.socket')], [t('home.col.devices'), 'num'], [t('home.col.hint')], [t('home.col.verdict')]];
   const line = (level) => ({ sw, f }) => row(portLink(sw, f), level, html`${switchCell(doc, sw)}<td>${sw.location || '—'}</td>${portCell(f)}<td>${f.description || '—'}</td>
-    <td class="num">${f.mac_count || '—'}</td><td class="lead">${[capital(code('desk_switch_level', f.level)), deskHint(f.hint)].filter(Boolean).join(' · ')}</td>
+    <td class="num">${f.mac_count || '—'}</td><td class="lead">${[capital(code('desk_switch_level', f.level)), suspicion(f)].filter(Boolean).join(' · ')}</td>
     <td class="nowrap">${deskButtons(sw.device_id, f)}</td>`);
   const rows = [...check.map(line('warning')), ...confirmed.map(line(''))];
   return {

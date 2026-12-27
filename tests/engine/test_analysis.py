@@ -283,6 +283,15 @@ class DeskSwitches(unittest.TestCase):
         self.assertIsNone(desk_switches.suspect('Gi1/0/7', '', two, [], access_point=True))  # its Wi-Fi clients
         self.assertIsNone(desk_switches.suspect('Gi1/0/7', '', two, [dict(name='core', port='x', device_id=3)]))
 
+    def test_identical_computers_behind_a_small_switch(self):
+        room = [(f'10b67600{i:02x}00', 'HP Inc.') for i in range(4)]
+        macs = [m for m, _ in room]
+        found = desk_switches.suspect('Gi1/0/8', '', room, [], present=macs)
+        self.assertEqual(found, dict(level='likely', hint='4 devices at once'))
+        self.assertIsNone(desk_switches.suspect('Gi1/0/8', '', room, [], present=macs[:2]))  # one after the other
+        cards = [(f'10b6760000{i:02x}', 'HP Inc.') for i in range(4)]  # one machine with four network cards
+        self.assertIsNone(desk_switches.suspect('Gi1/0/8', '', cards, [], present=[m for m, _ in cards]))
+
     def test_virtual_machine_host_is_not_a_desk_switch(self):
         macs = [('001644000002', 'Hewlett Packard Enterprise')] + [(f'0050560000{i:02x}', '') for i in range(4)]
         self.assertIsNone(desk_switches.suspect('1/1/2', 'esx-01', macs, []))
@@ -297,7 +306,10 @@ class Relays(unittest.TestCase):
 
     @staticmethod
     def device(n, vendor='Example', kind='workstation', ip=None):
-        return dict(mac=f'3c:52:82:00:00:{n:02x}', vendor=vendor, type=kind, ip=ip, name='', wifi_client=False)
+        proof = dict(source='vendor', detail=vendor)
+        return dict(
+            mac=f'3c:52:82:00:{n:02x}:00', vendor=vendor, type=kind, ip=ip, name='', wifi_client=False, proof=proof
+        )
 
     def test_optical_port_names_the_switch_behind(self):
         devices = [self.device(1, 'ALE', 'phone'), self.device(2, 'Netgear', 'switch'), self.device(3)]
@@ -323,6 +335,37 @@ class Relays(unittest.TestCase):
         self.assertIsNone(relays.relay(self.port(medium='rj45', mac_count=80, description='Borne Wifi hall'), devices))
         wireless = [self.device(3, kind='wifi_client')]
         self.assertIsNone(relays.relay(self.port(medium='rj45', mac_count=80), wireless))
+
+    def test_optical_port_with_a_few_end_devices(self):
+        phones = [self.device(i, 'ALE', 'phone') for i in range(3)]  # one brand, but none of them has a fibre
+        self.assertEqual(relays.relay(self.port(mac_count=3), phones)['reason'], 'optical')
+        self.assertIsNone(relays.relay(self.port(mac_count=2), phones[:2]))
+        servers = [self.device(i, 'Example', 'server') for i in range(4)]
+        self.assertIsNone(relays.relay(self.port(mac_count=4), servers))
+        cards = [dict(self.device(0, 'ALE'), mac=f'3c:52:82:00:00:{i:02x}') for i in range(4)]
+        self.assertIsNone(relays.relay(self.port(mac_count=4), cards))  # the cards of one machine
+
+    def test_description_of_a_link_and_switch_seen(self):
+        devices = [self.device(1, 'A'), self.device(2, 'B'), self.device(3, 'C')]
+        port = self.port(medium='rj45', mac_count=3)
+        self.assertIsNone(relays.relay(port, devices))
+        self.assertEqual(
+            relays.relay(dict(port, description='INTERCO vers batiment B'), devices)['reason'], 'described'
+        )
+        self.assertIsNone(relays.relay(dict(port, description='Interco firewall'), [self.device(4, 'X', 'firewall')]))
+        switch = self.device(5, 'Netgear', 'switch')
+        self.assertEqual(relays.relay(port, [*devices, switch])['reason'], 'seen')
+        point = self.device(6, 'Ruckus', 'access_point')
+        self.assertIsNone(relays.relay(port, [*devices, switch, point]))  # a client of the access point
+        followed = dict(switch, proof=dict(source='librenms', detail=''))
+        self.assertIsNone(relays.relay(port, [*devices, followed]))
+        self.assertEqual(relays.relay(self.port(), [*devices, followed])['switches'], [])  # never « not followed »
+
+    def test_line_of_the_home_page(self):
+        port = self.port(port_id=7, short_name='XGE1/0/1')
+        port['relay'] = relays.relay(port, [self.device(1, 'ALE', 'phone'), self.device(2, 'Netgear', 'switch')])
+        line = relays.finding(port, 'phone')
+        self.assertEqual((line['kind'], line['level'], line['switch']), ('relay', 'very_likely', 'Netgear'))
 
     def test_several_devices_announced_on_one_port(self):
         points = [dict(name=f'ap-{i}', port='', network=False, access_point=True) for i in range(3)]

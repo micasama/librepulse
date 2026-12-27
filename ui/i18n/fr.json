@@ -82,7 +82,7 @@
    "health": "Alertes matériel",
    "outages": "Coupures (24 h)",
    "errors": "Ports en erreur",
-   "desk_switch": "Switchs de bureau",
+   "desk_switch": "Switchs non suivis",
    "slow": "Ports lents",
    "unused": "Ports inutilisés",
    "access_points": "Bornes Wi-Fi en ligne",
@@ -141,8 +141,8 @@
     "other": "{count} en erreur"
    },
    "desk_switch": {
-    "one": "{count} switch de bureau",
-    "other": "{count} switchs de bureau"
+    "one": "{count} switch non suivi",
+    "other": "{count} switchs non suivis"
    },
    "slow": {
     "one": "{count} lent",
@@ -272,7 +272,7 @@
    "outages": "Coupures de ports sur 24 h",
    "free": "Ports libres",
    "health": "Santé des composants",
-   "desk_switch": "Switchs de bureau suspectés",
+   "desk_switch": "Switchs non suivis suspectés",
    "access_points": "Bornes Wi-Fi",
    "firmware": "Firmwares des switchs",
    "slow_10": "Ports à 10 Mb/s",
@@ -380,8 +380,8 @@
     "desc": "Bornes Wi-Fi suivies en ping par LibreNMS : hors ligne, depuis quand, sur quel switch et quel port, avec une piste"
    },
    "desk_switch": {
-    "name": "Switchs de bureau",
-    "desc": "Mini-switchs suspectés derrière une prise murale : cliquer pour voir où"
+    "name": "Switchs non suivis",
+    "desc": "Mini-switchs derrière une prise murale et switchs absents de LibreNMS : cliquer pour voir où"
    },
    "lost_neighbours": {
     "name": "Voisins perdus",
@@ -1001,7 +1001,22 @@
     "other": "{count} téléphones"
    },
    "lldp": "LLDP : {name}",
-   "seen": "{name} vu sur le port"
+   "seen": "{name} vu sur le port",
+   "cameras": {
+    "one": "{count} caméra",
+    "other": "{count} caméras"
+   },
+   "devices": {
+    "one": "{count} machine en même temps",
+    "other": "{count} machines en même temps"
+   }
+  },
+  "relay": {
+   "announced": "plusieurs appareils s'annoncent sur ce port",
+   "optical": "plusieurs appareils derrière un port optique",
+   "described": "liaison d'après la description du port, sans voisin annoncé",
+   "seen": "plusieurs appareils derrière ce port",
+   "count": "trop d'adresses pour un seul appareil"
   }
  },
  "switch": {
@@ -2625,7 +2640,8 @@
    "stale_errors": "erreurs figées",
    "unused": "inutilisé",
    "desk_switch": "switch de bureau",
-   "slow": "lent"
+   "slow": "lent",
+   "relay": "liaison vers un switch non suivi"
   },
   "health_state": {
    "ok": "bon",
@@ -3179,9 +3195,9 @@
   "librenms_title": "Revenir à LibreNMS"
  },
  "desk": {
-  "tile_suspected": "switchs de bureau suspectés",
-  "tile_mixed": "switchs de bureau, dont {check} à vérifier",
-  "tile_confirmed": "switchs de bureau confirmés",
+  "tile_suspected": "switchs non suivis suspectés",
+  "tile_mixed": "switchs non suivis, dont {check} à vérifier",
+  "tile_confirmed": "switchs non suivis confirmés",
   "confirmed": "Switch de bureau confirmé",
   "rejected": "Pas de switch de bureau ici (faux positif)",
   "legend": "Le choix d'un administrateur est gardé sur le serveur pour tout le monde, et suivi par la carte « Switchs de bureau » de LibreNMS",
@@ -3628,7 +3644,15 @@
    "ask": "Demandez à {switch} ce qu'il voit : les commandes « voisins LLDP » et « module optique » sont dans « Toutes les commandes », plus bas.",
    "then": "Avec LLDP activé des deux côtés et l'appareil suivi par LibreNMS, la liaison se dessine toute seule ici et sur la carte.",
    "through": "À travers un appareil que LibreNMS ne suit pas",
-   "through_one": "Sans doute à travers un switch non suivi : {name}"
+   "through_one": "Sans doute à travers un switch non suivi : {name}",
+   "described": {
+    "one": "{count} adresse vue en 7 jours, et la description du port annonce une liaison, sans voisin (LLDP, CDP)",
+    "other": "{count} adresses vues en 7 jours, et la description du port annonce une liaison, sans voisin (LLDP, CDP)"
+   },
+   "seen": {
+    "one": "{count} adresse vue sur ce port en 7 jours, dont celle d'un switch, et aucun voisin annoncé (LLDP, CDP)",
+    "other": "{count} adresses vues sur ce port en 7 jours, dont celle d'un switch, et aucun voisin annoncé (LLDP, CDP)"
+   }
   }
  },
  "alerts": {

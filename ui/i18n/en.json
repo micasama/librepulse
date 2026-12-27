@@ -82,7 +82,7 @@
    "health": "Hardware alerts",
    "outages": "Outages (24 h)",
    "errors": "Ports in error",
-   "desk_switch": "Desk switches",
+   "desk_switch": "Switches not followed",
    "slow": "Slow ports",
    "unused": "Unused ports",
    "access_points": "Access points online",
@@ -141,8 +141,8 @@
     "other": "{count} in error"
    },
    "desk_switch": {
-    "one": "{count} desk switch",
-    "other": "{count} desk switches"
+    "one": "{count} switch not followed",
+    "other": "{count} switches not followed"
    },
    "slow": {
     "one": "{count} slow",
@@ -272,7 +272,7 @@
    "outages": "Port outages over 24 h",
    "free": "Free ports",
    "health": "Component health",
-   "desk_switch": "Suspected desk switches",
+   "desk_switch": "Suspected switches not followed",
    "access_points": "Wi-Fi access points",
    "firmware": "Switch firmwares",
    "slow_10": "Ports at 10 Mb/s",
@@ -380,8 +380,8 @@
     "desc": "Wi-Fi access points followed by ping in LibreNMS: offline, since when, on which switch and port, with a lead"
    },
    "desk_switch": {
-    "name": "Desk switches",
-    "desc": "Mini switches suspected behind a wall socket: click to see where"
+    "name": "Switches not followed",
+    "desc": "Mini switches behind a wall socket and switches missing from LibreNMS: click to see where"
    },
    "lost_neighbours": {
     "name": "Lost neighbours",
@@ -1001,7 +1001,22 @@
     "other": "{count} phones"
    },
    "lldp": "LLDP: {name}",
-   "seen": "{name} seen on the port"
+   "seen": "{name} seen on the port",
+   "cameras": {
+    "one": "{count} camera",
+    "other": "{count} cameras"
+   },
+   "devices": {
+    "one": "{count} machine at once",
+    "other": "{count} machines at once"
+   }
+  },
+  "relay": {
+   "announced": "several devices announce themselves on this port",
+   "optical": "several devices behind an optical port",
+   "described": "a link according to the port description, with no neighbour announced",
+   "seen": "several devices behind this port",
+   "count": "too many addresses for a single device"
   }
  },
  "switch": {
@@ -2625,7 +2640,8 @@
    "stale_errors": "frozen errors",
    "unused": "unused",
    "desk_switch": "desk switch",
-   "slow": "slow"
+   "slow": "slow",
+   "relay": "link to a switch not followed"
   },
   "health_state": {
    "ok": "good",
@@ -3179,9 +3195,9 @@
   "librenms_title": "Go back to LibreNMS"
  },
  "desk": {
-  "tile_suspected": "suspected desk switches",
-  "tile_mixed": "desk switches, {check} to check",
-  "tile_confirmed": "confirmed desk switches",
+  "tile_suspected": "suspected switches not followed",
+  "tile_mixed": "switches not followed, {check} to check",
+  "tile_confirmed": "confirmed switches not followed",
   "confirmed": "Desk switch confirmed",
   "rejected": "No desk switch here (false positive)",
   "legend": "An administrator's choice is kept on the server for everybody, and followed by the « Desk switches » map of LibreNMS",
@@ -3628,7 +3644,15 @@
    "ask": "Ask {switch} what it sees: the “LLDP neighbours” and “optical module” commands are in “All commands”, below.",
    "then": "With LLDP on at both ends and the device followed by LibreNMS, the link draws itself here and on the map.",
    "through": "Through a device LibreNMS does not follow",
-   "through_one": "Most likely through a switch that is not followed: {name}"
+   "through_one": "Most likely through a switch that is not followed: {name}",
+   "described": {
+    "one": "{count} address seen in 7 days, and the port description says it is a link, with no neighbour (LLDP, CDP)",
+    "other": "{count} addresses seen in 7 days, and the port description says it is a link, with no neighbour (LLDP, CDP)"
+   },
+   "seen": {
+    "one": "{count} address seen on this port in 7 days, one of them a switch's, and no neighbour announced (LLDP, CDP)",
+    "other": "{count} addresses seen on this port in 7 days, one of them a switch's, and no neighbour announced (LLDP, CDP)"
+   }
   }
  },
  "alerts": {

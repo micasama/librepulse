@@ -35,7 +35,7 @@ from .analysis import ups as U
 from .analysis import vlans as V
 from .analysis.chassis import has_combo_ports
 from .analysis.recognition import LIBRENMS_TYPES, Context, bare_mac
-from .analysis.relays import relay
+from .analysis.relays import finding, relay
 from .anomalies import AnomalyLog
 from .librenms import LibreNMS, LibreNMSError, open_librenms
 from .librenms import settings as db_settings
@@ -622,6 +622,7 @@ def _relays(switches: list[dict[str, Any]], behind: list[dict[str, Any]]) -> Non
     for sw in switches:
         for p in sw['ports']:
             p['relay'] = relay(p, p['devices'] or by_port.get(p['port_id'], []))
+        sw['summary']['findings'] += [finding(p, P.connected_to(p)) for p in sw['ports'] if p['relay']]
 
 
 def _behind_shared_ports(

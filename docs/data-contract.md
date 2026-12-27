@@ -140,7 +140,7 @@ from: `manual`, `dns` (reverse DNS of the address ARP gives for the MAC address)
 the last 7 days; `present` (1.2.0) tells the ones the last reading of the MAC table (`mac_table_read_at`) still saw.
 
 **Findings** (`switches.switches[].findings[]`) — the notable ports the home page tiles list, one object per port
-and reason, `kind` saying which: `errors`, `stale_errors`, `outages`, `unused`, `desk_switch`, `slow`.
+and reason, `kind` saying which: `errors`, `stale_errors`, `outages`, `unused`, `desk_switch`, `relay` (1.7.0: a link to a switch LibreNMS does not follow), `slow`.
 
 **Links** — one entry per physical link, deduplicated (each link is seen from both ends). A neighbour known to
 LibreNMS but not followed as a switch (firewall, server) is an `external:<device_id>` node. `sources` lists what proves
