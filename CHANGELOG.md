@@ -19,6 +19,10 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   logo : Paramètres › Apparence › Logos des marques.
 - Contrat de données 1.6.0 : document `brands.json`, nouvelles clés facultatives dans `equipment.json`.
 
+**Interface**
+- **Lien de retour plus visible** : « Tous les switchs », « Tous les onduleurs », « Pare-feux »… en pastille bleue avec sa flèche,
+  en haut de chaque page ; la même sur les pages « Code source » et « Guide ».
+
 ## 3.1.1 — 27/12/2026
 
 - **Onglet resté ouvert pendant une mise à jour** : il gardait l'ancienne page, avec de nouvelles données, et les nouveautés

@@ -14,6 +14,7 @@ import { firewallChoice, setFirewallChoice } from '../core/choices.js';
 import { librenmsBase, librenmsDevice } from '../core/settings.js';
 import { downloadCsv } from '../core/csv.js';
 import { applyWidths, chip, empty, makeSortable, pageHeader } from '../components/ui.js';
+import { backLabel } from '../components/header.js';
 import { portBubble } from '../components/bubble.js';
 import { openDeviceDialog } from '../components/device-dialog.js';
 import { MODULES, bayCount, face, likelyModules, modelById, modelNamed, modelsOf, portSide, socketsOf } from '../components/firewall-models.js';
@@ -215,7 +216,7 @@ function boxPage(main, firewall, box) {
   reset();
   const other = firewall.members.find((m) => m !== box);
   const subtitle = [brandName(box.brand), box.hostname || box.addresses[0], box.version].filter(Boolean).join(' · ');
-  render(main, html`<a class="back" href="${link(['firewalls'])}">← ${t('nav.firewalls')}</a>${pageHeader(boxName(box), subtitle, actions(box))}
+  render(main, html`<a class="back-link" href="${link(['firewalls'])}">${backLabel(t('nav.firewalls'))}</a>${pageHeader(boxName(box), subtitle, actions(box))}
     <div class="fw-head">${roleBadge(box, firewall.members.length === 1)}${box.followed ? chip(box.reachable === false ? 'critical' : 'ok', stateText(box)) : chip('warning', stateText(box))}${haChip(firewall)}
       ${other ? html`<span class="fw-other">${t('firewalls.other_box')} <a href="${boxLink(other)}">${boxName(other)}</a></span>` : ''}${alertChips(box)}</div>
     <section class="card fw-validate"></section>${linkTable(box)}<div data-part="interfaces"></div>`);

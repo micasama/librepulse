@@ -73,6 +73,7 @@ const PATHS = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   chart: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
+  arrow_left: '<path d="M19 12H5"/><path d="m11 6-6 6 6 6"/>',
   chevron: '<path d="m6 9 6 6 6-6"/>',
   chevron_up: '<path d="m6 15 6-6 6 6"/>',
   organise: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>',
