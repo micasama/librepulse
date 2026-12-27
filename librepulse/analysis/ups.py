@@ -41,13 +41,17 @@ BRANDS = (
     ('CyberPower', r'cyber ?power|\bcps\b'),
     ('Tripp Lite', r'tripp ?lite|poweralert'),
     ('Huawei', r'huawei'),
-    ('Delta', r'\bdelta\b'),
+    ('Delta', r'\bdelta|deltaups'),
     ('Dell', r'\bdell\b'),
     ('HPE', r'\bhpe?\b|hewlett'),
     ('PowerWalker', r'powerwalker|bluewalker'),
     ('Salicru', r'salicru'),
     ('Orvaldi', r'orvaldi'),
     ('Infosec', r'infosec'),
+    ('ABB', r'\babb|newave'),
+    ('Eltek', r'eltek|enexus|smartpack'),
+    ('Generex', r'generex|\bcs1[24]1\b'),
+    ('Ubiquiti', r'\bedgeos-ep\b|edgepower'),
 )
 UPS_WORDS = re.compile(r'\bups\b|smart-ups|back-ups|onduleur|uninterruptible', re.I)
 # a sensor of a part that is not one of the three sides, nor the battery

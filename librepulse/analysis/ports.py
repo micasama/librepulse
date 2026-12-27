@@ -45,6 +45,7 @@ VIRTUAL_IF_TYPES = {
     'otnotu',
     'ilan',
     'ifvfitype',
+    'rs232',  # console port
 }
 NUMERIC_IF_TYPES = {
     '53': 'propvirtual',
@@ -56,7 +57,7 @@ NUMERIC_IF_TYPES = {
 }
 NOT_FACEPLATE = re.compile(
     r'^(vlan|nu\d|null|inloop|loop|register|bridge|route-agg|trk|default_vlan|lo\d|lo$|cpu|stack|lag|ap\d|ve\d|ae\d|'
-    r'port-channel|po\d|bond|tunnel|irb|vtep|vxlan|nve|mgmt|appgig|bluetooth|jsrv|pf[eh]|bme|cbp|dsc|esi|oob|'
+    r'port-channel|po\d|bond|tunnel|irb|vtep|vxlan|nve|mgmt|appgig|console|bluetooth|jsrv|pf[eh]|bme|cbp|dsc|esi|oob|'
     r'lsi|mtun|pi[mp]|pp0|pp[de]\d|tap|wlan|vcp|st\d|fab\d|swfab|demux|em\d|avs\d|reth|sa\d|of\d|'
     r'(gre|ipip|gr|ip|lc|lt|mt|pd|pe|sp|ud|vt|si|fti)(\d*$|-\d)|'  # Juniper: services, not sockets
     r'(fa|fastethernet|gi|gigabitethernet)0$)',  # Cisco: management port next to Gi1/0/1
@@ -73,12 +74,33 @@ DOTTED = re.compile(r'^port(\d+)\.(\d+)\.(\d+)$', re.I)  # port1.0.24 (AlliedWar
 UNIT_PORT = re.compile(r'^(\d+)/(x?[eg])(\d+)$')  # 1/g5, 1/xg1 (Dell PowerConnect, older Cisco Business)
 PORT1 = re.compile(r'^([A-Za-z][A-Za-z +_-]*?)[ -]?(\d+)$')  # ether1, sfp-sfpplus1, Port 1, Ethernet24
 
+# Names written as a sentence, brought back to the usual form before anything else is read
+SPELLED_NAMES = tuple(
+    (re.compile(pattern, re.I), form)
+    for pattern, form in (
+        (r'^((?:[a-z]+ethernet|port) ?[\d/]+) ?: ?(?:.*\b)?(?:copper|fib(?:er|re))$', r'\1'),  # TP-Link
+        (r'^(eth\d+/\d+(?:/\d+)?) ?\(port ?\d+\)$', r'\1'),  # SONiC: Eth6/3(Port1)
+        (r'^eth-(\d+)-(\d+)$', r'Ethernet\1/\2'),  # FS, Centec: eth-0-1
+        (r'^ethernet port (\d+)-(\d+)$', r'Ethernet\1/\2'),  # Moxa with modules
+        (r'^slot:? (\d+),? port:? (\d+)$', r'\1:\2'),  # Extreme VOSS
+        (r'^rmon port 0*(\d+) on unit (\d+)$', r'\2:\1'),  # 3Com
+        (r'^p(\d+)\.(\d+)$', r'Port\1/\2'),  # Siemens Scalance
+        (r'^port (\d+) on \S.*$', r'Port \1'),
+        (r'^2\.5gigabitethernet ?', 'TwoGigabitEthernet'),
+        (r'^([a-z]+ethernet)/(\d+)$', r'\1\2'),
+    )
+)
+MODULE_GIGABIT = re.compile(r'^ethernet port g(\d+)$', re.I)  # Moxa: G1 to G4 next to the ports 1 to 24
+FIBRE_NAME = re.compile(r': ?(?:.*\b)?fib(?:er|re)$', re.I)
+
 MEDIA_PREFIXES = (
     ('100ge', 'qsfp28'),  # Huawei: 100GE1/0/1, 40GE..., 25GE..., 10GE..., XGigabitEthernet...
     ('40ge', 'qsfp'),
     ('25ge', 'sfp28'),
     ('10ge', 'sfp+'),
     ('xgigabitethernet', 'sfp+'),
+    ('extreme-ethernet', 'sfp+'),  # Supermicro
+    ('qx-ethernet', 'qsfp'),
     ('hundredgig', 'qsfp28'),
     ('hu', 'qsfp28'),
     ('twoh', 'qsfp28'),  # 200 and 400 Gb/s: same size of cage
@@ -146,7 +168,20 @@ def medium_from_name(name: str) -> str:
     return 'rj45'
 
 
+def plain_name(name: str) -> str:
+    """« gigabitEthernet 1/0/1 : copper » -> « gigabitEthernet 1/0/1 »; a usual name is left as it is."""
+    for pattern, form in SPELLED_NAMES:
+        plain, found = pattern.subn(form, name.strip())
+        if found:
+            return plain
+    return name
+
+
 def short_name(name: str) -> str:
+    plain = plain_name(name)
+    if plain != name:  # « gigabitEthernet 1/0/1 » -> GigabitEthernet1/0/1
+        name = re.sub(r'^gigabitethernet ', 'GigabitEthernet', plain, flags=re.I)
+        name = re.sub(r'^ten-gigabitethernet ', 'Ten-GigabitEthernet', name, flags=re.I)
     for long_, short in SHORT_NAMES:
         name = name.replace(long_, short)
     return name
@@ -159,6 +194,8 @@ def _member_number(text: str) -> int:
 
 def split_name(name: str, fast_ethernet_switch: bool) -> tuple[int, int, int, str] | None:
     """(member, slot, number, medium) of a port name, or None when it is not a physical faceplate port."""
+    fibre = bool(FIBRE_NAME.search(name))
+    name = plain_name(name)
     t = name.lower()
     slot_port = SLOT_PORT.match(name)
     if slot_port:  # Extreme stack: the slot is the stack member
@@ -168,6 +205,9 @@ def split_name(name: str, fast_ethernet_switch: bool) -> tuple[int, int, int, st
         return int(dotted.group(1)), int(dotted.group(2)), int(dotted.group(3)), 'rj45'
     if '.' in name or ':' in name or NOT_FACEPLATE.match(t):
         return None
+    gigabit = MODULE_GIGABIT.match(name)
+    if gigabit:
+        return 1, 1, int(gigabit.group(1)), 'rj45'
     unit = UNIT_PORT.match(t)
     if unit:
         return int(unit.group(1)), 0, int(unit.group(3)), medium_from_name(unit.group(2) + unit.group(3))
@@ -195,6 +235,8 @@ def split_name(name: str, fast_ethernet_switch: bool) -> tuple[int, int, int, st
     medium = medium_from_name(name)
     # Cisco with FastEthernet ports: the GigabitEthernet ones are the uplinks (cages or combo)
     if fast_ethernet_switch and t.startswith(('gigabitethernet', 'gi')) and medium == 'rj45':
+        medium = 'sfp'
+    if fibre and medium == 'rj45':
         medium = 'sfp'
     return _member_number(member), int(slot), number, medium
 
@@ -227,7 +269,7 @@ def _socket_name(name: str, depth: int) -> str:
 
 def faceplate_ports(rows: list[dict[str, Any]]) -> list[tuple[dict[str, Any], tuple[int, int, int, str]]]:
     """The rows that are faceplate ports, with (member, slot, number, medium); management ports left out."""
-    names = [r.get('ifName') or '' for r in rows if not is_virtual(r.get('ifType'))]
+    names = [plain_name(r.get('ifName') or '') for r in rows if not is_virtual(r.get('ifType'))]
     fast = any(FAST_ETHERNET.match(n) for n in names)
     # Cisco 9300 and others: GigabitEthernet0/0 is the management port when the faceplate ports are x/y/z
     three_levels = any(PORT3.match(n) for n in names)
@@ -240,7 +282,7 @@ def faceplate_ports(rows: list[dict[str, Any]]) -> list[tuple[dict[str, Any], tu
             continue
         if made_for(r) in STACKING_SPEEDS:
             continue
-        socket = _socket_name(n, depth)
+        socket = _socket_name(n, depth) if plain_name(n) == n else n
         parts = split_name(socket, fast)
         if not parts or parts[3] == 'management':
             continue

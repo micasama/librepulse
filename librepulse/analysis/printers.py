@@ -23,6 +23,8 @@ COLOURS = (
     ('yellow', r'yellow|jaune|gelb'),
     ('black', r'black|noire?\b|schwarz|\bbk\b'),
 )
+# fed by hand, sheet by sheet: it is empty nearly all the time
+HAND_FED = re.compile(r'by-?pass|multi-?purpose|\bmp tray|manual|d[ée]rivation|multifonction', re.I)
 
 
 def _find(table: tuple[tuple[str, str], ...], *texts: str) -> str:
@@ -30,8 +32,8 @@ def _find(table: tuple[tuple[str, str], ...], *texts: str) -> str:
 
 
 def consumables(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """[{name, kind, colour, percent, level}], toners first. Only a toner is judged by its level, and a tray when it is empty:
-    for a drum or a waste box, the brands do not agree on what 0 % means."""
+    """[{name, kind, colour, percent, level}], toners first. Only a toner is judged by its level, and a tray when it is empty
+    (not the one fed by hand): for a drum or a waste box, the brands do not agree on what 0 % means."""
     out = []
     for r in rows:
         percent = r.get('supply_current')
@@ -43,7 +45,7 @@ def consumables(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         kind = _find(KINDS, r.get('supply_type') or '', name) or 'other'
         if kind == 'toner' and _find(KINDS, name) in ('waste', 'drum'):
             kind = _find(KINDS, name)
-        judged = {'toner': percent <= LOW, 'paper': percent == 0}.get(kind)
+        judged = {'toner': percent <= LOW, 'paper': percent == 0 and not HAND_FED.search(name)}.get(kind)
         level = 'unknown' if judged is None else 'warning' if judged else 'ok'
         colour = _find(COLOURS, name) if kind in ('toner', 'drum') else ''
         out.append(dict(name=name, kind=kind, colour=colour, percent=percent, level=level))

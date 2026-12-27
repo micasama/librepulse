@@ -356,6 +356,24 @@ class Machines(unittest.TestCase):
             m = one(volumes=[dict(storage_descr='/data', storage_size=100, storage_used=used, storage_perc=used)])
             self.assertEqual(m['health'], health, used)
 
+    def test_what_is_not_used_is_not_a_fault(self):
+        camera = [state('axisState', 'Storage Status: SD_DISK', '1', 'Failed', 2)]
+        self.assertEqual(one(camera, type='surveillance', os='axiscam')['reasons'], [])
+        self.assertEqual(one(camera, type='surveillance', os='axiscam')['brand'], 'Axis')
+        full = dict(storage_descr='NVRAM', storage_size=1000, storage_used=1000, storage_perc=100)
+        self.assertEqual(one(volumes=[full], type='printer')['volumes'], [])
+        self.assertEqual(one(volumes=[full], type='wireless', os='unifi')['reasons'], [])
+        self.assertEqual(len(one(volumes=[full])['reasons']), 1)
+
+    def test_brand_from_librenms_os(self):
+        for os_, hardware, brand in (
+            ('vmware-esxi', 'Dell Inc. PowerEdge R660', 'Dell'),  # the box, not its system
+            ('axiscam', 'Q6074', 'Axis'),
+            ('apc', '', 'APC'),
+            ('linux', 'DSM-24NM-DP', ''),  # not a Synology
+        ):
+            self.assertEqual(Q.brand_of(dict(os=os_, hardware=hardware)), brand, os_)
+
     def test_unreachable(self):
         """The last readings of a machine that does not answer say nothing about now, those of its card do."""
         m = one(drac(disk=('failed', 2)), status=0, down_since=NOW - 60)
@@ -384,7 +402,9 @@ class Machines(unittest.TestCase):
             (m['kind'], m['brand'], codes(m)), ('wifi_controller', 'Ruckus', [('licences', 'warning', [])])
         )
         self.assertEqual(m['wifi'], dict(access_points=263, licences_total=263, licences_used=263, licences_left=0))
-        self.assertEqual(Q.machines([row(type='wireless', os='unifi')]), [])  # one access point, not a controller
+        self.assertEqual(
+            Q.machines([row(type='wireless', os='unifi')])[0]['kind'], 'other'
+        )  # one access point, not a controller
         console = Q.machines([row(type='management', os='opengear')])
         self.assertEqual([m['kind'] for m in console], ['other'])  # a console server is no server
 
@@ -398,6 +418,7 @@ class Printers(unittest.TestCase):
             dict(supply_type='toner', supply_descr='Waste Toner Container', supply_current=100),
             dict(supply_type='opc', supply_descr='Drum Unit (Cyan)', supply_current=0),
             dict(supply_type='input', supply_descr='Bac 2', supply_current=0),
+            dict(supply_type='input', supply_descr='Bypass Tray', supply_current=0),
             dict(supply_type='other', supply_descr='Kit de maintenance', supply_current=3),
             dict(supply_type='toner', supply_descr='Magenta', supply_current=None),
         ]
@@ -409,6 +430,7 @@ class Printers(unittest.TestCase):
                 ('Drum Unit (Cyan)', 'drum', 'cyan', 'unknown'),
                 ('Waste Toner Container', 'waste', '', 'unknown'),
                 ('Bac 2', 'paper', '', 'warning'),
+                ('Bypass Tray', 'paper', '', 'ok'),  # fed by hand
                 ('Kit de maintenance', 'other', '', 'unknown'),
             ],
         )

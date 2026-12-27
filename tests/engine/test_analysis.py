@@ -147,6 +147,42 @@ class Ports(unittest.TestCase):
         for name in ('Ap1/0/1', 've10', 'lag 1', 'Port-channel1', 'ae0', 'irb'):
             self.assertIsNone(P.split_name(name, False), name)
 
+    def test_names_written_as_a_sentence(self):
+        for name, expected, short in (
+            ('gigabitEthernet 1/0/3 : copper', (1, 0, 3, 'rj45'), 'GE1/0/3'),  # TP-Link
+            ('gigabitEthernet 1/0/49 : fiber', (1, 0, 49, 'sfp'), 'GE1/0/49'),
+            ('port 7: Gigabit Copper', (1, 0, 7, 'rj45'), 'port 7'),
+            ('eth-0-12', (1, 0, 12, 'rj45'), 'Eth0/12'),  # FS
+            ('Eth6/3(Port1)', (1, 6, 3, 'rj45'), 'Eth6/3'),  # SONiC
+            ('Ethernet Port 1-4', (1, 1, 4, 'rj45'), 'Eth1/4'),  # Moxa
+            ('Ethernet Port G2', (1, 1, 2, 'rj45'), 'Eth Port G2'),
+            ('Slot 2, Port 5', (2, 0, 5, 'rj45'), '2:5'),  # Extreme VOSS
+            ('RMON Port 09 on unit 1', (1, 0, 9, 'rj45'), '1:9'),  # 3Com
+            ('P0.6', (1, 0, 6, 'rj45'), 'Port0/6'),  # Siemens
+            ('2.5GigabitEthernet 1/3', (1, 1, 3, 'rj45'), 'Tw1/3'),
+            ('extreme-ethernet 0/4', (1, 0, 4, 'sfp+'), 'extreme-ethernet 0/4'),  # Supermicro
+        ):
+            self.assertEqual((P.split_name(name, False), P.short_name(name)), (expected, short), name)
+        for name in ('Console73', 'Vlan-interface10', 'port-channel 1'):
+            self.assertIsNone(P.split_name(name, False), name)
+        rows = [
+            dict(port_id=i, ifName=f'gigabitEthernet 1/0/{i} : {kind}', ifType='ethernetCsmacd')
+            for i, kind in ((1, 'copper'), (2, 'fiber'))
+        ]
+        self.assertEqual([parts[3] for _, parts in P.faceplate_ports(rows)], ['rj45', 'sfp'])
+
+    def test_other_brands(self):
+        for os_, text, expected in (
+            ('arista_eos', 'Arista Networks EOS', 'Arista'),
+            ('fs-switch', 'S3900-24T4S', 'FS'),
+            ('cumulus', 'Linux x 4.19', 'NVIDIA'),
+            ('moxa-etherdevice', 'IKS-6728A', 'Moxa'),
+            ('generic', 'Linux 5.10', 'Switch'),  # a system is not a brand
+            ('generic', 'MES2348P', 'Switch'),  # nor a model
+            ('generic', 'Planet managed switch', 'Planet'),
+        ):
+            self.assertEqual(brand(dict(os=os_, sysDescr=text)), (expected, 'generic'), text)
+
     def test_brand_from_librenms_os(self):
         for os_, hardware, expected in (
             ('xos', 'X440G2-48p-10G4', ('Extreme', 'extreme')),

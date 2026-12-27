@@ -82,6 +82,12 @@ class Models(unittest.TestCase):
             ('8360-16Y2C', 18, '16 sfp28, 2 qsfp28'),
         ])  # fmt: skip
 
+    def test_with_cages(self):
+        self.assertEqual(
+            C.model_groups('JetStream 48-Port Gigabit L2 Managed Switch with 4 SFP Slots'), [(48, 'rj45'), (4, 'sfp')]
+        )
+        self.assertEqual(C.model_groups('24-Port Switch with 4 10GE SFP+ Slots'), [(24, 'rj45'), (4, 'sfp+')])
+
     def test_other_names(self):
         self.check('hpe', 'GigabitEthernet1/0/{}', [
             ('5130 24G 4SFP+', 28, '24 rj45, 4 sfp+'),

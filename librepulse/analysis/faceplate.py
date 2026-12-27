@@ -46,9 +46,59 @@ BRANDS = (
     (r'huawei|vrp|yunshan', None, 'Huawei', 'huawei'),
     (r'^aos\d*$|omniswitch', None, 'Alcatel-Lucent', 'alcatel'),
     (r'^dlink', None, 'D-Link', 'dlink'),
-    (r'^edgecos$', None, 'Edgecore', 'generic'),
-    (r'^lcossx$', None, 'LANCOM', 'generic'),
 )
+# other brands: the os, then their name in the SNMP description; their faceplate is the neutral one
+OTHER_BRANDS = (
+    (r'^edgecos$', 'Edgecore'),
+    (r'^fabos$', 'Brocade'),
+    (r'^lcossx?$|^lancom', 'LANCOM'),
+    (r'^arista', 'Arista'),
+    (r'^(fs-|fsos)', 'FS'),
+    (r'^(ruijie|reyee)', 'Ruijie'),
+    (r'^planet', 'Planet'),
+    (r'^(moxa|mx-nos)', 'Moxa'),
+    (r'^hirschmann|^hios', 'Hirschmann'),
+    (r'^linksys', 'Linksys'),
+    (r'^grandstream', 'Grandstream'),
+    (r'^cnmatrix|^cambium', 'Cambium'),
+    (r'^supermicro', 'Supermicro'),
+    (r'^engenius', 'EnGenius'),
+    (r'^trendnet', 'TRENDnet'),
+    (r'^advantech', 'Advantech'),
+    (r'^zx(r10|a10|dsl)', 'ZTE'),
+    (r'^eltex', 'Eltex'),
+    (r'^scalance', 'Siemens'),
+    (r'^cnos$', 'Lenovo'),
+    (r'^3com$', '3Com'),
+    (r'^foundryos$', 'Foundry'),
+    (r'^timos|^nokia|^srlinux', 'Nokia'),
+    (r'^draytek', 'DrayTek'),
+    (r'^altalabs', 'Alta Labs'),
+    (r'^netonix', 'Netonix'),
+    (r'^westermo|^weos', 'Westermo'),
+    (r'^meraki', 'Cisco Meraki'),
+    (r'^cumulus|^mlnx|^onyx', 'NVIDIA'),
+    (r'^picos$', 'Pica8'),
+    (r'^bdcom', 'BDCOM'),
+    (r'^datacom', 'Datacom'),
+    (r'^fiberhome', 'FiberHome'),
+    (r'^calix|^axos|^exa$', 'Calix'),
+    (r'^ciena', 'Ciena'),
+    (r'^adva', 'Adtran'),
+    (r'^adtran', 'Adtran'),
+    (r'^ntron|^red-?lion', 'N-Tron'),
+    (r'^quanta', 'Quanta'),
+    (r'^snr', 'SNR'),
+    (r'^dasan', 'Dasan'),
+    (r'^transition', 'Transition Networks'),
+    (r'^etherwan', 'EtherWAN'),
+    (r'^microsens', 'MICROSENS'),
+    (r'^nexans', 'Nexans'),
+    (r'^volius', 'Volius'),
+    (r'^openwrt', 'OpenWrt'),
+    (r'^vyos', 'VyOS'),
+)
+NOT_A_BRAND = re.compile(r'^(linux|switch|hardware|product|model|software|this|router|version|snmp|\W*)$|\d|^\W', re.I)
 
 
 def brand(device: dict[str, Any]) -> tuple[str, str]:
@@ -58,10 +108,17 @@ def brand(device: dict[str, Any]) -> tuple[str, str]:
     for rx_os, rx_text, name, family in BRANDS:
         if re.search(rx_os, os_) and (rx_text is None or re.search(rx_text, text)):
             return name, family
+    for rx_os, name in OTHER_BRANDS:
+        if re.search(rx_os, os_):
+            return name, 'generic'
     for _, _, name, family in BRANDS:  # unknown os: the brand may be in the text
-        if re.search(name.split()[0].lower(), text):
+        if re.search(rf'\b{re.escape(name.split()[0].lower())}\b', text):
             return name, family
-    return ((device.get('sysDescr') or device.get('os') or 'Switch').split()[0][:14] or 'Switch'), 'generic'
+    for _, name in OTHER_BRANDS:
+        if len(name) > 4 and re.search(rf'\b{re.escape(name.lower())}\b', text):
+            return name, 'generic'
+    first = next(iter(re.split(r'[\s,;]+', (device.get('sysDescr') or '').strip())), '')
+    return ('Switch' if NOT_A_BRAND.search(first) else first[:14]), 'generic'
 
 
 def model(device: dict[str, Any]) -> str:
