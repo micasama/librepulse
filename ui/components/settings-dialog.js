@@ -12,6 +12,7 @@ import { pref, setPref, resetPref, resetPrefs, validValue, sharedPrefs, localPre
 import { appTitle, appSubtitle, applyAppearance, entityIconName, DEFAULT_LOGO } from '../core/appearance.js';
 import { icon, entityIcon, ENTITY_ICONS } from '../core/icons.js';
 import { dataUrl, API_URL, UI_URL, LIBRENMS_URL } from '../core/settings.js';
+import { brandLogo, loadBrands } from '../core/brands.js';
 import { drawLibrenmsButton } from './header-buttons.js';
 import { canWrite, request, saveSettings, removeSettings, setNamingPattern, removeNamingPattern, removeDevice, DEVICE_TYPES, ApiError } from '../core/api.js';
 import { dateTime, number } from '../core/format.js';
@@ -139,7 +140,9 @@ async function appearance(box) {
   const doc = await switchesDoc();
   const organisation = doc ? doc.organisation : '';
   const count = doc ? doc.switches.length : 0;
+  const inUse = await loadBrands();
   const draw = () => {
+    const brands = [...new Set([...inUse, ...Object.keys(pref('brand_logos'))])];
     render(box, html`<label class="settings-label">${t('settings.texts_label')}</label>
       <div class="settings-texts">
         <label class="settings-text"><span>${t('settings.title_field')}</span><input id="set-title" maxlength="60" placeholder="${organisation || t('app.name')}" autocomplete="off" value="${pref('title')}"></label>
@@ -185,7 +188,31 @@ async function appearance(box) {
           <label class="settings-field">${t('settings.background_dark')} <input type="range" id="set-background-dark" min="0" max="90" step="5" value="${pref('background_dark')}"><span id="set-background-dark-value">${pref('background_dark')} %</span></label>
           <label class="settings-field">${t('settings.background_blur')} <input type="range" id="set-background-blur" min="0" max="20" step="1" value="${pref('background_blur')}"><span id="set-background-blur-value">${pref('background_blur')} px</span></label>
         </div>
-      </div>`);
+      </div>
+      ${brands.length ? html`<label class="settings-label">${t('settings.brands_label')}</label>
+      <p class="settings-note">${t('settings.brands_help')}</p>
+      <div class="settings-brands">${brands.map((brand) => html`<div class="settings-brand"><span class="settings-brand-frame">${brandLogo(brand) ? html`<img src="${brandLogo(brand)}" alt="">` : html`<b>${brand}</b>`}</span>
+        <span class="settings-brand-name"><b>${brand}</b><small>${t(`settings.brand_from.${pref('brand_logos')[brand] ? 'chosen' : brandLogo(brand) ? 'librenms' : 'none'}`)}</small></span>
+        <label class="dialog-button">${t('settings.choose_image')}<input type="file" data-brand-file="${brand}" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label>
+        ${pref('brand_logos')[brand] ? html`<button type="button" class="dialog-button secondary" data-brand-reset="${brand}">${t('settings.brand_reset')}</button>` : ''}</div>`)}</div>` : ''}`);
+    box.querySelectorAll('[data-brand-file]').forEach((input) => input.addEventListener('change', async () => {
+      const file = input.files[0];
+      if (!file) return;
+      try {
+        const r = await resized(file, 252, 81, 'image/png');   // three times its size on the page: sharp on every screen
+        change('brand_logos', { ...pref('brand_logos'), [input.dataset.brandFile]: r.url });
+        draw();
+        message(t('settings.brand_applied', { brand: input.dataset.brandFile }));
+      } catch (error) {
+        if (!(error instanceof Error)) throw error;
+        message(error.message, 'critical');
+      }
+    }));
+    box.querySelectorAll('[data-brand-reset]').forEach((button) => button.addEventListener('click', () => {
+      const { [button.dataset.brandReset]: gone, ...others } = pref('brand_logos');
+      if (gone) change('brand_logos', others);
+      draw();
+    }));
     drawLibrenmsButton(box.querySelector('#set-librenms-preview'));
     const preview = box.querySelector('#set-background-preview');
     if (pref('background')) preview.style.backgroundImage = `url("${pref('background')}")`;

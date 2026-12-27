@@ -40,6 +40,7 @@ DEVICE_COLUMNS = (
     'hardware',
     'os',
     'version',
+    'features',
     'serial',
     'uptime',
     'last_polled',
@@ -700,10 +701,10 @@ class LibreNMS:
         return self.db.rows(f'SELECT {cols} FROM processors WHERE device_id = %s', [int(device_id)])
 
     def memory_pools(self, device_id: int) -> list[dict[str, Any]]:
-        """Every memory pool: [{mempool_class, mempool_perc, mempool_total}] (pools deleted in LibreNMS left out)."""
+        """Every memory pool: [{mempool_class, mempool_perc, mempool_total, mempool_used}] (pools deleted in LibreNMS left out)."""
         if not self._has('mempools', 'device_id', 'mempool_perc'):
             return []
-        cols = self._columns('mempools', ('mempool_class', 'mempool_perc', 'mempool_total'))
+        cols = self._columns('mempools', ('mempool_class', 'mempool_perc', 'mempool_total', 'mempool_used'))
         where = ' AND mempool_deleted = 0' if self._has('mempools', 'mempool_deleted') else ''
         return self.db.rows(f'SELECT {cols} FROM mempools WHERE device_id = %s{where}', [int(device_id)])
 
@@ -713,6 +714,26 @@ class LibreNMS:
             return []
         cols = self._columns('storage', ('storage_descr', 'storage_size', 'storage_used', 'storage_perc'))
         return self.db.rows(f'SELECT {cols} FROM storage WHERE device_id = %s ORDER BY storage_descr', [int(device_id)])
+
+    def guests(self, device_id: int) -> list[dict[str, Any]]:
+        """Virtual machines of a host (VMware, Proxmox, libvirt, XCP-ng): rows of `vminfo`."""
+        if not self.schema.feature_on('guests'):
+            return []
+        cols = self._columns('vminfo', ('vmwVmDisplayName', 'vmwVmGuestOS', 'vmwVmMemSize', 'vmwVmCpus', 'vmwVmState'))
+        return self.db.rows(
+            f'SELECT {cols} FROM vminfo WHERE device_id = %s ORDER BY vmwVmDisplayName', [int(device_id)]
+        )
+
+    def host_activity(self) -> dict[int, dict[str, int | None]]:
+        """{device_id: {sessions, processes}} of the systems that count them (HOST-RESOURCES-MIB)."""
+        if not self.schema.feature_on('host_activity'):
+            return {}
+        return {
+            r['device_id']: dict(sessions=r['hrSystemNumUsers'], processes=r['hrSystemProcesses'])
+            for r in self.db.rows(
+                'SELECT device_id, hrSystemNumUsers, hrSystemProcesses FROM hrSystem ORDER BY device_id'
+            )
+        }
 
     def sensors(self, device_id: int, classes: Iterable[str], silenced: bool = False) -> list[dict[str, Any]]:
         """Sensors of these classes: [{sensor_class, sensor_type, sensor_index, sensor_descr, sensor_current, sensor_limit,

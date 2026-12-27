@@ -1,39 +1,77 @@
-// equipment.js - servers, storage and Wi-Fi controllers followed by LibreNMS: one card each with its drawing
-// (components/equipment-drawing.js), what is to be looked at first; one page per machine (#/equipment/<device_id>) with its
-// probes, volumes, states and the switch ports it hangs from.
+// equipment.js - everything LibreNMS follows beside the switches, in tabs: physical servers and storage drawn front and rear
+// (components/rack.js, or the diagram of components/equipment-drawing.js), virtual machines and systems (components/system-card.js),
+// UPSs (views/ups.js) and access points (views/access-points.js). One page per machine: #/equipment/<device_id>. The addresses
+// #/ups and #/access-points open their tab.
 // micasama - GPL-3.0-or-later
 
 import { html, render } from '../core/html.js';
 import { t } from '../core/i18n.js';
-import { loadOptional } from '../core/data.js';
+import { loadOptional, DataError } from '../core/data.js';
 import { link } from '../core/router.js';
-import { dateTime, duration, number, time } from '../core/format.js';
+import { bitRate, dateTime, duration, number, speed, time } from '../core/format.js';
 import { tileIcon } from '../core/icons.js';
+import { brandPlate, loadBrands } from '../core/brands.js';
+import { osIcon } from '../core/os-icons.js';
 import { librenmsDevice } from '../core/settings.js';
-import { placeOf } from '../core/ups.js';
-import { KINDS, PICTURES, known, levelOf, loadEquipment, machineHealth, machineLink, machineModel, machineName, otherReasons, reasonText, sorted, systemOf, toWatch } from '../core/equipment.js';
+import { loadUps, placeOf, toWatch as upsToWatch, unfollowed } from '../core/ups.js';
+import { PICTURES, TABS, known, levelOf, loadEquipment, machineHealth, machineLink, machineModel, machineName, otherReasons, reasonText, size, sorted, systemOf, tabsOf, toWatch } from '../core/equipment.js';
 import { applyWidths, chip, empty } from '../components/ui.js';
 import { setHeader } from '../components/header.js';
-import { machineDrawing, volumeGauge } from '../components/equipment-drawing.js';
+import { gauges, machineDrawing, volumeGauge } from '../components/equipment-drawing.js';
+import { drawingOf, inside, isTower, opens } from '../components/rack.js';
+import { rackDefs } from '../components/rack-parts.js';
+import { dhcpScopes, guestList, meters, osDetail, osName, systemCard, systemFacts, virtualTag } from '../components/system-card.js';
+import { show as showUps } from './ups.js';
+import { show as showAccessPoints } from './access-points.js';
 
+const TAB_PICTURES = { physical: 'server', storage: 'disk', system: 'screen', ups: 'battery', wifi: 'wifi' };
 const roleName = (x) => x.system || t(`equipment.role.${x.role}`);
+const dot = (level) => html`<i class="ups-dot ${level}"></i>`;
+
+// ---- a machine: its name, what is to be looked at, its drawing
+
+const osLine = (m) => (m.os ? html`<span class="rk-os" title="${osDetail(m.os)}">${osIcon(m.os.family, 15)}<b>${[osName(m.os), m.os.release].filter(Boolean).join(' ')}</b></span>` : '');
 
 function head(m, alone) {
   const health = machineHealth(m);
   const main = m.members[0];
-  const about = [systemOf(m), ...m.members.filter((x) => x.role === 'card').map((x) => t('equipment.with_card', { card: roleName(x) })), main.address, m.location === main.address ? '' : m.location, main.uptime_seconds ? t('equipment.up_for', { duration: duration(main.uptime_seconds) }) : ''].filter(Boolean);
-  return html`<div class="ups-head"><span class="ups-icon eq-icon ${m.kind}">${tileIcon(PICTURES[m.kind] || 'server', 19)}</span><h2>${alone ? machineName(m) : html`<a href="${machineLink(m)}">${machineName(m)}</a>`}</h2>
-      <span class="ups-model">${machineModel(m)}</span>${chip(health.level, health.text)}${otherReasons(m).map((r) => chip(r.level, reasonText(r)))}</div>
+  const about = [m.os ? '' : systemOf(m), ...m.members.filter((x) => x.role === 'card').map((x) => t('equipment.with_card', { card: roleName(x) })), main.address, m.location === main.address ? '' : m.location, main.uptime_seconds && main.reachable ? t('equipment.up_for', { duration: duration(main.uptime_seconds) }) : ''].filter(Boolean);
+  return html`<div class="ups-head">${brandPlate(m.brand, html`<span class="ups-icon eq-icon ${m.kind}">${tileIcon(PICTURES[m.kind] || 'server', 19)}</span>`)}<h2>${alone ? machineName(m) : html`<a href="${machineLink(m)}">${machineName(m)}</a>`}</h2>
+      <span class="ups-model">${machineModel(m)}</span>${chip(health.level, health.text)}${otherReasons(m).map((r) => chip(r.level, reasonText(r)))}${osLine(m)}</div>
     <p class="ups-facts">${about.join(' · ')}</p>`;
 }
+
+const worst = (list) => ['critical', 'warning', 'ok'].find((level) => list.some((x) => x.level === level)) || 'muted';
+
+// What the drawing shows, in figures.
+function pills(m) {
+  const read = m.members.some((x) => x.device_id === m.hardware_from && x.reachable);
+  const pill = (level, name, value) => html`<span class="rk-pill">${level ? dot(read ? level : 'muted') : ''}${name} <b>${value}</b></span>`;
+  const parts = (key) => (m[key].length ? pill(worst(m[key]), t(`equipment.part.${key}`), `${number(m[key].filter((x) => x.level === 'ok').length)}/${number(m[key].length)}`) : '');
+  const hottest = m.processors.filter((p) => p.temperature_c !== null).sort((a, b) => b.temperature_c - a.temperature_c)[0];
+  const cards = m.ports.filter((p) => !p.aggregate);
+  return html`<div class="rk-pills">${parts('disks')}${parts('supplies')}${parts('fans')}${m.modules.length ? pill(worst(m.modules), t('equipment.part.modules'), t('equipment.modules', { count: m.modules.filter((x) => x.level !== 'unknown').length })) : ''}
+    ${hottest ? pill(hottest.level, t('equipment.cpu'), known(hottest.temperature_c, '°C')) : ''}${m.cpu_percent === null ? '' : pill('', t('equipment.load'), known(m.cpu_percent, '%'))}
+    ${m.memory_percent === null ? '' : pill('', t('equipment.memory'), m.memory_bytes ? t('equipment.os.share', { percent: number(m.memory_percent), size: size(m.memory_bytes, 1024) }) : known(m.memory_percent, '%'))}
+    ${m.power_w === null ? '' : pill('', t('equipment.power'), known(m.power_w, 'W'))}${cards.length ? pill('', t('equipment.ports'), t('equipment.ports_up', { up: number(cards.filter((p) => p.up).length), total: number(cards.length) })) : ''}</div>`;
+}
+
+function drawing(m, alone = false) {
+  const draw = drawingOf(m);
+  if (!draw) return m.detailed ? machineDrawing(m, alone) : '';
+  const side = (name, picture) => html`<figure>${picture}<figcaption>${t(`equipment.side.${name}`)}</figcaption></figure>`;
+  return html`<div class="rk-views${isTower(m) ? ' tower' : ''}${m.reachable ? '' : ' away'}">${['front', 'rear'].map((name) => side(name, draw(m, name)))}${alone && opens(m) ? side('inside', inside(m)) : ''}</div>
+    ${m.detailed ? pills(m) : ''}${alone ? '' : volumes(m, 3)}`;
+}
+
+const volumes = (m, most) => (m.volumes.length ? html`<div class="eq-gauges">${m.volumes.slice(0, most).map(volumeGauge)}</div>` : '');
+const card = (m) => html`<section class="card ups-card eq-card rk-card level-${levelOf(m.health)}">${head(m)}${drawing(m)}${m.detailed ? '' : html`<p class="note">${t(drawingOf(m) ? 'equipment.ping_drawn' : 'equipment.ping_help')}</p>`}</section>`;
+
+// ---- the page of one machine
 
 function old(m) {
   return m.members.filter((x) => !x.reachable).map((x) => html`<p class="ups-old">${t(x.down_since ? 'equipment.old_since' : 'equipment.old', { name: x.name, since: dateTime(x.down_since), ago: x.down_since ? duration(Date.now() / 1000 - x.down_since) : '', time: dateTime(x.polled_at) })}</p>`);
 }
-
-const card = (m) => html`<section class="card ups-card eq-card level-${levelOf(m.health)}">${head(m)}${machineDrawing(m)}</section>`;
-
-// ---- the page of one machine
 
 function facts(m) {
   const tile = (level, name, value, help = '') => html`<div class="ups-tile ${level}"><span>${name}</span><b>${value}</b>${help ? html`<small>${help}</small>` : ''}</div>`;
@@ -41,7 +79,7 @@ function facts(m) {
   const list = [
     ...m.temperatures.map((x) => tile(x.high && x.value > x.high ? 'warning' : 'ok', x.name || t('equipment.probe'), known(x.value, '°C', 1), x.high ? t('equipment.limit', { value: number(x.high) }) : t('equipment.probe'))),
     ...m.arrays.filter((a) => a.kind === 'controller').map(state), ...m.states.map(state),
-    ...(m.swap_percent === null ? [] : [tile('', t('equipment.swap'), known(m.swap_percent, '%'))]),
+    ...(m.swap_percent === null || m.os ? [] : [tile('', t('equipment.swap'), known(m.swap_percent, '%'))]),
   ];
   return list.length ? html`<h3 class="eq-title">${t('equipment.readings')}</h3><div class="ups-tiles">${list}</div>` : '';
 }
@@ -57,6 +95,16 @@ function diskTable(m) {
     <tbody>${m.disks.map((d) => html`<tr class="${['warning', 'critical'].includes(d.level) ? `row-${d.level}` : ''}">${shown.map((c) => html`<td>${cell[c](d)}</td>`)}</tr>`)}</tbody></table></div>`;
 }
 
+function portTable(m) {
+  if (!m.ports.length) return '';
+  const cols = ['card', 'state', 'speed', 'received', 'sent', 'errors', 'mac'];
+  const cell = { card: (p) => html`<b>${p.name}</b>${p.description ? html`<small class="sub">${p.description}</small>` : ''}`, state: (p) => chip(p.up ? 'ok' : 'muted', t(p.up ? 'equipment.port_up' : 'equipment.port_down')),
+    speed: (p) => (p.speed_bps ? speed(p.speed_bps) : '–'), received: (p) => (p.up ? bitRate(p.in_bps) : '–'), sent: (p) => (p.up ? bitRate(p.out_bps) : '–'),
+    errors: (p) => (p.errors_per_second === null ? '–' : t('equipment.per_second', { value: number(p.errors_per_second, p.errors_per_second ? 2 : 0) })), mac: (p) => html`<code>${p.mac}</code>` };
+  return html`<h3 class="eq-title">${t('equipment.cards')}</h3><div class="detail-scroll"><table class="detail-table ups-table eq-disks eq-ports"><thead><tr>${cols.map((c) => html`<th>${t(`equipment.col.${c}`)}</th>`)}</tr></thead>
+    <tbody>${m.ports.map((p) => html`<tr>${cols.map((c) => html`<td>${cell[c](p)}</td>`)}</tr>`)}</tbody></table></div>`;
+}
+
 // Each address of the machine, and the port where a switch sees it. Several devices behind the port: the exact socket is unknown.
 function members(m, endpoints) {
   return html`<h3 class="eq-title">${t('equipment.network')}</h3><div class="eq-members">${m.members.map((x) => {
@@ -70,14 +118,29 @@ function members(m, endpoints) {
   })}</div>`;
 }
 
+// « Windows Server 2022 · 21H2 · build 20348 », its meters and its facts
+const systemPart = (m, endpoints) => (m.os && m.detailed ? html`<div class="eq-system"><header>${osIcon(m.os.family, 30)}<div class="os-id"><b>${osName(m.os)}</b><small>${osDetail(m.os)}</small></div>${virtualTag(m.os)}</header>${meters(m)}${systemFacts(m, placeOf(m.members[0], endpoints))}</div>` : '');
+
 function page(m, endpoints) {
-  return html`<section class="card ups-card eq-card eq-alone level-${levelOf(m.health)}">${head(m, true)}${old(m)}${m.detailed ? machineDrawing(m, true) : html`<p class="note">${t('equipment.ping_help')}</p>`}
-    ${m.volumes.length ? html`<h3 class="eq-title">${t('equipment.volumes')}</h3><div class="eq-gauges">${m.volumes.map(volumeGauge)}</div>` : ''}
-    ${diskTable(m)}${facts(m)}${members(m, endpoints)}
+  const drawn = drawingOf(m);
+  return html`<section class="card ups-card eq-card eq-alone level-${levelOf(m.health)}">${head(m, true)}${old(m)}${m.detailed ? '' : html`<p class="note">${t(drawn ? 'equipment.ping_drawn' : 'equipment.ping_help')}</p>`}
+    ${drawing(m, true)}${drawn ? html`<p class="note rk-note">${t('equipment.indicative')}</p>` : ''}${drawn && !m.os ? gauges(m, true) : ''}
+    ${systemPart(m, endpoints)}${dhcpScopes(m, true)}${guestList(m)}
+    ${m.volumes.length ? html`<h3 class="eq-title">${t('equipment.volumes')}</h3>${volumes(m)}` : ''}
+    ${diskTable(m)}${portTable(m)}${facts(m)}${members(m, endpoints)}
     ${m.serial || m.cpu_model ? html`<p class="ups-facts eq-foot">${[m.cpu_model, m.serial && t('equipment.serial', { serial: m.serial })].filter(Boolean).join(' · ')}</p>` : ''}</section>`;
 }
 
-// ---- the list
+function showOne(main, asked, list, endpoints) {
+  const one = list.find((m) => m.members.some((x) => String(x.device_id) === asked));   // the card leads to its server
+  const back = { href: link(['equipment'], one ? { kind: tabsOf(one)[0] } : {}), text: t('equipment.back') };
+  setHeader(one ? { title: machineName(one), subtitle: [machineModel(one), one.members[0].address, one.members[0].polled_at ? t('ups.read_at', { time: time(one.members[0].polled_at) }) : ''].filter(Boolean).join(' · '), back }
+    : { title: t('nav.equipment'), subtitle: '', back });
+  render(main, one ? html`${page(one, endpoints)}${rackDefs}` : html`<section class="card">${empty(t('equipment.gone'))}<a class="button ghost" href="${back.href}">${back.text}</a></section>`);
+  applyWidths(main);
+}
+
+// ---- the tabs
 
 function stats(list) {
   const count = (test) => list.filter(test).length;
@@ -90,33 +153,72 @@ function stats(list) {
 
 function pingTable(list) {
   return html`<section class="card ups-others"><div class="ups-group off"><i></i>${t('equipment.ping_title')} <small>${number(list.length)} · ${t('equipment.ping_help')}</small></div>
-    <div class="detail-scroll"><table class="detail-table ups-table off"><tbody>${list.map((m) => html`<tr data-href="${machineLink(m)}" tabindex="0"><td><b>${machineName(m)}</b><small class="sub">${machineModel(m)}</small></td><td>${m.members[0].address || '—'}</td><td>${t(`equipment.kind.${m.kind}`)}</td><td>${chip(machineHealth(m).level, machineHealth(m).text)}</td></tr>`)}</tbody></table></div></section>`;
+    <div class="detail-scroll"><table class="detail-table ups-table off"><tbody>${list.map((m) => html`<tr data-href="${machineLink(m)}" tabindex="0"><td><span class="os-line">${m.os ? osIcon(m.os.family, 13) : ''}<b>${machineName(m)}</b></span><small class="sub">${m.os ? osName(m.os) : machineModel(m)}</small></td><td>${m.members[0].address || '—'}</td><td>${t(`equipment.kind.${m.kind}`)}</td><td>${chip(machineHealth(m).level, machineHealth(m).text)}</td></tr>`)}</tbody></table></div></section>`;
 }
 
-export async function show(main, route) {
-  const [doc, endpoints] = await Promise.all([loadEquipment(), loadOptional('endpoints')]);
-  const list = doc ? doc.equipment : [];
-  const asked = route.parts[1];
-  if (asked) {
-    const one = list.find((m) => m.members.some((x) => String(x.device_id) === asked));   // the card leads to its server
-    const back = { href: link(['equipment']), text: t('equipment.back') };
-    setHeader(one ? { title: machineName(one), subtitle: [machineModel(one), one.members[0].address, one.members[0].polled_at ? t('ups.read_at', { time: time(one.members[0].polled_at) }) : ''].filter(Boolean).join(' · '), back }
-      : { title: t('nav.equipment'), subtitle: '', back });
-    render(main, one ? page(one, endpoints) : html`<section class="card">${empty(t('equipment.gone'))}<a class="button ghost" href="${back.href}">${back.text}</a></section>`);
-    applyWidths(main);
-    return;
+const group = (some, name) => (some.length ? html`<div class="${name}">${some}</div>` : '');
+
+// The rack machines first, then the desktop ones; those LibreNMS only pings are at the end, drawn when their model is known.
+function drawnList(list) {
+  const rank = (m) => (!m.detailed ? 2 : isTower(m) ? 1 : 0);
+  const [cards, lines] = [list.filter((m) => m.detailed || drawingOf(m)), list.filter((m) => !m.detailed && !drawingOf(m))];
+  return html`${stats(list)}${group([0, 1, 2].flatMap((n) => cards.filter((m) => rank(m) === n)).map(card), 'ups-list eq-list')}${lines.length ? pingTable(lines) : ''}${rackDefs}`;
+}
+
+function systemList(list, endpoints, asked) {
+  const [full, others] = [list.filter((m) => m.detailed), list.filter((m) => !m.detailed)];
+  const families = [...new Map(full.filter((m) => m.os).map((m) => [m.os.family, m.os.family])).keys()].sort();
+  const family = families.includes(asked) ? asked : '';
+  const shown = full.filter((m) => !family || (m.os && m.os.family === family));
+  const choice = (key, body, some) => html`<a class="${key === family ? 'on' : ''}" href="${link(['equipment'], { kind: 'system', os: key })}"${key === family ? html` aria-current="true"` : ''}>${body} <b>${number(some.length)}</b></a>`;
+  return html`${stats(list)}${families.length > 1 ? html`<nav class="os-families" aria-label="${t('equipment.os.families')}">${choice('', t('equipment.all'), full)}${families.map((f) => choice(f, html`${osIcon(f, 15)}${t(`equipment.os.family.${f}`)}`, full.filter((m) => m.os && m.os.family === f)))}</nav>` : ''}
+    ${group(shown.map((m) => systemCard(m, placeOf(m.members[0], endpoints))), 'os-list')}${others.length && !family ? pingTable(others) : ''}`;
+}
+
+// The controller in one line above the access points it drives.
+function controller(m) {
+  const cell = (value, text) => html`<span><b>${value}</b><small>${text}</small></span>`;
+  const { wifi } = m;
+  return html`<section class="card wf-control">${brandPlate(m.brand, html`<span class="ups-icon eq-icon wifi_controller">${tileIcon('wifi', 19)}</span>`)}<div><h2><a href="${machineLink(m)}">${machineName(m)}</a> <small>${t('equipment.kind.wifi_controller')} ${machineModel(m)}</small></h2><p>${chip(machineHealth(m).level, machineHealth(m).text)} ${otherReasons(m).map((r) => chip(r.level, reasonText(r)))}</p></div>
+    ${wifi && wifi.access_points !== null ? cell(number(wifi.access_points), t('equipment.access_points', { count: wifi.access_points })) : ''}${wifi && wifi.licences_total ? cell(t('equipment.licences_used', { used: number(wifi.licences_used), total: number(wifi.licences_total) }), t('equipment.licences')) : ''}
+    ${m.cpu_percent === null ? '' : cell(known(m.cpu_percent, '%'), t('equipment.cpu'))}${m.memory_percent === null ? '' : cell(known(m.memory_percent, '%'), t('equipment.memory'))}</section>`;
+}
+
+// The list of access points in error does not take the other tabs with it.
+async function loadPoints() {
+  try {
+    return await loadOptional('access_points');
+  } catch (error) {
+    if (!(error instanceof DataError)) throw error;
+    return null;
   }
-  const kinds = KINDS.filter((k) => list.some((m) => m.kind === k));
-  const kind = kinds.includes(route.query.get('kind')) ? route.query.get('kind') : '';
-  const shown = sorted(list.filter((m) => !kind || m.kind === kind));
-  const drawn = shown.filter((m) => m.detailed);
-  const box = (m) => m.disks.length || m.fans.length || m.supplies.length || m.processors.length;   // the others only have gauges: smaller cards
-  const others = shown.filter((m) => !m.detailed);
-  setHeader({ title: t('nav.equipment'), subtitle: t('equipment.subtitle', { count: list.length }), back: true });
-  const group = (some, small = '') => (some.length ? html`<div class="ups-list eq-list${small}">${some.map(card)}</div>` : '');
-  const tab = (k, text) => html`<a class="${k === kind ? 'on' : ''}" href="${link(['equipment'], k ? { kind: k } : {})}"${k === kind ? html` aria-current="page"` : ''}>${text}</a>`;
-  render(main, list.length ? html`${kinds.length > 1 ? html`<div class="ups-nav"><nav class="fw-tabs">${tab('', t('equipment.all'))}${kinds.map((k) => tab(k, `${t(`equipment.kinds.${k}`)} ${number(list.filter((m) => m.kind === k).length)}`))}</nav></div>` : ''}
-      ${stats(shown)}${group(drawn.filter((m) => !box(m) && toWatch(m)), ' small')}${group(drawn.filter(box))}${group(drawn.filter((m) => !box(m) && !toWatch(m)), ' small')}${others.length ? pingTable(others) : ''}`
+}
+
+const OLD_KINDS = { server: 'physical', wifi_controller: 'wifi' };   // addresses of LibrePulse 3.1
+
+export async function show(main, route) {
+  if (route.parts[0] === 'ups' && route.parts[1]) return showUps(main, route);
+  const [doc, endpoints, ups, aps] = await Promise.all([loadEquipment(), loadOptional('endpoints'), loadUps(), loadPoints(), loadBrands()]);
+  const list = sorted(doc ? doc.equipment : []);
+  if (route.parts[0] === 'equipment' && route.parts[1]) return showOne(main, route.parts[1], list, endpoints);
+  const of = Object.fromEntries(TABS.map((tab) => [tab, list.filter((m) => tabsOf(m).includes(tab))]));
+  const points = aps ? aps.items : [];
+  const batteries = ups ? ups.ups : [];
+  const count = { ...Object.fromEntries(TABS.map((tab) => [tab, of[tab].length])), ups: batteries.length || unfollowed(ups, endpoints).length, wifi: points.length || of.wifi.length };
+  const watch = { ...Object.fromEntries(TABS.map((tab) => [tab, of[tab].some(toWatch)])), ups: batteries.some(upsToWatch) };
+  watch.wifi = watch.wifi || points.some((a) => !a.reachable);
+  const asked = { ups: 'ups', 'access-points': 'wifi' }[route.parts[0]] || OLD_KINDS[route.query.get('kind')] || route.query.get('kind');
+  const tabs = TABS.filter((tab) => count[tab] || (route.parts[0] !== 'equipment' && tab === asked));   // a bookmark opens its tab, even empty
+  const first = tabs[0] || '';
+  const kind = tabs.includes(asked) ? asked : asked === 'physical' && tabs.includes('system') ? 'system' : first;
+  setHeader({ title: t('nav.equipment'), subtitle: kind ? `${t(`equipment.tab.${kind}`)} · ${number(count[kind])}` : '', back: true });
+  const bodies = { physical: () => drawnList(of.physical), storage: () => drawnList(of.storage), system: () => systemList(of.system, endpoints, route.query.get('os')), wifi: () => of.wifi.map(controller) };
+  const tab = (k) => html`<a class="${k === kind ? 'on' : ''}" href="${link(['equipment'], { kind: k })}"${k === kind ? html` aria-current="page"` : ''}>${tileIcon(TAB_PICTURES[k], 18)}<span>${t(`equipment.tab.${k}`)}</span><b>${number(count[k])}</b>${watch[k] ? html`<i class="rk-alert" title="${t('equipment.stat.to_watch')}"></i>` : ''}</a>`;
+  render(main, kind ? html`${tabs.length > 1 ? html`<nav class="rk-tabs" aria-label="${t('nav.equipment')}">${tabs.map(tab)}</nav>` : ''}${bodies[kind] ? bodies[kind]() : ''}<div id="equipment-tab"></div>`
     : html`<section class="card">${empty(t('equipment.nothing'))}</section>`);
   applyWidths(main);
+  const below = main.querySelector('#equipment-tab');
+  if (kind === 'ups') await showUps(below, { parts: ['ups'], query: route.query });
+  if (kind === 'wifi' && aps) await showAccessPoints(below, { parts: ['access-points'], query: route.query });
+  return undefined;
 }

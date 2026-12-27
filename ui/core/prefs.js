@@ -64,6 +64,7 @@ const DEFAULTS = {
   background_blur: 0,        // blur of the background, 0 to 20 px
   faceplate_styles: {},      // faceplate style chosen by model (model: family)
   entity_icons: {},          // icon chosen by entity (entity id: icon name)
+  brand_logos: {},           // logo chosen for a brand of the equipment (brand: picture as a data URL), wins over the one of LibreNMS
   librenms_url: '',          // address of LibreNMS (« Back to LibreNMS », links, graphs); '' : the one the installer found
   librenms_logo: 'auto',     // picture of « Back to LibreNMS »: auto | official | custom | none (header-buttons.js)
   librenms_logo_image: '',   // picture chosen for it (PNG data URL), used with librenms_logo = custom
@@ -118,6 +119,7 @@ export function validValue(name, v) {
   if (name === 'title') return typeof v === 'string' && v.length <= 60;
   if (name === 'subtitle') return typeof v === 'string' && v.length <= 120;
   if (name === 'widgets') return v === null || Array.isArray(v);
+  if (name === 'brand_logos') return isObject(v) && Object.values(v).every((image) => typeof image === 'string' && IMAGE.test(image));
   if (Array.isArray(d)) return Array.isArray(v);
   if (isObject(d)) return isObject(v);
   return typeof v === typeof d;

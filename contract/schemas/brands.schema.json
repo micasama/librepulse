@@ -1,0 +1,48 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/brands.schema.json",
+ "title": "Logos of the makers in use (since 1.6.0)",
+ "description": "Brands of the documents `equipment` and `ups`, with the logo the LibreNMS of the site has for them.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "type": "string",
+   "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+  },
+  "document": {
+   "const": "brands"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "brands": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "brand": {
+      "type": "string",
+      "minLength": 1
+     },
+     "image": {
+      "type": "string",
+      "pattern": "^(data:image/(svg\\+xml|png);base64,[A-Za-z0-9+/=]+)?$",
+      "description": "empty: LibreNMS has no logo for this brand"
+     }
+    },
+    "required": [
+     "brand",
+     "image"
+    ]
+   }
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "brands"
+ ]
+}

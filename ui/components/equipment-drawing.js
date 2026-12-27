@@ -13,20 +13,22 @@ const VOLUMES = 3;   // volumes beside the drawing; all of them are on the page 
 const partTitle = (part, ...more) => [part.name, part.text, ...more].filter(Boolean).join(' · ');
 const hot = (part) => part.temperature_c !== null && part.temperature_high && part.temperature_c > part.temperature_high;
 // « Disk 3 EXAMPLE-4000 »: 3; « Port 1I Box 6 Bay 4 »: 4; « Solid State Disk 0:1:5 »: 5
-const short = (name, i) => (/\b(?:disk|bay|slot|drive|hdd|ssd)\s*#?(\d+)(?![\d:])/i.exec(name) || /(\d+)$/.exec(name) || [0, i + 1])[1];
+export const shortName = (name, i) => (/\b(?:disk|bay|slot|drive|hdd|ssd)\s*#?(\d+)(?![\d:])/i.exec(name) || /(\d+)$/.exec(name) || [0, i + 1])[1];
 
 function panel(kind, title, note, body) {
   return html`<div class="eq-panel eq-${kind}"><div class="eq-panel-title"><span>${title}</span>${note ? html`<small>${note}</small>` : ''}</div>${body}</div>`;
 }
 
-function diskLevel(d) {
+export function diskLevel(d) {
   if (d.level === 'ok' && (hot(d) || d.bad_sectors || (d.endurance_percent !== null && d.endurance_percent <= 10))) return 'warning';
   return d.level;
 }
 
+export const diskTitle = (d) => partTitle(d, d.temperature_c === null ? '' : known(d.temperature_c, '°C'), d.endurance_percent === null ? '' : t('equipment.endurance', { percent: number(d.endurance_percent) }), d.bad_sectors ? t('equipment.sectors', { count: d.bad_sectors }) : '');
+
 function disks(m) {
   if (!m.disks.length) return '';
-  const bay = (d, i) => html`<span class="eq-bay level-${diskLevel(d)}" title="${partTitle(d, d.temperature_c === null ? '' : known(d.temperature_c, '°C'), d.endurance_percent === null ? '' : t('equipment.endurance', { percent: number(d.endurance_percent) }), d.bad_sectors ? t('equipment.sectors', { count: d.bad_sectors }) : '')}"><i></i><b>${short(d.name, i)}</b>${d.temperature_c === null ? '' : html`<small>${number(d.temperature_c)}°</small>`}</span>`;
+  const bay = (d, i) => html`<span class="eq-bay level-${diskLevel(d)}" title="${diskTitle(d)}"><i></i><b>${shortName(d.name, i)}</b>${d.temperature_c === null ? '' : html`<small>${number(d.temperature_c)}°</small>`}</span>`;
   const arrays = m.arrays.filter((a) => a.kind === 'array');
   return panel('disks', t('equipment.part.disks'), number(m.disks.length), html`<div class="eq-bays${m.disks.length > 12 ? ' many' : ''}">${m.disks.map(bay)}</div>
     ${arrays.length ? html`<div class="eq-arrays">${arrays.map((a) => html`<span class="level-${a.level}" title="${partTitle(a)}"><i></i>${a.name}</span>`)}</div>` : ''}`);
@@ -61,7 +63,7 @@ const gauge = (name, percent, note, level = gaugeLevel(percent)) => html`<div cl
 
 export const volumeGauge = (v) => gauge(v.name, v.percent, t('equipment.used_of', { used: size(v.used_bytes), size: size(v.size_bytes) }));
 
-function gauges(m, all) {
+export function gauges(m, all) {
   const list = [];
   // a busy processor or a memory well used are not faults: never red
   if (m.cpu_percent !== null) list.push(gauge(t('equipment.cpu'), m.cpu_percent, m.cpu_count ? t('equipment.cpus', { count: m.cpu_count }) : '', 'load'));

@@ -70,6 +70,11 @@ navigateur de l'écran lit alors la station chez la radio, et les Paramètres in
   vrai switch à côté.
 - **Pare-feux** : Stormshield, Fortinet, Palo Alto, Sophos, Netgate (pfSense), Deciso (OPNsense), avant et arrière. Ils sont
   regroupés par paire, et leur haute disponibilité est dite prouvée, déduite, coupée ou inconnue.
+- **Serveurs et stockages** : toutes les marques, avec un schéma des composants que LibreNMS relève. Avant et arrière dessinés
+  pour les Dell PowerEdge 1U (R2x0 à R6xx), PowerStore et Data Domain, les Synology de bureau et les QNAP 1U à quatre baies, d'après
+  les guides des fabricants : emplacement des cartes et nombre de baies vides indicatifs.
+- **Logos** : ceux du LibreNMS installé, jamais livrés avec LibrePulse. Les icônes de systèmes et les marques Dell et Synology
+  des façades viennent de simple-icons (CC0) ; chaque marque appartient à son propriétaire.
 - **Appareils branchés** : type donné avec son niveau de preuve ; conventions de nommage (`pc-####`, `mitel ####`…) au
   choix.
 

@@ -99,6 +99,14 @@
       "type": "string"
      }
     },
+    "brand_logos": {
+     "type": "object",
+     "description": "logo chosen for a brand of the equipment (since 1.6.0), it wins over the one of `brands.json`",
+     "additionalProperties": {
+      "type": "string",
+      "pattern": "^data:image/(png|jpeg|webp|gif);base64,"
+     }
+    },
     "tv_layout": {
      "enum": [
       "sober",

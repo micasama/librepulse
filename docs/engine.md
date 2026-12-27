@@ -28,6 +28,7 @@ librepulse/
     firewalls      firewalls: every box once, pairs, high availability
     loops          loops and broadcast storms: the port to unplug, usual broadcast of each port
     equipment      servers, storage, Wi-Fi controllers: parts read from the sensors, a server joined to its card by serial number
+    systems        what a server says of itself: operating system, hypervisor, network cards, memory, DHCP scopes, virtual machines
     ups            UPSs: battery, phases, alarms, whatever the brand (UPS-MIB and APC by index, the others by their words)
     brands         brands seen on the network, and whether a security notice is about one of them
     topology       map of the links, traffic history, access points and where they hang from

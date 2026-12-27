@@ -30,7 +30,7 @@ from test_librenms import admin_ok  # noqa: E402
 BENCH = os.path.join(ROOT, 'bench')
 DOCUMENTS = {
     'meta', 'schema', 'anomalies', 'switches', 'faceplate', 'links', 'access_points', 'endpoints', 'vlans', 'networks',
-    'traffic', 'corrections', 'firewalls', 'loops', 'ups', 'equipment',
+    'traffic', 'corrections', 'firewalls', 'loops', 'ups', 'equipment', 'brands',
 }  # fmt: skip
 NAMES = {'access_points': 'access-points'}
 
@@ -100,7 +100,7 @@ class Bench(unittest.TestCase):
     def test_equipment(self):
         """One machine for a server and its card, read end to end; the memory file system of the NAS is not a volume."""
         found = {m['name']: m for m in self.documents(self.out[0])['equipment.json']['equipment']}
-        self.assertEqual(set(found), {'srv-1', 'host-1', 'srv-ping', 'nas-1', 'wlc-1'})
+        self.assertEqual(set(found), {'srv-1', 'host-1', 'srv-ping', 'nas-1', 'wlc-1', 'srv-files'})
         host, nas = found['host-1'], found['nas-1']
         self.assertEqual([x['role'] for x in host['members']], ['system', 'card'])
         self.assertEqual((host['health'], [r['code'] for r in host['reasons']]), ('critical', ['disk']))
@@ -108,6 +108,17 @@ class Bench(unittest.TestCase):
         self.assertEqual([(s['level'], s['voltage_v']) for s in host['supplies']], [('ok', 229)] * 2)
         self.assertEqual([(v['name'], v['percent']) for v in nas['volumes']], [('/volume1', 93)])
         self.assertEqual([d['temperature_c'] for d in nas['disks']], [33, 34])
+        self.assertEqual([(p['name'], p['slot']) for p in host['ports']], [('vmnic0', '129'), ('vmnic4', '193')])
+        self.assertEqual(
+            [(g['name'], g['system'], g['state']) for g in host['guests']],
+            [('srv-files', 'Windows Server 2022', 'on'), ('srv-old', '', 'off')],
+        )
+        srv = found['srv-files']
+        self.assertEqual((srv['os']['name'], srv['os']['hypervisor']), ('Windows Server 2022', 'vmware'))
+        self.assertEqual([p['name'] for p in srv['ports']], ['Ethernet0'])  # the filters of Windows are not cards
+        self.assertEqual(srv['dhcp'], [dict(network='10.98.20.0', used=169, free=71, pending=0)])
+        self.assertEqual((srv['sessions'], srv['processes'], srv['outages_30d']), (2, 146, 0))
+        self.assertEqual([p['kind'] for p in srv['memory_pools']], ['virtual'])
         self.assertEqual((found['srv-ping']['health'], found['srv-ping']['detailed']), ('unknown', False))
 
     def test_differences_with_reference_are_expected(self):

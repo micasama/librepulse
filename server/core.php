@@ -33,7 +33,7 @@ namespace LibrePulse;
 
 require_once __DIR__ . '/logs.php';
 
-const CONTRACT_VERSION = '1.5.0';
+const CONTRACT_VERSION = '1.6.0';
 const DEVICE_TYPES = [
     'workstation', 'laptop', 'phone', 'printer', 'camera', 'access_point', 'server', 'storage', 'virtual_machine',
     'virtual_host', 'building_automation', 'payment_terminal', 'access_control', 'audio_video', 'firewall',
@@ -56,7 +56,7 @@ const SETTINGS = [
     'home_tiles' => 'list', 'home_blocks' => 'list', 'entity_order' => 'list', 'switch_order' => 'list',
     'ignored_switches' => 'list', 'watched_ports' => 'list', 'single_power_switches' => 'list', 'single_power_models' => 'list', 'widgets' => 'list',
     'map_places' => 'object', 'slow_verdicts' => 'object', 'desk_verdicts' => 'object', 'watched_names' => 'object', 'faceplate_styles' => 'object', 'entity_icons' => 'object',
-    'firewall_models' => 'object', 'tv_layout' => 'text', 'librenms_url' => 'text', 'librenms_logo' => 'text', 'librenms_logo_image' => 'image',
+    'brand_logos' => 'images', 'firewall_models' => 'object', 'tv_layout' => 'text', 'librenms_url' => 'text', 'librenms_logo' => 'text', 'librenms_logo_image' => 'image',
     'news_home_on' => 'bool', 'news_home' => 'text', 'news_home_speed' => 'text', 'news_tv_on' => 'bool', 'news_tv' => 'text',
     'news_tv_seconds' => 'int', 'news_filter' => 'text', 'news_done' => 'list',
     'tv_effects' => 'text', 'tv_effects_auto' => 'bool', 'tv_hive_seconds' => 'int', 'tv_hive_page' => 'int', 'tv_hive_open' => 'text',
@@ -68,6 +68,7 @@ const NEWS_SOURCES = ['certfr', 'cisa', 'cve', 'lmi'];
 const MAX_PENDING = 50;
 const MAX_DEVICES = 20000;
 const MAX_PATTERNS = 500;
+const MAX_LOGOS = 60;
 
 const DEFAULT_CONFIG = '/etc/librepulse/librepulse.conf';
 const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://de1.api.radio-browser.info; media-src 'self' https:; "
@@ -438,6 +439,12 @@ function corrections(string $data, array $body): void
         });
 }
 
+// Data address of a picture the page may show. SVG is refused: it can hold scripts.
+function is_image(string $v): bool
+{
+    return preg_match('#^data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$#', $v) === 1;
+}
+
 function shared_settings(string $data, array $body): array
 {
     $path = "$data/settings.json";
@@ -459,8 +466,9 @@ function shared_settings(string $data, array $body): array
             'int' => is_int($v) && $v >= 0 && $v <= 3600,
             'bool' => is_bool($v),
             'text' => is_string($v) && mb_strlen($v) <= 120 && !preg_match('/[\x00-\x1f\x7f]/', $v),
-            'image' => $v === '' || (is_string($v) && preg_match('#^data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$#', $v) === 1),
+            'image' => is_string($v) && ($v === '' || is_image($v)),
             'list' => $v === null || (is_array($v) && array_is_list($v) && count($v) <= 5000),
+            'images' => is_array($v) && count($v) <= MAX_LOGOS && array_filter($v, fn ($image) => !is_string($image) || $image === '' || !is_image($image)) === [],
             'object' => is_array($v) && count($v) <= 5000,
             default => null,
         };
@@ -469,7 +477,7 @@ function shared_settings(string $data, array $body): array
         } elseif (!$ok) {
             reply(400, ['error' => 'invalid']);
         } else {
-            $clean[$name] = $type === 'object' ? (object)$v : $v;
+            $clean[$name] = in_array($type, ['object', 'images'], true) ? (object)$v : $v;
         }
     }
     if (is_file($path)) {

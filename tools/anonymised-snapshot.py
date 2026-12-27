@@ -169,6 +169,8 @@ TABLES = {
         storage_free_oid='oid',
         storage_perc_oid='oid',
     ),
+    'vminfo': dict(vm_type='keep', vmwVmDisplayName='name', vmwVmGuestOS='tech'),
+    'hrSystem': dict(),
     'processors': dict(processor_oid='oid', processor_index='oid', processor_type='keep', processor_descr='tech'),
     'sensors': dict(
         sensor_class='keep',

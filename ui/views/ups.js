@@ -1,5 +1,6 @@
 // ups.js - UPSs followed by LibreNMS: one drawing each (components/ups-drawing.js), what is to be looked at, and the switch
-// port it is plugged into; one page per UPS (#/ups/<device_id>). Those only seen on the network are listed under them.
+// port it is plugged into. The list is a tab of « Équipements » (views/equipment.js), those only seen on the network under it;
+// one page per UPS (#/ups/<device_id>).
 // micasama - GPL-3.0-or-later
 
 import { html, render } from '../core/html.js';
@@ -7,6 +8,7 @@ import { t, code } from '../core/i18n.js';
 import { loadFaceplate, loadOptional, load, DataError } from '../core/data.js';
 import { link } from '../core/router.js';
 import { dateTime, duration, number, relative, speed, time } from '../core/format.js';
+import { brandPlate, loadBrands } from '../core/brands.js';
 import { tileIcon } from '../core/icons.js';
 import { librenmsDevice } from '../core/settings.js';
 import { loadUps, minutes, otherReasons, placeOf, reasonText, toWatch, unfollowed, upsLink, upsModel, upsName, upsState, worst } from '../core/ups.js';
@@ -73,7 +75,7 @@ function card(ups, places, alone) {
   const about = [ups.address || ups.hostname, ups.location.length > 1 ? ups.location : '', ups.version && t('ups.card_version', { version: ups.version }), ups.serial && t('ups.serial', { serial: ups.serial })].filter(Boolean);
   const list = facts(ups);
   const old = ups.reachable ? '' : html`<p class="ups-old">${t(ups.down_since ? 'ups.old_since' : 'ups.old', { since: dateTime(ups.down_since), ago: ups.down_since ? duration(Date.now() / 1000 - ups.down_since) : '', time: dateTime(ups.polled_at) })}</p>`;
-  return html`<section class="card ups-card level-${ups.reachable ? ups.health : 'critical'}"><div class="ups-head"><span class="ups-icon">${tileIcon('battery', 19)}</span><h2>${alone ? upsName(ups) : html`<a href="${upsLink(ups)}">${upsName(ups)}</a>`}</h2>
+  return html`<section class="card ups-card level-${ups.reachable ? ups.health : 'critical'}"><div class="ups-head">${brandPlate(ups.brand, html`<span class="ups-icon">${tileIcon('battery', 19)}</span>`)}<h2>${alone ? upsName(ups) : html`<a href="${upsLink(ups)}">${upsName(ups)}</a>`}</h2>
       <span class="ups-model">${upsModel(ups)}</span>${chip(state.level, state.text)}${ups.reachable ? otherReasons(ups).map((r) => chip(r.level, reasonText(r, ups))) : ''}</div>
     <p class="ups-facts">${about.join(' · ')}</p>${old}<div class="ups-scroll">${upsDrawing(ups)}</div>${network(ups, place, port)}
     ${list.length ? html`<div class="ups-tiles">${list.map((f) => html`<div class="ups-tile ${f.level}"><span>${f.name}</span><b>${f.value}</b>${f.help ? html`<small>${f.help}</small>` : ''}</div>`)}</div>` : ''}</section>`;
@@ -108,7 +110,7 @@ async function placesOf(list, endpoints) {
 }
 
 export async function show(main, route) {
-  const [doc, endpoints] = await Promise.all([loadUps(), loadOptional('endpoints')]);
+  const [doc, endpoints] = await Promise.all([loadUps(), loadOptional('endpoints'), loadBrands()]);
   const list = doc ? doc.ups : [];
   const others = unfollowed(doc, endpoints);
   const asked = route.parts[1];
@@ -116,11 +118,13 @@ export async function show(main, route) {
   const shown = one ? [one] : list;
   const places = await placesOf(shown, endpoints);
   const external = one ? librenmsDevice(one.device_id) : null;
-  setHeader(one
-    ? { title: upsName(one), subtitle: [upsModel(one), one.address, one.polled_at ? t('ups.read_at', { time: time(one.polled_at) }) : ''].filter(Boolean).join(' · '), back: { href: link(['ups']), text: t('ups.back') } }
-    : { title: t('nav.ups'), subtitle: t('ups.subtitle', { count: list.length }), back: true });
+  const back = { href: link(['equipment'], { kind: 'ups' }), text: t('ups.back') };
+  if (asked) {
+    setHeader(one ? { title: upsName(one), subtitle: [upsModel(one), one.address, one.polled_at ? t('ups.read_at', { time: time(one.polled_at) }) : ''].filter(Boolean).join(' · '), back }
+      : { title: t('nav.ups'), subtitle: '', back });
+  }
   if (asked && !one) {
-    render(main, html`<section class="card">${empty(t('ups.gone'))}<a class="button ghost" href="${link(['ups'])}">${t('ups.back')}</a></section>`);
+    render(main, html`<section class="card">${empty(t('ups.gone'))}<a class="button ghost" href="${back.href}">${back.text}</a></section>`);
     return;
   }
   render(main, html`${one ? html`<div class="ups-nav">${list.length > 1 ? html`<nav class="fw-tabs">${list.map((u) => html`<a class="${u === one ? 'on' : ''}" href="${upsLink(u)}"${u === one ? html` aria-current="page"` : ''}>${toWatch(u) ? html`<i class="ups-dot ${worst([u])}"></i>` : ''}${upsName(u)}</a>`)}</nav>` : ''}

@@ -156,12 +156,10 @@
   "button_help": {
    "vlans": "Vue par VLAN : choisir un VLAN et voir tous les ports qui le portent, sur tous les switchs",
    "map": "Carte des liaisons entre les switchs (LLDP/CDP) : vitesse, état et charge de chaque lien",
-   "access_points": "Bornes Wi-Fi suivies : en ligne, hors ligne, switch et port de branchement",
    "networks": "Réseaux IP, serveurs DNS et noms des appareils",
    "export": "Exporter la liste des switchs (CSV)",
    "organise": "Ranger les vignettes, les entités, les switchs et les groupes (glisser-déposer)",
-   "ups": "Onduleurs suivis par LibreNMS : schéma, batterie, autonomie, port du switch",
-   "equipment": "Serveurs, stockage et contrôleurs Wi-Fi suivis par LibreNMS : disques, alimentations, mémoire, volumes"
+   "equipment": "Serveurs, stockage, machines virtuelles, onduleurs et bornes Wi-Fi suivis par LibreNMS"
   },
   "tile": {
    "switches": {
@@ -1501,7 +1499,6 @@
   "stp": "état de l'agrégation"
  },
  "access_points": {
-  "title": "Bornes Wi-Fi",
   "subtitle": "{total} bornes, {offline} hors ligne, {unlocated} non localisées",
   "name": "Borne",
   "online": "En ligne",
@@ -2448,7 +2445,16 @@
    "bad_feed": "Adresse refusée : elle doit commencer par https://.",
    "bad_product": "Nom trop court ou trop long.",
    "bad_proxy": "Adresse de proxy refusée. Exemple : http://proxy:3128, sans mot de passe (sinon NEWS_PROXY dans librepulse.conf)."
-  }
+  },
+  "brands_label": "Logos des marques",
+  "brands_help": "Affichés dans « Équipements ». Ceux de LibreNMS sont repris tels quels ; pour une marque qu'il n'a pas, ou pour changer un logo, choisir une image.",
+  "brand_from": {
+   "chosen": "image choisie ici",
+   "librenms": "logo de LibreNMS",
+   "none": "pas de logo dans LibreNMS"
+  },
+  "brand_reset": "Retirer",
+  "brand_applied": "Logo de {brand} enregistré."
  },
  "settings_panel": {
   "groups": "Rubriques des paramètres",
@@ -3692,10 +3698,6 @@
   "one": "Onduleur",
   "unnamed": "Onduleur sans nom",
   "offline": "Ne répond plus",
-  "subtitle": {
-   "one": "{count} onduleur suivi par LibreNMS",
-   "other": "{count} onduleurs suivis par LibreNMS"
-  },
   "back": "Tous les onduleurs",
   "gone": "Cet onduleur n'est plus dans les données.",
   "nothing": "LibreNMS ne suit aucun onduleur : une fois ajoutés dans LibreNMS, leur batterie, leur charge et leurs alarmes s'affichent ici.",
@@ -3849,16 +3851,7 @@
  },
  "equipment": {
   "unnamed": "Équipement sans nom",
-  "subtitle": {
-   "one": "{count} équipement suivi par LibreNMS",
-   "other": "{count} équipements suivis par LibreNMS"
-  },
   "all": "Tous",
-  "kinds": {
-   "server": "Serveurs",
-   "storage": "Stockage",
-   "wifi_controller": "Contrôleurs Wi-Fi"
-  },
   "kind": {
    "server": "Serveur",
    "storage": "Stockage",
@@ -4001,7 +3994,13 @@
    "state": "État",
    "temperature": "Température",
    "endurance": "Endurance restante",
-   "sectors": "Secteurs défectueux"
+   "sectors": "Secteurs défectueux",
+   "card": "Carte",
+   "speed": "Vitesse",
+   "received": "Reçu",
+   "sent": "Envoyé",
+   "errors": "Erreurs",
+   "mac": "Adresse MAC"
   },
   "network": "Branchement réseau",
   "plugged": "Branché sur le port",
@@ -4030,6 +4029,96 @@
     "other": "{count} bornes"
    },
    "memory": "mémoire {percent} %"
+  },
+  "tab": {
+   "physical": "Serveurs physiques",
+   "storage": "Stockage",
+   "system": "VM et systèmes",
+   "ups": "Onduleurs",
+   "wifi": "Bornes Wi-Fi"
+  },
+  "side": {
+   "front": "Avant",
+   "rear": "Arrière",
+   "inside": "Intérieur, capot ouvert"
+  },
+  "load": "Charge",
+  "ports": "Ports réseau",
+  "ports_up": "{up} sur {total} en ligne",
+  "cards": "Cartes réseau",
+  "port_up": "En ligne",
+  "port_down": "Non branché",
+  "per_second": "{value} par s",
+  "indicative": "Dessin fait d'après le modèle : les voyants viennent de LibreNMS, l'emplacement des cartes et le nombre de baies vides sont indicatifs.",
+  "ping_drawn": "Suivi par ping seulement : le dessin vient du modèle, l'état des disques n'est pas relevé. Ajouté en SNMP, il aurait ses voyants.",
+  "cpus_short": {
+   "one": "{count} cœur",
+   "other": "{count} cœurs"
+  },
+  "os": {
+   "build": "build {value}",
+   "kernel": "noyau {value}",
+   "virtual": "VM {host}",
+   "unknown_system": "Système non précisé",
+   "link": "lien {speed}",
+   "share": "{percent} % de {size}",
+   "families": "Filtrer par système",
+   "fact": {
+    "address": "Adresse",
+    "uptime": "En service",
+    "processor": "Modèle",
+    "swap": "Swap",
+    "committed": "Mémoire validée",
+    "cached": "Cache mémoire",
+    "card": "Carte réseau",
+    "sessions": "Sessions ouvertes",
+    "processes": "Processus",
+    "outages": "Coupures en 30 jours",
+    "seen_by": "Vu par"
+   },
+   "dhcp": {
+    "one": "Serveur DHCP · {count} étendue",
+    "other": "Serveur DHCP · {count} étendues"
+   },
+   "leases": {
+    "one": "{count} adresse attribuée",
+    "other": "{count} adresses attribuées"
+   },
+   "guests": "Machines virtuelles de cet hôte",
+   "guests_on": "{on} sur {total} en marche",
+   "vcpus": {
+    "one": "{count} vCPU",
+    "other": "{count} vCPU"
+   },
+   "state": {
+    "on": "En marche",
+    "off": "Éteinte",
+    "suspended": "En pause",
+    "unknown": "État inconnu"
+   },
+   "family": {
+    "windows": "Windows",
+    "debian": "Debian",
+    "ubuntu": "Ubuntu",
+    "redhat": "Red Hat",
+    "almalinux": "AlmaLinux",
+    "rocky": "Rocky Linux",
+    "centos": "CentOS",
+    "fedora": "Fedora",
+    "opensuse": "SUSE",
+    "alpine": "Alpine",
+    "oracle": "Oracle Linux",
+    "raspberry": "Raspberry Pi OS",
+    "proxmox": "Proxmox",
+    "linux": "Linux",
+    "vmware": "VMware",
+    "freebsd": "FreeBSD",
+    "openbsd": "OpenBSD",
+    "netbsd": "NetBSD",
+    "apple": "macOS",
+    "solaris": "Solaris",
+    "aix": "AIX"
+   }
   }
  },
  "age": {

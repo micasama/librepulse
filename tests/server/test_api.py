@@ -331,6 +331,7 @@ class Api(unittest.TestCase):
             'logo_size': 60,
             'home_tiles': ['switches'],
             'entity_icons': {'HQ': 'i_ecole'},
+            'brand_logos': {'Example': logo},
             'tv_layout': 'map',
             'tv_effects': 'calm',
             'tv_effects_auto': False,
@@ -353,6 +354,8 @@ class Api(unittest.TestCase):
         for bad in (
             {'action': 'set_settings', 'values': ['title']},
             {'action': 'set_settings', 'values': {'logo': 'javascript:alert(1)'}},
+            {'action': 'set_settings', 'values': {'brand_logos': {'A': 'data:image/svg+xml;base64,PHN2Zy8+'}}},
+            {'action': 'set_settings', 'values': {'brand_logos': {str(i): logo for i in range(61)}}},
             {'action': 'set_settings', 'values': {'title': 'a\nb'}},
             {'action': 'set_settings', 'values': {'logo_size': '60'}},
             {'action': 'set_settings', 'values': {'home_tiles': {'a': 1}}},

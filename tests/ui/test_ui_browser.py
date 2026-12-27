@@ -80,8 +80,11 @@ VIEWS = [
     '#/equipment',
     '#/equipment/70',
     '#/equipment/73',
+    '#/equipment/72',
     '#/equipment/gone',
     '#/equipment?kind=storage',
+    '#/equipment?kind=system',
+    '#/equipment?kind=wifi',
     '#/alerts',
     '#/alerts?show=mine',
     '#/alerts?q=cve&sort=level&days=30',
@@ -356,7 +359,9 @@ class Browser(unittest.TestCase):
                     self.assertEqual(page.evaluate('document.documentElement.lang'), lang)
                     self.assertIsNone(page.evaluate('window.__xss'), 'a trap ran')
                     self.assertEqual(
-                        page.locator('main img:not(.custom-logo, .tv-logo), main svg[onload], main [onerror]').count(),
+                        page.locator(
+                            'main img:not(.custom-logo, .tv-logo, .brand-plate img), main svg[onload], main [onerror]'
+                        ).count(),
                         0,
                     )
                     text = page.inner_text('body')
@@ -2129,7 +2134,7 @@ class Browser(unittest.TestCase):
         self.assertEqual(dialog.locator('.settings-tabs button').count(), 13)
         # 3.0.2: three groups, the page grouped in titled cards, arrows move between the tabs
         self.assertEqual(dialog.locator('.settings-group').count(), 3)
-        expect(dialog.locator('#settings-page > .settings-card > h4')).to_have_count(4)
+        expect(dialog.locator('#settings-page > .settings-card > h4')).to_have_count(5)
         dialog.locator('button[data-tab="appearance"]').press('ArrowDown')
         expect(dialog.locator('button[data-tab="refresh"]')).to_be_focused()
         expect(dialog.locator('#settings-heading')).to_have_text('Actualisation')
@@ -3354,8 +3359,12 @@ class Browser(unittest.TestCase):
     def test_ups_drawing_and_port(self):
         page = self.ups_page()
         self.visit(page, '#/')
-        page.click('.toolbar-buttons a[href="#/ups"]')
-        page.wait_for_selector('.ups-card')
+        expect(
+            page.locator('.toolbar-buttons a[href="#/ups"], .toolbar-buttons a[href="#/access-points"]')
+        ).to_have_count(0)
+        page.click('.toolbar-buttons a[href="#/equipment"]')
+        page.click('.rk-tabs a:has-text("Onduleurs")')
+        page.wait_for_selector('.ups-scroll')
         cards = page.locator('.ups-card')
         self.assertEqual(cards.count(), 3)
         # ten bars whatever the charge: 82 % fills eight of them and a part of the ninth
@@ -3485,22 +3494,22 @@ class Browser(unittest.TestCase):
         self.visit(page, '#/')
         page.click('.toolbar-buttons a[href="#/equipment"]')
         page.wait_for_selector('.eq-card')
-        self.assertEqual(page.locator('.eq-card').count(), 6)  # the one that only answers ping is in the table
-        self.assertIn('print-server', page.inner_text('.ups-others'))
+        self.assertEqual(page.locator('.eq-card').count(), 2)  # the first tab: the physical servers
         broken = page.locator('.eq-card', has_text='hypervisor-1')
         self.assertIn('1 disque en défaut : Solid State Disk 0:1:5', broken.inner_text())
-        self.assertEqual(broken.locator('.eq-bay').count(), 8)
-        self.assertEqual(broken.locator('.eq-bay.level-critical').inner_text().strip(), '5')
+        self.assertEqual(broken.locator('svg.rk').count(), 2)  # front and rear, drawn after the model
+        self.assertEqual(broken.locator('.rk-fault').count(), 1)
+        self.assertIn('4 sur 8 en ligne', broken.inner_text())
+        self.assertIn('VMware ESXi 8.0.3', broken.locator('.rk-os').inner_text())
+        self.assertTrue(broken.locator('.brand-plate img').get_attribute('src').startswith('data:image/svg'))
+        page.click('.rk-tabs a:has-text("Stockage")')
         nas = page.locator('.eq-card', has_text='backup-nas')
+        expect(nas).to_have_count(1)
         self.assertEqual(
             nas.locator('.eq-bay b').all_inner_texts(), ['1', '2', '3', '4']
         )  # not the number of the model
         self.assertNotEqual(nas.locator('.eq-gauge.level-warning [data-w="92"]').evaluate('e => e.style.width'), '')
-        self.assertEqual(
-            page.locator('.eq-card', has_text='files-1').locator('.eq-box').count(), 0
-        )  # nothing read, nothing drawn
-        page.click('.fw-tabs a:has-text("Stockage")')
-        expect(page.locator('.eq-card')).to_have_count(2)
+        self.assertEqual(nas.locator('svg.rk').count(), 0)  # a model that is not drawn keeps the diagram
 
         self.visit(page, '#/equipment/80')  # the card leads to its server
         self.assertIn('hypervisor-1', page.inner_text('.ups-head'))
@@ -3512,6 +3521,73 @@ class Browser(unittest.TestCase):
         self.assertIn('port=63', page.url)
         page.click('a[href="#/equipment/70"]', timeout=5000)
         page.wait_for_selector('.eq-alone')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_equipment_systems_and_wifi_tabs(self):
+        page = self.equipment_page()
+        self.visit(page, '#/equipment?kind=system')
+        card = page.locator('.os-card')
+        expect(card).to_have_count(1)
+        text = card.inner_text()
+        for expected in ('files-1', 'Windows Server 2022', '21H2 · build 20348', 'VM VMware', '44 % de', '169/240'):
+            self.assertIn(expected, text)
+        self.assertEqual(card.locator('.os-windows').count(), 1)
+        self.assertIn('print-server', page.inner_text('.ups-others'))  # only answers ping: in the table
+        self.visit(page, '#/equipment/70')
+        self.assertEqual(page.locator('svg.rk').count(), 3)  # with the inside
+        self.assertEqual(page.locator('.vm-chip').count(), 3)
+        self.assertIn('2 sur 3 en marche', page.inner_text('.eq-alone'))
+        self.assertEqual(page.locator('.eq-ports tbody tr').count(), 8)
+        # the old address of the access points opens their tab, under the controller
+        self.visit(page, '#/access-points?filter=offline')
+        self.assertIn('Bornes Wi-Fi', page.inner_text('.rk-tabs a.on'))
+        self.assertIn('wifi-controller', page.inner_text('.wf-control'))
+        self.assertEqual(page.locator('.filter.on').inner_text(), 'Hors ligne')
+        # the address of 3.1
+        self.visit(page, '#/equipment?kind=wifi_controller')
+        self.assertIn('Bornes Wi-Fi', page.inner_text('.rk-tabs a.on'))
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_equipment_of_an_older_engine(self):
+        page = self.equipment_page()
+        with open(os.path.join(EXAMPLES, 'equipment.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        for m in doc['equipment']:
+            for key in ('os', 'memory_pools', 'ports', 'outages_30d', 'dhcp', 'guests', 'sessions', 'processes'):
+                m.pop(key)
+        page.unroute(re.compile(r'/data/equipment\.json'))
+        page.route(re.compile(r'/data/equipment\.json'), lambda route: route.fulfill(json=doc))
+        for kind, count in (('physical', '.eq-card'), ('system', '.os-card')):
+            self.visit(page, f'#/equipment?kind={kind}')
+            page.wait_for_selector(count)
+        self.visit(page, '#/equipment/72')
+        page.wait_for_selector('.eq-alone')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_brand_logo_chosen_by_hand(self):
+        page = self.ups_page()
+        self.visit(page, '#/ups')
+        plate = page.locator('.ups-card .brand-plate', has_text='Legrand')
+        named = plate.count()
+        self.assertGreater(named, 0)  # LibreNMS has no logo for it: its name
+        page.click('[data-action="menu"]')
+        page.click('#header-menu [data-action="settings"]')
+        row = page.locator('.settings-brand', has_text='Legrand')
+        self.assertIn('pas de logo dans LibreNMS', row.inner_text())
+        picture = (
+            b'<svg xmlns="http://www.w3.org/2000/svg" width="600" height="200"><rect width="600" height="200"/></svg>'
+        )
+        row.locator('input').set_input_files(dict(name='logo.svg', mimeType='image/svg+xml', buffer=picture))
+        expect(row).to_contain_text('image choisie ici')
+        image = page.locator('.ups-card .brand-plate img[alt="Legrand"]')
+        expect(image).to_have_count(named)
+        self.assertTrue(image.first.get_attribute('src').startswith('data:image/png;base64,'))
+        self.assertEqual(image.first.evaluate('e => [e.naturalWidth, e.naturalHeight]'), [243, 81])
+        row.locator('button').click()
+        expect(page.locator('.ups-card .brand-plate.words', has_text='Legrand')).to_have_count(named)
         self.assertEqual(page.problems, [])
         page.context.close()
 

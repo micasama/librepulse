@@ -28,6 +28,7 @@ from .analysis import firewalls as W
 from .analysis import loops as L
 from .analysis import networks as N
 from .analysis import ports as P
+from .analysis import systems as S
 from .analysis import topology as T
 from .analysis import ups as U
 from .analysis import vlans as V
@@ -40,6 +41,7 @@ from .librenms.queries import MAC_MAX_AGE_DAYS
 from .outputs.documents import Writer
 from .sources import inputs
 from .sources import memory as M
+from .sources.brands import logos
 from .sources.dns import ReverseDns
 from .sources.snmp import OID_MAU, OID_POE, Snmp, parse_mau, parse_poe
 
@@ -49,6 +51,7 @@ DNS_BUDGET_SECONDS = 45
 QUICK_DNS_SECONDS = 5
 MAX_DESK_SWITCH_MACS = 60
 PROGRESS_STEPS = 5
+OUTAGE_DAYS = 30  # outages counted on the sheet of a server
 GATEWAY_NETWORKS = 2  # an address of a network device that answers in several networks is a gateway
 
 
@@ -239,8 +242,11 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
         ),
     )
     writer.write('firewalls', 'firewalls.json', dict(firewalls=_firewalls(lnms, switches, net)))
-    writer.write('ups', 'ups.json', dict(ups=_ups(lnms)))
-    writer.write('equipment', 'equipment.json', dict(equipment=_equipment(lnms)))
+    ups, equipment = _ups(lnms), _equipment(lnms)
+    writer.write('ups', 'ups.json', dict(ups=ups))
+    writer.write('equipment', 'equipment.json', dict(equipment=equipment))
+    brands = {x['brand'] for x in ups + equipment}
+    writer.write('brands', 'brands.json', dict(brands=logos(librenms_dir, brands)))
     writer.write('links', 'links.json', T.link_map(switches, wiring))
 
     traffic = T.traffic_history(
@@ -509,19 +515,33 @@ def _equipment(lnms: LibreNMS) -> list[dict[str, Any]]:
         lnms.open_device_outages(),
         lnms.wireless_controller_ids(),
     )
+    outages, activity = lnms.device_outage_counts(OUTAGE_DAYS * 86400), lnms.host_activity()
+    counted = lnms.schema.feature_on('device_outages')
     rows = []
     for d in devices:
         dev = d['device_id']
         sensors = lnms.sensors(dev, Q.SENSOR_CLASSES, silenced=True)
+        pools = lnms.memory_pools(dev)
+        # the ports of a management card are its own, not those of the server
+        ports = [] if d['type'] == 'management' else S.network(lnms.ports(dev))
         rows.append(
             dict(
                 device=d,
                 member=Q.member(d, addresses.get(dev, ''), down.get(dev)),
                 parts=Q.parts(sensors),
-                load=Q.load(lnms.processors(dev), lnms.memory_pools(dev)),
+                load=Q.load(lnms.processors(dev), pools),
                 volumes=Q.volumes(lnms.volumes(dev)),
                 wifi=Q.wifi(sensors, dev in controllers) if d['type'] == 'wireless' else None,
                 location=lnms.location(d.get('location_id')),
+                inner=dict(
+                    os=S.system(d, ports),
+                    memory_pools=S.memory(pools),
+                    ports=ports,
+                    outages_30d=outages.get(dev, 0) if counted else None,
+                    dhcp=S.dhcp(sensors),
+                    guests=S.guests(lnms.guests(dev)),
+                    **activity.get(dev, dict(sessions=None, processes=None)),
+                ),
             )
         )
     return Q.machines(rows)
