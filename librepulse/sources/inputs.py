@@ -6,6 +6,7 @@ micasama - GPL-3.0-or-later
 
 from __future__ import annotations
 
+import glob
 import json
 import os
 import re
@@ -92,7 +93,8 @@ def dns_settings(path: str | None, log: AnomalyLog) -> tuple[list[dict[str, Any]
     return servers, networks
 
 
-MAX_WATCHED = 200
+MAX_WATCHED = 200  # by account
+MAX_WATCHED_PORTS = 500  # all accounts together: their traffic is kept in the history
 
 
 def _page_setting(path: str, name: str, log: AnomalyLog) -> Any:
@@ -108,12 +110,14 @@ def _port_key(text: Any) -> tuple[int, int] | None:
     return (int(m.group(1)), int(m.group(2))) if m else None
 
 
-def watched_ports(path: str, log: AnomalyLog) -> set[tuple[int, int]]:
-    """{(device_id, port_id)} of the ports chosen for the « Ports surveillés » widget: their traffic is kept in the
-    history."""
-    items = _page_setting(path, 'watched_ports', log)
-    keys = (_port_key(item) for item in (items[:MAX_WATCHED] if isinstance(items, list) else []))
-    return {key for key in keys if key}
+def watched_ports(path: str, log: AnomalyLog, users_dir: str | None = None) -> set[tuple[int, int]]:
+    """{(device_id, port_id)} of the ports chosen for the « Ports surveillés » widget, in the common settings and by
+    each account (3.2, server/accounts.php): their traffic is kept in the history."""
+    lists = [_page_setting(path, 'watched_ports', log)]
+    for file in sorted(glob.glob(os.path.join(glob.escape(users_dir), '*.json'))) if users_dir else []:
+        lists.append(_object(_object(_read(file, log, 'account.unreadable')).get('prefs')).get('watched_ports'))
+    keys = [_port_key(item) for items in lists if isinstance(items, list) for item in items[:MAX_WATCHED]]
+    return set(list(dict.fromkeys(key for key in keys if key))[:MAX_WATCHED_PORTS])
 
 
 def desk_verdicts(path: str, log: AnomalyLog) -> dict[tuple[int, int], dict[str, str]]:

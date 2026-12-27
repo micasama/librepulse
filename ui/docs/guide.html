@@ -13,7 +13,7 @@
 <div class="topbar"><a class="back-to-page" href="../">← Retour à LibrePulse</a></div>
 <header><div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 12h.01M10 12h.01M14 12h.01M18 12h.01"/></svg></div><div><h1>Guide</h1><p>Installation, utilisation, configuration, sécurité · version 3.1.1</p></div></header>
 <div class="layout">
-<nav><a class="n2" href="#g-guide-de-librepulse">Guide de LibrePulse</a><a class="n2" href="#g-avant-de-commencer">Avant de commencer</a><a class="n2" href="#g-installer">Installer</a><a class="n3" href="#g-ou-en-plugin-librenms">Ou en plugin LibreNMS</a><a class="n2" href="#g-vérifier">Vérifier</a><a class="n2" href="#g-reprendre-les-réglages-de-la-210">Reprendre les réglages de la 2.10</a><a class="n2" href="#g-utiliser-la-page">Utiliser la page</a><a class="n3" href="#g-mode-tv">Mode TV</a><a class="n3" href="#g-alertes-de-sécurité-et-actualités">Alertes de sécurité et actualités</a><a class="n2" href="#g-maintenance-librenms">Maintenance LibreNMS</a><a class="n2" href="#g-configuration">Configuration</a><a class="n2" href="#g-carte-switchs-de-bureau">Carte « Switchs de bureau »</a><a class="n2" href="#g-sauvegardes">Sauvegardes</a><a class="n2" href="#g-réinstaller-désinstaller">Réinstaller, désinstaller</a><a class="n2" href="#g-dépannage">Dépannage</a><a class="n2" href="#g-tests-et-contributions">Tests et contributions</a><a class="n2" href="#f-fiche-technique">Fiche technique</a><a class="n2" href="#f-compatibilité">Compatibilité</a><a class="n2" href="#f-qui-peut-faire-quoi">Qui peut faire quoi</a><a class="n2" href="#f-ce-quil-lit-ce-quil-écrit">Ce qu&#x27;il lit, ce qu&#x27;il écrit</a><a class="n2" href="#f-flux-réseau">Flux réseau</a><a class="n2" href="#f-équipements-reconnus">Équipements reconnus</a><a class="n2" href="#f-maintenance-librenms">Maintenance LibreNMS</a><a class="n2" href="#f-sur-le-serveur">Sur le serveur</a><a class="n2" href="#n-notice-librepulse-en-plugin-sur-un-librenms-en-service">Notice : LibrePulse en plugin sur un LibreNMS en service</a><a class="n2" href="#n-ce-que-librepulse-fait-et-ne-fait-pas">Ce que LibrePulse fait, et ne fait pas</a><a class="n2" href="#n-avant">Avant</a><a class="n2" href="#n-1-vérifier-sans-rien-installer">1. Vérifier sans rien installer</a><a class="n2" href="#n-2-installer">2. Installer</a><a class="n2" href="#n-3-contrôler">3. Contrôler</a><a class="n2" href="#n-4-donner-accès">4. Donner accès</a><a class="n2" href="#n-mettre-à-jour-une-version-déjà-installée">Mettre à jour une version déjà installée</a><a class="n2" href="#n-couper-ou-retirer">Couper ou retirer</a><a class="n2" href="#n-si-un-modèle-de-switch-est-mal-dessiné">Si un modèle de switch est mal dessiné</a><a class="n2" href="#installation-installation">Installation</a><a class="n2" href="#installation-minimum-versions">Minimum versions</a><a class="n2" href="#installation-install">Install</a><a class="n2" href="#installation-as-a-librenms-plugin">As a LibreNMS plugin</a><a class="n2" href="#installation-where-things-go">Where things go</a><a class="n2" href="#installation-what-changes-in-librenms">What changes in LibreNMS</a><a class="n2" href="#installation-access">Access</a><a class="n2" href="#installation-settings-of-version-210">Settings of version 2.10</a><a class="n2" href="#installation-uninstall">Uninstall</a><a class="n2" href="#installation-lab">Lab</a><a class="n2" href="#h-historique-des-versions">Historique des versions</a><a class="n2" href="#h-prochaine-version">Prochaine version</a><a class="n2" href="#h-311-27122026">3.1.1 — 27/12/2026</a><a class="n2" href="#h-310-27122026">3.1.0 — 27/12/2026</a><a class="n2" href="#h-304-22122026">3.0.4 — 22/12/2026</a><a class="n2" href="#h-303-19122026">3.0.3 — 19/12/2026</a><a class="n2" href="#h-302-19122026">3.0.2 — 19/12/2026</a><a class="n2" href="#h-301-18122026">3.0.1 — 18/12/2026</a><a class="n2" href="#h-300-18122026">3.0.0 — 18/12/2026</a><a class="n2" href="#h-2101-13122026">2.10.1 — 13/12/2026</a><a class="n2" href="#h-2100-12122026">2.10.0 — 12/12/2026</a><a class="n2" href="#h-292-12122026">2.9.2 — 12/12/2026</a><a class="n2" href="#h-291-12122026">2.9.1 — 12/12/2026</a><a class="n2" href="#h-290-12122026">2.9.0 — 12/12/2026</a><a class="n2" href="#h-283-12122026">2.8.3 — 12/12/2026</a><a class="n2" href="#h-282-11122026">2.8.2 — 11/12/2026</a><a class="n2" href="#h-281-11122026">2.8.1 — 11/12/2026</a><a class="n2" href="#h-280-11122026">2.8.0 — 11/12/2026</a><a class="n2" href="#h-271-11122026">2.7.1 — 11/12/2026</a><a class="n2" href="#h-270-11122026">2.7.0 — 11/12/2026</a><a class="n2" href="#h-266-11122026">2.6.6 — 11/12/2026</a><a class="n2" href="#h-265-11122026">2.6.5 — 11/12/2026</a><a class="n2" href="#h-264-11122026">2.6.4 — 11/12/2026</a><a class="n2" href="#h-263-11122026">2.6.3 — 11/12/2026</a><a class="n2" href="#h-262-11122026">2.6.2 — 11/12/2026</a><a class="n2" href="#h-261-11122026">2.6.1 — 11/12/2026</a><a class="n2" href="#h-260-11122026">2.6.0 — 11/12/2026</a><a class="n2" href="#h-251-11122026">2.5.1 — 11/12/2026</a><a class="n2" href="#h-250-11122026">2.5.0 — 11/12/2026</a><a class="n2" href="#h-248-11122026">2.4.8 — 11/12/2026</a><a class="n2" href="#h-247-11122026">2.4.7 — 11/12/2026</a><a class="n2" href="#h-246-11122026">2.4.6 — 11/12/2026</a><a class="n2" href="#h-245-11122026">2.4.5 — 11/12/2026</a><a class="n2" href="#h-244-11122026">2.4.4 — 11/12/2026</a><a class="n2" href="#h-243-11122026">2.4.3 — 11/12/2026</a><a class="n2" href="#h-242-10122026">2.4.2 — 10/12/2026</a><a class="n2" href="#h-241-10122026">2.4.1 — 10/12/2026</a><a class="n2" href="#h-240-10122026">2.4.0 — 10/12/2026</a><a class="n2" href="#h-232-10122026">2.3.2 — 10/12/2026</a><a class="n2" href="#h-231-10122026">2.3.1 — 10/12/2026</a><a class="n2" href="#h-230-10122026">2.3.0 — 10/12/2026</a><a class="n2" href="#h-221-10122026">2.2.1 — 10/12/2026</a><a class="n2" href="#h-220-10122026">2.2.0 — 10/12/2026</a><a class="n2" href="#h-211-10122026">2.1.1 — 10/12/2026</a><a class="n2" href="#h-210-10122026">2.1.0 — 10/12/2026</a><a class="n2" href="#h-200-10122026">2.0.0 — 10/12/2026</a><a class="n2" href="#h-1x-décembre-2026-version-interne">1.x — décembre 2026 (version interne)</a></nav>
+<nav><a class="n2" href="#g-guide-de-librepulse">Guide de LibrePulse</a><a class="n2" href="#g-avant-de-commencer">Avant de commencer</a><a class="n2" href="#g-installer">Installer</a><a class="n3" href="#g-ou-en-plugin-librenms">Ou en plugin LibreNMS</a><a class="n2" href="#g-vérifier">Vérifier</a><a class="n2" href="#g-reprendre-les-réglages-de-la-210">Reprendre les réglages de la 2.10</a><a class="n2" href="#g-utiliser-la-page">Utiliser la page</a><a class="n3" href="#g-tableaux-de-bord-par-utilisateur">Tableaux de bord par utilisateur</a><a class="n3" href="#g-mode-tv">Mode TV</a><a class="n3" href="#g-alertes-de-sécurité-et-actualités">Alertes de sécurité et actualités</a><a class="n2" href="#g-maintenance-librenms">Maintenance LibreNMS</a><a class="n2" href="#g-configuration">Configuration</a><a class="n2" href="#g-carte-switchs-de-bureau">Carte « Switchs de bureau »</a><a class="n2" href="#g-sauvegardes">Sauvegardes</a><a class="n2" href="#g-réinstaller-désinstaller">Réinstaller, désinstaller</a><a class="n2" href="#g-dépannage">Dépannage</a><a class="n2" href="#g-tests-et-contributions">Tests et contributions</a><a class="n2" href="#f-fiche-technique">Fiche technique</a><a class="n2" href="#f-compatibilité">Compatibilité</a><a class="n2" href="#f-qui-peut-faire-quoi">Qui peut faire quoi</a><a class="n2" href="#f-ce-quil-lit-ce-quil-écrit">Ce qu&#x27;il lit, ce qu&#x27;il écrit</a><a class="n2" href="#f-flux-réseau">Flux réseau</a><a class="n2" href="#f-équipements-reconnus">Équipements reconnus</a><a class="n2" href="#f-maintenance-librenms">Maintenance LibreNMS</a><a class="n2" href="#f-sur-le-serveur">Sur le serveur</a><a class="n2" href="#n-notice-librepulse-en-plugin-sur-un-librenms-en-service">Notice : LibrePulse en plugin sur un LibreNMS en service</a><a class="n2" href="#n-ce-que-librepulse-fait-et-ne-fait-pas">Ce que LibrePulse fait, et ne fait pas</a><a class="n2" href="#n-avant">Avant</a><a class="n2" href="#n-1-vérifier-sans-rien-installer">1. Vérifier sans rien installer</a><a class="n2" href="#n-2-installer">2. Installer</a><a class="n2" href="#n-3-contrôler">3. Contrôler</a><a class="n2" href="#n-4-donner-accès">4. Donner accès</a><a class="n2" href="#n-mettre-à-jour-une-version-déjà-installée">Mettre à jour une version déjà installée</a><a class="n2" href="#n-couper-ou-retirer">Couper ou retirer</a><a class="n2" href="#n-si-un-modèle-de-switch-est-mal-dessiné">Si un modèle de switch est mal dessiné</a><a class="n2" href="#installation-installation">Installation</a><a class="n2" href="#installation-minimum-versions">Minimum versions</a><a class="n2" href="#installation-install">Install</a><a class="n2" href="#installation-as-a-librenms-plugin">As a LibreNMS plugin</a><a class="n2" href="#installation-where-things-go">Where things go</a><a class="n2" href="#installation-what-changes-in-librenms">What changes in LibreNMS</a><a class="n2" href="#installation-access">Access</a><a class="n2" href="#installation-settings-of-version-210">Settings of version 2.10</a><a class="n2" href="#installation-uninstall">Uninstall</a><a class="n2" href="#installation-lab">Lab</a><a class="n2" href="#h-historique-des-versions">Historique des versions</a><a class="n2" href="#h-prochaine-version">Prochaine version</a><a class="n2" href="#h-311-27122026">3.1.1 — 27/12/2026</a><a class="n2" href="#h-310-27122026">3.1.0 — 27/12/2026</a><a class="n2" href="#h-304-22122026">3.0.4 — 22/12/2026</a><a class="n2" href="#h-303-19122026">3.0.3 — 19/12/2026</a><a class="n2" href="#h-302-19122026">3.0.2 — 19/12/2026</a><a class="n2" href="#h-301-18122026">3.0.1 — 18/12/2026</a><a class="n2" href="#h-300-18122026">3.0.0 — 18/12/2026</a><a class="n2" href="#h-2101-13122026">2.10.1 — 13/12/2026</a><a class="n2" href="#h-2100-12122026">2.10.0 — 12/12/2026</a><a class="n2" href="#h-292-12122026">2.9.2 — 12/12/2026</a><a class="n2" href="#h-291-12122026">2.9.1 — 12/12/2026</a><a class="n2" href="#h-290-12122026">2.9.0 — 12/12/2026</a><a class="n2" href="#h-283-12122026">2.8.3 — 12/12/2026</a><a class="n2" href="#h-282-11122026">2.8.2 — 11/12/2026</a><a class="n2" href="#h-281-11122026">2.8.1 — 11/12/2026</a><a class="n2" href="#h-280-11122026">2.8.0 — 11/12/2026</a><a class="n2" href="#h-271-11122026">2.7.1 — 11/12/2026</a><a class="n2" href="#h-270-11122026">2.7.0 — 11/12/2026</a><a class="n2" href="#h-266-11122026">2.6.6 — 11/12/2026</a><a class="n2" href="#h-265-11122026">2.6.5 — 11/12/2026</a><a class="n2" href="#h-264-11122026">2.6.4 — 11/12/2026</a><a class="n2" href="#h-263-11122026">2.6.3 — 11/12/2026</a><a class="n2" href="#h-262-11122026">2.6.2 — 11/12/2026</a><a class="n2" href="#h-261-11122026">2.6.1 — 11/12/2026</a><a class="n2" href="#h-260-11122026">2.6.0 — 11/12/2026</a><a class="n2" href="#h-251-11122026">2.5.1 — 11/12/2026</a><a class="n2" href="#h-250-11122026">2.5.0 — 11/12/2026</a><a class="n2" href="#h-248-11122026">2.4.8 — 11/12/2026</a><a class="n2" href="#h-247-11122026">2.4.7 — 11/12/2026</a><a class="n2" href="#h-246-11122026">2.4.6 — 11/12/2026</a><a class="n2" href="#h-245-11122026">2.4.5 — 11/12/2026</a><a class="n2" href="#h-244-11122026">2.4.4 — 11/12/2026</a><a class="n2" href="#h-243-11122026">2.4.3 — 11/12/2026</a><a class="n2" href="#h-242-10122026">2.4.2 — 10/12/2026</a><a class="n2" href="#h-241-10122026">2.4.1 — 10/12/2026</a><a class="n2" href="#h-240-10122026">2.4.0 — 10/12/2026</a><a class="n2" href="#h-232-10122026">2.3.2 — 10/12/2026</a><a class="n2" href="#h-231-10122026">2.3.1 — 10/12/2026</a><a class="n2" href="#h-230-10122026">2.3.0 — 10/12/2026</a><a class="n2" href="#h-221-10122026">2.2.1 — 10/12/2026</a><a class="n2" href="#h-220-10122026">2.2.0 — 10/12/2026</a><a class="n2" href="#h-211-10122026">2.1.1 — 10/12/2026</a><a class="n2" href="#h-210-10122026">2.1.0 — 10/12/2026</a><a class="n2" href="#h-200-10122026">2.0.0 — 10/12/2026</a><a class="n2" href="#h-1x-décembre-2026-version-interne">1.x — décembre 2026 (version interne)</a></nav>
 <main><section id="guide"><h1 id="g-guide-de-librepulse">Guide de LibrePulse</h1>
 <p>Installer sur un LibreNMS déjà en service : la <a href="#notice">notice courte</a> suffit. 
 Ce guide couvre le reste : installation, reprise des réglages de la 2.10, utilisation de la page, configuration,
@@ -251,8 +251,12 @@ moteur (toutes les 5 minutes).</p>
 <td>widgets « À traiter maintenant » (un problème par ligne, le plus grave d'abord, pastille rouge avec le nombre), « Volume de données » (tout le réseau, une entité, un switch, un lien ou un port surveillé ; 24 h d'historique pour un switch, un lien ou un port), « Top 5 des liens chargés », « Ports surveillés ». Chaque widget se glisse par sa poignée et change de taille par son coin ; les autres glissent pour lui faire place, Échap annule. « Ajouter un widget » est à droite du titre. « Santé des onduleurs » montre ceux cochés dans sa liste ; « Réduire » n'en garde qu'une ligne chacun (état, batterie, autonomie).</td>
 </tr>
 <tr>
+<td><strong>Mon tableau de bord</strong> (à côté de la recherche)</td>
+<td>un accueil par compte LibreNMS, voir <a href="#g-tableaux-de-bord-par-utilisateur">plus bas</a></td>
+</tr>
+<tr>
 <td><strong>Bouton Paramètres</strong> (engrenages, en haut)</td>
-<td>ouvre un menu : Paramètres, thème (auto, clair, sombre), décor (aucun, hiver, printemps, été, automne ; propre à chaque navigateur, jamais au Mode TV ni pendant une alerte boucle), langue, relire les données LibreNMS ; à côté, la pastille d'état des données (détail au survol)</td>
+<td>ouvre un menu : Paramètres, thème (auto, clair, sombre), décor (aucun, hiver, printemps, été, automne ; propre à chaque compte, jamais au Mode TV ni pendant une alerte boucle), langue, relire les données LibreNMS ; à côté, la pastille d'état des données (détail au survol)</td>
 </tr>
 <tr>
 <td><strong>Fenêtre Paramètres</strong> (bouton Paramètres, puis « Paramètres… »)</td>
@@ -281,7 +285,8 @@ administrateur ; le choix est gardé.</p>
 switch, le rapport de <strong>Paramètres › Façades</strong> liste les modèles non reconnus, sans nom ni adresse.</p>
 <p>Les réglages faits dans <strong>Paramètres</strong> sont gardés dans le navigateur. Un administrateur LibreNMS les enregistre sur le
 serveur (page « Enregistrement ») pour qu'ils s'appliquent à tous les postes et à la TV ; chaque navigateur peut
-ensuite les modifier pour lui seul.</p>
+ensuite les modifier pour lui seul. L'accueil, le thème, le décor, la langue et les ports surveillés suivent le compte :
+voir <a href="#g-tableaux-de-bord-par-utilisateur">Tableaux de bord par utilisateur</a>.</p>
 <p>Les demandes faites depuis la page (nouveau relevé, sauvegarde, relance d'un service, test DNS) sont exécutées sur le
 serveur dans la minute par les tâches planifiées ; leur résultat apparaît dans <strong>Serveur</strong>.</p>
 <p><img alt="Fiche d'un port" src="captures/fiche-port.png"></p>
@@ -318,6 +323,22 @@ serveur dans la minute par les tâches planifiées ; leur résultat apparaît da
 </tr>
 </tbody>
 </table>
+<h3 id="g-tableaux-de-bord-par-utilisateur">Tableaux de bord par utilisateur</h3>
+<p>Chacun se connecte avec son compte LibreNMS et retrouve son accueil sur tous ses postes. Le bouton à côté de la recherche
+porte son nom et celui du tableau affiché ; son menu permet de changer de tableau, d'en créer un (vingt au plus) et de régler
+celui de l'écran.</p>
+<ul>
+<li><strong>Personnaliser</strong> : comme avant, avec « Organiser » et « Ajouter un widget ». Chaque changement s'enregistre tout seul dans le
+  compte. L'accueil des autres ne change pas, même entre administrateurs.</li>
+<li><strong>Sites affichés</strong> : limite l'accueil à certaines entités (vignettes, switchs, widgets). Les pare-feux, les onduleurs, la page
+  Équipements, la recherche et les autres pages montrent toujours tout le réseau : ce choix allège l'écran, ce n'est pas un droit
+  d'accès.</li>
+<li><strong>Qui peut le voir</strong> : « Moi seul », ou « Tout le monde ». Un tableau partagé se regarde et se copie ; seul son
+  propriétaire le modifie.</li>
+<li><strong>L'afficher quand j'ouvre LibrePulse</strong> : le tableau ouvert en premier.</li>
+</ul>
+<p>À la première connexion, l'accueil déjà arrangé dans le navigateur devient « Mon tableau de bord ». Le titre, le logo, le fond
+d'écran et le Mode TV restent communs. Si un enregistrement échoue, un message le dit et la page réessaie tant qu'elle est ouverte.</p>
 <h3 id="g-mode-tv">Mode TV</h3>
 <p>L'affichage se choisit dans <strong>Paramètres › Mode TV</strong>. L'adresse <code>#/tv?layout=…</code> fixe celui d'un écran, quel que soit ce
 réglage.</p>
@@ -585,7 +606,7 @@ sudo -u librenms librepulse desk-map --config /etc/librepulse/librepulse.conf --
 3.0.3, où la carte était toujours active, la garde.</p>
 <h2 id="g-sauvegardes">Sauvegardes</h2>
 <p>Chaque jour, le logiciel sauvegarde ce qui ne peut pas être reconstruit depuis LibreNMS : la configuration, les
-corrections manuelles, les réglages DNS et la mémoire du moteur (historique ARP, activité des ports, emplacements des
+corrections manuelles, les réglages DNS, les tableaux de bord de chaque utilisateur et la mémoire du moteur (historique ARP, activité des ports, emplacements des
 bornes). Archives : <code>/var/lib/librepulse/backups/librepulse-backup-AAAA-MM-JJ.tar.gz</code>, <code>BACKUP_DAYS</code> gardées. Un
 administrateur peut en faire une tout de suite, la télécharger ou la supprimer depuis <strong>Serveur</strong>. Le mot de passe
 du compte de base de données n'est <strong>jamais</strong> dans une sauvegarde.</p>
@@ -593,6 +614,7 @@ du compte de base de données n'est <strong>jamais</strong> dans une sauvegarde.
 <pre><code class="language-sh">mkdir /tmp/restauration &amp;&amp; tar xzf librepulse-backup-AAAA-MM-JJ.tar.gz -C /tmp/restauration
 sudo install -o root -g librenms -m 640 /tmp/restauration/etc/librepulse.conf /etc/librepulse/librepulse.conf
 sudo install -o librenms -g librenms -m 640 /tmp/restauration/data/*.json /var/lib/librepulse/data/
+sudo install -o librenms -g librenms -m 640 /tmp/restauration/users/*.json /var/lib/librepulse/users/
 sudo install -o librenms -g librenms -m 640 /tmp/restauration/state/*.json /var/lib/librepulse/state/
 sudo ./install.sh --check
 </code></pre>
@@ -793,6 +815,8 @@ en plus la liste privée <code>tests/mots_interdits.local</code> si elle est pr�
 </tr>
 </tbody>
 </table>
+<p>Chacun a son propre accueil et peut le modifier à son goût, quel que soit son compte. Un tableau partagé ne donne aucun
+accès de plus à celui qui le regarde.</p>
 <h2 id="f-ce-quil-lit-ce-quil-écrit">Ce qu'il lit, ce qu'il écrit</h2>
 <ul>
 <li><strong>Base de LibreNMS</strong> : lue toutes les 5 minutes par un compte qui n'a que <code>SELECT</code>. Seule exception, coupée par défaut :
@@ -925,7 +949,7 @@ par la tâche root, à la demande ; <code>SYSTEM_LOGS = no</code> les désactive
 <td><code>/etc/librepulse/db-account.env</code></td>
 </tr>
 <tr>
-<td>Données, sauvegardes</td>
+<td>Données, tableaux de bord des utilisateurs, sauvegardes</td>
 <td><code>/var/lib/librepulse/</code></td>
 </tr>
 <tr>
@@ -1214,7 +1238,7 @@ picture over 1 MiB together need <code>client_max_body_size</code> raised in the
 </tr>
 <tr>
 <td>data, state, requests, backups</td>
-<td><code>/var/lib/librepulse/{data,state,requests,backups}</code></td>
+<td><code>/var/lib/librepulse/{data,users,state,requests,backups}</code></td>
 <td>librenms 750</td>
 </tr>
 <tr>
@@ -1311,6 +1335,15 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
 <p>Numérotation : <code>majeure.mineure.correctif</code>. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 <code>librepulse/__init__.py</code> (la page le lit dans les données ; le contrat de données a son propre numéro).</p>
 <h2 id="h-prochaine-version">Prochaine version</h2>
+<p><strong>Tableaux de bord par utilisateur</strong>
+- <strong>Un accueil par compte LibreNMS</strong> : vignettes, widgets, ordre, sites affichés, thème, décor, langue et ports surveillés
+  suivent la personne sur tous ses postes. Ce que l'un change ne touche pas l'accueil des autres, même entre
+  administrateurs.
+- <strong>Plusieurs tableaux par compte</strong>, avec le nouveau bouton à côté de la recherche. Un tableau est privé ou partagé : les autres
+  regardent et copient un tableau partagé, sans le modifier.
+- <strong>À la première connexion</strong>, l'accueil du navigateur devient le premier tableau du compte. Si plusieurs personnes utilisaient
+  le même navigateur, la première connectée le reprend, les autres partent de l'accueil commun.
+- Le titre, le logo et le Mode TV restent communs. Les tableaux sont dans la sauvegarde quotidienne.</p>
 <p><strong>Équipements</strong>
 - <strong>Tout le réseau sur une page</strong> : la vue d'ensemble a une vignette par sorte d'équipement, rangées en quatre familles
   (serveurs et infrastructure, postes et impression, bâtiment et sécurité, réseau), et ce qui est à regarder en premier. Y sont tous

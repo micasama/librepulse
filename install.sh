@@ -370,6 +370,7 @@ for p in $PARTS; do [ -e "$HERE/$p" ] && cp -R "$HERE/$p" "$PREFIX.new/"; done
 cp -R "$PREFIX.new/docs/captures" "$PREFIX.new/ui/docs/"   # screenshots of the « Code source » and « Guide » pages
 cp "$PREFIX.new/server/core.php" "$PREFIX.new/librenms-plugin/src/core.php"   # the plugin is copied into LibreNMS
 cp "$PREFIX.new/server/logs.php" "$PREFIX.new/librenms-plugin/src/logs.php"   # read by core.php
+cp "$PREFIX.new/server/accounts.php" "$PREFIX.new/librenms-plugin/src/accounts.php"
 find "$PREFIX.new" \( -name __pycache__ -o -name '*.pyc' -o -name '*.local' \) -prune -exec rm -rf {} +
 chown -R root:root "$PREFIX.new"
 chmod -R u=rwX,go=rX "$PREFIX.new"
@@ -406,7 +407,7 @@ fi
 DESK_MAP=$(setting DESK_MAP); DESK_MAP=${DESK_MAP:-no}
 new_folder "$VAR"
 install -d -m 755 -o root -g root "$VAR"
-for d in data state requests backups; do install -d -m 750 -o "$RUN_USER" -g "$RUN_USER" "$VAR/$d"; done
+for d in data state users requests backups; do install -d -m 750 -o "$RUN_USER" -g "$RUN_USER" "$VAR/$d"; done
 install -d -m 755 -o root -g root "$VAR/root"
 install -d -m 750 -o "$RUN_USER" -g "$RUN_USER" "$LOG_DIR"
 # logs the scheduled tasks of $RUN_USER append to: created (or given back, 3.0.1 made them as root) in its name
@@ -415,7 +416,7 @@ for f in collect.log tasks.log news.log desk-map.log plugin.log install.log; do
   # shellcheck disable=SC2016  # $1 is for the inner shell
   as_user sh -c '[ ! -e "$1" ] || [ -w "$1" ] || { cat "$1" > "$1.new" 2>/dev/null || true; mv -f "$1.new" "$1"; }; touch "$1"; chmod 640 "$1"' sh "$LOG_DIR/$f"
 done
-ok "folders $VAR/{data,state,requests,backups,root}, logs $LOG_DIR"
+ok "folders $VAR/{data,state,users,requests,backups,root}, logs $LOG_DIR"
 
 title "5. Database account"
 if [ $DB_ACCOUNT -eq 0 ]; then

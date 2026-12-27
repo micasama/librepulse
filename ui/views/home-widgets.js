@@ -130,6 +130,9 @@ const kindName = (type) => t(`home.widget.kinds.${type}.name`);
 export const addWidget = () => html`<span class="dashboard-add"><button type="button" class="button" data-wg-add>${icon('plus', 15)}${t('home.widget.add')}</button>
     <div class="add-menu widget-menu" id="widget-menu" hidden></div></span>`;
 
+// Everything the dashboard shows: the whole network, or the entities chosen for it.
+const networkName = (ctx) => t(ctx.limited ? 'boards.shown_entities' : 'home.widget.target.network');
+
 // Choices of the perimeter of « Volume de données »: network, entities, switches, links, ports followed.
 function targetOptions(w, ctx, order) {
   const current = w.options.target || (w.options.entity ? `entity:${w.options.entity}` : '');
@@ -137,7 +140,7 @@ function targetOptions(w, ctx, order) {
   const group = (key, items) => (items.length ? html`<optgroup label="${t(`home.widget.target.${key}`)}">${items}</optgroup>` : '');
   const switches = [...ctx.switches].sort((a, b) => a.name.localeCompare(b.name, language(), { numeric: true }));
   const links = linkRows(ctx).filter((r) => r.key).sort((a, b) => linkName(a).localeCompare(linkName(b), language(), { numeric: true }));
-  return html`${opt('', t('home.widget.target.network'))}
+  return html`${opt('', networkName(ctx))}
     ${group('entities', order(entityNames(ctx.traffic)).map((e) => opt(`entity:${e}`, e)))}
     ${group('devices', switches.map((x) => opt(`device:${x.device_id}`, x.name)))}
     ${group('links', links.map((r) => opt(`link:${r.key}`, linkName(r))))}
@@ -189,7 +192,7 @@ function perimeter(o) {
 // Name of the perimeter, for the button of the widget and its foot.
 function perimeterName(o, ctx) {
   const { kind, key } = perimeter(o);
-  if (kind === 'network') return t('home.widget.target.network');
+  if (kind === 'network') return networkName(ctx);
   if (kind === 'entity') return `${t('home.widget.target.entity')} : ${key}`;
   if (kind === 'device') {
     const sw = ctx.switches.find((x) => String(x.device_id) === key);
@@ -560,7 +563,7 @@ export function mountDashboard(root, ctx, order) {
       event.preventDefault();
       const [device, port] = unwatch.dataset.unwatch.split('|').map(Number);
       const values = toggleWatched(device, port, '');
-      saveCommon(() => values);
+      if (values) saveCommon(() => values);
       draw();
       return;
     }

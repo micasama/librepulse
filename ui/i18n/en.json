@@ -888,6 +888,45 @@
    "uncounted": "LibreNMS has no broadcast counter for these switches: a storm cannot be seen."
   }
  },
+ "boards": {
+  "first_name": "My dashboard",
+  "button_help": "Change dashboard, create one, share it",
+  "mine": "My dashboards",
+  "others": "Shared with me",
+  "by": "by {owner}",
+  "opening_short": "opened first",
+  "shared_short": "shared",
+  "new": "New dashboard",
+  "edit": "Set up “{name}”",
+  "admin": "LibreNMS account · administrator",
+  "reader": "LibreNMS account · global read",
+  "locked": "“{name}” is shared by {owner}. You can try things; your changes will not be kept. Copy it to change it.",
+  "copy": "Copy to my dashboards",
+  "copy_name": "{name} (copy)",
+  "shown_entities": "Sites shown",
+  "no_entity": "Other switches",
+  "not_saved": "The dashboard could not be saved on the server. Trying again shortly.",
+  "shared_help": "The home page of each person (dashboards, theme, decoration, language, watched ports) stays in their LibreNMS account: the common settings do not touch it.",
+  "dialog": {
+   "edit": "Set up the dashboard",
+   "new": "New dashboard",
+   "note": "Tiles, widgets and their order are changed on the home page and saved by themselves.",
+   "name": "Name",
+   "name_example": "Main site, on call, Wi-Fi…",
+   "entities": "Sites shown",
+   "entities_help": "All ticked: sites added later will show too. This lightens the screen, it does not limit access to the other pages.",
+   "who": "Who can see it",
+   "private": "Only me",
+   "private_help": "nobody else sees it",
+   "shared": "Everybody",
+   "shared_help": "the others look at it or copy it, without changing it",
+   "opening": "Show it when I open LibrePulse",
+   "duplicate": "Duplicate",
+   "remove": "Remove",
+   "save": "Save",
+   "create": "Create"
+  }
+ },
  "loops": {
   "band": "Loop alert",
   "see_port": "See the port",
@@ -2337,11 +2376,13 @@
   "backup_part": {
    "config": "configuration",
    "data": "corrections, DNS settings and common settings",
+   "users": "dashboards of each user",
    "state": "memory and history of the engine"
   },
   "backup_files": {
    "config": "etc/librepulse.conf",
    "data": "data/corrections.json · data/dns-settings.json · data/news-settings.json · data/settings.json",
+   "users": "users/*.json",
    "state": "state/*.json"
   },
   "backup_secret": "Not backed up: the database account (a secret), made again by install.sh",

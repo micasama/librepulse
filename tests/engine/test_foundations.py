@@ -81,6 +81,33 @@ class DamagedFiles(unittest.TestCase):
         config.load(self.write(b'\xff\xfe\x00\x81'), AnomalyLog())  # not text at all: defaults, no crash
 
 
+class WatchedPorts(unittest.TestCase):
+    """Ports chosen in the common settings and by each account (3.2): the engine keeps the traffic of all of them."""
+
+    def test_the_choices_of_every_account_are_kept(self):
+        with tempfile.TemporaryDirectory() as folder:
+            users = os.path.join(folder, 'users')
+            os.mkdir(users)
+
+            def write(path, doc):
+                with open(os.path.join(folder, path), 'w', encoding='utf-8') as f:
+                    f.write(doc if isinstance(doc, str) else json.dumps(doc))
+
+            write('settings.json', {'values': {'watched_ports': ['1|10']}})
+            write('users/1.json', {'prefs': {'watched_ports': ['1|10', '2|20', 'wrong', None]}})
+            write('users/2.json', {'prefs': {'watched_ports': ['3|30']}})
+            write('users/3.json', {'prefs': []})
+            write('users/4.json', '{ damaged')
+            path, log = os.path.join(folder, 'settings.json'), AnomalyLog()
+            self.assertEqual(inputs.watched_ports(path, log, users), {(1, 10), (2, 20), (3, 30)})
+            self.assertEqual(inputs.watched_ports(path, log), {(1, 10)})
+            self.assertEqual(inputs.watched_ports(path, log, os.path.join(folder, 'none')), {(1, 10)})
+            many = [[f'{u}|{p}' for p in range(1, 400)] for u in range(5, 12)]
+            for u, ports in zip(range(5, 12), many, strict=True):
+                write(f'users/{u}.json', {'prefs': {'watched_ports': ports}})
+            self.assertLessEqual(len(inputs.watched_ports(path, log, users)), inputs.MAX_WATCHED_PORTS)
+
+
 class Settings(unittest.TestCase):
     def test_env_and_account(self):
         with tempfile.TemporaryDirectory() as d:

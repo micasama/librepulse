@@ -192,6 +192,9 @@ class Backups(Folders):
         with open(os.path.join(p['STATE_DIR'], 'arp.json'), 'w') as f:
             f.write('{}')
         os.symlink('/etc/passwd', os.path.join(p['STATE_DIR'], 'link.json'))
+        os.makedirs(p['USERS_DIR'], exist_ok=True)
+        with open(os.path.join(p['USERS_DIR'], '7.json'), 'w') as f:
+            f.write('{}')
         for day in range(1, 5):
             backup.create(self.conf_file, p, NOW + day * 86400, 3, 'test')
         names = [b['file'] for b in backup.listing(p['BACKUP_DIR'])]
@@ -200,7 +203,8 @@ class Backups(Folders):
             members = tar.getnames()
             content = b''.join(tar.extractfile(m).read() for m in tar.getmembers() if m.isfile())
         self.assertEqual(
-            sorted(members), ['backup.json', 'data/corrections.json', 'etc/librepulse.conf', 'state/arp.json']
+            sorted(members),
+            ['backup.json', 'data/corrections.json', 'etc/librepulse.conf', 'state/arp.json', 'users/7.json'],
         )
         self.assertNotIn(b'never-in-a-backup', content)
         self.assertFalse(backup.remove(p['BACKUP_DIR'], '../librepulse.conf'))

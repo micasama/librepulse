@@ -8,12 +8,13 @@
 import { html, render } from '../core/html.js';
 import { t, code } from '../core/i18n.js';
 import { load, loadOptional, loadFaceplate, forget, DataError, CONTRACT_MAJOR } from '../core/data.js';
-import { pref, setPref, resetPref, resetPrefs, validValue, sharedPrefs, localPrefs, sharedValues, importPrefs, canStore, TV_LAYOUTS } from '../core/prefs.js';
+import { pref, setPref, resetPref, resetPrefs, validValue, sharedPrefs, localPrefs, sharedValues, commonValues, importPrefs, canStore, TV_LAYOUTS } from '../core/prefs.js';
 import { appTitle, appSubtitle, applyAppearance, entityIconName, DEFAULT_LOGO } from '../core/appearance.js';
 import { icon, entityIcon, ENTITY_ICONS } from '../core/icons.js';
 import { dataUrl, API_URL, UI_URL, LIBRENMS_URL } from '../core/settings.js';
 import { brandLogo, loadBrands } from '../core/brands.js';
 import { drawLibrenmsButton } from './header-buttons.js';
+import { accountActive } from '../core/account.js';
 import { canWrite, request, saveSettings, removeSettings, setNamingPattern, removeNamingPattern, removeDevice, DEVICE_TYPES, ApiError } from '../core/api.js';
 import { dateTime, number } from '../core/format.js';
 import { downloadJson } from '../core/download.js';
@@ -736,6 +737,7 @@ async function shared(box) {
     + (API_URL === null ? t('settings.server_read_only') : admin ? t('settings.server_admin') : t('settings.server_reserved'));
   render(box, html`<p class="settings-note">${source}</p>
     <p class="settings-note">${t('settings.shared_help')}</p>
+    ${accountActive() ? html`<p class="settings-note">${t('boards.shared_help')}</p>` : ''}
     <div class="shared-box"><div class="shared-box-text"><b>${t('settings.shared_title')}</b><small>${state}</small></div>
       ${admin ? html`<div class="settings-actions inline"><button type="button" class="dialog-button" id="set-server-save">${t('settings.server_save')}</button>
         ${onServer ? html`<button type="button" class="dialog-button secondary" id="set-server-remove">${t('settings.server_remove')}</button>` : ''}</div>` : ''}</div>
@@ -761,7 +763,7 @@ async function shared(box) {
     $('set-server-save').addEventListener('click', (event) => {
       if (!confirmed(event.currentTarget)) return;
       event.currentTarget.disabled = true;
-      saved(saveSettings(sharedValues()).then(() => resetPrefs()), t('settings.server_saved'));
+      saved(saveSettings(commonValues()).then(() => resetPrefs()), t('settings.server_saved'));
     });
   }
   if ($('set-server-remove')) {
@@ -824,13 +826,14 @@ async function backup(box) {
           ${admin ? html`<button type="button" class="dialog-button secondary danger" data-file="${b.file}" title="${t('settings.backup_delete_help')}">${t('common.remove')}</button>` : ''}</div>`)}`}
       ${admin ? '' : line('muted', t('settings.backup_admin'))}
       <label class="settings-label">${t('settings.backup_content')}</label>
-      ${['config', 'data', 'state'].map((k) => line('ok', t(`settings.backup_part.${k}`), t(`settings.backup_files.${k}`)))}
+      ${['config', 'data', 'users', 'state'].map((k) => line('ok', t(`settings.backup_part.${k}`), t(`settings.backup_files.${k}`)))}
       ${line('warning', t('settings.backup_secret'))}
     </div>
     <label class="settings-label">${t('settings.restore_label')}</label>
     <pre class="settings-code">mkdir /tmp/restore &amp;&amp; tar xzf librepulse-backup-YYYY-MM-DD.tar.gz -C /tmp/restore
 sudo install -m 640 -o root -g librenms /tmp/restore/etc/librepulse.conf /etc/librepulse/librepulse.conf
 sudo install -o librenms -g librenms /tmp/restore/data/*.json /var/lib/librepulse/data/
+sudo install -m 640 -o librenms -g librenms /tmp/restore/users/*.json /var/lib/librepulse/users/
 sudo install -o librenms -g librenms /tmp/restore/state/*.json /var/lib/librepulse/state/</pre>
     <p class="settings-note">${t('settings.restore_help')}</p>`);
   const go = box.querySelector('#set-backup-now');

@@ -22,6 +22,7 @@ Where things are on the server (written by install.sh; the defaults below are th
     ACCOUNT_FILE = /etc/librepulse/db-account.env database account of this software (DB_USERNAME, DB_PASSWORD)
     DATA_DIR = /var/lib/librepulse/data           documents of the data contract, read by the interface
     STATE_DIR = /var/lib/librepulse/state         private memory of the engine and of the server tasks
+    USERS_DIR = /var/lib/librepulse/users         dashboards of each LibreNMS user (api.php), one file per account
     REQUESTS_DIR = /var/lib/librepulse/requests   requests left by the interface (api.php), done by `tasks`
     ROOT_DIR = /var/lib/librepulse/root           written by root only: history of the service restarts,
                                                    end of the system logs asked by an administrator
@@ -64,6 +65,7 @@ DEFAULT_PATHS = dict(
     ACCOUNT_FILE='/etc/librepulse/db-account.env',
     DATA_DIR='/var/lib/librepulse/data',
     STATE_DIR='/var/lib/librepulse/state',
+    USERS_DIR='/var/lib/librepulse/users',
     REQUESTS_DIR='/var/lib/librepulse/requests',
     ROOT_DIR='/var/lib/librepulse/root',
     BACKUP_DIR='/var/lib/librepulse/backups',

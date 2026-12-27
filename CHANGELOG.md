@@ -5,6 +5,16 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 
 ## Prochaine version
 
+**Tableaux de bord par utilisateur**
+- **Un accueil par compte LibreNMS** : vignettes, widgets, ordre, sites affichés, thème, décor, langue et ports surveillés
+  suivent la personne sur tous ses postes. Ce que l'un change ne touche pas l'accueil des autres, même entre
+  administrateurs.
+- **Plusieurs tableaux par compte**, avec le nouveau bouton à côté de la recherche. Un tableau est privé ou partagé : les autres
+  regardent et copient un tableau partagé, sans le modifier.
+- **À la première connexion**, l'accueil du navigateur devient le premier tableau du compte. Si plusieurs personnes utilisaient
+  le même navigateur, la première connectée le reprend, les autres partent de l'accueil commun.
+- Le titre, le logo et le Mode TV restent communs. Les tableaux sont dans la sauvegarde quotidienne.
+
 **Équipements**
 - **Tout le réseau sur une page** : la vue d'ensemble a une vignette par sorte d'équipement, rangées en quatre familles
   (serveurs et infrastructure, postes et impression, bâtiment et sécurité, réseau), et ce qui est à regarder en premier. Y sont tous

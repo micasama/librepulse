@@ -12,6 +12,8 @@ import { parseHash, link } from './core/router.js';
 import { load, loadOptional, forget, watchRuns, DataError } from './core/data.js';
 import { icon } from './core/icons.js';
 import { errorBox, loading } from './components/ui.js';
+import { openAccount, flushAccount } from './core/account.js';
+import { toast } from './components/toast.js';
 import { loadSession, canRequest, request, ApiError } from './core/api.js';
 import { setHeader, setHeaderDefaults, dataState, dataCompact } from './components/header.js';
 import { librenmsBase, UI_URL } from './core/settings.js';
@@ -133,6 +135,7 @@ function frame() {
     if (lang) {
       if (lang.dataset.langChoice !== language()) {
         setPref('language', lang.dataset.langChoice);
+        await flushAccount();
         await start();
       }
       return;
@@ -304,7 +307,11 @@ async function start() {
   loadPrefs();
   await loadShared();
   applyTheme();
-  await Promise.all([loadLanguage(pref('language')), loadSession()]);
+  const known = pref('language');
+  const [session] = await Promise.all([loadSession(), loadLanguage(known)]);
+  openAccount(session);   // its look and its dashboards, instead of those of this browser
+  applyTheme();
+  if (pref('language') !== known) await loadLanguage(pref('language'));
   frame();
   applyAppearance();
   updateFrame();
@@ -315,6 +322,7 @@ async function start() {
 window.addEventListener('hashchange', () => draw());
 window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyTheme);
 document.addEventListener('librepulse:preferences', () => start());
+document.addEventListener('librepulse:account', (event) => event.detail.state === 'failed' && toast(t('boards.not_saved'), 'warning', 8000));
 // A setting changed in the « Paramètres » dialog: the frame and the view are drawn again, the dialog stays open.
 document.addEventListener('librepulse:settings', (event) => {
   if (event.detail && event.detail.shared) loadShared().then(() => document.dispatchEvent(new CustomEvent('librepulse:settings')));

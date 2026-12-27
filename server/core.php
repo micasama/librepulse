@@ -16,13 +16,13 @@
  * status, the headers and the body or the file): each way of serving sends it in its own manner. Everything lives
  * in the LibrePulse namespace, so that nothing clashes with the global helpers of LibreNMS and Laravel.
  *
- * Changes go to two places only: the input documents of the data folder (corrections.json, dns-settings.json,
+ * Changes go to three places only: the dashboards of the user himself (accounts.php), the input documents of the data folder (corrections.json, dns-settings.json,
  * settings.json, news-settings.json), rewritten atomically under a lock, and the requests folder, one JSON file per request, done every
  * minute by `python3 -m librepulse tasks` (LibreNMS user) or `restarts` (root: service restarts and the end of a
  * system log, nothing else), which check them again.
  *
  * Settings: the KEY = VALUE file /etc/librepulse/librepulse.conf, or the one named by the LIBREPULSE_CONFIG server
- * variable (fastcgi_param or SetEnv): LIBRENMS_DIR, DATA_DIR, REQUESTS_DIR, BACKUP_DIR, ROOT_DIR, LOG_DIR, UI_DIR,
+ * variable (fastcgi_param or SetEnv): LIBRENMS_DIR, DATA_DIR, USERS_DIR, REQUESTS_DIR, BACKUP_DIR, ROOT_DIR, LOG_DIR, UI_DIR,
  * RESTART_SERVICES, SYSTEM_LOGS.
  *
  * micasama - GPL-3.0-or-later
@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace LibrePulse;
 
 require_once __DIR__ . '/logs.php';
+require_once __DIR__ . '/accounts.php';
 
 const CONTRACT_VERSION = '1.7.0';
 const DEVICE_TYPES = [
@@ -40,7 +41,7 @@ const DEVICE_TYPES = [
     'isp_router', 'switch', 'ups', 'mobile', 'iot', 'office_equipment', 'mini_pc', 'management_card',
     'wifi_controller', 'network_device', 'wifi_client', 'unknown',
 ];
-const USER_ACTIONS = ['whoami', 'collect'];
+const USER_ACTIONS = ['whoami', 'collect', 'set_account'];
 const ADMIN_ACTIONS = ['set_device', 'remove_device', 'set_naming_pattern', 'remove_naming_pattern', 'set_dns', 'set_news', 'set_settings', 'remove_settings',
     'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart', 'log'];
 const QUEUED = ['collect', 'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart'];
@@ -116,7 +117,7 @@ function reply_now(int $status, array $body): void
 
 function settings(string $file = DEFAULT_CONFIG): array
 {
-    $s = ['LIBRENMS_DIR' => '/opt/librenms', 'DATA_DIR' => '/var/lib/librepulse/data',
+    $s = ['LIBRENMS_DIR' => '/opt/librenms', 'DATA_DIR' => '/var/lib/librepulse/data', 'USERS_DIR' => '/var/lib/librepulse/users',
         'REQUESTS_DIR' => '/var/lib/librepulse/requests', 'BACKUP_DIR' => '/var/lib/librepulse/backups',
         'UI_DIR' => dirname(__DIR__) . '/ui', 'RESTART_SERVICES' => 'yes', 'SYSTEM_LOGS' => 'yes',
         'ROOT_DIR' => '/var/lib/librepulse/root', 'LOG_DIR' => '/var/log/librepulse'];
@@ -263,7 +264,11 @@ function api(array $s, array $user, array $server, callable $read): never
     if ($action === 'whoami') {
         reply(200, ['user' => $user['name'], 'admin' => $user['admin'],
             'restart_enabled' => in_array($s['RESTART_SERVICES'], ['yes', 'true', '1', 'on'], true),
-            'librenms_logo' => librenms_logo()]);
+            'librenms_logo' => librenms_logo()] + account_state($s, $user));
+    }
+    if ($action === 'set_account') {
+        change_account($s, $user, $body);
+        reply(200);
     }
     if (in_array($action, ['set_device', 'remove_device', 'set_naming_pattern', 'remove_naming_pattern'], true)) {
         corrections($s['DATA_DIR'], $body);
@@ -306,7 +311,7 @@ function librenms_logo(): string
 }
 
 /**
- * ['name' => ..., 'admin' => bool, 'reader' => bool] of a LibreNMS user (App\Models\User). reader: sees every device in
+ * ['id' => LibreNMS user id (0: unknown), 'name' => ..., 'admin' => bool, 'reader' => bool] of a LibreNMS user (App\Models\User). reader: sees every device in
  * LibreNMS, by its own ability "global-read" (administrators and global read accounts). In doubt: no.
  */
 function user_of(object $user): array
@@ -323,7 +328,7 @@ function user_of(object $user): array
     } catch (\Throwable $e) {
         $admin = $reader = false;
     }
-    return ['name' => (string)($user->username ?? ''), 'admin' => $admin, 'reader' => $reader];
+    return ['id' => (int)($user->user_id ?? 0), 'name' => (string)($user->username ?? ''), 'admin' => $admin, 'reader' => $reader];
 }
 
 // ------------------------------------------------------------------------------------------------ validation
