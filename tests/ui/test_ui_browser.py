@@ -1387,6 +1387,50 @@ class Browser(unittest.TestCase):
         page.wait_for_url('**#/switch/2**')
         page.context.close()
 
+    def aged_page(self, days):
+        """A page whose document is of today while LibreNMS stopped reading the switches `days` ago: no device counted."""
+        page = self.page('fr-FR')
+        docs = {}
+        for name in ('switches', 'endpoints'):
+            with open(os.path.join(EXAMPLES, name + '.json'), encoding='utf-8') as f:
+                docs[name] = json.load(f)
+        docs['switches']['generated_at'] = int(time.time())
+        for sw in docs['switches']['switches']:
+            sw['last_polled_at'] = sw['mac_table_read_at'] = int(time.time()) - days * 86400 - 60
+            sw['findings'] = [f for f in sw['findings'] if f['kind'] != 'desk_switch']
+        if days >= 7:
+            docs['endpoints']['items'] = []
+        for name, doc in docs.items():
+            page.route(re.compile(rf'/data/{name}\.json'), lambda route, request, doc=doc: route.fulfill(json=doc))
+        prefs = json.dumps(dict(home_tiles=['switches', 'desk_switch', 'device_camera', 'device_phone']))
+        page.add_init_script(f"localStorage.setItem('librepulse.preferences.v1', {json.dumps(prefs)})")
+        return page
+
+    def test_old_readings_are_not_a_zero(self):
+        page = self.aged_page(8)
+        self.visit(page, '#/')
+        for tile in ('device_camera', 'device_phone', 'desk_switch'):
+            text = page.inner_text(f'[data-tile-id="{tile}"]')
+            self.assertIn('–', text)
+            self.assertNotIn('0\n', text)
+            self.assertIn('tables MAC du', text)
+        banner = page.inner_text('.banner-warning[role="status"]')
+        self.assertIn('ne relève plus', banner)
+        self.assertIn('tables MAC', banner)
+        self.assertIn('Données anciennes', page.inner_text('#header-compact'))
+        self.visit(page, '#/search?q=camera')
+        self.assertIn('tables MAC', page.inner_text('.banner-warning[role="status"]'))
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_recent_readings_have_no_age_band(self):
+        page = self.aged_page(0)
+        self.visit(page, '#/')
+        self.assertEqual(page.locator('.banner-warning[role="status"]').count(), 0)
+        self.assertNotIn('–', page.inner_text('[data-tile-id="device_camera"]'))
+        self.assertIn('Données à jour', page.inner_text('#header-compact'))
+        page.context.close()
+
     def test_desk_switch_confirmed_or_rejected(self):
         page = self.page('fr-FR')
         page.add_init_script(

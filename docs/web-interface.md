@@ -30,7 +30,7 @@ page and, later, inside a LibreNMS plugin.
 ui/
   index.html       page frame, settings attributes, Content-Security-Policy
   app.js           preferences, language, header and footer, views by address, new runs of the engine
-  core/            html (escaping), i18n, format, data (documents, version check, new runs), router, prefs,
+  core/            html (escaping), i18n, format, age (readings of LibreNMS too old to be counted), data (documents, version check, new runs), router, prefs,
                    settings (attributes of the page), api (corrections), csv, icons, appearance (title, logo,
                    background and entity icons chosen in « Paramètres »), loops (what is said of a loop), news (which alerts, in which order), motion (smooth dragging and resizing)
   components/      ups-drawing (SVG drawing of a UPS), ui (chips, bars, sortable tables...), faceplate (SVG drawing of a switch), chart (SVG lines),

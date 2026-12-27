@@ -632,6 +632,10 @@ sudo ./uninstall.sh --purge    # et aussi réglages, données, sauvegardes, jour
 <td><code>/etc/cron.d/librepulse</code> présent ? <code>grep librepulse /var/log/syslog</code> ; un autre passage en cours garde le verrou (code 4)</td>
 </tr>
 <tr>
+<td>Vignettes d'appareils à « – », bandeau « LibreNMS ne relève plus » ou « tables MAC »</td>
+<td>LibreNMS lui-même a cessé de lire les switchs : poller et découverte (<code>./validate.php</code>, module <code>fdb-table</code>). Les appareils sont comptés sur 7 jours. Normal sur un LibreNMS de test rempli avec une copie</td>
+</tr>
+<tr>
 <td>Demandes de la page sans effet</td>
 <td><code>/var/log/librepulse/tasks.log</code> ; les relances de services sont dans le journal système (<code>journalctl -t librepulse</code>)</td>
 </tr>
@@ -1375,6 +1379,8 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
 - <strong>Ubuntu 26.04</strong> essayé, avec PHP 8.5, Python 3.14 et MariaDB 11.8. LibreNMS essayé de la 24.3 à la 26.12.2.
 - <strong>Firefox</strong> essayé sur toutes les pages. Section « Compatibilité » dans le README : systèmes, versions, navigateurs, marques.</p>
 <p><strong>Corrections de la relecture finale</strong>
+- Quand LibreNMS ne relève plus les switchs ou leurs tables MAC, la page le dit (bandeau, date du dernier relevé) et les
+  vignettes d'appareils affichent « – » : elles affichaient 0 sous « Données à jour ».
 - Carte vivante : le tour des entités recommençait au début à chaque nouveau relevé ; il reprend où il en était.
 - Réglages de la radio : une adresse en cours de saisie n'est plus perdue quand la fenêtre se redessine.
 - Firefox : les ascenseurs restaient gris.

@@ -20,6 +20,7 @@ import { addBackToTop } from './components/back-to-top.js';
 import { applyDecor, decorChoices } from './components/decor.js';
 import { showLoopBand } from './components/loop-band.js';
 import { showNewsBand } from './components/news-band.js';
+import { stopped } from './core/age.js';
 import { loadNews, newerRelease } from './core/news.js';
 import { drawLibrenmsButton, firewallButton, settingsButton, tvButton } from './components/header-buttons.js';
 
@@ -187,7 +188,7 @@ async function updateFrame() {
     const first = Math.min(...readings.map((s) => s.mac_table_read_at));
     const oldest = readings.length ? { at: first, names: readings.filter((s) => s.mac_table_read_at === first).map((s) => s.name) } : null;
     setHeaderDefaults({ title: appTitle(switches.organisation), status: dataState(switches.generated_at, macRead, oldest),
-      compact: dataCompact(switches.generated_at) });
+      compact: dataCompact(switches.generated_at, stopped(switches).polled) });
     const polled = document.getElementById('menu-polled');
     if (polled && switches.generated_at) polled.textContent = t('header.read_at', { time: new Intl.DateTimeFormat(language(), { hour: '2-digit', minute: '2-digit' }).format(new Date(switches.generated_at * 1000)) });
     const counts = meta ? meta.anomalies : null;

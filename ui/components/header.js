@@ -71,11 +71,12 @@ export function dataState(generatedAt, macReadAt, oldest = null) {
   return html`${t('header.updated')} <b>${updated}</b><div class="header-mac" title="${help}">${t('header.mac')} <b>${mac}</b></div>`;
 }
 
-// Pill of the data state: « Données à jour · 01/12 12:00 », orange once the last run is more than 15 minutes old.
-export function dataCompact(generatedAt) {
+// Pill of the data state: « Données à jour · 01/12 12:00 », orange once the last run is more than 15 minutes old,
+// or when LibreNMS itself stopped reading the switches (polledAt: its last reading).
+export function dataCompact(generatedAt, polledAt = 0) {
   if (!generatedAt) return { level: 'muted', text: t('header.no_data_short') };
-  const fresh = Date.now() / 1000 - generatedAt < 15 * 60;
-  const when = format(generatedAt, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const fresh = !polledAt && Date.now() / 1000 - generatedAt < 15 * 60;
+  const when = format(polledAt || generatedAt, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   return { level: fresh ? 'ok' : 'warning', text: html`<b>${t(fresh ? 'header.data_fresh' : 'header.data_old')}</b> · ${when}` };
 }
 

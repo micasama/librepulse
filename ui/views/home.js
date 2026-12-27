@@ -6,6 +6,7 @@ import { html, render } from '../core/html.js';
 import { t, code } from '../core/i18n.js';
 import { load, loadOptional } from '../core/data.js';
 import { loadLoops } from '../core/loops.js';
+import { ageBanner } from '../core/age.js';
 import { loadUps } from '../core/ups.js';
 import { duration } from '../core/format.js';
 import { link, replaceQuery, parseHash } from '../core/router.js';
@@ -239,7 +240,7 @@ export async function show(main, route) {
     dashboard: ['', addWidget()],
   };
 
-  render(main, html`${warning}
+  render(main, html`${warning}${ageBanner(doc)}
     <div class="toolbar home-toolbar">
       <div class="field grow${query ? ' filled' : ''}">${icon('search', 14)}
         <input id="home-search" type="search" autocomplete="off" value="${query}" placeholder="${t('home.search')}" title="${t('home.search_help')}" aria-label="${t('search.label')}">

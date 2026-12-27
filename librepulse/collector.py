@@ -35,6 +35,7 @@ from .analysis.recognition import LIBRENMS_TYPES, Context, bare_mac
 from .anomalies import AnomalyLog
 from .librenms import LibreNMS, LibreNMSError, open_librenms
 from .librenms import settings as db_settings
+from .librenms.queries import MAC_MAX_AGE_DAYS
 from .outputs.documents import Writer
 from .sources import inputs
 from .sources import memory as M
@@ -163,6 +164,7 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
             source='librenms.db',
             subject='vendor_ouis',
         )
+    _reading_ages(lnms, switch_rows, now, log)
     activity = mem.load(M.ACTIVITY)
     net = F.Network(
         config=conf,
@@ -285,6 +287,20 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
     mem.save(M.NEIGHBOURS, {str(k): v for k, v in sorted(neighbour_counts.items())})
     mem.save(M.TRAFFIC, dict(points=traffic))
     mem.save(M.LOOPS, loops_memory)
+
+
+def _reading_ages(lnms: LibreNMS, switch_rows: list[dict[str, Any]], now: int, log: AnomalyLog) -> None:
+    """Says when LibreNMS has not read any MAC table for so long that no connected device is counted any more."""
+    read_at = lnms.fdb_last_update()
+    newest = max((read_at.get(r['device_id'], 0) for r in switch_rows), default=0)
+    if newest and now - newest > MAC_MAX_AGE_DAYS * 86400:
+        log.warning(
+            'librenms.mac_tables_old',
+            f'no MAC table read for {(now - newest) // 86400} days: connected devices are only counted for '
+            f'{MAC_MAX_AGE_DAYS} days, so none is; check the discovery of LibreNMS (module fdb-table)',
+            source='librenms.db',
+            subject='ports_fdb',
+        )
 
 
 def _arp(lnms: LibreNMS, mem: M.Memory, now: int) -> dict[str, list]:

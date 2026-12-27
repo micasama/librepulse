@@ -3839,5 +3839,13 @@
   },
   "and": " et ",
   "minutes": "{count} min"
+ },
+ "age": {
+  "polled": "LibreNMS ne relève plus les switchs depuis le {date}.",
+  "polled_help": "Les chiffres de cette page sont ceux de ce jour-là. Sur le serveur, vérifier le poller de LibreNMS.",
+  "mac": "Dernière lecture des tables MAC : {date}.",
+  "mac_help": "LibrePulse ne compte que les appareils vus ces 7 derniers jours : ordinateurs, téléphones, caméras et autres appareils branchés ne sont donc plus comptés. Vérifier la découverte de LibreNMS (module fdb-table).",
+  "mac_note": "tables MAC du {date}",
+  "mac_none": "aucune adresse MAC lue"
  }
 }

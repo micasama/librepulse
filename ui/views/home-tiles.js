@@ -11,6 +11,7 @@ import { deskText } from '../components/ui.js';
 import { tile as pastelTile } from '../components/tiles.js';
 import { outageToWatch } from '../components/faceplate.js';
 import { isIgnored, unreachableAlert, powerReminder, slowVerdict, deskSwitches } from '../core/choices.js';
+import { macNote, stopped } from '../core/age.js';
 import { toWatch, unfollowed, worst } from '../core/ups.js';
 import { loopTitle, loopsToSee, probableLoops } from '../core/loops.js';
 import { collect, findingsCsv } from './findings.js';
@@ -75,13 +76,16 @@ function upsTile(id, { endpoints, ups }, options) {
 }
 
 // One tile: value, title, short note under it, picture; grey at zero (nothing to look at); clickable (data-tile) when it has something to show, as in 2.10.1.
-function tile(id, value, text, { note = '', level = '', suffix = '', open = '', clickable: something = false, fixed = false } = {}) {
+function tile(id, value, text, { note = '', level = '', suffix = '', open = '', clickable: something = false, fixed = false, classes: more = '' } = {}) {
   const clickable = something || open === id;   // open with nothing left to show: a click still closes it
   const attributes = html`${clickable ? html` data-tile="${id}" tabindex="0" role="button" aria-expanded="${String(open === id)}"` : ''} data-tile-id="${id}"`;
-  const classes = [clickable ? 'click' : '', open === id ? 'open' : '', id === 'slow_100' ? 'tile-slow-100' : '', value || level ? '' : 'calm'].filter(Boolean).join(' ');
+  const classes = [clickable ? 'click' : '', open === id ? 'open' : '', id === 'slow_100' ? 'tile-slow-100' : '', value || level ? '' : 'calm', more].filter(Boolean).join(' ');
   return pastelTile(value, text, picture(id), { note, level, suffix, attributes, classes,
     extra: fixed ? '' : html`<button type="button" class="tile-remove" data-remove="${id}" title="${t('home.tile_remove')}" aria-label="${t('home.tile_remove_short')}">×</button>` });
 }
+
+// Not a 0: without a recent MAC table nobody knows how many there are.
+const uncounted = (id, doc, text, options) => tile(id, '–', text, options({ note: macNote(doc), classes: 'calm' }));
 
 const nothing = () => t('home.tile.note.nothing');
 
@@ -94,7 +98,9 @@ function make(id, doc, { endpoints, firewalls, loops, ups }, open, fixed) {
   if (type) {
     const n = id === FIREWALL_TILE && firewalls ? firewalls.firewalls.flatMap((f) => f.members).length : countDevices(devicesOf(endpoints, type));
     const name = tileName(id);
-    return tile(id, n, name.charAt(0).toLowerCase() + name.slice(1), options({ clickable: n > 0 }));
+    const text = name.charAt(0).toLowerCase() + name.slice(1);
+    if (!n && !(endpoints && endpoints.items.length)) return uncounted(id, doc, text, options);
+    return tile(id, n, text, options({ clickable: n > 0 }));
   }
   switch (id) {
     case 'switches':
@@ -156,6 +162,7 @@ function make(id, doc, { endpoints, firewalls, loops, ups }, open, fixed) {
     case 'desk_switch': {
       const { check, confirmed, rejected } = deskSwitches(doc);
       const n = check.length + confirmed.length;
+      if (!n && stopped(doc).mac) return uncounted(id, doc, deskText(0, 0), options);
       return tile(id, n, deskText(n, check.length), options({ level: check.length ? 'warning' : '', clickable: n + rejected.length > 0 }));
     }
     case 'lost_neighbours': {
