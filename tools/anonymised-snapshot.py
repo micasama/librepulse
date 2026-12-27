@@ -171,6 +171,7 @@ TABLES = {
     ),
     'vminfo': dict(vm_type='keep', vmwVmDisplayName='name', vmwVmGuestOS='tech'),
     'hrSystem': dict(),
+    'printer_supplies': dict(supply_type='keep', supply_oid='oid', supply_capacity_oid='oid', supply_descr='tech'),
     'processors': dict(processor_oid='oid', processor_index='oid', processor_type='keep', processor_descr='tech'),
     'sensors': dict(
         sensor_class='keep',

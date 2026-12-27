@@ -284,6 +284,7 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
             ),
             mac_address=r.get('ifPhysAddress') or '',
             desk_switch=None,
+            relay=None,
             watch=None,
             slow_speed_mbps=None,
         )

@@ -1,30 +1,40 @@
-// equipment.js - everything LibreNMS follows beside the switches, in tabs: physical servers and storage drawn front and rear
+// equipment.js - every equipment of the network beside the switches. The overview has one tile per kind and a search over all of
+// them (components/equipment-finder.js); each kind has its page: physical servers and storage drawn front and rear
 // (components/rack.js, or the diagram of components/equipment-drawing.js), virtual machines and systems (components/system-card.js),
-// UPSs (views/ups.js) and access points (views/access-points.js). One page per machine: #/equipment/<device_id>. The addresses
+// UPSs (views/ups.js), access points (views/access-points.js), printers, the other devices LibreNMS follows, and one list per
+// type of device the switches see. One page per machine: #/equipment/<device_id>. The addresses
 // #/ups and #/access-points open their tab.
 // micasama - GPL-3.0-or-later
 
 import { html, render } from '../core/html.js';
 import { t } from '../core/i18n.js';
-import { loadOptional, DataError } from '../core/data.js';
+import { load, loadOptional, DataError } from '../core/data.js';
 import { link } from '../core/router.js';
 import { bitRate, dateTime, duration, number, speed, time } from '../core/format.js';
-import { tileIcon } from '../core/icons.js';
+import { icon, tileIcon } from '../core/icons.js';
 import { brandPlate, loadBrands } from '../core/brands.js';
 import { osIcon } from '../core/os-icons.js';
-import { librenmsDevice } from '../core/settings.js';
-import { loadUps, placeOf, toWatch as upsToWatch, unfollowed } from '../core/ups.js';
+import { librenmsAdd, librenmsDevice } from '../core/settings.js';
+import { loadUps, placeOf } from '../core/ups.js';
 import { PICTURES, TABS, known, levelOf, loadEquipment, machineHealth, machineLink, machineModel, machineName, otherReasons, reasonText, size, sorted, systemOf, tabsOf, toWatch } from '../core/equipment.js';
+import { picture as devicePicture, tileName } from './home-tiles.js';
+import { FAMILIES, KINDS, inKind, inventory, kindOf } from '../core/inventory.js';
 import { applyWidths, chip, empty } from '../components/ui.js';
+import { mountFinder } from '../components/equipment-finder.js';
+import { supplies } from '../components/printer-card.js';
 import { setHeader } from '../components/header.js';
 import { gauges, machineDrawing, volumeGauge } from '../components/equipment-drawing.js';
-import { drawingOf, inside, isTower, opens } from '../components/rack.js';
+import { drawingOf, inside, isGenerated, isTower, opens } from '../components/rack.js';
+import { boxDrawing, hasBox, printerDrawing } from '../components/device-drawing.js';
+import { bindLinks, cables, linesOf } from '../components/machine-links.js';
 import { rackDefs } from '../components/rack-parts.js';
 import { dhcpScopes, guestList, meters, osDetail, osName, systemCard, systemFacts, virtualTag } from '../components/system-card.js';
 import { show as showUps } from './ups.js';
 import { show as showAccessPoints } from './access-points.js';
 
-const TAB_PICTURES = { physical: 'server', storage: 'disk', system: 'screen', ups: 'battery', wifi: 'wifi' };
+const TAB_PICTURES = { physical: 'server', storage: 'disk', system: 'screen', ups: 'battery', wifi: 'wifi', printer: 'printer', other: 'ports' };
+const kindPicture = (kind) => TAB_PICTURES[kind] || devicePicture(`device_${kind}`);
+const kindName = (kind) => (TABS.includes(kind) ? t(`equipment.tab.${kind}`) : tileName(`device_${kind}`));
 const roleName = (x) => x.system || t(`equipment.role.${x.role}`);
 const dot = (level) => html`<i class="ups-dot ${level}"></i>`;
 
@@ -58,14 +68,16 @@ function pills(m) {
 
 function drawing(m, alone = false) {
   const draw = drawingOf(m);
+  const side = (name, picture) => (picture ? html`<figure>${picture}<figcaption>${t(`equipment.side.${name}`)}${isGenerated(m) ? ` · ${t('equipment.made')}` : ''}</figcaption></figure>` : '');
+  if (m.kind === 'printer') return html`<div class="pr-machine">${printerDrawing(m)}<div>${supplies(m)}</div></div>`;
+  if (hasBox(m)) return html`<div class="rk-views${m.reachable ? '' : ' away'}">${boxDrawing(m)}</div>${machineDrawing(m, alone)}`;
   if (!draw) return m.detailed ? machineDrawing(m, alone) : '';
-  const side = (name, picture) => html`<figure>${picture}<figcaption>${t(`equipment.side.${name}`)}</figcaption></figure>`;
-  return html`<div class="rk-views${isTower(m) ? ' tower' : ''}${m.reachable ? '' : ' away'}">${['front', 'rear'].map((name) => side(name, draw(m, name)))}${alone && opens(m) ? side('inside', inside(m)) : ''}</div>
+  return html`<div class="rk-views${isTower(m) ? ' tower' : ''}${m.reachable ? '' : ' away'}">${['front', 'rear'].map((name) => side(name, draw(m, name)))}</div>
     ${m.detailed ? pills(m) : ''}${alone ? '' : volumes(m, 3)}`;
 }
 
 const volumes = (m, most) => (m.volumes.length ? html`<div class="eq-gauges">${m.volumes.slice(0, most).map(volumeGauge)}</div>` : '');
-const card = (m) => html`<section class="card ups-card eq-card rk-card level-${levelOf(m.health)}">${head(m)}${drawing(m)}${m.detailed ? '' : html`<p class="note">${t(drawingOf(m) ? 'equipment.ping_drawn' : 'equipment.ping_help')}</p>`}</section>`;
+const card = (m) => html`<section data-machine="${m.device_id}" class="card ups-card eq-card rk-card level-${levelOf(m.health)}">${head(m)}${drawing(m)}${m.detailed ? '' : html`<p class="note">${t(drawingOf(m) ? 'equipment.ping_drawn' : 'equipment.ping_help')}</p>`}</section>`;
 
 // ---- the page of one machine
 
@@ -123,11 +135,12 @@ const systemPart = (m, endpoints) => (m.os && m.detailed ? html`<div class="eq-s
 
 function page(m, endpoints) {
   const drawn = drawingOf(m);
+  const lines = linesOf(m, endpoints);
   return html`<section class="card ups-card eq-card eq-alone level-${levelOf(m.health)}">${head(m, true)}${old(m)}${m.detailed ? '' : html`<p class="note">${t(drawn ? 'equipment.ping_drawn' : 'equipment.ping_help')}</p>`}
-    ${drawing(m, true)}${drawn ? html`<p class="note rk-note">${t('equipment.indicative')}</p>` : ''}${drawn && !m.os ? gauges(m, true) : ''}
+    ${drawing(m, true)}${drawn ? html`<p class="note rk-note">${t(isGenerated(m) ? 'equipment.made_note' : 'equipment.indicative')}</p>` : ''}${lines.some((l) => l.place) ? cables(m, lines) : ''}${opens(m) ? html`<div class="rk-views eq-inside${m.reachable ? '' : ' away'}"><figure>${inside(m)}<figcaption>${t('equipment.side.inside')}</figcaption></figure></div>` : ''}${drawn && !m.os ? gauges(m, true) : ''}
     ${systemPart(m, endpoints)}${dhcpScopes(m, true)}${guestList(m)}
     ${m.volumes.length ? html`<h3 class="eq-title">${t('equipment.volumes')}</h3>${volumes(m)}` : ''}
-    ${diskTable(m)}${portTable(m)}${facts(m)}${members(m, endpoints)}
+    ${diskTable(m)}${portTable(m)}${facts(m)}${lines.some((l) => l.place) ? '' : members(m, endpoints)}
     ${m.serial || m.cpu_model ? html`<p class="ups-facts eq-foot">${[m.cpu_model, m.serial && t('equipment.serial', { serial: m.serial })].filter(Boolean).join(' · ')}</p>` : ''}</section>`;
 }
 
@@ -138,6 +151,7 @@ function showOne(main, asked, list, endpoints) {
     : { title: t('nav.equipment'), subtitle: '', back });
   render(main, one ? html`${page(one, endpoints)}${rackDefs}` : html`<section class="card">${empty(t('equipment.gone'))}<a class="button ghost" href="${back.href}">${back.text}</a></section>`);
   applyWidths(main);
+  return one ? bindLinks(main, () => one, endpoints) : undefined;
 }
 
 // ---- the tabs
@@ -194,31 +208,84 @@ async function loadPoints() {
   }
 }
 
+// ---- the overview: what needs a look, then one tile per kind
+
+function toLook(items) {
+  const list = items.filter((x) => x.followed && ['watch', 'offline'].includes(x.state)).sort((a, b) => (a.state === 'offline') - (b.state === 'offline'));
+  if (!list.length) return html`<section class="card eq-calm">${chip('ok', t('equipment.home.calm'))}</section>`;
+  return html`<section class="card eq-look"><h2>${t('equipment.home.look')} <small>${number(list.length)}</small></h2><div class="eq-look-list">${list.slice(0, 12).map((x) => html`<a href="${x.href}" class="level-${x.level}">${dot(x.level)}<span><b>${x.name || x.addresses[0]}</b><small>${[kindName(x.kind), x.stateText].join(' · ')}</small></span></a>`)}</div>
+    ${list.length > 12 ? html`<a class="ups-open" href="${link(['equipment'], { state: list.some((x) => x.state === 'watch') ? 'watch' : 'offline' })}">${t('equipment.home.look_all', { count: list.length })} →</a>` : ''}</section>`;
+}
+
+function overview({ items }, doc, firewalls) {
+  const followed = items.filter((x) => x.followed).length;
+  const tileOf = (kind) => {
+    const list = items.filter((x) => inKind(x, kind));
+    if (!list.length) return '';
+    const own = list.filter((x) => x.followed);
+    const [bad, watch] = [own.filter((x) => x.state === 'offline').length, own.filter((x) => x.state === 'watch').length];
+    const note = [own.length ? t('equipment.home.followed', { count: own.length }) : '', bad ? t('equipment.home.offline', { count: bad }) : '', watch ? t('equipment.home.watch', { count: watch }) : ''].filter(Boolean).join(' · ') || t('equipment.home.seen');
+    return html`<a class="eq-kind${bad ? ' alert' : watch ? ' alert watch' : ''}" data-kind="${kind}" href="${link(['equipment'], { kind })}"><i>${tileIcon(kindPicture(kind), 26)}</i><span><b>${number(list.length)}</b><em>${kindName(kind)}</em><small>${note}</small></span></a>`;
+  };
+  const page = (href, picture, n, name) => (n ? html`<a class="eq-kind" href="${href}"><i>${tileIcon(picture, 26)}</i><span><b>${number(n)}</b><em>${name}</em><small>${t('equipment.home.own_page')}</small></span></a>` : '');
+  const more = { network: [page('#/', 'switch', doc.switches.length, t('equipment.home.switches')), page(link(['firewalls']), 'shield', firewalls ? firewalls.firewalls.length : 0, t('nav.firewalls'))] };
+  const family = (name) => {
+    const tiles = [...(more[name] || []), ...FAMILIES[name].map((k) => (k === 'firewall' && firewalls && firewalls.firewalls.length ? '' : tileOf(k)))].filter((x) => x !== '');
+    return tiles.length ? html`<section class="eq-family"><h2>${t(`equipment.home.family.${name}`)}</h2><div class="eq-kinds">${tiles}</div></section>` : '';
+  };
+  const cells = [[items.length, 'all'], [followed, 'followed'], [items.length - followed, 'seen']];
+  return html`<div class="fw-stats">${cells.map(([n, key]) => html`<div class="fw-stat"><b>${number(n)}</b><span>${t(`equipment.home.stat.${key}`)}</span></div>`)}</div>${toLook(items)}${Object.keys(FAMILIES).map(family)}`;
+}
+
 const OLD_KINDS = { server: 'physical', wifi_controller: 'wifi' };   // addresses of LibrePulse 3.1
 
 export async function show(main, route) {
   if (route.parts[0] === 'ups' && route.parts[1]) return showUps(main, route);
-  const [doc, endpoints, ups, aps] = await Promise.all([loadEquipment(), loadOptional('endpoints'), loadUps(), loadPoints(), loadBrands()]);
+  const [doc, endpoints, ups, aps, switches, firewalls] = await Promise.all([loadEquipment(), loadOptional('endpoints'), loadUps(), loadPoints(), load('switches'), loadOptional('firewalls'), loadBrands()]);
   const list = sorted(doc ? doc.equipment : []);
   if (route.parts[0] === 'equipment' && route.parts[1]) return showOne(main, route.parts[1], list, endpoints);
-  const of = Object.fromEntries(TABS.map((tab) => [tab, list.filter((m) => tabsOf(m).includes(tab))]));
   const points = aps ? aps.items : [];
-  const batteries = ups ? ups.ups : [];
-  const count = { ...Object.fromEntries(TABS.map((tab) => [tab, of[tab].length])), ups: batteries.length || unfollowed(ups, endpoints).length, wifi: points.length || of.wifi.length };
-  const watch = { ...Object.fromEntries(TABS.map((tab) => [tab, of[tab].some(toWatch)])), ups: batteries.some(upsToWatch) };
-  watch.wifi = watch.wifi || points.some((a) => !a.reachable);
-  const asked = { ups: 'ups', 'access-points': 'wifi' }[route.parts[0]] || OLD_KINDS[route.query.get('kind')] || route.query.get('kind');
-  const tabs = TABS.filter((tab) => count[tab] || (route.parts[0] !== 'equipment' && tab === asked));   // a bookmark opens its tab, even empty
-  const first = tabs[0] || '';
-  const kind = tabs.includes(asked) ? asked : asked === 'physical' && tabs.includes('system') ? 'system' : first;
-  setHeader({ title: t('nav.equipment'), subtitle: kind ? `${t(`equipment.tab.${kind}`)} · ${number(count[kind])}` : '', back: true });
-  const bodies = { physical: () => drawnList(of.physical), storage: () => drawnList(of.storage), system: () => systemList(of.system, endpoints, route.query.get('os')), wifi: () => of.wifi.map(controller) };
-  const tab = (k) => html`<a class="${k === kind ? 'on' : ''}" href="${link(['equipment'], { kind: k })}"${k === kind ? html` aria-current="page"` : ''}>${tileIcon(TAB_PICTURES[k], 18)}<span>${t(`equipment.tab.${k}`)}</span><b>${number(count[k])}</b>${watch[k] ? html`<i class="rk-alert" title="${t('equipment.stat.to_watch')}"></i>` : ''}</a>`;
-  render(main, kind ? html`${tabs.length > 1 ? html`<nav class="rk-tabs" aria-label="${t('nav.equipment')}">${tabs.map(tab)}</nav>` : ''}${bodies[kind] ? bodies[kind]() : ''}<div id="equipment-tab"></div>`
-    : html`<section class="card">${empty(t('equipment.nothing'))}</section>`);
+  const stock = inventory({ equipment: doc, ups, points, endpoints, switches });
+  const raw = route.query.get('kind') || '';
+  const asked = { ups: 'ups', 'access-points': 'wifi' }[route.parts[0]] || OLD_KINDS[raw] || kindOf(raw);
+  const kind = KINDS.includes(asked) ? asked : '';
+  const of = Object.fromEntries(TABS.map((tab) => [tab, list.filter((m) => tabsOf(m).includes(tab))]));
+  const total = (k) => stock.items.filter((x) => inKind(x, k)).length;
+  const watch = (k) => ['offline', 'watch'].find((state) => stock.items.some((x) => x.followed && inKind(x, k) && x.state === state));
+  setHeader({ title: t('nav.equipment'), subtitle: kind ? `${kindName(kind)} · ${number(total(kind))}` : t('equipment.home.subtitle'), back: kind ? { href: link(['equipment']), text: t('equipment.back') } : true });
+  if (!stock.items.length) {
+    render(main, html`<section class="card">${empty(t('equipment.nothing'))}</section>`);
+    return undefined;
+  }
+
+  const family = Object.keys(FAMILIES).find((f) => FAMILIES[f].includes(kind));
+  const tabs = kind ? FAMILIES[family].filter((k) => k === kind || (total(k) && !(k === 'firewall' && firewalls && firewalls.firewalls.length))) : [];
+  const tab = (k) => html`<a class="${k === kind ? 'on' : ''}" href="${link(['equipment'], { kind: k })}"${k === kind ? html` aria-current="page"` : ''}>${tileIcon(kindPicture(k), 18)}<span>${kindName(k)}</span><b>${number(total(k))}</b>${watch(k) ? html`<i class="rk-alert ${watch(k)}" title="${t('equipment.stat.to_watch')}"></i>` : ''}</a>`;
+  const bodies = { physical: () => drawnList(of.physical), storage: () => drawnList(of.storage), system: () => systemList(of.system, endpoints, route.query.get('os')), wifi: () => of.wifi.map(controller), printer: () => drawnList(of.printer), other: () => drawnList(of.other) };
+  const drawn = kind && (kind === 'ups' ? ups && ups.ups.length : kind === 'wifi' ? of.wifi.length || points.length : TABS.includes(kind) && of[kind].some((m) => m.detailed || drawingOf(m) || !['printer', 'other'].includes(kind)));
+  render(main, html`${kind ? html`<nav class="rk-tabs${tabs.length > 5 ? ' many' : ''}" aria-label="${t('nav.equipment')}"><a href="${link(['equipment'])}">${icon('organise', 18)}<span>${t('equipment.home.title')}</span></a>${tabs.map(tab)}</nav>` : ''}
+    ${kind === 'switch' ? html`<section class="card eq-others"><span>${t('equipment.add_switches')}</span>${librenmsAdd() ? html`<a class="button ghost small" href="${librenmsAdd()}" target="_blank" rel="noopener">${t('who.relay.add_link')} ↗</a>` : ''}</section>` : ''}<div id="equipment-finder"></div>${endpoints && endpoints.items.length && !endpoints.items.some((d) => d.vendor) ? html`<p class="note">${t('home.devices.no_vendors')}</p>` : ''}<div id="equipment-body">${kind ? (drawn && bodies[kind] ? bodies[kind]() : '') : overview(stock, switches, firewalls)}<div id="equipment-tab"></div></div>`);
   applyWidths(main);
+  const body = main.querySelector('#equipment-body');
   const below = main.querySelector('#equipment-tab');
-  if (kind === 'ups') await showUps(below, { parts: ['ups'], query: route.query });
-  if (kind === 'wifi' && aps) await showAccessPoints(below, { parts: ['access-points'], query: route.query });
-  return undefined;
+  if (drawn && kind === 'ups') await showUps(below, { parts: ['ups'], query: route.query });
+  if (drawn && kind === 'wifi' && aps) await showAccessPoints(below, { parts: ['access-points'], query: route.query });
+  mountFinder(main.querySelector('#equipment-finder'), stock, { kind, kindName, always: Boolean(kind) && !drawn, query: route.query, onSearch: (on) => { body.hidden = on; } });
+  const open = (event) => {
+    const row = event.target.closest('tr[data-href]');
+    if (row && !event.target.closest('a, button')) window.location.hash = row.dataset.href;
+  };
+  main.addEventListener('click', open);
+  main.addEventListener('keydown', (event) => event.key === 'Enter' && open(event));
+  // what the switches see of this kind and LibreNMS does not follow, above the machines it follows
+  const others = drawn && kind !== 'ups' ? stock.items.filter((x) => inKind(x, kind) && !x.followed).length : 0;
+  if (others) {
+    const more = document.createElement('div');
+    render(more, html`<section class="card eq-others"><b>${t('equipment.home.others', { count: others })}</b> <a class="button ghost small" href="${link(['equipment'], { kind, state: 'seen' })}">${t('equipment.home.others_show')} →</a></section>`);
+    body.prepend(...more.childNodes);
+  }
+  return bindLinks(body, (element) => {
+    const box = element.closest('[data-machine]');
+    return box && list.find((m) => String(m.device_id) === box.dataset.machine);
+  }, endpoints);
 }

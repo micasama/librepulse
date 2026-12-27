@@ -89,7 +89,8 @@ DYNAMIC_KEYS = {
     'settings.news.access': ['direct', 'proxy'],
     'settings.news.error': ['unreachable', 'refused', 'http', 'too_large', 'format', 'address'],
     'aggregates': ['deduced', 'deduced_help', 'probable', 'probable_help', 'unknown', 'unknown_help'],
-    'who.behind': ['ap', 'desk', 'host', 'link', 'none', 'one', 'phone', 'several'],
+    'who.behind': ['ap', 'desk', 'host', 'link', 'none', 'one', 'phone', 'several', 'relay'],
+    'who.relay': ['announced', 'optical', 'count'],
     'firewalls.stat': ['alerts', 'alone', 'boxes', 'pairs', 'to_confirm', 'unfollowed'],
     'firewalls.col': [
         'address',
@@ -153,8 +154,25 @@ DYNAMIC_KEYS = {
     ],
     'equipment.followed': ['server', 'storage', 'wifi_controller'],
     'equipment.health': ['ok', 'warning', 'critical', 'unknown', 'offline', 'ping'],
-    'equipment.kind': ['server', 'storage', 'wifi_controller'],
-    'equipment.tab': ['physical', 'storage', 'system', 'ups', 'wifi'],
+    'equipment.kind': MACHINE['kind']['enum'],
+    'equipment.tab': ['physical', 'storage', 'system', 'ups', 'wifi', 'printer', 'other'],
+    'equipment.home.family': ['infra', 'desk', 'building', 'network'],
+    'equipment.home.stat': ['all', 'followed', 'seen'],
+    'equipment.find.state': ['watch', 'offline', 'followed', 'seen'],
+    'equipment.find.col': ['device', 'address', 'brand', 'place', 'entity', 'state'],
+    'equipment.find.csv': [
+        'device',
+        'type',
+        'address',
+        'mac',
+        'brand',
+        'switch',
+        'port',
+        'description',
+        'entity',
+        'state',
+    ],  # fmt: skip
+    'equipment.printer': MACHINE['consumables']['items']['properties']['kind']['enum'],
     'equipment.side': ['front', 'rear', 'inside'],
     'equipment.os.family': sorted(
         {*(f for f, _ in systems.FAMILIES), *(f for f, _ in systems.NAMES.values()), 'windows', 'linux'}

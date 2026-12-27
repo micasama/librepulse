@@ -118,7 +118,7 @@ export function withDeskVerdicts(doc) {
   const verdicts = deskVerdicts();
   return { ...doc, ports: doc.ports.map((p) => {
     const verdict = verdicts[`${doc.device.device_id}|${p.port_id}`]?.verdict;
-    if (verdict === 'rejected') return { ...p, desk_switch: null, desk_rejected: p.desk_switch };
+    if (verdict === 'rejected') return { ...p, desk_switch: null, relay: null, desk_rejected: p.desk_switch || p.relay };
     return verdict === 'confirmed' ? { ...p, desk_switch: { hint: '', ...p.desk_switch, level: 'confirmed' } } : p;
   }) };
 }

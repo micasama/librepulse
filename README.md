@@ -65,9 +65,11 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
   avant et arrière : Stormshield, Fortinet, Palo Alto, Sophos, Netgate, Deciso.
 - **Onduleurs** suivis par LibreNMS, quelle que soit la marque : un schéma chacun, avec le secteur, le bypass, la charge par
   phase, la batterie et son autonomie. Une valeur que LibreNMS ne relève pas est un tiret.
-- **Équipements** suivis par LibreNMS, dans une page à onglets : serveurs physiques et stockages, dessinés avant et arrière pour
-  plusieurs modèles, VM et systèmes avec l'icône de leur système, onduleurs, bornes Wi-Fi. Disques, alimentations, ventilateurs,
-  processeurs, mémoire et volumes de chaque machine. Un serveur et sa carte de gestion (iDRAC, iLO…) sont réunis quand leur
+- **Équipements** : tout ce que LibreNMS suit et tout ce que les switchs voient, sur une page, avec une recherche et des filtres
+  (état, marque, entité). Serveurs physiques et stockages dessinés avant et arrière pour plusieurs modèles, VM et systèmes avec
+  l'icône de leur système, onduleurs, bornes Wi-Fi, imprimantes avec leurs toners et leur papier quand LibreNMS les suit. Disques, alimentations, ventilateurs,
+  processeurs, mémoire et volumes de chaque machine. Chaque port mène à celui du switch : câbles dessinés, fiche au clic.
+  Un serveur et sa carte de gestion (iDRAC, iLO…) sont réunis quand leur
   numéro de série est le même.
 - **Boucles et tempêtes de broadcast** : un bandeau rouge nomme le port à débrancher, avec les compteurs que LibreNMS relève
   déjà.

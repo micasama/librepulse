@@ -18,7 +18,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, ROOT)
 
 from librepulse import config  # noqa: E402
-from librepulse.analysis import desk_switches, endpoints, health, networks, topology, vlans  # noqa: E402
+from librepulse.analysis import desk_switches, endpoints, health, networks, relays, topology, vlans  # noqa: E402
 from librepulse.analysis import ports as P  # noqa: E402
 from librepulse.analysis.faceplate import brand  # noqa: E402
 from librepulse.analysis.recognition import (  # noqa: E402
@@ -286,6 +286,48 @@ class DeskSwitches(unittest.TestCase):
     def test_virtual_machine_host_is_not_a_desk_switch(self):
         macs = [('001644000002', 'Hewlett Packard Enterprise')] + [(f'0050560000{i:02x}', '') for i in range(4)]
         self.assertIsNone(desk_switches.suspect('1/1/2', 'esx-01', macs, []))
+
+
+class Relays(unittest.TestCase):
+    """A port with several devices behind it and no neighbour: something LibreNMS does not follow stands between."""
+
+    @staticmethod
+    def port(**changes):
+        return dict(dict(mac_count=30, medium='sfp+', description='', neighbours=[], desk_switch=None), **changes)
+
+    @staticmethod
+    def device(n, vendor='Example', kind='workstation', ip=None):
+        return dict(mac=f'3c:52:82:00:00:{n:02x}', vendor=vendor, type=kind, ip=ip, name='', wifi_client=False)
+
+    def test_optical_port_names_the_switch_behind(self):
+        devices = [self.device(1, 'ALE', 'phone'), self.device(2, 'Netgear', 'switch'), self.device(3)]
+        devices.append(self.device(4, 'Netgear', 'switch', ip='10.98.1.4'))
+        found = relays.relay(self.port(), devices)
+        self.assertEqual((found['reason'], found['switches_total']), ('optical', 2))
+        self.assertEqual(found['switches'][0]['ip'], '10.98.1.4')  # the one that can be added to LibreNMS comes first
+
+    def test_ports_that_are_explained_otherwise(self):
+        devices = [self.device(1, 'A'), self.device(2, 'B')]
+        near = dict(name='core', port='x', network=True, access_point=False)
+        self.assertIsNone(relays.relay(self.port(neighbours=[near]), devices))
+        self.assertIsNone(relays.relay(self.port(desk_switch=dict(level='likely', hint='')), devices))
+        self.assertIsNone(relays.relay(self.port(mac_count=4), devices))  # a server with a few cards
+        self.assertIsNone(relays.relay(self.port(), devices[:1]))  # one brand: one device
+        machines = [dict(self.device(i, 'VMware'), mac=f'00:50:56:00:00:{i:02x}') for i in range(6)]
+        self.assertIsNone(relays.relay(self.port(), [*machines, *devices]))  # a host of virtual machines
+
+    def test_copper_port_needs_many_addresses_and_no_wifi(self):
+        devices = [self.device(1, 'A'), self.device(2, 'B')]
+        self.assertIsNone(relays.relay(self.port(medium='rj45'), devices))
+        self.assertEqual(relays.relay(self.port(medium='rj45', mac_count=80), devices)['reason'], 'count')
+        self.assertIsNone(relays.relay(self.port(medium='rj45', mac_count=80, description='Borne Wifi hall'), devices))
+        wireless = [self.device(3, kind='wifi_client')]
+        self.assertIsNone(relays.relay(self.port(medium='rj45', mac_count=80), wireless))
+
+    def test_several_devices_announced_on_one_port(self):
+        points = [dict(name=f'ap-{i}', port='', network=False, access_point=True) for i in range(3)]
+        self.assertEqual(relays.relay(self.port(neighbours=points, medium='rj45'), [])['reason'], 'announced')
+        self.assertIsNone(relays.relay(self.port(neighbours=points[:1]), []))
 
 
 class Endpoints(unittest.TestCase):

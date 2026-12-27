@@ -56,14 +56,16 @@ function relativeYears(at) {
 
 const jack = (sure) => html`<svg class="ups-jack${sure ? '' : ' shared'}" width="38" height="34" viewBox="0 0 38 34" aria-hidden="true"><rect x="1" y="1" width="36" height="32" rx="5"/><path class="hole" d="M7 27V12h6V7h12v5h6v15z"/><path class="pins" d="M12 27v-5M17 27v-5M21 27v-5M26 27v-5"/></svg>`;
 
+const relayName = (s) => [s.name || s.ip || s.mac, s.vendor].filter(Boolean).join(', ');
+
 function network(ups, place, port) {
   if (!place) return html`<div class="ups-net none">${t(ups.address ? 'ups.net.unseen' : 'ups.net.no_address', { address: ups.address })}</div>`;
-  const { shared } = place;
+  const shared = place.shared || (port && port.relay);
   const vlan = port ? port.vlans.find((v) => v.tagged === false) || (port.vlans.length === 1 ? port.vlans[0] : null) : null;
-  const more = [port && port.oper_status === 'up' ? speed(port.speed_bps) : '', vlan ? `VLAN ${vlan.vlan}` : '', shared ? t('device.behind_port', { count: number(shared) }) : ''].filter(Boolean);
+  const more = [port && port.oper_status === 'up' ? speed(port.speed_bps) : '', vlan ? `VLAN ${vlan.vlan}` : '', port && port.relay ? '' : shared ? t('device.behind_port', { count: number(shared) }) : ''].filter(Boolean);
   return html`<div class="ups-net"><div class="ups-net-card"><small>${t('ups.net.card')}</small><b>${ups.address}</b><small>${place.mac}</small></div>
     <span class="ups-cable${shared ? ' shared' : ''}"></span>${jack(!shared)}
-    <div class="ups-net-port"><small>${t(shared ? 'ups.net.through' : 'ups.net.plugged')}</small><a class="port-name" href="${link(['switch', place.switch.device_id], { port: place.port_id })}"><b>${place.port}</b></a>${place.port_description ? html` <span>${place.port_description}</span>` : ''}<small>${more.join(' · ')}</small></div>
+    <div class="ups-net-port"><small>${t(shared ? 'ups.net.through' : 'ups.net.plugged')}</small><a class="port-name" href="${link(['switch', place.switch.device_id], { port: place.port_id })}"><b>${place.port}</b></a>${place.port_description ? html` <span>${place.port_description}</span>` : ''}<small>${more.join(' · ')}</small>${port && port.relay ? html`<small class="ups-relay">${port.relay.switches.length === 1 ? t('who.relay.through_one', { name: relayName(port.relay.switches[0]) }) : t('who.relay.through')}</small>` : ''}</div>
     <div class="ups-net-switch"><small>${t('common.switch')}</small><a class="ups-switch" href="${link(['switch', place.switch.device_id], { port: place.port_id })}">${place.switch.name} →</a></div></div>`;
 }
 

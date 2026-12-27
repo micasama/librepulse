@@ -25,8 +25,11 @@ export const vent = (x, y, w, h, kind = 'hex') => html`${R(x, y, w, h, '#15191F'
 
 // ---- small parts
 
-export const rj45 = (x, y, up, w = 24) => html`${R(x, y, w, 21, '#C3C9D0', 2, '#4B5563')}${R(x + 3, y + 4, w - 6, 14, '#0B0E12', 1)}${R(x + w / 2 - 4, y + 1, 8, 5, '#0B0E12', 0)}${up === null ? '' : R(x + 3, y + 1, 5, 3, up ? '#34D399' : '#475569', 0)}${up ? R(x + w - 8, y + 1, 5, 3, '#FBBF24', 0) : ''}`;
-export const sfp = (x, y, up, title) => html`<g><title>${title || ''}</title>${R(x, y, 32, 20, '#D3D8DE', 1.5, '#4B5563')}${R(x + 3, y + 3, 26, 14, '#0B0E12', 1)}${up ? html`${R(x + 5, y + 5, 22, 10, '#3B82F6', 1)}${R(x + 13, y + 8, 6, 4, '#0B0E12', 1)}` : ''}<path d="M${x + 12} ${y + 25}l4 -4 4 4z" fill="${up ? '#34D399' : '#3B4654'}"/></g>`;
+// A port of the machine is a button that opens its sheet (components/machine-links.js); without one, only a drawing.
+export const nicOf = (member) => ({ key: `member-${member.device_id}`, name: member.system || member.name });
+const jack = (x, y, w, port, body) => (port ? html`<g class="nic" data-nic="${port.key || port.name}" tabindex="0" role="button" aria-label="${port.name}">${body}<rect class="nic-ring" x="${x - 3}" y="${y - 3}" width="${w + 6}" height="30" rx="4"/></g>` : body);
+export const rj45 = (x, y, up, w = 24, port = null) => jack(x, y, w, port, html`${R(x, y, w, 21, '#C3C9D0', 2, '#4B5563')}${R(x + 3, y + 4, w - 6, 14, '#0B0E12', 1)}${R(x + w / 2 - 4, y + 1, 8, 5, '#0B0E12', 0)}${up === null ? '' : R(x + 3, y + 1, 5, 3, up ? '#34D399' : '#475569', 0)}${up ? R(x + w - 8, y + 1, 5, 3, '#FBBF24', 0) : ''}`);
+export const sfp = (x, y, up, title, port = null) => jack(x, y, 32, port, html`<g><title>${title || ''}</title>${R(x, y, 32, 20, '#D3D8DE', 1.5, '#4B5563')}${R(x + 3, y + 3, 26, 14, '#0B0E12', 1)}${up ? html`${R(x + 5, y + 5, 22, 10, '#3B82F6', 1)}${R(x + 13, y + 8, 6, 4, '#0B0E12', 1)}` : ''}<path d="M${x + 12} ${y + 25}l4 -4 4 4z" fill="${up ? '#34D399' : '#3B4654'}"/></g>`);
 export const usb = (x, y, blue = true) => html`${R(x, y, 24, 10, '#C3C9D0', 1, '#4B5563')}${R(x + 2, y + 2, 20, 6, '#0B0E12', 0)}${R(x + 4, y + 5, 16, 2, blue ? '#2563EB' : '#E5E7EB', 0)}`;
 export const vga = (x, y) => html`<path d="M${x} ${y}h44l-4 18h-36z" fill="#1D4ED8" stroke="#C3C9D0" stroke-width="2"/>${[0, 1, 2].map((r) => [0, 1, 2, 3, 4].map((c) => html`<circle cx="${x + 10 + c * 6 - r}" cy="${y + 4.5 + r * 4.5}" r="1.2" fill="#0B1220"/>`))}`;
 export const serial = (x, y) => html`<path d="M${x} ${y}h44l-4 18h-36z" fill="#0B0E12" stroke="#C3C9D0" stroke-width="2"/>${[0, 1].map((r) => [0, 1, 2, 3, 4].slice(r).map((c) => html`<circle cx="${x + 10 + c * 6 - r * 3}" cy="${y + 6 + r * 6}" r="1.3" fill="#D1D5DB"/>`))}`;

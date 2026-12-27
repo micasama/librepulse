@@ -159,7 +159,7 @@
    "networks": "IP networks, DNS servers and device names",
    "export": "Export the list of switches (CSV)",
    "organise": "Put the tiles, entities, switches and groups in order (drag and drop)",
-   "equipment": "Servers, storage, virtual machines, UPSs and access points followed by LibreNMS"
+   "equipment": "Every equipment of the network: search, servers, storage, UPSs, access points, printers, cameras, computers…"
   },
   "tile": {
    "switches": {
@@ -3515,7 +3515,8 @@
    "host": "On this host",
    "one": "Also seen on this port",
    "several": "On this port",
-   "none": "Seen on this port before"
+   "none": "Seen on this port before",
+   "relay": "Behind this device"
   },
   "count": {
    "one": "{count} device present",
@@ -3557,7 +3558,37 @@
    "one": "{count} address of another access point seen in passing, not plugged in here.",
    "other": "{count} addresses of other access points seen in passing, not plugged in here."
   },
-  "read": "Last reading of the MAC addresses: {date}"
+  "read": "Last reading of the MAC addresses: {date}",
+  "relay": {
+   "switch": "Switch not followed by LibreNMS",
+   "between": "Device in between, not followed by LibreNMS",
+   "likely": "likely",
+   "optical": {
+    "one": "{count} address seen on this optical port in 7 days, and no announced neighbour (LLDP, CDP)",
+    "other": "{count} addresses seen on this optical port in 7 days, and no announced neighbour (LLDP, CDP)"
+   },
+   "count": {
+    "one": "{count} address seen on this port in 7 days, and no announced neighbour (LLDP, CDP)",
+    "other": "{count} addresses seen on this port in 7 days, and no announced neighbour (LLDP, CDP)"
+   },
+   "announced": {
+    "one": "{count} device announces itself on this port",
+    "other": "{count} devices announce themselves on the same port: what links them (small switch, media converter, radio bridge) does not"
+   },
+   "candidates": {
+    "one": "Most likely this one, seen behind the port:",
+    "other": "Most likely one of these {count} switches seen behind the port:"
+   },
+   "how": "How to know more?",
+   "add": "Turn SNMP on on {ip}, then add it to LibreNMS:",
+   "add_link": "“Add device” page",
+   "community": "COMMUNITY",
+   "find": "No switch was recognised behind this port: follow the fibre or the cable, or the label of the port, to find the device.",
+   "ask": "Ask {switch} what it sees: the “LLDP neighbours” and “optical module” commands are in “All commands”, below.",
+   "then": "With LLDP on at both ends and the device followed by LibreNMS, the link draws itself here and on the map.",
+   "through": "Through a device LibreNMS does not follow",
+   "through_one": "Most likely through a switch that is not followed: {name}"
+  }
  },
  "alerts": {
   "title": "Security alerts",
@@ -3855,11 +3886,13 @@
   "kind": {
    "server": "Server",
    "storage": "Storage",
-   "wifi_controller": "Wi-Fi controller"
+   "wifi_controller": "Wi-Fi controller",
+   "printer": "Printer",
+   "other": "Other device"
   },
   "back": "All equipment",
   "gone": "This machine is no longer in the data.",
-  "nothing": "LibreNMS follows no server, storage or Wi-Fi controller: once added to LibreNMS, their disks, power supplies and volumes show here.",
+  "nothing": "Nothing to show: LibreNMS follows no equipment and the switches see none.",
   "open_from_port": "See the page of this machine",
   "followed": {
    "server": {
@@ -3930,6 +3963,14 @@
    "state": {
     "one": "{count} state to check",
     "other": "{count} states to check"
+   },
+   "toner": {
+    "one": "{count} toner to replace soon",
+    "other": "{count} toners to replace soon"
+   },
+   "paper": {
+    "one": "{count} tray without paper",
+    "other": "{count} trays without paper"
    }
   },
   "reason_names": "{reason}: {names}",
@@ -4035,7 +4076,9 @@
    "storage": "Storage",
    "system": "VMs and systems",
    "ups": "UPSs",
-   "wifi": "Access points"
+   "wifi": "Access points",
+   "printer": "Printers",
+   "other": "Other followed devices"
   },
   "side": {
    "front": "Front",
@@ -4119,6 +4162,140 @@
     "solaris": "Solaris",
     "aix": "AIX"
    }
+  },
+  "printer": {
+   "toner": "Toners and inks",
+   "paper": "Paper",
+   "parts": "Wearing parts",
+   "drum": "Drum",
+   "waste": "Waste box",
+   "other": "Consumable"
+  },
+  "find": {
+   "label": "Find an equipment",
+   "placeholder": "Name, IP address, MAC, brand, model, switch, port…",
+   "placeholder_kind": "Search in: {name}",
+   "every": "All",
+   "by_state": "State",
+   "by_brand": "Brand",
+   "by_entity": "Entity",
+   "clear": "Clear",
+   "state": {
+    "watch": "To watch",
+    "offline": "Not answering",
+    "followed": "Followed by LibreNMS",
+    "seen": "Only seen by the switches"
+   },
+   "answers": "Online",
+   "seen": "Seen on a port",
+   "nothing": "No equipment matches. Try one word less or clear a filter.",
+   "found": {
+    "one": "{count} device",
+    "other": "{count} devices"
+   },
+   "more": "Show {count} more ({left} left)",
+   "col": {
+    "device": "Device",
+    "address": "IP / MAC",
+    "brand": "Brand",
+    "place": "Plugged into",
+    "entity": "Entity or place",
+    "state": "State"
+   },
+   "csv": {
+    "device": "Device",
+    "type": "Type",
+    "address": "IP address",
+    "mac": "MAC address",
+    "brand": "Brand",
+    "switch": "Switch",
+    "port": "Port",
+    "description": "Port description",
+    "entity": "Entity",
+    "state": "State"
+   }
+  },
+  "home": {
+   "title": "Overview",
+   "subtitle": "Everything LibreNMS follows or the switches see",
+   "calm": "No followed equipment is at fault",
+   "look": "To look at",
+   "look_all": {
+    "one": "See the device",
+    "other": "See the devices concerned"
+   },
+   "family": {
+    "infra": "Servers and infrastructure",
+    "desk": "Desks and printing",
+    "building": "Building and security",
+    "network": "Network and others"
+   },
+   "followed": {
+    "one": "{count} followed",
+    "other": "{count} followed"
+   },
+   "offline": {
+    "one": "{count} not answering",
+    "other": "{count} not answering"
+   },
+   "watch": {
+    "one": "{count} to watch",
+    "other": "{count} to watch"
+   },
+   "seen": "seen by the switches",
+   "own_page": "see their page",
+   "switches": "Followed switches",
+   "stat": {
+    "all": "devices in all",
+    "followed": "followed by LibreNMS",
+    "seen": "only seen by the switches"
+   },
+   "others": {
+    "one": "{count} other is seen by the switches but not followed by LibreNMS.",
+    "other": "{count} others are seen by the switches but not followed by LibreNMS."
+   },
+   "others_show": "See the list"
+  },
+  "made": "generated drawing",
+  "made_note": "This model is not in the catalogue of faceplates: its box is drawn from what LibreNMS reads (disks, power supplies, fans, ports). Its height and the place of the parts are indicative.",
+  "add_switches": "These switches are seen behind a port; LibreNMS does not follow them. Added over SNMP, they would have their faceplate, their ports and their place on the map.",
+  "links": {
+   "title": "Ports and links",
+   "wired": {
+    "one": "{count} link",
+    "other": "{count} links"
+   },
+   "help": "click a port or a cable to open its sheet",
+   "cable": "{port} to {switch}, port {other}",
+   "dashed": "Dotted: other devices are seen on the same switch port.",
+   "unseen": "Not seen by a followed switch:",
+   "free": "Not plugged:",
+   "network": "Network",
+   "sheet": "Port sheet",
+   "machine_side": "Equipment side",
+   "switch_side": "Switch side",
+   "errors": "Errors per s",
+   "address": "IP address",
+   "same_address": "Cards with the same address",
+   "aggregate": "{name} is an aggregate: the switch sees this equipment on the group, not on one socket.",
+   "tagged": "Tagged VLANs",
+   "more": {
+    "one": "and {count} more",
+    "other": "and {count} more"
+   },
+   "slot": "network card, PCI slot {slot}",
+   "management": "management card",
+   "plugged": "Plugged into",
+   "shared": {
+    "one": "{count} other device is seen on this port: either a switch stands in between, or this equipment has several addresses.",
+    "other": "{count} other devices are seen on this port: either a switch stands in between, or this equipment has several addresses."
+   },
+   "open_port": "Open this port on the switch",
+   "nothing": "Nothing plugged: this port has no link.",
+   "not_seen": "No followed switch has seen the address of this port in the last 7 days.",
+   "guests": "Virtual machines seen through this port",
+   "others": "Other devices on this port",
+   "virtual": "Virtual machine: this port is that of the machine hosting it."
   }
  },
  "age": {

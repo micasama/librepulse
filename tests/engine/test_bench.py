@@ -100,7 +100,22 @@ class Bench(unittest.TestCase):
     def test_equipment(self):
         """One machine for a server and its card, read end to end; the memory file system of the NAS is not a volume."""
         found = {m['name']: m for m in self.documents(self.out[0])['equipment.json']['equipment']}
-        self.assertEqual(set(found), {'srv-1', 'host-1', 'srv-ping', 'nas-1', 'wlc-1', 'srv-files'})
+        others = {'router-site', 'strip-rack', 'prn-hall', 'sw-ping-only'}  # followed by LibreNMS, in no other document
+        self.assertEqual({found[n]['kind'] for n in others}, {'other', 'printer'})
+        self.assertEqual(
+            [(c['kind'], c['colour'], c['percent'], c['level']) for c in found['printer-1']['consumables']],
+            [
+                ('toner', 'black', 62, 'ok'),
+                ('toner', 'cyan', 7, 'warning'),
+                ('waste', '', 0, 'unknown'),
+                ('paper', '', 50, 'ok'),
+                ('paper', '', 0, 'warning'),
+            ],
+        )
+        self.assertEqual([r['code'] for r in found['printer-1']['reasons']], ['toner', 'paper'])
+        self.assertEqual(
+            set(found), {'srv-1', 'host-1', 'srv-ping', 'nas-1', 'wlc-1', 'srv-files', 'printer-1', *others}
+        )
         host, nas = found['host-1'], found['nas-1']
         self.assertEqual([x['role'] for x in host['members']], ['system', 'card'])
         self.assertEqual((host['health'], [r['code'] for r in host['reasons']]), ('critical', ['disk']))

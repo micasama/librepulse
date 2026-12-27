@@ -159,7 +159,7 @@
    "networks": "Réseaux IP, serveurs DNS et noms des appareils",
    "export": "Exporter la liste des switchs (CSV)",
    "organise": "Ranger les vignettes, les entités, les switchs et les groupes (glisser-déposer)",
-   "equipment": "Serveurs, stockage, machines virtuelles, onduleurs et bornes Wi-Fi suivis par LibreNMS"
+   "equipment": "Tous les équipements du réseau : recherche, serveurs, stockage, onduleurs, bornes Wi-Fi, imprimantes, caméras, postes…"
   },
   "tile": {
    "switches": {
@@ -3515,7 +3515,8 @@
    "host": "Sur cet hôte",
    "one": "Aussi vu sur ce port",
    "several": "Sur ce port",
-   "none": "Vu avant sur ce port"
+   "none": "Vu avant sur ce port",
+   "relay": "Derrière cet appareil"
   },
   "count": {
    "one": "{count} appareil présent",
@@ -3557,7 +3558,37 @@
    "one": "{count} adresse d'une autre borne vue en passant, pas branchée ici.",
    "other": "{count} adresses d'autres bornes vues en passant, pas branchées ici."
   },
-  "read": "Dernier relevé des adresses MAC : {date}"
+  "read": "Dernier relevé des adresses MAC : {date}",
+  "relay": {
+   "switch": "Switch non suivi par LibreNMS",
+   "between": "Appareil intermédiaire non suivi par LibreNMS",
+   "likely": "probable",
+   "optical": {
+    "one": "{count} adresse vue sur ce port optique en 7 jours, et aucun voisin annoncé (LLDP, CDP)",
+    "other": "{count} adresses vues sur ce port optique en 7 jours, et aucun voisin annoncé (LLDP, CDP)"
+   },
+   "count": {
+    "one": "{count} adresse vue sur ce port en 7 jours, et aucun voisin annoncé (LLDP, CDP)",
+    "other": "{count} adresses vues sur ce port en 7 jours, et aucun voisin annoncé (LLDP, CDP)"
+   },
+   "announced": {
+    "one": "{count} appareil s'annonce sur ce port",
+    "other": "{count} appareils s'annoncent sur le même port : ce qui les relie (petit switch, convertisseur, pont radio) ne s'annonce pas"
+   },
+   "candidates": {
+    "one": "Sans doute celui-ci, vu derrière le port :",
+    "other": "Sans doute l'un de ces {count} switchs vus derrière le port :"
+   },
+   "how": "Comment en savoir plus ?",
+   "add": "Activez SNMP sur {ip}, puis ajoutez-le dans LibreNMS :",
+   "add_link": "page « Ajouter un appareil »",
+   "community": "COMMUNAUTÉ",
+   "find": "Aucun switch n'a été reconnu derrière ce port : suivez la fibre ou le câble, ou l'étiquette du port, pour trouver l'appareil.",
+   "ask": "Demandez à {switch} ce qu'il voit : les commandes « voisins LLDP » et « module optique » sont dans « Toutes les commandes », plus bas.",
+   "then": "Avec LLDP activé des deux côtés et l'appareil suivi par LibreNMS, la liaison se dessine toute seule ici et sur la carte.",
+   "through": "À travers un appareil que LibreNMS ne suit pas",
+   "through_one": "Sans doute à travers un switch non suivi : {name}"
+  }
  },
  "alerts": {
   "title": "Alertes de sécurité",
@@ -3855,11 +3886,13 @@
   "kind": {
    "server": "Serveur",
    "storage": "Stockage",
-   "wifi_controller": "Contrôleur Wi-Fi"
+   "wifi_controller": "Contrôleur Wi-Fi",
+   "printer": "Imprimante",
+   "other": "Autre appareil"
   },
   "back": "Tous les équipements",
   "gone": "Cet équipement n'est plus dans les données.",
-  "nothing": "LibreNMS ne suit aucun serveur, stockage ou contrôleur Wi-Fi : une fois ajoutés dans LibreNMS, leurs disques, leurs alimentations et leurs volumes s'affichent ici.",
+  "nothing": "Rien à montrer : LibreNMS ne suit aucun équipement et les switchs n'en voient aucun.",
   "open_from_port": "Voir la fiche de l'équipement",
   "followed": {
    "server": {
@@ -3930,6 +3963,14 @@
    "state": {
     "one": "{count} état à vérifier",
     "other": "{count} états à vérifier"
+   },
+   "toner": {
+    "one": "{count} toner à remplacer bientôt",
+    "other": "{count} toners à remplacer bientôt"
+   },
+   "paper": {
+    "one": "{count} bac sans papier",
+    "other": "{count} bacs sans papier"
    }
   },
   "reason_names": "{reason} : {names}",
@@ -4035,7 +4076,9 @@
    "storage": "Stockage",
    "system": "VM et systèmes",
    "ups": "Onduleurs",
-   "wifi": "Bornes Wi-Fi"
+   "wifi": "Bornes Wi-Fi",
+   "printer": "Imprimantes",
+   "other": "Autres appareils suivis"
   },
   "side": {
    "front": "Avant",
@@ -4119,6 +4162,140 @@
     "solaris": "Solaris",
     "aix": "AIX"
    }
+  },
+  "printer": {
+   "toner": "Toners et encres",
+   "paper": "Papier",
+   "parts": "Pièces d'usure",
+   "drum": "Tambour",
+   "waste": "Bac de récupération",
+   "other": "Consommable"
+  },
+  "find": {
+   "label": "Rechercher un équipement",
+   "placeholder": "Nom, adresse IP, MAC, marque, modèle, switch, port…",
+   "placeholder_kind": "Chercher dans : {name}",
+   "every": "Tous",
+   "by_state": "État",
+   "by_brand": "Marque",
+   "by_entity": "Entité",
+   "clear": "Effacer",
+   "state": {
+    "watch": "À surveiller",
+    "offline": "Ne répond plus",
+    "followed": "Suivis par LibreNMS",
+    "seen": "Vus par les switchs seulement"
+   },
+   "answers": "En ligne",
+   "seen": "Vu sur un port",
+   "nothing": "Aucun équipement ne correspond. Essayez un mot de moins ou effacez un filtre.",
+   "found": {
+    "one": "{count} équipement",
+    "other": "{count} équipements"
+   },
+   "more": "Afficher {count} de plus (reste {left})",
+   "col": {
+    "device": "Équipement",
+    "address": "IP / MAC",
+    "brand": "Marque",
+    "place": "Branché sur",
+    "entity": "Entité ou lieu",
+    "state": "État"
+   },
+   "csv": {
+    "device": "Équipement",
+    "type": "Type",
+    "address": "Adresse IP",
+    "mac": "Adresse MAC",
+    "brand": "Marque",
+    "switch": "Switch",
+    "port": "Port",
+    "description": "Description du port",
+    "entity": "Entité",
+    "state": "État"
+   }
+  },
+  "home": {
+   "title": "Vue d'ensemble",
+   "subtitle": "Tout ce qui est suivi par LibreNMS ou vu par les switchs",
+   "calm": "Aucun équipement suivi n'est en défaut",
+   "look": "À regarder",
+   "look_all": {
+    "one": "Voir l'équipement",
+    "other": "Voir les équipements concernés"
+   },
+   "family": {
+    "infra": "Serveurs et infrastructure",
+    "desk": "Postes et impression",
+    "building": "Bâtiment et sécurité",
+    "network": "Réseau et autres"
+   },
+   "followed": {
+    "one": "{count} suivi",
+    "other": "{count} suivis"
+   },
+   "offline": {
+    "one": "{count} ne répond plus",
+    "other": "{count} ne répondent plus"
+   },
+   "watch": {
+    "one": "{count} à surveiller",
+    "other": "{count} à surveiller"
+   },
+   "seen": "vus par les switchs",
+   "own_page": "voir leur page",
+   "switches": "Switchs suivis",
+   "stat": {
+    "all": "équipements en tout",
+    "followed": "suivis par LibreNMS",
+    "seen": "vus par les switchs seulement"
+   },
+   "others": {
+    "one": "{count} autre est vu par les switchs sans être suivi par LibreNMS.",
+    "other": "{count} autres sont vus par les switchs sans être suivis par LibreNMS."
+   },
+   "others_show": "Voir la liste"
+  },
+  "made": "dessin généré",
+  "made_note": "Ce modèle n'est pas dans le catalogue des façades : le boîtier est dessiné d'après ce que LibreNMS relève (disques, alimentations, ventilateurs, ports). Sa hauteur et la place des pièces sont indicatives.",
+  "add_switches": "Ces switchs sont vus derrière un port, LibreNMS ne les suit pas. Ajoutés en SNMP, ils auraient leur façade, leurs ports et leur place sur la carte.",
+  "links": {
+   "title": "Ports et liaisons",
+   "wired": {
+    "one": "{count} liaison",
+    "other": "{count} liaisons"
+   },
+   "help": "cliquer sur un port ou un câble ouvre sa fiche",
+   "cable": "{port} vers {switch}, port {other}",
+   "dashed": "En pointillés : d'autres appareils sont vus sur le même port du switch.",
+   "unseen": "Pas vus par un switch suivi :",
+   "free": "Non branchés :",
+   "network": "Réseau",
+   "sheet": "Fiche du port",
+   "machine_side": "Côté équipement",
+   "switch_side": "Côté switch",
+   "errors": "Erreurs par s",
+   "address": "Adresse IP",
+   "same_address": "Cartes à la même adresse",
+   "aggregate": "{name} est une agrégation : le switch voit cet équipement sur le groupe, pas sur une prise précise.",
+   "tagged": "VLAN tagués",
+   "more": {
+    "one": "et {count} autre",
+    "other": "et {count} autres"
+   },
+   "slot": "carte réseau, emplacement PCI {slot}",
+   "management": "carte de gestion",
+   "plugged": "Branché sur",
+   "shared": {
+    "one": "{count} autre appareil est vu sur ce port : soit un switch se trouve entre les deux, soit cet équipement a plusieurs adresses.",
+    "other": "{count} autres appareils sont vus sur ce port : soit un switch se trouve entre les deux, soit cet équipement a plusieurs adresses."
+   },
+   "open_port": "Ouvrir ce port sur le switch",
+   "nothing": "Rien de branché : ce port ne reçoit pas de lien.",
+   "not_seen": "Aucun switch suivi n'a vu l'adresse de ce port ces 7 derniers jours.",
+   "guests": "Machines virtuelles vues par ce port",
+   "others": "Autres appareils sur ce port",
+   "virtual": "Machine virtuelle : ce port est celui de la machine qui l'héberge."
   }
  },
  "age": {

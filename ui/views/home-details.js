@@ -17,6 +17,7 @@ import { isIgnored, powerWanted, wantedSwitches, wantedModels, slowVerdict, desk
 import { canWrite } from '../core/api.js';
 import { upsBody } from './ups-list.js';
 import { followedLink } from '../core/equipment.js';
+import { devicesOf } from '../core/inventory.js';
 
 export const freeDays = () => (pref('free_days') === 90 ? 90 : 30);
 
@@ -393,27 +394,7 @@ function firmwareBody(doc) {
 
 // ---- connected devices of one type
 
-// Network cards that carry the same name are one device (a server, a laptop with its dock), unless the name names a model:
-// many phones announce « Mitel 6920w » in LLDP, all the same. Not a name of its own: one with a space, one announced in
-// LLDP by more than a few cards, and any name of a phone, which has a single card.
-const CARDS_MAX = 4;
 const ROWS_MAX = 800;
-function devicesOf(list) {   // [[cards of one device]]
-  const named = new Map();
-  const devices = [];
-  for (const d of list) {
-    if (!d.name || d.type === 'phone' || /\s/.test(d.name.trim())) devices.push([d]);
-    else {
-      const key = d.name.trim().toLowerCase();
-      named.set(key, [...(named.get(key) || []), d]);
-    }
-  }
-  for (const cards of named.values()) {
-    if (cards.length > CARDS_MAX && cards.every((d) => d.name_source === 'lldp')) devices.push(...cards.map((d) => [d]));
-    else devices.push(cards);
-  }
-  return devices;
-}
 export const countDevices = (list) => devicesOf(list).length;
 // {device_id of a switch: { plugged, behind, ports }} for the devices of that type: `plugged` on its own access ports,
 // `behind` those only seen through a port that leads to other equipment (names in `ports`), where the exact socket is
