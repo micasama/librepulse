@@ -1276,6 +1276,14 @@ class Browser(unittest.TestCase):
         # the band asks for an alert the filters hide: they give way
         self.visit(page, '#/alerts?level=exploited&id=CERTFR-2026-AVI-9001')
         expect(page.locator('.alert-row.asked')).to_have_count(1)
+        # a brand that appears under a still pointer does not take it away
+        box = page.locator('[data-brand="cisco"]').bounding_box()
+        page.goto('about:blank')
+        page.mouse.move(box['x'] + 5, box['y'] + 5)
+        self.visit(page, '#/alerts?id=CERTFR-2026-AVI-9001')
+        page.locator('[data-brand="cisco"]').dispatch_event('pointerover', dict(pointerType='mouse', bubbles=True))
+        page.wait_for_timeout(600)
+        expect(page.locator('.alert-row.asked')).to_have_count(1)
         self.assertEqual(page.problems, [])
         page.context.close()
 

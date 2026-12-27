@@ -77,6 +77,7 @@ export async function show(main, route) {
   const whole = new Set();   // sections opened with « Tout afficher »
 
   let timer = 0;
+  let still = Boolean(asked);   // a brand drawn under a pointer that did not move is not a choice: the alert asked for stays
   let hovered = '';   // brand under the pointer: shown as if it was chosen, until the pointer leaves
   const about = (a, brand) => (brand.startsWith(PRODUCT) ? a.product === brand.slice(PRODUCT.length) : a.brand === brand);
   const kept = () => {
@@ -163,6 +164,7 @@ export async function show(main, route) {
     const element = document.getElementById(`alert-${asked.id}`);
     element?.classList.add('asked');
     element?.scrollIntoView({ block: 'center' });
+    document.addEventListener('pointermove', () => (still = false), { once: true });
   }
 
   search.addEventListener('input', () => change({ q: search.value }));
@@ -180,7 +182,7 @@ export async function show(main, route) {
     }, delay);
   };
   main.addEventListener('pointerover', (event) => {
-    if (event.pointerType !== 'mouse') return;   // a finger chooses with a tap
+    if (still || event.pointerType !== 'mouse') return;   // a finger chooses with a tap
     const brand = event.target.closest('[data-brand]');
     if (brand) preview(brand.dataset.brand, HOVER);
     else if (hovered && event.target.closest('#alert-list')) clearTimeout(timer);
