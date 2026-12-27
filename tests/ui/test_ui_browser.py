@@ -2404,7 +2404,10 @@ class Browser(unittest.TestCase):
             page.set_viewport_size({'width': width, 'height': height})
             self.visit(page, '#/settings/appearance')
             page.wait_for_selector('dialog[open] .settings-card')
-            page.wait_for_timeout(500)  # end of the opening animation
+            # end of the opening animation, however slow the machine: measured before, the window is a pixel narrower
+            page.evaluate(
+                "() => Promise.all(document.querySelector('dialog[open]').getAnimations().map((a) => a.finished))"
+            )
             first = page.evaluate(boxes)
             names = page.eval_on_selector_all('.settings-tabs [data-tab]', 'tabs => tabs.map(t => t.dataset.tab)')
             self.assertGreaterEqual(len(names), 12)
