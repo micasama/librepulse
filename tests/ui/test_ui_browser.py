@@ -1276,6 +1276,14 @@ class Browser(unittest.TestCase):
         # the band asks for an alert the filters hide: they give way
         self.visit(page, '#/alerts?level=exploited&id=CERTFR-2026-AVI-9001')
         expect(page.locator('.alert-row.asked')).to_have_count(1)
+        # a brand that appears under a still pointer does not take it away
+        box = page.locator('[data-brand="cisco"]').bounding_box()
+        page.goto('about:blank')
+        page.mouse.move(box['x'] + 5, box['y'] + 5)
+        self.visit(page, '#/alerts?id=CERTFR-2026-AVI-9001')
+        page.locator('[data-brand="cisco"]').dispatch_event('pointerover', dict(pointerType='mouse', bubbles=True))
+        page.wait_for_timeout(600)
+        expect(page.locator('.alert-row.asked')).to_have_count(1)
         self.assertEqual(page.problems, [])
         page.context.close()
 
@@ -1385,6 +1393,50 @@ class Browser(unittest.TestCase):
         # the table of 2.10.1: one row per port, a click on the row opens the faceplate
         page.click('#tile-detail tr[data-href]')
         page.wait_for_url('**#/switch/2**')
+        page.context.close()
+
+    def aged_page(self, days):
+        """A page whose document is of today while LibreNMS stopped reading the switches `days` ago: no device counted."""
+        page = self.page('fr-FR')
+        docs = {}
+        for name in ('switches', 'endpoints'):
+            with open(os.path.join(EXAMPLES, name + '.json'), encoding='utf-8') as f:
+                docs[name] = json.load(f)
+        docs['switches']['generated_at'] = int(time.time())
+        for sw in docs['switches']['switches']:
+            sw['last_polled_at'] = sw['mac_table_read_at'] = int(time.time()) - days * 86400 - 60
+            sw['findings'] = [f for f in sw['findings'] if f['kind'] != 'desk_switch']
+        if days >= 7:
+            docs['endpoints']['items'] = []
+        for name, doc in docs.items():
+            page.route(re.compile(rf'/data/{name}\.json'), lambda route, request, doc=doc: route.fulfill(json=doc))
+        prefs = json.dumps(dict(home_tiles=['switches', 'desk_switch', 'device_camera', 'device_phone']))
+        page.add_init_script(f"localStorage.setItem('librepulse.preferences.v1', {json.dumps(prefs)})")
+        return page
+
+    def test_old_readings_are_not_a_zero(self):
+        page = self.aged_page(8)
+        self.visit(page, '#/')
+        for tile in ('device_camera', 'device_phone', 'desk_switch'):
+            text = page.inner_text(f'[data-tile-id="{tile}"]')
+            self.assertIn('–', text)
+            self.assertNotIn('0\n', text)
+            self.assertIn('tables MAC du', text)
+        banner = page.inner_text('.banner-warning[role="status"]')
+        self.assertIn('ne relève plus', banner)
+        self.assertIn('tables MAC', banner)
+        self.assertIn('Données anciennes', page.inner_text('#header-compact'))
+        self.visit(page, '#/search?q=camera')
+        self.assertIn('tables MAC', page.inner_text('.banner-warning[role="status"]'))
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_recent_readings_have_no_age_band(self):
+        page = self.aged_page(0)
+        self.visit(page, '#/')
+        self.assertEqual(page.locator('.banner-warning[role="status"]').count(), 0)
+        self.assertNotIn('–', page.inner_text('[data-tile-id="device_camera"]'))
+        self.assertIn('Données à jour', page.inner_text('#header-compact'))
         page.context.close()
 
     def test_desk_switch_confirmed_or_rejected(self):
@@ -2352,7 +2404,10 @@ class Browser(unittest.TestCase):
             page.set_viewport_size({'width': width, 'height': height})
             self.visit(page, '#/settings/appearance')
             page.wait_for_selector('dialog[open] .settings-card')
-            page.wait_for_timeout(500)  # end of the opening animation
+            # end of the opening animation, however slow the machine: measured before, the window is a pixel narrower
+            page.evaluate(
+                "() => Promise.all(document.querySelector('dialog[open]').getAnimations().map((a) => a.finished))"
+            )
             first = page.evaluate(boxes)
             names = page.eval_on_selector_all('.settings-tabs [data-tab]', 'tabs => tabs.map(t => t.dataset.tab)')
             self.assertGreaterEqual(len(names), 12)

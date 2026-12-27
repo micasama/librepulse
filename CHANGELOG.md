@@ -99,6 +99,9 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **Firefox** essayé sur toutes les pages. Section « Compatibilité » dans le README : systèmes, versions, navigateurs, marques.
 
 **Corrections de la relecture finale**
+- Quand LibreNMS ne relève plus les switchs ou leurs tables MAC, la page le dit (bandeau, date du dernier relevé) et les
+  vignettes d'appareils affichent « – » : elles affichaient 0 sous « Données à jour ».
+- Alerte ouverte depuis le bandeau : elle pouvait perdre sa surbrillance quand une marque s'affichait sous la souris.
 - Carte vivante : le tour des entités recommençait au début à chaque nouveau relevé ; il reprend où il en était.
 - Réglages de la radio : une adresse en cours de saisie n'est plus perdue quand la fenêtre se redessine.
 - Firefox : les ascenseurs restaient gris.

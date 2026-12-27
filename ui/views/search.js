@@ -4,6 +4,7 @@
 import { html, render } from '../core/html.js';
 import { t, code } from '../core/i18n.js';
 import { load, loadOptional } from '../core/data.js';
+import { ageBanner } from '../core/age.js';
 import { link } from '../core/router.js';
 import { downloadCsv } from '../core/csv.js';
 import { icon } from '../core/icons.js';
@@ -37,7 +38,7 @@ export async function show(main, route) {
       devices.length ? html`<button type="button" class="button ghost" data-action="export">${icon('download', 14)}${t('common.export_csv')}</button>` : '')}
     <form class="search-page" id="search-page" role="search"><div class="field${query ? ' filled' : ''}">${icon('search', 14)}<input name="q" type="search" value="${query}" placeholder="${t('search.placeholder')}" aria-label="${t('search.label')}"></div>
       <button class="button" type="submit">${icon('search', 14)}${t('search.go')}</button></form>
-    ${!endpointsDoc ? html`<p class="help">${t('search.no_endpoints')}</p>` : ''}
+    ${ageBanner(switchesDoc)}${!endpointsDoc ? html`<p class="help">${t('search.no_endpoints')}</p>` : ''}
     ${query && !switches.length && !devices.length && !ports.length ? empty(t('search.nothing')) : ''}
     ${switches.length ? html`<section class="card"><h2>${t('search.switches', { count: switches.length })}</h2><ul class="result-list">
       ${switches.map((s) => html`<li><a href="${link(['switch', s.device_id])}">${s.name}</a> <small>${s.hostname} · ${s.model} · ${s.location}</small></li>`)}</ul></section>` : ''}

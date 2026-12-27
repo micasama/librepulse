@@ -3839,5 +3839,13 @@
   },
   "and": " and ",
   "minutes": "{count} min"
+ },
+ "age": {
+  "polled": "LibreNMS has not read the switches since {date}.",
+  "polled_help": "The figures of this page are those of that day. On the server, check the LibreNMS poller.",
+  "mac": "MAC tables last read: {date}.",
+  "mac_help": "LibrePulse only counts the devices seen in the last 7 days: computers, phones, cameras and other connected devices are therefore no longer counted. Check the LibreNMS discovery (fdb-table module).",
+  "mac_note": "MAC tables of {date}",
+  "mac_none": "no MAC address read"
  }
 }

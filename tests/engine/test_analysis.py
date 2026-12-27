@@ -588,6 +588,20 @@ class Sources(unittest.TestCase):
 
 
 class Run(unittest.TestCase):
+    def test_old_mac_tables_are_said(self):
+        from types import SimpleNamespace
+
+        from librepulse.anomalies import AnomalyLog
+        from librepulse.collector import _reading_ages
+
+        now, day = 1796126400, 86400
+        for read_at, said in (({1: now - 8 * day, 2: now - 9 * day}, 1), ({1: now - 8 * day, 2: now - 60}, 0), ({}, 0)):
+            log = AnomalyLog()
+            _reading_ages(
+                SimpleNamespace(fdb_last_update=lambda r=read_at: r), [dict(device_id=1), dict(device_id=2)], now, log
+            )
+            self.assertEqual([a.code for a in log], ['librenms.mac_tables_old'] * said)
+
     def test_no_database_settings(self):
         import fcntl
 
