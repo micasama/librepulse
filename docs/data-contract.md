@@ -42,7 +42,7 @@ radio (`tv_radio` and `tv_radio_*`) in the values of `settings.json`; `classic` 
 
 Added in 1.4.0 (LibrePulse 3.1): document `ups`, the UPSs that LibreNMS follows.
 
-Added in 1.5.0 (LibrePulse 3.2): document `equipment`, the servers, storage and Wi-Fi controllers that LibreNMS follows.
+Added in 1.5.0 (LibrePulse 3.1): document `equipment`, the servers, storage and Wi-Fi controllers that LibreNMS follows.
 
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.

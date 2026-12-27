@@ -3,18 +3,7 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
-## Prochaine version
-
-**Équipements**
-- **Page « Équipements »** : les serveurs, stockages et contrôleurs Wi-Fi suivis par LibreNMS, quelle que soit la marque. Un
-  schéma par machine : disques, grappes RAID, ventilateurs, processeurs, barrettes, alimentations, puis processeur, mémoire et
-  volumes. Un serveur et sa carte de gestion (iDRAC, iLO…) sont réunis quand leur numéro de série est le même. Une fiche par
-  machine, avec ses sondes et le port de switch où elle est branchée. Une valeur que LibreNMS ne relève pas n'est pas affichée,
-  jamais remplacée par un zéro. Une machine seulement testée par ping est listée à part.
-- La fiche d'un port et les vignettes « Serveurs », « Stockage » et « Contrôleurs Wi-Fi » mènent à cette page.
-- **Widget « Santé des équipements »** : les machines de votre choix, une ligne chacune, à déplier pour voir les chiffres.
-
-## 3.1.0 — 26/12/2026
+## 3.1.0 — 27/12/2026
 
 **À savoir avant de mettre à jour**
 - Mise à jour depuis la 3.0.x : relancer `install.sh` depuis la nouvelle archive. Réglages, données et façon d'afficher la
@@ -42,6 +31,15 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   switchs voient sur le réseau sans que LibreNMS les suive. La fiche d'un port mène aussi à celle de l'onduleur branché dessus.
 - **Widget « Santé des onduleurs »** : les onduleurs de votre choix en un coup d'œil. « Réduire » n'en garde qu'une ligne
   chacun : état, batterie, autonomie.
+
+**Équipements**
+- **Page « Équipements »** : les serveurs, stockages et contrôleurs Wi-Fi suivis par LibreNMS, quelle que soit la marque. Un
+  schéma par machine : disques, grappes RAID, ventilateurs, processeurs, barrettes, alimentations, puis processeur, mémoire et
+  volumes. Un serveur et sa carte de gestion (iDRAC, iLO…) sont réunis quand leur numéro de série est le même. Une fiche par
+  machine, avec ses sondes et le port de switch où elle est branchée. Une valeur que LibreNMS ne relève pas n'est pas affichée,
+  jamais remplacée par un zéro. Une machine seulement testée par ping est listée à part.
+- La fiche d'un port et les vignettes « Serveurs », « Stockage » et « Contrôleurs Wi-Fi » mènent à cette page.
+- **Widget « Santé des équipements »** : les machines de votre choix, une ligne chacune, à déplier pour voir les chiffres.
 
 **Mise à jour disponible**
 - Quand une version plus récente de LibrePulse est publiée, le bas de page l'indique à côté du numéro de version ; un clic
