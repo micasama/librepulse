@@ -77,6 +77,11 @@ VIEWS = [
     '#/ups/61',
     '#/ups/gone',
     '#/?show=device_ups',
+    '#/equipment',
+    '#/equipment/70',
+    '#/equipment/73',
+    '#/equipment/gone',
+    '#/equipment?kind=storage',
     '#/alerts',
     '#/alerts?show=mine',
     '#/alerts?q=cve&sort=level&days=30',
@@ -146,6 +151,13 @@ def trapped_examples(folder):
     ups = docs['ups.json']['ups']
     ups[2]['name'] = ups[2]['version'] = ups[1]['outlets'][0]['name'] = ups[1]['states'][0]['text'] = TRAP
     ups[2]['model'] = ups[2]['location'] = ups[1]['brand'] = ups[1]['probes'][0]['name'] = TRAP2
+    machines = {m['device_id']: m for m in docs['equipment.json']['equipment']}
+    server, nas = machines[70], machines[73]
+    server['name'] = server['members'][1]['name'] = server['disks'][5]['text'] = server['arrays'][0]['name'] = TRAP
+    server['model'] = server['location'] = server['disks'][5]['name'] = server['reasons'][0]['names'][0] = TRAP2
+    server['cpu_model'] = server['serial'] = server['supplies'][0]['name'] = server['fans'][0]['name'] = TRAP
+    nas['brand'] = nas['volumes'][0]['name'] = nas['states'][0]['text'] = nas['temperatures'][0]['name'] = TRAP
+    nas['members'][0]['system'] = nas['members'][0]['version'] = machines[76]['name'] = TRAP2
     docs['networks.json']['networks'][0]['example_name'] = TRAP
     loop = docs['loops.json']['loops'][0]
     loop['description'] = loop['stranger']['name'] = TRAP
@@ -353,7 +365,7 @@ class Browser(unittest.TestCase):
                     )
                     self.assertNotRegex(
                         text,
-                        r'\b(home|switch|port|status|settings|codes|errors|nav|firewalls|ups|chassis|loops|alerts)\.[a-z_]+\b',
+                        r'\b(home|switch|port|status|settings|codes|errors|nav|firewalls|ups|equipment|chassis|loops|alerts)\.[a-z_]+\b',
                         'untranslated key',
                     )
                     self.assertEqual(page.problems, [])
@@ -3410,6 +3422,89 @@ class Browser(unittest.TestCase):
         expect(widget.locator('.ups-health')).to_have_count(2)
         widget.locator('.ups-health').first.click()
         page.wait_for_selector('.ups-nav')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def equipment_page(self, **prefs):
+        """A page where hypervisor-1 is seen alone on a port of sw-hq-1 and its card through a port that several devices share."""
+        page = self.page('fr-FR')
+        with open(os.path.join(EXAMPLES, 'endpoints.json'), encoding='utf-8') as f:
+            seen = json.load(f)
+        model = dict(seen['items'][0], type='server', name='', vendor='Dell', port_description='')
+        seen['items'] = [
+            dict(model, ip=ip, mac=f'00:16:3a:00:02:{i:02x}', port=port, port_id=port_id)
+            for i, (ip, port, port_id) in enumerate(
+                [('10.98.10.70', 'GE1/0/1', 63), ('10.98.10.80', 'GE1/0/24', 86), ('10.98.10.99', 'GE1/0/24', 86)]
+            )
+        ]
+        page.route(re.compile(r'/data/endpoints\.json'), lambda route: route.fulfill(json=seen))
+        with open(os.path.join(EXAMPLES, 'equipment.json'), encoding='utf-8') as f:
+            machines = json.load(f)  # without the traps
+        page.route(re.compile(r'/data/equipment\.json'), lambda route: route.fulfill(json=machines))
+        with open(os.path.join(EXAMPLES, 'faceplate.json'), encoding='utf-8') as f:
+            switch = json.load(f)
+        next(p for p in switch['ports'] if p['port_id'] == 63)['devices'][0]['ip'] = '10.98.10.70'
+        page.route(re.compile(r'/data/devices/2\.json'), lambda route: route.fulfill(json=switch))
+        page.add_init_script(
+            "if (!localStorage.getItem('librepulse.preferences.v1')) "
+            f"localStorage.setItem('librepulse.preferences.v1', {json.dumps(json.dumps(prefs))})"
+        )
+        return page
+
+    def test_equipment_list_page_and_port(self):
+        page = self.equipment_page()
+        self.visit(page, '#/')
+        page.click('.toolbar-buttons a[href="#/equipment"]')
+        page.wait_for_selector('.eq-card')
+        self.assertEqual(page.locator('.eq-card').count(), 6)  # the one that only answers ping is in the table
+        self.assertIn('print-server', page.inner_text('.ups-others'))
+        broken = page.locator('.eq-card', has_text='hypervisor-1')
+        self.assertIn('1 disque en défaut : Solid State Disk 0:1:5', broken.inner_text())
+        self.assertEqual(broken.locator('.eq-bay').count(), 8)
+        self.assertEqual(broken.locator('.eq-bay.level-critical').inner_text().strip(), '5')
+        nas = page.locator('.eq-card', has_text='backup-nas')
+        self.assertEqual(
+            nas.locator('.eq-bay b').all_inner_texts(), ['1', '2', '3', '4']
+        )  # not the number of the model
+        self.assertNotEqual(nas.locator('.eq-gauge.level-warning [data-w="92"]').evaluate('e => e.style.width'), '')
+        self.assertEqual(
+            page.locator('.eq-card', has_text='files-1').locator('.eq-box').count(), 0
+        )  # nothing read, nothing drawn
+        page.click('.fw-tabs a:has-text("Stockage")')
+        expect(page.locator('.eq-card')).to_have_count(2)
+
+        self.visit(page, '#/equipment/80')  # the card leads to its server
+        self.assertIn('hypervisor-1', page.inner_text('.ups-head'))
+        lines = page.locator('.eq-members .ups-net')
+        self.assertIn('Branché sur le port', lines.nth(0).inner_text())
+        self.assertIn('2 appareils derrière ce port', lines.nth(1).inner_text())
+        lines.nth(0).locator('.ups-switch').click()
+        page.wait_for_selector('.who')
+        self.assertIn('port=63', page.url)
+        page.click('a[href="#/equipment/70"]', timeout=5000)
+        page.wait_for_selector('.eq-alone')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_equipment_widget_chosen_and_unfolded(self):
+        page = self.equipment_page(widgets=[dict(id='w1', type='equipment', since='3.1.0', options=dict(folded=True))])
+        self.visit(page, '#/')
+        widget = page.locator('[data-widget="w1"]')
+        expect(widget.locator('.ups-line')).to_have_count(6)  # one line each; those only pinged are not chosen at first
+        self.assertIn('1 disque en défaut', widget.locator('.ups-line', has_text='hypervisor-1').inner_text())
+        widget.locator('[data-ups-pick]').click()
+        widget.locator('[data-ups-choice="71"]').uncheck()
+        widget.locator('[data-ups-choice="76"]').check()
+        expect(widget.locator('.ups-line', has_text='hypervisor-2')).to_have_count(0)
+        expect(widget.locator('.ups-line', has_text='print-server')).to_have_count(1)
+        page.keyboard.press('Escape')
+        widget.locator('[data-ups-fold]').click()
+        expect(widget.locator('.ups-health')).to_have_count(6)
+        page.reload()  # both choices are kept
+        expect(widget.locator('.ups-health')).to_have_count(6)
+        widget.locator('.ups-health', has_text='backup-nas').click()
+        page.wait_for_selector('.eq-alone')
+        self.assertIn('#/equipment/73', page.url)
         self.assertEqual(page.problems, [])
         page.context.close()
 

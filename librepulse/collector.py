@@ -22,6 +22,7 @@ from . import GENERATOR, VERSION
 from . import config as configuration
 from .analysis import cabling as C
 from .analysis import endpoints as E
+from .analysis import equipment as Q
 from .analysis import faceplate as F
 from .analysis import firewalls as W
 from .analysis import loops as L
@@ -239,6 +240,7 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
     )
     writer.write('firewalls', 'firewalls.json', dict(firewalls=_firewalls(lnms, switches, net)))
     writer.write('ups', 'ups.json', dict(ups=_ups(lnms)))
+    writer.write('equipment', 'equipment.json', dict(equipment=_equipment(lnms)))
     writer.write('links', 'links.json', T.link_map(switches, wiring))
 
     traffic = T.traffic_history(
@@ -491,6 +493,38 @@ def _ups(lnms: LibreNMS) -> list[dict[str, Any]]:
         for d in devices
     )
     return sorted((u for u in found if u), key=lambda u: (u['name'].lower(), u['device_id']))
+
+
+def _equipment(lnms: LibreNMS) -> list[dict[str, Any]]:
+    """Servers, storage and Wi-Fi controllers. Of the « wireless » devices, most are access points followed by ping."""
+    devices = [
+        d
+        for d in lnms.devices_of_types(('server', 'management', 'storage', 'wireless'))
+        if d['type'] != 'wireless' or d.get('os') not in ('ping', '', None)
+    ]
+    if not devices:
+        return []
+    addresses, down, controllers = (
+        lnms.management_addresses(),
+        lnms.open_device_outages(),
+        lnms.wireless_controller_ids(),
+    )
+    rows = []
+    for d in devices:
+        dev = d['device_id']
+        sensors = lnms.sensors(dev, Q.SENSOR_CLASSES, silenced=True)
+        rows.append(
+            dict(
+                device=d,
+                member=Q.member(d, addresses.get(dev, ''), down.get(dev)),
+                parts=Q.parts(sensors),
+                load=Q.load(lnms.processors(dev), lnms.memory_pools(dev)),
+                volumes=Q.volumes(lnms.volumes(dev)),
+                wifi=Q.wifi(sensors, dev in controllers) if d['type'] == 'wireless' else None,
+                location=lnms.location(d.get('location_id')),
+            )
+        )
+    return Q.machines(rows)
 
 
 def _read_switch(lnms: LibreNMS, dev: int, activity: dict) -> F.SwitchData | None:

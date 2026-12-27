@@ -18,7 +18,8 @@
   "server": "Server",
   "firewalls": "Firewalls",
   "alerts": "Security alerts",
-  "ups": "UPSs"
+  "ups": "UPSs",
+  "equipment": "Equipment"
  },
  "common": {
   "unknown": "unknown",
@@ -159,7 +160,8 @@
    "networks": "IP networks, DNS servers and device names",
    "export": "Export the list of switches (CSV)",
    "organise": "Put the tiles, entities, switches and groups in order (drag and drop)",
-   "ups": "UPSs followed by LibreNMS: drawing, battery, runtime, switch port"
+   "ups": "UPSs followed by LibreNMS: drawing, battery, runtime, switch port",
+   "equipment": "Servers, storage and Wi-Fi controllers followed by LibreNMS: disks, power supplies, memory, volumes"
   },
   "tile": {
    "switches": {
@@ -653,6 +655,10 @@
     "ups": {
      "name": "Health of the UPSs",
      "help": "The UPSs of your choice at a glance: state, battery, runtime, load, temperature. “Reduce” keeps the essentials only."
+    },
+    "equipment": {
+     "name": "Equipment health",
+     "help": "The servers, storage and Wi-Fi controllers of your choice: state, what is faulty, memory, fullest volume. “Unfold” shows the detail."
     }
    },
    "grip": "Drag to move",
@@ -2639,7 +2645,8 @@
    "poller": "Poller",
    "librenms_version": "LibreNMS version",
    "stp_bridges": "Spanning tree address of the switches",
-   "aggregates": "Members of the aggregates"
+   "aggregates": "Members of the aggregates",
+   "volumes": "Volumes of the servers and storage"
   },
   "request": {
    "collect": "Collection now",
@@ -3839,6 +3846,191 @@
   },
   "and": " and ",
   "minutes": "{count} min"
+ },
+ "equipment": {
+  "unnamed": "Unnamed machine",
+  "subtitle": {
+   "one": "{count} machine followed by LibreNMS",
+   "other": "{count} machines followed by LibreNMS"
+  },
+  "all": "All",
+  "kinds": {
+   "server": "Servers",
+   "storage": "Storage",
+   "wifi_controller": "Wi-Fi controllers"
+  },
+  "kind": {
+   "server": "Server",
+   "storage": "Storage",
+   "wifi_controller": "Wi-Fi controller"
+  },
+  "back": "All equipment",
+  "gone": "This machine is no longer in the data.",
+  "nothing": "LibreNMS follows no server, storage or Wi-Fi controller: once added to LibreNMS, their disks, power supplies and volumes show here.",
+  "open_from_port": "See the page of this machine",
+  "followed": {
+   "server": {
+    "one": "{count} server followed by LibreNMS: see its page",
+    "other": "{count} servers followed by LibreNMS: see their pages"
+   },
+   "storage": {
+    "one": "{count} storage followed by LibreNMS: see its page",
+    "other": "{count} storage units followed by LibreNMS: see their pages"
+   },
+   "wifi_controller": {
+    "one": "{count} Wi-Fi controller followed by LibreNMS: see its page",
+    "other": "{count} Wi-Fi controllers followed by LibreNMS: see their pages"
+   }
+  },
+  "health": {
+   "ok": "Healthy",
+   "warning": "To watch",
+   "critical": "Urgent",
+   "unknown": "Unknown",
+   "offline": "Not answering",
+   "ping": "Answers ping"
+  },
+  "reason": {
+   "offline": "not answering",
+   "card_offline": "management card unreachable",
+   "disk": {
+    "one": "{count} faulty disk",
+    "other": "{count} faulty disks"
+   },
+   "array": {
+    "one": "{count} faulty RAID array or controller",
+    "other": "{count} faulty RAID arrays or controllers"
+   },
+   "supply": {
+    "one": "{count} faulty power supply",
+    "other": "{count} faulty power supplies"
+   },
+   "fan": {
+    "one": "{count} faulty fan",
+    "other": "{count} faulty fans"
+   },
+   "module": {
+    "one": "{count} faulty memory module",
+    "other": "{count} faulty memory modules"
+   },
+   "processor": {
+    "one": "{count} faulty processor",
+    "other": "{count} faulty processors"
+   },
+   "sectors": {
+    "one": "{count} disk with bad sectors",
+    "other": "{count} disks with bad sectors"
+   },
+   "endurance": {
+    "one": "{count} worn-out SSD",
+    "other": "{count} worn-out SSDs"
+   },
+   "temperature": {
+    "one": "{count} temperature too high",
+    "other": "{count} temperatures too high"
+   },
+   "volume": {
+    "one": "{count} volume almost full",
+    "other": "{count} volumes almost full"
+   },
+   "licences": "no access point licence left",
+   "state": {
+    "one": "{count} state to check",
+    "other": "{count} states to check"
+   }
+  },
+  "reason_names": "{reason}: {names}",
+  "role": {
+   "system": "System",
+   "card": "Management card"
+  },
+  "with_card": "{card} card",
+  "up_for": "up for {duration}",
+  "old": "{name} no longer answers LibreNMS. Values of the last reading: {time}.",
+  "old_since": "{name} has not answered LibreNMS since {since} ({ago}). Values of the last reading: {time}.",
+  "drawing": "{name}: diagram of the parts that are read",
+  "part": {
+   "disks": "Disks",
+   "fans": "Fans",
+   "board": "Processors and memory",
+   "modules": "Memory",
+   "supplies": "Power supplies"
+  },
+  "fan_rpm": "{value} rpm",
+  "fan_percent": "{value}%",
+  "modules": {
+   "one": "{count} module",
+   "other": "{count} modules"
+  },
+  "empty_slot": "{name} · empty slot, or nothing said",
+  "cpu_n": "CPU {n}",
+  "endurance": "{percent}% endurance left",
+  "sectors": {
+   "one": "{count} bad sector",
+   "other": "{count} bad sectors"
+  },
+  "cpu": "Processor",
+  "cpus": {
+   "one": "{count} logical processor",
+   "other": "{count} logical processors"
+  },
+  "memory": "Memory",
+  "swap": "Swap used",
+  "power": "Power draw",
+  "fullest": "Fullest volume",
+  "used_of": "{used} of {size}",
+  "licences": "Access point licences",
+  "licences_used": "{used} of {total}",
+  "access_points": {
+   "one": "access point connected",
+   "other": "access points connected"
+  },
+  "unit": {
+   "mb": "MB",
+   "gb": "GB",
+   "tb": "TB",
+   "pb": "PB",
+   "rpm": "rpm"
+  },
+  "readings": "Probes and states",
+  "probe": "Temperature probe",
+  "limit": "limit {value} °C",
+  "volumes": "Volumes",
+  "col": {
+   "disk": "Disk",
+   "state": "State",
+   "temperature": "Temperature",
+   "endurance": "Endurance left",
+   "sectors": "Bad sectors"
+  },
+  "network": "Network connection",
+  "plugged": "Plugged into port",
+  "through": "Seen through port",
+  "unseen": "Unknown switch port: no followed switch has seen this address in the last 7 days.",
+  "serial": "serial number {serial}",
+  "ping_title": "Followed by ping only",
+  "ping_help": "LibreNMS knows whether they answer, nothing more: added with SNMP, they would have a full page",
+  "stat": {
+   "followed": "machines followed",
+   "to_watch": "to watch",
+   "offline": "not answering",
+   "ping": "followed by ping only",
+   "power": "drawn in all by those that measure it"
+  },
+  "widget": {
+   "chosen": {
+    "one": "{count} machine chosen",
+    "other": "{count} machines chosen"
+   },
+   "choose": "Machines to show",
+   "none_chosen": "No machine chosen: tick some in the list above.",
+   "all": "All equipment",
+   "aps": {
+    "one": "{count} access point",
+    "other": "{count} access points"
+   },
+   "memory": "memory {percent}%"
+  }
  },
  "age": {
   "polled": "LibreNMS has not read the switches since {date}.",

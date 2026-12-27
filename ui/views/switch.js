@@ -8,6 +8,7 @@ import { t, code, language, hasKey } from '../core/i18n.js';
 import { load, loadFaceplate } from '../core/data.js';
 import { loadLoops, loopOnPort, loopWord, loopTodo } from '../core/loops.js';
 import { loadUps } from '../core/ups.js';
+import { loadEquipment } from '../core/equipment.js';
 import { bitRate, speed, number, duration, shortDate } from '../core/format.js';
 import { link } from '../core/router.js';
 import { icon, tileIcon, deviceSymbol } from '../core/icons.js';
@@ -22,7 +23,7 @@ import { tile as pastelTile, countUp } from '../components/tiles.js';
 import { accessPoints, faceplate, aggregateRing, ownCable, portBadge, portSummary, isFree, ALERTS, outageWatchCount } from '../components/faceplate.js';
 import { aggregateOf, aggregatesCard } from '../components/aggregates.js';
 import { portSheet, bindSheet } from './port-sheet.js';
-import { noteUps } from '../components/port-who.js';
+import { noteEquipment, noteUps } from '../components/port-who.js';
 import { family } from '../components/commands.js';
 import { printReport } from '../components/report.js';
 import { canWrite, request, ApiError } from '../core/api.js';
@@ -324,8 +325,9 @@ export async function show(main, route) {
   }
   const read = await loadFaceplate(summary.path);
   let doc = withDeskVerdicts(read);
-  const [loops, ups] = await Promise.all([loadLoops(), loadUps()]);
+  const [loops, ups, equipment] = await Promise.all([loadLoops(), loadUps(), loadEquipment()]);
   noteUps(ups);
+  noteEquipment(equipment);
   const loopOf = (p) => loopOnPort(loops, p.port_id);
   // links to a neighbour only when LibrePulse follows it (an access point known to LibreNMS has no faceplate)
   const followed = new Set(list.switches.map((s) => s.device_id));

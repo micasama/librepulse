@@ -33,7 +33,7 @@ namespace LibrePulse;
 
 require_once __DIR__ . '/logs.php';
 
-const CONTRACT_VERSION = '1.4.0';
+const CONTRACT_VERSION = '1.5.0';
 const DEVICE_TYPES = [
     'workstation', 'laptop', 'phone', 'printer', 'camera', 'access_point', 'server', 'storage', 'virtual_machine',
     'virtual_host', 'building_automation', 'payment_terminal', 'access_control', 'audio_video', 'firewall',

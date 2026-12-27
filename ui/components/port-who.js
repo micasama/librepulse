@@ -12,6 +12,7 @@ import { chip, proofLevel, deviceBadge, deskButtons, normaliseMac } from './ui.j
 import { deskToCheck } from '../core/choices.js';
 import { accessPoints, ownCable } from './faceplate.js';
 import { upsLink } from '../core/ups.js';
+import { machineLink } from '../core/equipment.js';
 
 const SHOWN = 6;  // devices shown before « see the others »
 const HOSTS = ['virtual_host', 'server'];
@@ -75,10 +76,11 @@ const here = (d) => (isThere(d) ? chip('ok', t('who.present')) : chip('muted', t
 function deviceCard(d, { small = false, state = null, title = null } = {}) {
   const name = d.name || d.ip || d.mac;
   const followed = d.ip && upsByAddress.get(d.ip);
+  const machine = d.ip && machinesByAddress.get(d.ip);
   return html`<div class="who-device${small ? ' small' : ''}${isThere(d) ? '' : ' gone'}" data-mac="${d.mac}">
     ${small ? html`<i class="who-dot"></i>` : deviceBadge(d.type, d.vendor)}
     <div class="neighbour-text"><b>${title || name}</b> <span class="muted-small">${code('device_type', d.type)}</span> ${small ? '' : state || here(d)}${sure(d) ? '' : html` ${proofLevel(d.proof_level, proofText(d))}`}
-      ${facts([d.name ? d.ip : '', name === d.mac ? '' : d.mac, d.vendor])}${followed ? html`<a class="ups-open" href="${upsLink(followed)}">${t('ups.open_from_port')} →</a>` : ''}</div>
+      ${facts([d.name ? d.ip : '', name === d.mac ? '' : d.mac, d.vendor])}${followed ? html`<a class="ups-open" href="${upsLink(followed)}">${t('ups.open_from_port')} →</a>` : ''}${machine ? html`<a class="ups-open" href="${machineLink(machine)}">${t('equipment.open_from_port')} →</a>` : ''}</div>
     ${small && !isThere(d) ? html`<span class="who-date">${t('port.seen', { date: shortDate(d.last_seen) })}</span>` : ''}${editButton(d)}</div>`;
 }
 
@@ -86,6 +88,12 @@ function deviceCard(d, { small = false, state = null, title = null } = {}) {
 let upsByAddress = new Map();
 export function noteUps(doc) {
   upsByAddress = new Map((doc ? doc.ups : []).filter((u) => u.address).map((u) => [u.address, u]));
+}
+
+// Servers, storage and Wi-Fi controllers LibreNMS follows, by the address of the system and of its management card.
+let machinesByAddress = new Map();
+export function noteEquipment(doc) {
+  machinesByAddress = new Map((doc ? doc.equipment : []).flatMap((m) => m.members.filter((x) => x.address).map((x) => [x.address, m])));
 }
 
 const plate = (name, tone = '') => html`<span class="who-icon ${tone}">${icon(name, 24)}</span>`;

@@ -1,0 +1,717 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/equipment.schema.json",
+ "title": "Servers, storage and Wi-Fi controllers (since 1.5.0)",
+ "description": "One entry per machine followed by LibreNMS, whatever the brand. A value LibreNMS does not read is null or an empty list, never zero.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "type": "string",
+   "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+  },
+  "document": {
+   "const": "equipment"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "equipment": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "device_id": {
+      "$ref": "common.schema.json#/$defs/device_id",
+      "description": "the system, or its management card when LibreNMS does not follow the system"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "server",
+       "storage",
+       "wifi_controller"
+      ]
+     },
+     "name": {
+      "type": "string"
+     },
+     "brand": {
+      "type": "string",
+      "description": "empty when not recognised"
+     },
+     "model": {
+      "type": "string"
+     },
+     "serial": {
+      "type": "string"
+     },
+     "location": {
+      "type": "string"
+     },
+     "reachable": {
+      "type": "boolean",
+      "description": "the device `device_id` answers"
+     },
+     "members": {
+      "type": "array",
+      "description": "devices of LibreNMS that are this machine: a server and its card are joined by their serial number only",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "device_id": {
+         "$ref": "common.schema.json#/$defs/device_id"
+        },
+        "role": {
+         "type": "string",
+         "enum": [
+          "system",
+          "card"
+         ],
+         "description": "card: management card (iDRAC, iLO...)"
+        },
+        "name": {
+         "type": "string"
+        },
+        "address": {
+         "type": "string",
+         "description": "IP address LibreNMS polls, empty when unknown"
+        },
+        "system": {
+         "type": "string",
+         "description": "operating system or name of the card, empty when not recognised"
+        },
+        "version": {
+         "type": "string"
+        },
+        "uptime_seconds": {
+         "type": [
+          "integer",
+          "null"
+         ],
+         "minimum": 0
+        },
+        "reachable": {
+         "type": "boolean"
+        },
+        "down_since": {
+         "anyOf": [
+          {
+           "$ref": "common.schema.json#/$defs/unix_time"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "polled_at": {
+         "anyOf": [
+          {
+           "$ref": "common.schema.json#/$defs/unix_time"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "device_id",
+        "role",
+        "name",
+        "address",
+        "system",
+        "version",
+        "uptime_seconds",
+        "reachable",
+        "down_since",
+        "polled_at"
+       ]
+      }
+     },
+     "hardware_from": {
+      "$ref": "common.schema.json#/$defs/device_id",
+      "description": "member that the parts were read from"
+     },
+     "detailed": {
+      "type": "boolean",
+      "description": "false: LibreNMS only knows whether it answers (ping)"
+     },
+     "health": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "warning",
+       "critical",
+       "unknown"
+      ],
+      "description": "worst of `reasons`; unknown: answers, but nothing else is read"
+     },
+     "reasons": {
+      "type": "array",
+      "description": "what is to be looked at, the most serious first",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "type": "string",
+         "enum": [
+          "offline",
+          "card_offline",
+          "disk",
+          "array",
+          "supply",
+          "fan",
+          "module",
+          "processor",
+          "sectors",
+          "endurance",
+          "temperature",
+          "volume",
+          "licences",
+          "state"
+         ]
+        },
+        "level": {
+         "type": "string",
+         "enum": [
+          "critical",
+          "warning"
+         ]
+        },
+        "count": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "names": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "maxItems": 3
+        }
+       },
+       "required": [
+        "code",
+        "level",
+        "count",
+        "names"
+       ]
+      }
+     },
+     "cpu_percent": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "minimum": 0,
+      "description": "mean of the processors"
+     },
+     "cpu_count": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 1,
+      "description": "processors LibreNMS reads (threads on most systems)"
+     },
+     "cpu_model": {
+      "type": "string"
+     },
+     "memory_percent": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "memory_bytes": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "swap_percent": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "power_w": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "power drawn by the box"
+     },
+     "volumes": {
+      "type": "array",
+      "description": "the fullest first; memory file systems left out",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "size_bytes": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "used_bytes": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "percent": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "name",
+        "size_bytes",
+        "used_bytes",
+        "percent"
+       ]
+      }
+     },
+     "wifi": {
+      "anyOf": [
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "access_points": {
+          "type": [
+           "integer",
+           "null"
+          ],
+          "description": "access points connected"
+         },
+         "licences_total": {
+          "type": [
+           "integer",
+           "null"
+          ]
+         },
+         "licences_used": {
+          "type": [
+           "integer",
+           "null"
+          ]
+         },
+         "licences_left": {
+          "type": [
+           "integer",
+           "null"
+          ]
+         }
+        },
+        "required": [
+         "access_points",
+         "licences_total",
+         "licences_used",
+         "licences_left"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "disks": {
+      "type": "array",
+      "description": "physical disks",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "level": {
+         "type": "string",
+         "enum": [
+          "ok",
+          "warning",
+          "critical",
+          "unknown"
+         ],
+         "description": "as LibreNMS translates the state; unknown: empty slot, or nothing said"
+        },
+        "text": {
+         "type": "string",
+         "description": "state in the words of the brand, empty when none"
+        },
+        "temperature_c": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "temperature_high": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "endurance_percent": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "description": "writes an SSD can still take"
+        },
+        "bad_sectors": {
+         "type": [
+          "integer",
+          "null"
+         ],
+         "minimum": 0
+        }
+       },
+       "required": [
+        "name",
+        "level",
+        "text",
+        "temperature_c",
+        "temperature_high",
+        "endurance_percent",
+        "bad_sectors"
+       ]
+      }
+     },
+     "arrays": {
+      "type": "array",
+      "description": "RAID arrays, pools and their controllers",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "level": {
+         "type": "string",
+         "enum": [
+          "ok",
+          "warning",
+          "critical",
+          "unknown"
+         ],
+         "description": "as LibreNMS translates the state; unknown: empty slot, or nothing said"
+        },
+        "text": {
+         "type": "string",
+         "description": "state in the words of the brand, empty when none"
+        },
+        "kind": {
+         "type": "string",
+         "enum": [
+          "array",
+          "controller"
+         ]
+        }
+       },
+       "required": [
+        "name",
+        "level",
+        "text",
+        "kind"
+       ]
+      }
+     },
+     "supplies": {
+      "type": "array",
+      "description": "power supplies",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "level": {
+         "type": "string",
+         "enum": [
+          "ok",
+          "warning",
+          "critical",
+          "unknown"
+         ],
+         "description": "as LibreNMS translates the state; unknown: empty slot, or nothing said"
+        },
+        "text": {
+         "type": "string",
+         "description": "state in the words of the brand, empty when none"
+        },
+        "voltage_v": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "current_a": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "power_w": {
+         "type": [
+          "number",
+          "null"
+         ]
+        }
+       },
+       "required": [
+        "name",
+        "level",
+        "text",
+        "voltage_v",
+        "current_a",
+        "power_w"
+       ]
+      }
+     },
+     "fans": {
+      "type": "array",
+      "description": "fans",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "level": {
+         "type": "string",
+         "enum": [
+          "ok",
+          "warning",
+          "critical",
+          "unknown"
+         ],
+         "description": "as LibreNMS translates the state; unknown: empty slot, or nothing said"
+        },
+        "text": {
+         "type": "string",
+         "description": "state in the words of the brand, empty when none"
+        },
+        "speed": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "unit": {
+         "type": "string",
+         "enum": [
+          "rpm",
+          "%"
+         ]
+        }
+       },
+       "required": [
+        "name",
+        "level",
+        "text",
+        "speed",
+        "unit"
+       ]
+      }
+     },
+     "modules": {
+      "type": "array",
+      "description": "memory modules",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "level": {
+         "type": "string",
+         "enum": [
+          "ok",
+          "warning",
+          "critical",
+          "unknown"
+         ],
+         "description": "as LibreNMS translates the state; unknown: empty slot, or nothing said"
+        },
+        "text": {
+         "type": "string",
+         "description": "state in the words of the brand, empty when none"
+        }
+       },
+       "required": [
+        "name",
+        "level",
+        "text"
+       ]
+      }
+     },
+     "processors": {
+      "type": "array",
+      "description": "processor sockets",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "level": {
+         "type": "string",
+         "enum": [
+          "ok",
+          "warning",
+          "critical",
+          "unknown"
+         ],
+         "description": "as LibreNMS translates the state; unknown: empty slot, or nothing said"
+        },
+        "text": {
+         "type": "string",
+         "description": "state in the words of the brand, empty when none"
+        },
+        "model": {
+         "type": "string"
+        },
+        "temperature_c": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "temperature_high": {
+         "type": [
+          "number",
+          "null"
+         ]
+        }
+       },
+       "required": [
+        "name",
+        "level",
+        "text",
+        "model",
+        "temperature_c",
+        "temperature_high"
+       ]
+      }
+     },
+     "temperatures": {
+      "type": "array",
+      "description": "other probes, the nearest to its limit first",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "value": {
+         "type": "number"
+        },
+        "high": {
+         "type": [
+          "number",
+          "null"
+         ]
+        }
+       },
+       "required": [
+        "name",
+        "value",
+        "high"
+       ]
+      }
+     },
+     "states": {
+      "type": "array",
+      "description": "other states read by LibreNMS",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "text": {
+         "type": "string"
+        },
+        "level": {
+         "type": "string",
+         "enum": [
+          "critical",
+          "warning",
+          "info",
+          "ok",
+          "unknown"
+         ]
+        },
+        "overall": {
+         "type": "boolean",
+         "description": "state of the whole box"
+        }
+       },
+       "required": [
+        "name",
+        "text",
+        "level",
+        "overall"
+       ]
+      }
+     }
+    },
+    "required": [
+     "device_id",
+     "kind",
+     "name",
+     "brand",
+     "model",
+     "serial",
+     "location",
+     "reachable",
+     "members",
+     "hardware_from",
+     "detailed",
+     "health",
+     "reasons",
+     "cpu_percent",
+     "cpu_count",
+     "cpu_model",
+     "memory_percent",
+     "memory_bytes",
+     "swap_percent",
+     "power_w",
+     "volumes",
+     "wifi",
+     "disks",
+     "arrays",
+     "supplies",
+     "fans",
+     "modules",
+     "processors",
+     "temperatures",
+     "states"
+    ]
+   }
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "equipment"
+ ]
+}

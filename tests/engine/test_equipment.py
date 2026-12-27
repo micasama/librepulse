@@ -1,0 +1,279 @@
+#!/usr/bin/env python3
+"""test_equipment.py - servers, storage and Wi-Fi controllers: the parts read from the sensors of each brand, a server and its
+card joined, what is to be looked at, what is not read left unknown. The rows have the shapes of real readings: the names, types
+and indexes LibreNMS gives (its own tests/data), with invented values.
+
+micasama - GPL-3.0-or-later
+"""
+
+import os
+import sys
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, ROOT)
+from librepulse.analysis import equipment as Q  # noqa: E402
+
+NOW = 1_796_126_400
+
+
+def sensor(cls, descr, value, index, kind='drac', **more):
+    return dict(
+        sensor_class=cls, sensor_type=kind, sensor_index=index, sensor_descr=descr, sensor_current=value, **more
+    )
+
+
+def state(kind, descr, index, text='ok', generic=0):
+    return sensor('state', descr, 1, index, kind, state_descr=text, state_generic_value=generic)
+
+
+def drac(disk=('online', 0), supply=('ok', 0), overall=('ok', 0)):
+    return [
+        state('drsGlobalSystemStatus', 'Global System', 'drsGlobalSystemStatus.0', *overall),
+        state('physicalDiskState', 'Solid State Disk 0:1:0', '1', 'online'),
+        state('physicalDiskState', 'Solid State Disk 0:1:1', '2', *disk),
+        state('virtualDiskState', 'VD-OS', '1', 'online'),
+        state('controllerState', 'PERC H965i Front (Embedded) RAID Controller in SL 1', 'controllerComponentStatus.1'),
+        state('processorDeviceStatus', 'Example 24-Core Processor', '1.1'),
+        state('processorDeviceStatusStatus', 'CPU0 Status', 'processorDeviceStatusStatus.1.1'),
+        state('memoryDeviceStatus', 'DIMM.Socket.A1', '1.1'),
+        state('memoryDeviceStatus', 'DIMM.Socket.A2', '1.2'),
+        state('IDRAC-MIB-SMIv2::powerSupplyStatus', 'PS1 Status', 'powerSupplyStatus.1.1'),
+        state('IDRAC-MIB-SMIv2::powerSupplyStatus', 'PS2 Status', 'powerSupplyStatus.1.2', *supply),
+        state('voltageProbeStatus', 'PS1 Voltage 1', '1.6'),
+        state('amperageProbeStatus', 'PS1 Current 1', '1.1'),
+        state('systemBatteryStatus', 'PERC1 ROMB Battery', '1.1'),
+        sensor('percent', 'Solid State Disk 0:1:0 Operation Progress', 0, 'physicalDiskProgress.1'),
+        sensor('percent', 'Solid State Disk 0:1:0 Remaining Rated Write Endurance', 97, 'physicalDiskRemainingRatedWriteEndurance.1'),
+        sensor('percent', 'Solid State Disk 0:1:1 Remaining Rated Write Endurance', 0, 'physicalDiskRemainingRatedWriteEndurance.2'),
+        sensor('fanspeed', 'Fan1A_1', 7800, '1.1', sensor_limit_low=600),
+        sensor('temperature', 'Inlet Temp', 22, '1.3', sensor_limit=42),
+        sensor('temperature', 'CPU0 Temp', 48, '1.2', sensor_limit=100),
+        sensor('voltage', 'PS1 Status', 229, 'powerSupplyCurrentInputVoltage.1.1'),
+        sensor('voltage', 'PS2 Status', 228, 'powerSupplyCurrentInputVoltage.1.2'),
+        sensor('current', 'PS1 Current 1', 0.7, '1.1'),
+        sensor('power', 'System Board Pwr Consumption', 181, '1.3'),
+    ]  # fmt: skip
+
+
+def row(sensors=(), volumes=(), cpus=(), pools=(), down_since=None, **device):
+    device = {
+        'device_id': 1, 'hostname': '10.98.10.71', 'sysName': 'host-1', 'type': 'server', 'os': 'linux', 'status': 1,
+        'last_polled_ts': NOW, **device,
+    }  # fmt: skip
+    return dict(
+        device=device,
+        member=Q.member(device, device['hostname'], down_since),
+        parts=Q.parts(list(sensors)),
+        load=Q.load(list(cpus), list(pools)),
+        volumes=Q.volumes(list(volumes)),
+        wifi=Q.wifi(list(sensors)) if device['type'] == 'wireless' else None,
+        location='',
+    )
+
+
+def one(*args, **kw):
+    (found,) = Q.machines([row(*args, **kw)])
+    return found
+
+
+def codes(m):
+    return [(r['code'], r['level'], r['names']) for r in m['reasons']]
+
+
+class Parts(unittest.TestCase):
+    def test_dell_card(self):
+        p = Q.parts(drac())
+        self.assertEqual(
+            [(d['name'], d['level']) for d in p['disks']], [(f'Solid State Disk 0:1:{i}', 'ok') for i in (0, 1)]
+        )
+        self.assertEqual([d['endurance_percent'] for d in p['disks']], [97, None])
+        self.assertEqual(
+            [(a['kind'], a['name'][:5]) for a in p['arrays']], [('array', 'VD-OS'), ('controller', 'PERC ')]
+        )
+        self.assertEqual(
+            [(s['name'], s['voltage_v'], s['current_a']) for s in p['supplies']],
+            [('PS1', 229, 0.7), ('PS2', 228, None)],
+        )
+        (cpu,) = p['processors']  # two tables of the MIB, and a probe, for the same socket
+        self.assertEqual((cpu['name'], cpu['model'], cpu['temperature_c']), ('CPU0', 'Example 24-Core Processor', 48))
+        self.assertEqual([m['name'] for m in p['modules']], ['A1', 'A2'])
+        self.assertEqual([(f['name'], f['speed'], f['level']) for f in p['fans']], [('Fan1A_1', 7800, 'ok')])
+        self.assertEqual([x['name'] for x in p['temperatures']], ['Inlet'])
+        self.assertEqual(p['power_w'], 181)
+        self.assertEqual(
+            [s['name'] for s in p['states']], ['Global System', 'PERC1 ROMB Battery']
+        )  # no healthy voltage probe
+
+    def test_hpe_card(self):
+        """Empty sockets are « other »: unknown, never a fault. The power is the sum of the supplies."""
+        p = Q.parts([
+            state('cpqDaPhyDrvCondition', 'Disk #Port 1I Box 6 Bay 4', 'cpqDaPhyDrvCondition.0.0'),
+            state('cpqDaLogDrvCondition', 'Logical Drive #1', 'cpqDaLogDrvCondition.0.1'),
+            state('cpqDaLogDrvStatus', 'Logical Drive Status #1', 'cpqDaLogDrvIndex.0.1', 'rebuilding', 1),
+            state('cpqDaLogDrvCondition', 'Logical Drive #1', 'cpqDaLogDrvCondition.2.1'),
+            state('cpqHeFltTolFanCondition', 'Fan #1', 'cpqHeFltTolFanCondition.0.1', 'other', 3),
+            state('cpqHeResMem2ModuleCondition', 'PROC 1 DIMM 1', 'cpqHeResMem2ModuleCondition.0'),
+            state('cpqHeResMem2ModuleCondition', 'PROC 1 DIMM 2', 'cpqHeResMem2ModuleCondition.1', 'other', 3),
+            state('cpqHeFltTolPowerSupplyCondition', 'PowerSupply #', 'cpqHeFltTolPowerSupplyCondition.0.1'),
+            state('cpqHeFltTolPowerSupplyCondition', 'PowerSupply #2', 'cpqHeFltTolPowerSupplyCondition.0.2'),
+            sensor('power', 'PowerSupply #1', 45, 'cpqHeFltTolPowerSupplyBay.0.1', 'hpe-ilo'),
+            sensor('power', 'PowerSupply #2', 42, 'cpqHeFltTolPowerSupplyBay.0.2', 'hpe-ilo'),
+            sensor('temperature', 'Port 1I Box 6 Bay 4', 54, 'cpqDaPhyDrvCurrentTemperature.0.0', 'hpe-ilo'),
+            sensor('temperature', 'memory', 0, 'cpqHeTemperatureCelsius.0.10', 'hpe-ilo'),
+        ])  # fmt: skip
+        self.assertEqual([(d['name'], d['temperature_c']) for d in p['disks']], [('Port 1I Box 6 Bay 4', 54)])
+        self.assertEqual([a['level'] for a in p['arrays']], ['warning', 'ok'])  # two controllers, each with its drive 1
+        self.assertEqual([m['level'] for m in p['modules']], ['ok', 'unknown'])
+        self.assertEqual([s['power_w'] for s in p['supplies']], [45, 42])
+        self.assertEqual((p['power_w'], p['fans'][0]['level'], p['temperatures']), (87, 'unknown', []))
+
+    def test_synology_and_qnap(self):
+        p = Q.parts([
+            state('systemStatusState', 'System', '0', 'Normal'),
+            state('powerStatusState', 'Power', '0', 'Normal'),
+            state('systemFanStatusState', 'FAN - System', '0', 'Normal'),
+            state('cpuFanStatusState', 'FAN - CPU', '0', 'Normal'),
+            state('upgradeAvailableState', 'Upgrade Availability', '0', 'Available', 1),
+            state('raidStatusState', 'Volume 1', '0', 'Normal'),
+            state('raidStatusState', 'Storage Pool 1', '1', 'Normal'),
+            state('diskStatusState', 'Disk 1 EXAMPLE', '0', 'Normal'),
+            state('diskHealthStatusState', 'Disk 1 EXAMPLE', '0', 'Warning', 1),
+            state('diskStatusState', '', '1', 'Normal'),  # old versions name no disk
+            sensor('temperature', 'Disk 1 EXAMPLE', 33, '0', 'dsm', sensor_limit=53),
+            sensor('temperature', 'System', 62, '99', 'dsm'),
+            sensor('count', 'Disk 1 EXAMPLE', -1, '0', 'dsm'),
+            sensor('count', '', 511, '1', 'dsm'),
+        ])  # fmt: skip
+        first, second = p['disks']
+        self.assertEqual(
+            (first['level'], first['text'], first['temperature_c'], first['bad_sectors']),
+            ('warning', 'Warning', 33, None),
+        )
+        self.assertEqual((second['level'], second['bad_sectors']), ('ok', 511))
+        self.assertEqual([len(p[k]) for k in ('arrays', 'fans', 'supplies', 'processors')], [2, 2, 1, 0])
+        self.assertEqual(
+            [(s['name'], s['level']) for s in p['states']], [('Upgrade Availability', 'info'), ('System', 'ok')]
+        )
+        p = Q.parts([
+            state('hdStatus', 'Disk 1', 'hdStatus.1', 'Ready'),
+            state('diskSmartInfo', 'Disk 1', 'diskSmartInfo.1', 'Good'),
+            state('systemFanStatus', 'FAN 1', 'systemFanStatus.1', 'Ok'),
+            state('systemPowerStatus', 'PSU 1', 'systemPowerStatus.1', 'Ok'),
+            sensor('fanspeed', 'FAN 1', 4504, 'systemFanSpeed.1', 'qnap'),
+            sensor('temperature', 'Disk 1 EXAMPLE (SATA)', 28, 'diskTemperture.1', 'qnap'),
+        ])  # fmt: skip
+        self.assertEqual([(d['name'], d['temperature_c']) for d in p['disks']], [('Disk 1 EXAMPLE (SATA)', 28)])
+        self.assertEqual([len(p[k]) for k in ('fans', 'supplies', 'temperatures')], [1, 1, 0])
+        self.assertEqual(p['fans'][0]['speed'], 4504)
+
+    def test_disks_in_the_order_of_their_numbers(self):
+        p = Q.parts([state('diskStatusState', f'Disk {n} EXAMPLE', str(i)) for i, n in enumerate((10, 3, 1))])
+        self.assertEqual([d['name'] for d in p['disks']], [f'Disk {n} EXAMPLE' for n in (1, 3, 10)])
+
+    def test_nothing_read(self):
+        p = Q.parts([])
+        self.assertIsNone(p.pop('power_w'))
+        self.assertTrue(all(v == [] for v in p.values()))
+
+
+class VolumesAndLoad(unittest.TestCase):
+    def test_volumes(self):
+        def volume(name, size, used, percent=None):
+            return dict(storage_descr=name, storage_size=size, storage_used=used, storage_perc=percent)
+
+        found = Q.volumes([
+            volume('/', 1000, 400, 40),
+            volume('/run', 100, 100, 100),
+            volume('/volume1', 5000, 4650, 93),
+            volume('/volume1/@docker', 5000, 4650, 93),
+            volume('C:\\ Label:System  Serial Number 0000', 2000, 500),
+            volume('/empty', 0, 0, 0),
+        ])  # fmt: skip
+        self.assertEqual([(v['name'], v['percent']) for v in found], [('/volume1', 93), ('/', 40), ('C:', 25)])
+
+    def test_load(self):
+        cpus = [dict(processor_usage=v, processor_descr='Example CPU') for v in (10, 30)]
+        pools = [
+            dict(mempool_class='virtual', mempool_perc=80, mempool_total=5),
+            dict(mempool_class='system', mempool_perc=42, mempool_total=1024),
+        ]
+        found = Q.load(cpus, pools)
+        self.assertEqual((found['cpu_percent'], found['cpu_count'], found['cpu_model']), (20, 2, 'Example CPU'))
+        self.assertEqual((found['memory_percent'], found['memory_bytes'], found['swap_percent']), (42, 1024, None))
+        self.assertTrue(all(not v for v in Q.load([], []).values()))
+
+
+class Machines(unittest.TestCase):
+    def pair(self, serial='BENCH71', card_serial='BENCH71', **card):
+        return [
+            row(os='vmware-esxi', hardware='Dell Inc. PowerEdge R6715', serial=serial),
+            row(drac(), device_id=2, sysName='card', hostname='10.98.10.72', type='management', os='drac', serial=card_serial, **card),
+        ]  # fmt: skip
+
+    def test_server_and_card_joined_by_serial_number_only(self):
+        (m,) = Q.machines(self.pair())
+        self.assertEqual(
+            (m['device_id'], m['name'], m['hardware_from'], m['brand'], m['model']),
+            (1, 'host-1', 2, 'Dell', 'PowerEdge R6715'),
+        )
+        self.assertEqual(
+            [(x['role'], x['system']) for x in m['members']], [('system', 'VMware ESXi'), ('card', 'iDRAC')]
+        )
+        self.assertEqual((len(m['disks']), m['health']), (2, 'ok'))
+        for serials in (('BENCH71', 'OTHER72'), ('', ''), ('None', 'None'), ('0000000', '0000000')):
+            self.assertEqual(len(Q.machines(self.pair(*serials))), 2, serials)
+
+    def test_clones_stay_apart(self):
+        rows = [*self.pair(), row(device_id=3, sysName='clone', serial='BENCH71')]
+        self.assertEqual(len(Q.machines(rows)), 3)
+
+    def test_what_is_to_be_looked_at(self):
+        hot = sensor('temperature', 'Exhaust Temp', 80, '1.9', sensor_limit=75)
+        cases = (
+            (drac(disk=('failed', 2), overall=('critical', 2)), 'critical', [('disk', 'critical', ['Solid State Disk 0:1:1'])]),
+            (drac(supply=('nonCritical', 1)), 'warning', [('supply', 'warning', ['PS2'])]),
+            (drac(overall=('critical', 2)), 'critical', [('state', 'critical', ['Global System'])]),
+            ([*drac(), hot], 'warning', [('temperature', 'warning', ['Exhaust'])]),
+        )  # fmt: skip
+        for sensors, health, expected in cases:
+            m = one(sensors)
+            self.assertEqual((m['health'], codes(m)), (health, expected))
+        for used, health in ((89, 'ok'), (90, 'warning'), (97, 'critical')):
+            m = one(volumes=[dict(storage_descr='/data', storage_size=100, storage_used=used, storage_perc=used)])
+            self.assertEqual(m['health'], health, used)
+
+    def test_unreachable(self):
+        """The last readings of a machine that does not answer say nothing about now, those of its card do."""
+        m = one(drac(disk=('failed', 2)), status=0, down_since=NOW - 60)
+        self.assertEqual((codes(m), m['members'][0]['down_since']), ([('offline', 'critical', ['host-1'])], NOW - 60))
+        (m,) = Q.machines(self.pair(status=0))
+        self.assertEqual((m['reachable'], codes(m)), (True, [('card_offline', 'warning', ['card'])]))
+
+    def test_ping_only(self):
+        m = one(os='ping', hardware='')
+        self.assertEqual((m['detailed'], m['health'], m['reasons'], m['cpu_percent']), (False, 'unknown', [], None))
+
+    def test_name_rather_than_address(self):
+        self.assertEqual(one(display='10.98.10.71')['name'], 'host-1')
+        self.assertEqual(one(display='Files')['name'], 'Files')
+        self.assertEqual(one(display='10.98.10.71', sysName='')['name'], '10.98.10.71')
+
+    def test_wifi_controller(self):
+        rows = [
+            sensor('count', 'Connected APs: node-1', 200, 'aps.1', 'ruckuswireless-sz'),
+            sensor('count', 'Connected APs: node-2', 63, 'aps.2', 'ruckuswireless-sz'),
+            sensor('count', 'AP Licenses: Consumed', 263, 'licenses.consumed', 'ruckuswireless-sz'),
+            sensor('count', 'AP Licenses: Remaining', 0, 'licenses.remaining', 'ruckuswireless-sz'),
+        ]
+        m = one(rows, type='wireless', os='ruckuswireless-sz')
+        self.assertEqual(
+            (m['kind'], m['brand'], codes(m)), ('wifi_controller', 'Ruckus', [('licences', 'warning', [])])
+        )
+        self.assertEqual(m['wifi'], dict(access_points=263, licences_total=263, licences_used=263, licences_left=0))
+        self.assertEqual(Q.machines([row(type='wireless', os='unifi')]), [])  # one access point, not a controller
+        self.assertEqual(Q.machines([row(type='management', os='opengear')]), [])  # console server
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -24,6 +24,7 @@ run "loops and broadcast storms" tests/engine/test_loops.py
 run "faceplates (models, port names)" tests/engine/test_chassis.py
 run "engine: firewalls (boxes, pairs)" tests/engine/test_firewalls.py
 run "engine: UPSs (every brand, battery, phases)" tests/engine/test_ups.py
+run "engine: servers, storage, Wi-Fi controllers" tests/engine/test_equipment.py
 run "anonymised copy of a real network" tests/engine/test_snapshot.py
 run "server tasks (requests, status, backup)" tests/server/test_tasks.py
 run "security alerts and news (sources)" tests/server/test_news.py

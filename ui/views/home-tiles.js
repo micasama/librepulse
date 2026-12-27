@@ -206,11 +206,11 @@ export function exportFindings(doc, open) {
   return findingsCsv(findingRows(doc, open) || []);
 }
 
-export function detail(doc, { endpoints, loops, ups }, open, entityOrder) {
+export function detail(doc, { endpoints, loops, ups, equipment }, open, entityOrder) {
   if (!open) return '';
   const type = deviceTypeOf(open);
   return detailCard(doc, endpoints, open, { picture: picture(open), deviceTile: type ? { type, name: tileName(open) } : null,
-    exportable: findingRows(doc, open) !== null, entityOrder, loops, ups });
+    exportable: findingRows(doc, open) !== null, entityOrder, loops, ups, equipment });
 }
 
 export const needsEndpoints = (ids) => ids.some((id) => deviceTypeOf(id) !== '');

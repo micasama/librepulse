@@ -1,0 +1,84 @@
+/* equipment.css - servers, storage, Wi-Fi controllers: drawing, gauges, page of a machine. The frame of the cards, the facts and
+   the network lines are those of ups.css. micasama - GPL-3.0-or-later */
+.eq-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 590px), 1fr)); }
+.eq-list.small { grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); }
+.eq-list + .eq-list { margin-top: 18px; }
+.eq-icon.server { background: linear-gradient(135deg, #4f8cff, #6d28d9); }
+.eq-icon.storage { background: linear-gradient(135deg, #f59e0b, #b45309); }
+.eq-icon.wifi_controller { background: linear-gradient(135deg, #22d3ee, #1d4ed8); }
+.eq-title { margin: 20px 0 8px; font-size: 14px; }
+.eq-followed { margin: 0 0 12px; }
+
+/* the box is dark in both themes, as the faceplates */
+.eq-box { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; border-radius: 13px; color: #e5eaf3; background: linear-gradient(180deg, #334155, #1e293b); border: 1px solid #475569; }
+.eq-box.old { opacity: .55; filter: grayscale(.7); }
+.eq-panel { flex: 1 1 auto; min-width: 0; padding: 8px 10px 10px; border-radius: 9px; background: rgba(11, 18, 32, .72); border: 1px solid #334155; }
+.eq-panel-title { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 7px; color: #93a1b8; font-size: 11.5px; white-space: nowrap; }
+.eq-panel-title small { color: #e5eaf3; font-size: 11.5px; font-weight: 650; }
+.eq-box .level-ok { --part: #34d399; }
+.eq-box .level-warning { --part: #fbbf24; }
+.eq-box .level-critical { --part: #f87171; }
+.eq-box .level-unknown { --part: #475569; }
+
+.eq-bays { display: flex; flex-wrap: wrap; gap: 4px; }
+.eq-bay { display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 30px; height: 62px; padding: 6px 0 4px; border-radius: 4px; background: linear-gradient(180deg, #26344f, #16203a); border: 1px solid #3b4a66; }
+.eq-bay i, .eq-arrays i, .eq-supply i { width: 7px; height: 7px; border-radius: 50%; background: var(--part); flex: none; }
+.eq-bay b { font-size: 12px; }
+.eq-bay small { color: #93a1b8; font-size: 10.5px; }
+.eq-bays.many .eq-bay { width: 22px; height: 46px; }
+.eq-bays.many .eq-bay small { display: none; }
+.eq-bay.level-warning, .eq-bay.level-critical, .eq-supply.level-warning, .eq-supply.level-critical, .eq-cpu.level-warning, .eq-cpu.level-critical { border-color: var(--part); background: color-mix(in srgb, var(--part) 24%, #16203a); }
+.eq-bay.level-unknown { opacity: .55; }
+.eq-arrays { display: flex; flex-wrap: wrap; gap: 3px 12px; margin-top: 7px; font-size: 11.5px; color: #cbd5e1; }
+.eq-arrays span { display: inline-flex; align-items: center; gap: 5px; overflow-wrap: anywhere; }
+
+.eq-fan-grid { display: grid; grid-template-columns: repeat(auto-fill, 28px); gap: 4px; min-width: 60px; }
+.eq-fans { flex: 0 1 178px; }
+.eq-fan svg { display: block; width: 28px; height: 28px; }
+.eq-fan circle { fill: #16203a; stroke: var(--part); stroke-width: 2; }
+.eq-fan path { fill: var(--part); opacity: .8; }
+.eq-fan g { transform-origin: 20px 20px; animation: eq-spin 2.4s linear infinite; }
+.eq-fan.still g, .eq-fan.level-critical g, .eq-fan.level-unknown g, .eq-box.old .eq-fan g { animation: none; }
+@keyframes eq-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .eq-fan g { animation: none; } }
+
+.eq-board-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.eq-cpu { display: grid; place-items: center; align-content: center; min-width: 62px; height: 62px; padding: 0 6px; border-radius: 6px; background: #16203a; border: 2px solid var(--part); }
+.eq-cpu small { color: #93a1b8; font-size: 11px; }
+.eq-cpu b { font-size: 13px; white-space: nowrap; }
+.eq-modules { display: flex; flex-wrap: wrap; gap: 3px; max-width: 200px; }
+.eq-modules i { width: 6px; height: 29px; border-radius: 2px; background: var(--part); opacity: .85; }
+.eq-modules i.level-unknown { background: none; border: 1px dashed #475569; }
+
+.eq-supply-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.eq-supply { display: grid; grid-template-columns: auto 1fr; align-items: center; align-content: center; gap: 2px 7px; min-width: 96px; height: 62px; padding: 0 9px; border-radius: 6px; background: #16203a; border: 1px solid #3b4a66; }
+.eq-supply b { font-size: 12.5px; }
+.eq-supply small { grid-column: 1 / -1; color: #cbd5e1; font-size: 11.5px; }
+
+.eq-gauges { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 16px; margin-top: 12px; }
+.eq-gauge { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 8px; font-size: 13px; }
+.eq-gauge span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.eq-gauge div { grid-column: 1 / -1; height: 7px; border-radius: 4px; overflow: hidden; background: rgba(148, 163, 184, .25); }
+.eq-gauge i { display: block; height: 100%; border-radius: 4px; background: #34d399; }
+.eq-gauge.level-load i { background: #4f8cff; }
+.eq-gauge.level-warning i { background: #fbbf24; }
+.eq-gauge.level-critical i { background: #f87171; }
+.eq-gauge.level-warning b { color: var(--warning); }
+.eq-gauge.level-critical b { color: var(--critical); }
+.eq-gauge small { grid-column: 1 / -1; color: var(--muted); font-size: 11.5px; min-height: 1em; }
+[data-theme="light"] .eq-gauge.level-warning b { color: #a16207; }
+[data-theme="light"] .eq-gauge.level-critical b { color: #b91c1c; }
+.eq-aps { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; }
+.eq-aps b { font-size: 24px; color: var(--text); margin-right: 4px; }
+
+.eq-alone .eq-bay { width: 40px; height: 78px; }
+.eq-alone .eq-bays.many .eq-bay { width: 30px; height: 60px; }
+.eq-alone .eq-cpu, .eq-alone .eq-supply { height: 78px; }
+.eq-members { display: grid; gap: 8px; }
+.eq-members .ups-net { margin: 0; }
+.eq-members .ups-net-card { min-width: 190px; }
+.eq-unseen { flex: 1; }
+.eq-foot { margin: 16px 0 0; }
+.detail-table.eq-disks td:nth-child(n), .detail-table.eq-disks th:nth-child(n) { display: table-cell; }
+.eq-health-row { grid-template-columns: repeat(auto-fit, minmax(62px, auto)); }
+@media (max-width: 900px) { .ups-line .ups-line-time { min-width: 0; } }

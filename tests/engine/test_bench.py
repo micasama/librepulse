@@ -30,7 +30,7 @@ from test_librenms import admin_ok  # noqa: E402
 BENCH = os.path.join(ROOT, 'bench')
 DOCUMENTS = {
     'meta', 'schema', 'anomalies', 'switches', 'faceplate', 'links', 'access_points', 'endpoints', 'vlans', 'networks',
-    'traffic', 'corrections', 'firewalls', 'loops', 'ups',
+    'traffic', 'corrections', 'firewalls', 'loops', 'ups', 'equipment',
 }  # fmt: skip
 NAMES = {'access_points': 'access-points'}
 
@@ -96,6 +96,19 @@ class Bench(unittest.TestCase):
         self.assertEqual((len(room['input']), len(room['output'])), (3, 1))
         self.assertEqual((room['battery']['percent'], room['battery']['runtime_minutes']), (82, 95))
         self.assertEqual((rack['name'], rack['health'], rack['reachable']), ('ups-rack', 'unknown', False))
+
+    def test_equipment(self):
+        """One machine for a server and its card, read end to end; the memory file system of the NAS is not a volume."""
+        found = {m['name']: m for m in self.documents(self.out[0])['equipment.json']['equipment']}
+        self.assertEqual(set(found), {'srv-1', 'host-1', 'srv-ping', 'nas-1', 'wlc-1'})
+        host, nas = found['host-1'], found['nas-1']
+        self.assertEqual([x['role'] for x in host['members']], ['system', 'card'])
+        self.assertEqual((host['health'], [r['code'] for r in host['reasons']]), ('critical', ['disk']))
+        self.assertEqual((host['memory_percent'], host['memory_bytes'], host['power_w']), (29, 549_027_020_800, 181))
+        self.assertEqual([(s['level'], s['voltage_v']) for s in host['supplies']], [('ok', 229)] * 2)
+        self.assertEqual([(v['name'], v['percent']) for v in nas['volumes']], [('/volume1', 93)])
+        self.assertEqual([d['temperature_c'] for d in nas['disks']], [33, 34])
+        self.assertEqual((found['srv-ping']['health'], found['srv-ping']['detailed']), ('unknown', False))
 
     def test_differences_with_reference_are_expected(self):
         r = run(os.path.join(BENCH, 'compare_engine.py'), self.ref, os.path.join(self.out[0], 'data'))

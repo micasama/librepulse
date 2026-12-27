@@ -18,7 +18,8 @@
   "server": "Serveur",
   "firewalls": "Pare-feux",
   "alerts": "Alertes de sécurité",
-  "ups": "Onduleurs"
+  "ups": "Onduleurs",
+  "equipment": "Équipements"
  },
  "common": {
   "unknown": "inconnu",
@@ -159,7 +160,8 @@
    "networks": "Réseaux IP, serveurs DNS et noms des appareils",
    "export": "Exporter la liste des switchs (CSV)",
    "organise": "Ranger les vignettes, les entités, les switchs et les groupes (glisser-déposer)",
-   "ups": "Onduleurs suivis par LibreNMS : schéma, batterie, autonomie, port du switch"
+   "ups": "Onduleurs suivis par LibreNMS : schéma, batterie, autonomie, port du switch",
+   "equipment": "Serveurs, stockage et contrôleurs Wi-Fi suivis par LibreNMS : disques, alimentations, mémoire, volumes"
   },
   "tile": {
    "switches": {
@@ -653,6 +655,10 @@
     "ups": {
      "name": "Santé des onduleurs",
      "help": "Les onduleurs de votre choix en un coup d'œil : état, batterie, autonomie, charge, température. « Réduire » ne garde que l'essentiel."
+    },
+    "equipment": {
+     "name": "Santé des équipements",
+     "help": "Les serveurs, stockages et contrôleurs Wi-Fi de votre choix : état, ce qui est en défaut, mémoire, volume le plus plein. « Déplier » montre le détail."
     }
    },
    "grip": "Glisser pour déplacer",
@@ -2639,7 +2645,8 @@
    "poller": "Relevés",
    "librenms_version": "Version de LibreNMS",
    "stp_bridges": "Adresse spanning tree des switchs",
-   "aggregates": "Membres des agrégats"
+   "aggregates": "Membres des agrégats",
+   "volumes": "Volumes des serveurs et du stockage"
   },
   "request": {
    "collect": "Collecte immédiate",
@@ -3839,6 +3846,191 @@
   },
   "and": " et ",
   "minutes": "{count} min"
+ },
+ "equipment": {
+  "unnamed": "Équipement sans nom",
+  "subtitle": {
+   "one": "{count} équipement suivi par LibreNMS",
+   "other": "{count} équipements suivis par LibreNMS"
+  },
+  "all": "Tous",
+  "kinds": {
+   "server": "Serveurs",
+   "storage": "Stockage",
+   "wifi_controller": "Contrôleurs Wi-Fi"
+  },
+  "kind": {
+   "server": "Serveur",
+   "storage": "Stockage",
+   "wifi_controller": "Contrôleur Wi-Fi"
+  },
+  "back": "Tous les équipements",
+  "gone": "Cet équipement n'est plus dans les données.",
+  "nothing": "LibreNMS ne suit aucun serveur, stockage ou contrôleur Wi-Fi : une fois ajoutés dans LibreNMS, leurs disques, leurs alimentations et leurs volumes s'affichent ici.",
+  "open_from_port": "Voir la fiche de l'équipement",
+  "followed": {
+   "server": {
+    "one": "{count} serveur suivi par LibreNMS : voir sa fiche",
+    "other": "{count} serveurs suivis par LibreNMS : voir leurs fiches"
+   },
+   "storage": {
+    "one": "{count} stockage suivi par LibreNMS : voir sa fiche",
+    "other": "{count} stockages suivis par LibreNMS : voir leurs fiches"
+   },
+   "wifi_controller": {
+    "one": "{count} contrôleur Wi-Fi suivi par LibreNMS : voir sa fiche",
+    "other": "{count} contrôleurs Wi-Fi suivis par LibreNMS : voir leurs fiches"
+   }
+  },
+  "health": {
+   "ok": "Bonne santé",
+   "warning": "À surveiller",
+   "critical": "Urgent",
+   "unknown": "Inconnue",
+   "offline": "Ne répond plus",
+   "ping": "Répond au ping"
+  },
+  "reason": {
+   "offline": "ne répond plus",
+   "card_offline": "carte de gestion injoignable",
+   "disk": {
+    "one": "{count} disque en défaut",
+    "other": "{count} disques en défaut"
+   },
+   "array": {
+    "one": "{count} grappe RAID ou contrôleur en défaut",
+    "other": "{count} grappes RAID ou contrôleurs en défaut"
+   },
+   "supply": {
+    "one": "{count} alimentation en défaut",
+    "other": "{count} alimentations en défaut"
+   },
+   "fan": {
+    "one": "{count} ventilateur en défaut",
+    "other": "{count} ventilateurs en défaut"
+   },
+   "module": {
+    "one": "{count} barrette mémoire en défaut",
+    "other": "{count} barrettes mémoire en défaut"
+   },
+   "processor": {
+    "one": "{count} processeur en défaut",
+    "other": "{count} processeurs en défaut"
+   },
+   "sectors": {
+    "one": "{count} disque avec secteurs défectueux",
+    "other": "{count} disques avec secteurs défectueux"
+   },
+   "endurance": {
+    "one": "{count} SSD en fin de vie",
+    "other": "{count} SSD en fin de vie"
+   },
+   "temperature": {
+    "one": "{count} température trop haute",
+    "other": "{count} températures trop hautes"
+   },
+   "volume": {
+    "one": "{count} volume presque plein",
+    "other": "{count} volumes presque pleins"
+   },
+   "licences": "plus de licence de borne libre",
+   "state": {
+    "one": "{count} état à vérifier",
+    "other": "{count} états à vérifier"
+   }
+  },
+  "reason_names": "{reason} : {names}",
+  "role": {
+   "system": "Système",
+   "card": "Carte de gestion"
+  },
+  "with_card": "carte {card}",
+  "up_for": "en service depuis {duration}",
+  "old": "{name} ne répond plus à LibreNMS. Valeurs du dernier relevé : {time}.",
+  "old_since": "{name} ne répond plus à LibreNMS depuis le {since} ({ago}). Valeurs du dernier relevé : {time}.",
+  "drawing": "{name} : schéma des composants relevés",
+  "part": {
+   "disks": "Disques",
+   "fans": "Ventilateurs",
+   "board": "Processeurs et mémoire",
+   "modules": "Mémoire",
+   "supplies": "Alimentations"
+  },
+  "fan_rpm": "{value} tr/min",
+  "fan_percent": "{value} %",
+  "modules": {
+   "one": "{count} barrette",
+   "other": "{count} barrettes"
+  },
+  "empty_slot": "{name} · emplacement vide ou non renseigné",
+  "cpu_n": "CPU {n}",
+  "endurance": "endurance restante {percent} %",
+  "sectors": {
+   "one": "{count} secteur défectueux",
+   "other": "{count} secteurs défectueux"
+  },
+  "cpu": "Processeur",
+  "cpus": {
+   "one": "{count} processeur logique",
+   "other": "{count} processeurs logiques"
+  },
+  "memory": "Mémoire",
+  "swap": "Mémoire swap utilisée",
+  "power": "Consommation",
+  "fullest": "Volume le plus plein",
+  "used_of": "{used} sur {size}",
+  "licences": "Licences de bornes",
+  "licences_used": "{used} sur {total}",
+  "access_points": {
+   "one": "borne Wi-Fi connectée",
+   "other": "bornes Wi-Fi connectées"
+  },
+  "unit": {
+   "mb": "Mo",
+   "gb": "Go",
+   "tb": "To",
+   "pb": "Po",
+   "rpm": "tr/min"
+  },
+  "readings": "Sondes et états",
+  "probe": "Sonde de température",
+  "limit": "seuil {value} °C",
+  "volumes": "Volumes",
+  "col": {
+   "disk": "Disque",
+   "state": "État",
+   "temperature": "Température",
+   "endurance": "Endurance restante",
+   "sectors": "Secteurs défectueux"
+  },
+  "network": "Branchement réseau",
+  "plugged": "Branché sur le port",
+  "through": "Vu à travers le port",
+  "unseen": "Port réseau inconnu : aucun switch suivi n'a vu cette adresse ces 7 derniers jours.",
+  "serial": "n° de série {serial}",
+  "ping_title": "Suivis par ping seulement",
+  "ping_help": "LibreNMS sait s'ils répondent, rien de plus : ajoutés en SNMP, ils auraient leur fiche complète",
+  "stat": {
+   "followed": "équipements suivis",
+   "to_watch": "à surveiller",
+   "offline": "ne répondent plus",
+   "ping": "suivis par ping seulement",
+   "power": "consommés au total par ceux qui la mesurent"
+  },
+  "widget": {
+   "chosen": {
+    "one": "{count} équipement choisi",
+    "other": "{count} équipements choisis"
+   },
+   "choose": "Équipements à afficher",
+   "none_chosen": "Aucun équipement choisi : la liste au-dessus permet d'en cocher.",
+   "all": "Tous les équipements",
+   "aps": {
+    "one": "{count} borne",
+    "other": "{count} bornes"
+   },
+   "memory": "mémoire {percent} %"
+  }
  },
  "age": {
   "polled": "LibreNMS ne relève plus les switchs depuis le {date}.",

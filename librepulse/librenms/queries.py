@@ -223,14 +223,19 @@ class LibreNMS:
 
     # -- UPSs --------------------------------------------------------------------------------------------------------
     def power_devices(self) -> list[dict[str, Any]]:
-        """Devices LibreNMS types as « power » (UPSs, and also outlet strips, transfer switches...): rows of `devices`
-        (DEVICE_COLUMNS), last_polled_ts in Unix seconds."""
+        """Devices LibreNMS types as « power » (UPSs, and also outlet strips, transfer switches...), see devices_of_types."""
+        return self.devices_of_types(['power'])
+
+    def devices_of_types(self, types: Iterable[str]) -> list[dict[str, Any]]:
+        """Enabled devices of these LibreNMS types: rows of `devices` (DEVICE_COLUMNS), last_polled_ts in Unix seconds."""
+        types = sorted(set(types))
         ignore = ' AND `ignore` = 0' if self._has('devices', 'ignore') else ''
         cols = self._columns('devices', DEVICE_COLUMNS)
         extra = 'UNIX_TIMESTAMP(last_polled)' if self._has('devices', 'last_polled') else 'NULL'
         rows = self.db.rows(
-            f"SELECT {cols}, {extra} AS last_polled_ts FROM devices WHERE type = 'power' AND disabled = 0{ignore} "
-            'ORDER BY device_id'
+            f'SELECT {cols}, {extra} AS last_polled_ts FROM devices WHERE type IN ({placeholders(types)}) '
+            f'AND disabled = 0{ignore} ORDER BY device_id',
+            types,
         )
         for r in rows:
             r['last_polled_ts'] = unix(r['last_polled_ts'])
@@ -686,6 +691,28 @@ class LibreNMS:
         if self._has('mempools', 'mempool_class'):
             sql += " AND (mempool_class = 'system' OR mempool_class IS NULL)"
         return [float(v) for v in self.db.column(sql, [int(device_id)]) if v is not None]
+
+    def processors(self, device_id: int) -> list[dict[str, Any]]:
+        """Processors: [{processor_usage, processor_descr}]."""
+        if not self._has('processors', 'device_id', 'processor_usage'):
+            return []
+        cols = self._columns('processors', ('processor_usage', 'processor_descr'))
+        return self.db.rows(f'SELECT {cols} FROM processors WHERE device_id = %s', [int(device_id)])
+
+    def memory_pools(self, device_id: int) -> list[dict[str, Any]]:
+        """Every memory pool: [{mempool_class, mempool_perc, mempool_total}] (pools deleted in LibreNMS left out)."""
+        if not self._has('mempools', 'device_id', 'mempool_perc'):
+            return []
+        cols = self._columns('mempools', ('mempool_class', 'mempool_perc', 'mempool_total'))
+        where = ' AND mempool_deleted = 0' if self._has('mempools', 'mempool_deleted') else ''
+        return self.db.rows(f'SELECT {cols} FROM mempools WHERE device_id = %s{where}', [int(device_id)])
+
+    def volumes(self, device_id: int) -> list[dict[str, Any]]:
+        """Volumes and file systems: [{storage_descr, storage_size, storage_used, storage_perc}], sizes in bytes."""
+        if not self.schema.feature_on('volumes'):
+            return []
+        cols = self._columns('storage', ('storage_descr', 'storage_size', 'storage_used', 'storage_perc'))
+        return self.db.rows(f'SELECT {cols} FROM storage WHERE device_id = %s ORDER BY storage_descr', [int(device_id)])
 
     def sensors(self, device_id: int, classes: Iterable[str], silenced: bool = False) -> list[dict[str, Any]]:
         """Sensors of these classes: [{sensor_class, sensor_type, sensor_index, sensor_descr, sensor_current, sensor_limit,
