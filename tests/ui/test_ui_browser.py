@@ -3518,14 +3518,61 @@ class Browser(unittest.TestCase):
 
         self.visit(page, '#/equipment/80')  # the card leads to its server
         self.assertIn('hypervisor-1', page.inner_text('.ups-head'))
-        lines = page.locator('.eq-members .ups-net')
-        self.assertIn('Branché sur le port', lines.nth(0).inner_text())
-        self.assertIn('2 appareils derrière ce port', lines.nth(1).inner_text())
-        lines.nth(0).locator('.ups-switch').click()
+        expect(page.locator('.ml-line')).to_have_count(2)
+        page.locator('.ml-line').first.click()
+        page.click('.panel.open .link-button')
         page.wait_for_selector('.who')
         self.assertIn('port=63', page.url)
         page.click('a[href="#/equipment/70"]', timeout=5000)
         page.wait_for_selector('.eq-alone')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_equipment_links_and_port_sheet(self):
+        page = self.equipment_page()
+        with open(os.path.join(EXAMPLES, 'endpoints.json'), encoding='utf-8') as f:
+            seen = json.load(f)
+        model = dict(seen['items'][0], type='server', vendor='Dell', port_description='', port_devices=None)
+        seen['items'] = [
+            dict(model, name=name, ip=ip, mac=mac, port=port, port_id=port_id, type=kind)
+            for name, ip, mac, port, port_id, kind in [
+                ('hypervisor-1', '10.98.10.70', '0a:00:00:00:70:00', 'GE1/0/1', 63, 'server'),
+                ('guest-1', '10.98.10.90', '00:50:56:00:90:01', 'GE1/0/1', 63, 'virtual_machine'),
+                ('', '10.98.10.80', '0a:00:00:00:80:00', 'GE1/0/24', 86, 'management_card'),
+                ('other-1', '10.98.10.99', '0a:00:00:00:99:00', 'GE1/0/24', 86, 'server'),
+            ]
+        ]
+        page.route(re.compile(r'/data/endpoints\.json'), lambda route: route.fulfill(json=seen))
+        self.visit(page, '#/equipment/70')
+        lines = page.locator('.ml-line')
+        expect(lines).to_have_count(2)  # one card seen by its MAC address, and the management card by its address
+        self.assertIn('vmnic0', lines.nth(0).inner_html())
+        self.assertEqual(page.locator('.ml-cable.shared').count(), 1)  # a virtual machine is not a device in between
+        self.assertIn('vmnic2', page.locator('.ml-rest', has_text='Non branchés').inner_text())
+        self.assertIn('vmnic1', page.locator('.ml-rest', has_text='Pas vus').inner_text())
+        sheet = page.locator('.panel')
+        page.locator('.rk .nic[data-nic="vmnic0"]').click()  # the port on the drawing
+        page.wait_for_selector('.panel.open')
+        self.assertIn('guest-1', sheet.inner_text())
+        self.assertIn('Côté switch'.lower(), sheet.inner_text().lower())
+        self.assertEqual(page.locator('.nic-on').count(), 2)  # the port and its cable
+        page.keyboard.press('Escape')
+        expect(page.locator('.panel.open')).to_have_count(0)
+        lines.nth(1).press('Enter')
+        page.wait_for_selector('.panel.open')
+        self.assertIn('1 autre appareil est vu sur ce port', sheet.inner_text())
+        page.click('.panel [data-close]')
+        page.click('.ml-chip[data-nic="vmnic2"]')
+        page.wait_for_selector('.panel.open')
+        self.assertIn('Rien de branché', sheet.inner_text())
+        page.click('.panel [data-close]')
+
+        self.visit(page, '#/equipment?kind=physical')  # the same sheet from the list
+        page.locator('.eq-card', has_text='hypervisor-1').locator('.nic[data-nic="vmnic0"]').click()
+        page.click('.panel.open .ml-end.to')
+        page.wait_for_selector('.who')
+        self.assertIn('port=63', page.url)
+        self.assertEqual(page.locator('.panel').count(), 1)  # that of the equipment left with its page
         self.assertEqual(page.problems, [])
         page.context.close()
 

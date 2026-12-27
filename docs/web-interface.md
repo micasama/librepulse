@@ -34,7 +34,7 @@ ui/
                    settings (attributes of the page), api (corrections), csv, icons, appearance (title, logo,
                    background and entity icons chosen in « Paramètres »), loops (what is said of a loop), news (which alerts, in which order), brands (logos: chosen, else those of LibreNMS), os-icons, motion (smooth dragging and resizing)
   components/      ups-drawing (SVG drawing of a UPS), equipment-drawing (parts of a server or storage), rack (front, rear and inside of the models it knows: add one to `MODELS`) and rack-parts (ports, trays, power supplies), system-card (a virtual machine or a system), printer-card (toners and paper), rack-chassis (catalogue of the boxes of each maker, and the one made for an unknown model),
-  rack-generic (their front and rear), device-drawing (printers, routers and other boxes), equipment-finder (search, filters and list of the equipment, over `core/inventory.js`), ui (chips, bars, sortable tables...), faceplate (SVG drawing of a switch), chart (SVG lines),
+  rack-generic (their front and rear), device-drawing (printers, routers and other boxes), machine-links (cables of a machine to the ports of the switches, sheet of a port), equipment-finder (search, filters and list of the equipment, over `core/inventory.js`), ui (chips, bars, sortable tables...), faceplate (SVG drawing of a switch), chart (SVG lines),
                    chassis (SVG drawing of a firewall from a list of parts), firewall-models (their catalogue: add a model there),
                    commands (useful commands per switch family: dialog and port sheet lines, never run),
                    report (intervention sheet of a switch, printed from print/report.html),

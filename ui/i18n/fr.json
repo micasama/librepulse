@@ -4258,7 +4258,45 @@
   },
   "made": "dessin généré",
   "made_note": "Ce modèle n'est pas dans le catalogue des façades : le boîtier est dessiné d'après ce que LibreNMS relève (disques, alimentations, ventilateurs, ports). Sa hauteur et la place des pièces sont indicatives.",
-  "add_switches": "Ces switchs sont vus derrière un port, LibreNMS ne les suit pas. Ajoutés en SNMP, ils auraient leur façade, leurs ports et leur place sur la carte."
+  "add_switches": "Ces switchs sont vus derrière un port, LibreNMS ne les suit pas. Ajoutés en SNMP, ils auraient leur façade, leurs ports et leur place sur la carte.",
+  "links": {
+   "title": "Ports et liaisons",
+   "wired": {
+    "one": "{count} liaison",
+    "other": "{count} liaisons"
+   },
+   "help": "cliquer sur un port ou un câble ouvre sa fiche",
+   "cable": "{port} vers {switch}, port {other}",
+   "dashed": "En pointillés : d'autres appareils sont vus sur le même port du switch.",
+   "unseen": "Pas vus par un switch suivi :",
+   "free": "Non branchés :",
+   "network": "Réseau",
+   "sheet": "Fiche du port",
+   "machine_side": "Côté équipement",
+   "switch_side": "Côté switch",
+   "errors": "Erreurs par s",
+   "address": "Adresse IP",
+   "same_address": "Cartes à la même adresse",
+   "aggregate": "{name} est une agrégation : le switch voit cet équipement sur le groupe, pas sur une prise précise.",
+   "tagged": "VLAN tagués",
+   "more": {
+    "one": "et {count} autre",
+    "other": "et {count} autres"
+   },
+   "slot": "carte réseau, emplacement PCI {slot}",
+   "management": "carte de gestion",
+   "plugged": "Branché sur",
+   "shared": {
+    "one": "{count} autre appareil est vu sur ce port : soit un switch se trouve entre les deux, soit cet équipement a plusieurs adresses.",
+    "other": "{count} autres appareils sont vus sur ce port : soit un switch se trouve entre les deux, soit cet équipement a plusieurs adresses."
+   },
+   "open_port": "Ouvrir ce port sur le switch",
+   "nothing": "Rien de branché : ce port ne reçoit pas de lien.",
+   "not_seen": "Aucun switch suivi n'a vu l'adresse de ce port ces 7 derniers jours.",
+   "guests": "Machines virtuelles vues par ce port",
+   "others": "Autres appareils sur ce port",
+   "virtual": "Machine virtuelle : ce port est celui de la machine qui l'héberge."
+  }
  },
  "age": {
   "polled": "LibreNMS ne relève plus les switchs depuis le {date}.",

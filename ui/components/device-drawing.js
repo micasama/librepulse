@@ -8,7 +8,7 @@ import { machineName } from '../core/equipment.js';
 import { LIGHT, R, T, led, vent } from './rack-parts.js';
 import { nameplate, socket, sockets } from './rack-generic.js';
 
-const svg = (m, w, h, body) => html`<svg class="rk" viewBox="-2 -2 ${w + 4} ${h + 4}" role="img" aria-label="${`${machineName(m)} : ${t('equipment.side.front')}`}">${body}</svg>`;
+const svg = (m, w, h, body, role = 'img') => html`<svg class="rk" viewBox="-2 -2 ${w + 4} ${h + 4}" role="${role}" aria-label="${`${machineName(m)} : ${t('equipment.side.front')}`}">${body}</svg>`;
 
 // ---- printers
 
@@ -77,5 +77,5 @@ export function boxDrawing(m) {
   const x = 956 - cols * 44;
   return svg(m, 1000, h, html`${R(0, 0, 1000, h, 'url(#rk-black)', 6, '#0B0E12')}${R(0, 0, 32, h, 'url(#rk-tray)', 5, '#0B0E12')}${R(968, 0, 32, h, 'url(#rk-tray)', 5, '#0B0E12')}${led(16, 18, light(m), 4.5)}
     ${m.brand ? nameplate(m, 50, h / 2 - 28, 100, 34) : ''}${T(50, h / 2 + 26, (m.model || machineName(m)).slice(0, 26), 12, '#CBD5E1', { a: 'start', w: 600 })}${x > 260 ? vent(240, 10, x - 256, h - 20, 'slit') : ''}
-    ${R(x - 6, h / 2 - 26 * rows, cols * 44 + 8, 52 * rows, 'url(#rk-zinc)', 3, '#4B5563')}${ports.map((p, i) => socket(x + Math.floor(i / rows) * 44, h / 2 - 26 * rows + 5 + (i % rows) * 50, p))}`);
+    ${R(x - 6, h / 2 - 26 * rows, cols * 44 + 8, 52 * rows, 'url(#rk-zinc)', 3, '#4B5563')}${ports.map((p, i) => socket(x + Math.floor(i / rows) * 44, h / 2 - 26 * rows + 5 + (i % rows) * 50, p))}`, 'group');
 }

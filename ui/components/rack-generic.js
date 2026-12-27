@@ -4,7 +4,7 @@
 
 import { html } from '../core/html.js';
 import { hasFace, faceMark } from '../core/brands.js';
-import { R, T, fan, led, lying, lying35, psu, ring, rj45, serial, sfp, standing, usb, vent, vga } from './rack-parts.js';
+import { R, T, fan, led, lying, lying35, nicOf, psu, ring, rj45, serial, sfp, standing, usb, vent, vga } from './rack-parts.js';
 
 const UNIT = 88;
 export const heightOf = (u) => 4 + u * UNIT;
@@ -77,7 +77,7 @@ const isFibre = (p) => /sfp|fibre|fiber|\bfc\d/i.test(`${p.name} ${p.description
 // 44 wide, 40 high with the name
 export function socket(x, y, p) {
   const name = p.name.length > 7 ? p.name.replace(/^.*?(\d[\d/]*)$/, '$1').slice(-7) : p.name;
-  return html`<g><title>${[p.name, p.description].filter(Boolean).join(' · ')}</title>${isFibre(p) ? sfp(x + 5, y, p.up, p.name) : rj45(x + 8, y, p.up, 27)}${T(x + 21, y + 36, name, 9, '#111827', { w: 700 })}</g>`;
+  return html`<g><title>${[p.name, p.description].filter(Boolean).join(' · ')}</title>${isFibre(p) ? sfp(x + 5, y, p.up, p.name, p) : rj45(x + 8, y, p.up, 27, p)}${T(x + 21, y + 36, name, 9, '#111827', { w: 700 })}</g>`;
 }
 
 export function rear(m, box) {
@@ -101,7 +101,7 @@ export function rear(m, box) {
     ${box.u === 1 ? vent(10, 7, left - 14, 26, 'slit') : fans.length ? html`${box.u > 2 ? slots : ''}${box.u > 2 ? R(8, top / 2 - 40, 16 + fans.length * 84, 88, 'url(#rk-zinc)', 5, '#4B5563') : ''}${fans.map((f, i) => html`<g><title>${f.name}</title>${fan(54 + i * 84, top / 2 + 4, Math.min(38, top / 2 - 4))}${led(54 + i * 84, top / 2 + 4, f.level, 4)}</g>`)}` : slots}
     ${high.length ? html`${R(8, 46, left - 12, 48, 'url(#rk-zinc)', 3, '#4B5563')}${high.map((p, i) => socket(14 + i * 44, 52, p))}` : ''}
     ${serial(12, base + 14)}${m.kind === 'storage' ? '' : vga(64, base + 14)}${usb(118, base + 9)}${usb(118, base + 23)}${usb(148, base + 9)}${usb(148, base + 23)}
-    ${card ? html`<g><title>${card.system || card.name}</title>${rj45(188, base + 4, card.reachable, 27)}${T(202, base + 40, card.system || 'MGMT', 9.5, '#111827', { w: 700 })}</g>` : ''}
+    ${card ? html`<g><title>${card.system || card.name}</title>${rj45(188, base + 4, card.reachable, 27, nicOf(card))}${T(202, base + 40, card.system || 'MGMT', 9.5, '#111827', { w: 700 })}</g>` : ''}
     ${low.map((p, i) => socket(start + i * 44, base + 4, p))}`;
 }
 
@@ -127,7 +127,7 @@ export function towerRear(m, box) {
   const psus = Math.min(Math.max(box.psus, 1), 2);
   const card = m.members.find((x) => x.role === 'card');
   return html`${R(0, 0, 300, 420, 'url(#rk-steel)', 10, '#3B424B', 2)}${Array.from({ length: psus }, (_, i) => psu(16, 14 + i * 74, 268, 68, m.supplies[i]))}
-    ${fan(222, 230, 52)}${vga(20, 176)}${usb(74, 172)}${usb(74, 187)}${serial(20, 204)}${card ? html`<g><title>${card.system || card.name}</title>${rj45(112, 172, card.reachable, 27)}</g>` : ''}
+    ${fan(222, 230, 52)}${vga(20, 176)}${usb(74, 172)}${usb(74, 187)}${serial(20, 204)}${card ? html`<g><title>${card.system || card.name}</title>${rj45(112, 172, card.reachable, 27, nicOf(card))}</g>` : ''}
     ${sockets(m).slice(0, 6).map((p, i) => socket(16 + (i % 3) * 46, 232 + Math.floor(i / 3) * 44, p))}
     ${[0, 1, 2, 3].map((i) => vent(20, 328 + i * 21, 262, 15, 'slit'))}`;
 }

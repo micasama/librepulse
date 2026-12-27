@@ -10,7 +10,7 @@ import { known, machineName } from '../core/equipment.js';
 import { diskLevel, diskTitle, shortName } from './equipment-drawing.js';
 import { chassisOf } from './rack-chassis.js';
 import { blade, front, heightOf, nameplate, rear, towerFront, towerRear } from './rack-generic.js';
-import { LIGHT, R, T, fan, led, lying, lying35, psu, psuName, ring, rj45, screw, serial, sfp, standing, usb, vent, vga } from './rack-parts.js';
+import { LIGHT, R, T, fan, led, lying, lying35, nicOf, psu, psuName, ring, rj45, screw, serial, sfp, standing, usb, vent, vga } from './rack-parts.js';
 
 // ---- disks in their bays
 
@@ -30,7 +30,7 @@ function inBays(disks, count, first = 0) {
 // ---- bodies
 
 const ears = (h) => html`${R(0, 0, 1000, h, 'url(#rk-black)', 5, '#0B0E12')}${R(0, 0, 36, h, 'url(#rk-tray)', 5, '#0B0E12')}${R(964, 0, 36, h, 'url(#rk-tray)', 5, '#0B0E12')}`;
-const frame = (w, h, body, m, side) => html`<svg class="rk" viewBox="-2 -2 ${w + 4} ${h + 4}" role="img" aria-label="${`${machineName(m)} : ${t(`equipment.side.${side}`)}`}">${body}</svg>`;
+const frame = (w, h, body, m, side) => html`<svg class="rk" viewBox="-2 -2 ${w + 4} ${h + 4}" role="${side === 'rear' ? 'group' : 'img'}" aria-label="${`${machineName(m)} : ${t(`equipment.side.${side}`)}`}">${body}</svg>`;
 const health = (m) => (m.health === 'ok' ? '#3B82F6' : m.health === 'unknown' ? '#475569' : '#FBBF24');
 const dellEars = (m, h) => html`${ears(h)}<rect class="rk-led" x="9" y="14" width="5" height="26" rx="2.5" fill="${health(m)}"/>${R(8, h - 34, 20, 20, 'none', 10, '#64748B', 1.5)}${T(18, h - 20, 'i', 12, '#94A3B8', { w: 700 })}
   <circle cx="982" cy="22" r="9.5" fill="#1B2027" stroke="#34D399" stroke-width="1.8"/><path d="M982 17v5M978.6 19.6a4.4 4.4 0 1 0 6.8 0" stroke="#34D399" stroke-width="1.5" fill="none"/>${usb(970, h - 44)}${R(975, h - 22, 14, 6, '#0B0E12', 3, '#94A3B8')}`;
@@ -42,7 +42,7 @@ function cards(m) {
   return [...new Set(list.map(slotOf))].map((slot) => list.filter((p) => slotOf(p) === slot));
 }
 const wired = (m) => m.ports.filter((p) => /^eth\d+$/.test(p.name)).sort((a, b) => a.name.localeCompare(b.name));
-const nic = (x, y, ports, w = 262) => html`${R(x, y, w, 34, 'url(#rk-steel)', 2, '#4B5563')}${screw(x + 10, y + 17)}${ports ? ports.slice(0, 4).map((p, i) => html`${sfp(x + 24 + i * 40, y + 5, p.up, p.name)}`) : ''}${ports ? '' : html`<rect x="${x + 22}" y="${y + 8}" width="${w - 40}" height="18" fill="url(#rk-slit)"/>`}
+const nic = (x, y, ports, w = 262) => html`${R(x, y, w, 34, 'url(#rk-steel)', 2, '#4B5563')}${screw(x + 10, y + 17)}${ports ? ports.slice(0, 4).map((p, i) => html`${sfp(x + 24 + i * 40, y + 5, p.up, p.name, p)}`) : ''}${ports ? '' : html`<rect x="${x + 22}" y="${y + 8}" width="${w - 40}" height="18" fill="url(#rk-slit)"/>`}
   ${ports ? html`<rect x="${x + 192}" y="${y + 8}" width="${w - 202}" height="18" fill="url(#rk-slit)"/>` : ''}`;
 
 // ---- models
@@ -62,12 +62,12 @@ function dell1u(m, side) {
   const [a, b] = cards(m);
   const small = isSmall(m);
   const ps = m.supplies;
-  const card = m.members.some((x) => x.role === 'card' && x.reachable);
+  const card = m.members.find((x) => x.role === 'card');
   return frame(1000, 92, html`${R(0, 0, 1000, 92, 'url(#rk-steel)', 4, '#3B424B')}
     ${small ? '' : psu(8, 6, 178, 80, ps[0])}${psu(814, 6, 178, 80, small ? ps[0] : ps[1])}
     ${small ? html`${serial(24, 12)}${rj45(86, 12, null)}${rj45(114, 12, null)}${vent(150, 8, 240, 34, 'slit')}${nic(400, 7, null, 200)}${nic(606, 7, null, 200)}` : html`${nic(196, 7, a)}${vent(464, 7, 72, 34, 'slit')}${nic(542, 7, b)}`}
     ${vga(small ? 24 : 204, 57)}${usb(small ? 134 : 258, 54, false)}${usb(small ? 134 : 258, 68)}
-    <g><title>iDRAC</title>${rj45(small ? 86 : 294, 56, m.members.some((x) => x.role === 'card') ? card : null, 26)}${T(small ? 99 : 307, 53, 'iDRAC', 9.5, '#1F2937', { w: 700 })}</g>
+    <g><title>iDRAC</title>${rj45(small ? 86 : 294, 56, card ? card.reachable : null, 26, card && nicOf(card))}${T(small ? 99 : 307, 53, 'iDRAC', 9.5, '#1F2937', { w: 700 })}</g>
     <circle cx="${small ? 180 : 338}" cy="66" r="6" fill="#1D4ED8" stroke="#1F2937"/>
     ${R(small ? 210 : 360, 52, 176, 32, '#2B313A', 3, '#1F2937')}${isBoss(m) ? inBays(inBox(m), 2).map((d, i) => d && html`<g><title>${d.title}</title>${R(366 + i * 84, 56, 80, 24, 'url(#rk-tray)', 3, '#0B0E12')}${led(376 + i * 84, 68, d.level)}${T(410 + i * 84, 73, `M.2 ${i}`, 12, '#F1F5F9', { w: 700 })}</g>`) : html`<rect x="${(small ? 210 : 360) + 6}" y="57" width="164" height="22" fill="url(#rk-slit)"/>`}
     ${small ? vent(400, 50, 400, 34, 'hex') : html`${R(546, 50, 258, 36, '#7B848E', 2, '#4B5563')}<rect x="556" y="57" width="238" height="22" fill="url(#rk-slit)"/>`}`, m, side);
@@ -79,7 +79,7 @@ function qnap1u(m, side) {
     ${[m.reachable ? 'ok' : 'off', m.reachable && m.detailed ? 'ok' : 'off', 'off', 'off'].map((l, i) => led(894 + i * 16, 40, l, 2.8))}<circle cx="902" cy="66" r="10" fill="#20252B" stroke="#3B82F6" stroke-width="2"/>${usb(922, 60)}`, m, side);
   const up = wired(m);
   return frame(1000, 92, html`${R(0, 0, 1000, 92, 'url(#rk-steel)', 4, '#3B424B')}${psu(8, 6, 200, 80, null)}${vent(222, 8, 250, 76, 'hole')}${vent(484, 8, 160, 76, 'hole')}
-    ${vga(664, 16)}${usb(664, 50)}${usb(664, 66)}${usb(696, 50)}${usb(696, 66)}${R(734, 52, 24, 12, '#0B0E12', 2, '#B91C1C', 2)}${rj45(780, 48, up[0] ? up[0].up : null, 30)}${rj45(818, 48, up[1] ? up[1].up : null, 30)}${T(795, 42, 'LAN 1', 11, '#1F2937', { w: 700 })}${T(833, 42, 'LAN 2', 11, '#1F2937', { w: 700 })}${vent(866, 8, 124, 76, 'slit')}`, m, side);
+    ${vga(664, 16)}${usb(664, 50)}${usb(664, 66)}${usb(696, 50)}${usb(696, 66)}${R(734, 52, 24, 12, '#0B0E12', 2, '#B91C1C', 2)}${rj45(780, 48, up[0] ? up[0].up : null, 30, up[0])}${rj45(818, 48, up[1] ? up[1].up : null, 30, up[1])}${T(795, 42, 'LAN 1', 11, '#1F2937', { w: 700 })}${T(833, 42, 'LAN 2', 11, '#1F2937', { w: 700 })}${vent(866, 8, 124, 76, 'slit')}`, m, side);
 }
 
 // Bays of a desktop model, from its name: DS920+ takes four disks, DS1522+ five. 0: not known.
@@ -107,7 +107,7 @@ function desktop(m, side, bays) {
   const r = slim ? 78 : 88;
   const two = !slim && w > 400;
   return frame(w, h, html`${R(0, 0, w, h, 'url(#rk-black)', slim ? 16 : 12, '#0B0E12', 2)}${two ? html`${fan(w / 2 - 98, 112, r)}${fan(w / 2 + 98, 112, r)}` : fan(w / 2, slim ? 104 : 112, r)}
-    ${sockets.map((p, i) => html`${rj45(24 + i * 38, h - 74, p ? p.up && m.reachable : null, 30)}${T(39 + i * 38, h - 80, `LAN ${i + 1}`, 10)}`)}${usb(after, h - 74)}${usb(after, h - 56)}
+    ${sockets.map((p, i) => html`${rj45(24 + i * 38, h - 74, p ? p.up && m.reachable : null, 30, p)}${T(39 + i * 38, h - 80, `LAN ${i + 1}`, 10)}`)}${usb(after, h - 74)}${usb(after, h - 56)}
     <circle cx="${w - 40}" cy="${h - 62}" r="14" fill="#0B0E12" stroke="#94A3B8" stroke-width="2"/><circle cx="${w - 40}" cy="${h - 62}" r="4" fill="#B7BEC7"/>${T(w - 40, h - 80, 'DC IN', 10)}${vent(20, h - 36, w - 40, 22, 'slit')}`, m, side);
 }
 
@@ -117,7 +117,7 @@ function dataDomain(m, side) {
   const slots = cards(m).slice(0, 3);
   return frame(1000, 180, html`${R(0, 0, 1000, 180, 'url(#rk-steel)', 4, '#3B424B')}${[0, 1, 2].map((r) => html`${nic(16, 10 + r * 40, null, 300)}`)}${[0, 1, 2].map((r) => nic(330, 10 + r * 40, slots[r], 300))}${[0, 1, 2].map((r) => nic(644, 10 + r * 40, null, 160))}
     ${psu(812, 8, 180, 80, null)}${psu(812, 94, 180, 80, null)}${vga(24, 146)}${serial(82, 146)}${usb(144, 142, false)}${usb(144, 157)}${rj45(182, 144, null, 26)}${T(195, 141, 'iDRAC', 9.5, '#1F2937', { w: 700 })}
-    ${R(330, 134, 300, 40, 'url(#rk-zinc)', 3, '#4B5563')}${mgmt.map((p, i) => html`${rj45(352 + i * 36, 146, p.up, 28)}${T(366 + i * 36, 143, p.name.replace('eth', ''), 9.5, '#0B0E12', { w: 700 })}`)}`, m, side);
+    ${R(330, 134, 300, 40, 'url(#rk-zinc)', 3, '#4B5563')}${mgmt.map((p, i) => html`${rj45(352 + i * 36, 146, p.up, 28, p)}${T(366 + i * 36, 143, p.name.replace('eth', ''), 9.5, '#0B0E12', { w: 700 })}`)}`, m, side);
 }
 
 function powerStore(m, side) {

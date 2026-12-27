@@ -26,6 +26,7 @@ import { setHeader } from '../components/header.js';
 import { gauges, machineDrawing, volumeGauge } from '../components/equipment-drawing.js';
 import { drawingOf, inside, isGenerated, isTower, opens } from '../components/rack.js';
 import { boxDrawing, hasBox, printerDrawing } from '../components/device-drawing.js';
+import { bindLinks, cables, linesOf } from '../components/machine-links.js';
 import { rackDefs } from '../components/rack-parts.js';
 import { dhcpScopes, guestList, meters, osDetail, osName, systemCard, systemFacts, virtualTag } from '../components/system-card.js';
 import { show as showUps } from './ups.js';
@@ -71,12 +72,12 @@ function drawing(m, alone = false) {
   if (m.kind === 'printer') return html`<div class="pr-machine">${printerDrawing(m)}<div>${supplies(m)}</div></div>`;
   if (hasBox(m)) return html`<div class="rk-views${m.reachable ? '' : ' away'}">${boxDrawing(m)}</div>${machineDrawing(m, alone)}`;
   if (!draw) return m.detailed ? machineDrawing(m, alone) : '';
-  return html`<div class="rk-views${isTower(m) ? ' tower' : ''}${m.reachable ? '' : ' away'}">${['front', 'rear'].map((name) => side(name, draw(m, name)))}${alone && opens(m) ? side('inside', inside(m)) : ''}</div>
+  return html`<div class="rk-views${isTower(m) ? ' tower' : ''}${m.reachable ? '' : ' away'}">${['front', 'rear'].map((name) => side(name, draw(m, name)))}</div>
     ${m.detailed ? pills(m) : ''}${alone ? '' : volumes(m, 3)}`;
 }
 
 const volumes = (m, most) => (m.volumes.length ? html`<div class="eq-gauges">${m.volumes.slice(0, most).map(volumeGauge)}</div>` : '');
-const card = (m) => html`<section class="card ups-card eq-card rk-card level-${levelOf(m.health)}">${head(m)}${drawing(m)}${m.detailed ? '' : html`<p class="note">${t(drawingOf(m) ? 'equipment.ping_drawn' : 'equipment.ping_help')}</p>`}</section>`;
+const card = (m) => html`<section data-machine="${m.device_id}" class="card ups-card eq-card rk-card level-${levelOf(m.health)}">${head(m)}${drawing(m)}${m.detailed ? '' : html`<p class="note">${t(drawingOf(m) ? 'equipment.ping_drawn' : 'equipment.ping_help')}</p>`}</section>`;
 
 // ---- the page of one machine
 
@@ -134,11 +135,12 @@ const systemPart = (m, endpoints) => (m.os && m.detailed ? html`<div class="eq-s
 
 function page(m, endpoints) {
   const drawn = drawingOf(m);
+  const lines = linesOf(m, endpoints);
   return html`<section class="card ups-card eq-card eq-alone level-${levelOf(m.health)}">${head(m, true)}${old(m)}${m.detailed ? '' : html`<p class="note">${t(drawn ? 'equipment.ping_drawn' : 'equipment.ping_help')}</p>`}
-    ${drawing(m, true)}${drawn ? html`<p class="note rk-note">${t(isGenerated(m) ? 'equipment.made_note' : 'equipment.indicative')}</p>` : ''}${drawn && !m.os ? gauges(m, true) : ''}
+    ${drawing(m, true)}${drawn ? html`<p class="note rk-note">${t(isGenerated(m) ? 'equipment.made_note' : 'equipment.indicative')}</p>` : ''}${lines.some((l) => l.place) ? cables(m, lines) : ''}${opens(m) ? html`<div class="rk-views eq-inside${m.reachable ? '' : ' away'}"><figure>${inside(m)}<figcaption>${t('equipment.side.inside')}</figcaption></figure></div>` : ''}${drawn && !m.os ? gauges(m, true) : ''}
     ${systemPart(m, endpoints)}${dhcpScopes(m, true)}${guestList(m)}
     ${m.volumes.length ? html`<h3 class="eq-title">${t('equipment.volumes')}</h3>${volumes(m)}` : ''}
-    ${diskTable(m)}${portTable(m)}${facts(m)}${members(m, endpoints)}
+    ${diskTable(m)}${portTable(m)}${facts(m)}${lines.some((l) => l.place) ? '' : members(m, endpoints)}
     ${m.serial || m.cpu_model ? html`<p class="ups-facts eq-foot">${[m.cpu_model, m.serial && t('equipment.serial', { serial: m.serial })].filter(Boolean).join(' · ')}</p>` : ''}</section>`;
 }
 
@@ -149,6 +151,7 @@ function showOne(main, asked, list, endpoints) {
     : { title: t('nav.equipment'), subtitle: '', back });
   render(main, one ? html`${page(one, endpoints)}${rackDefs}` : html`<section class="card">${empty(t('equipment.gone'))}<a class="button ghost" href="${back.href}">${back.text}</a></section>`);
   applyWidths(main);
+  return one ? bindLinks(main, () => one, endpoints) : undefined;
 }
 
 // ---- the tabs
@@ -281,5 +284,8 @@ export async function show(main, route) {
     render(more, html`<section class="card eq-others"><b>${t('equipment.home.others', { count: others })}</b> <a class="button ghost small" href="${link(['equipment'], { kind, state: 'seen' })}">${t('equipment.home.others_show')} →</a></section>`);
     body.prepend(...more.childNodes);
   }
-  return undefined;
+  return bindLinks(body, (element) => {
+    const box = element.closest('[data-machine]');
+    return box && list.find((m) => String(m.device_id) === box.dataset.machine);
+  }, endpoints);
 }

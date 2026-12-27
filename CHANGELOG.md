@@ -17,6 +17,9 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   Synology, QNAP, Netgear, Buffalo, Asustor et d'autres, en rack, en tour, en lame ou de bureau. Un modèle qui n'est pas dans le catalogue a
   un boîtier dessiné d'après ce que LibreNMS relève (disques, alimentations, ventilateurs, ports), et la page le dit. Les
   imprimantes ont un dessin selon leur famille, avec leurs bacs et leurs toners, et les routeurs un boîtier avec leurs ports.
+- **Ports et liaisons** : la fiche d'un serveur, d'un stockage ou d'un autre équipement dessine ses câbles jusqu'aux ports des switchs.
+  Un clic sur un port de la façade arrière ou sur un câble ouvre une fiche à droite : port du switch, débits, erreurs et VLAN des
+  deux côtés, machines virtuelles vues par ce port. Un trait en pointillés signale d'autres appareils sur le même port du switch.
 - **Vignettes de l'accueil** : celles des appareils (serveurs, imprimantes, caméras…) ouvrent leur page dans Équipements.
 - Les boutons « Onduleurs » et « Bornes Wi-Fi » quittent l'accueil ; leurs anciennes adresses ouvrent le bon onglet.
 - **Avant et arrière plus vrais** pour les Dell PowerEdge 1U, PowerStore et Data Domain, les Synology de bureau et les QNAP 1U à

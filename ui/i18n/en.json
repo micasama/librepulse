@@ -4258,7 +4258,45 @@
   },
   "made": "generated drawing",
   "made_note": "This model is not in the catalogue of faceplates: its box is drawn from what LibreNMS reads (disks, power supplies, fans, ports). Its height and the place of the parts are indicative.",
-  "add_switches": "These switches are seen behind a port; LibreNMS does not follow them. Added over SNMP, they would have their faceplate, their ports and their place on the map."
+  "add_switches": "These switches are seen behind a port; LibreNMS does not follow them. Added over SNMP, they would have their faceplate, their ports and their place on the map.",
+  "links": {
+   "title": "Ports and links",
+   "wired": {
+    "one": "{count} link",
+    "other": "{count} links"
+   },
+   "help": "click a port or a cable to open its sheet",
+   "cable": "{port} to {switch}, port {other}",
+   "dashed": "Dotted: other devices are seen on the same switch port.",
+   "unseen": "Not seen by a followed switch:",
+   "free": "Not plugged:",
+   "network": "Network",
+   "sheet": "Port sheet",
+   "machine_side": "Equipment side",
+   "switch_side": "Switch side",
+   "errors": "Errors per s",
+   "address": "IP address",
+   "same_address": "Cards with the same address",
+   "aggregate": "{name} is an aggregate: the switch sees this equipment on the group, not on one socket.",
+   "tagged": "Tagged VLANs",
+   "more": {
+    "one": "and {count} more",
+    "other": "and {count} more"
+   },
+   "slot": "network card, PCI slot {slot}",
+   "management": "management card",
+   "plugged": "Plugged into",
+   "shared": {
+    "one": "{count} other device is seen on this port: either a switch stands in between, or this equipment has several addresses.",
+    "other": "{count} other devices are seen on this port: either a switch stands in between, or this equipment has several addresses."
+   },
+   "open_port": "Open this port on the switch",
+   "nothing": "Nothing plugged: this port has no link.",
+   "not_seen": "No followed switch has seen the address of this port in the last 7 days.",
+   "guests": "Virtual machines seen through this port",
+   "others": "Other devices on this port",
+   "virtual": "Virtual machine: this port is that of the machine hosting it."
+  }
  },
  "age": {
   "polled": "LibreNMS has not read the switches since {date}.",
