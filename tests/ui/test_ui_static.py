@@ -70,6 +70,8 @@ with open(os.path.join(ROOT, 'contract', 'schemas', 'equipment.schema.json'), en
     MACHINE = json.load(f)['properties']['equipment']['items']['properties']
 NEWS_SOURCES = ['certfr', 'cisa', 'cve', 'lmi']
 DYNAMIC_KEYS = {
+    'device': ['shown_name', 'location', 'brand', 'model'],
+    'boards.dialog': ['private', 'private_help', 'shared', 'shared_help'],
     'decor': ['none', 'winter', 'spring', 'summer', 'autumn'],
     'alerts': ['risk', 'touches', 'read_here'],
     'alerts.filter': ['all', 'mine', 'certfr', 'cisa', 'cve'],
@@ -89,7 +91,9 @@ DYNAMIC_KEYS = {
     'settings.news.access': ['direct', 'proxy'],
     'settings.news.error': ['unreachable', 'refused', 'http', 'too_large', 'format', 'address'],
     'aggregates': ['deduced', 'deduced_help', 'probable', 'probable_help', 'unknown', 'unknown_help'],
-    'who.behind': ['ap', 'desk', 'host', 'link', 'none', 'one', 'phone', 'several'],
+    'who.behind': ['ap', 'desk', 'host', 'link', 'none', 'one', 'phone', 'several', 'relay'],
+    'who.relay': ['announced', 'optical', 'described', 'seen', 'count'],
+    'findings.relay': ['announced', 'optical', 'described', 'seen', 'count'],
     'firewalls.stat': ['alerts', 'alone', 'boxes', 'pairs', 'to_confirm', 'unfollowed'],
     'firewalls.col': [
         'address',
@@ -153,8 +157,26 @@ DYNAMIC_KEYS = {
     ],
     'equipment.followed': ['server', 'storage', 'wifi_controller'],
     'equipment.health': ['ok', 'warning', 'critical', 'unknown', 'offline', 'ping'],
-    'equipment.kind': ['server', 'storage', 'wifi_controller'],
-    'equipment.tab': ['physical', 'storage', 'system', 'ups', 'wifi'],
+    'equipment.kind': MACHINE['kind']['enum'],
+    'equipment.tab': ['physical', 'storage', 'system', 'ups', 'wifi', 'printer', 'other'],
+    'equipment.home.family': ['infra', 'desk', 'building', 'network'],
+    'equipment.home.stat': ['all', 'followed', 'seen'],
+    'equipment.find.state': ['watch', 'offline', 'followed', 'seen'],
+    'equipment.find.col': ['device', 'address', 'brand', 'place', 'entity', 'state'],
+    'equipment.find.csv': [
+        'device',
+        'type',
+        'address',
+        'mac',
+        'brand',
+        'switch',
+        'port',
+        'description',
+        'entity',
+        'place',
+        'state',
+    ],  # fmt: skip
+    'equipment.printer': MACHINE['consumables']['items']['properties']['kind']['enum'],
     'equipment.side': ['front', 'rear', 'inside'],
     'equipment.os.family': sorted(
         {*(f for f, _ in systems.FAMILIES), *(f for f, _ in systems.NAMES.values()), 'windows', 'linux'}
@@ -424,8 +446,8 @@ DYNAMIC_KEYS = {
     'logs.problem': ['refused', 'failed'],
     'settings.brand_from': ['chosen', 'librenms', 'none'],
     'settings.where': ['all', 'page', 'tv'],
-    'settings.backup_part': ['config', 'data', 'state'],
-    'settings.backup_files': ['config', 'data', 'state'],
+    'settings.backup_part': ['config', 'data', 'users', 'state'],
+    'settings.backup_files': ['config', 'data', 'users', 'state'],
     'entity_icon': ['i_mairie', 'site'],
     'status': ['schema_ok', 'schema_degraded', 'schema_blocking'],
     'switch.filter': ['up', 'lag', 'neighbours', 'cp', 'er', 'au', 'free', 'poe'],

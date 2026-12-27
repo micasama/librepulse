@@ -5,11 +5,11 @@
 import { t, code } from '../core/i18n.js';
 import { number, percent, dateTime, speed, relative } from '../core/format.js';
 
-// Hint of a suspected desk switch: the engine writes it in English ("5 vendors", "2 phones", "LLDP: x",
-// "X seen on the port"); shown in the reader's language.
+// Hint of a suspected desk switch: the engine writes it in English ("5 vendors", "2 phones", "3 cameras",
+// "4 devices at once", "LLDP: x", "X seen on the port"); shown in the reader's language.
 export function deskHint(hint) {
   const text = String(hint || '');
-  let m = text.match(/^(\d+) (vendors|phones)$/);
+  let m = text.match(/^(\d+) (vendors|phones|cameras|devices)(?: at once)?$/);
   if (m) return t(`findings.desk_hint.${m[2]}`, { count: Number(m[1]) });
   m = text.match(/^LLDP: (.*)$/);
   if (m) return t('findings.desk_hint.lldp', { name: m[1] });
@@ -17,6 +17,10 @@ export function deskHint(hint) {
   if (m) return t('findings.desk_hint.seen', { name: m[1] });
   return text;
 }
+
+// Why a switch LibreNMS does not follow is suspected behind a port, and which one was seen there.
+export const suspicion = (f) => (f.kind === 'relay'
+  ? [t(`findings.relay.${f.reason}`), f.switch && t('findings.desk_hint.seen', { name: f.switch })].filter(Boolean).join(' · ') : deskHint(f.hint));
 
 // One line of text saying what is notable, in the reader's language.
 function findingDetail(f) {
@@ -32,7 +36,8 @@ function findingDetail(f) {
     case 'unused':
       return f.never_up ? t('findings.detail.never_up') : t('findings.detail.unused', { count: f.idle_days });
     case 'desk_switch':
-      return `${code('desk_switch_level', f.level)} · ${deskHint(f.hint)}${f.mac_count ? ` · ${t('findings.detail.macs', { count: f.mac_count })}` : ''}`;
+    case 'relay':
+      return `${code('desk_switch_level', f.level)} · ${suspicion(f)}${f.mac_count ? ` · ${t('findings.detail.macs', { count: f.mac_count })}` : ''}`;
     case 'slow':
       return `${t('findings.detail.slow', { speed: f.speed_mbps })}${f.duplex ? ` ${code('duplex', f.duplex)}` : ''}`
         + (f.device_type ? ` · ${code('device_type', f.device_type)}` : '') + (f.vendor ? ` · ${f.vendor}` : '');

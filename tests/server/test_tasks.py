@@ -5,6 +5,8 @@ fake command runner, no network, no database.
 micasama - GPL-3.0-or-later
 """
 
+import contextlib
+import io
 import json
 import os
 import re
@@ -192,6 +194,9 @@ class Backups(Folders):
         with open(os.path.join(p['STATE_DIR'], 'arp.json'), 'w') as f:
             f.write('{}')
         os.symlink('/etc/passwd', os.path.join(p['STATE_DIR'], 'link.json'))
+        os.makedirs(p['USERS_DIR'], exist_ok=True)
+        with open(os.path.join(p['USERS_DIR'], '7.json'), 'w') as f:
+            f.write('{}')
         for day in range(1, 5):
             backup.create(self.conf_file, p, NOW + day * 86400, 3, 'test')
         names = [b['file'] for b in backup.listing(p['BACKUP_DIR'])]
@@ -200,7 +205,8 @@ class Backups(Folders):
             members = tar.getnames()
             content = b''.join(tar.extractfile(m).read() for m in tar.getmembers() if m.isfile())
         self.assertEqual(
-            sorted(members), ['backup.json', 'data/corrections.json', 'etc/librepulse.conf', 'state/arp.json']
+            sorted(members),
+            ['backup.json', 'data/corrections.json', 'etc/librepulse.conf', 'state/arp.json', 'users/7.json'],
         )
         self.assertNotIn(b'never-in-a-backup', content)
         self.assertFalse(backup.remove(p['BACKUP_DIR'], '../librepulse.conf'))
@@ -277,6 +283,18 @@ class Tasks(Folders):
             {c['id'] for c in doc['checks']} >= {'web_server', 'php_fpm', 'collect', 'backup', 'librenms_database'},
             True,
         )
+
+    def test_a_request_that_goes_wrong(self):
+        def broken():
+            raise ValueError('nobody expected this')
+
+        self.request('20261213-100000-00000001', 'collect')
+        self.request('20261213-100001-00000002', 'backup')
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(tasks.run(self.context(collect=broken)), 0)
+        requests = {r['action']: (r['state'], r['message']) for r in self.server_document()['requests']}
+        self.assertEqual(requests['collect'], ('failed', 'ValueError: nobody expected this'))
+        self.assertEqual(requests['backup'][0], 'done')
 
     def test_dns_test_of_every_network(self):
         with open(os.path.join(self.conf.paths['STATE_DIR'], 'arp.json'), 'w') as f:

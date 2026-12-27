@@ -204,7 +204,8 @@ dialog.settings-dialog:not(.tile-dialog) { height: min(820px, 92vh); max-height:
 .settings-code { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font: 12.5px/1.5 ui-monospace, Consolas, monospace; margin: 0; overflow: auto; }
 
 /* « Corriger un appareil » (2.10.1) and its « Modifier » button in the device lists */
-.modify-button { font: inherit; font-size: 11.5px; padding: 3px 9px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--accent2); cursor: pointer; }
+.modify-button { font: inherit; font-size: 11.5px; padding: 3px 9px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text); white-space: nowrap; cursor: pointer; }
+.modify-button svg { vertical-align: -2px; margin-right: 5px; }
 .modify-button:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
 dialog.device-dialog { width: min(440px, 94vw); }
 .device-fields { display: grid; gap: 10px; margin: 10px 0; }

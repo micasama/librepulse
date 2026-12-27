@@ -188,6 +188,11 @@ SURE_VENDORS = [
             r'clariion',
             r'nimble storage',
             r'buffalo',
+            r'infortrend',
+            r'promise technology',
+            r'qsan',
+            r'asustor',
+            r'terramaster',
         ),
     ),
     (
@@ -262,6 +267,9 @@ SURE_VENDORS = [
             r'sonicwall',
             r'netgate',
             r'deciso',
+            r'forcepoint',
+            r'barracuda',
+            r'clavister',
         ),
     ),
     (
@@ -336,7 +344,10 @@ PROBABLE_VENDORS = [
             r'good way',
         ),
     ),
-    ('access_point', words(r'aruba\w*', r'ubiquiti\w*', r'commscope', r'extreme networks')),
+    (
+        'access_point',
+        words(r'aruba\w*', r'ubiquiti\w*', r'commscope', r'extreme networks', r'aerohive\w*', r'cambium\w*'),
+    ),
     (
         'switch',
         words(
@@ -353,7 +364,29 @@ PROBABLE_VENDORS = [
             r'new h3c',
             r'ruijie',
             r'edgecore',
+            r'edge[- ]core',
             r'mikrotik',
+            r'routerboard\w*',
+            r'arista\w*',
+            r'brocade\w*',
+            r'foundry networks',
+            r'enterasys\w*',
+            r'force10\w*',
+            r'mellanox',
+            r'alaxala',
+            r'planet technology',
+            r'trendnet',
+            r'edimax',
+            r'mercusys\w*',
+            r'cudy',
+            r'shenzhen cudy',
+            r'engenius',
+            r'fs com',
+            r'fiberstore',
+            r'lancom',
+            r'perle',
+            r'korenix',
+            r'huawei technologies',
         ),
     ),
     ('camera', words(r'sony')),
@@ -390,8 +423,20 @@ LLDP_ANNOUNCES = [
     ),
     ('printer', re.compile(r'printer|\bmfp\b|e-studio|imagerunner|bizhub', re.I)),
 ]
-# MAC prefixes reserved for virtual machines (Hyper-V, VMware, VirtualBox, KVM, Xen, Parallels)
-VM_PREFIXES = ('00155d', '005056', '000c29', '000569', '001c14', '080027', '525400', '00163e', '001c42')
+# MAC prefixes reserved for virtual machines (Hyper-V, VMware, VirtualBox, KVM, Xen, Parallels, Proxmox, Nutanix)
+VM_PREFIXES = (
+    '00155d',
+    '005056',
+    '000c29',
+    '000569',
+    '001c14',
+    '080027',
+    '525400',
+    '00163e',
+    '001c42',
+    'bc2411',
+    '506b8d',
+)
 # devices.type of LibreNMS -> device type
 LIBRENMS_TYPES = {
     'printer': 'printer',

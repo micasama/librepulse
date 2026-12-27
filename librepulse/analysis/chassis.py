@@ -126,6 +126,8 @@ CAGE_WORDS = (
 )
 # "48-port 1GbE Class 4 PoE and 4-port SFP56", "48p 25G SFP/SFP+/SFP28 8p 100G QSFP+/QSFP28"
 PORT_PHRASE = re.compile(r'\b(\d{1,3})(?:[- ]?ports?|p)\b(.*?)(?=\b\d{1,3}(?:[- ]?ports?|p)\b|$)', re.I)
+# "JetStream 48-Port Gigabit L2 Managed Switch with 4 SFP Slots": copper ports, then cages
+WITH_CAGES = re.compile(r'\b(\d{1,3})[- ]?ports?\b(.*?)\bwith (\d{1,2}) (?:[\w/]+ )?(Q?SFP\w*\+?)', re.I)
 # "24G PoE+ 4SFP+", "48SR5 CL6 PoE 4SFP56", "40XG-2QSFP+": count and kind in one word
 COUNTED = re.compile(
     r'(?<![\w.+])(8|10|12|16|24|32|40|48)(?:G|SR\d*|XGT?)(?![\w])|(?<![\w.])(\d{1,2})(Q?SFP\w*\+?|QS28|QS\+)', re.I
@@ -185,6 +187,9 @@ def model_groups(model: str, family: str = '') -> Groups:
     out: Groups = _listed(model, family)
     if out:
         return out
+    m = WITH_CAGES.search(model)
+    if m and not _cage(m.group(2)):
+        return [(int(m.group(1)), 'rj45'), (int(m.group(3)), _cage(m.group(4)) or 'sfp')]
     for m in PORT_PHRASE.finditer(model):
         out.append((int(m.group(1)), _cage(m.group(2)) or 'rj45'))
     if not any(medium != 'rj45' for _, medium in out):

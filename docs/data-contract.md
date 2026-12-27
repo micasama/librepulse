@@ -1,6 +1,6 @@
 # Data contract
 
-Version 1.6.0 — micasama — GPL-3.0-or-later
+Version 1.7.0 — micasama — GPL-3.0-or-later
 
 The collection engine writes JSON documents; the web interface only reads them. This contract is the only thing the
 two sides share: the interface never reads LibreNMS, the engine never builds HTML. A future LibreNMS plugin reuses
@@ -26,7 +26,8 @@ engine or saved by an older page (`settings`, `corrections`) stays valid. Added 
 link (`links.json`); `by_device` {device id: [in, out]} and `by_port` {"deviceId|portId": [in, out]} in the points of
 `traffic.json` (bit/s, every switch, the ports of the links between devices and the ports chosen in the « Ports
 surveillés » widget, kept 24 hours only so that the history stays small); `watched_ports` and `watched_names` in the
-values of `settings.json` (ports chosen with « Surveiller », read by the collector).
+values of `settings.json` (ports chosen with « Surveiller », read by the collector; since 3.2 also `watched_ports` of each
+account, see « Dashboards of each account » in `web-interface.md`).
 
 Added in 1.2.0 (LibrePulse 3.0.4): `deduced` and `sources` of a link and the `doubts` list (`links.json`), the protocol
 `STP` of a neighbour (faceplate); `name_source` of a connected device; `access_points` of a switch and of a port,
@@ -47,6 +48,13 @@ Added in 1.5.0 (LibrePulse 3.1): document `equipment`, the servers, storage and 
 Added in 1.6.0 (LibrePulse 3.2): document `brands`; `os`, `memory_pools`, `ports`, `outages_30d`, `dhcp`, `guests`, `sessions` and
 `processes` of a machine (`equipment.json`); `brand_logos` in the values of `settings.json`. The engine always writes them; a
 document of an older engine has none.
+
+Added in 1.7.0 (LibrePulse 3.2): kinds `printer` and `other`, and `consumables` (toners, drums, paper) in `equipment.json`, which now has
+every device LibreNMS follows that is in no other document (switches, firewalls, UPSs, access points). `relay` of a port
+(`devices/<id>.json`): the port leads to a switch or a device LibreNMS does not follow, with the switches seen behind it.
+`corrections.json`: `brand` and `location` of a device, and `followed` ({device_id: {name, location, brand, model}}), written by hand
+where SNMP gives nothing or a wrong value. The engine leaves its own documents as LibreNMS reads them (it only looks for the logos of
+these brands); a reader puts these values in their place, as `ui/core/written.js` does.
 
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.
@@ -85,7 +93,7 @@ Paths are relative to the data folder the engine writes and the interface reads.
 | `vlans` | `vlans.json` | per VLAN and switch: access, voice and trunk ports |
 | `networks` | `networks.json` | IP networks seen, reverse DNS coverage |
 | `traffic` | `traffic.json` | total traffic, one point per run, 7 days (by switch and by port: 24 hours) |
-| `corrections` | `corrections.json` | **input**: names and types fixed by hand, naming patterns, written by the interface |
+| `corrections` | `corrections.json` | **input**: names, types, brands, locations and models fixed by hand, naming patterns, written by the interface |
 | `dns_settings` | `dns-settings.json` | **input**: DNS servers (with their replicas) and the server of each network, written by the interface |
 | `settings` | `settings.json` | **input**: common settings of the page (appearance, refresh, home page and alert choices), saved by an administrator from « Paramètres > Enregistrement »; each browser can change them for itself. The engine reads `watched_ports` (traffic history) and `desk_verdicts` (LibreNMS map « Desk switches ») |
 | `server` | `server.json` | written by `librepulse tasks`: state of the services, of LibreNMS and of LibrePulse, certificate, backups, last requests of the page and their results, DNS tests |
@@ -135,7 +143,7 @@ from: `manual`, `dns` (reverse DNS of the address ARP gives for the MAC address)
 the last 7 days; `present` (1.2.0) tells the ones the last reading of the MAC table (`mac_table_read_at`) still saw.
 
 **Findings** (`switches.switches[].findings[]`) — the notable ports the home page tiles list, one object per port
-and reason, `kind` saying which: `errors`, `stale_errors`, `outages`, `unused`, `desk_switch`, `slow`.
+and reason, `kind` saying which: `errors`, `stale_errors`, `outages`, `unused`, `desk_switch`, `relay` (1.7.0: a link to a switch LibreNMS does not follow), `slow`.
 
 **Links** — one entry per physical link, deduplicated (each link is seen from both ends). A neighbour known to
 LibreNMS but not followed as a switch (firewall, server) is an `external:<device_id>` node. `sources` lists what proves
@@ -164,6 +172,8 @@ does not answer any more are its last readings: they are not counted in `reasons
 `os.hypervisor` is only given when every network card has an address of that hypervisor, or when the model names it: empty does not
 prove a real machine. `ports[].slot` is the PCI bus: it groups the ports of one card, it is not the number of the slot at the rear.
 `dhcp` comes from the Windows DHCP server, `guests` from the hosts LibreNMS lists the virtual machines of (VMware, Proxmox, libvirt, XCP-ng).
+`other` is a device whose LibreNMS type is none of the above: router, box, controller, often behind ping. In `consumables` a toner is
+`warning` from 10 % left and a paper tray when empty; a drum or a waste box is `unknown`: the brands do not agree on what 0 % means.
 
 **Loops** (`loops.json`) — found by `librepulse/analysis/loops.py` from the broadcast each port receives (read by LibreNMS
 at each poll), always clues to check on site. `level`: `probable` (the only one that raises the red band), `possible`,

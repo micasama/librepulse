@@ -86,6 +86,8 @@ def device_health(cpu: Iterable[float], memory: Iterable[float], sensors: Iterab
         if (cls, descr, current) in seen or PORT_SENSOR.search(descr):  # duplicate translation, optical module
             continue
         seen.add((cls, descr, current))
+        if cls != 'state' and _float(current) is None:
+            continue  # not read: a fan without a reading is not a stopped fan
         cat, v = category(cls, descr), _float(current) or 0.0
         high, high_warn, low = (
             _float(s.get('sensor_limit')),

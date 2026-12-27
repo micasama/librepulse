@@ -127,7 +127,7 @@ function endBadge(p, options) {
   if (options.ownCable(p)?.stack) return 'stack';
   if (networkNeighbour(p)) return 'link';
   if (p.desk_switch) return deskToCheck(p) ? 'desk_check' : 'desk';
-  return p.neighbours.length ? 'link' : null;
+  return p.neighbours.length || p.relay ? 'link' : null;
 }
 
 // Marks on a port: activity light and load bar on the side of its number, badges on the other edge, where the two rows

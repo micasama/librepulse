@@ -6,6 +6,7 @@ micasama - GPL-3.0-or-later
 
 from __future__ import annotations
 
+import glob
 import json
 import os
 import re
@@ -64,6 +65,18 @@ def corrections(path: str, log: AnomalyLog) -> tuple[dict[str, dict], dict[str, 
     return devices, patterns
 
 
+def brands(path: str) -> set[str]:
+    """Brands written by hand on devices (corrections document), whose logos are wanted too. The rest of what is written by
+    hand on a device LibreNMS follows is applied by the interface, at once."""
+    try:
+        with open(path, encoding='utf-8') as f:
+            data = _object(json.load(f))
+    except (OSError, ValueError):  # already reported by corrections()
+        return set()
+    entries = [*_object(data.get('devices')).values(), *_object(data.get('followed')).values()]
+    return {v['brand'] for v in entries if isinstance(v, dict) and isinstance(v.get('brand'), str)}
+
+
 def dns_settings(path: str | None, log: AnomalyLog) -> tuple[list[dict[str, Any]], dict[str, str]]:
     """(servers [{ip, name, replicas}], {network: server ip}) from the DNS settings file
     {"servers": [{"ip", "name", "replicas": [ip]}], "networks": {"10.98.20.0/24": "10.98.0.53"}}."""
@@ -71,7 +84,8 @@ def dns_settings(path: str | None, log: AnomalyLog) -> tuple[list[dict[str, Any]
     if not isinstance(data, dict):
         return [], {}
     servers, seen = [], set()
-    for s in (data.get('servers') or [])[:MAX_DNS_SERVERS]:
+    declared = data.get('servers')
+    for s in declared[:MAX_DNS_SERVERS] if isinstance(declared, list) else []:
         ip = ipv4(s.get('ip')) if isinstance(s, dict) else ''
         if not ip or ip in seen:
             continue
@@ -92,7 +106,8 @@ def dns_settings(path: str | None, log: AnomalyLog) -> tuple[list[dict[str, Any]
     return servers, networks
 
 
-MAX_WATCHED = 200
+MAX_WATCHED = 200  # by account
+MAX_WATCHED_PORTS = 500  # all accounts together: their traffic is kept in the history
 
 
 def _page_setting(path: str, name: str, log: AnomalyLog) -> Any:
@@ -108,12 +123,14 @@ def _port_key(text: Any) -> tuple[int, int] | None:
     return (int(m.group(1)), int(m.group(2))) if m else None
 
 
-def watched_ports(path: str, log: AnomalyLog) -> set[tuple[int, int]]:
-    """{(device_id, port_id)} of the ports chosen for the « Ports surveillés » widget: their traffic is kept in the
-    history."""
-    items = _page_setting(path, 'watched_ports', log)
-    keys = (_port_key(item) for item in (items[:MAX_WATCHED] if isinstance(items, list) else []))
-    return {key for key in keys if key}
+def watched_ports(path: str, log: AnomalyLog, users_dir: str | None = None) -> set[tuple[int, int]]:
+    """{(device_id, port_id)} of the ports chosen for the « Ports surveillés » widget, in the common settings and by
+    each account (3.2, server/accounts.php): their traffic is kept in the history."""
+    lists = [_page_setting(path, 'watched_ports', log)]
+    for file in sorted(glob.glob(os.path.join(glob.escape(users_dir), '*.json'))) if users_dir else []:
+        lists.append(_object(_object(_read(file, log, 'account.unreadable')).get('prefs')).get('watched_ports'))
+    keys = [_port_key(item) for items in lists if isinstance(items, list) for item in items[:MAX_WATCHED]]
+    return set(list(dict.fromkeys(key for key in keys if key))[:MAX_WATCHED_PORTS])
 
 
 def desk_verdicts(path: str, log: AnomalyLog) -> dict[tuple[int, int], dict[str, str]]:

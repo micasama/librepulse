@@ -9,6 +9,7 @@ import { loadLoops } from '../core/loops.js';
 import { ageBanner } from '../core/age.js';
 import { loadUps } from '../core/ups.js';
 import { loadEquipment } from '../core/equipment.js';
+import { kindOf } from '../core/inventory.js';
 import { duration } from '../core/format.js';
 import { link, replaceQuery, parseHash } from '../core/router.js';
 import { pref, setPref, resetPref, isChanged } from '../core/prefs.js';
@@ -20,7 +21,7 @@ import { setHeader } from '../components/header.js';
 import { countUp } from '../components/tiles.js';
 import { outageToWatch, outageWatchCount } from '../components/faceplate.js';
 import { openExport } from '../components/export.js';
-import { tiles, detail, shownTiles, describeTile, CATALOGUE, chosenTiles, isTile, needsEndpoints, FIREWALL_TILE, exportFindings } from './home-tiles.js';
+import { tiles, detail, shownTiles, describeTile, CATALOGUE, chosenTiles, deviceTypeOf, isTile, needsEndpoints, FIREWALL_TILE, exportFindings } from './home-tiles.js';
 import { openTileDialog } from '../components/tile-dialog.js';
 import { freeDays } from './home-details.js';
 import { isIgnored, unreachableAlert, toggleIgnored, setPowerWanted, setSlowVerdict } from '../core/choices.js';
@@ -28,6 +29,10 @@ import { addWidget, mountDashboard } from './home-widgets.js';
 import { glide, sortable } from '../core/motion.js';
 import { entityIconName, appSubtitle, appTitle } from '../core/appearance.js';
 import { openDeviceDialog } from '../components/device-dialog.js';
+import { toast } from '../components/toast.js';
+import { boardButton, boardNote, handleBoards } from '../components/boards.js';
+import { boardEntities, boardLocked } from '../core/account.js';
+import { perimeter } from '../core/perimeter.js';
 
 let firstDraw = true;   // numbers count up on the first display only, as in 2.10.1
 // « Organiser » (org: blocks, tiles, entities and switches put in order), started by the tile at the end of each group, or
@@ -166,21 +171,6 @@ function searchMore(query) {
     <span>${t('home.search_more', { q: query })}</span><span class="arrow">→</span></a>`;
 }
 
-// Message at the bottom of the page for a while (2.10.1 « toast »): ok, warning or waiting.
-function toast(text, level, ms) {
-  let box = document.getElementById('home-toast');
-  if (!box) {
-    box = document.createElement('div');
-    box.id = 'home-toast';
-    box.setAttribute('role', 'status');
-    document.body.append(box);
-  }
-  box.className = `visible ${level}`;
-  render(box, html`<i></i><span>${text}</span>`);
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => box.classList.remove('visible'), ms);
-}
-
 function modeBar(bar) {
   if (!mode) {
     bar.classList.remove('visible');
@@ -203,18 +193,22 @@ function modeBar(bar) {
 }
 
 export async function show(main, route) {
-  const doc = await load('switches');
+  const network = await load('switches');
+  const shown = perimeter(boardEntities(), network);   // entities of the dashboard on screen (3.2)
+  const doc = shown.switches(network);
   const asked = route.query.get('show') || '';
   let open = asked === 'unused' ? 'free' : isTile(asked) ? asked : '';   // « unused »: name of the finding
   let chosen = chosenTiles(pref('home_tiles'));
-  const [schema, traffic, links, firewalls, loops, ups, equipment] = await Promise.all([...['schema', 'traffic', 'links', 'firewalls'].map(loadOptional), loadLoops(), loadUps(), loadEquipment()]);
-  let endpoints = needsEndpoints([...chosen, open]) ? await loadOptional('endpoints') : null;
-  setHeader({ title: appTitle(doc.organisation), subtitle: appSubtitle(doc.switches.length), back: false });
+  const [schema, traffic, links, firewalls, loops, ups, equipment] = await Promise.all([loadOptional('schema'), loadOptional('traffic').then(shown.traffic), loadOptional('links').then(shown.links),
+    loadOptional('firewalls'), loadLoops().then(shown.loops), loadUps(), loadEquipment()]);
+  const loadEndpoints = () => loadOptional('endpoints').then(shown.endpoints);
+  let endpoints = needsEndpoints([...chosen, open]) ? await loadEndpoints() : null;
+  setHeader({ title: appTitle(doc.organisation), subtitle: appSubtitle(network.switches.length), back: false });
   let query = (route.query.get('q') || '').trim().toLowerCase();
   const filters = new Set((route.query.get('filter') || '').split(',').filter((f) => f === 'alerts' || f === 'unreachable'));
   const opened = new Set(pref('open_entities'));
   if (route.query.get('mode') === 'mac') mode = 'sel';
-  if (mode === 'sel' && !canWrite()) mode = '';
+  if ((mode === 'sel' && !canWrite()) || (mode === 'org' && boardLocked())) mode = '';
   if (mode === 'org') {
     query = '';
     filters.clear();
@@ -246,16 +240,19 @@ export async function show(main, route) {
       <div class="field grow${query ? ' filled' : ''}">${icon('search', 14)}
         <input id="home-search" type="search" autocomplete="off" value="${query}" placeholder="${t('home.search')}" title="${t('home.search_help')}" aria-label="${t('search.label')}">
         <button type="button" class="clear" data-action="clear" title="${t('home.clear')}" aria-label="${t('home.clear')}">×</button></div>
+      ${boardButton()}
       <span class="toolbar-buttons">
         <a class="button teal" href="${link(['vlans'])}" title="${t('home.button_help.vlans')}">${icon('vlan', 15)}<span class="label">${t('nav.vlans')}</span></a>
         <a class="button teal" href="${link(['map'])}" title="${t('home.button_help.map')}">${icon('map', 15)}<span class="label">${t('nav.map')}</span></a>
         <a class="button teal" href="${link(['networks'])}" title="${t('home.button_help.networks')}">${icon('network', 15)}<span class="label">${t('nav.networks')}</span></a>
-        ${(equipment && equipment.equipment.length) || (ups && ups.ups.length) || doc.switches.some((s) => s.access_points) ? html`<a class="button teal" href="${link(['equipment'])}" title="${t('home.button_help.equipment')}">${tileIcon('server', 15)}<span class="label">${t('nav.equipment')}</span></a>` : ''}
+        ${network.switches.length ? html`<a class="button teal" href="${link(['equipment'])}" title="${t('home.button_help.equipment')}">${tileIcon('server', 15)}<span class="label">${t('nav.equipment')}</span></a>` : ''}
         <button type="button" class="button" data-action="export-all" title="${t('home.button_help.export')}">${icon('download', 15)}<span class="label">${t('home.export')}</span></button>
       </span>
     </div>
-    <div class="blocks" id="blocks">${blockOrder().map((id, index) => html`<section class="block" data-block="${id}">${groupHead(id, index, ...heads[id])}${blocks[id]}</section>`)}</div>`);
-  const drawTodo = mountDashboard(main, { traffic, links, loops, ups, equipment, switches: doc.switches, entities: doc.entities }, entityOrder);
+    ${boardNote()}
+    <div class="blocks${boardLocked() ? ' locked' : ''}" id="blocks">${blockOrder().map((id, index) => html`<section class="block" data-block="${id}">${groupHead(id, index, ...heads[id])}${blocks[id]}</section>`)}</div>`);
+  const leaveBoards = handleBoards(main, network);
+  const drawTodo = mountDashboard(main, { limited: shown.limited, traffic, links, loops, ups, equipment, switches: doc.switches, entities: doc.entities }, entityOrder);
   if (firstDraw) countUp(main);
   applyWidths(main);
   firstDraw = false;
@@ -322,6 +319,11 @@ export async function show(main, route) {
     }
   };
   const openTile = (id) => {
+    const type = deviceTypeOf(id);
+    if (type && id !== FIREWALL_TILE) {   // the devices have their page (3.2)
+      window.location.hash = link(['equipment'], { kind: kindOf(type) });
+      return;
+    }
     const page = { access_points: 'access-points', [FIREWALL_TILE]: 'firewalls' }[id];
     if (page) {
       window.location.hash = link([page]);
@@ -370,7 +372,7 @@ export async function show(main, route) {
   };
   const addTile = async (id) => {
     saveTiles([...chosen, id]);
-    if (!endpoints && needsEndpoints([id])) endpoints = await loadOptional('endpoints');
+    if (!endpoints && needsEndpoints([id])) endpoints = await loadEndpoints();
     glideTiles();
     modeBar(bar);
   };
@@ -422,7 +424,7 @@ export async function show(main, route) {
     const modify = event.target.closest('[data-modify]');
     if (modify) {   // « Modifier » of 2.10.1: type and name of a device, kept for every computer
       event.stopPropagation();
-      openDeviceDialog({ mac: modify.dataset.modify, type: modify.dataset.type, name: modify.dataset.name, manual: Boolean(modify.dataset.manual) });
+      openDeviceDialog({ mac: modify.dataset.modify, type: modify.dataset.type, name: modify.dataset.name, vendor: modify.dataset.vendor });
       return;
     }
     const rowLink = event.target.closest('tr[data-href]');
@@ -588,6 +590,7 @@ export async function show(main, route) {
   followPointer(main, '.sw');
   makeSortable(main);
   return () => {
+    leaveBoards();
     document.removeEventListener('keydown', escape);
     if (parseHash().parts.length) {   // another page: the mode ends (a new run draws the home page again and keeps it)
       mode = '';

@@ -172,7 +172,7 @@ export function bindSheet(container, getPort, onClose) {
       button.setAttribute('aria-pressed', on ? 'true' : 'false');
       button.title = t(on ? 'port.watch_help_on' : 'port.watch_help');
       button.textContent = `${on ? '★' : '☆'} ${t(on ? 'port.watching' : 'port.watch')}`;
-      saveCommon(() => values);
+      if (values) saveCommon(() => values);
     }
     if (action === 'edit-device') {
       const device = getPort().devices.find((d) => d.mac === button.dataset.mac);

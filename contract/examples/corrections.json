@@ -1,11 +1,24 @@
 {
- "contract_version": "1.1.0",
+ "contract_version": "1.7.0",
  "document": "corrections",
  "generated_at": 1796126400,
  "devices": {
   "00:16:46:00:00:01": {
    "name": "lab-printer",
    "type": "printer"
+  },
+  "00:16:46:00:00:99": {
+   "name": "",
+   "brand": "Lexmark",
+   "location": "Room 12"
+  }
+ },
+ "followed": {
+  "99": {
+   "name": "nas-archives",
+   "location": "Room 12",
+   "brand": "Synology",
+   "model": "DS1821+"
   }
  },
  "naming_patterns": {

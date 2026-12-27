@@ -15,7 +15,7 @@ import { loadUps, minutes, otherReasons, placeOf, reasonText, toWatch, unfollowe
 import { chip, empty, applyWidths } from '../components/ui.js';
 import { setHeader } from '../components/header.js';
 import { upsDrawing } from '../components/ups-drawing.js';
-import { openDeviceDialog } from '../components/device-dialog.js';
+import { bindFollowed, followedButton, openDeviceDialog } from '../components/device-dialog.js';
 import { unfollowedTable } from './ups-list.js';
 
 // ---- under the drawing: what it does not show
@@ -56,14 +56,16 @@ function relativeYears(at) {
 
 const jack = (sure) => html`<svg class="ups-jack${sure ? '' : ' shared'}" width="38" height="34" viewBox="0 0 38 34" aria-hidden="true"><rect x="1" y="1" width="36" height="32" rx="5"/><path class="hole" d="M7 27V12h6V7h12v5h6v15z"/><path class="pins" d="M12 27v-5M17 27v-5M21 27v-5M26 27v-5"/></svg>`;
 
+const relayName = (s) => [s.name || s.ip || s.mac, s.vendor].filter(Boolean).join(', ');
+
 function network(ups, place, port) {
   if (!place) return html`<div class="ups-net none">${t(ups.address ? 'ups.net.unseen' : 'ups.net.no_address', { address: ups.address })}</div>`;
-  const { shared } = place;
+  const shared = place.shared || (port && port.relay);
   const vlan = port ? port.vlans.find((v) => v.tagged === false) || (port.vlans.length === 1 ? port.vlans[0] : null) : null;
-  const more = [port && port.oper_status === 'up' ? speed(port.speed_bps) : '', vlan ? `VLAN ${vlan.vlan}` : '', shared ? t('device.behind_port', { count: number(shared) }) : ''].filter(Boolean);
+  const more = [port && port.oper_status === 'up' ? speed(port.speed_bps) : '', vlan ? `VLAN ${vlan.vlan}` : '', port && port.relay ? '' : shared ? t('device.behind_port', { count: number(shared) }) : ''].filter(Boolean);
   return html`<div class="ups-net"><div class="ups-net-card"><small>${t('ups.net.card')}</small><b>${ups.address}</b><small>${place.mac}</small></div>
     <span class="ups-cable${shared ? ' shared' : ''}"></span>${jack(!shared)}
-    <div class="ups-net-port"><small>${t(shared ? 'ups.net.through' : 'ups.net.plugged')}</small><a class="port-name" href="${link(['switch', place.switch.device_id], { port: place.port_id })}"><b>${place.port}</b></a>${place.port_description ? html` <span>${place.port_description}</span>` : ''}<small>${more.join(' · ')}</small></div>
+    <div class="ups-net-port"><small>${t(shared ? 'ups.net.through' : 'ups.net.plugged')}</small><a class="port-name" href="${link(['switch', place.switch.device_id], { port: place.port_id })}"><b>${place.port}</b></a>${place.port_description ? html` <span>${place.port_description}</span>` : ''}<small>${more.join(' · ')}</small>${port && port.relay ? html`<small class="ups-relay">${port.relay.switches.length === 1 ? t('who.relay.through_one', { name: relayName(port.relay.switches[0]) }) : t('who.relay.through')}</small>` : ''}</div>
     <div class="ups-net-switch"><small>${t('common.switch')}</small><a class="ups-switch" href="${link(['switch', place.switch.device_id], { port: place.port_id })}">${place.switch.name} →</a></div></div>`;
 }
 
@@ -76,7 +78,7 @@ function card(ups, places, alone) {
   const list = facts(ups);
   const old = ups.reachable ? '' : html`<p class="ups-old">${t(ups.down_since ? 'ups.old_since' : 'ups.old', { since: dateTime(ups.down_since), ago: ups.down_since ? duration(Date.now() / 1000 - ups.down_since) : '', time: dateTime(ups.polled_at) })}</p>`;
   return html`<section class="card ups-card level-${ups.reachable ? ups.health : 'critical'}"><div class="ups-head">${brandPlate(ups.brand, html`<span class="ups-icon">${tileIcon('battery', 19)}</span>`)}<h2>${alone ? upsName(ups) : html`<a href="${upsLink(ups)}">${upsName(ups)}</a>`}</h2>
-      <span class="ups-model">${upsModel(ups)}</span>${chip(state.level, state.text)}${ups.reachable ? otherReasons(ups).map((r) => chip(r.level, reasonText(r, ups))) : ''}</div>
+      <span class="ups-model">${upsModel(ups)}</span>${chip(state.level, state.text)}${ups.reachable ? otherReasons(ups).map((r) => chip(r.level, reasonText(r, ups))) : ''}${followedButton(ups, 'modify-button push')}</div>
     <p class="ups-facts">${about.join(' · ')}</p>${old}<div class="ups-scroll">${upsDrawing(ups)}</div>${network(ups, place, port)}
     ${list.length ? html`<div class="ups-tiles">${list.map((f) => html`<div class="ups-tile ${f.level}"><span>${f.name}</span><b>${f.value}</b>${f.help ? html`<small>${f.help}</small>` : ''}</div>`)}</div>` : ''}</section>`;
 }
@@ -133,8 +135,9 @@ export async function show(main, route) {
     <div class="ups-list">${shown.map((u) => card(u, places, Boolean(one)))}</div>
     ${!one && others.length ? html`<section class="card ups-others">${unfollowedTable(others)}</section>` : ''}`);
   applyWidths(main);
+  bindFollowed(main, (id) => list.find((u) => String(u.device_id) === id));
   main.addEventListener('click', (event) => {
     const modify = event.target.closest('[data-modify]');
-    if (modify) openDeviceDialog({ mac: modify.dataset.modify, type: modify.dataset.type, name: modify.dataset.name, manual: Boolean(modify.dataset.manual) });
+    if (modify) openDeviceDialog({ mac: modify.dataset.modify, type: modify.dataset.type, name: modify.dataset.name, vendor: modify.dataset.vendor });
   });
 }

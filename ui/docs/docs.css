@@ -45,9 +45,10 @@ footer { text-align: center; color: var(--muted); font-size: 12.5px; padding: 0 
 @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } nav { position: static; max-height: none; } }
 /* « ← Retour à LibrePulse » at the top (3.0.3) */
 .topbar { padding: 12px 32px 0; }
-.back-to-page { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border);
-  background: var(--card); color: var(--text); font-size: 13.5px; font-weight: 600; text-decoration: none; }
-.back-to-page:hover { border-color: var(--accent); color: var(--accent2); }
+.back-to-page { display: inline-flex; align-items: center; gap: 6px; padding: 6px 15px 6px 12px; border-radius: 999px; border: 1px solid rgba(79, 140, 255, .5);
+  background: rgba(79, 140, 255, .16); color: #a9c8ff; font-size: 13.5px; font-weight: 600; text-decoration: none; }
+@media (prefers-color-scheme: light) { .back-to-page { background: rgba(79, 140, 255, .13); color: #1d4ed8; border-color: rgba(37, 99, 235, .45); } }
+.topbar .back-to-page:is(:hover, :focus-visible) { color: #fff; border-color: transparent; background: linear-gradient(135deg, #2563eb, #0e7490) border-box; }
 footer .back-to-page { display: inline; padding: 0; border: 0; background: none; color: var(--accent2); font-weight: 400; }
 /* « Haut de page » (3.1), shown by back.js once the page has scrolled */
 .to-top { position: fixed; right: 22px; bottom: 22px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 21px; line-height: 1;

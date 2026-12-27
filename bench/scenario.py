@@ -1173,6 +1173,29 @@ class Scenario:
                 storage_perc=100 * used // size,
             )
         self.device('10.98.10.74', 'srv-ping', type='server', os='ping', hardware='')
+        self.device('10.98.10.77', 'router-site', type='appliance', os='ping', hardware='')
+        printer = self.device(
+            '10.98.10.76', 'printer-1', type='printer', os='canonprinter', hardware='Canon iR-ADV C3525'
+        )
+        for i, (kind, descr, left) in enumerate(
+            (
+                ('toner', 'Canon Black Toner', 62),
+                ('toner', 'Canon Cyan Toner', 7),
+                ('wasteToner', 'Waste Toner Box', 0),
+                ('input', 'Drawer 1', 50),
+                ('input', 'Drawer 2', 0),
+            )
+        ):
+            db.add(
+                'printer_supplies',
+                device_id=printer,
+                supply_index=i,
+                supply_type=kind,
+                supply_oid=f'.1.3.6.1.2.1.43.11.1.1.9.1.{i}',
+                supply_descr=descr,
+                supply_capacity=100,
+                supply_current=left,
+            )
         srv = self.device(
             '10.98.10.75',
             'srv-files',

@@ -28,6 +28,7 @@ import ipaddress
 import os
 import subprocess
 import time
+import traceback
 from collections.abc import Callable
 from typing import Any
 
@@ -122,6 +123,9 @@ def run(ctx: Context) -> int:
                 state, target, message = HANDLERS[req['action']](ctx, {**req['args'], 'request': req['id']})
             except LibreNMSError as err:
                 state, target, message = 'failed', '', f'LibreNMS: {err}'
+            except UNEXPECTED as err:  # it never stops the other requests, nor stays « running »
+                traceback.print_exc()
+                state, target, message = 'failed', '', f'{type(err).__name__}: {err}'
             entry.update(state=state, target=target, message=message[:300], finished_at=int(ctx.now()))
             _save_history(ctx, history)
         if backup.due(ctx.paths['BACKUP_DIR'], ctx.now()):
@@ -134,6 +138,10 @@ def run(ctx: Context) -> int:
         return 0
     finally:
         lock.close()
+
+
+# what a request that goes wrong raises
+UNEXPECTED = (ArithmeticError, AttributeError, LookupError, OSError, TypeError, ValueError, subprocess.SubprocessError)
 
 
 def _history(path: str) -> list[dict[str, Any]]:
@@ -167,6 +175,7 @@ def _run_collector(ctx: Context) -> int:
             librenms_dir=p['LIBRENMS_DIR'],
             account_file=p['ACCOUNT_FILE'],
             dns_settings_file=os.path.join(p['DATA_DIR'], 'dns-settings.json'),
+            users_dir=p['USERS_DIR'],
             db_options=ctx.db_options,
         )
     )

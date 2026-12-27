@@ -6,6 +6,7 @@
 // run (meta.json changes), then every view is drawn again from fresh documents.
 
 import { dataUrl } from './settings.js';
+import { written } from './written.js';
 
 export const CONTRACT_MAJOR = 1;
 
@@ -90,11 +91,18 @@ export function loadFaceplate(path) {
 
 function loadPath(path, expected) {
   if (!cache.has(path)) {
-    const promise = fetchDocument(path, expected);
+    const promise = corrected(path, expected);
     cache.set(path, promise);
     promise.catch(() => cache.delete(path));
   }
   return cache.get(path);
+}
+
+// The document with what an administrator wrote by hand on its devices. corrections.json out of reach: as the engine wrote it.
+async function corrected(path, expected) {
+  const isOwn = !['corrections', 'settings', 'meta'].includes(expected);
+  const [doc, hand] = await Promise.all([fetchDocument(path, expected), isOwn ? loadPath(DOCUMENTS.corrections, 'corrections').catch(() => null) : null]);
+  return hand ? written(doc, hand) : doc;
 }
 
 export async function loadOptional(name) {

@@ -4,6 +4,8 @@
 // Three layers, as in 2.10.1: the defaults below, the common settings saved on the server by an administrator
 // (settings.json, « Enregistrement »), and the changes made in this browser (localStorage), which win. Only the
 // changes of this browser are kept in localStorage.
+// 3.2: what is a matter of taste (BOARD_KEYS, ACCOUNT_KEYS) belongs to the LibreNMS account, on the server, when it
+// keeps accounts (account.js, usePersonal()): the browser then only remembers the look, for the first drawing.
 
 const KEY = 'librepulse.preferences.v1';
 const DEFAULTS = {
@@ -74,6 +76,12 @@ const DEFAULTS = {
 const OWN = ['language', 'theme', 'decor', 'open_entities', 'dns_closed', 'dns_last'];
 export const SHARED_KEYS = Object.keys(DEFAULTS).filter((k) => !OWN.includes(k));
 
+// Personal: kept by each dashboard of the account, or by the account itself.
+export const BOARD_KEYS = ['home_tiles', 'home_blocks', 'entity_order', 'switch_order', 'widgets'];
+export const ACCOUNT_KEYS = ['language', 'theme', 'decor', 'open_entities', 'watched_ports', 'watched_names'];
+const PERSONAL = [...BOARD_KEYS, ...ACCOUNT_KEYS];
+const LOOK = ['language', 'theme', 'decor'];   // also remembered by the browser: right from the first drawing
+
 const IMAGE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 export const TV_LAYOUTS = ['sober', 'control', 'map', 'wall', 'classic'];
@@ -137,11 +145,13 @@ function clean(obj, keys) {
 let shared = {};
 let local = {};
 let values = { ...DEFAULTS };
+let held = {};         // what the account has just taken from this browser, until the server has it
+let personal = null;   // { values(): preferences of the account and of its dashboard on screen, set(name, value) }
 
 const compute = () => {
-  values = { ...DEFAULTS, ...shared, ...local };
+  values = { ...DEFAULTS, ...shared, ...local, ...(personal ? clean(personal.values(), PERSONAL) : {}) };
 };
-
+const isPersonal = (name) => personal !== null && PERSONAL.includes(name);
 
 function storage() {
   try {
@@ -157,7 +167,9 @@ function save() {
   const store = storage();
   if (!store) return false;
   try {
-    if (Object.keys(local).length) store.setItem(KEY, JSON.stringify(local));
+    const look = personal ? Object.fromEntries(LOOK.filter((k) => values[k] !== DEFAULTS[k]).map((k) => [k, values[k]])) : {};
+    const kept = { ...local, ...held, ...look };
+    if (Object.keys(kept).length) store.setItem(KEY, JSON.stringify(kept));
     else store.removeItem(KEY);
     return true;
   } catch (error) {
@@ -187,6 +199,28 @@ export function setShared(doc) {
   compute();
 }
 
+// The personal preferences come from the account from now on (null: from this browser). Those the browser held are
+// forgotten, once the server has them (hold): the next person to sign in here must not get them.
+export function usePersonal(source, hold = false) {
+  personal = source;
+  held = personal && hold ? clean(local, PERSONAL) : {};
+  if (personal) local = Object.fromEntries(Object.entries(local).filter(([k]) => !PERSONAL.includes(k)));
+  compute();
+  if (personal) save();
+}
+
+// The account or its dashboard changed.
+export function personalChanged() {
+  compute();
+  if (personal) save();
+}
+
+export function personalSaved() {
+  if (!Object.keys(held).length) return;
+  held = {};
+  save();
+}
+
 export function sharedPrefs() {
   return { ...shared };
 }
@@ -200,6 +234,10 @@ export function pref(name) {
 }
 
 export function setPref(name, value) {
+  if (isPersonal(name)) {
+    personal.set(name, value);
+    return true;
+  }
   local = { ...local, [name]: value };
   compute();
   return save();
@@ -207,6 +245,10 @@ export function setPref(name, value) {
 
 // Back to the common setting (or the default) for one preference.
 export function resetPref(name) {
+  if (isPersonal(name)) {
+    if (name in personal.values()) personal.set(name, null);
+    return;
+  }
   const { [name]: gone, ...rest } = local;
   if (gone === undefined) return;
   local = rest;
@@ -214,9 +256,9 @@ export function resetPref(name) {
   save();
 }
 
-// The preference was changed in this browser.
+// The preference was changed in this browser, or on this dashboard.
 export function isChanged(name) {
-  return name in local;
+  return name in (isPersonal(name) ? personal.values() : local);
 }
 
 // Every change of this browser forgotten: back to the common settings (or the defaults).
@@ -226,17 +268,25 @@ export function resetPrefs() {
   save();
 }
 
-// The settings that can be shared (« Télécharger les paramètres », « Enregistrer sur le serveur »).
+// The settings that can be shared (« Télécharger les paramètres »).
 export function sharedValues() {
   return Object.fromEntries(SHARED_KEYS.map((k) => [k, values[k]]));
 }
 
+// Those saved for everybody (« Enregistrer sur le serveur »): never the dashboard of the one who saves, the
+// personal ones already common (starting point of the new accounts) stay as they are.
+export function commonValues() {
+  return Object.fromEntries(SHARED_KEYS.filter((k) => !isPersonal(k) || k in shared).map((k) => [k, isPersonal(k) ? shared[k] : values[k]]));
+}
+
 // Settings read from a file: they become the changes of this browser. Returns the number of settings taken.
 export function importPrefs(obj) {
-  local = clean(obj, SHARED_KEYS);
+  const taken = clean(obj, SHARED_KEYS);
+  Object.entries(taken).filter(([k]) => isPersonal(k)).forEach(([k, v]) => personal.set(k, v));
+  local = Object.fromEntries(Object.entries(taken).filter(([k]) => !isPersonal(k)));
   compute();
   save();
-  return Object.keys(local).length;
+  return Object.keys(taken).length;
 }
 
 export function canStore() {

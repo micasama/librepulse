@@ -61,13 +61,14 @@ export function validPattern(pattern, type) {
     && DEVICE_TYPES.includes(type);
 }
 
-async function send(body) {
+async function send(body, keepalive = false) {
   if (API_URL === null) throw new ApiError('read_only');
   let response;
   try {
     response = await fetch(API_URL, {
       method: 'POST',
       credentials: 'same-origin',
+      keepalive,
       headers: { 'Content-Type': 'application/json', 'X-LibrePulse-Request': '1' },
       body: JSON.stringify(body),
     });
@@ -82,9 +83,21 @@ async function send(body) {
   return response.json().catch(() => ({}));
 }
 
-export function setDevice(mac, name, type) {
+// The dashboards and personal choices of the signed-in account (account.js): only what changes is sent.
+// last: the page is closing, the browser finishes the request without it (64 KiB at most, a rule of the browsers).
+export function saveAccount(changes, last = false) {
+  return send({ action: 'set_account', ...changes }, last && JSON.stringify(changes).length < 20000);
+}
+
+// more: { brand, location }, kept as they are on the server when absent.
+export function setDevice(mac, name, type, more = {}) {
   if (!validDevice(mac, name, type)) return Promise.reject(new ApiError('invalid'));
-  return send({ action: 'set_device', mac, name: name.trim(), type });
+  return send({ action: 'set_device', mac, name: name.trim(), type, ...more });
+}
+
+// A device LibreNMS follows: values = { name, location, brand, model }, '' for what LibreNMS gives.
+export function setFollowed(deviceId, values) {
+  return send({ action: 'set_followed', device_id: Number(deviceId), ...values });
 }
 
 export function removeDevice(mac) {

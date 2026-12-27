@@ -27,7 +27,9 @@ librepulse/
     cabling        links between switches: LLDP/CDP, spanning tree, MAC and ARP tables crossed
     firewalls      firewalls: every box once, pairs, high availability
     loops          loops and broadcast storms: the port to unplug, usual broadcast of each port
-    equipment      servers, storage, Wi-Fi controllers: parts read from the sensors, a server joined to its card by serial number
+    relays         ports that lead to a switch or a device LibreNMS does not follow
+    printers       toners, drums and paper trays of a printer
+    equipment      servers, storage, printers, Wi-Fi controllers, other devices: parts read from the sensors, a server joined to its card by serial number
     systems        what a server says of itself: operating system, hypervisor, network cards, memory, DHCP scopes, virtual machines
     ups            UPSs: battery, phases, alarms, whatever the brand (UPS-MIB and APC by index, the others by their words)
     brands         brands seen on the network, and whether a security notice is about one of them

@@ -4,6 +4,7 @@
 .ups-card.level-critical { border-color: color-mix(in srgb, var(--critical) 60%, transparent); }
 .ups-card.level-warning { border-color: color-mix(in srgb, var(--warning) 45%, transparent); }
 .ups-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ups-head .push { margin-left: auto; }
 .ups-head h2 { margin: 0; font-size: 17px; }
 .ups-head h2 a { color: var(--text); text-decoration: none; }
 .ups-head h2 a:hover { text-decoration: underline; }

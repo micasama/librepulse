@@ -221,6 +221,8 @@ class Server:
         self.posts = []
         self.logs, self.log_answers = [], {}
         self.admin = True
+        self.user, self.accounts = 1, None  # {user id: account} once the server keeps the dashboards (3.2)
+        self.account_status = 200
         self.data_query = False  # documents asked as data?document=<path>, as the LibreNMS plugin does
         self.data_asked = []
         server = self
@@ -260,6 +262,12 @@ class Server:
                 body = json.loads(self.rfile.read(length))
                 if body.get('action') == 'whoami':
                     answer = dict(ok=True, user='someone', admin=server.admin, restart_enabled=True)
+                    if server.accounts is not None:
+                        answer |= server.account_state()
+                elif body.get('action') == 'set_account' and server.account_status != 200:
+                    self.send_response(server.account_status)
+                    self.end_headers()
+                    return
                 elif body.get('action') == 'log':  # asked again every few seconds: not kept among the posts
                     server.logs.append(body)
                     answer = dict(
@@ -269,6 +277,8 @@ class Server:
                 else:
                     server.posts.append((self.path, dict(self.headers), body))
                     answer = dict(ok=True, request='20261213-120000-0123abcd')
+                    if body.get('action') == 'set_account':
+                        server.set_account(body)
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/json')
                 self.end_headers()
@@ -280,6 +290,31 @@ class Server:
         self.httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
         self.url = f'http://127.0.0.1:{self.httpd.server_address[1]}/'
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+
+    def account_state(self):
+        shared = [
+            dict(board, owner=owner, owner_name=f'user{owner}', id=i)
+            for owner, account in self.accounts.items()
+            for i, board in account['boards'].items()
+            if board['shared'] and owner != self.user
+        ]
+        return dict(user_id=self.user, account=self.accounts.get(self.user), shared_boards=shared)
+
+    def set_account(self, body):
+        """As change_account() of server/accounts.php (tried by tests/server/test_api.py)."""
+        account = self.accounts.setdefault(self.user, dict(opening='', boards={}, prefs={}))
+        for i, change in body.get('boards', {}).items():
+            if change is None:
+                account['boards'].pop(i, None)
+            elif i in account['boards'] or change.get('create'):
+                board = account['boards'].setdefault(i, dict(name='', shared=False, entities=[], values={}))
+                board.update({k: v for k, v in change.items() if k in ('name', 'shared', 'entities')})
+                values = board['values'] | change.get('values', {})
+                board['values'] = {k: v for k, v in values.items() if v is not None}
+        account['prefs'] = {k: v for k, v in (account['prefs'] | body.get('prefs', {})).items() if v is not None}
+        account['opening'] = body.get('opening', account['opening'])
+        if account['opening'] not in account['boards']:
+            account['opening'] = next(iter(account['boards']), '')
 
     def close(self):
         self.httpd.shutdown()
@@ -601,7 +636,7 @@ class Browser(unittest.TestCase):
         page.click('[data-tile="device_workstation"]')
         expect(page.locator('main')).to_contain_text('maintenance:fetch-ouis')
         expect(page.locator('main')).to_contain_text('900 appareils derrière ce port')
-        expect(page.locator('main')).to_contain_text('800 premières lignes sur 9')  # a list cut short says so
+        expect(page.locator('main')).to_contain_text('Afficher 180 de plus (reste 8')  # a list cut short says so
         page.context.close()
 
     def test_nothing_wider_than_the_screen(self):
@@ -973,9 +1008,10 @@ class Browser(unittest.TestCase):
 
     def test_tv_buttons_inside_the_left_panel(self):
         page = self.tv_page()
+        # the view asks for the full screen, granted late on a slow computer: it hides the button this test looks at
+        page.add_init_script('Element.prototype.requestFullscreen = () => Promise.reject(new Error())')
         self.visit(page, '#/vlans')
         self.visit(page, '#/tv?layout=map')
-        page.evaluate('document.fullscreenElement && document.exitFullscreen()')
         page.mouse.move(700, 300)
         buttons = page.locator('.tv-commands')
         expect(buttons.locator('[data-tv="full"]')).to_be_visible()
@@ -1429,7 +1465,7 @@ class Browser(unittest.TestCase):
         )
         self.visit(page, '#/')
         tile = page.locator('[data-tile="desk_switch"]')
-        self.assertIn('switchs de bureau', tile.inner_text())
+        self.assertIn('switchs non suivis', tile.inner_text())
         # the number counts up on the first display
         expect(tile).to_have_text(re.compile(r'^1'), use_inner_text=True)
         tile.click()
@@ -1517,7 +1553,7 @@ class Browser(unittest.TestCase):
             with page.expect_response(lambda r: r.request.method == 'POST'):
                 page.click('#tile-detail [data-desk="2|73|confirmed"]')
             expect(tile).not_to_have_class(re.compile('warning'))
-            self.assertIn('switchs de bureau confirmés', tile.inner_text())
+            self.assertIn('switchs non suivis confirmés', tile.inner_text())
             self.assertNotIn('switch/', page.url)  # the button does not open the row
             self.assertEqual(saved()['2|73']['verdict'], 'confirmed')
             self.assertEqual(self.server.posts[-1][2]['values']['refresh_seconds'], 60)  # the rest is sent back
@@ -2244,6 +2280,74 @@ class Browser(unittest.TestCase):
         finally:
             with open(path, 'w', encoding='utf-8') as f:
                 f.write(original)
+
+    def test_name_location_and_brand_by_hand(self):
+        path = os.path.join(self.data, 'corrections.json')
+        with open(path, encoding='utf-8') as f:
+            original = f.read()
+
+        def restore():
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(original)
+
+        self.addCleanup(restore)
+        page = self.page('fr-FR')
+        page.set_default_timeout(8000)
+        self.visit(page, '#/equipment/72')
+        page.click('.ups-facts [data-followed]')
+        page.locator('dialog.device-dialog').wait_for()
+        self.assertEqual(page.input_value('#device-name'), '')
+        self.assertEqual(page.get_attribute('#device-name', 'placeholder'), 'files-1')
+        self.assertEqual(page.locator('#device-auto').count(), 0)
+        page.fill('#device-name', 'Serveur de fichiers')
+        page.fill('#device-location', TRAP)
+        page.fill('#device-brand', 'Dell')
+        # the server writes corrections.json (tests/server/test_api.py)
+        values = {'name': 'Serveur de fichiers', 'location': TRAP, 'brand': 'Dell'}
+        printer = {'brand': 'Lexmark', 'location': 'Accueil'}
+        with open(path, 'w', encoding='utf-8') as f:
+            doc = json.loads(original)
+            json.dump(
+                {
+                    **doc,
+                    'followed': {'72': values, '61': {'name': 'Onduleur B'}},
+                    'devices': {'00:16:3a:00:00:67': printer},
+                },
+                f,
+            )
+        page.press('#device-brand', 'Enter')
+        page.locator('#device-message.ok').wait_for()
+        self.assertEqual(self.server.posts[-1][2], {'action': 'set_followed', 'device_id': 72, 'model': '', **values})
+        expect(page.locator('#header-title')).to_have_text('Serveur de fichiers')  # drawn again at once
+        page.locator('dialog.device-dialog').wait_for(state='detached')
+        self.assertIn(TRAP, page.inner_text('.ups-facts >> nth=0'))
+        page.click('.ups-facts [data-followed]')
+        self.assertEqual(page.input_value('#device-name'), 'Serveur de fichiers')
+        self.assertEqual(page.get_attribute('#device-name', 'placeholder'), 'files-1', 'what LibreNMS says')
+        page.click('#device-auto')
+        page.locator('#device-message.ok').wait_for()
+        self.assertEqual(self.server.posts[-1][2], {'action': 'set_followed', 'device_id': 72})
+        # found by what was written, whatever the kind of device
+        for asked, row in (('serveur de fichiers', 'Dell'), ('onduleur b', 'Onduleur B'), ('accueil', 'Lexmark')):
+            self.visit(page, '#/equipment?' + urllib.parse.urlencode({'q': asked}))
+            self.assertIn(row, page.inner_text('#equipment-found tbody tr'), asked)
+        page.click('#equipment-found [data-modify]')
+        page.locator('dialog.device-dialog').wait_for()
+        self.assertEqual((page.input_value('#device-type'), page.input_value('#device-location')), ('', 'Accueil'))
+        page.click('.dialog-close')
+        for view in ('#/ups/61', '#/access-points', '#/switch/2'):  # each page has its button
+            self.visit(page, view)
+            page.locator('[data-followed]').first.click()
+            page.locator('dialog.device-dialog #device-location').wait_for()
+            page.click('.dialog-close')
+        self.assertIsNone(page.evaluate('window.__xss'))
+        self.assertEqual(page.problems, [])
+        self.server.admin = False
+        self.addCleanup(setattr, self.server, 'admin', True)
+        page.reload()
+        self.visit(page, '#/equipment/72')
+        self.assertEqual(page.locator('[data-followed]').count(), 0, 'administrators only')
+        page.context.close()
 
     def test_modify_device_from_a_tile(self):
         page = self.page('fr-FR')
@@ -3171,6 +3275,191 @@ class Browser(unittest.TestCase):
         finally:
             self.server.admin = True
 
+    # ------------------------------------------------------------------ dashboards of each account (3.2)
+    def account_page(self, accounts=None, prefs=None, locale='fr-FR'):
+        """Home page of a server that keeps the dashboards, with a second entity; accounts: {user id: account}."""
+        self.server.user, self.server.accounts, self.server.account_status = 1, accounts or {}, 200
+
+        def restore():
+            self.server.user, self.server.accounts, self.server.account_status = 1, None, 200
+
+        self.addCleanup(restore)
+        page = self.page(locale)
+        if prefs:
+            page.add_init_script(
+                "if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); "
+                f"localStorage.setItem('librepulse.preferences.v1', JSON.stringify({json.dumps(prefs)})); }}"
+            )
+
+        def switches(route):
+            with open(os.path.join(EXAMPLES, 'switches.json'), encoding='utf-8') as f:
+                doc = json.load(f)
+            doc['entities'].append(dict(id='Annex', name='Annex', full_name='', icon='offices'))
+            doc['switches'].append(dict(doc['switches'][0], device_id=99, name='sw-annex', entity='Annex', findings=[]))
+            route.fulfill(json=doc)
+
+        page.route('**/data/switches.json', switches)
+        self.without_loops(page)
+        self.visit(page, '#/')
+        page.wait_for_selector('#widgets .widget')
+        return page
+
+    def saved(self, check, user=1):
+        """Waits until the account kept by the server passes the check."""
+        for _ in range(60):
+            account = self.server.accounts.get(user)
+            if account and check(account):
+                return account
+            time.sleep(0.1)
+        self.fail(f'not saved: {self.server.accounts}')
+
+    TILES = '#tiles [data-tile-id]'
+    HERE = '.board-button .board-title b'
+
+    def tile_ids(self, page):
+        return page.eval_on_selector_all(self.TILES, 'x => x.map(e => e.dataset.tileId)')
+
+    def test_the_home_page_of_the_browser_becomes_the_first_dashboard(self):
+        page = self.account_page(prefs=dict(home_tiles=['ports', 'switches'], theme='light', free_days=90))
+        expect(page.locator(self.HERE)).to_have_text('Mon tableau de bord')
+        expect(page.locator('.board-button small')).to_have_text('someone')
+        self.assertEqual(self.tile_ids(page), ['ports', 'switches'])
+        account = self.saved(lambda a: a['boards'])
+        (board,) = account['boards'].values()
+        self.assertEqual((board['values'], board['shared']), ({'home_tiles': ['ports', 'switches']}, False))
+        self.assertEqual(account['prefs'], {'theme': 'light'})
+        # the browser keeps its own settings and the look only: the next person here does not get this home page
+        page.wait_for_timeout(200)
+        kept = json.loads(page.evaluate("localStorage.getItem('librepulse.preferences.v1')"))
+        self.assertEqual(kept, {'free_days': 90, 'theme': 'light'})
+        self.server.user = 2
+        page.reload()
+        page.wait_for_selector('#widgets .widget')
+        self.assertGreater(len(self.tile_ids(page)), 5)
+        self.saved(lambda a: a['boards'], user=2)
+        self.assertEqual([b['values'] for b in self.server.accounts[2]['boards'].values()], [{}])
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_dashboards_made_limited_shared_and_removed(self):
+        page = self.account_page()
+        expect(page.locator('#entities .entity')).to_have_count(2)
+        page.click('[data-board-menu]')
+        page.click('[data-board-new]')
+        page.click('.board-save')
+        self.assertTrue(page.is_visible('#board-dialog'), 'a name is needed')
+        page.fill('#board-name', 'Annexe')
+        page.locator('.board-chip', has_text='HQ').click()
+        page.locator('.board-choice', has_text='Tout le monde').click()
+        page.click('.board-save')
+        expect(page.locator(self.HERE)).to_have_text('Annexe')
+        expect(page.locator('#entities .entity')).to_have_count(1)
+        expect(page.locator('#tiles [data-tile-id="switches"]')).to_contain_text(re.compile(r'^\s*1switch'))
+        # a change goes to this dashboard only
+        page.click('.organise-tile >> nth=0')
+        page.click('[data-remove="ports"]')
+        page.click('[data-mode-action="done"]')
+        account = self.saved(lambda a: any(b['values'].get('home_tiles') for b in a['boards'].values()))
+        first, second = account['boards'].values()
+        self.assertEqual((first['values'], second['entities'], second['shared']), ({}, ['Annex'], True))
+        self.assertNotIn('ports', second['values']['home_tiles'])
+        # loaded again: still on it, though the other one is opened first
+        page.reload()
+        expect(page.locator(self.HERE)).to_have_text('Annexe')
+        page.click('[data-board-menu]')
+        expect(page.locator('.board-line.on')).to_contain_text('Annexe')
+        page.locator('.board-line', has_text='Mon tableau de bord').click()
+        expect(page.locator('#entities .entity')).to_have_count(2)
+        expect(page.locator('#tiles [data-tile-id="ports"]')).to_have_count(1)
+        # removed in two clicks; the last one stays
+        page.click('[data-board-menu]')
+        page.locator('.board-line', has_text='Annexe').click()
+        expect(page.locator(self.HERE)).to_have_text('Annexe')
+        page.click('[data-board-menu]')
+        page.click('[data-board-edit]')
+        page.click('#board-remove')
+        page.click('#board-remove')
+        expect(page.locator(self.HERE)).to_have_text('Mon tableau de bord')
+        self.saved(lambda a: len(a['boards']) == 1)
+        page.click('[data-board-menu]')
+        page.click('[data-board-edit]')
+        expect(page.locator('#board-remove')).to_be_disabled()
+        page.keyboard.press('Escape')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_a_dashboard_shared_by_someone_else_is_looked_at_and_copied(self):
+        theirs = dict(name=TRAP, shared=True, entities=[], values=dict(home_tiles=['health', 'free']))
+        page = self.account_page({2: dict(opening='b00000002', boards={'b00000002': theirs}, prefs={})})
+        page.click('[data-board-menu]')
+        expect(page.locator('.board-line em').last).to_have_text('par user2')
+        page.locator('.board-line', has_text='onerror').click()
+        page.wait_for_selector('.board-note')
+        self.assertEqual(self.tile_ids(page), ['health', 'free'])
+        for tool in ('.organise-tile', '.dashboard-add', '.widget-tools'):
+            expect(page.locator(tool).first).to_be_hidden()
+        mine = self.saved(lambda a: a['boards'])
+        before = json.dumps(self.server.accounts)
+        page.click('[data-wg-period="7d"]')  # tried here, kept nowhere
+        expect(page.locator('[data-wg-period="7d"]')).to_have_class('active')
+        page.wait_for_timeout(1200)
+        self.assertEqual(json.dumps(self.server.accounts), before)
+        page.click('[data-board-copy]')
+        expect(page.locator('.board-note')).to_have_count(0)
+        self.assertEqual(self.tile_ids(page), ['health', 'free'])
+        self.saved(lambda a: len(a['boards']) == 2)
+        self.assertFalse(list(mine['boards'].values())[-1]['shared'])
+        self.assertIsNone(page.evaluate('window.__xss || null'))
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_a_dashboard_the_server_did_not_take_is_not_lost(self):
+        page = self.account_page(prefs=dict(home_tiles=['ports']))
+        self.saved(lambda a: a['boards'])
+        self.server.account_status = 500
+        page.click('.organise-tile >> nth=0')
+        page.click('[data-remove="ports"]')
+        page.click('[data-mode-action="done"]')
+        expect(page.locator('#home-toast')).to_contain_text("n'a pas pu être enregistré")
+        self.server.account_status = 200
+        page.click('[data-action="menu"]')
+        page.click('[data-theme-choice="light"]')  # the next change takes the waiting one along
+        account = self.saved(lambda a: a['prefs'].get('theme') == 'light')
+        (board,) = account['boards'].values()
+        self.assertEqual(board['values']['home_tiles'], [])
+        page.context.close()
+
+    def test_common_settings_leave_the_dashboards_alone(self):
+        page = self.account_page(prefs=dict(home_tiles=['ports'], free_days=90))
+        self.saved(lambda a: a['boards'])
+        self.server.posts.clear()
+        self.visit(page, '#/settings/shared')
+        page.click('#set-server-save')
+        page.click('#set-server-save')
+        for _ in range(50):
+            sent = [b for _, _, b in self.server.posts if b['action'] == 'set_settings']
+            if sent:
+                break
+            time.sleep(0.1)
+        self.assertEqual(sent[0]['values']['free_days'], 90)
+        for name in ('home_tiles', 'widgets', 'entity_order', 'watched_ports'):
+            self.assertNotIn(name, sent[0]['values'])
+        page.context.close()
+
+    def test_dashboard_button_on_every_width(self):
+        page = self.account_page(locale='en-GB')
+        for width in (360, 760, 1000, 1081, 1200, 1300, 1700):
+            page.set_viewport_size({'width': width, 'height': 800})
+            wide = page.evaluate('document.documentElement.scrollWidth')
+            page.click('[data-board-menu]')
+            self.assertEqual(page.evaluate('document.documentElement.scrollWidth'), wide, width)
+            for part in ('.board-button', '.board-menu'):
+                box = page.locator(part).bounding_box()
+                self.assertGreaterEqual(box['x'], 0, (width, part))
+                self.assertLessEqual(box['x'] + box['width'], width, (width, part))
+            page.keyboard.press('Escape')
+        page.context.close()
+
     def test_other_major_version_is_refused(self):
         path = os.path.join(self.data, 'switches.json')
         with open(path, encoding='utf-8') as f:
@@ -3363,7 +3652,7 @@ class Browser(unittest.TestCase):
             page.locator('.toolbar-buttons a[href="#/ups"], .toolbar-buttons a[href="#/access-points"]')
         ).to_have_count(0)
         page.click('.toolbar-buttons a[href="#/equipment"]')
-        page.click('.rk-tabs a:has-text("Onduleurs")')
+        page.click('.eq-kind[data-kind="ups"]')
         page.wait_for_selector('.ups-scroll')
         cards = page.locator('.ups-card')
         self.assertEqual(cards.count(), 3)
@@ -3381,7 +3670,7 @@ class Browser(unittest.TestCase):
 
         page.click('.ups-card h2 a:has-text("UPS server room")')
         page.wait_for_selector('.ups-nav')
-        expect(page.locator('#header-back')).to_have_text('← Tous les onduleurs')
+        expect(page.locator('#header-back')).to_have_text('Tous les onduleurs')
         room = page.locator('.ups-card')
         self.assertIn('1 alarme en cours', room.inner_text())
         self.assertIn('1 Gbit/s · VLAN 10', room.locator('.ups-net').inner_text())
@@ -3390,6 +3679,7 @@ class Browser(unittest.TestCase):
         self.assertIn('port=63', page.url)
         expect(page.locator('#header-back')).to_have_text(re.compile('Tous les switchs'))
         self.assertEqual(page.locator('#header-back').get_attribute('href'), '#/')
+        expect(page.locator('#header-back svg')).to_be_visible()  # 3.2: the arrow of the blue pill
         self.assertEqual(page.problems, [])
         page.context.close()
 
@@ -3422,8 +3712,14 @@ class Browser(unittest.TestCase):
         tile = page.locator('[data-tile-id="device_ups"]')
         expect(tile).to_contain_text('4')  # the figure counts up
         self.assertIn('3 suivis · 2 à surveiller', tile.inner_text())
-        tile.click()
-        tables = page.locator('.ups-table')
+        tile.click()  # the tile leads to the page: the UPSs drawn, then those only seen on the network
+        page.wait_for_selector('.ups-scroll')
+        self.assertIn('kind=ups', page.url)
+        self.assertEqual(page.locator('.ups-card').count(), 3)
+        self.assertEqual(page.locator('.ups-others tbody tr').count(), 1)
+        # the detail of 3.1 is still at its address
+        self.visit(page, '#/?show=device_ups')
+        tables = page.locator('#tile-detail .ups-table')
         self.assertEqual([tables.nth(i).locator('tbody tr').count() for i in (0, 1)], [3, 1])
         self.assertNotEqual(tables.first.locator('[data-w="82"]').evaluate('e => e.style.width'), '')
         tables.first.locator('tbody tr', has_text='UPS rack 2').locator('td').nth(3).click()
@@ -3493,8 +3789,9 @@ class Browser(unittest.TestCase):
         page = self.equipment_page()
         self.visit(page, '#/')
         page.click('.toolbar-buttons a[href="#/equipment"]')
+        page.click('.eq-kind[data-kind="physical"]')
         page.wait_for_selector('.eq-card')
-        self.assertEqual(page.locator('.eq-card').count(), 2)  # the first tab: the physical servers
+        self.assertEqual(page.locator('.eq-card').count(), 2)
         broken = page.locator('.eq-card', has_text='hypervisor-1')
         self.assertIn('1 disque en défaut : Solid State Disk 0:1:5', broken.inner_text())
         self.assertEqual(broken.locator('svg.rk').count(), 2)  # front and rear, drawn after the model
@@ -3505,22 +3802,164 @@ class Browser(unittest.TestCase):
         page.click('.rk-tabs a:has-text("Stockage")')
         nas = page.locator('.eq-card', has_text='backup-nas')
         expect(nas).to_have_count(1)
-        self.assertEqual(
-            nas.locator('.eq-bay b').all_inner_texts(), ['1', '2', '3', '4']
-        )  # not the number of the model
+        self.assertEqual(nas.locator('svg.rk').count(), 2)  # from the catalogue: eight bays, four disks
+        self.assertEqual(nas.locator('svg.rk').first.locator('g > title').count(), 4)
         self.assertNotEqual(nas.locator('.eq-gauge.level-warning [data-w="92"]').evaluate('e => e.style.width'), '')
-        self.assertEqual(nas.locator('svg.rk').count(), 0)  # a model that is not drawn keeps the diagram
 
         self.visit(page, '#/equipment/80')  # the card leads to its server
         self.assertIn('hypervisor-1', page.inner_text('.ups-head'))
-        lines = page.locator('.eq-members .ups-net')
-        self.assertIn('Branché sur le port', lines.nth(0).inner_text())
-        self.assertIn('2 appareils derrière ce port', lines.nth(1).inner_text())
-        lines.nth(0).locator('.ups-switch').click()
+        expect(page.locator('.ml-line')).to_have_count(2)
+        page.locator('.ml-line').first.click()
+        page.click('.panel.open .link-button')
         page.wait_for_selector('.who')
         self.assertIn('port=63', page.url)
         page.click('a[href="#/equipment/70"]', timeout=5000)
         page.wait_for_selector('.eq-alone')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_equipment_links_and_port_sheet(self):
+        page = self.equipment_page()
+        with open(os.path.join(EXAMPLES, 'endpoints.json'), encoding='utf-8') as f:
+            seen = json.load(f)
+        model = dict(seen['items'][0], type='server', vendor='Dell', port_description='', port_devices=None)
+        seen['items'] = [
+            dict(model, name=name, ip=ip, mac=mac, port=port, port_id=port_id, type=kind)
+            for name, ip, mac, port, port_id, kind in [
+                ('hypervisor-1', '10.98.10.70', '0a:00:00:00:70:00', 'GE1/0/1', 63, 'server'),
+                ('guest-1', '10.98.10.90', '00:50:56:00:90:01', 'GE1/0/1', 63, 'virtual_machine'),
+                ('', '10.98.10.80', '0a:00:00:00:80:00', 'GE1/0/24', 86, 'management_card'),
+                ('other-1', '10.98.10.99', '0a:00:00:00:99:00', 'GE1/0/24', 86, 'server'),
+            ]
+        ]
+        page.route(re.compile(r'/data/endpoints\.json'), lambda route: route.fulfill(json=seen))
+        self.visit(page, '#/equipment/70')
+        lines = page.locator('.ml-line')
+        expect(lines).to_have_count(2)  # one card seen by its MAC address, and the management card by its address
+        self.assertIn('vmnic0', lines.nth(0).inner_html())
+        self.assertEqual(page.locator('.ml-cable.shared').count(), 1)  # a virtual machine is not a device in between
+        self.assertIn('vmnic2', page.locator('.ml-rest', has_text='Non branchés').inner_text())
+        self.assertIn('vmnic1', page.locator('.ml-rest', has_text='Pas vus').inner_text())
+        sheet = page.locator('.panel')
+        page.locator('.rk .nic[data-nic="vmnic0"]').click()  # the port on the drawing
+        page.wait_for_selector('.panel.open')
+        self.assertIn('guest-1', sheet.inner_text())
+        self.assertIn('Côté switch'.lower(), sheet.inner_text().lower())
+        self.assertEqual(page.locator('.nic-on').count(), 2)  # the port and its cable
+        page.keyboard.press('Escape')
+        expect(page.locator('.panel.open')).to_have_count(0)
+        lines.nth(1).press('Enter')
+        page.wait_for_selector('.panel.open')
+        self.assertIn('1 autre appareil est vu sur ce port', sheet.inner_text())
+        page.click('.panel [data-close]')
+        page.click('.ml-chip[data-nic="vmnic2"]')
+        page.wait_for_selector('.panel.open')
+        self.assertIn('Rien de branché', sheet.inner_text())
+        page.click('.panel [data-close]')
+
+        self.visit(page, '#/equipment?kind=physical')  # the same sheet from the list
+        page.locator('.eq-card', has_text='hypervisor-1').locator('.nic[data-nic="vmnic0"]').click()
+        page.click('.panel.open .ml-end.to')
+        page.wait_for_selector('.who')
+        self.assertIn('port=63', page.url)
+        self.assertEqual(page.locator('.panel').count(), 1)  # that of the equipment left with its page
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_equipment_overview_and_search(self):
+        page = self.equipment_page()
+        self.visit(page, '#/equipment')
+        self.assertIn('hypervisor-1', page.inner_text('.eq-look'))  # what is at fault comes first
+        self.assertEqual(page.locator('.eq-family').count(), 3)  # a family without any device is not shown
+        page.fill('#equipment-search', 'SOLID backup')
+        self.assertIn('Aucun équipement', page.inner_text('#equipment-found'))
+        expect(page.locator('#equipment-body')).to_be_hidden()
+        page.fill('#equipment-search', 'BACKUP-nas')  # neither capitals nor order count
+        rows = page.locator('.eq-found tbody tr')
+        expect(rows).to_have_count(1)
+        self.assertIn('q=BACKUP-nas', page.url)
+        rows.locator('td').first.click()
+        page.wait_for_selector('.eq-alone')
+        self.assertIn('#/equipment/73', page.url)
+        page.go_back()  # the search is in the address
+        expect(rows).to_have_count(1)
+        page.click('[data-find-clear]')
+        expect(page.locator('.eq-kind').first).to_be_visible()
+        page.select_option('[data-find="state"]', 'followed')
+        everything = rows.count()
+        page.locator('#equipment-kinds [data-find-kind="printer"]').click()
+        expect(rows).to_have_count(1)
+        self.assertGreater(everything, 1)
+        with page.expect_download() as download:
+            page.click('[data-find-export]')
+        self.assertTrue(download.value.suggested_filename.endswith('.csv'))
+        # a printer LibreNMS follows: its toners and paper
+        self.visit(page, '#/equipment?kind=printer')
+        self.assertIn('1 toner à remplacer bientôt', page.inner_text('.eq-card'))
+        self.assertNotEqual(page.locator('.pr-bar.cyan u').evaluate('e => e.style.width'), '')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_boxes_of_the_makers_and_generated_one(self):
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        found = page.evaluate("""async () => {
+          const { chassisOf } = await import('./components/rack-chassis.js');
+          const { printerShape } = await import('./components/device-drawing.js');
+          const parts = { supplies: [], fans: [], processors: [], disks: [] };
+          const box = (brand, model, disks, kind = 'server') => {
+            const b = chassisOf({ kind, brand, model, ...parts }, disks);
+            return b && (b.nas ? `nas ${b.nas}` : `${b.blade ? 'blade' : b.u} ${b.form} ${b.count}`);
+          };
+          const unknown = chassisOf({ kind: 'server', brand: '', model: 'Example', ...parts, supplies: [1, 2] }, 14);
+          return [
+            [box('Dell', 'PowerEdge R760', 10), box('Dell', 'PowerEdge T440', 4), box('Dell', 'PowerVault ME5084', 84, 'storage'),
+              box('HPE', 'ProLiant DL360 Gen10', 8), box('HPE', 'ProLiant DL380 Gen10', 0), box('HPE', 'ProLiant BL460c Gen9', 2),
+              box('Lenovo', 'ThinkSystem SR650 V2', 20), box('Cisco', 'UCSC-C220-M5SX', 9), box('Supermicro', 'SYS-6029P-TRT', 12),
+              box('Supermicro', 'SYS-1029P', 2), box('Supermicro', 'SYS-620P-TRT', 3), box('Synology', 'RS1221+', 8, 'storage'),
+              box('QNAP', 'TS-1283XU-RP', 12, 'storage'), box('QNAP', 'TS-453D', 4, 'storage'),
+              box('NetApp', 'FAS2750', 24, 'storage')],
+            [unknown.u, unknown.count, unknown.psus, unknown.generated], box('', 'Example', 0),
+            ['Canon iR-ADV C3525', 'HP LaserJet MFP M428fdw', 'Brother HL-L5100DN', 'Zebra ZT410', 'HP DesignJet T1700']
+              .map((model) => printerShape({ brand: '', model })),
+          ];
+        }""")
+        self.assertEqual(
+            found[0],
+            ['2 sff 16', '0 sff 8', '5 lff 84', '1 sff 8', '2 sff 8', 'blade sff 2', '2 sff 24', '1 sff 10', '2 lff 12',
+             '1 sff 8', '2 lff 8', '2 lff 8', '2 lff 12', 'nas 4', '2 sff 24'],
+        )  # fmt: skip
+        self.assertEqual(found[1:], [[2, 14, 2, True], None, ['copier', 'mfp', 'desk', 'label', 'large']])
+        page.context.close()
+
+    def test_port_that_leads_to_a_switch_not_followed(self):
+        page = self.page('fr-FR')
+        with open(os.path.join(EXAMPLES, 'faceplate.json'), encoding='utf-8') as f:
+            port = json.load(f)['ports'][0]
+        seen = dict(mac='28:c6:8e:00:00:01', ip='10.98.1.4', name='', vendor='Netgear')
+        port.update(
+            neighbours=[], access_points=[], desk_switch=None, mac_count=30,
+            relay=dict(reason='optical', announced=0, switches=[seen], switches_total=1),
+        )  # fmt: skip
+        self.visit(page, '#/')
+        text = page.evaluate(
+            """async (port) => {
+              const { whoSection } = await import('./components/port-who.js');
+              const { render } = await import('./core/html.js');
+              const box = document.createElement('div');
+              render(box, whoSection({ device: { device_id: 1, mac_table_read_at: null }, ports: [port] }, port, () => null));
+              return box.textContent;
+            }""",
+            port,
+        )
+        for expected in (
+            'Switch non suivi par LibreNMS',
+            '10.98.1.4',
+            'Netgear',
+            'lnms device:add --v2c',
+            'Derrière cet appareil',
+        ):
+            self.assertIn(expected, text)
         self.assertEqual(page.problems, [])
         page.context.close()
 
@@ -3555,7 +3994,17 @@ class Browser(unittest.TestCase):
         with open(os.path.join(EXAMPLES, 'equipment.json'), encoding='utf-8') as f:
             doc = json.load(f)
         for m in doc['equipment']:
-            for key in ('os', 'memory_pools', 'ports', 'outages_30d', 'dhcp', 'guests', 'sessions', 'processes'):
+            for key in (
+                'os',
+                'memory_pools',
+                'ports',
+                'outages_30d',
+                'dhcp',
+                'guests',
+                'sessions',
+                'processes',
+                'consumables',
+            ):
                 m.pop(key)
         page.unroute(re.compile(r'/data/equipment\.json'))
         page.route(re.compile(r'/data/equipment\.json'), lambda route: route.fulfill(json=doc))
@@ -3595,7 +4044,7 @@ class Browser(unittest.TestCase):
         page = self.equipment_page(widgets=[dict(id='w1', type='equipment', since='3.1.0', options=dict(folded=True))])
         self.visit(page, '#/')
         widget = page.locator('[data-widget="w1"]')
-        expect(widget.locator('.ups-line')).to_have_count(6)  # one line each; those only pinged are not chosen at first
+        expect(widget.locator('.ups-line')).to_have_count(7)  # one line each; those only pinged are not chosen at first
         self.assertIn('1 disque en défaut', widget.locator('.ups-line', has_text='hypervisor-1').inner_text())
         widget.locator('[data-ups-pick]').click()
         widget.locator('[data-ups-choice="71"]').uncheck()
@@ -3604,9 +4053,9 @@ class Browser(unittest.TestCase):
         expect(widget.locator('.ups-line', has_text='print-server')).to_have_count(1)
         page.keyboard.press('Escape')
         widget.locator('[data-ups-fold]').click()
-        expect(widget.locator('.ups-health')).to_have_count(6)
+        expect(widget.locator('.ups-health')).to_have_count(7)
         page.reload()  # both choices are kept
-        expect(widget.locator('.ups-health')).to_have_count(6)
+        expect(widget.locator('.ups-health')).to_have_count(7)
         widget.locator('.ups-health', has_text='backup-nas').click()
         page.wait_for_selector('.eq-alone')
         self.assertIn('#/equipment/73', page.url)

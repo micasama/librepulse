@@ -33,7 +33,8 @@ ui/
   core/            html (escaping), i18n, format, age (readings of LibreNMS too old to be counted), data (documents, version check, new runs), router, prefs,
                    settings (attributes of the page), api (corrections), csv, icons, appearance (title, logo,
                    background and entity icons chosen in « Paramètres »), loops (what is said of a loop), news (which alerts, in which order), brands (logos: chosen, else those of LibreNMS), os-icons, motion (smooth dragging and resizing)
-  components/      ups-drawing (SVG drawing of a UPS), equipment-drawing (parts of a server or storage), rack (front, rear and inside of the models it knows: add one to `MODELS`) and rack-parts (ports, trays, power supplies), system-card (a virtual machine or a system), ui (chips, bars, sortable tables...), faceplate (SVG drawing of a switch), chart (SVG lines),
+  components/      ups-drawing (SVG drawing of a UPS), equipment-drawing (parts of a server or storage), rack (front, rear and inside of the models it knows: add one to `MODELS`) and rack-parts (ports, trays, power supplies), system-card (a virtual machine or a system), printer-card (toners and paper), rack-chassis (catalogue of the boxes of each maker, and the one made for an unknown model),
+  rack-generic (their front and rear), device-drawing (printers, routers and other boxes), machine-links (cables of a machine to the ports of the switches, sheet of a port), equipment-finder (search, filters and list of the equipment, over `core/inventory.js`), ui (chips, bars, sortable tables...), faceplate (SVG drawing of a switch), chart (SVG lines),
                    chassis (SVG drawing of a firewall from a list of parts), firewall-models (their catalogue: add a model there),
                    commands (useful commands per switch family: dialog and port sheet lines, never run),
                    report (intervention sheet of a switch, printed from print/report.html),
@@ -46,7 +47,7 @@ ui/
   views/           one module per page: home, switch (+ port-sheet), search, map, equipment (tabs, with ups + ups-list and access-points), firewalls, alerts, vlans, networks,
                    traffic, status, tv, settings; findings (notable ports, shared)
   i18n/            fr.json, en.json
-  css/             base, home, faceplate, port-sheet, map, firewalls, ups, equipment, systems, chart, lists, loops, news, tv, tv-layouts, tv-classic, settings, decor
+  css/             base, home, faceplate, port-sheet, map, firewalls, ups, equipment, equipment-home, systems, chart, lists, loops, news, tv, tv-layouts, tv-classic, settings, decor
 ```
 
 ## Pages
@@ -59,7 +60,7 @@ ui/
 | `#/map` | links between network devices, firewalls (one node per pair) | links, firewalls |
 | `#/firewalls?view=boxes` | firewalls of every brand: one card per pair, both boxes drawn, switches behind them; table of the boxes, CSV export | firewalls |
 | `#/firewalls/<box id>` | front and rear of a box, model and modules to confirm (choice kept in `firewall_models`), interfaces, links | firewalls |
-| `#/equipment?kind=` (`physical`, `storage`, `system`, `ups`, `wifi`), `?kind=system&os=<family>`, `#/equipment/<device_id>` | one tab per kind of equipment; one page per machine: drawing, system, virtual machines, volumes, disks, network cards, the switch ports; those only pinged | equipment, brands, ups, access_points, endpoints |
+| `#/equipment` (`?q=`, `state`, `brand`, `entity`, `find`), `?kind=` (`physical`, `storage`, `system`, `ups`, `wifi`, `printer`, `other`, or a device type of the contract), `?kind=system&os=<family>`, `#/equipment/<device_id>` | overview and search; one page per kind of equipment; one page per machine: drawing, system, virtual machines, volumes, disks, network cards, the switch ports; those only pinged | equipment, brands, ups, access_points, endpoints |
 | `#/ups`, `#/ups/<device_id>` | tab « Onduleurs » of the page above, and the page of a UPS: one drawing each, what is to be looked at, the switch port; those not followed by LibreNMS | ups, endpoints, switches, `devices/<id>.json` |
 | `#/alerts?show=mine` | security alerts: brands of the network and products followed first (`show`: `mine`, `certfr`, `cisa`, `cve`; `q`: search; `sort`: `newest`, `oldest`, `level`, `name`, `name_desc`; `level`: `exploited`, `ongoing`, `critical`; `days`: 7, 30, 90; `brand`; `id`: one alert) | news |
 | `#/access-points?filter=` | tab « Bornes Wi-Fi » of the page above: Wi-Fi controller, access points, state, where they hang from | access_points |
@@ -85,7 +86,28 @@ Set by whoever serves the page, as attributes of `<html>` (the installer sets `d
 | `data-api-url` | endpoint of the server (`server/api.php`); empty: read-only page, no session | empty |
 | `data-librenms-url` | base address of LibreNMS, for links to its device and port pages, its graphs and « Back to LibreNMS »; empty: none (an address set in « Paramètres > Apparence », `librenms_url`, wins) | empty |
 
-Preferences of a user (language, theme, `decor`, refresh, folded entities, layout of the TV mode) stay in their browser (`localStorage`).
+Preferences are read in layers, the last one wins (`core/prefs.js`): defaults, common settings (`settings.json`), browser
+(`localStorage`: refresh, layout of the TV mode...), then the account of the signed-in user.
+
+### Dashboards of each account
+
+Since 3.2 the home page belongs to the LibreNMS account (`core/account.js`, `components/boards.js`, `server/accounts.php`).
+One file per LibreNMS user id in `USERS_DIR` (`/var/lib/librepulse/users/<id>.json`), outside the published documents;
+nothing is written in LibreNMS:
+
+- `boards`: `{id: {name, shared, entities, values}}`, `values` holding the keys of `BOARD_KEYS` (blocks, tiles, widgets,
+  order); `entities` empty means every entity, also those added later;
+- `prefs`: the keys of `ACCOUNT_KEYS` (language, theme, decor, open entities, watched ports), the same on every board;
+- `opening`: the board shown first.
+
+A user writes only their own file: the id comes from the LibreNMS session, never from the request. A shared board is sent to
+the other users to look at or copy; it carries the layout only, and the data stay subject to the rights of the reader.
+`entities` is a display filter of the home page (`core/perimeter.js`), **not an access right**: accounts limited to some
+devices will need the documents themselves to be filtered by the server.
+
+At the first sign-in the layout of the browser becomes the first board; the browser forgets it once the server has kept it.
+Changes are sent 0.7 s after the last one, and again after 30 s when it failed. When `whoami` has no `account` (page
+without endpoint), everything stays in the browser as before.
 
 ## Server endpoint
 
@@ -109,9 +131,11 @@ it); a foreign `Origin` is refused. Body at most 256 KiB, `{"action": ..., ...}`
 
 | Action | Who | Effect |
 |---|---|---|
-| `whoami` | reader | `{"user", "admin", "restart_enabled", "librenms_logo"}` (`librenms_logo`: custom logo of LibreNMS, its `title_image` setting, `""` when none), read at start: buttons of administrators are hidden otherwise |
+| `whoami` | reader | `{"user", "admin", "restart_enabled", "librenms_logo", "user_id", "account", "shared_boards"}` (`account`: null at the first sign-in; `librenms_logo`: custom logo of LibreNMS, its `title_image` setting, `""` when none), read at start: buttons of administrators are hidden otherwise |
 | `collect` | reader | queues a collection now |
-| `set_device` `{mac, name, type}` / `remove_device` `{mac}` | admin | writes `corrections.json` |
+| `set_account` `{boards: {id: {create, name, shared, entities, values} or null}, opening, prefs}` | reader | changes the dashboards of the signed-in user, only what is sent; a null board is removed, a null value goes back to the default; at most 20 boards and 512 KiB |
+| `set_device` `{mac, name, type, brand, location}` / `remove_device` `{mac}` | admin | writes `corrections.json`; `brand` and `location` stay as they are when they are not sent |
+| `set_followed` `{device_id, name, location, brand, model}` | admin | what is shown for a device LibreNMS follows, in `corrections.json`; an empty value goes back to the one of LibreNMS, all empty removes the entry |
 | `set_naming_pattern` `{pattern, type}` (2 to 40 characters, any but control ones) / `remove_naming_pattern` `{pattern}` | admin | writes `corrections.json` |
 | `set_dns` `{servers: [{ip, name, replicas}], networks: {cidr: server ip}}` | admin | writes `dns-settings.json` |
 | `set_news` `{sources, feeds, products, proxy}` | admin | writes `news-settings.json`; feeds in `https`, proxy without password |

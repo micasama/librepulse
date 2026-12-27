@@ -518,6 +518,67 @@
      "additionalProperties": false,
      "properties": {
       "kind": {
+       "const": "relay"
+      },
+      "port_id": {
+       "$ref": "common.schema.json#/$defs/port_id"
+      },
+      "port": {
+       "type": "string",
+       "description": "short port name"
+      },
+      "description": {
+       "type": "string"
+      },
+      "connected_to": {
+       "type": "string",
+       "description": "network neighbour, else first known device, else device count"
+      },
+      "level": {
+       "type": "string",
+       "enum": [
+        "very_likely",
+        "likely",
+        "possible"
+       ]
+      },
+      "reason": {
+       "type": "string",
+       "enum": [
+        "announced",
+        "optical",
+        "described",
+        "seen",
+        "count"
+       ]
+      },
+      "switch": {
+       "type": "string",
+       "description": "switch seen behind the port, '' when none is"
+      },
+      "mac_count": {
+       "type": "integer",
+       "minimum": 0
+      }
+     },
+     "required": [
+      "kind",
+      "port_id",
+      "port",
+      "description",
+      "connected_to",
+      "level",
+      "reason",
+      "switch",
+      "mac_count"
+     ],
+     "description": "link to a switch LibreNMS does not follow, see `relay` of the faceplate (since 1.7.0)"
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "kind": {
        "const": "slow"
       },
       "port_id": {

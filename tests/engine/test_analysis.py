@@ -6,6 +6,8 @@ on a few lines of data each: no database, no network, no clock. A few seconds.
 micasama - GPL-3.0-or-later
 """
 
+import contextlib
+import io
 import json
 import os
 import re
@@ -18,7 +20,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, ROOT)
 
 from librepulse import config  # noqa: E402
-from librepulse.analysis import desk_switches, endpoints, health, networks, topology, vlans  # noqa: E402
+from librepulse.analysis import desk_switches, endpoints, health, networks, relays, topology, vlans  # noqa: E402
 from librepulse.analysis import ports as P  # noqa: E402
 from librepulse.analysis.faceplate import brand  # noqa: E402
 from librepulse.analysis.recognition import (  # noqa: E402
@@ -146,6 +148,42 @@ class Ports(unittest.TestCase):
         self.assertEqual(P.split_name('Tw1/0/3', False)[3], 'rj45')  # Cisco 2.5G copper
         for name in ('Ap1/0/1', 've10', 'lag 1', 'Port-channel1', 'ae0', 'irb'):
             self.assertIsNone(P.split_name(name, False), name)
+
+    def test_names_written_as_a_sentence(self):
+        for name, expected, short in (
+            ('gigabitEthernet 1/0/3 : copper', (1, 0, 3, 'rj45'), 'GE1/0/3'),  # TP-Link
+            ('gigabitEthernet 1/0/49 : fiber', (1, 0, 49, 'sfp'), 'GE1/0/49'),
+            ('port 7: Gigabit Copper', (1, 0, 7, 'rj45'), 'port 7'),
+            ('eth-0-12', (1, 0, 12, 'rj45'), 'Eth0/12'),  # FS
+            ('Eth6/3(Port1)', (1, 6, 3, 'rj45'), 'Eth6/3'),  # SONiC
+            ('Ethernet Port 1-4', (1, 1, 4, 'rj45'), 'Eth1/4'),  # Moxa
+            ('Ethernet Port G2', (1, 1, 2, 'rj45'), 'Eth Port G2'),
+            ('Slot 2, Port 5', (2, 0, 5, 'rj45'), '2:5'),  # Extreme VOSS
+            ('RMON Port 09 on unit 1', (1, 0, 9, 'rj45'), '1:9'),  # 3Com
+            ('P0.6', (1, 0, 6, 'rj45'), 'Port0/6'),  # Siemens
+            ('2.5GigabitEthernet 1/3', (1, 1, 3, 'rj45'), 'Tw1/3'),
+            ('extreme-ethernet 0/4', (1, 0, 4, 'sfp+'), 'extreme-ethernet 0/4'),  # Supermicro
+        ):
+            self.assertEqual((P.split_name(name, False), P.short_name(name)), (expected, short), name)
+        for name in ('Console73', 'Vlan-interface10', 'port-channel 1'):
+            self.assertIsNone(P.split_name(name, False), name)
+        rows = [
+            dict(port_id=i, ifName=f'gigabitEthernet 1/0/{i} : {kind}', ifType='ethernetCsmacd')
+            for i, kind in ((1, 'copper'), (2, 'fiber'))
+        ]
+        self.assertEqual([parts[3] for _, parts in P.faceplate_ports(rows)], ['rj45', 'sfp'])
+
+    def test_other_brands(self):
+        for os_, text, expected in (
+            ('arista_eos', 'Arista Networks EOS', 'Arista'),
+            ('fs-switch', 'S3900-24T4S', 'FS'),
+            ('cumulus', 'Linux x 4.19', 'NVIDIA'),
+            ('moxa-etherdevice', 'IKS-6728A', 'Moxa'),
+            ('generic', 'Linux 5.10', 'Switch'),  # a system is not a brand
+            ('generic', 'MES2348P', 'Switch'),  # nor a model
+            ('generic', 'Planet managed switch', 'Planet'),
+        ):
+            self.assertEqual(brand(dict(os=os_, sysDescr=text)), (expected, 'generic'), text)
 
     def test_brand_from_librenms_os(self):
         for os_, hardware, expected in (
@@ -283,9 +321,94 @@ class DeskSwitches(unittest.TestCase):
         self.assertIsNone(desk_switches.suspect('Gi1/0/7', '', two, [], access_point=True))  # its Wi-Fi clients
         self.assertIsNone(desk_switches.suspect('Gi1/0/7', '', two, [dict(name='core', port='x', device_id=3)]))
 
+    def test_identical_computers_behind_a_small_switch(self):
+        room = [(f'10b67600{i:02x}00', 'HP Inc.') for i in range(4)]
+        macs = [m for m, _ in room]
+        found = desk_switches.suspect('Gi1/0/8', '', room, [], present=macs)
+        self.assertEqual(found, dict(level='likely', hint='4 devices at once'))
+        self.assertIsNone(desk_switches.suspect('Gi1/0/8', '', room, [], present=macs[:2]))  # one after the other
+        cards = [(f'10b6760000{i:02x}', 'HP Inc.') for i in range(4)]  # one machine with four network cards
+        self.assertIsNone(desk_switches.suspect('Gi1/0/8', '', cards, [], present=[m for m, _ in cards]))
+
     def test_virtual_machine_host_is_not_a_desk_switch(self):
         macs = [('001644000002', 'Hewlett Packard Enterprise')] + [(f'0050560000{i:02x}', '') for i in range(4)]
         self.assertIsNone(desk_switches.suspect('1/1/2', 'esx-01', macs, []))
+
+
+class Relays(unittest.TestCase):
+    """A port with several devices behind it and no neighbour: something LibreNMS does not follow stands between."""
+
+    @staticmethod
+    def port(**changes):
+        return dict(dict(mac_count=30, medium='sfp+', description='', neighbours=[], desk_switch=None), **changes)
+
+    @staticmethod
+    def device(n, vendor='Example', kind='workstation', ip=None):
+        proof = dict(source='vendor', detail=vendor)
+        return dict(
+            mac=f'3c:52:82:00:{n:02x}:00', vendor=vendor, type=kind, ip=ip, name='', wifi_client=False, proof=proof
+        )
+
+    def test_optical_port_names_the_switch_behind(self):
+        devices = [self.device(1, 'ALE', 'phone'), self.device(2, 'Netgear', 'switch'), self.device(3)]
+        devices.append(self.device(4, 'Netgear', 'switch', ip='10.98.1.4'))
+        found = relays.relay(self.port(), devices)
+        self.assertEqual((found['reason'], found['switches_total']), ('optical', 2))
+        self.assertEqual(found['switches'][0]['ip'], '10.98.1.4')  # the one that can be added to LibreNMS comes first
+
+    def test_ports_that_are_explained_otherwise(self):
+        devices = [self.device(1, 'A'), self.device(2, 'B')]
+        near = dict(name='core', port='x', network=True, access_point=False)
+        self.assertIsNone(relays.relay(self.port(neighbours=[near]), devices))
+        self.assertIsNone(relays.relay(self.port(desk_switch=dict(level='likely', hint='')), devices))
+        self.assertIsNone(relays.relay(self.port(mac_count=4), devices))  # a server with a few cards
+        self.assertIsNone(relays.relay(self.port(), devices[:1]))  # one brand: one device
+        machines = [dict(self.device(i, 'VMware'), mac=f'00:50:56:00:00:{i:02x}') for i in range(6)]
+        self.assertIsNone(relays.relay(self.port(), [*machines, *devices]))  # a host of virtual machines
+
+    def test_copper_port_needs_many_addresses_and_no_wifi(self):
+        devices = [self.device(1, 'A'), self.device(2, 'B')]
+        self.assertIsNone(relays.relay(self.port(medium='rj45'), devices))
+        self.assertEqual(relays.relay(self.port(medium='rj45', mac_count=80), devices)['reason'], 'count')
+        self.assertIsNone(relays.relay(self.port(medium='rj45', mac_count=80, description='Borne Wifi hall'), devices))
+        wireless = [self.device(3, kind='wifi_client')]
+        self.assertIsNone(relays.relay(self.port(medium='rj45', mac_count=80), wireless))
+
+    def test_optical_port_with_a_few_end_devices(self):
+        phones = [self.device(i, 'ALE', 'phone') for i in range(3)]  # one brand, but none of them has a fibre
+        self.assertEqual(relays.relay(self.port(mac_count=3), phones)['reason'], 'optical')
+        self.assertIsNone(relays.relay(self.port(mac_count=2), phones[:2]))
+        servers = [self.device(i, 'Example', 'server') for i in range(4)]
+        self.assertIsNone(relays.relay(self.port(mac_count=4), servers))
+        cards = [dict(self.device(0, 'ALE'), mac=f'3c:52:82:00:00:{i:02x}') for i in range(4)]
+        self.assertIsNone(relays.relay(self.port(mac_count=4), cards))  # the cards of one machine
+
+    def test_description_of_a_link_and_switch_seen(self):
+        devices = [self.device(1, 'A'), self.device(2, 'B'), self.device(3, 'C')]
+        port = self.port(medium='rj45', mac_count=3)
+        self.assertIsNone(relays.relay(port, devices))
+        self.assertEqual(
+            relays.relay(dict(port, description='INTERCO vers batiment B'), devices)['reason'], 'described'
+        )
+        self.assertIsNone(relays.relay(dict(port, description='Interco firewall'), [self.device(4, 'X', 'firewall')]))
+        switch = self.device(5, 'Netgear', 'switch')
+        self.assertEqual(relays.relay(port, [*devices, switch])['reason'], 'seen')
+        point = self.device(6, 'Ruckus', 'access_point')
+        self.assertIsNone(relays.relay(port, [*devices, switch, point]))  # a client of the access point
+        followed = dict(switch, proof=dict(source='librenms', detail=''))
+        self.assertIsNone(relays.relay(port, [*devices, followed]))
+        self.assertEqual(relays.relay(self.port(), [*devices, followed])['switches'], [])  # never « not followed »
+
+    def test_line_of_the_home_page(self):
+        port = self.port(port_id=7, short_name='XGE1/0/1')
+        port['relay'] = relays.relay(port, [self.device(1, 'ALE', 'phone'), self.device(2, 'Netgear', 'switch')])
+        line = relays.finding(port, 'phone')
+        self.assertEqual((line['kind'], line['level'], line['switch']), ('relay', 'very_likely', 'Netgear'))
+
+    def test_several_devices_announced_on_one_port(self):
+        points = [dict(name=f'ap-{i}', port='', network=False, access_point=True) for i in range(3)]
+        self.assertEqual(relays.relay(self.port(neighbours=points, medium='rj45'), [])['reason'], 'announced')
+        self.assertIsNone(relays.relay(self.port(neighbours=points[:1]), []))
 
 
 class Endpoints(unittest.TestCase):
@@ -414,6 +537,7 @@ class Health(unittest.TestCase):
                 state_generic_value=2,
             ),
             dict(sensor_class='temperature', sensor_descr='Te1/0/28 Module', sensor_current=50),
+            dict(sensor_class='fanspeed', sensor_descr='Fan 2', sensor_current=None, sensor_limit_low=1000),  # not read
         ]
         h = health.device_health([92], [], sensors)
         states = {c['name']: c['state'] for c in h['components']}
@@ -588,6 +712,21 @@ class Sources(unittest.TestCase):
 
 
 class Run(unittest.TestCase):
+    def test_one_unexpected_device_never_costs_the_others(self):
+        from librepulse.collector import _one_by_one
+        from librepulse.librenms import DatabaseUnavailable
+
+        log = AnomalyLog()
+        with contextlib.redirect_stderr(io.StringIO()):
+            read = _one_by_one([dict(device_id=1, n=0), dict(device_id=2, n=4)], lambda d: 8 / d['n'], log)
+        self.assertEqual((read, [(a.code, a.device_id) for a in log]), ([2.0], [('device.unreadable', 1)]))
+
+        def lost(_):
+            raise DatabaseUnavailable('gone')
+
+        with self.assertRaises(DatabaseUnavailable):
+            _one_by_one([dict(device_id=1)], lost, log)
+
     def test_old_mac_tables_are_said(self):
         from types import SimpleNamespace
 

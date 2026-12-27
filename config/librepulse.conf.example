@@ -66,6 +66,7 @@ LIBRENMS_DIR = /opt/librenms
 ACCOUNT_FILE = /etc/librepulse/db-account.env
 DATA_DIR = /var/lib/librepulse/data
 STATE_DIR = /var/lib/librepulse/state
+USERS_DIR = /var/lib/librepulse/users
 REQUESTS_DIR = /var/lib/librepulse/requests
 ROOT_DIR = /var/lib/librepulse/root
 BACKUP_DIR = /var/lib/librepulse/backups

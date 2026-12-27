@@ -1,5 +1,5 @@
 {
- "contract_version": "1.6.0",
+ "contract_version": "1.7.0",
  "document": "equipment",
  "generated_at": 1796126400,
  "equipment": [
@@ -107,7 +107,8 @@
    ],
    "guests": [],
    "sessions": 2,
-   "processes": 146
+   "processes": 146,
+   "consumables": []
   },
   {
    "device_id": 70,
@@ -552,7 +553,8 @@
     }
    ],
    "sessions": null,
-   "processes": null
+   "processes": null,
+   "consumables": []
   },
   {
    "device_id": 71,
@@ -955,7 +957,8 @@
    "dhcp": [],
    "guests": [],
    "sessions": null,
-   "processes": null
+   "processes": null,
+   "consumables": []
   },
   {
    "device_id": 76,
@@ -1008,7 +1011,8 @@
    "dhcp": [],
    "guests": [],
    "sessions": null,
-   "processes": null
+   "processes": null,
+   "consumables": []
   },
   {
    "device_id": 74,
@@ -1077,7 +1081,8 @@
    "dhcp": [],
    "guests": [],
    "sessions": null,
-   "processes": null
+   "processes": null,
+   "consumables": []
   },
   {
    "device_id": 73,
@@ -1265,7 +1270,115 @@
    "dhcp": [],
    "guests": [],
    "sessions": null,
-   "processes": null
+   "processes": null,
+   "consumables": []
+  },
+  {
+   "arrays": [],
+   "brand": "Canon",
+   "consumables": [
+    {
+     "colour": "black",
+     "kind": "toner",
+     "level": "ok",
+     "name": "Canon Black Toner",
+     "percent": 62
+    },
+    {
+     "colour": "cyan",
+     "kind": "toner",
+     "level": "warning",
+     "name": "Canon Cyan Toner",
+     "percent": 7
+    },
+    {
+     "colour": "",
+     "kind": "waste",
+     "level": "unknown",
+     "name": "Waste Toner Box",
+     "percent": 0
+    },
+    {
+     "colour": "",
+     "kind": "paper",
+     "level": "ok",
+     "name": "Drawer 1",
+     "percent": 50
+    },
+    {
+     "colour": "",
+     "kind": "paper",
+     "level": "warning",
+     "name": "Drawer 2",
+     "percent": 0
+    }
+   ],
+   "cpu_count": null,
+   "cpu_model": "",
+   "cpu_percent": null,
+   "detailed": true,
+   "device_id": 28,
+   "dhcp": [],
+   "disks": [],
+   "fans": [],
+   "guests": [],
+   "hardware_from": 28,
+   "health": "warning",
+   "kind": "printer",
+   "location": "",
+   "members": [
+    {
+     "address": "10.98.10.76",
+     "device_id": 28,
+     "down_since": null,
+     "name": "printer-1",
+     "polled_at": 1796126280,
+     "reachable": true,
+     "role": "system",
+     "system": "",
+     "uptime_seconds": 7776000,
+     "version": ""
+    }
+   ],
+   "memory_bytes": null,
+   "memory_percent": null,
+   "memory_pools": [],
+   "model": "iR-ADV C3525",
+   "modules": [],
+   "name": "printer-1",
+   "os": null,
+   "outages_30d": 0,
+   "ports": [],
+   "power_w": null,
+   "processes": null,
+   "processors": [],
+   "reachable": true,
+   "reasons": [
+    {
+     "code": "toner",
+     "count": 1,
+     "level": "warning",
+     "names": [
+      "Canon Cyan Toner"
+     ]
+    },
+    {
+     "code": "paper",
+     "count": 1,
+     "level": "warning",
+     "names": [
+      "Drawer 2"
+     ]
+    }
+   ],
+   "serial": "",
+   "sessions": null,
+   "states": [],
+   "supplies": [],
+   "swap_percent": null,
+   "temperatures": [],
+   "volumes": [],
+   "wifi": null
   },
   {
    "device_id": 75,
@@ -1323,7 +1436,62 @@
    "dhcp": [],
    "guests": [],
    "sessions": null,
-   "processes": null
+   "processes": null,
+   "consumables": []
+  },
+  {
+   "arrays": [],
+   "brand": "",
+   "consumables": [],
+   "cpu_count": null,
+   "cpu_model": "",
+   "cpu_percent": null,
+   "detailed": false,
+   "device_id": 27,
+   "dhcp": [],
+   "disks": [],
+   "fans": [],
+   "guests": [],
+   "hardware_from": 27,
+   "health": "unknown",
+   "kind": "other",
+   "location": "",
+   "members": [
+    {
+     "address": "10.98.10.77",
+     "device_id": 27,
+     "down_since": null,
+     "name": "router-site",
+     "polled_at": 1796126280,
+     "reachable": true,
+     "role": "system",
+     "system": "",
+     "uptime_seconds": 7776000,
+     "version": ""
+    }
+   ],
+   "memory_bytes": null,
+   "memory_percent": null,
+   "memory_pools": [],
+   "model": "",
+   "modules": [],
+   "name": "router-site",
+   "os": null,
+   "outages_30d": 0,
+   "ports": [],
+   "power_w": null,
+   "processes": null,
+   "processors": [],
+   "reachable": true,
+   "reasons": [],
+   "serial": "",
+   "sessions": null,
+   "states": [],
+   "supplies": [],
+   "swap_percent": null,
+   "temperatures": [],
+   "volumes": [],
+   "wifi": null
   }
  ]
 }

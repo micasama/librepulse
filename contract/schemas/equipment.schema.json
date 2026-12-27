@@ -1,7 +1,7 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "https://micasama.github.io/librepulse/contract/v1/equipment.schema.json",
- "title": "Servers, storage and Wi-Fi controllers (since 1.5.0)",
+ "title": "Everything LibreNMS follows but the switches, firewalls, UPSs and access points (since 1.5.0)",
  "description": "One entry per machine followed by LibreNMS, whatever the brand. A value LibreNMS does not read is null or an empty list, never zero.",
  "type": "object",
  "additionalProperties": false,
@@ -31,8 +31,11 @@
       "enum": [
        "server",
        "storage",
-       "wifi_controller"
-      ]
+       "wifi_controller",
+       "printer",
+       "other"
+      ],
+      "description": "printer and other: since 1.7.0"
      },
      "name": {
       "type": "string"
@@ -172,7 +175,9 @@
           "temperature",
           "volume",
           "licences",
-          "state"
+          "state",
+          "toner",
+          "paper"
          ]
         },
         "level": {
@@ -943,6 +948,61 @@
       ],
       "minimum": 0,
       "description": "running processes (since 1.6.0)"
+     },
+     "consumables": {
+      "type": "array",
+      "description": "toners, drums and paper trays of a printer (since 1.7.0)",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "kind": {
+         "type": "string",
+         "enum": [
+          "toner",
+          "drum",
+          "waste",
+          "paper",
+          "other"
+         ],
+         "description": "toner: ink too"
+        },
+        "colour": {
+         "type": "string",
+         "enum": [
+          "black",
+          "cyan",
+          "magenta",
+          "yellow",
+          ""
+         ]
+        },
+        "percent": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 100
+        },
+        "level": {
+         "type": "string",
+         "enum": [
+          "ok",
+          "warning",
+          "unknown"
+         ],
+         "description": "unknown: not judged, what 0 % means depends on the brand"
+        }
+       },
+       "required": [
+        "name",
+        "kind",
+        "colour",
+        "percent",
+        "level"
+       ]
+      }
      }
     },
     "required": [

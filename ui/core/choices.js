@@ -5,6 +5,7 @@
 
 import { pref, setPref, resetPref, setShared } from './prefs.js';
 import { loadOptional, forget, DataError } from './data.js';
+import { accountActive } from './account.js';
 import { canWrite, saveSettings, ApiError } from './api.js';
 
 const MAX = 2000;
@@ -69,7 +70,7 @@ export function watchedPorts() {
 
 export const isWatched = (deviceId, portId) => list('watched_ports').includes(`${deviceId}|${portId}`);
 
-// Returns the new list and names, for the server.
+// Returns the new list and names, for the server; null when the account keeps them.
 export function toggleWatched(deviceId, portId, label) {
   const key = `${deviceId}|${portId}`;
   const on = !isWatched(deviceId, portId);
@@ -81,6 +82,8 @@ export function toggleWatched(deviceId, portId, label) {
   } else delete names[key];
   setPref('watched_ports', keys.slice(-MAX_WATCHED));
   setPref('watched_names', names);
+  // 3.2: the list belongs to the account, the collector reads it there: nobody else's list changes
+  if (accountActive()) return null;
   return { watched_ports: keys.slice(-MAX_WATCHED), watched_names: names };
 }
 
@@ -118,18 +121,18 @@ export function withDeskVerdicts(doc) {
   const verdicts = deskVerdicts();
   return { ...doc, ports: doc.ports.map((p) => {
     const verdict = verdicts[`${doc.device.device_id}|${p.port_id}`]?.verdict;
-    if (verdict === 'rejected') return { ...p, desk_switch: null, desk_rejected: p.desk_switch };
+    if (verdict === 'rejected') return { ...p, desk_switch: null, relay: null, desk_rejected: p.desk_switch || p.relay };
     return verdict === 'confirmed' ? { ...p, desk_switch: { hint: '', ...p.desk_switch, level: 'confirmed' } } : p;
   }) };
 }
 
-// The desk switches of the network: to check, confirmed (detected or not today) and rejected, as rows { sw, f }.
+// The switches LibreNMS does not follow, on the desks (desk_switch) or behind a link (relay): to check, confirmed (detected or not today) and rejected, as rows { sw, f }.
 export function deskSwitches(switchesDoc) {
   const verdicts = deskVerdicts();
   const out = { check: [], confirmed: [], rejected: [] };
   const place = (sw, f, verdict) => out[verdict || 'check'].push({ sw, f: verdict === 'confirmed' ? { ...f, level: 'confirmed' } : f });
   switchesDoc.switches.forEach((sw) => {
-    const found = sw.findings.filter((f) => f.kind === 'desk_switch');
+    const found = sw.findings.filter((f) => f.kind === 'desk_switch' || f.kind === 'relay');
     found.forEach((f) => place(sw, f, verdicts[`${sw.device_id}|${f.port_id}`]?.verdict));
     const seen = new Set(found.map((f) => `${sw.device_id}|${f.port_id}`));
     Object.entries(verdicts).filter(([key, v]) => key.startsWith(`${sw.device_id}|`) && v.verdict === 'confirmed' && !seen.has(key)).forEach(([key, v]) => place(sw,

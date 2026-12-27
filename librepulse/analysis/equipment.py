@@ -1,5 +1,5 @@
-"""equipment.py - servers, storage and Wi-Fi controllers followed by LibreNMS, of every brand: disks, arrays, power supplies,
-fans, memory modules, processors, temperatures, volumes, load. Pure functions over the rows of LibreNMS.
+"""equipment.py - servers, storage, printers, Wi-Fi controllers and the other devices LibreNMS follows, of every brand: disks,
+arrays, power supplies, fans, memory modules, processors, temperatures, volumes, load. Pure functions over the rows of LibreNMS.
 
 A server and its management card (iDRAC, iLO...) are two devices of LibreNMS: they become one machine when both give the same
 serial number, never on the likeness of their names. The parts are read from the sensors, by the names of the MIBs and the
@@ -24,10 +24,40 @@ MAX_VOLUMES, MAX_TEMPERATURES, MAX_STATES, MAX_PARTS = 16, 12, 20, 96
 LEVELS = {'0': 'ok', '1': 'warning', '2': 'critical', '3': 'unknown'}  # state_generic_value of LibreNMS
 SEVERITY = ('critical', 'warning', 'info', 'ok', 'unknown')
 
+# os of LibreNMS that says the brand by itself; its words are not always in the description of the device
+OS_BRANDS = tuple(
+    (re.compile(rx), brand)
+    for rx, brand in (
+        (r'^axis', 'Axis'), (r'^bosch', 'Bosch'), (r'^hikvision', 'Hikvision'), (r'^dahua', 'Dahua'), (r'^vivotek', 'Vivotek'),
+        (r'^hanwha|^wisenet', 'Hanwha'), (r'^mobotix', 'Mobotix'), (r'^illustra', 'Illustra'), (r'^grandstream', 'Grandstream'),
+        (r'^audiocodes', 'AudioCodes'), (r'^heliosip|^2n', '2N'), (r'^omnipcx|^stellar', 'Alcatel-Lucent'),
+        (r'^innovaphone', 'innovaphone'),
+        (r'^panasonic', 'Panasonic'), (r'^patton', 'Patton'), (r'^yealink', 'Yealink'), (r'^sonus|^ribbon', 'Ribbon'),
+        (r'^zenitel', 'Zenitel'), (r'^allworx', 'Allworx'), (r'^avaya', 'Avaya'), (r'^mitel', 'Mitel'),
+        (r'^fujifilm', 'Fujifilm'), (r'^utax', 'UTAX'), (r'^develop', 'Develop'), (r'^sato', 'SATO'),
+        (r'^avocent', 'Avocent'), (r'^opengear', 'Opengear'), (r'^lantronix', 'Lantronix'), (r'^raritan', 'Raritan'),
+        (r'^tripplite|^poweralert', 'Tripp Lite'), (r'^asrockrack', 'ASRock Rack'), (r'^seh-', 'SEH'), (r'^airconsole', 'Airconsole'),
+        (r'^(apc|aos-emu|apc-netbotz)', 'APC'), (r'^eaton', 'Eaton'), (r'^(liebert|vertiv|geist)', 'Vertiv'),
+        (r'^sentry', 'Server Technology'),
+        (r'^cyberpower', 'CyberPower'), (r'^gude', 'GUDE'), (r'^panduit', 'Panduit'), (r'^enlogic', 'Enlogic'),
+        (r'^schleifenbauer', 'Schleifenbauer'), (r'^socomec', 'Socomec'), (r'^aten', 'ATEN'), (r'^janitza', 'Janitza'),
+        (r'^rittal|^pcoweb-rittal', 'Rittal'), (r'^stulz', 'Stulz'), (r'^akcp', 'AKCP'), (r'^avtech', 'AVTECH'),
+        (r'^siteboss', 'Asentria'), (r'^hwg', 'HW group'), (r'^wut', 'W&T'), (r'^nti_|^nti$', 'NTI'),
+        (r'^ibmtl', 'IBM'), (r'^onefs', 'Dell'), (r'^rubrik', 'Rubrik'), (r'^exagrid', 'ExaGrid'), (r'^bdt', 'BDT'),
+        (r'^eurostor', 'EUROstor'), (r'^ddnos', 'DDN'), (r'^vmware-vcsa', 'VMware'),
+        (r'^(airos|unifi)', 'Ubiquiti'), (r'^cisco(wlc|wap)', 'Cisco'), (r'^aruba', 'Aruba'), (r'^ruckus', 'Ruckus'),
+        (r'^(epmp|pmp|ptp|cnwave|cnpilot|cmm)', 'Cambium'), (r'^(ewc|hiveos)', 'Extreme'), (r'^forti', 'Fortinet'),
+        (r'^meraki', 'Cisco Meraki'), (r'^lcos', 'LANCOM'), (r'^zyxel', 'Zyxel'), (r'^dlink', 'D-Link'), (r'^mimosa', 'Mimosa'),
+        (r'^allied', 'Allied Telesis'), (r'^altalabs', 'Alta Labs'), (r'^siklu', 'Siklu'), (r'^radwin', 'RADWIN'),
+        (r'^moxa', 'Moxa'), (r'^tplink|^omada', 'TP-Link'), (r'^hpmsm|^hpe-', 'HPE'), (r'^dell-', 'Dell'),
+        (r'^planet', 'Planet'), (r'^tachyon', 'Tachyon'), (r'^xirrus', 'Xirrus'),
+    )
+)  # fmt: skip
 BRANDS = (
     ('Dell', r'\bdell\b|poweredge|powervault|data ?domain|\bemc\b|equallogic|compellent|\bdrac\b'),
+    ('HP', r'laserjet|officejet|designjet|pagewide|jetdirect'),
     ('HPE', r'\bhpe?\b|hewlett|proliant|nimble|\bilo\b'),
-    ('Synology', r'synology|\bdsm\b|^(ds|rs)\d{3,4}'),
+    ('Synology', r'synology|\bdsm \d|^dsm$|^(ds|rs)\d{3,4}'),
     ('QNAP', r'qnap|^(ts|tvs|tes)-\d'),
     ('Lenovo', r'lenovo|thinksystem|xclarity'),
     ('IBM', r'\bibm\b'),
@@ -41,7 +71,34 @@ BRANDS = (
     ('TrueNAS', r'truenas|freenas'),
     ('Ruckus', r'ruckus|smartzone|zonedirector'),
     ('Aruba', r'aruba'),
+    ('Canon', r'\bcanon\b|imagerunner'),
+    ('Lexmark', r'lexmark'),
+    ('Konica Minolta', r'konica|minolta|bizhub'),
+    ('Brother', r'\bbrother\b'),
+    ('Epson', r'\bepson\b'),
+    ('Ricoh', r'\bricoh\b|\baficio\b|\bnrg\b|lanier|savin|gestetner'),
+    ('Kyocera', r'kyocera|ecosys|taskalfa'),
+    ('Xerox', r'xerox|workcentre|versalink|altalink|phaser'),
+    ('Toshiba', r'toshiba|e-studio'),
+    ('Sharp', r'\bsharp\b'),
+    ('Zebra', r'\bzebra\b'),
+    ('Samsung', r'samsung'),
+    ('OKI', r'\boki(data)?\b|okilan'),
     ('Zyxel', r'zyxel'),
+    ('Buffalo', r'\bbuffalo\b|terastation|linkstation'),
+    ('Netgear', r'netgear|readynas'),
+    ('Asustor', r'asustor'),
+    ('Infortrend', r'infortrend|eonstor'),
+    ('Nutanix', r'nutanix'),
+    ('Inspur', r'inspur'),
+    ('ASUS', r'\basus\b'),
+    ('Gigabyte', r'gigabyte'),
+    ('Quantum', r'\bquantum\b|scalar i\d'),
+    ('Hitachi', r'hitachi'),
+    ('MikroTik', r'mikrotik|routeros'),
+    ('Juniper', r'juniper|junos'),
+    ('Ubiquiti', r'ubiquiti|\bubnt\b|edgeos|\bunifi\b'),
+    ('Teltonika', r'teltonika'),
 )
 SYSTEMS = {  # os of LibreNMS -> name of the system, when it is not the brand of the box
     'windows': 'Windows', 'linux': 'Linux', 'vmware-esxi': 'VMware ESXi', 'vmware-vcsa': 'VMware vCenter',
@@ -73,6 +130,11 @@ GLOBAL_STATE = re.compile(
     r'globalsystemstatus|global system|systemhealth|systemstatusstate|overall unit|agentstatus', re.I
 )
 UPDATE = re.compile(r'upgrade|update|firmware avail', re.I)
+# a fault that only says that something optional is not there or not used: memory card or network share of a camera, telephone
+# line without account, socket without cable
+UNUSED = re.compile(
+    r'storage status|reg(istration)? status|not registered|enet port\d* link|modem connection|sip status line', re.I
+)
 SUPPLY = re.compile(r'(?:power ?supply|\bpsu?)\D{0,3}(\d+(?:\.\d+)?)', re.I)
 READING_WORDS = re.compile(
     r'\s+(status|condition|operation progress|remaining rated.*|rpm|speed|tach|temp(erature)?)$', re.I
@@ -193,7 +255,7 @@ def parts(sensors: list[dict[str, Any]]) -> dict[str, Any]:
                 dict(
                     name=r.get('sensor_descr') or '',
                     text=r['state_descr'],
-                    level='info' if UPDATE.search(text) and level != 'ok' else level,
+                    level='info' if level != 'ok' and (UPDATE.search(text) or UNUSED.search(text)) else level,
                     overall=bool(GLOBAL_STATE.search(text)),
                 )
             )
@@ -282,7 +344,7 @@ HARDWARE = ('disks', 'arrays', 'supplies', 'fans', 'modules', 'processors', 'tem
 # ---- volumes, load, Wi-Fi
 
 PSEUDO = re.compile(
-    r'^/(dev|run|proc|sys|tmp|snap|boot|var/lib/(docker|containers|kubelet|lxcfs)|mnt/(hda_root|ext)|media|cdrom|etc)(/|$)'
+    r'^/(dev|run|proc|sys|tmp|snap|boot|var/lib/(docker|containers|kubelet|lxcfs)|mnt/(hda_root|ext)|media|cdrom|etc|rom|compress|lib/firmware)(/|$)'
     r'|^(tmpfs|devtmpfs|overlay|udev)|/\.system|/ROOT(/|$)|loop\d',
     re.I,
 )
@@ -362,6 +424,10 @@ def wifi(sensors: list[dict[str, Any]], known: bool = False) -> dict[str, Any] |
 
 
 def brand_of(device: dict[str, Any]) -> str:
+    os_ = (device.get('os') or '').lower()
+    known = next((brand for rx, brand in OS_BRANDS if rx.search(os_)), '')
+    if known:
+        return known
     for text in (device.get('hardware'), f"{device.get('os') or ''} {device.get('sysDescr') or ''}"):
         for name, rx in BRANDS:
             if re.search(rx, text or '', re.I):
@@ -442,12 +508,15 @@ def reasons(m: dict[str, Any]) -> list[dict[str, Any]]:
             'critical' if any(v['percent'] >= VOLUME_CRITICAL for v in full) else 'warning',
             [v['name'] for v in full],
         )
+        for code in ('toner', 'paper'):
+            low = [c for c in m['consumables'] if c['kind'] == code and c['level'] == 'warning']
+            add(code, 'warning', [c['name'] for c in low])
         add('licences', 'warning', [''] if m['wifi'] and m['wifi']['licences_left'] == 0 else [])
     return sorted(out, key=lambda r: SEVERITY.index(r['level']))
 
 
 NO_SYSTEM: dict[str, Any] = dict(
-    os=None, memory_pools=[], ports=[], outages_30d=None, dhcp=[], guests=[], sessions=None, processes=None
+    os=None, memory_pools=[], ports=[], outages_30d=None, dhcp=[], guests=[], sessions=None, processes=None, consumables=[]
 )  # fmt: skip
 
 
@@ -473,13 +542,16 @@ def machine(kind: str, group: list[dict[str, Any]]) -> dict[str, Any]:
         members=[g['member'] for g in group],
         hardware_from=source['device']['device_id'],
         **main['load'],
-        volumes=next((g['volumes'] for g in group if g['volumes']), []),
+        # those of a printer or of an access point are its own flash memories, always full
+        volumes=[]
+        if kind == 'printer' or main['device'].get('type') == 'wireless'
+        else next((g['volumes'] for g in group if g['volumes']), []),
         wifi=main['wifi'],
         **source['parts'],
         **main.get('inner', NO_SYSTEM),
     )
     m['detailed'] = bool(
-        any(m[k] for k in (*HARDWARE, 'states', 'volumes', 'wifi'))
+        any(m[k] for k in (*HARDWARE, 'states', 'volumes', 'wifi', 'consumables'))
         or m['cpu_percent'] is not None
         or m['memory_percent'] is not None
     )
@@ -488,17 +560,23 @@ def machine(kind: str, group: list[dict[str, Any]]) -> dict[str, Any]:
     return m
 
 
+KINDS = ('server', 'storage', 'printer', 'wifi_controller', 'other')
+FAMILIES = {  # type of LibreNMS -> kind
+    'server': 'server', 'management': 'server', 'storage': 'storage', 'printer': 'printer', 'wireless': 'wifi_controller',
+}  # fmt: skip
+
+
 def machines(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Every machine, from the rows [{device, member, parts, load, volumes, wifi, location}]: a card joins the server that has its
-    serial number. A « management » device that shows no hardware (KVM, console server) is left out."""
+    serial number. A « management » device that shows no hardware (KVM, console server) is one of the « other » devices."""
     groups: dict[Any, list[dict[str, Any]]] = {}
     for r in rows:
         kind, serial = r['device'].get('type'), serial_of(r['device'])
         if kind == 'management' and not any(r['parts'][k] for k in HARDWARE):
-            continue
-        if kind == 'wireless' and r['wifi'] is None:
-            continue
-        family = {'management': 'server', 'wireless': 'wifi_controller'}.get(kind, kind)
+            kind = 'other'
+        if kind == 'wireless' and r['wifi'] is None:  # an access point or a radio link read by SNMP, not a controller
+            kind = 'other'
+        family = FAMILIES.get(kind, 'other')
         groups.setdefault((family, serial or r['device']['device_id']), []).append(r)
     out = []
     for (family, _), group in groups.items():
@@ -509,5 +587,5 @@ def machines(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             out += [machine(family, [x]) for x in group]
     return sorted(
         out,
-        key=lambda m: (('server', 'storage', 'wifi_controller').index(m['kind']), m['name'].lower(), m['device_id']),
+        key=lambda m: (KINDS.index(m['kind']), m['name'].lower(), m['device_id']),
     )

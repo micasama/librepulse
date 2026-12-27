@@ -33,6 +33,9 @@ Navigateurs : Chromium (Chrome, Edge) et Firefox ; Safari n'a pas été essayé.
 | Autre compte, ou limité à quelques appareils | refusé (403) |
 | Sans session | renvoyé vers la connexion de LibreNMS, second facteur compris |
 
+Chacun a son propre accueil et peut le modifier à son goût, quel que soit son compte. Un tableau partagé ne donne aucun
+accès de plus à celui qui le regarde.
+
 ## Ce qu'il lit, ce qu'il écrit
 
 - **Base de LibreNMS** : lue toutes les 5 minutes par un compte qui n'a que `SELECT`. Seule exception, coupée par défaut :
@@ -101,7 +104,7 @@ par la tâche root, à la demande ; `SYSTEM_LOGS = no` les désactive.
 | Logiciel (lecture seule) | `/opt/librepulse` |
 | Réglages | `/etc/librepulse/librepulse.conf` |
 | Compte de base, mot de passe tiré au hasard | `/etc/librepulse/db-account.env` |
-| Données, sauvegardes | `/var/lib/librepulse/` |
+| Données, tableaux de bord des utilisateurs, sauvegardes | `/var/lib/librepulse/` |
 | Journaux | `/var/log/librepulse/` |
 | Tâches | `/etc/cron.d/librepulse` : collecte toutes les 5 minutes, demandes de la page chaque minute |
 

@@ -10,6 +10,8 @@ import { link } from '../core/router.js';
 import { downloadCsv } from '../core/csv.js';
 import { icon } from '../core/icons.js';
 import { chip, makeSortable, empty } from '../components/ui.js';
+import { bindFollowed, followedButton } from '../components/device-dialog.js';
+import { canWrite } from '../core/api.js';
 
 const FILTERS = {
   all: () => true,
@@ -29,9 +31,9 @@ export async function show(main, route) {
     ${items.length ? html`<div class="card table-wrap"><table class="data"><thead><tr>
       <th data-sort="text">${t('access_points.name')}</th><th data-sort="text">IP</th><th data-sort="text">${t('port.status')}</th>
       <th data-sort="number">${t('port.outages_short')}</th><th data-sort="text">${t('common.switch')}</th><th data-sort="text">${t('common.port')}</th>
-      <th data-sort="text">${t('access_points.source')}</th><th data-sort="text">PoE</th></tr></thead>
+      <th data-sort="text">${t('access_points.source')}</th><th data-sort="text">PoE</th>${canWrite() ? html`<th></th>` : ''}</tr></thead>
       <tbody>${items.map((a) => html`<tr class="${a.reachable ? '' : 'level-critical'}">
-        <td><b>${a.name}</b>${a.mac ? html`<br><small><code>${a.mac}</code></small>` : ''}</td><td><code>${a.ip}</code></td>
+        <td><b>${a.name}</b>${a.place || a.brand ? html`<br><small>${[a.brand, a.model, a.place].filter(Boolean).join(' · ')}</small>` : ''}${a.mac ? html`<br><small><code>${a.mac}</code></small>` : ''}</td><td><code>${a.ip}</code></td>
         <td data-value="${a.reachable ? 1 : 0}">${a.reachable ? chip('ok', t('access_points.online'))
           : chip('critical', a.down_since ? t('access_points.down_since', { since: relative(a.down_since) }) : t('access_points.offline'), a.down_since ? dateTime(a.down_since) : '')}
           ${a.status_reason && !a.reachable ? html`<small>${a.status_reason}</small>` : ''}</td>
@@ -40,12 +42,16 @@ export async function show(main, route) {
         <td>${a.location && a.location.port_id !== null ? html`<a href="${link(['switch', a.location.switch.device_id], { port: a.location.port_id })}">${a.location.port}</a>` : a.location ? a.location.port : ''}
           ${a.location && a.location.other_lldp_devices ? html`<br><small>${t('access_points.others', { count: a.location.other_lldp_devices })}</small>` : ''}</td>
         <td>${a.location ? html`${code('location_source', a.location.source)}<br><small>${relative(a.location.last_seen)}</small>` : ''}</td>
-        <td>${a.poe ? code('poe', a.poe) : ''}</td></tr>`)}</tbody></table></div>` : empty(t('home.nothing'))}`);
+        <td>${a.poe ? code('poe', a.poe) : ''}</td>${canWrite() ? html`<td>${followedButton(a, 'modify-button')}</td>` : ''}</tr>`)}</tbody></table></div>` : empty(t('home.nothing'))}`);
   main.addEventListener('click', (event) => {
     if (!event.target.closest('[data-action="export"]')) return;
     downloadCsv('access-points.csv', [t('access_points.name'), 'IP', 'MAC', t('port.status'), t('port.outages_short'), t('common.switch'), t('common.port'), 'PoE'],
       items.map((a) => [a.name, a.ip, a.mac || '', a.reachable ? t('access_points.online') : t('access_points.offline'), a.outages_24h,
         a.location ? a.location.switch.name : '', a.location ? a.location.port : '', a.poe ? code('poe', a.poe) : '']));
+  });
+  bindFollowed(main, (id) => {
+    const a = doc.items.find((x) => String(x.device_id) === id);
+    return { ...a, location: a.place || '', found: a.found };
   });
   makeSortable(main);
 }

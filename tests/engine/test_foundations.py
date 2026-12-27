@@ -65,6 +65,22 @@ class DamagedFiles(unittest.TestCase):
             path = self.write(json.dumps(dict(devices={}, naming_patterns=wrong)).encode())
             self.assertEqual(inputs.corrections(path, AnomalyLog()), ({}, {}), wrong)
 
+    def test_brands_written_by_hand(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'corrections.json')
+            self.assertEqual(inputs.brands(path), set())
+            devices = {'00:11:22:33:44:55': {'name': 'x', 'brand': 'Ricoh'}, '00:11:22:33:44:56': ['bad']}
+            with open(path, 'w', encoding='utf-8') as f:
+                json.dump({'devices': devices, 'followed': {'12': {'brand': 'Dell'}, '13': {'name': 'y'}}}, f)
+            self.assertEqual(inputs.brands(path), {'Ricoh', 'Dell'})
+            # a device with a brand and no type is still recognised by the engine
+            self.assertEqual(inputs.corrections(path, AnomalyLog())[0], {'001122334455': {'name': 'x', 'type': None}})
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'dns-settings.json')
+            with open(path, 'w', encoding='utf-8') as f:
+                json.dump({'servers': 12, 'networks': []}, f)
+            self.assertEqual(inputs.dns_settings(path, AnomalyLog()), ([], {}))
+
     def test_traffic_memory(self):
         for wrong in (5, 'x', None, {}):
             folder, name = os.path.split(self.write(json.dumps(dict(points=wrong)).encode()))
@@ -79,6 +95,33 @@ class DamagedFiles(unittest.TestCase):
             self.assertEqual(c, config.parse(text, AnomalyLog()), encoding)
             self.assertEqual([a.code for a in log], codes)
         config.load(self.write(b'\xff\xfe\x00\x81'), AnomalyLog())  # not text at all: defaults, no crash
+
+
+class WatchedPorts(unittest.TestCase):
+    """Ports chosen in the common settings and by each account (3.2): the engine keeps the traffic of all of them."""
+
+    def test_the_choices_of_every_account_are_kept(self):
+        with tempfile.TemporaryDirectory() as folder:
+            users = os.path.join(folder, 'users')
+            os.mkdir(users)
+
+            def write(path, doc):
+                with open(os.path.join(folder, path), 'w', encoding='utf-8') as f:
+                    f.write(doc if isinstance(doc, str) else json.dumps(doc))
+
+            write('settings.json', {'values': {'watched_ports': ['1|10']}})
+            write('users/1.json', {'prefs': {'watched_ports': ['1|10', '2|20', 'wrong', None]}})
+            write('users/2.json', {'prefs': {'watched_ports': ['3|30']}})
+            write('users/3.json', {'prefs': []})
+            write('users/4.json', '{ damaged')
+            path, log = os.path.join(folder, 'settings.json'), AnomalyLog()
+            self.assertEqual(inputs.watched_ports(path, log, users), {(1, 10), (2, 20), (3, 30)})
+            self.assertEqual(inputs.watched_ports(path, log), {(1, 10)})
+            self.assertEqual(inputs.watched_ports(path, log, os.path.join(folder, 'none')), {(1, 10)})
+            many = [[f'{u}|{p}' for p in range(1, 400)] for u in range(5, 12)]
+            for u, ports in zip(range(5, 12), many, strict=True):
+                write(f'users/{u}.json', {'prefs': {'watched_ports': ports}})
+            self.assertLessEqual(len(inputs.watched_ports(path, log, users)), inputs.MAX_WATCHED_PORTS)
 
 
 class Settings(unittest.TestCase):

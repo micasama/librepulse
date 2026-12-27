@@ -98,7 +98,8 @@ def corrections(data: dict[str, Any], current: dict[str, Any] | None, warnings: 
     for mac, d in (data.get('devices') or {}).items():
         mac = str(mac).lower()
         if MAC.match(mac) and isinstance(d, dict) and d.get('type') in DEVICE_TYPES:
-            devices[mac] = dict(name=_clean(d.get('name'), 64), type=d['type'])
+            old = devices.get(mac) if isinstance(devices.get(mac), dict) else {}
+            devices[mac] = {**old, 'name': _clean(d.get('name'), 64), 'type': d['type']}
         else:
             bad += 1
     for shape, t in (data.get('naming_patterns') or {}).items():
@@ -114,6 +115,7 @@ def corrections(data: dict[str, Any], current: dict[str, Any] | None, warnings: 
         document='corrections',
         generated_at=int(time.time()),
         devices=dict(sorted(devices.items())),
+        followed=cur['followed'] if isinstance(cur.get('followed'), dict) else {},
         naming_patterns=dict(sorted(patterns.items())),
     )
 

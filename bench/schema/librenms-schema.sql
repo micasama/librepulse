@@ -677,6 +677,20 @@ CREATE TABLE `vendor_ouis` (
   UNIQUE KEY `vendor_ouis_oui_unique` (`oui`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE `printer_supplies` (
+  `supply_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `device_id` int(10) unsigned NOT NULL DEFAULT 0,
+  `supply_index` int(11) NOT NULL,
+  `supply_type` varchar(64) NOT NULL,
+  `supply_oid` varchar(64) NOT NULL,
+  `supply_descr` varchar(255) NOT NULL DEFAULT '',
+  `supply_capacity` int(11) NOT NULL DEFAULT 0,
+  `supply_current` int(11) NOT NULL DEFAULT 0,
+  `supply_capacity_oid` varchar(64) DEFAULT NULL,
+  PRIMARY KEY (`supply_id`),
+  KEY `toner_device_id_index` (`device_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE `vminfo` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `device_id` int(10) unsigned NOT NULL,

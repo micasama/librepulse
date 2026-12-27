@@ -12,11 +12,12 @@ import { icon, tileIcon } from '../core/icons.js';
 import { chip, deviceBadge, deviceName, proofLevel, unit, verdictButtons, deskButtons } from '../components/ui.js';
 import { outageWatchCount, OUTAGE_THRESHOLDS } from '../components/faceplate.js';
 import { broadcast, loopLink, loopNotes, loopTodo, loopsToSee, startedAt } from '../core/loops.js';
-import { collect, deskHint } from './findings.js';
+import { collect, suspicion } from './findings.js';
 import { isIgnored, powerWanted, wantedSwitches, wantedModels, slowVerdict, deskSwitches } from '../core/choices.js';
 import { canWrite } from '../core/api.js';
 import { upsBody } from './ups-list.js';
 import { followedLink } from '../core/equipment.js';
+import { devicesOf } from '../core/inventory.js';
 
 export const freeDays = () => (pref('free_days') === 90 ? 90 : 30);
 
@@ -308,7 +309,7 @@ function healthBody(doc) {
   };
 }
 
-// ---- desk switches
+// ---- desk switches, and the other switches LibreNMS does not follow
 
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -316,7 +317,7 @@ function deskBody(doc) {
   const { check, confirmed, rejected } = deskSwitches(doc);
   const head = [[t('common.switch')], [t('home.col.location')], [t('common.port')], [t('home.col.socket')], [t('home.col.devices'), 'num'], [t('home.col.hint')], [t('home.col.verdict')]];
   const line = (level) => ({ sw, f }) => row(portLink(sw, f), level, html`${switchCell(doc, sw)}<td>${sw.location || '—'}</td>${portCell(f)}<td>${f.description || '—'}</td>
-    <td class="num">${f.mac_count || '—'}</td><td class="lead">${[capital(code('desk_switch_level', f.level)), deskHint(f.hint)].filter(Boolean).join(' · ')}</td>
+    <td class="num">${f.mac_count || '—'}</td><td class="lead">${[capital(code('desk_switch_level', f.level)), suspicion(f)].filter(Boolean).join(' · ')}</td>
     <td class="nowrap">${deskButtons(sw.device_id, f)}</td>`);
   const rows = [...check.map(line('warning')), ...confirmed.map(line(''))];
   return {
@@ -393,27 +394,7 @@ function firmwareBody(doc) {
 
 // ---- connected devices of one type
 
-// Network cards that carry the same name are one device (a server, a laptop with its dock), unless the name names a model:
-// many phones announce « Mitel 6920w » in LLDP, all the same. Not a name of its own: one with a space, one announced in
-// LLDP by more than a few cards, and any name of a phone, which has a single card.
-const CARDS_MAX = 4;
 const ROWS_MAX = 800;
-function devicesOf(list) {   // [[cards of one device]]
-  const named = new Map();
-  const devices = [];
-  for (const d of list) {
-    if (!d.name || d.type === 'phone' || /\s/.test(d.name.trim())) devices.push([d]);
-    else {
-      const key = d.name.trim().toLowerCase();
-      named.set(key, [...(named.get(key) || []), d]);
-    }
-  }
-  for (const cards of named.values()) {
-    if (cards.length > CARDS_MAX && cards.every((d) => d.name_source === 'lldp')) devices.push(...cards.map((d) => [d]));
-    else devices.push(cards);
-  }
-  return devices;
-}
 export const countDevices = (list) => devicesOf(list).length;
 // {device_id of a switch: { plugged, behind, ports }} for the devices of that type: `plugged` on its own access ports,
 // `behind` those only seen through a port that leads to other equipment (names in `ports`), where the exact socket is
@@ -463,7 +444,7 @@ function devicesBody(doc, endpoints, type, name, entityOrder) {
       <td class="nowrap">${d.ip || '—'}<small class="sub">${d.mac}</small></td><td>${d.vendor || '—'}<small class="sub">${d.proof ? proofText(d.proof) : ''}</small></td>
       ${sw ? switchCell(doc, sw) : html`<td>${d.switch ? d.switch.name : '—'}</td>`}
       <td><b class="port-name">${d.port}</b>${d.port_description ? html`<small class="sub">${d.port_description}</small>` : ''}${d.port_devices ? html`<small class="sub">${t('device.behind_port', { count: d.port_devices })}</small>` : ''}</td>
-      <td class="nowrap">${editable && d.mac ? html`<button type="button" class="modify-button" data-modify="${d.mac}" data-type="${d.type}" data-name="${d.name || ''}" data-manual="${d.proof_level === 'manual' ? '1' : ''}" title="${t('device.correct')}">${t('device.edit')}</button>` : ''}</td>${where ? go : html`<td></td>`}</tr>`;
+      <td class="nowrap">${editable && d.mac ? html`<button type="button" class="modify-button" data-modify="${d.mac}" data-type="${d.type}" data-name="${d.name || ''}" data-vendor="${d.vendor || ''}" title="${t('device.correct')}">${t('device.edit')}</button>` : ''}</td>${where ? go : html`<td></td>`}</tr>`;
   });
   return {
     count: devices,

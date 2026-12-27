@@ -19,6 +19,7 @@ import { downloadCsv } from '../core/csv.js';
 import { accessPointChip, componentLabel, unit, chip, makeSortable, deviceName, ripple, applyWidths, deskButtonClicked, deskText } from '../components/ui.js';
 import { portBubble } from '../components/bubble.js';
 import { setHeader } from '../components/header.js';
+import { followedButton, openFollowedDialog } from '../components/device-dialog.js';
 import { tile as pastelTile, countUp } from '../components/tiles.js';
 import { accessPoints, faceplate, aggregateRing, ownCable, portBadge, portSummary, isFree, ALERTS, outageWatchCount } from '../components/faceplate.js';
 import { aggregateOf, aggregatesCard } from '../components/aggregates.js';
@@ -275,6 +276,7 @@ function headerOf(doc) {
   const subtitle = html`${[d.model, d.hostname, d.location, d.version ? t('switch.version', { version: d.version }) : ''].filter(Boolean).join(' · ')}
     ${external ? html` · <a href="${external}" target="_blank" rel="noopener">${t('switch.librenms_sheet')} ↗</a>` : ''}
     ${commands ? html`<button type="button" class="header-button secondary" data-commands="${commands}" data-switch="${d.name}" data-port="${example ? example.name : ''}" data-vlan="${example && example.native ? example.native : ''}" title="${t('commands.button_help')}">${icon('book', 13)}<span>${t('commands.button')}</span></button>` : ''}
+    ${followedButton(d, 'header-button secondary')}
     ${canWrite() ? html`<button type="button" class="header-button secondary" data-action="mac_refresh" data-device="${d.device_id}" title="${t('switch.mac_refresh_help')}">${icon('refresh', 13)}<span>${t('switch.mac_refresh_short')}</span></button>` : ''}
     <button type="button" class="header-button" data-action="report" title="${t('report.button_help')}">${icon('print', 13)}<span>${t('report.button')}</span></button>
     <button type="button" class="header-button secondary" data-action="export" title="${t('switch.export_help')}">${icon('download', 13)}<span>${t('switch.export')}</span></button>`;
@@ -514,6 +516,7 @@ export async function show(main, route) {
       }
       return;
     }
+    if (event.target.closest('#header-subtitle [data-followed]')) openFollowedDialog(doc.device);
     const button = event.target.closest('#header-subtitle [data-action]');
     if (!button) return;
     if (button.dataset.action === 'export') exportPorts(doc);

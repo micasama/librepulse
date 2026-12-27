@@ -1,4 +1,4 @@
-// equipment.js - servers, storage and Wi-Fi controllers followed by LibreNMS (equipment.json): state in words and colours, and
+// equipment.js - servers, storage, printers and the other devices followed by LibreNMS (equipment.json): state in words and colours, and
 // the figures every view shows (page, widget, list of a tile, port of a switch).
 // micasama - GPL-3.0-or-later
 
@@ -8,7 +8,7 @@ import { compare, number } from './format.js';
 import { link } from './router.js';
 
 // Keys of the contract 1.6.0, absent from the document of an older engine.
-const SINCE_1_6 = { os: null, memory_pools: [], ports: [], outages_30d: null, dhcp: [], guests: [], sessions: null, processes: null };
+const SINCE_1_6 = { os: null, memory_pools: [], ports: [], outages_30d: null, dhcp: [], guests: [], sessions: null, processes: null, consumables: [] };
 
 export async function loadEquipment() {
   try {
@@ -22,15 +22,15 @@ export async function loadEquipment() {
 
 // The tabs of the page. A server is a physical one when its parts are read, or when it hosts virtual machines; it is among the
 // systems when its operating system is known, and when nothing says it is a physical one. So one can be in both.
-export const TABS = ['physical', 'storage', 'system', 'ups', 'wifi'];
+export const TABS = ['physical', 'storage', 'system', 'ups', 'wifi', 'printer', 'other'];
 const hosts = (m) => m.guests.length > 0 || (m.os !== null && m.os.family === 'vmware' && m.os.name.endsWith('ESXi'));
 const isPhysical = (m) => hosts(m) || m.members.some((x) => x.role === 'card') || ['disks', 'supplies', 'fans', 'processors', 'modules'].some((k) => m[k].length);
 export function tabsOf(m) {
-  if (m.kind !== 'server') return [m.kind === 'storage' ? 'storage' : 'wifi'];
+  if (m.kind !== 'server') return [m.kind === 'wifi_controller' ? 'wifi' : m.kind];
   const physical = isPhysical(m);
   return [...(physical ? ['physical'] : []), ...(!physical || (m.os && !hosts(m)) ? ['system'] : [])];
 }
-export const PICTURES = { server: 'server', storage: 'disk', wifi_controller: 'wifi' };
+export const PICTURES = { server: 'server', storage: 'disk', wifi_controller: 'wifi', printer: 'printer', other: 'ports' };
 
 export const machineLink = (m) => link(['equipment', m.device_id]);
 export const machineName = (m) => m.name || m.model || t('equipment.unnamed');
@@ -48,7 +48,7 @@ export function machineHealth(m) {
   return { level: levelOf(m.health), text: t(`equipment.health.${m.detailed || m.health !== 'unknown' ? m.health : 'ping'}`) };
 }
 
-const REASONS = ['offline', 'card_offline', 'disk', 'array', 'supply', 'fan', 'module', 'processor', 'sectors', 'endurance', 'temperature', 'volume', 'licences', 'state'];
+const REASONS = ['offline', 'card_offline', 'disk', 'array', 'supply', 'fan', 'module', 'processor', 'sectors', 'endurance', 'temperature', 'volume', 'licences', 'toner', 'paper', 'state'];
 // « 1 disque en défaut : Disk 3 »
 export function reasonText(reason) {
   if (!REASONS.includes(reason.code)) return reason.code;
