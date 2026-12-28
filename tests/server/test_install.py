@@ -393,7 +393,10 @@ class Plugin(unittest.TestCase):
     def test_plugin_files_have_a_new_address_at_each_installation(self):
         """LibreNMS sends the interface files without a rule for the caches: at one address, a browser mixes the scripts of two
         versions (3.2.0: « does not provide an export named »)."""
-        self.assertRegex(read('install.sh'), r'ln -s \. "\$PREFIX\.new/ui/v-')
+        install = read('install.sh')
+        self.assertRegex(install, r'mv "\$PREFIX\.new/ui\.copy" "\$PREFIX\.new/ui/v-')
+        # never a link to its own folder: Composer follows it until it fails (« failed to resolve, got false »)
+        self.assertNotRegex(install, r'ln -\w+ \. ')
         page = read('librenms-plugin', 'src', 'PageController.php')
         self.assertIn("glob($dir . '/v-*', GLOB_ONLYDIR)", page)
         self.assertIn("self::uiPath($s['UI_DIR'])", page)
