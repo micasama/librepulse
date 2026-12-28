@@ -16,6 +16,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, ROOT)
 
 from librepulse.analysis import loops as L  # noqa: E402
+from librepulse.analysis.faceplate import drop_unplugged_own_cables  # noqa: E402
 from librepulse.anomalies import AnomalyLog  # noqa: E402
 from librepulse.config import EngineConfig  # noqa: E402
 from librepulse.sources import memory  # noqa: E402
@@ -171,6 +172,23 @@ class Loops(unittest.TestCase):
         self.assertEqual([(x['reason'], x['own_cable']) for x in body['loops']], [('own_cable', 'GE1/0/2')])
         looped[0]['ports'][1]['member'] = 2  # two members of a stack: its own cable
         self.assertEqual(run(looped)[0]['loops'], [])
+
+    def test_own_cable_unplugged(self):
+        """LibreNMS still knows the neighbour until its next discovery: the state of the two ports is enough."""
+
+        def left(state_1, state_2, member=1, device=1):
+            ports = [
+                port(101, neighbours=to(device, 'core', 'GE1/0/2'), oper_status=state_1),
+                port(102, neighbours=to(device, 'core', 'GE1/0/1'), oper_status=state_2, member=member),
+            ]
+            drop_unplugged_own_cables(ports, 1)
+            return [len(p['neighbours']) for p in ports]
+
+        self.assertEqual(left('up', 'up'), [1, 1])
+        self.assertEqual(left('up', 'down'), [0, 0], 'both ends, even when the other port is used again')
+        self.assertEqual(left('down', 'down'), [0, 0])
+        self.assertEqual(left('down', 'down', member=2), [1, 1], 'a stack cable that fails is still shown')
+        self.assertEqual(left('down', 'down', device=2), [1, 1], 'a lost link to another switch too')
 
     def test_counters(self):
         self.assertEqual(L.increase([], 50, NOW, 3600)[0], None)

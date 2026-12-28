@@ -212,6 +212,22 @@ def _bundles(ports: list[dict[str, Any]], dev_id: int) -> list[list[int]]:
     return list(groups.values())
 
 
+def drop_unplugged_own_cables(ports: list[dict[str, Any]], dev_id: int) -> None:
+    """A cable from the switch to itself disappears as soon as one of its two ports is down. LibreNMS reads the neighbours
+    again only at its discovery, every 6 hours: until then the page would still tell to remove a cable that is no longer
+    there. A cable between two members of the stack stays: when it fails, it has to be seen."""
+    end_of = {name: p for p in ports for name in (p['name'], p['short_name'])}
+
+    def unplugged(port: dict[str, Any], n: dict[str, Any]) -> bool:
+        end = end_of.get(n['port'])
+        if not n['network'] or n['device_id'] != dev_id or (end and end['member'] != port['member']):
+            return False
+        return port['oper_status'] != 'up' or bool(end and end['oper_status'] != 'up')
+
+    for p in ports:
+        p['neighbours'] = [n for n in p['neighbours'] if not unplugged(p, n)]
+
+
 def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
     """(faceplate body, switches entry, extras for the network-wide documents) of one switch."""
     conf, now, d = net.config, net.now, sw.device
@@ -356,6 +372,9 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
     brand_name, family = brand(d)
     made_for = {r['port_id']: speed for r, _ in rows if (speed := P.made_for(r))}
     layout = chassis.lay_out(ports, hw, family, sw.combo_media, {t['port_id'] for t in sw.transceivers}, made_for)
+    # neighbours LibreNMS knows, before those set aside: compared with the previous run
+    count = sum(1 for p in ports for n in p['neighbours'] if n['protocol'] != P.DEDUCED)
+    drop_unplugged_own_cables(ports, dev_id)
     for p in ports:
         p['watch'] = P.watch_reason(p, conf.watch_keywords)
         p['slow_speed_mbps'] = P.slow_speed(p, hw)
@@ -408,7 +427,6 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
         if a['port_id'] in members_by_port
     ]
     summary_health, issues = health.health_summary(hl)
-    count = sum(1 for p in ports for n in p['neighbours'] if n['protocol'] != P.DEDUCED)
     before = net.previous_neighbours.get(dev_id)
     summary = dict(
         device_id=dev_id,

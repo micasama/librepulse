@@ -3539,7 +3539,7 @@
   "discover": {
    "title": "Run the discovery again",
    "what": "Makes the inventory of the switch again: ports, modules, VLANs, neighbours, version. LibreNMS does it by itself every 6 hours.",
-   "when": "After a change of module, a new stack member or a firmware update.",
+   "when": "After a cable moved or removed between two switches, a change of module, a new stack member or a firmware update.",
    "time": "one to several minutes",
    "button": "Discover"
   },

@@ -3,6 +3,11 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
+## À venir
+
+- **Câble débranché entre deux ports d'un même switch** : « relié au même switch » disparaît à la collecte qui suit, dès qu'un des deux ports est
+  inactif, sans attendre la découverte de LibreNMS (toutes les 6 heures).
+
 ## 3.2.1 — 28/12/2026
 
 **Nouveau**
