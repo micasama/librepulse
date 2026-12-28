@@ -27,6 +27,7 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **Pare-feux** : après un choix de modèle enregistré pour tout le monde, le navigateur voit de nouveau les choix des autres administrateurs ;
   FortiGate reconnu aussi sous les écritures « FGT » et « FortiWiFi ».
 - **Impression** : le bandeau d'actualités ne sort plus sur le papier.
+- **Guide** (page « Documentation ») : les listes s'affichent en listes, elles étaient collées en un seul paragraphe.
 
 ## 3.2.1 — 28/12/2026
 
