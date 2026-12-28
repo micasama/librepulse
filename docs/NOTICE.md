@@ -12,6 +12,7 @@ pas arrêté. Résumé en une page : [fiche technique](FICHE-TECHNIQUE.md). Le d
   coupe), et le DNS inverse des adresses vues.
 - Sur demande d'un administrateur seulement, **Paramètres › Maintenance LibreNMS** fait tester, réinterroger ou redécouvrir
   un switch par LibreNMS, comme en ligne de commande.
+- Le catalogue des façades est livré avec LibrePulse. Il n'est téléchargé que si un administrateur clique sur « Mettre à jour ».
 - La page n'est ouverte qu'aux administrateurs de LibreNMS et aux comptes en lecture globale (`global-read`), parce
   qu'elle montre tout le réseau. Seuls les administrateurs peuvent changer un réglage.
 - Toutes les heures, le serveur lit sur Internet des listes publiques d'alertes de sécurité et d'actualités (CERT-FR, CISA,

@@ -21,6 +21,7 @@ import { downloadJson } from '../core/download.js';
 import { FAMILIES, familyName } from './faceplate.js';
 import { deviceType } from './ui.js';
 import { maintenance } from './maintenance.js';
+import { catalogueSettings } from './catalogue-settings.js';
 import { newsSettings } from './news-settings.js';
 import { effects, radio } from './tv-settings.js';
 
@@ -430,7 +431,10 @@ async function faceplates(box, reread = false) {
   const unknown = list.filter((g) => g.guessed.length);
   const chosen = pref('faceplate_styles') || {};
   const familyLabel = (k) => (FAMILIES[k] && FAMILIES[k].name) || t('settings.generic');
-  render(box, html`<p class="settings-note">${t('settings.faceplates_help')}</p>
+  render(box, html`<label class="settings-label">${t('settings.catalogue.label')}</label>
+    <div id="set-catalogue"></div>
+    <label class="settings-label">${t('settings_panel.card.faceplates')}</label>
+    <p class="settings-note">${t('settings.faceplates_help')}</p>
     <button type="button" class="dialog-button" id="set-faceplates-read">${t('settings.read_librenms')}</button>
     <div class="settings-list">${!doc ? line('critical', t('settings.no_switch_list'))
       : html`<div class="check-summary ok">${t('settings.models', { count: list.length })} · ${t('settings.switches', { count: doc.switches.length })} · ${t('settings.data_of', { date: dateTime(doc.generated_at) })}</div>
@@ -440,6 +444,7 @@ async function faceplates(box, reread = false) {
         <div class="style-text"><b>${g.model || t('settings.no_model')}</b>${g.guessed.length ? html` <span class="chip chip-warning">${t('settings.guessed_mark')}</span>` : ''}<small>${t('settings.switches', { count: g.n })} · ${g.brand || '?'} · ${[...g.os].join(', ') || 'os ?'}${g.versions.size ? ` · ${[...g.versions].slice(0, 2).join(', ')}${g.versions.size > 2 ? '…' : ''}` : ''}</small></div>
         <select class="settings-select style-select" data-model="${g.model}"><option value="">${t('settings.automatic_style', { name: FAMILIES[g.family] ? familyLabel(g.family) : t('settings.not_detected') })}</option>
           ${Object.keys(FAMILIES).map((k) => html`<option value="${k}"${chosen[g.model] === k ? html` selected` : ''}>${familyLabel(k)}</option>`)}</select></div>`)}`}</div>`);
+  catalogueSettings(box.querySelector('#set-catalogue'), { change, message, apiFailed });
   box.querySelectorAll('.style-sample').forEach((sample) => {
     const f = FAMILIES[sample.dataset.family];
     sample.style.background = `linear-gradient(180deg, ${f.body[0]}, ${f.body[2]})`;

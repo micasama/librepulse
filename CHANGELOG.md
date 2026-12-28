@@ -3,6 +3,16 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
+## À venir (3.3)
+
+**Nouveau**
+- **Façades des modèles inconnus, d'après le catalogue NetBox** : un pare-feu (Check Point, SonicWall, WatchGuard, Cisco, Juniper…), une borne
+  Wi-Fi ou un autre équipement dont LibrePulse n'a pas de façade est dessiné avec le nombre et le type de ses ports. Leur place est
+  indicative, c'est écrit sous le dessin. Les façades de LibrePulse, les ports relevés par LibreNMS et vos choix passent toujours avant : aucune façade actuelle ne change.
+- **Paramètres › Façades › Catalogue des façades** : le couper, le mettre à jour depuis une adresse, ou importer un fichier sur un serveur
+  sans Internet. Le catalogue (5 195 modèles) est livré avec LibrePulse ; données de la communauté NetBox, licence CC0, sans les photos.
+- Contrat de données 1.8.0 : `catalogue` dans `firewalls.json`, `equipment.json` et `server.json` ; `device_catalogue` dans `settings.json`.
+
 ## 3.2.1 — 28/12/2026
 
 **Nouveau**

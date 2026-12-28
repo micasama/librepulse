@@ -1,5 +1,5 @@
 {
- "contract_version": "1.2.0",
+ "contract_version": "1.8.0",
  "document": "firewalls",
  "generated_at": 1796126400,
  "firewalls": [
@@ -183,7 +183,8 @@
        "direct": true,
        "source": "mac_table"
       }
-     ]
+     ],
+     "catalogue": null
     },
     {
      "id": "device:12",
@@ -361,7 +362,8 @@
        "direct": true,
        "source": "description"
       }
-     ]
+     ],
+     "catalogue": null
     }
    ]
   },
@@ -490,7 +492,8 @@
        "direct": true,
        "source": "lldp"
       }
-     ]
+     ],
+     "catalogue": null
     },
     {
      "id": "peer:14",
@@ -515,7 +518,8 @@
      "addresses": [],
      "address_count": 0,
      "interfaces": [],
-     "links": []
+     "links": [],
+     "catalogue": null
     }
    ]
   },
@@ -632,7 +636,34 @@
        "direct": true,
        "source": "mac_table"
       }
-     ]
+     ],
+     "catalogue": {
+      "model": "PA-440",
+      "units": 0.0,
+      "supplies": 2,
+      "radio": false,
+      "sockets": [
+       {
+        "kind": "mgmt",
+        "names": [
+         "management"
+        ]
+       },
+       {
+        "kind": "rj45",
+        "names": [
+         "ethernet1/1",
+         "ethernet1/2",
+         "ethernet1/3",
+         "ethernet1/4",
+         "ethernet1/5",
+         "ethernet1/6",
+         "ethernet1/7",
+         "ethernet1/8"
+        ]
+       }
+      ]
+     }
     }
    ]
   },
@@ -688,7 +719,8 @@
        "direct": true,
        "source": "mac_table"
       }
-     ]
+     ],
+     "catalogue": null
     },
     {
      "id": "peer:mac:00:16:3d:00:00:09",
@@ -728,7 +760,8 @@
        "direct": true,
        "source": "description"
       }
-     ]
+     ],
+     "catalogue": null
     }
    ]
   },
@@ -778,7 +811,8 @@
        "direct": false,
        "source": "mac_table"
       }
-     ]
+     ],
+     "catalogue": null
     }
    ]
   }

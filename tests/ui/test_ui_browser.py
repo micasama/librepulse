@@ -11,8 +11,10 @@ Browser: the one of Playwright, else SW_CHROME (path of a Chromium binary).
 micasama - GPL-3.0-or-later
 """
 
+import base64
 import contextlib
 import functools
+import gzip
 import http.server
 import json
 import os
@@ -4356,6 +4358,108 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.locator('[data-bay]').count(), 2)
         page.click('[data-act="refuse"]')
         expect(page.locator('.fw-faces svg')).to_have_count(0)
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_unknown_models_drawn_from_the_catalogue(self):
+        """A model without drawing is drawn from the NetBox catalogue: after the choice of the reader and our own drawings,
+        and not at all once the setting is off."""
+        page = self.page('fr-FR')
+        with open(os.path.join(EXAMPLES, 'firewalls.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        pair, lone = doc['firewalls'][1], doc['firewalls'][2]
+        sockets = [dict(kind='mgmt', names=['MGMT']), dict(kind='rj45', names=[f'X{i}' for i in range(16)])]
+        sockets.append(dict(kind='sfp+', names=['X16', 'X17']))
+        known = dict(model='NSa 2700', units=1, supplies=2, radio=False, sockets=sockets)
+        for box in pair['members']:
+            box.update(brand='sonicwall', model='NSa 2700', catalogue=known)
+        for i, port in enumerate(pair['members'][0]['interfaces']):
+            port['name'] = f'X{i}'
+        ours = lone['members'][0]  # a PA-440, that LibrePulse draws
+        ours['catalogue'] = dict(known, model='PA-440')
+        page.route(re.compile(r'/data/firewalls\.json'), lambda route: route.fulfill(json=doc))
+        self.visit(page, '#/firewalls')
+        card = page.locator('.fw-card').nth(1)
+        expect(card.locator('svg.fw-face')).to_have_count(2)
+        expect(card.locator('.fw-model')).to_have_count(1)  # the two boxes are the same model
+        self.assertIn('NSa 2700 · catalogue NetBox', card.inner_text())
+        self.assertIn('place des ports indicative', card.inner_text())
+        self.assertGreater(card.locator('.socket-up').count(), 0)
+        self.assertNotIn('NetBox', page.locator('.fw-card').nth(2).inner_text())
+
+        path = '#/firewalls/' + urllib.parse.quote(pair['members'][0]['id'], safe='')
+        self.visit(page, path)
+        expect(page.locator('.fw-faces svg.fw-face')).to_have_count(2)
+        self.server.posts.clear()
+        page.click('[data-act="confirm"]')
+        page.wait_for_selector('.fw-ask.done')
+        page.wait_for_timeout(200)
+        kept = self.server.posts[0][2]['values']['firewall_models'][pair['members'][0]['id']]
+        self.assertEqual(kept['model'], 'netbox')
+        page.click('[data-act="change"]')
+        page.click('[data-act="refuse"]')
+        expect(page.locator('.fw-faces svg')).to_have_count(0)
+        page.evaluate(
+            "() => { const k = 'librepulse.preferences.v1'; const p = JSON.parse(localStorage.getItem(k) || '{}');"
+            "p.device_catalogue = false; p.firewall_models = {}; localStorage.setItem(k, JSON.stringify(p)); }"
+        )
+        page.reload()
+        self.visit(page, '#/firewalls')
+        expect(page.locator('.fw-card').nth(1).locator('svg.fw-face')).to_have_count(0)
+        expect(page.locator('.fw-card').nth(2).locator('svg.fw-face')).to_have_count(1)
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_access_point_drawn_from_the_catalogue(self):
+        page = self.page('fr-FR')
+        with open(os.path.join(EXAMPLES, 'equipment.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        router = next(m for m in doc['equipment'] if m['device_id'] == 27)
+        sockets = [dict(kind='rj45', names=['eth0', 'eth1'])]
+        router['catalogue'] = dict(model='AP130', units=0, supplies=0, radio=True, sockets=sockets)
+        page.route(re.compile(r'/data/equipment\.json'), lambda route: route.fulfill(json=doc))
+        self.visit(page, '#/equipment/27')
+        page.wait_for_selector('.eq-alone svg.rk')
+        self.assertIn('catalogue NetBox', page.inner_text('main'))
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_catalogue_settings(self):
+        page = self.page('fr-FR')
+        with open(os.path.join(EXAMPLES, 'server.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        page.route(re.compile(r'/data/server\.json'), lambda route: route.fulfill(json=doc))
+        self.visit(page, '#/')
+        page.click('[data-action="menu"]')
+        page.click('[data-action="settings"]')
+        page.locator('.settings-dialog [data-tab="faceplates"]').click()
+        box = page.locator('#set-catalogue')
+        expect(box.locator('#set-catalogue-state')).to_contain_text('livré avec LibrePulse')
+        self.server.posts.clear()
+        box.locator('#set-catalogue-url').fill('http://example.org/x.gz')
+        box.locator('#set-catalogue-update').click()
+        expect(page.locator('#settings-message')).to_contain_text('https://')
+        self.assertEqual(self.server.posts, [])
+        doc['requests'][0].update(
+            id='20261213-120000-0123abcd', action='catalogue_update', state='failed', message='http'
+        )
+        box.locator('#set-catalogue-url').fill('https://example.org/x.gz')
+        box.locator('#set-catalogue-update').click()
+        expect(page.locator('#settings-message')).to_contain_text('aucun fichier à cette adresse')
+        self.assertEqual(self.server.posts[-1][2], dict(action='catalogue_update', url='https://example.org/x.gz'))
+        expect(box.locator('#set-catalogue-url')).to_have_value('https://example.org/x.gz')
+
+        doc['requests'][0].update(state='done', message='')
+        doc['catalogue'].update(count=12, origin='imported')
+        packed = gzip.compress(b'{}')
+        for name, content in (('x.json.gz', b'plain'), ('y.json.gz', packed)):
+            box.locator('#set-catalogue-file').set_input_files(
+                dict(name=name, mimeType='application/gzip', buffer=content)
+            )
+        expect(box.locator('#set-catalogue-state')).to_contain_text('12 modèles')
+        expect(box.locator('#set-catalogue-state')).to_contain_text('importé')
+        sent = [b for _, _, b in self.server.posts if b['action'] == 'catalogue_import']
+        self.assertEqual([base64.b64decode(b['content']) for b in sent], [packed])
         self.assertEqual(page.problems, [])
         page.context.close()
 

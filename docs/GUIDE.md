@@ -217,6 +217,13 @@ administrateur ; le choix est gardé.
 **Façade d'un modèle inconnu** : elle est construite à partir du modèle et des noms de ports. Si elle ne ressemble pas au
 switch, le rapport de **Paramètres › Façades** liste les modèles non reconnus, sans nom ni adresse.
 
+Un pare-feu, une borne Wi-Fi ou un autre équipement dont LibrePulse n'a pas de façade est dessiné d'après le **catalogue NetBox**
+(5 195 modèles, livré avec LibrePulse) : nombre et type des ports, place indicative, dite sous le dessin. Les façades de LibrePulse, les
+ports relevés par LibreNMS et vos choix passent toujours avant. **Paramètres › Façades › Catalogue des façades** le coupe, ou le met à jour
+depuis une adresse https ou un fichier `.json.gz` (serveur sans Internet). Rien sur le réseau n'est envoyé. Pour faire ce fichier :
+`tools/build-catalogue.py`. Données de [netbox-community/devicetype-library](https://github.com/netbox-community/devicetype-library),
+licence CC0 1.0, sans les photos.
+
 Les réglages faits dans **Paramètres** sont gardés dans le navigateur. Un administrateur LibreNMS les enregistre sur le
 serveur (page « Enregistrement ») pour qu'ils s'appliquent à tous les postes et à la TV ; chaque navigateur peut
 ensuite les modifier pour lui seul. L'accueil, le thème, le décor, la langue et les ports surveillés suivent le compte :
