@@ -30,9 +30,13 @@ export const backLabel = (text) => html`${icon('arrow_left', 15)}<span>${text}</
 
 // back: true shows the link « All switches » above the title (every view but the home page); { href, text }: another page above.
 // status: null keeps the state, '' puts back the state of the data, else the full state of this view (with `compact`).
-export function setHeader({ title = defaults.title, subtitle = defaults.subtitle, status = null, compact = null, back = false } = {}) {
+// actions: buttons of this view, in a row of their own under the buttons of the header.
+export function setHeader({ title = defaults.title, subtitle = defaults.subtitle, status = null, compact = null, back = false, actions = '' } = {}) {
   slot('header-title', title);
   slot('header-subtitle', subtitle);
+  slot('header-actions', actions);
+  const row = document.getElementById('header-actions');
+  if (row) row.hidden = !actions;
   const box = document.getElementById('header-state');
   if (status === '') {
     if (box) delete box.dataset.own;

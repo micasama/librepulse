@@ -67,24 +67,27 @@ function frame() {
         <a class="back-link" id="header-back" href="#/" hidden>${backLabel(t('switch.back'))}</a>
         <h1 id="header-title">${t('app.name')}</h1><div class="subtitle" id="header-subtitle"></div>
       </div>
-      <div class="header-right">
-        <div class="header-state" id="header-state" tabindex="0">
-          <span class="header-compact" id="header-compact"></span>
-          <div class="header-status" id="header-status" role="tooltip"></div>
-        </div>
-        ${firewallButton()}
-        ${tvButton()}
-        <div class="header-menu-wrap">
-          ${settingsButton()}
-          <div class="header-menu" id="header-menu" role="menu" hidden>
-            <button type="button" role="menuitem" data-action="settings">${icon('settings', 15)}<span>${t('header.settings')}</span></button>
-            <div class="menu-row">${icon('moon', 15)}<span>${t('header.theme_label')}</span><span class="segmented">${['auto', 'light', 'dark'].map((v) => html`<button type="button" data-theme-choice="${v}" aria-pressed="${pref('theme') === v}">${t(`header.theme_${v}`)}</button>`)}</span></div>
-            <div class="menu-row decor-row">${icon('sparkles', 15)}<span>${t('header.decor')}</span><span class="segmented">${decorChoices()}</span></div>
-            <div class="menu-row"><b class="menu-lang">${language().toUpperCase()}</b><span>${t('settings.language')}</span><span class="segmented">${['fr', 'en'].map((v) => html`<button type="button" data-lang-choice="${v}" aria-pressed="${language() === v}">${v.toUpperCase()}</button>`)}</span></div>
-            <button type="button" role="menuitem" data-action="collect" title="${t('header.collect')}">${icon('refresh', 15)}<span>${t('header.collect_short')}</span><em id="menu-polled"></em></button>
+      <div class="header-side">
+        <div class="header-right">
+          <div class="header-state" id="header-state" tabindex="0">
+            <span class="header-compact" id="header-compact"></span>
+            <div class="header-status" id="header-status" role="tooltip"></div>
           </div>
+          ${firewallButton()}
+          ${tvButton()}
+          <div class="header-menu-wrap">
+            ${settingsButton()}
+            <div class="header-menu" id="header-menu" role="menu" hidden>
+              <button type="button" role="menuitem" data-action="settings">${icon('settings', 15)}<span>${t('header.settings')}</span></button>
+              <div class="menu-row">${icon('moon', 15)}<span>${t('header.theme_label')}</span><span class="segmented">${['auto', 'light', 'dark'].map((v) => html`<button type="button" data-theme-choice="${v}" aria-pressed="${pref('theme') === v}">${t(`header.theme_${v}`)}</button>`)}</span></div>
+              <div class="menu-row decor-row">${icon('sparkles', 15)}<span>${t('header.decor')}</span><span class="segmented">${decorChoices()}</span></div>
+              <div class="menu-row"><b class="menu-lang">${language().toUpperCase()}</b><span>${t('settings.language')}</span><span class="segmented">${['fr', 'en'].map((v) => html`<button type="button" data-lang-choice="${v}" aria-pressed="${language() === v}">${v.toUpperCase()}</button>`)}</span></div>
+              <button type="button" role="menuitem" data-action="collect" title="${t('header.collect')}">${icon('refresh', 15)}<span>${t('header.collect_short')}</span><em id="menu-polled"></em></button>
+            </div>
+          </div>
+          <span class="librenms-slot" id="librenms-slot"></span>
         </div>
-        <span class="librenms-slot" id="librenms-slot"></span>
+        <div class="header-actions" id="header-actions" hidden></div>
       </div>
     </header>
     <main id="view" tabindex="-1"></main>

@@ -2659,6 +2659,30 @@ class Browser(unittest.TestCase):
                     self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
         page.context.close()
 
+    def test_switch_header_keeps_one_row(self):
+        # the buttons of the switch, after its model and address, pushed those of every page onto a second row (Full HD)
+        page = self.page('fr-FR')
+        self.visit(page, '#/switch/2')
+        for width in (1920, 1600, 1366, 1280):
+            page.set_viewport_size({'width': width, 'height': 900})
+            with self.subTest(width=width):
+                titles, right, actions = (
+                    page.locator(s).bounding_box() for s in ('.header-titles', '.header-right', '.header-actions')
+                )
+                self.assertLessEqual(titles['x'] + titles['width'], right['x'], 'title beside the buttons')
+                self.assertLess(right['y'], titles['y'] + titles['height'])
+                self.assertGreaterEqual(actions['y'], right['y'] + right['height'], 'buttons of the switch underneath')
+                self.assertAlmostEqual(actions['x'] + actions['width'], right['x'] + right['width'], delta=1)
+                self.assertLess(actions['height'], 40, 'on one row')
+        page.set_viewport_size({'width': 390, 'height': 844})
+        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 390)
+        with page.expect_download():
+            page.click('.header-actions [data-action="export"]')
+        self.visit(page, '#/')
+        self.assertTrue(page.locator('.header-actions').is_hidden(), 'only on the page of a switch')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
     def test_settings_window_stays_still(self):
         # 3.0.4: its height, so its place too, followed the content of each section
         page = self.page('fr-FR')

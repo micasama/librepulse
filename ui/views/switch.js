@@ -285,8 +285,8 @@ function headerOf(doc) {
   const example = first ? { name: first.name, native: (first.vlans.find((v) => !v.tagged) || {}).vlan } : null;
   const external = librenmsDevice(d.device_id);
   const subtitle = html`${[d.model, d.hostname, d.location, d.version ? t('switch.version', { version: d.version }) : ''].filter(Boolean).join(' · ')}
-    ${external ? html` · <a href="${external}" target="_blank" rel="noopener">${t('switch.librenms_sheet')} ↗</a>` : ''}
-    ${commands ? html`<button type="button" class="header-button secondary" data-commands="${commands}" data-switch="${d.name}" data-port="${example ? example.name : ''}" data-vlan="${example && example.native ? example.native : ''}" title="${t('commands.button_help')}">${icon('book', 13)}<span>${t('commands.button')}</span></button>` : ''}
+    ${external ? html` · <a href="${external}" target="_blank" rel="noopener">${t('switch.librenms_sheet')} ↗</a>` : ''}`;
+  const actions = html`${commands ? html`<button type="button" class="header-button secondary" data-commands="${commands}" data-switch="${d.name}" data-port="${example ? example.name : ''}" data-vlan="${example && example.native ? example.native : ''}" title="${t('commands.button_help')}">${icon('book', 13)}<span>${t('commands.button')}</span></button>` : ''}
     ${followedButton(d, 'header-button secondary')}
     ${canWrite() ? html`<button type="button" class="header-button secondary" data-action="mac_refresh" data-device="${d.device_id}" title="${t('switch.mac_refresh_help')}">${icon('refresh', 13)}<span>${t('switch.mac_refresh_short')}</span></button>` : ''}
     <button type="button" class="header-button" data-action="report" title="${t('report.button_help')}">${icon('print', 13)}<span>${t('report.button')}</span></button>
@@ -302,7 +302,7 @@ function headerOf(doc) {
   const compact = { level: d.reachable ? 'ok' : ignored ? 'muted' : 'critical',
     text: html`<b>${d.reachable ? t('switch.reachable') : t('switch.unreachable')}</b> · ${t('header.polled', { time: polled })}`,
     late: d.reachable && old ? t('header.polled_old') : '' };
-  setHeader({ title: d.name, subtitle, status, compact, back: true });
+  setHeader({ title: d.name, subtitle, status, compact, back: true, actions });
 }
 
 // When the switch is unreachable (3.0.3, choice A): a red banner over the page, everything under it dimmed, as what
@@ -540,8 +540,8 @@ export async function show(main, route) {
       }
       return;
     }
-    if (event.target.closest('#header-subtitle [data-followed]')) openFollowedDialog(doc.device);
-    const button = event.target.closest('#header-subtitle [data-action]');
+    if (event.target.closest('#header-actions [data-followed]')) openFollowedDialog(doc.device);
+    const button = event.target.closest('#header-actions [data-action]');
     if (!button) return;
     if (button.dataset.action === 'export') exportPorts(doc);
     if (button.dataset.action === 'report') await printReport(doc, freeDays);
