@@ -3,13 +3,6 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
-## À venir
-
-- **Câble débranché entre deux ports d'un même switch** : « relié au même switch » disparaît à la collecte qui suit, dès qu'un des deux ports est
-  inactif, sans attendre la découverte de LibreNMS (toutes les 6 heures).
-- **Listes déroulantes lisibles** : une fois ouvertes sous Windows, certaines montraient un texte clair sur fond blanc (choix du switch dans
-  « Maintenance LibreNMS »). Fond plein et bordure plus nette, en sombre et en clair.
-
 ## 3.2.1 — 28/12/2026
 
 **Nouveau**
@@ -26,6 +19,10 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **Boucle visible sur la vignette du switch** : l'accueil écrit « Boucle possible » (orange) ou « Boucle probable » (rouge) et le port en
   cause sur la vignette du switch, qui s'ouvre sur ce port. Le site le dit aussi, et le filtre « Avec alertes » en tient compte.
 - Un port décrit comme celui d'un hôte de machines virtuelles (ESXi, Hyper-V, Proxmox) n'est plus annoncé comme menant à un switch non suivi.
+- **Câble débranché entre deux ports d'un même switch** : « relié au même switch » disparaît à la collecte qui suit, dès qu'un des deux ports est
+  inactif, sans attendre la découverte de LibreNMS (toutes les 6 heures).
+- **Listes déroulantes lisibles** : une fois ouvertes sous Windows, certaines montraient un texte clair sur fond blanc (choix du switch dans
+  « Maintenance LibreNMS »). Fond plein et bordure plus nette, en sombre et en clair.
 
 ## 3.2.0 — 28/12/2026
 
