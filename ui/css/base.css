@@ -81,7 +81,12 @@ code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-siz
 .back-link:is(:hover, :focus-visible), [data-theme="light"] .back-link:is(:hover, :focus-visible) { color: #fff; border-color: transparent; background: linear-gradient(135deg, #2563eb, #0e7490) border-box; }
 .back-link:hover svg { transform: translateX(-3px); }
 .back-link:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
-.header-right { margin-left: auto; display: flex; gap: 14px; align-items: center; font-size: 12.5px; color: var(--muted); text-align: right; flex-wrap: wrap; justify-content: flex-end; }
+/* right side: the buttons of every page, and under them those of the page shown (switch), so that the header keeps one row */
+.header-side { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 9px; min-width: 0; }
+.header-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.header-actions[hidden] { display: none; }
+@media (min-width: 1081px) { .app-header:has(.header-actions:not([hidden])) .header-titles { flex: 1 1 260px; } }   /* a long line goes to two rather than push the buttons down */
+.header-right { display: flex; gap: 14px; align-items: center; font-size: 12.5px; color: var(--muted); text-align: right; flex-wrap: wrap; justify-content: flex-end; }
 .header-status b { color: var(--text); }
 .header-mac { margin-top: 3px; }
 .header-titles { min-width: 0; }
@@ -273,6 +278,9 @@ table.facts td { padding: 3px 0; }
 
 @media (max-width: 760px) {
   .app-header { padding: 10px 14px; gap: 10px 14px; }
+  .header-side { width: 100%; align-items: stretch; }
+  .header-actions { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }   /* one row, moved with the finger, as the buttons of the home page */
+  .header-actions .header-button { flex: none; }
   .header-right { width: 100%; gap: 8px; justify-content: flex-start; text-align: left; }
   .header-right .round { width: 34px; height: 34px; }
   main { padding: 14px; }

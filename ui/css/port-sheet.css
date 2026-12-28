@@ -1,8 +1,8 @@
 /* port-sheet.css - switch page header buttons, table of the ports, and the sheet of a port sliding in from the right,
    as in 2.10.1. micasama - GPL-3.0-or-later */
 
-/* buttons in the subtitle of the header (« Rafraîchir les MAC », export) */
-.header-button { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; padding: 3px 11px; border-radius: 999px; border: 0; cursor: pointer; vertical-align: middle;
+/* buttons of the switch in the header (« Rafraîchir les MAC », export), in their row (.header-actions of base.css) */
+.header-button { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 999px; border: 0; cursor: pointer; white-space: nowrap;
   font: inherit; font-size: 12px; font-weight: 600; color: #fff; background: linear-gradient(135deg, var(--accent), var(--violet)); box-shadow: 0 4px 12px rgba(79, 140, 255, .3);
   transition: transform .2s, box-shadow .2s; }
 .header-button:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(79, 140, 255, .45); }
