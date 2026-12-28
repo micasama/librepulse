@@ -328,7 +328,8 @@
    "watch_total": "Liaisons coupées ou ports coupés {count} fois et plus en 24 h ({total} coupures au total)",
    "outages": "Coupures de ports de postes (arrêt, veille) : rien à faire",
    "free": "Ports inactifs depuis {count} jours ou plus",
-   "ignored": "Alerte ignorée (switch de test)"
+   "ignored": "Alerte ignorée (switch de test)",
+   "watch_open": "Cliquer pour voir ces ports et choisir ceux à ignorer"
   },
   "catalogue": {
    "switches": {
@@ -785,8 +786,8 @@
   "offline_badge": "HORS LIGNE",
   "loop_port_unknown": "port à trouver",
   "loops_possible": {
-    "one": "{count} boucle possible",
-    "other": "{count} boucles possibles"
+   "one": "{count} boucle possible",
+   "other": "{count} boucles possibles"
   },
   "offline_since": "depuis {ago}",
   "tile_dialog": {
@@ -4386,5 +4387,19 @@
   "mac_help": "LibrePulse ne compte que les appareils vus ces 7 derniers jours : ordinateurs, téléphones, caméras et autres appareils branchés ne sont donc plus comptés. Vérifier la découverte de LibreNMS (module fdb-table).",
   "mac_note": "tables MAC du {date}",
   "mac_none": "aucune adresse MAC lue"
+ },
+ "ignored_ports": {
+  "ignore": "Ignorer",
+  "ignore_all": "Tout ignorer",
+  "again": "Signaler à nouveau",
+  "ignore_help": "Ne plus signaler les coupures de ce port, sur aucune page. Ses erreurs et une boucle restent signalées. Le choix d'un administrateur vaut pour tout le monde",
+  "again_help": "Ses coupures seront de nouveau signalées",
+  "count": {
+   "one": "{count} port ignoré",
+   "other": "{count} ports ignorés"
+  },
+  "note": "Leurs coupures ne sont plus signalées ; erreurs et boucles le restent. Le choix d'un administrateur est gardé sur le serveur pour tout le monde.",
+  "sheet_watch": "Port à surveiller",
+  "sheet_ignored": "Port ignoré : ses coupures ne sont plus signalées"
  }
 }

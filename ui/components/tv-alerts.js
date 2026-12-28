@@ -10,6 +10,7 @@ import { link } from '../core/router.js';
 import { offline } from './tv-model.js';
 import { clock } from './tv-parts.js';
 import { outageToWatch } from './faceplate.js';
+import { isPortIgnored } from '../core/choices.js';
 
 const STORE = 'librepulse.tv.v1';
 const SHRINK_MS = 5 * 60 * 1000;
@@ -120,7 +121,7 @@ export function tvAlerts(zone, { onChange, all = false }) {
         const key = `port:${sw.device_id}:${f.port_id}`;
         const last = f.last_outage_at || 0;
         state[key] = [f.outages_24h, last];
-        if (!before || !(all || outageToWatch(f))) return;
+        if (!before || isPortIgnored(f) || !(all || outageToWatch(f))) return;
         const [count, time] = before[key] || [0, 0];
         // the same number with a later time: an old outage has left the 24 hours, a new one has come
         const more = Math.max(f.outages_24h - count, last > time ? 1 : 0);

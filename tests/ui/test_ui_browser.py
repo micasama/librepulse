@@ -1626,6 +1626,63 @@ class Browser(unittest.TestCase):
                     f.write(text)
         page.context.close()
 
+    def test_ignored_ports(self):
+        """« Ignorer » on a port to watch: saved for everybody, silent everywhere, can be taken back."""
+        page = self.page('fr-FR')
+        self.without_loops(page)
+        page.route(
+            '**/api.php*',
+            lambda route: (
+                route.fulfill(json={'user': 'admin', 'can_write': True})
+                if json.loads(route.request.post_data or '{}').get('action') == 'whoami'
+                else route.fallback()
+            ),
+        )
+        settings = os.path.join(self.data, 'settings.json')
+        with open(settings, encoding='utf-8') as f:
+            common = f.read()
+
+        def click(selector):
+            with page.expect_response(lambda r: r.request.method == 'POST'):
+                page.click(selector)
+            values = self.server.posts[-1][2]['values']
+            with open(settings, 'w', encoding='utf-8') as f:
+                json.dump(dict(json.loads(common), values=values), f)
+            return values
+
+        try:
+            self.visit(page, '#/')
+            page.evaluate("document.querySelector('.sw[data-id=\"2\"] [data-to-watch]').click()")
+            page.wait_for_selector('#switch-watch .watch-line')
+            self.assertIn('#/switch/2?mark=cp', page.url)
+            expect(page.locator('#faceplates g.a-cp[data-port="86"]')).to_have_count(1)
+            values = click('#switch-watch [data-ignored="yes"]')
+            self.assertEqual(list(values['ignored_ports']), ['2|86'])
+            self.assertEqual(values['refresh_seconds'], 60)  # the rest is sent back
+            expect(page.locator('#faceplates g.a-cp')).to_have_count(0)
+            self.assertNotIn('mark=cp', page.url)  # nothing left to light up
+            expect(page.locator('#switch-watch .watch-line.quiet')).to_have_count(1)
+            # another browser: nothing to watch any more, the port is listed as ignored
+            other = self.page('fr-FR')
+            self.without_loops(other)
+            self.visit(other, '#/?show=outages')
+            self.assertEqual(other.locator('[data-to-watch]').count(), 0)
+            self.assertIn('1 port ignoré', other.inner_text('#tile-detail'))
+            self.assertEqual(other.locator('#tile-detail [data-ignored="yes"]').count(), 0)
+            self.assertEqual(other.problems, [])
+            other.context.close()
+            # taken back from the sheet of the port
+            self.visit(page, '#/switch/2?port=86')
+            self.assertIn('Port ignoré', page.inner_text('.panel .outage-box.quiet'))
+            self.assertEqual(click('.panel [data-ignored="no"]')['ignored_ports'], {})
+            expect(page.locator('#faceplates g.a-cp[data-port="86"]')).to_have_count(1)
+            self.assertIn('Port à surveiller', page.inner_text('.panel .outage-box'))
+            self.assertEqual(page.problems, [])
+        finally:
+            with open(settings, 'w', encoding='utf-8') as f:
+                f.write(common)
+        page.context.close()
+
     def test_dashboard_widgets(self):
         page = self.page('fr-FR')
         self.visit(page, '#/')

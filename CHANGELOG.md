@@ -5,6 +5,12 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 
 ## 3.2.1 — 28/12/2026
 
+**Nouveau**
+- **Ignorer un port à surveiller** : bouton « Ignorer » pour chaque port signalé (page du switch, fiche du port, détail de la vignette
+  « Ports qui coupent »), et « Tout ignorer » pour les ports d'un switch. Ses coupures ne sont plus signalées nulle part, Mode TV compris ;
+  ses erreurs et une boucle le restent. « Signaler à nouveau » pour revenir. Le choix d'un administrateur vaut pour tout le monde.
+- Un clic sur « N ports à surveiller », sur la vignette d'un switch, ouvre le switch avec ces ports allumés sur la façade.
+
 **Corrections**
 - **Pages en erreur après une mise à jour, en plugin LibreNMS** (« does not provide an export named… », bouton « Équipements » absent) :
   le navigateur gardait d'anciens fichiers et les mélangeait avec ceux de la nouvelle version. Les fichiers de la page ont maintenant une

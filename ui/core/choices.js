@@ -1,6 +1,6 @@
 // choices.js - choices made on alerts, as in 2.10.1: a test switch whose « unreachable » alert is ignored, a single
 // power supply that is wanted (one switch or a whole model), the verdict on a slow port (« C'est normal », « À
-// vérifier ») or on a suspected desk switch (« Confirmer », « Faux positif »). Kept in this browser's preferences (shared by every workstation with Paramètres › Enregistrement).
+// vérifier »), a port whose outages are ignored, or the verdict on a suspected desk switch (« Confirmer », « Faux positif »). Kept in this browser's preferences (shared by every workstation with Paramètres › Enregistrement).
 // micasama - GPL-3.0-or-later
 
 import { pref, setPref, resetPref, setShared } from './prefs.js';
@@ -85,6 +85,41 @@ export function toggleWatched(deviceId, portId, label) {
   // 3.2: the list belongs to the account, the collector reads it there: nobody else's list changes
   if (accountActive()) return null;
   return { watched_ports: keys.slice(-MAX_WATCHED), watched_names: names };
+}
+
+// ---- port whose outages are ignored (« Ignorer »): never « à surveiller » again, on any page, until « Signaler à
+// nouveau ». Its outages stay counted; its errors and its loops are still reported. « deviceId|portId »:
+// { port, description, at }. An administrator's choice is saved on the server for everybody.
+
+const ignoredPortsPref = () => (pref('ignored_ports') && typeof pref('ignored_ports') === 'object' ? pref('ignored_ports') : {});
+// Asked for every port of every switch: the ids are read again only when the preference changes.
+let ignoredIds = { of: null, ids: new Set() };
+
+// Works on ports and findings: LibreNMS never gives the same port_id to two switches.
+export function isPortIgnored(p) {
+  const all = ignoredPortsPref();
+  if (ignoredIds.of !== all) ignoredIds = { of: all, ids: new Set(Object.keys(all).filter((k) => WATCH_KEY.test(k)).map((k) => Number(k.split('|')[1]))) };
+  return ignoredIds.ids.has(p.port_id);
+}
+
+// [{ device_id, port_id, port, description }], those without any outage today too.
+export function ignoredPorts() {
+  return Object.entries(ignoredPortsPref()).filter(([key, v]) => WATCH_KEY.test(key) && v && typeof v === 'object').map(([key, v]) => {
+    const [device, port] = key.split('|').map(Number);
+    return { device_id: device, port_id: port, port: String(v.port || ''), description: String(v.description || '') };
+  });
+}
+
+// ports: [{ port_id, port, description }]
+export async function setPortsIgnored(deviceId, ports, ignored) {
+  const at = Math.floor(Date.now() / 1000);
+  const chosen = Object.fromEntries(ports.map((p) => [`${deviceId}|${p.port_id}`, { port: String(p.port || '').slice(0, 60), description: String(p.description || '').slice(0, 120), at }]));
+  const change = (all) => {
+    const others = Object.entries(all || {}).filter(([key]) => !(key in chosen));
+    return Object.fromEntries([...(ignored ? Object.entries(chosen) : []), ...others].slice(0, MAX));
+  };
+  setPref('ignored_ports', change(ignoredPortsPref()));
+  if (await saveCommon((values) => ({ ignored_ports: change(values.ignored_ports) })) && !waiting) resetPref('ignored_ports');
 }
 
 // ---- verdict on a suspected desk switch (3.0.4): 'confirmed' (seen on site: listed even when nothing betrays it any

@@ -328,7 +328,8 @@
    "watch_total": "Links down or ports down {count} times or more in 24 h ({total} outages in all)",
    "outages": "Outages of desk ports (shutdown, sleep): nothing to do",
    "free": "Ports idle for {count} days or more",
-   "ignored": "Alert ignored (test switch)"
+   "ignored": "Alert ignored (test switch)",
+   "watch_open": "Click to see these ports and choose those to ignore"
   },
   "catalogue": {
    "switches": {
@@ -785,8 +786,8 @@
   "offline_badge": "OFFLINE",
   "loop_port_unknown": "port to find",
   "loops_possible": {
-    "one": "{count} possible loop",
-    "other": "{count} possible loops"
+   "one": "{count} possible loop",
+   "other": "{count} possible loops"
   },
   "offline_since": "for {ago}",
   "tile_dialog": {
@@ -4386,5 +4387,19 @@
   "mac_help": "LibrePulse only counts the devices seen in the last 7 days: computers, phones, cameras and other connected devices are therefore no longer counted. Check the LibreNMS discovery (fdb-table module).",
   "mac_note": "MAC tables of {date}",
   "mac_none": "no MAC address read"
+ },
+ "ignored_ports": {
+  "ignore": "Ignore",
+  "ignore_all": "Ignore all",
+  "again": "Report again",
+  "ignore_help": "Stop reporting the outages of this port, on every page. Its errors and a loop are still reported. An administrator's choice applies to everybody",
+  "again_help": "Its outages will be reported again",
+  "count": {
+   "one": "{count} port ignored",
+   "other": "{count} ports ignored"
+  },
+  "note": "Their outages are not reported any more; errors and loops still are. An administrator's choice is kept on the server for everybody.",
+  "sheet_watch": "Port to watch",
+  "sheet_ignored": "Port ignored: its outages are not reported any more"
  }
 }

@@ -16,7 +16,7 @@ import { pref, setPref, resetPref, isChanged } from '../core/prefs.js';
 import { canWrite, request, ApiError } from '../core/api.js';
 import { entityIcon, icon, tileIcon, grip } from '../core/icons.js';
 import { downloadCsv } from '../core/csv.js';
-import { accessPointChip, chip, makeSortable, ripple, followPointer, applyWidths, deskButtonClicked } from '../components/ui.js';
+import { accessPointChip, chip, makeSortable, ripple, followPointer, applyWidths, deskButtonClicked, ignorePortsClicked } from '../components/ui.js';
 import { setHeader } from '../components/header.js';
 import { countUp } from '../components/tiles.js';
 import { outageToWatch, outageWatchCount } from '../components/faceplate.js';
@@ -130,7 +130,7 @@ function switchCard(sw, days) {
       ${sw.reachable ? '' : isIgnored(sw) ? chip('muted', t('home.unreachable_ignored'), t('home.chip_help.ignored')) : chip('critical', t('home.unreachable_short'))}
       ${healthDown(sw) ? chip('critical', t('home.component_down'), problems) : ''}
       ${errors ? chip('critical', t('home.in_error', { count: errors })) : ''}
-      ${watch ? chip('warning', t('home.ports_to_watch', { count: watch }), t('home.chip_help.watch_total', { count: outageWatchCount(), total: outages }))
+      ${watch ? html`<span data-to-watch>${chip('warning', t('home.ports_to_watch', { count: watch }), `${t('home.chip_help.watch_total', { count: outageWatchCount(), total: outages })}\n${t('home.chip_help.watch_open')}`)}</span>`
     : outages ? chip('muted', t('home.outages', { count: outages }), t('home.chip_help.outages')) : ''}
       ${free ? chip('free', t('home.free', { count: free }), t('home.chip_help.free', { count: days })) : ''}
       ${sw.lost_neighbours ? chip('warning', t('home.lost_neighbours', { count: sw.lost_neighbours })) : ''}
@@ -425,7 +425,7 @@ export async function show(main, route) {
       drawTodo();
       return;
     }
-    const choice = event.target.closest('[data-ignore], [data-power-switch], [data-power-model], [data-power-all], [data-power-switch-off], [data-power-model-off], [data-slow], [data-desk]');
+    const choice = event.target.closest('[data-ignore], [data-power-switch], [data-power-model], [data-power-all], [data-power-switch-off], [data-power-model-off], [data-slow], [data-desk], [data-ignore-ports]');
     if (choice) {   // choices on alerts (2.10.1): tiles, entities and detail drawn again
       event.preventDefault();
       event.stopPropagation();
@@ -437,6 +437,7 @@ export async function show(main, route) {
       else if (d.powerSwitchOff) setPowerWanted('switch', [Number(d.powerSwitchOff)], false);
       else if (d.powerModelOff) setPowerWanted('model', [d.powerModelOff], false);
       else if (d.desk) deskButtonClicked(choice);
+      else if (d.ignorePorts) ignorePortsClicked(choice);
       else {
         const [device, port, verdict] = d.slow.split('|');
         setSlowVerdict(Number(device), Number(port), verdict);
@@ -473,6 +474,11 @@ export async function show(main, route) {
       return;
     }
     const card = event.target.closest('.sw');
+    if (card && !mode && event.target.closest('[data-to-watch]') && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault();   // straight to the ports to watch, lit on the faceplate, where they can be ignored
+      window.location.hash = link(['switch', Number(card.dataset.id)], { mark: 'cp' });
+      return;
+    }
     if (card && mode) {
       event.preventDefault();   // the switch page does not open while organising or choosing
       if (mode === 'sel') {

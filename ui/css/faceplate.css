@@ -44,6 +44,16 @@
 .quiet-line:empty { display: none; }
 .quiet-line .chip { color: var(--muted); background: rgba(139, 152, 174, .12); }
 .quiet-line .chip::before { background: var(--ok); animation: none; }
+/* ports to watch, then ports ignored, by name with their button */
+.watch-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: -4px 0 14px; padding: 9px 12px; border-radius: 12px; font-size: 12.5px;
+  border: 1px solid rgba(251, 191, 36, .4); background: rgba(251, 191, 36, .1); }
+.watch-line.quiet { border-color: var(--border); background: none; color: var(--muted); }
+.watch-line > b { margin-right: 4px; }
+.watch-port { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 9px; border: 1px solid var(--border); border-radius: 9px; background: var(--card); }
+.watch-port .detail-button, .watch-line > .detail-button { margin-left: 0; }
+.watch-name { border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.watch-name:hover b { text-decoration: underline; }
+.watch-name small { color: var(--muted); }
 .sw-s100 { background: #f59e0b; } .sw-s1g { background: #22c55e; } .sw-s10g { background: #3b82f6; } .sw-s25g { background: #a78bfa; }
 .sw-off { background: #1e2733; } .sw-disabled { background: #5b2333; }
 .sw-errors { border: 2px solid #f87171; } .sw-slow10 { border: 2px solid #60a5fa; } .sw-slow100 { border: 2px dashed #c4b5fd; }
