@@ -116,6 +116,27 @@
       "classic"
      ]
     },
+    "ignored_ports": {
+     "type": "object",
+     "description": "ports whose outages are not reported any more, « deviceId|portId »; `at`: when it was chosen",
+     "propertyNames": {
+      "pattern": "^[0-9]{1,9}\\|[0-9]{1,12}$"
+     },
+     "additionalProperties": {
+      "type": "object",
+      "properties": {
+       "port": {
+        "type": "string"
+       },
+       "description": {
+        "type": "string"
+       },
+       "at": {
+        "type": "integer"
+       }
+      }
+     }
+    },
     "desk_verdicts": {
      "type": "object",
      "description": "suspected desk switches seen on site or false positives, « deviceId|portId »",

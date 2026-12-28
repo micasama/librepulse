@@ -13,10 +13,10 @@ import { bitRate, speed, number, duration, shortDate } from '../core/format.js';
 import { link } from '../core/router.js';
 import { icon, tileIcon, deviceSymbol } from '../core/icons.js';
 import { pref, setPref } from '../core/prefs.js';
-import { isIgnored, toggleIgnored, powerWanted, powerWantedForModel, wantedSwitches, setPowerWanted, slowShown, setSlowVerdict, withDeskVerdicts, deskToCheck } from '../core/choices.js';
+import { isIgnored, toggleIgnored, powerWanted, powerWantedForModel, wantedSwitches, setPowerWanted, slowShown, setSlowVerdict, withDeskVerdicts, deskToCheck, isPortIgnored } from '../core/choices.js';
 import { librenmsDevice } from '../core/settings.js';
 import { downloadCsv } from '../core/csv.js';
-import { accessPointChip, componentLabel, unit, chip, makeSortable, deviceName, ripple, applyWidths, deskButtonClicked, deskText } from '../components/ui.js';
+import { accessPointChip, componentLabel, unit, chip, makeSortable, deviceName, ripple, applyWidths, deskButtonClicked, deskText, ignorePortsButton, ignorePortsClicked } from '../components/ui.js';
 import { portBubble } from '../components/bubble.js';
 import { setHeader } from '../components/header.js';
 import { followedButton, openFollowedDialog } from '../components/device-dialog.js';
@@ -76,6 +76,17 @@ function tiles(doc, mark, freeDays) {
     tiles: html`${all.filter((x) => !isQuiet(x)).map(([id, value, text, picture, options]) => tile(id, value, text, picture, { ...options, mark }))}`,
     quiet: quiet.length ? html`<b>${t('switch.quiet')}</b>${quiet.map(([, , text]) => chip('ok', `0 ${text}`))}` : '',
   };
+}
+
+// Ports to watch by name, each with « Ignorer », then those ignored with « Signaler à nouveau ».
+function watchLine(doc) {
+  const id = doc.device.device_id;
+  const P = doc.ports.filter((p) => p.medium !== 'management');
+  const watch = P.filter(ALERTS.cp);
+  const ignored = P.filter(isPortIgnored);
+  const port = (p, off) => html`<span class="watch-port${off ? ' ignored' : ''}"><button type="button" class="watch-name" data-open-port="${p.port_id}" title="${p.description || t('switch.port_sheet')}"><b>${p.short_name || p.name}</b>${off ? '' : html` <small>${t('switch.signal.outages', { count: p.outages_24h })}</small>`}</button>${ignorePortsButton(id, [p], off)}</span>`;
+  return html`${watch.length ? html`<div class="watch-line"><b>${t('home.ports_to_watch', { count: watch.length })}</b>${watch.map((p) => port(p, false))}${watch.length > 1 ? ignorePortsButton(id, watch, false, t('ignored_ports.ignore_all')) : ''}</div>` : ''}
+    ${ignored.length ? html`<div class="watch-line quiet"><b>${t('ignored_ports.count', { count: ignored.length })}</b>${ignored.map((p) => port(p, true))}</div>` : ''}`;
 }
 
 // Health card (« Santé du switch »): measures, one chip per category, a message per failing component, details.
@@ -356,7 +367,7 @@ export async function show(main, route) {
   const offline = !doc.device.reachable;
   main.classList.toggle('switch-offline', offline);
   const lastKnown = offline && doc.device.last_polled_at ? when(doc.device.last_polled_at) : '';
-  render(main, html`${offlineBanner(doc.device)}<div class="tiles" id="switch-tiles"></div><div class="quiet-line" id="switch-quiet"></div>
+  render(main, html`${offlineBanner(doc.device)}<div class="tiles" id="switch-tiles"></div><div class="quiet-line" id="switch-quiet"></div><div id="switch-watch"></div>
     ${offline ? html`<div class="offline-note">${t('switch.offline.tiles', { time: lastKnown || '—' })}</div>` : ''}
     <div id="health">${healthCard(doc)}</div>
     <section class="card appear"><div class="legend" id="legend"></div>
@@ -388,6 +399,7 @@ export async function show(main, route) {
     const shown = tiles(doc, mark, freeDays);
     render(main.querySelector('#switch-tiles'), shown.tiles);
     render(main.querySelector('#switch-quiet'), html`${shown.quiet}`);
+    render(main.querySelector('#switch-watch'), watchLine(doc));
     if (firstDraw) countUp(main.querySelector('#switch-tiles'));
   };
   const drawFaceplate = () => {
@@ -440,7 +452,19 @@ export async function show(main, route) {
   applyWidths(main);
   firstDraw = false;
 
+  const ignoreClick = (button) => {
+    ignorePortsClicked(button);
+    if (mark === 'cp' && !doc.ports.some(ALERTS.cp)) setMark('cp');   // nothing left to light up
+    else drawAll();
+    if (selected) open(selected);
+  };
+
   main.addEventListener('click', async (event) => {
+    const ignoreButton = event.target.closest('[data-ignore-ports]');
+    if (ignoreButton) {
+      ignoreClick(ignoreButton);
+      return;
+    }
     const markButton = event.target.closest('[data-mark]');
     if (markButton) {
       if (markButton.classList.contains('tile')) ripple(event, markButton);
@@ -541,6 +565,8 @@ export async function show(main, route) {
   veil.addEventListener('click', close);
   bindSheet(panel, () => doc.ports.find((p) => p.port_id === selected), close);
   panel.addEventListener('click', (event) => {
+    const ignoreButton = event.target.closest('[data-ignore-ports]');
+    if (ignoreButton) ignoreClick(ignoreButton);
     const member = event.target.closest('[data-open-port]');   // another port of the same aggregate
     if (member) open(Number(member.dataset.openPort));
   });

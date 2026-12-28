@@ -95,7 +95,7 @@ Paths are relative to the data folder the engine writes and the interface reads.
 | `traffic` | `traffic.json` | total traffic, one point per run, 7 days (by switch and by port: 24 hours) |
 | `corrections` | `corrections.json` | **input**: names, types, brands, locations and models fixed by hand, naming patterns, written by the interface |
 | `dns_settings` | `dns-settings.json` | **input**: DNS servers (with their replicas) and the server of each network, written by the interface |
-| `settings` | `settings.json` | **input**: common settings of the page (appearance, refresh, home page and alert choices), saved by an administrator from « Paramètres > Enregistrement »; each browser can change them for itself. The engine reads `watched_ports` (traffic history) and `desk_verdicts` (LibreNMS map « Desk switches ») |
+| `settings` | `settings.json` | **input**: common settings of the page (appearance, refresh, home page and alert choices), saved by an administrator from « Paramètres > Enregistrement »; each browser can change them for itself. The engine reads `watched_ports` (traffic history) and `desk_verdicts` (LibreNMS map « Desk switches »); `ignored_ports` (ports whose outages are not reported any more) is read by the page only |
 | `server` | `server.json` | written by `librepulse tasks`: state of the services, of LibreNMS and of LibrePulse, certificate, backups, last requests of the page and their results, DNS tests |
 | `news` | `news.json` | written by `librepulse news`: security alerts of CERT-FR, CISA and the NVD, technology news, brands of the network they name, state of each source |
 | `news_settings` | `news-settings.json` | **input**: sources, other feeds, products followed and proxy, written by the interface |

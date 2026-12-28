@@ -10,10 +10,11 @@ import { link } from '../core/router.js';
 import { broadcast, loopSigns, loopTodo, loopWord, startedAt } from '../core/loops.js';
 import { librenmsPort, librenmsDevice, librenmsGraph } from '../core/settings.js';
 import { setDevice, DEVICE_TYPES, ApiError } from '../core/api.js';
-import { chip, normaliseMac, verdictButtons, deskButtons } from '../components/ui.js';
-import { slowVerdict, isWatched, toggleWatched, saveCommon, deskToCheck } from '../core/choices.js';
+import { chip, normaliseMac, verdictButtons, deskButtons, ignorePortsButton } from '../components/ui.js';
+import { slowVerdict, isWatched, toggleWatched, saveCommon, deskToCheck, isPortIgnored } from '../core/choices.js';
 import { aggregateFacts, aggregateOf, stpFacts } from '../components/aggregates.js';
 import { whoSection } from '../components/port-who.js';
+import { outageToWatch } from '../components/faceplate.js';
 import { family, portCommands } from '../components/commands.js';
 
 // LibreNMS graphs of the port, as in 2.10.1: kind and period kept while the page is open.
@@ -69,6 +70,14 @@ function deskBox(deviceId, p) {
   return html`<div class="alert-box${deskToCheck(p) ? '' : ' quiet'}">${text}<div class="verdict-line">${deskButtons(deviceId, p, p.short_name || p.name)}</div></div>`;
 }
 
+// Port to watch for its outages, or ignored, with the button that changes it.
+function outageBox(deviceId, p) {
+  const ignored = isPortIgnored(p);
+  if (!ignored && !outageToWatch(p)) return '';
+  return html`<div class="alert-box outage-box${ignored ? ' quiet' : ''}"><b>${t(ignored ? 'ignored_ports.sheet_ignored' : 'ignored_ports.sheet_watch')}</b>${ignored ? '' : ` : ${t('report.reason.outages', { count: p.outages_24h })}`}
+    <div class="verdict-line"><span class="detail-buttons">${ignorePortsButton(deviceId, [p], ignored)}</span></div></div>`;
+}
+
 // Loop on this port (3.1): since when, the other signs and what to do.
 function loopBox(x) {
   const facts = [x.since ? `${t('loops.since')} ${startedAt(x.since)}` : '', x.broadcast_per_second ? `${broadcast(x.broadcast_per_second)} ${t('loops.incoming')}` : '', ...loopSigns(x)];
@@ -98,6 +107,7 @@ export function portSheet(doc, p, switchLink = () => null, { loop = null, thresh
     <div class="panel-body">
     ${loop ? loopBox(loop) : ''}
     ${whoSection(doc, p, switchLink)}
+    ${outageBox(doc.device.device_id, p)}
     ${p.desk_switch && !network ? '' : deskBox(doc.device.device_id, p)}
     ${p.watch && !KNOWN_ABOVE.includes(p.watch.reason) ? html`<div class="alert-box">${t('port.watched')} : ${code('watch', p.watch.reason)}${p.watch.detail ? ` (${p.watch.detail})` : ''}</div>` : ''}
     ${tips.length ? html`<div class="alert-box"><b>${t('advice.title')}</b><ul>${tips.map((x) => html`<li>${x}</li>`)}</ul></div>` : ''}

@@ -10,7 +10,7 @@ import { DEVICE_TYPES } from '../core/api.js';
 import { deskText } from '../components/ui.js';
 import { tile as pastelTile } from '../components/tiles.js';
 import { outageToWatch } from '../components/faceplate.js';
-import { isIgnored, unreachableAlert, powerReminder, slowVerdict, deskSwitches } from '../core/choices.js';
+import { isIgnored, unreachableAlert, powerReminder, slowVerdict, deskSwitches, ignoredPorts } from '../core/choices.js';
 import { macNote, stopped } from '../core/age.js';
 import { toWatch, unfollowed, worst } from '../core/ups.js';
 import { loopTitle, loopsToSee, probableLoops } from '../core/loops.js';
@@ -133,7 +133,8 @@ function make(id, doc, { endpoints, firewalls, loops, ups }, open, fixed) {
     case 'outages': {
       const n = sum(watched);
       const total = sum((s) => s.outages_24h || 0);
-      return tile(id, n, t('home.tile.outages', { count: n }), options({ note: t('home.tile.note.outages', { count: total }), level: n ? 'warning' : '', clickable: total > 0 }));
+      return tile(id, n, t('home.tile.outages', { count: n }), options({ note: t('home.tile.note.outages', { count: total }), level: n ? 'warning' : '',
+        clickable: total > 0 || ignoredPorts().some((p) => all.some((s) => s.device_id === p.device_id)) }));
     }
     case 'free': {
       const n = freeFindings(doc).length;

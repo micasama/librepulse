@@ -7,7 +7,7 @@
 // animations come from classes of faceplate.css. No inline style.
 
 import { pref } from '../core/prefs.js';
-import { slowShown, slowVerdict, deskToCheck } from '../core/choices.js';
+import { slowShown, slowVerdict, deskToCheck, isPortIgnored } from '../core/choices.js';
 import { html } from '../core/html.js';
 import { t, code } from '../core/i18n.js';
 import { speed, bitRate } from '../core/format.js';
@@ -74,10 +74,10 @@ const accessPointDown = (p) => accessPoints(p).some((a) => a.reachable === false
 const apColours = (down) => (down ? { fill: '#FBBF24', stroke: '#92400E', text: '#451A03' } : { fill: '#22D3EE', stroke: '#0E7490', text: '#083344' });
 // Port to watch for its outages, as in 2.10.1: a link, optical, 10G or flagged port (`watch`) from the first outage,
 // any other port (a desk PC switched off or put to sleep) from 5, 10 (default) or 20 outages in 24 h, chosen in the detail
-// of the tile « Ports qui coupent ». Works on ports and findings.
+// of the tile « Ports qui coupent ». Never a port that someone chose to ignore. Works on ports and findings.
 export const OUTAGE_THRESHOLDS = [5, 10, 20];
 export const outageWatchCount = () => (OUTAGE_THRESHOLDS.includes(pref('outage_threshold')) ? pref('outage_threshold') : 10);
-export const outageToWatch = (p) => p.outages_24h > 0 && (Boolean(p.watch) || p.outages_24h >= outageWatchCount());
+export const outageToWatch = (p) => p.outages_24h > 0 && !isPortIgnored(p) && (Boolean(p.watch) || p.outages_24h >= outageWatchCount());
 export const isFree = (p, days) => p.oper_status !== 'up' && p.medium !== 'management' && !p.neighbours.length && (p.idle_seconds || 0) >= days * 86400;
 // Highlights of 2.10.1: ports that drop (« cp »), with errors (« er »), other alerts (« au »), slow ports (« l10 », « l100 »).
 export const ALERTS = {

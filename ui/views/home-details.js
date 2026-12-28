@@ -9,11 +9,11 @@ import { link } from '../core/router.js';
 import { number, compare, portRanges } from '../core/format.js';
 import { pref } from '../core/prefs.js';
 import { icon, tileIcon } from '../core/icons.js';
-import { chip, deviceBadge, deviceName, proofLevel, unit, verdictButtons, deskButtons } from '../components/ui.js';
-import { outageWatchCount, OUTAGE_THRESHOLDS } from '../components/faceplate.js';
+import { chip, deviceBadge, deviceName, proofLevel, unit, verdictButtons, deskButtons, ignorePortsButton } from '../components/ui.js';
+import { outageToWatch, outageWatchCount, OUTAGE_THRESHOLDS } from '../components/faceplate.js';
 import { broadcast, loopLink, loopNotes, loopTodo, loopsToSee, startedAt } from '../core/loops.js';
 import { collect, suspicion } from './findings.js';
-import { isIgnored, powerWanted, wantedSwitches, wantedModels, slowVerdict, deskSwitches } from '../core/choices.js';
+import { isIgnored, powerWanted, wantedSwitches, wantedModels, slowVerdict, deskSwitches, ignoredPorts, isPortIgnored } from '../core/choices.js';
 import { canWrite } from '../core/api.js';
 import { upsBody } from './ups-list.js';
 import { followedLink } from '../core/equipment.js';
@@ -175,29 +175,43 @@ function outageReasons(f, threshold) {
   return reasons.length ? reasons : [t('home.lead.outage_desk')];
 }
 
+// Ports ignored on the switches of the page, with the button to report them again; found here even without any outage.
+function ignoredPortsList(doc) {
+  const rows = ignoredPorts().map((p) => ({ p, sw: doc.switches.find((s) => s.device_id === p.device_id) })).filter(({ sw }) => sw).map(({ p, sw }) => {
+    const f = sw.findings.find((x) => x.kind === 'outages' && x.port_id === p.port_id) || { ...p, outages_24h: 0 };
+    return row(portLink(sw, f), '', html`${switchCell(doc, sw)}${portCell(f)}${pluggedCell(f)}<td class="num">${chip('muted', String(f.outages_24h))}</td>
+      <td class="nowrap">${ago(f.last_outage_at)}</td><td class="nowrap">${ignorePortsButton(sw.device_id, [f], true)}</td>`);
+  });
+  const head = [[t('common.switch')], [t('common.port')], [t('home.col.plugged')], [t('home.col.outages'), 'num'], [t('home.col.last')], [t('home.col.verdict')]];
+  return { count: rows.length, list: rows.length ? folded(t('ignored_ports.count', { count: rows.length }), t('ignored_ports.note'), head, rows) : '' };
+}
+
 function outagesBody(doc) {
   const threshold = outageWatchCount();
-  const all = collect(doc, 'outages').map((r) => ({ ...r, watched: Boolean(r.f.watch) || r.f.outages_24h >= threshold, down: r.f.oper_status !== 'up' }));
+  const all = collect(doc, 'outages').filter((r) => !isPortIgnored(r.f)).map((r) => ({ ...r, watched: outageToWatch(r.f), down: r.f.oper_status !== 'up' }));
   const watched = all.filter((r) => r.watched)
     .sort((a, b) => (b.down && Boolean(b.f.watch)) - (a.down && Boolean(a.f.watch)) || Boolean(b.f.watch) - Boolean(a.f.watch) || b.f.outages_24h - a.f.outages_24h);
   const quiet = all.filter((r) => !r.watched).sort((a, b) => b.f.outages_24h - a.f.outages_24h);
   const stillDown = watched.filter((r) => r.down).length;
-  const head = [[t('common.switch')], [t('common.port')], [t('home.col.plugged')], [t('home.col.why')], [t('home.col.outages'), 'num'], [t('home.col.last')], [t('home.col.now')]];
+  const head = [[t('common.switch')], [t('common.port')], [t('home.col.plugged')], [t('home.col.why')], [t('home.col.outages'), 'num'], [t('home.col.last')], [t('home.col.now')], [t('home.col.verdict')]];
+  const ignored = ignoredPortsList(doc);
   const line = ({ sw, f, watched: w, down }) => {
     const since = f.status_changed_at ? age(now() - f.status_changed_at) : '';
     return row(portLink(sw, f, w ? 'cp' : ''), w && down ? 'critical' : w ? 'warning' : '', html`${switchCell(doc, sw)}${portCell(f)}${pluggedCell(f)}
       <td class="lead">${outageReasons(f, threshold).map((r, i) => html`${i ? html`<br>` : ''}${r}`)}</td>
       <td class="num">${chip(w ? 'warning' : 'muted', String(f.outages_24h))}</td><td class="nowrap">${ago(f.last_outage_at)}</td>
       <td class="nowrap">${down ? chip('critical', since ? t('home.outage.down_since', { age: since }) : t('home.outage.down'))
-    : chip('ok', since ? t('home.outage.up_since', { age: since }) : t('home.outage.up'))}</td>`);
+    : chip('ok', since ? t('home.outage.up_since', { age: since }) : t('home.outage.up'))}</td>
+      <td class="nowrap">${w ? ignorePortsButton(sw.device_id, [f], false) : ''}</td>`);
   };
   return {
     count: all.length,
     body: html`${summaryLine(html`${watched.length ? chip('warning', t('home.outage.to_watch', { count: watched.length })) : chip('ok', t('home.outage.none'))}
-        ${stillDown ? chip('critical', t('home.outage.still_down', { count: stillDown })) : ''}${quiet.length ? chip('muted', t('home.outage.quiet', { count: quiet.length })) : ''}`,
+        ${stillDown ? chip('critical', t('home.outage.still_down', { count: stillDown })) : ''}${quiet.length ? chip('muted', t('home.outage.quiet', { count: quiet.length })) : ''}${ignored.count ? chip('muted', t('ignored_ports.count', { count: ignored.count })) : ''}`,
       t('home.outage.legend', { threshold }))}
       ${watched.length ? table(head, watched.slice(0, 200).map(line), watched.length) : ''}
-      ${quiet.length ? folded(t('home.outage.quiet_more', { count: quiet.length, threshold }), '', head, quiet.slice(0, 300).map(line), quiet.length) : ''}`,
+      ${quiet.length ? folded(t('home.outage.quiet_more', { count: quiet.length, threshold }), '', head, quiet.slice(0, 300).map(line), quiet.length) : ''}
+      ${ignored.list}`,
   };
 }
 

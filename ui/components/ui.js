@@ -2,7 +2,7 @@
 // micasama - GPL-3.0-or-later
 
 import { html } from '../core/html.js';
-import { slowVerdict, deskVerdict, setDeskVerdict } from '../core/choices.js';
+import { slowVerdict, deskVerdict, setDeskVerdict, setPortsIgnored } from '../core/choices.js';
 import { t, code } from '../core/i18n.js';
 import { DataError } from '../core/data.js';
 import { deviceSymbol, icon, tileIcon } from '../core/icons.js';
@@ -189,4 +189,16 @@ export function verdictButtons(deviceId, portId) {
   const v = slowVerdict(deviceId, portId);
   const button = (verdict, label, help) => html`<button type="button" class="detail-button${v === verdict ? ' on' : ''}" data-slow="${deviceId}|${portId}|${verdict}" title="${help}">${label}</button>`;
   return html`<span class="detail-buttons">${button('normal', t('home.slow.normal'), t('home.slow.normal_help'))}${button('check', t('home.slow.check'), t('home.slow.check_help'))}</span>`;
+}
+
+// « Ignorer » (the outages of these ports are not reported any more) or « Signaler à nouveau »; ports: ports or findings.
+export function ignorePortsButton(deviceId, ports, ignored, text = t(ignored ? 'ignored_ports.again' : 'ignored_ports.ignore')) {
+  const list = ports.map((p) => ({ port_id: p.port_id, port: p.port || p.short_name || p.name, description: p.description || '' }));
+  return html`<button type="button" class="detail-button" data-ignore-ports="${deviceId}" data-ports="${JSON.stringify(list)}" data-ignored="${ignored ? 'no' : 'yes'}"
+    title="${t(ignored ? 'ignored_ports.again_help' : 'ignored_ports.ignore_help')}">${text}</button>`;
+}
+
+// Click on this button. The page is drawn again at once; the server is told meanwhile.
+export function ignorePortsClicked(button) {
+  setPortsIgnored(Number(button.dataset.ignorePorts), JSON.parse(button.dataset.ports), button.dataset.ignored === 'yes');
 }
