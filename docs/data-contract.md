@@ -211,6 +211,7 @@ The regression bench (`bench/`, reference 2.10.1) shows these as expected differ
    the switch, down ones included, showing in the native VLAN.
 7. The devices only seen on a port with more than 30 of them (unsupervised switch, other site, busy access point) are
    in `endpoints`, once, with `port_devices`; 2.10.1 left them out of its search and of its counts.
+8. `optical_dbm` is read from the sensor that names the whole port: `1/0/2` no longer gets the light level of `1/0/25`.
 
 Also:
 - all times are Unix seconds (2.10.1 mixed ISO text, `dd/mm HH:MM` text and Unix seconds);

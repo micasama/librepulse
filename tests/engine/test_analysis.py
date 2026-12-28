@@ -20,7 +20,16 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, ROOT)
 
 from librepulse import config  # noqa: E402
-from librepulse.analysis import desk_switches, endpoints, health, networks, relays, topology, vlans  # noqa: E402
+from librepulse.analysis import (  # noqa: E402
+    desk_switches,
+    endpoints,
+    faceplate,
+    health,
+    networks,
+    relays,
+    topology,
+    vlans,
+)
 from librepulse.analysis import ports as P  # noqa: E402
 from librepulse.analysis.faceplate import brand  # noqa: E402
 from librepulse.analysis.recognition import (  # noqa: E402
@@ -321,6 +330,12 @@ class DeskSwitches(unittest.TestCase):
         self.assertIsNone(desk_switches.suspect('Gi1/0/7', '', two, [], access_point=True))  # its Wi-Fi clients
         self.assertIsNone(desk_switches.suspect('Gi1/0/7', '', two, [dict(name='core', port='x', device_id=3)]))
 
+    def test_fast_port_is_a_link_whatever_the_brand(self):
+        two = [('00163c000001', 'HP Inc.'), ('00aa00000001', ''), ('00163c000003', 'HP Inc.')]
+        for name in ('Ten-GigabitEthernet1/0/49', 'Te1/1/1', 'xe-0/1/0', '10GE1/0/1', 'sfp-sfpplus1', 'Hu1/0/1'):
+            self.assertIsNone(desk_switches.suspect(name, '', two, []), name)
+        self.assertIsNotNone(desk_switches.suspect('GigabitEthernet1/0/4', '', two, []))
+
     def test_identical_computers_behind_a_small_switch(self):
         room = [(f'10b67600{i:02x}00', 'HP Inc.') for i in range(4)]
         macs = [m for m, _ in room]
@@ -374,6 +389,19 @@ class Relays(unittest.TestCase):
             self.assertIsNone(relays.relay(self.port(description=text), devices), text)
         for text in ('Essex hall', 'servers'):
             self.assertIsNotNone(relays.relay(self.port(description=text), devices), text)
+
+    def test_optical_port_of_a_followed_server(self):
+        host = dict(self.device(1, 'Dell', 'server', ip='10.98.1.5'), proof=dict(source='librenms', detail='server'))
+        guests = [self.device(2, 'A', 'server'), self.device(3, 'B', 'unknown')]
+        guests += [dict(self.device(i, 'VMware'), mac=f'00:50:56:00:{i:02x}:00') for i in range(3)]
+        self.assertIsNotNone(relays.relay(self.port(mac_count=70), guests[:2]))
+        self.assertIsNone(relays.relay(self.port(mac_count=70), [host, *guests]))  # its virtual machines
+        other = dict(host, mac='3c:52:82:00:20:00')  # two followed servers: a switch of the server room
+        self.assertEqual(relays.relay(self.port(mac_count=70), [host, other, *guests])['reason'], 'optical')
+        phones = [self.device(i, 'ALE', 'phone') for i in range(4, 7)]
+        self.assertEqual(relays.relay(self.port(mac_count=70), [host, *guests, *phones])['reason'], 'optical')
+        switch = self.device(8, 'Netgear', 'switch')
+        self.assertEqual(relays.relay(self.port(mac_count=70), [host, *guests, switch])['reason'], 'optical')
 
     def test_copper_port_needs_many_addresses_and_no_wifi(self):
         devices = [self.device(1, 'A'), self.device(2, 'B')]
@@ -546,6 +574,7 @@ class Health(unittest.TestCase):
                 state_generic_value=2,
             ),
             dict(sensor_class='temperature', sensor_descr='Te1/0/28 Module', sensor_current=50),
+            dict(sensor_class='temperature', sensor_descr='DOM Temperature Sensor for Ethernet49', sensor_current=80),
             dict(sensor_class='fanspeed', sensor_descr='Fan 2', sensor_current=None, sensor_limit_low=1000),  # not read
         ]
         h = health.device_health([92], [], sensors)
@@ -558,6 +587,65 @@ class Health(unittest.TestCase):
         )  # implausible limit 40: default 75
         summary, issues = health.health_summary(h)
         self.assertEqual((summary['state'], summary['critical'], len(issues)), ('critical', 1, 4))
+
+
+class Neighbours(unittest.TestCase):
+    """The port of a neighbour has the name LibreNMS gives it, whatever the way the neighbour writes it."""
+
+    @staticmethod
+    def link(local, port, remote_port_id, protocol, remote_device=2):
+        return dict(
+            local_port_id=local,
+            remote_device_id=remote_device,
+            remote_port_id=remote_port_id,
+            remote_hostname='core',
+            remote_port=port,
+            remote_platform='',
+            protocol=protocol,
+        )
+
+    def neighbours(self, links, port_names):
+        return faceplate._neighbours(links, {1: 'leaf', 2: 'core'}, port_names, re.compile('^sep'), lambda _: False)
+
+    def test_one_neighbour_by_two_protocols(self):
+        links = [
+            self.link(10, 'GigabitEthernet1/0/1', 20, 'cdp'),
+            self.link(10, 'Gi1/0/1', 20, 'lldp'),
+            self.link(11, 'to the leaf', 21, 'lldp'),  # Juniper, Extreme... may announce the description of the port
+            self.link(12, 'Eth9', None, 'lldp'),
+        ]
+        found = self.neighbours(links, {20: 'Gi1/0/1', 21: 'xe-0/0/1'})
+        self.assertEqual(
+            {k: [n['port'] for n in v] for k, v in found.items()}, {10: ['Gi1/0/1'], 11: ['xe-0/0/1'], 12: ['Eth9']}
+        )
+
+    def test_a_cable_is_drawn_once(self):
+        def switch(dev, port_id, name, links):
+            port = dict(
+                port_id=port_id, name=name, short_name=name, oper_status='up', speed_bps=10**9, utilisation_percent=0,
+                errors_in_per_second=0, errors_out_per_second=0, outages_24h=0,
+                neighbours=self.neighbours(links, {10: 'Gi1/0/9', 20: 'Gi1/0/1'})[port_id],
+            )  # fmt: skip
+            summary = dict(
+                device_id=dev, name=str(dev), entity='', model='', reachable=True, health=dict(state='ok'),
+                access_points=None, lost_neighbours=0,
+            )  # fmt: skip
+            return dict(summary=summary, ports=[port], aggregates=[])
+
+        leaf = switch(1, 10, 'Gi1/0/9', [self.link(10, 'GigabitEthernet1/0/1', 20, 'cdp')])
+        core = switch(2, 20, 'Gi1/0/1', [self.link(20, 'GigabitEthernet1/0/9', 10, 'cdp', 1)])
+        links = topology.link_map([leaf, core], topology.Wiring())['links']
+        self.assertEqual([(x['a']['port_id'], x['b']['port_id']) for x in links], [(10, 20)])
+
+    def test_light_level_of_the_right_port(self):
+        self.assertTrue(faceplate.names_port('TenGigabitEthernet1/0/1 Receive Power', 'TenGigabitEthernet1/0/1'))
+        self.assertTrue(faceplate.names_port('Te1/0/1: Rx', 'Te1/0/1'))
+        self.assertTrue(faceplate.names_port('Port 1 Rx Power', '1'))
+        for text, name in (
+            ('Te1/0/10 Rx Power', 'Te1/0/1'), ('Port 12 Rx Power', '1'), ('Te1/0/1 Rx Power', '1'),
+            ('xe-0/0/1 Rx lane 2', '2'), ('Eth1/1/2 Rx', 'Eth1/1'), (None, '1'),
+        ):  # fmt: skip
+            self.assertFalse(faceplate.names_port(text, name), (text, name))
 
 
 class Networks(unittest.TestCase):
@@ -605,6 +693,7 @@ class Topology(unittest.TestCase):
             rows,
             down_since={},
             outages={},
+            addresses={},
             ip_to_mac={'10.98.1.9': '00163f000001'},
             lldp_places={'00163f000001': place},
             seen_places={},
@@ -618,6 +707,26 @@ class Topology(unittest.TestCase):
         self.assertEqual((items[0]['location']['source'], items[0]['poe']), ('lldp', 'delivering'))
         self.assertEqual(summary['unlocated'], 0)
         self.assertEqual(mem['10.98.1.9']['last_seen'], NOW)
+
+    def test_access_point_added_by_its_dns_name(self):
+        rows = [dict(device_id=9, hostname='ap-hall.example', sysName='', display='', status=1, status_reason='')]
+        place = dict(device_id=1, switch='sw', port_id=5, port='5', name='', others=1)
+        items, _, _ = topology.access_points(
+            rows,
+            down_since={},
+            outages={},
+            addresses={9: '10.98.1.9'},
+            ip_to_mac={'10.98.1.9': '00163f000001'},
+            lldp_places={'00163f000001': place},
+            seen_places={},
+            memory={},
+            port_poe={},
+            dns_name=lambda ip: '',
+            manual={},
+            now=NOW,
+        )
+        self.assertEqual((items[0]['name'], items[0]['ip']), ('ap-hall.example', '10.98.1.9'))
+        self.assertEqual(items[0]['location']['port'], '5')
 
     def test_access_points_of_ports_and_switches(self):
         def neighbour(name, port, device_id=None, access_point=True):

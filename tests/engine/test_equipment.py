@@ -435,6 +435,10 @@ class Printers(unittest.TestCase):
             ],
         )
 
+    def test_level_the_printer_does_not_know(self):
+        rows = [dict(supply_type='toner', supply_descr='Black', supply_current=v) for v in (-3, -2, None, 0)]
+        self.assertEqual([c['percent'] for c in R.consumables(rows)], [0])  # 0 is empty, a negative value is not
+
 
 if __name__ == '__main__':
     unittest.main()

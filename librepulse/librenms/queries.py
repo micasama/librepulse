@@ -351,6 +351,14 @@ class LibreNMS:
             )
         }
 
+    def port_names(self, port_ids: Iterable[Any]) -> dict[int, str]:
+        """{port_id: ifName} of these ports."""
+        ids = _ids(port_ids)
+        if not ids or not self._has('ports', 'ifName'):
+            return {}
+        rows = self.db.rows(f'SELECT port_id, ifName FROM ports WHERE port_id IN ({placeholders(ids)})', ids)
+        return {r['port_id']: r['ifName'] or '' for r in rows}
+
     def interface_macs(self) -> list[dict[str, Any]]:
         """Addresses of the interfaces of every device: [{device_id, ifPhysAddress}]."""
         if not self._has('ports', 'ifPhysAddress'):

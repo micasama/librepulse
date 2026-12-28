@@ -21,7 +21,7 @@ INACTIVE_SUPPLY = re.compile(
     r'deactiv|inactiv|absent|not.?present|notpresent|off\b|standby|unplug|not.?powered|no.?power|empty', re.I
 )
 # sensors of optical modules (Te1/0/28 Bias Current, GE1/0/25 Module...): shown on the port, not components of the switch
-PORT_SENSOR = re.compile(r'^[A-Za-z-]*\d+/\d+(/\d+)?\b|\b(bias|rx power|tx power|transceiver|sfp)\b', re.I)
+PORT_SENSOR = re.compile(r'^[A-Za-z-]*\d+/\d+(/\d+)?\b|\b(bias|rx power|tx power|transceiver|xcvr|dom|sfp)\b', re.I)
 UNITS = {'temperature': 'C', 'fanspeed': 'rpm', 'power': 'W', 'voltage': 'V', 'current': 'A', 'humidity': '%RH'}
 STATE_ORDER = {'critical': 0, 'warning': 1, 'info': 2, 'ok': 3}
 CRITICAL_CATEGORIES = ('power_supply', 'fan', 'temperature')

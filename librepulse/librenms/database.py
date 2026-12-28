@@ -131,6 +131,8 @@ class Database:
         except OSError as err:  # socket file missing, DNS failure of the host name...
             raise DatabaseUnavailable(f'database unavailable: {err}') from err
         session = [] if self.writable else ['SET SESSION TRANSACTION READ ONLY']
+        # lists of addresses (GROUP_CONCAT) are cut at 1024 characters by default on MySQL
+        session.append('SET SESSION group_concat_max_len = 1048576')
         if self.time_zone:
             session.append('SET SESSION time_zone = %s')
         if self.session_timestamp is not None:

@@ -236,6 +236,7 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
         lnms.ping_access_points(),
         down_since=lnms.open_device_outages(),
         outages=lnms.device_outage_counts(),
+        addresses=lnms.management_addresses(),
         ip_to_mac=ip_to_mac,
         lldp_places=lldp_places,
         seen_places=seen_places,
@@ -357,20 +358,21 @@ def _arp(lnms: LibreNMS, mem: M.Memory, now: int) -> dict[str, list]:
 
 
 def _known_devices(lnms: LibreNMS, ip_to_mac: dict[str, str]) -> tuple[dict[str, str], frozenset, frozenset]:
-    """({hostname: type} of the devices LibreNMS follows, device_id of its access points, MAC addresses of those it
-    pings)."""
-    controllers = lnms.wireless_controller_ids()
+    """({hostname and address: type} of the devices LibreNMS follows, device_id of its access points, MAC addresses of
+    those it pings). The devices of the network are known by their address: one added by its DNS name has both."""
+    controllers, addresses = lnms.wireless_controller_ids(), lnms.management_addresses()
     types, ap_ids, ap_hosts = {}, set(), set()
     for d in lnms.typed_devices():
         wireless = d['type'] == 'wireless'
         controller = d['device_id'] in controllers
-        types[d['hostname']] = (
-            'wifi_controller' if wireless and controller else LIBRENMS_TYPES.get(d['type'], 'network_device')
-        )
+        kind = 'wifi_controller' if wireless and controller else LIBRENMS_TYPES.get(d['type'], 'network_device')
+        types[d['hostname']] = kind
+        address = addresses.get(d['device_id']) or d['hostname']
+        types.setdefault(address, kind)
         if wireless and not controller:
             ap_ids.add(d['device_id'])
         if wireless and d.get('os') == 'ping':
-            ap_hosts.add(d['hostname'])
+            ap_hosts.add(address)
     return types, frozenset(ap_ids), frozenset(bare_mac(ip_to_mac[h]) for h in ap_hosts if h in ip_to_mac)
 
 
@@ -603,6 +605,7 @@ def _read_switch(lnms: LibreNMS, dev: int, activity: dict) -> F.SwitchData | Non
         ports=ports,
         links=links,
         neighbour_names=lnms.device_names(link['remote_device_id'] for link in links),
+        neighbour_ports=lnms.port_names(link['remote_port_id'] for link in links),
         mac_counts=counts,
         fdb=lnms.fdb_entries(dev, few),
         vlans=lnms.port_vlans(dev),
