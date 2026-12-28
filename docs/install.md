@@ -81,7 +81,8 @@ How it is put in place, the LibreNMS way:
 - Composer copies it into `<LibreNMS>/vendor/micasama/librepulse-plugin` (with `server/core.php`, the PHP shared
   with `api.php`): LibreNMS never runs code from `/opt/librepulse`, and keeps working if it is removed;
 - the interface files are served as they are from `<LibreNMS>/html/plugins/librepulse`, a link to
-  `/opt/librepulse/ui` (the `html/plugins/` folder of LibreNMS is left out of its git);
+  `/opt/librepulse/ui` (the `html/plugins/` folder of LibreNMS is left out of its git). Their address holds
+  `v-<version>-<time>/`, a link new at each installation, so that no browser mixes the scripts of two versions;
 - `Plugin Admin` of LibreNMS can turn it off: the page then answers 404;
 - the page asks for its data documents as `/librepulse/data?document=<name>.json`: under Apache, the `.htaccess`
   of LibreNMS never hands an address containing `.js` (so `.json`) to LibreNMS.

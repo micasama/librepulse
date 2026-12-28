@@ -372,6 +372,9 @@ cp "$PREFIX.new/server/core.php" "$PREFIX.new/librenms-plugin/src/core.php"   # 
 cp "$PREFIX.new/server/logs.php" "$PREFIX.new/librenms-plugin/src/logs.php"   # read by core.php
 cp "$PREFIX.new/server/accounts.php" "$PREFIX.new/librenms-plugin/src/accounts.php"
 find "$PREFIX.new" \( -name __pycache__ -o -name '*.pyc' -o -name '*.local' \) -prune -exec rm -rf {} +
+# An address of the interface files new at each installation, a link to the folder itself: LibreNMS sends them without any
+# rule for the caches, so a browser would mix the scripts of the former version with the new ones (PageController.php)
+ln -s . "$PREFIX.new/ui/v-$(sed -n "s/^VERSION = '\([^']*\)'.*/\1/p" "$PREFIX.new/librepulse/__init__.py")-$(date +%s)"
 chown -R root:root "$PREFIX.new"
 chmod -R u=rwX,go=rX "$PREFIX.new"
 # address of LibreNMS for the links and « Back to LibreNMS »: the path of its APP_URL (LibreNMS in a sub-folder),

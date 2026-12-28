@@ -87,6 +87,14 @@ class PageController extends Controller
         return '';
     }
 
+    /** Address of the interface files, new at each installation (link ui/v-<version>-<time> put by install.sh): no script
+     *  kept by a browser from a former version is mixed with those of this one. */
+    private static function uiPath(string $dir): string
+    {
+        $links = glob($dir . '/v-*', GLOB_ONLYDIR) ?: [];
+        return self::UI_PATH . ($links ? basename(end($links)) . '/' : '');
+    }
+
     /** ui/index.html with the addresses of this way of serving it. */
     private function index(array $s, Request $request): never
     {
@@ -95,7 +103,7 @@ class PageController extends Controller
             \LibrePulse\reply(404, ['error' => 'missing']);
         }
         $root = $request->getBaseUrl();
-        $ui = htmlspecialchars($root . self::UI_PATH, ENT_QUOTES);
+        $ui = htmlspecialchars($root . self::uiPath($s['UI_DIR']), ENT_QUOTES);
         $html = preg_replace(
             ['/data-data-url="[^"]*"/', '/data-api-url="[^"]*"/', '/data-librenms-url="[^"]*"/', '/(<link rel="(?:stylesheet|icon)" href=")(?![a-z]+:|\/)/',
                 '/(<script type="module" src=")(?![a-z]+:|\/)/'],

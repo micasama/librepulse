@@ -3818,6 +3818,30 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.problems, [])
         page.context.close()
 
+    def test_scripts_of_two_versions_reload_the_page_once(self):
+        """A tab opened before an update asks for a script that no longer fits: the page loads again, once."""
+        page = self.page('fr-FR')
+        asked = []
+
+        def former(route):
+            asked.append(route.request.url)
+            if len(asked) in broken:
+                route.fulfill(content_type='text/javascript', body="import { nothing } from '../components/ui.js';")
+            else:
+                route.continue_()
+
+        page.route('**/views/map.js', former)
+        broken = [1]
+        self.visit(page, '#/map')
+        page.wait_for_selector('.map-canvas, #map, .map-wrap, svg.map')
+        self.assertEqual(len(asked), 2)
+        self.assertEqual(page.locator('.error-box').count(), 0)
+        broken = range(1, 99)  # within the minute, a real error is shown instead of reloading for ever
+        page.reload()
+        page.wait_for_selector('.error-box')
+        self.assertIn('nothing', page.inner_text('.error-box'))
+        page.context.close()
+
     def test_equipment_links_and_port_sheet(self):
         page = self.equipment_page()
         with open(os.path.join(EXAMPLES, 'endpoints.json'), encoding='utf-8') as f:

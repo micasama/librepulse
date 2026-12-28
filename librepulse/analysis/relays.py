@@ -8,7 +8,8 @@ Reasons, the first that fits:
   described  the description of the port says it is a link (« interco », « uplink »...), with at least 3 addresses
   seen       at least 3 addresses, one of them being the one of a switch LibreNMS does not follow
   count      more than 30 addresses on a copper port, that are not the clients of an access point
-Left out: a known network neighbour, a suspected desk switch (desk_switches.py), a host of virtual machines, an access point.
+Left out: a known network neighbour, a suspected desk switch (desk_switches.py), a host of virtual machines (or a port
+whose description names one), an access point.
 
 micasama - GPL-3.0-or-later
 """
@@ -32,6 +33,7 @@ END_DEVICES = frozenset(
     + ('building_automation', 'office_equipment', 'mini_pc', 'iot')
 )
 LINK_DESCRIPTION = re.compile(r'interco|liaison|uplink|\btrk|\btrunk|\bswitch', re.I)
+HOST_DESCRIPTION = re.compile(r'(?<![a-z])(esxi?(?![a-z])|hyper-?v(?![a-z])|proxmox|hypervis[eo]u?r|vmnic)', re.I)
 WIFI_DESCRIPTION = re.compile(r'borne|wi-?fi', re.I)
 
 
@@ -45,6 +47,8 @@ def _reason(port: dict[str, Any], devices: list[dict[str, Any]]) -> str:
         return 'announced'
     count = port['mac_count'] or 0
     points = [n for n in port['neighbours'] if n['access_point']]
+    if HOST_DESCRIPTION.search(port['description'] or ''):
+        return ''  # its virtual machines, and what a virtual router or Wi-Fi controller lets through
     if points or sum(is_vm_mac(d['mac']) for d in devices) * 2 > len(devices):
         return ''
     if port['medium'] != 'rj45':
