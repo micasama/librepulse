@@ -32,6 +32,9 @@ LibreNMS with the anonymised database of a real network:
 | 26.12.2 | 8.4 | Debian 13, MariaDB 11.8 | nginx, plugin, over a 3.0.4; Apache |
 | 26.12.2 | 8.5 | Ubuntu 26.04, MariaDB 11.8 | Apache, plugin |
 
+Tried again with 3.2.0 on Debian 12 and 13 and Ubuntu 22.04, 24.04, 25.10 (MySQL) and 26.04, LibreNMS 24.3 to 26.12, both web servers,
+both ways: new installations, updates from 3.0.4 and 3.1.1, and the way back to 3.1.1.
+
 Tried with 3.0.4 only: LibreNMS 24.2.0 (Ubuntu 22.04, PHP 8.1, nginx 1.18) and 25.6.0 (Ubuntu 24.04, PHP 8.3, nginx).
 
 LibreNMS asks for PHP 8.4 since 26.11. Two features depend on its version: optical levels need the `transceivers` table
@@ -61,6 +64,20 @@ place, then prints the address of the page: `https://<LibreNMS>/librepulse/`.
 If a step fails, or if the installation is interrupted, everything it changed is put back as it was: software, settings,
 database account, web server or plugin, tasks. An earlier installation keeps working. The log of the attempt stays in
 `/var/log/librepulse-install-failed.log`.
+
+## Update
+
+From the folder of the new version (check the archive first: `sha256sum -c librepulse-X.Y.Z.tar.gz.sha256`):
+
+```sh
+sudo ./install.sh --precheck
+sudo ./install.sh                     # keeps settings, data, dashboards, database account and the way the page is served
+sudo ./install.sh --check             # also: do the data of the page come from the installed version?
+```
+
+It waits for a running collection, five minutes at most. A failure leaves the earlier version in place. Nothing is to be cleared
+in the browsers: the page has new file addresses at each installation, and an open tab reloads by itself (since 3.1.1). To go
+back, run `install.sh` from the folder of the earlier version (tried from 3.2.0 to 3.1.1).
 
 ## As a LibreNMS plugin
 
@@ -109,7 +126,8 @@ Going from one way to the other: `sudo ./install.sh --plugin` takes away the ngi
 | web | nginx: `/etc/librepulse/nginx*.conf`; Apache: `conf-available/librepulse.conf`; plugin: see above | root |
 
 Scheduled tasks: `collect` every 5 minutes, `tasks` every minute (requests of the page, daily backup, hourly
-certificate check, state of the services), `restarts` every minute as root, and with `--desk-map` only, `desk-map` every
+certificate check, state of the services), `news` every minute (reads the Internet once an hour at most, never with `NEWS = no`),
+`restarts` every minute as root (service restarts and system logs asked from the page), and with `--desk-map` only, `desk-map` every
 Monday at 7:40.
 
 ## What changes in LibreNMS
@@ -147,8 +165,8 @@ never under its `html/` folder, cannot be called directly) or by the plugin.
 `api.php` asks LibreNMS itself whether the browser is signed in (it boots LibreNMS with the request cookies), so
 the page needs a LibreNMS session (second factor included, when LibreNMS asks for one) and nothing else: no `auth_request`, no password of its own.
 
-- Global read account (LibreNMS ability `global-read`): reads the page, asks a new collection.
-- LibreNMS administrator: also corrections, DNS settings and tests, MAC refresh, backups, certificate check,
+- Global read account (LibreNMS ability `global-read`): reads the page, asks a new collection, arranges its own dashboards.
+- LibreNMS administrator: also corrections, alerts and ports ignored for everyone, DNS settings and tests, MAC refresh, backups, certificate check,
   service restarts, and the LibreNMS commands of « Paramètres > Maintenance LibreNMS »: a closed list (`device:ping`,
   `device:poll`, `device:discover` or `discovery.php` before 25.12, `maintenance:fetch-ouis`, `validate.php`), run by the
   LibreNMS user, one at a time. None changes the configuration of a device. Also the end of the server logs, a closed list:

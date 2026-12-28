@@ -115,6 +115,7 @@ def repository(path):
 # links of the Markdown files: guide sections stay on the guide page, other files open in the repository
 GUIDE_LINKS = [
     (r'\]\(GUIDE\.md\)', '](#guide)'),
+    (r'\]\(GUIDE\.md#([^)]+)\)', r'](#g-\1)'),
     (r'\]\(NOTICE\.md\)', '](#notice)'),
     (r'\]\(FICHE-TECHNIQUE\.md\)', '](#fiche)'),
     (r'\]\(install\.md#([^)]+)\)', r'](#installation-\1)'),

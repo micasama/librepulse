@@ -3,8 +3,8 @@
 Version 1.8.0 — micasama — GPL-3.0-or-later
 
 The collection engine writes JSON documents; the web interface only reads them. This contract is the only thing the
-two sides share: the interface never reads LibreNMS, the engine never builds HTML. A future LibreNMS plugin reuses
-the interface as it is, on the same documents.
+two sides share: the interface never reads LibreNMS, the engine never builds HTML. The LibreNMS plugin uses the same
+interface, on the same documents.
 
 The JSON Schemas in [`contract/schemas/`](../contract/schemas) are the reference (JSON Schema 2020-12, strict: no
 undeclared key). This page explains what the schemas cannot say: meaning, units, choices. One valid example of each
@@ -55,6 +55,9 @@ every device LibreNMS follows that is in no other document (switches, firewalls,
 `corrections.json`: `brand` and `location` of a device, and `followed` ({device_id: {name, location, brand, model}}), written by hand
 where SNMP gives nothing or a wrong value. The engine leaves its own documents as LibreNMS reads them (it only looks for the logos of
 these brands); a reader puts these values in their place, as `ui/core/written.js` does.
+
+Since LibrePulse 3.2.1, still 1.7.0: `ignored_ports` and `ignored_alerts` in the values of `settings.json`, read by the page only
+(`ui/core/choices.js`, `ui/core/alerts.js`). The documents of the engine keep every alert.
 
 Added in 1.8.0 (LibrePulse 3.3): `catalogue` of a firewall box (`firewalls.json`) and of a machine of kind `other` or `wifi_controller`
 (`equipment.json`): the ports of its model in the NetBox device type library, null when the model is not known for sure. `catalogue` of
