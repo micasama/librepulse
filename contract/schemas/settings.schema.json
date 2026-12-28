@@ -137,6 +137,50 @@
       }
      }
     },
+    "ignored_alerts": {
+     "type": "object",
+     "description": "alerts of an equipment that are not reported any more, « deviceId|code » (code of a reason of equipment.json or ups.json, `offline` for an access point), with the compulsory comment; level, count and names: the alert as it was, a worse one is reported again",
+     "propertyNames": {
+      "pattern": "^[0-9]{1,9}\\|[a-z_]{1,30}$"
+     },
+     "additionalProperties": {
+      "type": "object",
+      "required": [
+       "level",
+       "count",
+       "names",
+       "comment"
+      ],
+      "properties": {
+       "level": {
+        "enum": [
+         "warning",
+         "critical"
+        ]
+       },
+       "count": {
+        "type": "integer"
+       },
+       "names": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "comment": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 300
+       },
+       "by": {
+        "type": "string"
+       },
+       "at": {
+        "type": "integer"
+       }
+      }
+     }
+    },
     "desk_verdicts": {
      "type": "object",
      "description": "suspected desk switches seen on site or false positives, « deviceId|portId »",

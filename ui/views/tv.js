@@ -14,6 +14,7 @@ import { t, language } from '../core/i18n.js';
 import { load, loadOptional, forget, DataError } from '../core/data.js';
 import { pref, setShared, TV_LAYOUTS } from '../core/prefs.js';
 import { duration } from '../core/format.js';
+import { pointsWithChoices } from '../core/alerts.js';
 import { icon } from '../core/icons.js';
 import { link } from '../core/router.js';
 import { appTitle, applyAppearance, DEFAULT_LOGO } from '../core/appearance.js';
@@ -121,7 +122,7 @@ export async function show(main, route) {
       mount();
       forget('switches');
       const [doc, links, traffic, accessPoints] = await Promise.all([load('switches'), ...['links', 'traffic', 'access_points'].map(optional)]);
-      next = { doc, links, traffic, accessPoints };
+      next = { doc, links, traffic, accessPoints: pointsWithChoices(accessPoints) };
     } catch (error) {
       if (!(error instanceof DataError) && !(error instanceof TypeError)) throw error;
       if (!$('tv-live')) return;

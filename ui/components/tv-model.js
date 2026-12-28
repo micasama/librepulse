@@ -5,6 +5,7 @@
 import { t } from '../core/i18n.js';
 import { duration } from '../core/format.js';
 import { isIgnored } from '../core/choices.js';
+import { offline as isOffline, pointTotals } from '../core/alerts.js';
 import { outageToWatch } from './faceplate.js';
 
 const NEW_OFFLINE_S = 60 * 60;        // a switch offline for less than this is « new »: banner
@@ -115,7 +116,7 @@ function events(doc, sites, accessPoints) {
     sw.findings.filter((f) => f.kind === 'outages' && f.last_outage_at && outageToWatch(f)).forEach((f) => out.push({
       at: f.last_outage_at, kind: f.oper_status === 'up' ? 'link_back' : 'link_down', name: `${sw.name} · ${f.port}`, site, count: f.outages_24h }));
   });
-  (accessPoints ? accessPoints.items : []).filter((ap) => !ap.reachable && ap.down_since).forEach((ap) => out.push({
+  (accessPoints ? accessPoints.items : []).filter((ap) => isOffline(ap) && ap.down_since).forEach((ap) => out.push({
     at: ap.down_since, kind: 'ap_down', name: ap.name, site: ap.location && ap.location.switch ? names.get(ap.location.switch.device_id) || '' : '' }));
   return out.filter((e) => now() - e.at < DAY_S).sort((a, b) => b.at - a.at);
 }
@@ -134,7 +135,7 @@ export function model({ doc, links, traffic, accessPoints }) {
     // the newest switch offline for less than an hour
     alarm: frozen ? null : down.find((sw) => since(sw) && now() - since(sw) < NEW_OFFLINE_S) || null,
     ports: { up: doc.switches.reduce((n, sw) => n + sw.ports_up, 0), total: doc.switches.reduce((n, sw) => n + sw.ports_total, 0) },
-    accessPoints: doc.access_points && doc.access_points.total ? doc.access_points : null,
+    accessPoints: doc.access_points && doc.access_points.total ? pointTotals(doc.access_points, accessPoints) : null,
     network: network(sites, links),
     events: events(doc, sites, accessPoints),
   };

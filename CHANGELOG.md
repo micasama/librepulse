@@ -6,6 +6,10 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 ## 3.2.1 — 28/12/2026
 
 **Nouveau**
+- **Ignorer une alerte d'un équipement, avec un commentaire obligatoire** : bouton « Ignorer » à côté de chaque alerte des serveurs, stockages,
+  onduleurs, bornes Wi-Fi, imprimantes et autres équipements suivis (widgets « Santé », page « Équipements », fiches). Un « i » bleu montre le
+  commentaire, son auteur et sa date ; « Modifier » et « Signaler à nouveau » au clic. L'alerte revient d'elle-même si elle s'aggrave, si elle
+  touche un autre élément ou à la coupure suivante. La pièce en défaut reste en couleur sur le dessin. Le choix d'un administrateur vaut pour tout le monde.
 - **Ignorer un port à surveiller** : bouton « Ignorer » pour chaque port signalé (page du switch, fiche du port, détail de la vignette
   « Ports qui coupent »), et « Tout ignorer » pour les ports d'un switch. Ses coupures ne sont plus signalées nulle part, Mode TV compris ;
   ses erreurs et une boucle le restent. « Signaler à nouveau » pour revenir. Le choix d'un administrateur vaut pour tout le monde.
@@ -21,6 +25,7 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - Un port décrit comme celui d'un hôte de machines virtuelles (ESXi, Hyper-V, Proxmox) n'est plus annoncé comme menant à un switch non suivi.
 - **Câble débranché entre deux ports d'un même switch** : « relié au même switch » disparaît à la collecte qui suit, dès qu'un des deux ports est
   inactif, sans attendre la découverte de LibreNMS (toutes les 6 heures).
+- **En-tête de la page d'un switch sur une seule bande** en Full HD, avec les boutons du switch à droite.
 - **Listes déroulantes lisibles** : une fois ouvertes sous Windows, certaines montraient un texte clair sur fond blanc (choix du switch dans
   « Maintenance LibreNMS »). Fond plein et bordure plus nette, en sombre et en clair.
 

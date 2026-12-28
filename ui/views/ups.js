@@ -11,8 +11,9 @@ import { dateTime, duration, number, relative, speed, time } from '../core/forma
 import { brandPlate, loadBrands } from '../core/brands.js';
 import { tileIcon } from '../core/icons.js';
 import { librenmsDevice } from '../core/settings.js';
-import { loadUps, minutes, otherReasons, placeOf, reasonText, toWatch, unfollowed, upsLink, upsModel, upsName, upsState, worst } from '../core/ups.js';
-import { chip, empty, applyWidths } from '../components/ui.js';
+import { loadUps, minutes, otherReasons, placeOf, reasonText, toWatch, unfollowed, upsHealth, upsLink, upsModel, upsName, stateCode, upsState, worst } from '../core/ups.js';
+import { alertChips, stateChip } from '../components/alert-notes.js';
+import { empty, applyWidths } from '../components/ui.js';
 import { setHeader } from '../components/header.js';
 import { upsDrawing } from '../components/ups-drawing.js';
 import { bindFollowed, followedButton, openDeviceDialog } from '../components/device-dialog.js';
@@ -77,8 +78,8 @@ function card(ups, places, alone) {
   const about = [ups.address || ups.hostname, ups.location.length > 1 ? ups.location : '', ups.version && t('ups.card_version', { version: ups.version }), ups.serial && t('ups.serial', { serial: ups.serial })].filter(Boolean);
   const list = facts(ups);
   const old = ups.reachable ? '' : html`<p class="ups-old">${t(ups.down_since ? 'ups.old_since' : 'ups.old', { since: dateTime(ups.down_since), ago: ups.down_since ? duration(Date.now() / 1000 - ups.down_since) : '', time: dateTime(ups.polled_at) })}</p>`;
-  return html`<section class="card ups-card level-${ups.reachable ? ups.health : 'critical'}"><div class="ups-head">${brandPlate(ups.brand, html`<span class="ups-icon">${tileIcon('battery', 19)}</span>`)}<h2>${alone ? upsName(ups) : html`<a href="${upsLink(ups)}">${upsName(ups)}</a>`}</h2>
-      <span class="ups-model">${upsModel(ups)}</span>${chip(state.level, state.text)}${ups.reachable ? otherReasons(ups).map((r) => chip(r.level, reasonText(r, ups))) : ''}${followedButton(ups, 'modify-button push')}</div>
+  return html`<section class="card ups-card level-${upsHealth(ups).level}"><div class="ups-head">${brandPlate(ups.brand, html`<span class="ups-icon">${tileIcon('battery', 19)}</span>`)}<h2>${alone ? upsName(ups) : html`<a href="${upsLink(ups)}">${upsName(ups)}</a>`}</h2>
+      <span class="ups-model">${upsModel(ups)}</span>${stateChip(ups, state, stateCode(ups))}${alertChips(ups, otherReasons(ups), (r) => reasonText(r, ups))}${followedButton(ups, 'modify-button push')}</div>
     <p class="ups-facts">${about.join(' · ')}</p>${old}<div class="ups-scroll">${upsDrawing(ups)}</div>${network(ups, place, port)}
     ${list.length ? html`<div class="ups-tiles">${list.map((f) => html`<div class="ups-tile ${f.level}"><span>${f.name}</span><b>${f.value}</b>${f.help ? html`<small>${f.help}</small>` : ''}</div>`)}</div>` : ''}</section>`;
 }

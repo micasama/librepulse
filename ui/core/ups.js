@@ -6,11 +6,21 @@ import { t, code } from './i18n.js';
 import { loadOptional, DataError } from './data.js';
 import { number } from './format.js';
 import { link } from './router.js';
+import { offline, reported, withChoices } from './alerts.js';
+
+// When it stopped answering or went on battery: another power cut is another alert.
+function since(ups, code) {
+  if (code === 'offline') return ups.down_since;
+  const running = ups.battery.on_battery_minutes;
+  return code === 'on_battery' && running > 0 && ups.polled_at ? ups.polled_at - running * 60 : null;
+}
+const describe = (ups) => ({ name: upsName(ups), text: (r) => reasonText(r, ups) });
+const read = (ups) => withChoices({ ...ups, reasons: ups.reasons.map((r) => ({ ...r, count: r.code === 'alarms' ? ups.alarms : 1, since: since(ups, r.code) })) }, describe);
 
 export async function loadUps() {
   try {
     const doc = await loadOptional('ups');
-    return doc && Array.isArray(doc.ups) ? doc : null;
+    return doc && Array.isArray(doc.ups) ? { ...doc, ups: doc.ups.map(read) } : null;
   } catch (error) {
     if (!(error instanceof DataError)) throw error;
     return null;
@@ -22,14 +32,18 @@ export const upsName = (ups) => ups.name || ups.hostname || t('ups.unnamed');
 export const upsModel = (ups) => [ups.brand, ups.model].filter(Boolean).join(' ');
 
 const SOURCE_LEVELS = { normal: 'ok', boost: 'info', trim: 'info', battery: 'critical', off: 'critical', bypass: 'warning', other: 'info', unknown: 'muted' };
+// The alert that the source is by itself.
+const SOURCE_ALERTS = { battery: 'on_battery', off: 'output_off', bypass: 'bypass' };
+export const stateCode = (ups) => (ups.reachable ? SOURCE_ALERTS[ups.source] || '' : 'offline');
 // What feeds the output, in a chip; a UPS that does not answer says nothing about now.
 export function upsState(ups) {
-  if (!ups.reachable) return { level: 'critical', text: t('ups.offline') };
-  return { level: SOURCE_LEVELS[ups.source] || 'muted', text: code('ups_source', ups.source) };
+  if (!ups.reachable) return { level: offline(ups) ? 'critical' : 'muted', text: t('ups.offline') };
+  const alert = stateCode(ups);
+  return { level: alert && !reported(ups, alert) ? 'muted' : SOURCE_LEVELS[ups.source] || 'muted', text: code('ups_source', ups.source) };
 }
 
 export const HEALTH_LEVELS = { ok: 'ok', warning: 'warning', critical: 'critical', unknown: 'muted' };
-export const upsHealth = (ups) => ({ level: ups.reachable ? HEALTH_LEVELS[ups.health] || 'muted' : 'critical', text: t(`ups.health.${ups.reachable ? ups.health : 'offline'}`) });
+export const upsHealth = (ups) => ({ level: ups.reachable ? HEALTH_LEVELS[ups.alert] || 'muted' : offline(ups) ? 'critical' : 'muted', text: t(`ups.health.${ups.reachable ? ups.alert : 'offline'}`) });
 
 const REASONS = ['offline', 'output_off', 'on_battery', 'battery_low', 'battery_failed', 'overload', 'bypass', 'alarms', 'battery_replace', 'test_failed',
   'charge', 'temperature', 'state'];

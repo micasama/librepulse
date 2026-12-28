@@ -8,6 +8,7 @@ import { link } from '../core/router.js';
 import { tileIcon } from '../core/icons.js';
 import { known, minutes, otherReasons, reasonText, upsHealth, upsLink, upsLoad, upsModel, upsName, upsState } from '../core/ups.js';
 import { applyWidths, chip } from '../components/ui.js';
+import { alertTools } from '../components/alert-notes.js';
 import { batteryBar } from './ups-list.js';
 
 const listOf = (ctx) => (ctx.ups ? ctx.ups.ups : []);
@@ -24,21 +25,21 @@ export function upsTools(w, ctx) {
     <button type="button" class="ups-fold" data-ups-fold aria-expanded="${String(!w.options.folded)}" title="${t(w.options.folded ? 'ups.widget.unfold_help' : 'ups.widget.fold_help')}">${t(w.options.folded ? 'ups.widget.unfold' : 'ups.widget.fold')}</button>`;
 }
 
-const note = (u) => (!u.reachable ? '' : u.health === 'ok' ? t('ups.widget.nothing') : otherReasons(u).map((r) => reasonText(r, u)).join(' · '));
+const note = (u) => (!u.reachable ? '' : u.alert === 'ok' ? t('ups.widget.nothing') : otherReasons(u).map((r) => reasonText(r, u)).join(' · '));
 
 function card(u) {
   const health = upsHealth(u);
   const said = note(u);
-  return html`<a class="ups-health level-${health.level}" href="${upsLink(u)}"><span class="ups-health-top"><b>${upsName(u)}</b>${chip(health.level, health.text)}</span>
+  return html`<div class="ups-health eq-own level-${health.level}"><a class="eq-cover" href="${upsLink(u)}" aria-label="${upsName(u)}"></a><span class="ups-health-top"><b>${upsName(u)}</b>${chip(health.level, health.text)}</span>
     <span class="ups-health-row">${batteryBar(u)}<span><small>${t('ups.col.runtime')}</small><b>${minutes(u.battery.runtime_minutes)}</b></span><span><small>${t('ups.col.load')}</small><b>${known(upsLoad(u), '%')}</b></span>
       <span><small>${t('ups.temperature_short')}</small><b>${known(u.battery.temperature_c, '°C', 1)}</b></span></span>
-    <span class="ups-health-note">${upsState(u).text}${said ? html` · <em>${said}</em>` : ''}</span></a>`;
+    <span class="ups-health-foot"><span class="ups-health-note">${upsState(u).text}${said ? html` · <em>${said}</em>` : ''}</span>${alertTools(u)}</span></div>`;
 }
 
 function line(u) {
   const health = upsHealth(u);
   const state = upsState(u);
-  return html`<a class="ups-line level-${health.level}" href="${upsLink(u)}" title="${[health.text, note(u)].filter(Boolean).join(' · ')}"><i class="ups-dot ${health.level}"></i><b>${upsName(u)}</b><span class="ups-line-state">${state.text}</span>${batteryBar(u)}<span class="ups-line-time">${minutes(u.battery.runtime_minutes)}</span></a>`;
+  return html`<div class="ups-line eq-own level-${health.level}"><a class="eq-cover" href="${upsLink(u)}" aria-label="${upsName(u)}" title="${[health.text, note(u)].filter(Boolean).join(' · ')}"></a><i class="ups-dot ${health.level}"></i><b>${upsName(u)}</b><span class="ups-line-state">${state.text}</span>${batteryBar(u)}<span class="ups-line-time">${minutes(u.battery.runtime_minutes)}</span>${alertTools(u)}</div>`;
 }
 
 export function fillUps(article, w, ctx) {

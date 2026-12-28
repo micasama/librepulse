@@ -4401,5 +4401,27 @@
   "note": "Leurs coupures ne sont plus signalées ; erreurs et boucles le restent. Le choix d'un administrateur est gardé sur le serveur pour tout le monde.",
   "sheet_watch": "Port à surveiller",
   "sheet_ignored": "Port ignoré : ses coupures ne sont plus signalées"
+ },
+ "ignored_alerts": {
+  "ignore_help": "Ne plus signaler cette alerte, avec un commentaire obligatoire",
+  "count": {
+   "one": "{count} alerte ignorée",
+   "other": "{count} alertes ignorées"
+  },
+  "title": {
+   "one": "Ignorer une alerte",
+   "other": "Ignorer des alertes"
+  },
+  "edit_title": "Modifier le commentaire",
+  "title_list": "Alertes ignorées :",
+  "comment": "Commentaire",
+  "compulsory": "obligatoire",
+  "example": "Exemple : disque commandé, remplacement prévu le 12 janvier",
+  "for_all": "Votre choix vaut pour tout le monde.",
+  "for_me": "Votre choix ne vaut que dans ce navigateur.",
+  "comes_back": "L'alerte revient d'elle-même si elle s'aggrave ou touche un autre élément. Une nouvelle coupure est de nouveau signalée.",
+  "confirm": "Ignorer",
+  "by": "Ignorée par {user}, {date}",
+  "on": "Ignorée le {date}"
  }
 }

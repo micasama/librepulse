@@ -4401,5 +4401,27 @@
   "note": "Their outages are not reported any more; errors and loops still are. An administrator's choice is kept on the server for everybody.",
   "sheet_watch": "Port to watch",
   "sheet_ignored": "Port ignored: its outages are not reported any more"
+ },
+ "ignored_alerts": {
+  "ignore_help": "Stop reporting this alert, with a compulsory comment",
+  "count": {
+   "one": "{count} alert ignored",
+   "other": "{count} alerts ignored"
+  },
+  "title": {
+   "one": "Ignore an alert",
+   "other": "Ignore alerts"
+  },
+  "edit_title": "Edit the comment",
+  "title_list": "Alerts ignored:",
+  "comment": "Comment",
+  "compulsory": "required",
+  "example": "Example: disk ordered, to be replaced on 12 January",
+  "for_all": "Your choice applies to everybody.",
+  "for_me": "Your choice applies to this browser only.",
+  "comes_back": "The alert comes back by itself if it gets worse or affects another part, and a new outage is reported again.",
+  "confirm": "Ignore",
+  "by": "Ignored by {user}, {date}",
+  "on": "Ignored on {date}"
  }
 }

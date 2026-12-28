@@ -8,7 +8,7 @@
 
 import { html, render } from '../core/html.js';
 import { t } from '../core/i18n.js';
-import { load, loadOptional, DataError } from '../core/data.js';
+import { load, loadOptional } from '../core/data.js';
 import { link } from '../core/router.js';
 import { bitRate, dateTime, duration, number, speed, time } from '../core/format.js';
 import { icon, tileIcon } from '../core/icons.js';
@@ -16,10 +16,12 @@ import { brandPlate, loadBrands } from '../core/brands.js';
 import { osIcon } from '../core/os-icons.js';
 import { librenmsAdd, librenmsDevice } from '../core/settings.js';
 import { loadUps, placeOf } from '../core/ups.js';
+import { loadPoints, offline } from '../core/alerts.js';
 import { PICTURES, TABS, known, levelOf, loadEquipment, machineHealth, machineLink, machineModel, machineName, otherReasons, reasonText, size, sorted, systemOf, tabsOf, toWatch } from '../core/equipment.js';
 import { picture as devicePicture, tileName } from './home-tiles.js';
 import { FAMILIES, KINDS, inKind, inventory, kindOf } from '../core/inventory.js';
 import { applyWidths, chip, empty } from '../components/ui.js';
+import { alertChips, noteBadge, stateChip } from '../components/alert-notes.js';
 import { bindFollowed, followedButton } from '../components/device-dialog.js';
 import { mountFinder } from '../components/equipment-finder.js';
 import { supplies } from '../components/printer-card.js';
@@ -44,11 +46,10 @@ const dot = (level) => html`<i class="ups-dot ${level}"></i>`;
 const osLine = (m) => (m.os ? html`<span class="rk-os" title="${osDetail(m.os)}">${osIcon(m.os.family, 15)}<b>${[osName(m.os), m.os.release].filter(Boolean).join(' ')}</b></span>` : '');
 
 function head(m, alone) {
-  const health = machineHealth(m);
   const main = m.members[0];
   const about = [m.os ? '' : systemOf(m), ...m.members.filter((x) => x.role === 'card').map((x) => t('equipment.with_card', { card: roleName(x) })), main.address, m.location === main.address ? '' : m.location, main.uptime_seconds && main.reachable ? t('equipment.up_for', { duration: duration(main.uptime_seconds) }) : ''].filter(Boolean);
   return html`<div class="ups-head">${brandPlate(m.brand, html`<span class="ups-icon eq-icon ${m.kind}">${tileIcon(PICTURES[m.kind] || 'server', 19)}</span>`)}<h2>${alone ? machineName(m) : html`<a href="${machineLink(m)}">${machineName(m)}</a>`}</h2>
-      <span class="ups-model">${machineModel(m)}</span>${chip(health.level, health.text)}${otherReasons(m).map((r) => chip(r.level, reasonText(r)))}${osLine(m)}</div>
+      <span class="ups-model">${machineModel(m)}</span>${stateChip(m, machineHealth(m), 'offline')}${alertChips(m, otherReasons(m), reasonText)}${osLine(m)}</div>
     <p class="ups-facts">${about.join(' · ')} ${followedButton(m, 'modify-button')}</p>`;
 }
 
@@ -78,7 +79,7 @@ function drawing(m, alone = false) {
 }
 
 const volumes = (m, most) => (m.volumes.length ? html`<div class="eq-gauges">${m.volumes.slice(0, most).map(volumeGauge)}</div>` : '');
-const card = (m) => html`<section data-machine="${m.device_id}" class="card ups-card eq-card rk-card level-${levelOf(m.health)}">${head(m)}${drawing(m)}${m.detailed ? '' : html`<p class="note">${t(drawingOf(m) ? 'equipment.ping_drawn' : 'equipment.ping_help')}</p>`}</section>`;
+const card = (m) => html`<section data-machine="${m.device_id}" class="card ups-card eq-card rk-card level-${levelOf(m.alert)}">${head(m)}${drawing(m)}${m.detailed ? '' : html`<p class="note">${t(drawingOf(m) ? 'equipment.ping_drawn' : 'equipment.ping_help')}</p>`}</section>`;
 
 // ---- the page of one machine
 
@@ -137,7 +138,7 @@ const systemPart = (m, endpoints) => (m.os && m.detailed ? html`<div class="eq-s
 function page(m, endpoints) {
   const drawn = drawingOf(m);
   const lines = linesOf(m, endpoints);
-  return html`<section class="card ups-card eq-card eq-alone level-${levelOf(m.health)}">${head(m, true)}${old(m)}${m.detailed ? '' : html`<p class="note">${t(drawn ? 'equipment.ping_drawn' : 'equipment.ping_help')}</p>`}
+  return html`<section class="card ups-card eq-card eq-alone level-${levelOf(m.alert)}">${head(m, true)}${old(m)}${m.detailed ? '' : html`<p class="note">${t(drawn ? 'equipment.ping_drawn' : 'equipment.ping_help')}</p>`}
     ${drawing(m, true)}${drawn ? html`<p class="note rk-note">${t(isGenerated(m) ? 'equipment.made_note' : 'equipment.indicative')}</p>` : ''}${lines.some((l) => l.place) ? cables(m, lines) : ''}${opens(m) ? html`<div class="rk-views eq-inside${m.reachable ? '' : ' away'}"><figure>${inside(m)}<figcaption>${t('equipment.side.inside')}</figcaption></figure></div>` : ''}${drawn && !m.os ? gauges(m, true) : ''}
     ${systemPart(m, endpoints)}${dhcpScopes(m, true)}${guestList(m)}
     ${m.volumes.length ? html`<h3 class="eq-title">${t('equipment.volumes')}</h3>${volumes(m)}` : ''}
@@ -160,7 +161,7 @@ function showOne(main, asked, list, endpoints) {
 
 function stats(list) {
   const count = (test) => list.filter(test).length;
-  const [watch, off, ping] = [count((m) => toWatch(m) && m.reachable), count((m) => !m.reachable), count((m) => m.reachable && !m.detailed)];
+  const [watch, off, ping] = [count((m) => toWatch(m) && m.reachable), count(offline), count((m) => m.reachable && !m.detailed)];
   const watts = list.filter((m) => m.reachable && m.power_w !== null).reduce((n, m) => n + m.power_w, 0);
   const cells = [[number(list.length), 'followed', ''], [number(watch), 'to_watch', watch ? 'warning' : ''], [number(off), 'offline', off ? 'warning' : ''], ...(ping ? [[number(ping), 'ping', 'info']] : []),
     ...(watts ? [[known(watts, 'W'), 'power', '']] : [])];
@@ -195,28 +196,20 @@ function systemList(list, endpoints, asked) {
 function controller(m) {
   const cell = (value, text) => html`<span><b>${value}</b><small>${text}</small></span>`;
   const { wifi } = m;
-  return html`<section class="card wf-control">${brandPlate(m.brand, html`<span class="ups-icon eq-icon wifi_controller">${tileIcon('wifi', 19)}</span>`)}<div><h2><a href="${machineLink(m)}">${machineName(m)}</a> <small>${t('equipment.kind.wifi_controller')} ${machineModel(m)}</small></h2><p>${chip(machineHealth(m).level, machineHealth(m).text)} ${otherReasons(m).map((r) => chip(r.level, reasonText(r)))}</p></div>
+  return html`<section class="card wf-control">${brandPlate(m.brand, html`<span class="ups-icon eq-icon wifi_controller">${tileIcon('wifi', 19)}</span>`)}<div><h2><a href="${machineLink(m)}">${machineName(m)}</a> <small>${t('equipment.kind.wifi_controller')} ${machineModel(m)}</small></h2><p>${stateChip(m, machineHealth(m), 'offline')} ${alertChips(m, otherReasons(m), reasonText)}</p></div>
     ${followedButton(m, 'modify-button')}${wifi && wifi.access_points !== null ? cell(number(wifi.access_points), t('equipment.access_points', { count: wifi.access_points })) : ''}${wifi && wifi.licences_total ? cell(t('equipment.licences_used', { used: number(wifi.licences_used), total: number(wifi.licences_total) }), t('equipment.licences')) : ''}
     ${m.cpu_percent === null ? '' : cell(known(m.cpu_percent, '%'), t('equipment.cpu'))}${m.memory_percent === null ? '' : cell(known(m.memory_percent, '%'), t('equipment.memory'))}</section>`;
-}
-
-// The list of access points in error does not take the other tabs with it.
-async function loadPoints() {
-  try {
-    return await loadOptional('access_points');
-  } catch (error) {
-    if (!(error instanceof DataError)) throw error;
-    return null;
-  }
 }
 
 // ---- the overview: what needs a look, then one tile per kind
 
 function toLook(items) {
-  const list = items.filter((x) => x.followed && ['watch', 'offline'].includes(x.state)).sort((a, b) => (a.state === 'offline') - (b.state === 'offline'));
-  if (!list.length) return html`<section class="card eq-calm">${chip('ok', t('equipment.home.calm'))}</section>`;
+  const list = items.filter((x) => x.followed && !x.quiet && ['watch', 'offline'].includes(x.state)).sort((a, b) => (a.state === 'offline') - (b.state === 'offline'));
+  const ignored = items.filter((x) => x.own && x.own.ignored && x.own.ignored.length);
+  const quiet = ignored.length ? html`<p class="eq-quiet">${t('ignored_alerts.title_list')}${ignored.map((x) => html`<span><a href="${x.href}">${x.name}</a>${noteBadge(x.own)}</span>`)}</p>` : '';
+  if (!list.length) return html`<section class="card eq-calm">${chip('ok', t('equipment.home.calm'))}${quiet}</section>`;
   return html`<section class="card eq-look"><h2>${t('equipment.home.look')} <small>${number(list.length)}</small></h2><div class="eq-look-list">${list.slice(0, 12).map((x) => html`<a href="${x.href}" class="level-${x.level}">${dot(x.level)}<span><b>${x.name || x.addresses[0]}</b><small>${[kindName(x.kind), x.stateText].join(' · ')}</small></span></a>`)}</div>
-    ${list.length > 12 ? html`<a class="ups-open" href="${link(['equipment'], { state: list.some((x) => x.state === 'watch') ? 'watch' : 'offline' })}">${t('equipment.home.look_all', { count: list.length })} →</a>` : ''}</section>`;
+    ${list.length > 12 ? html`<a class="ups-open" href="${link(['equipment'], { state: list.some((x) => x.state === 'watch') ? 'watch' : 'offline' })}">${t('equipment.home.look_all', { count: list.length })} →</a>` : ''}${quiet}</section>`;
 }
 
 function overview({ items }, doc, firewalls) {
@@ -225,7 +218,7 @@ function overview({ items }, doc, firewalls) {
     const list = items.filter((x) => inKind(x, kind));
     if (!list.length) return '';
     const own = list.filter((x) => x.followed);
-    const [bad, watch] = [own.filter((x) => x.state === 'offline').length, own.filter((x) => x.state === 'watch').length];
+    const [bad, watch] = [own.filter((x) => x.state === 'offline' && !x.quiet).length, own.filter((x) => x.state === 'watch').length];
     const note = [own.length ? t('equipment.home.followed', { count: own.length }) : '', bad ? t('equipment.home.offline', { count: bad }) : '', watch ? t('equipment.home.watch', { count: watch }) : ''].filter(Boolean).join(' · ') || t('equipment.home.seen');
     return html`<a class="eq-kind${bad ? ' alert' : watch ? ' alert watch' : ''}" data-kind="${kind}" href="${link(['equipment'], { kind })}"><i>${tileIcon(kindPicture(kind), 26)}</i><span><b>${number(list.length)}</b><em>${kindName(kind)}</em><small>${note}</small></span></a>`;
   };
@@ -253,7 +246,7 @@ export async function show(main, route) {
   const kind = KINDS.includes(asked) ? asked : '';
   const of = Object.fromEntries(TABS.map((tab) => [tab, list.filter((m) => tabsOf(m).includes(tab))]));
   const total = (k) => stock.items.filter((x) => inKind(x, k)).length;
-  const watch = (k) => ['offline', 'watch'].find((state) => stock.items.some((x) => x.followed && inKind(x, k) && x.state === state));
+  const watch = (k) => ['offline', 'watch'].find((state) => stock.items.some((x) => x.followed && !x.quiet && inKind(x, k) && x.state === state));
   setHeader({ title: t('nav.equipment'), subtitle: kind ? `${kindName(kind)} · ${number(total(kind))}` : t('equipment.home.subtitle'), back: kind ? { href: link(['equipment']), text: t('equipment.back') } : true });
   if (!stock.items.length) {
     render(main, html`<section class="card">${empty(t('equipment.nothing'))}</section>`);

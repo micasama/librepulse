@@ -9,6 +9,7 @@ import { loadLoops, loopLink, loopTodo, loopWord, loopsToSee } from '../core/loo
 import { ageBanner } from '../core/age.js';
 import { loadUps } from '../core/ups.js';
 import { loadEquipment } from '../core/equipment.js';
+import { loadPoints, pointTotals } from '../core/alerts.js';
 import { kindOf } from '../core/inventory.js';
 import { duration } from '../core/format.js';
 import { link, replaceQuery, parseHash } from '../core/router.js';
@@ -219,12 +220,13 @@ function modeBar(bar) {
 export async function show(main, route) {
   const network = await load('switches');
   const shown = perimeter(boardEntities(), network);   // entities of the dashboard on screen (3.2)
-  const doc = shown.switches(network);
+  let doc = shown.switches(network);
   const asked = route.query.get('show') || '';
   let open = asked === 'unused' ? 'free' : isTile(asked) ? asked : '';   // « unused »: name of the finding
   let chosen = chosenTiles(pref('home_tiles'));
-  const [schema, traffic, links, firewalls, loops, ups, equipment] = await Promise.all([loadOptional('schema'), loadOptional('traffic').then(shown.traffic), loadOptional('links').then(shown.links),
-    loadOptional('firewalls'), loadLoops().then(shown.loops), loadUps(), loadEquipment()]);
+  const [schema, traffic, links, firewalls, loops, ups, equipment, points] = await Promise.all([loadOptional('schema'), loadOptional('traffic').then(shown.traffic), loadOptional('links').then(shown.links),
+    loadOptional('firewalls'), loadLoops().then(shown.loops), loadUps(), loadEquipment(), loadPoints()]);
+  doc = { ...doc, access_points: pointTotals(doc.access_points, points, shown.limited ? new Set(doc.switches.map((s) => s.device_id)) : null) };
   keepLoops(loops);
   const loadEndpoints = () => loadOptional('endpoints').then(shown.endpoints);
   let endpoints = needsEndpoints([...chosen, open]) ? await loadEndpoints() : null;
