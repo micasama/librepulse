@@ -29,6 +29,7 @@
 .fw-members { display: grid; gap: 10px; }
 .fw-member { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 12px; border-radius: 14px;
   background: rgba(148, 163, 184, .05); border: 1px solid var(--border); }
+.fw-from { min-width: 0; } .fw-from .fw-facts { margin: 6px 0 0; text-align: right; }
 .fw-member h3 { margin: 0; font-size: 14px; text-transform: none; letter-spacing: 0; display: flex; gap: 8px; align-items: center; min-width: 0; }
 .fw-member h3 a { color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
 .fw-member h3 a:hover { text-decoration: underline; }

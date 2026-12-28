@@ -1,6 +1,6 @@
 # Data contract
 
-Version 1.7.0 — micasama — GPL-3.0-or-later
+Version 1.8.0 — micasama — GPL-3.0-or-later
 
 The collection engine writes JSON documents; the web interface only reads them. This contract is the only thing the
 two sides share: the interface never reads LibreNMS, the engine never builds HTML. A future LibreNMS plugin reuses
@@ -55,6 +55,10 @@ every device LibreNMS follows that is in no other document (switches, firewalls,
 `corrections.json`: `brand` and `location` of a device, and `followed` ({device_id: {name, location, brand, model}}), written by hand
 where SNMP gives nothing or a wrong value. The engine leaves its own documents as LibreNMS reads them (it only looks for the logos of
 these brands); a reader puts these values in their place, as `ui/core/written.js` does.
+
+Added in 1.8.0 (LibrePulse 3.3): `catalogue` of a firewall box (`firewalls.json`) and of a machine of kind `other` or `wifi_controller`
+(`equipment.json`): the ports of its model in the NetBox device type library, null when the model is not known for sure. `catalogue` of
+`server.json`: the file in use, its date and where it comes from. `device_catalogue` in the values of `settings.json`.
 
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.
@@ -174,6 +178,11 @@ prove a real machine. `ports[].slot` is the PCI bus: it groups the ports of one 
 `dhcp` comes from the Windows DHCP server, `guests` from the hosts LibreNMS lists the virtual machines of (VMware, Proxmox, libvirt, XCP-ng).
 `other` is a device whose LibreNMS type is none of the above: router, box, controller, often behind ping. In `consumables` a toner is
 `warning` from 10 % left and a paper tray when empty; a drum or a waste box is `unknown`: the brands do not agree on what 0 % means.
+
+**Catalogue** (`catalogue` of a firewall or of a machine) — a fallback, for the models the interface has no drawing for. `sockets` gives the ports
+in the order of the library, by runs of one kind (`rj45`, `sfp`, `sfp+`, `sfp28`, `qsfp`, `mgmt`); the library does not say where they
+are on the box, and it can be wrong. `units` is 0 for a box that is not a rack one, `supplies` is 0 when not known. The model is matched
+strictly (`librepulse/sources/catalogue.py`): several devices with other ports under one name, or many fewer ports than LibreNMS reads, give null.
 
 **Loops** (`loops.json`) — found by `librepulse/analysis/loops.py` from the broadcast each port receives (read by LibreNMS
 at each poll), always clues to check on site. `level`: `probable` (the only one that raises the red band), `possible`,

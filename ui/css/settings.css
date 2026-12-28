@@ -122,6 +122,8 @@ dialog.settings-dialog:not(.tile-dialog) { height: min(820px, 92vh); max-height:
 .check-line > b { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; color: #fff; background: var(--muted); flex: none; }
 .check-line.ok > b { background: #10B981; } .check-line.critical > b { background: #EF4444; } .check-line.warning > b { background: #F59E0B; }
 .check-line small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.settings-text + .settings-actions { margin-top: 10px; }
+.settings-check + .check-summary { margin: 10px 0; }
 .check-summary { padding: 9px 12px; border-radius: 10px; font-weight: 700; }
 .check-summary.ok { background: rgba(16, 185, 129, .14); color: #34D399; } .check-summary.critical { background: rgba(239, 68, 68, .14); color: #F87171; }
 

@@ -13,6 +13,7 @@
 
 /* faceplates: dark metal in both themes */
 .rk-views { display: grid; gap: 10px; margin: 8px 0 12px; }
+.rk-views.small > svg.rk { max-width: 260px; margin: 0 auto; }
 .rk-views figure { margin: 0; min-width: 0; }
 .rk-views figcaption { margin-top: 3px; font-size: 11.5px; color: var(--muted); }
 .rk-views.tower { grid-template-columns: 1fr 1fr; justify-items: center; }

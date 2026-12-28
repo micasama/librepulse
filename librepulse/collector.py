@@ -42,7 +42,7 @@ from .librenms import LibreNMS, LibreNMSError, open_librenms
 from .librenms import settings as db_settings
 from .librenms.queries import MAC_MAX_AGE_DAYS
 from .outputs.documents import Writer
-from .sources import inputs
+from .sources import catalogue, inputs
 from .sources import memory as M
 from .sources.brands import logos
 from .sources.dns import ReverseDns
@@ -266,10 +266,17 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
             access_points=ap_summary,
         ),
     )
-    writer.write('firewalls', 'firewalls.json', dict(firewalls=_firewalls(lnms, switches, net)))
+    known = catalogue.load(opt.state_dir)
+    firewalls = _firewalls(lnms, switches, net)
+    for box in (box for pair in firewalls for box in pair['members']):
+        box['catalogue'] = catalogue.find(known, box['brand'], box['model'], len(box['interfaces']))
+    writer.write('firewalls', 'firewalls.json', dict(firewalls=firewalls))
     ups = _ups(lnms, log)
     drawn = [sw['summary']['device_id'] for sw in switches] + [u['device_id'] for u in ups]
     equipment = _equipment(lnms, drawn, log)
+    for m in equipment:  # servers, storage and printers have their own drawings
+        unknown = m['kind'] in ('other', 'wifi_controller')
+        m['catalogue'] = catalogue.find(known, m['brand'], m['model'], len(m['ports'])) if unknown else None
     writer.write('ups', 'ups.json', dict(ups=ups))
     writer.write('equipment', 'equipment.json', dict(equipment=equipment))
     brands = {x['brand'] for x in ups + equipment} | inputs.brands(os.path.join(opt.data_dir, 'corrections.json'))

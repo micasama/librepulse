@@ -2526,7 +2526,43 @@
    "none": "no logo in LibreNMS"
   },
   "brand_reset": "Remove",
-  "brand_applied": "Logo of {brand} saved."
+  "brand_applied": "Logo of {brand} saved.",
+  "catalogue": {
+   "label": "Faceplate catalogue",
+   "use": "Use the NetBox catalogue for unknown models",
+   "help": "Firewalls, Wi-Fi access points and other devices LibrePulse has no drawing for: number and kind of ports taken from the catalogue of the NetBox community. The drawings of LibrePulse, the ports LibreNMS reads and your choices always come first.",
+   "address": "Address of the catalogue",
+   "update": "Update",
+   "importing": "Import a file",
+   "state": {
+    "one": "{shown} model · catalogue of {date}, {origin}",
+    "other": "{shown} models · catalogue of {date}, {origin}"
+   },
+   "origin": {
+    "shipped": "comes with LibrePulse",
+    "downloaded": "downloaded",
+    "imported": "imported"
+   },
+   "none": "The catalogue cannot be read on the server",
+   "note": "Without Internet, the catalogue that comes with LibrePulse is enough. Data of the NetBox community (CC0 licence), without the pictures. Nothing about your network is sent.",
+   "admin": "Only an administrator can update the catalogue.",
+   "waiting": "Requested: the server does it within a minute.",
+   "done": "Catalogue up to date. The fronts follow at the next collection (5 minutes).",
+   "bad_address": "An https:// address is expected",
+   "bad_file": "This file is not a LibrePulse catalogue (.json.gz)",
+   "failed": "Catalogue not updated: {reason}",
+   "error": {
+    "unreachable": "the server cannot reach this address",
+    "refused": "the address refuses access",
+    "http": "no file at this address",
+    "too_large": "the file is too large",
+    "format": "it is not a LibrePulse catalogue",
+    "address": "address refused (https, Internet only)",
+    "older": "older than the one that comes with LibrePulse",
+    "unreadable": "the file received cannot be read",
+    "unknown": "error on the server, see the Server page"
+   }
+  }
  },
  "settings_panel": {
   "groups": "Settings sections",
@@ -2737,7 +2773,9 @@
    "ssl_check": "Certificate check",
    "restart": "Service restart",
    "invalid": "Invalid request",
-   "maintenance": "LibreNMS command"
+   "maintenance": "LibreNMS command",
+   "catalogue_update": "Faceplate catalogue updated",
+   "catalogue_import": "Faceplate catalogue imported"
   },
   "request_state": {
    "pending": "waiting",
@@ -3255,7 +3293,8 @@
    "confirmed": "confirmed",
    "to_confirm": "to confirm",
    "refused": "drawing refused",
-   "unknown": "drawing to choose"
+   "unknown": "drawing to choose",
+   "catalogue": "NetBox catalogue"
   },
   "role": {
    "active": "active",
@@ -3382,7 +3421,8 @@
   "not_firewall": "It is not a firewall",
   "source": {
    "drawn": "Drawn from the documentation of the vendor.",
-   "listed": "Number and kind of ports from the documentation of the vendor; their exact place is indicative."
+   "listed": "Number and kind of ports from the documentation of the vendor; their exact place is indicative.",
+   "netbox": "Front from the NetBox catalogue: the place of the ports is indicative."
   },
   "note": {
    "wifi": "The Wi-Fi version (W) has the same drawing, with its antennas.",

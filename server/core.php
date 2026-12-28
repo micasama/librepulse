@@ -34,7 +34,7 @@ namespace LibrePulse;
 require_once __DIR__ . '/logs.php';
 require_once __DIR__ . '/accounts.php';
 
-const CONTRACT_VERSION = '1.7.0';
+const CONTRACT_VERSION = '1.8.0';
 const DEVICE_TYPES = [
     'workstation', 'laptop', 'phone', 'printer', 'camera', 'access_point', 'server', 'storage', 'virtual_machine',
     'virtual_host', 'building_automation', 'payment_terminal', 'access_control', 'audio_video', 'firewall',
@@ -43,11 +43,14 @@ const DEVICE_TYPES = [
 ];
 const USER_ACTIONS = ['whoami', 'collect', 'set_account'];
 const ADMIN_ACTIONS = ['set_device', 'remove_device', 'set_followed', 'set_naming_pattern', 'remove_naming_pattern', 'set_dns', 'set_news', 'set_settings', 'remove_settings',
-    'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart', 'log'];
-const QUEUED = ['collect', 'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart'];
+    'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart', 'log',
+    'catalogue_update', 'catalogue_import'];
+const QUEUED = ['collect', 'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart',
+    'catalogue_update', 'catalogue_import'];
 // LibreNMS commands an administrator may run (librepulse/server/maintenance.py): name => takes a switch
 const MAINTENANCE = ['ping' => true, 'poll' => true, 'discover' => true, 'fetch_ouis' => false, 'validate' => false];
 const RESTARTABLE = '/^(nginx|apache2|httpd|php[0-9.]*-fpm|mariadb|mysql|mysqld|rrdcached|redis-server|redis|snmpd|librenms)\.service$|^librenms-scheduler\.timer$/';
+const MAX_CATALOGUE = 1500000;     // of a catalogue file, as librepulse/sources/catalogue.py
 const MAX_BODY = 3145728;          // 3 MiB: the common settings may carry a logo and a background picture
 // Common settings of every browser (« Paramètres > Enregistrement »): name => type. The page checks them again.
 const SETTINGS = [
@@ -57,7 +60,7 @@ const SETTINGS = [
     'home_tiles' => 'list', 'home_blocks' => 'list', 'entity_order' => 'list', 'switch_order' => 'list',
     'ignored_switches' => 'list', 'watched_ports' => 'list', 'single_power_switches' => 'list', 'single_power_models' => 'list', 'widgets' => 'list',
     'map_places' => 'object', 'slow_verdicts' => 'object', 'desk_verdicts' => 'object', 'ignored_ports' => 'object', 'ignored_alerts' => 'object', 'watched_names' => 'object', 'faceplate_styles' => 'object', 'entity_icons' => 'object',
-    'brand_logos' => 'images', 'firewall_models' => 'object', 'tv_layout' => 'text', 'librenms_url' => 'text', 'librenms_logo' => 'text', 'librenms_logo_image' => 'image',
+    'brand_logos' => 'images', 'firewall_models' => 'object', 'device_catalogue' => 'bool', 'tv_layout' => 'text', 'librenms_url' => 'text', 'librenms_logo' => 'text', 'librenms_logo_image' => 'image',
     'news_home_on' => 'bool', 'news_home' => 'text', 'news_home_speed' => 'text', 'news_tv_on' => 'bool', 'news_tv' => 'text',
     'news_tv_seconds' => 'int', 'news_filter' => 'text', 'news_done' => 'list',
     'tv_effects' => 'text', 'tv_effects_auto' => 'bool', 'tv_hive_seconds' => 'int', 'tv_hive_page' => 'int', 'tv_hive_open' => 'text',
@@ -650,6 +653,29 @@ function queued_args(array $s, array $body): array
             $f = $body['file'] ?? null;
             return is_string($f) && preg_match('/^librepulse-backup-\d{4}-\d\d-\d\d\.tar\.gz$/', $f)
                 ? ['file' => $f] : reply(400, ['error' => 'invalid']);
+        case 'catalogue_update':
+            $u = $body['url'] ?? null;
+            return is_string($u) && preg_match('#^https://[^\s"<>]{4,290}$#D', $u) ? ['url' => $u] : reply(400, ['error' => 'invalid']);
+        case 'catalogue_import':                     // the file goes beside the request, which only has its name
+            $c = $body['content'] ?? null;
+            $raw = is_string($c) ? base64_decode($c, true) : false;
+            if ($raw === false || strlen($raw) > MAX_CATALOGUE || !str_starts_with($raw, "\x1f\x8b")) {
+                reply(400, ['error' => 'invalid']);
+            }
+            $name = 'catalogue-' . hash('sha256', $raw) . '.gz';
+            $waiting = glob($s['REQUESTS_DIR'] . '/catalogue-*.gz') ?: [];
+            foreach ($waiting as $f) {               // left by a request that was never done
+                if ((int)@filemtime($f) < time() - 3600) {
+                    @unlink($f);
+                }
+            }
+            if (count($waiting) >= 5) {
+                reply(429, ['error' => 'busy']);
+            }
+            if (file_put_contents($s['REQUESTS_DIR'] . "/$name", $raw) !== strlen($raw)) {
+                reply(500, ['error' => 'write']);
+            }
+            return ['file' => $name];
         case 'maintenance':
             $c = $body['command'] ?? null;
             if (!is_string($c) || !isset(MAINTENANCE[$c])) {

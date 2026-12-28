@@ -2526,7 +2526,43 @@
    "none": "pas de logo dans LibreNMS"
   },
   "brand_reset": "Retirer",
-  "brand_applied": "Logo de {brand} enregistré."
+  "brand_applied": "Logo de {brand} enregistré.",
+  "catalogue": {
+   "label": "Catalogue des façades",
+   "use": "Utiliser le catalogue NetBox pour les modèles inconnus",
+   "help": "Pare-feux, bornes Wi-Fi et autres équipements dont LibrePulse n'a pas de façade : nombre et type des ports pris dans le catalogue de la communauté NetBox. Les façades de LibrePulse, les ports relevés par LibreNMS et vos choix passent toujours avant.",
+   "address": "Adresse du catalogue",
+   "update": "Mettre à jour",
+   "importing": "Importer un fichier",
+   "state": {
+    "one": "{shown} modèle · catalogue du {date}, {origin}",
+    "other": "{shown} modèles · catalogue du {date}, {origin}"
+   },
+   "origin": {
+    "shipped": "livré avec LibrePulse",
+    "downloaded": "téléchargé",
+    "imported": "importé"
+   },
+   "none": "Catalogue illisible sur le serveur",
+   "note": "Sans Internet, le catalogue livré suffit. Données de la communauté NetBox (licence CC0), sans les photos. Rien sur votre réseau n'est envoyé.",
+   "admin": "Seul un administrateur peut mettre à jour le catalogue.",
+   "waiting": "Demandé : le serveur s'en occupe dans la minute.",
+   "done": "Catalogue à jour. Les façades suivent à la prochaine collecte (5 minutes).",
+   "bad_address": "Adresse en https:// attendue",
+   "bad_file": "Ce fichier n'est pas un catalogue de LibrePulse (.json.gz)",
+   "failed": "Catalogue non mis à jour : {reason}",
+   "error": {
+    "unreachable": "le serveur n'arrive pas à joindre cette adresse",
+    "refused": "l'adresse refuse l'accès",
+    "http": "aucun fichier à cette adresse",
+    "too_large": "fichier trop gros",
+    "format": "ce n'est pas un catalogue de LibrePulse",
+    "address": "adresse refusée (https, Internet seulement)",
+    "older": "plus ancien que celui livré avec LibrePulse",
+    "unreadable": "fichier reçu illisible",
+    "unknown": "erreur sur le serveur, voir la page Serveur"
+   }
+  }
  },
  "settings_panel": {
   "groups": "Rubriques des paramètres",
@@ -2737,7 +2773,9 @@
    "ssl_check": "Contrôle du certificat",
    "restart": "Relance d’un service",
    "invalid": "Demande invalide",
-   "maintenance": "Commande LibreNMS"
+   "maintenance": "Commande LibreNMS",
+   "catalogue_update": "Catalogue des façades mis à jour",
+   "catalogue_import": "Catalogue des façades importé"
   },
   "request_state": {
    "pending": "en attente",
@@ -3255,7 +3293,8 @@
    "confirmed": "confirmé",
    "to_confirm": "à confirmer",
    "refused": "façade refusée",
-   "unknown": "façade à choisir"
+   "unknown": "façade à choisir",
+   "catalogue": "catalogue NetBox"
   },
   "role": {
    "active": "actif",
@@ -3382,7 +3421,8 @@
   "not_firewall": "Ce n'est pas un pare-feu",
   "source": {
    "drawn": "Dessin fait d'après la documentation du constructeur.",
-   "listed": "Nombre et type de ports d'après la documentation du constructeur ; leur position exacte est indicative."
+   "listed": "Nombre et type de ports d'après la documentation du constructeur ; leur position exacte est indicative.",
+   "netbox": "Façade d'après le catalogue NetBox : place des ports indicative."
   },
   "note": {
    "wifi": "La version Wi-Fi (W) a la même façade, avec ses antennes.",

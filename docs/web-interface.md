@@ -35,7 +35,8 @@ ui/
                    background and entity icons chosen in « Paramètres »), loops (what is said of a loop), news (which alerts, in which order), brands (logos: chosen, else those of LibreNMS), os-icons, motion (smooth dragging and resizing)
   components/      ups-drawing (SVG drawing of a UPS), equipment-drawing (parts of a server or storage), rack (front, rear and inside of the models it knows: add one to `MODELS`) and rack-parts (ports, trays, power supplies), system-card (a virtual machine or a system), printer-card (toners and paper), rack-chassis (catalogue of the boxes of each maker, and the one made for an unknown model),
   rack-generic (their front and rear), device-drawing (printers, routers and other boxes), machine-links (cables of a machine to the ports of the switches, sheet of a port), equipment-finder (search, filters and list of the equipment, over `core/inventory.js`), ui (chips, bars, sortable tables...), faceplate (SVG drawing of a switch), chart (SVG lines),
-                   chassis (SVG drawing of a firewall from a list of parts), firewall-models (their catalogue: add a model there),
+                   chassis (SVG drawing of a firewall from a list of parts), firewall-models (their catalogue: add a model there), catalogue-models (a box from the
+                   NetBox catalogue, for the models without drawing),
                    commands (useful commands per switch family: dialog and port sheet lines, never run),
                    report (intervention sheet of a switch, printed from print/report.html),
                    settings-dialog (the « Paramètres » dialog and its thirteen tabs), maintenance (its LibreNMS commands), server-logs,
@@ -142,6 +143,7 @@ it); a foreign `Origin` is refused. Body at most 256 KiB, `{"action": ..., ...}`
 | `set_settings` `{values: {...}}` / `remove_settings` | admin | writes the common settings `settings.json` (the previous one is kept as `settings.json.previous`); unknown names are left out and listed in `ignored`; body up to 3 MiB (logo and background pictures) |
 | `dns_test` `{network}` / `dns_check` | admin | queues a reverse DNS test of a network / of the servers |
 | `mac_refresh` `{device_ids}` | admin | queues a forced re-read of the MAC tables by LibreNMS |
+| `catalogue_update` `{url}` / `catalogue_import` `{content}` (base64 of a `.json.gz` of 1.5 MB at most) | admin | queues the update of the NetBox catalogue, checked by the server before it replaces the one in use |
 | `backup` / `delete_backup` `{file}` / `ssl_check` | admin | queues a backup, its deletion, a certificate check |
 | `maintenance` `{command, device_id}` | admin | queues one LibreNMS command of a closed list: `ping`, `poll`, `discover` (with a switch), `fetch_ouis`, `validate`; its output lands in the `maintenance` document while it runs |
 | `restart` `{unit}` | admin | queues a service restart (only when `RESTART_SERVICES = yes`, only listed units, never cron) |

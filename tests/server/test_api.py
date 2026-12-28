@@ -6,6 +6,9 @@ The real LibreNMS session check (its Laravel application) is tried in the lab: d
 micasama - GPL-3.0-or-later
 """
 
+import base64
+import gzip
+import hashlib
 import json
 import os
 import shutil
@@ -109,7 +112,7 @@ class Api(unittest.TestCase):
 
     def queued(self):
         out = []
-        for n in sorted(os.listdir(self.dirs['requests'])):
+        for n in sorted(n for n in os.listdir(self.dirs['requests']) if n.endswith('.json')):
             with open(os.path.join(self.dirs['requests'], n), encoding='utf-8') as f:
                 out.append(json.load(f))
         return out
@@ -574,6 +577,23 @@ class Api(unittest.TestCase):
         ):
             with self.subTest(body=body):
                 self.assertEqual(self.api(body)[0], 400)
+
+    def test_catalogue_file_is_left_beside_the_request(self):
+        raw = gzip.compress(b'{}')
+        body = {'action': 'catalogue_import', 'content': base64.b64encode(raw).decode()}
+        self.assertEqual(self.api(body)[0], 200)
+        (args,) = [r['args'] for r in self.queued() if r['action'] == 'catalogue_import']
+        self.assertEqual(args, {'file': f'catalogue-{hashlib.sha256(raw).hexdigest()}.gz'})
+        with open(os.path.join(self.dirs['requests'], args['file']), 'rb') as f:
+            self.assertEqual(f.read(), raw)
+        for content in (None, '', 'not base64 !', base64.b64encode(b'plain text').decode(), ['x'],
+                        base64.b64encode(raw + b'x' * 1500000).decode()):  # fmt: skip
+            self.assertEqual(self.api({'action': 'catalogue_import', 'content': content})[0], 400)
+        url = 'https://example.org/device-catalogue.json.gz'
+        self.assertEqual(self.api({'action': 'catalogue_update', 'url': url})[0], 200)
+        for wrong in (None, 'http://example.org/x.gz', 'https://a b', url + '\n', 'https://' + 'x' * 400):
+            self.assertEqual(self.api({'action': 'catalogue_update', 'url': wrong})[0], 400)
+        self.assertEqual(self.api({'action': 'catalogue_update', 'url': url}, 'reader')[0], 403)
 
     def test_backup_download_for_administrators(self):
         self.assertEqual(self.call('backups/librepulse-backup-2026-12-01.tar.gz', 'reader')[0], 403)

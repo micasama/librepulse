@@ -13,7 +13,7 @@ librepulse/
   librenms/      the only access to the LibreNMS database: one read-only connection, named parameterised queries,
                  schema check (step 1)
   sources/       everything else read from outside: SNMP through `lnms snmp:walk` (PoE, combo ports), reverse DNS, public lists
-                 of security alerts and news (feeds), the engine's memory between runs, the inputs written by the interface
+                 of security alerts and news (feeds), ports of the models without drawing (catalogue), the engine's memory between runs, the inputs written by the interface
   analysis/      pure functions only: data in, data out, no file, no connection, no clock (`now` is an argument)
     recognition    type of a connected device, proof level and proof
     ports          faceplate ports, names of every brand, speed, errors, idle time, watch reason, slow ports
