@@ -1626,6 +1626,32 @@ class Browser(unittest.TestCase):
                     f.write(text)
         page.context.close()
 
+    def test_open_lists_are_opaque(self):
+        """The browser paints an open list itself: a see-through background gives light text on white (Windows)."""
+        page = self.page('fr-FR')
+        self.visit(page, '#/')
+        for theme in ('dark', 'light'):
+            page.evaluate('(theme) => { document.documentElement.dataset.theme = theme; }', theme)
+            for holder in ('settings-field', 'widget-target', 'eq-choice'):
+                with self.subTest(theme=theme, holder=holder):
+                    text, background = page.evaluate(
+                        """(holder) => {
+                          const label = document.createElement('label');
+                          label.className = holder;
+                          const list = document.createElement('select');
+                          list.append(document.createElement('option'), document.createElement('option'));
+                          label.append(list);
+                          document.querySelector('main').append(label);
+                          const style = getComputedStyle(list.options[1]);
+                          return [style.color, style.backgroundColor];
+                        }""",
+                        holder,
+                    )
+                    self.assertNotIn('rgba', background)
+                    dark = [sum(int(n) for n in re.findall(r'\d+', c)[:3]) < 380 for c in (text, background)]
+                    self.assertEqual(dark, [theme == 'light', theme == 'dark'])
+        page.context.close()
+
     def test_ignored_ports(self):
         """« Ignorer » on a port to watch: saved for everybody, silent everywhere, can be taken back."""
         page = self.page('fr-FR')

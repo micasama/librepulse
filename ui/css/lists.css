@@ -59,7 +59,7 @@ details > table { margin: 6px 0 12px; }
   border: 1px solid var(--border); background: color-mix(in srgb, var(--accent) 7%, transparent); font-size: 13px; }
 .dns-summary-items { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .dns-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
-.dns-add input, table.dns input.dns-edit, table.dns select { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 999px;
+.dns-add input, table.dns input.dns-edit, table.dns select { background: var(--field); color: var(--text); border: 1px solid var(--field-border); border-radius: 999px;
   padding: 7px 14px; font: inherit; transition: border-color .2s, box-shadow .2s; }
 table.dns select { border-radius: 10px; padding: 5px 10px; }
 .dns-add input:focus, table.dns input.dns-edit:focus, table.dns select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79, 140, 255, .18); }

@@ -7,6 +7,8 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 
 - **Câble débranché entre deux ports d'un même switch** : « relié au même switch » disparaît à la collecte qui suit, dès qu'un des deux ports est
   inactif, sans attendre la découverte de LibreNMS (toutes les 6 heures).
+- **Listes déroulantes lisibles** : une fois ouvertes sous Windows, certaines montraient un texte clair sur fond blanc (choix du switch dans
+  « Maintenance LibreNMS »). Fond plein et bordure plus nette, en sombre et en clair.
 
 ## 3.2.1 — 28/12/2026
 
