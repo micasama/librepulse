@@ -10,6 +10,8 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   le navigateur gardait d'anciens fichiers et les mélangeait avec ceux de la nouvelle version. Les fichiers de la page ont maintenant une
   adresse nouvelle à chaque installation. Rien n'est à vider ni à recharger de force sur les postes.
 - **Onglet resté ouvert pendant une mise à jour** : une page qui ne se charge plus recharge LibrePulse toute seule, une fois.
+- **Boucle visible sur la vignette du switch** : l'accueil écrit « Boucle possible » (orange) ou « Boucle probable » (rouge) et le port en
+  cause sur la vignette du switch, qui s'ouvre sur ce port. Le site le dit aussi, et le filtre « Avec alertes » en tient compte.
 - Un port décrit comme celui d'un hôte de machines virtuelles (ESXi, Hyper-V, Proxmox) n'est plus annoncé comme menant à un switch non suivi.
 
 ## 3.2.0 — 28/12/2026

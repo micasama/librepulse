@@ -5,7 +5,7 @@
 import { html, render } from '../core/html.js';
 import { t, code } from '../core/i18n.js';
 import { load, loadOptional } from '../core/data.js';
-import { loadLoops } from '../core/loops.js';
+import { loadLoops, loopLink, loopTodo, loopWord, loopsToSee } from '../core/loops.js';
 import { ageBanner } from '../core/age.js';
 import { loadUps } from '../core/ups.js';
 import { loadEquipment } from '../core/equipment.js';
@@ -49,8 +49,18 @@ const freeCount = (sw, days) => sw.findings.filter((f) => f.kind === 'unused' &&
 // minutes for the MAC tables of n switches, then the ARP tables (2.10.1)
 const macMinutes = (n) => Math.round(Math.max(1, Math.ceil(n / 4) * 0.5 + 1));
 
+// Loops to see of the switches of the page, {device_id: [loop]}, the probable ones first; read with the page.
+let loopsOf = new Map();
+const loopsOn = (sw) => loopsOf.get(sw.device_id) || [];
+function keepLoops(doc) {
+  loopsOf = new Map();
+  const list = loopsToSee(doc);
+  [...list.filter((x) => x.level === 'probable'), ...list.filter((x) => x.level === 'possible')]
+    .forEach((x) => loopsOf.set(x.device_id, [...(loopsOf.get(x.device_id) || []), x]));
+}
+
 function hasAlert(sw) {
-  return unreachableAlert(sw) || healthDown(sw) || kindCount(sw, 'errors') > 0 || watched(sw) > 0;
+  return loopsOn(sw).length > 0 || unreachableAlert(sw) || healthDown(sw) || kindCount(sw, 'errors') > 0 || watched(sw) > 0;
 }
 
 function blockOrder() {
@@ -82,7 +92,18 @@ const organiseTile = () => html`<button type="button" class="organise-tile" data
 // While organising, « Ajouter une vignette » takes its place in the first group: no tile moves.
 const addTileButton = () => html`<button type="button" class="tile-add" title="${t('home.tile_add')}">${icon('plus', 22)}<span>${t('home.tile_add')}</span></button>`;
 
+// Line « Boucle possible · port … » of a switch card (3.2.1), with what to do in its bubble.
+function loopLine(list) {
+  if (!list.length) return '';
+  const [x] = list;
+  return html`<div class="sw-loop ${x.level}" title="${list.map((l) => `${loopWord(l)} · ${loopTodo(l)}`).join('\n')}">${icon('refresh', 14)}<b>${loopWord(x)}</b>
+    <span>${x.port_id ? t('loops.port', { port: x.port }) : t('home.loop_port_unknown')}</span>${list.length > 1 ? html`<em>+${list.length - 1}</em>` : ''}</div>`;
+}
+
 function switchCard(sw, days) {
+  const loops = loopsOn(sw);
+  const looped = loops.length ? ` looped ${loops[0].level}` : '';
+  const href = loops.length ? loopLink(loops[0]) : link(['switch', sw.device_id]);   // the card opens on the port to look at
   const used = sw.ports_total ? Math.round((100 * sw.ports_up) / sw.ports_total) : 0;
   const errors = kindCount(sw, 'errors');
   const watch = watched(sw);
@@ -93,17 +114,17 @@ function switchCard(sw, days) {
   const offline = !sw.reachable && !isIgnored(sw);
   if (offline) {
     const ago = sw.last_polled_at ? duration(Math.max(60, Math.round(Date.now() / 1000 - sw.last_polled_at))) : '';
-    return html`<a class="sw offline${picked.has(sw.device_id) ? ' chosen' : ''}" href="${link(['switch', sw.device_id])}" data-id="${sw.device_id}" data-search="${[sw.name, sw.hostname, sw.location, sw.model].join(' ').toLowerCase()}">
+    return html`<a class="sw offline${looped}${picked.has(sw.device_id) ? ' chosen' : ''}" href="${href}" data-id="${sw.device_id}" data-search="${[sw.name, sw.hostname, sw.location, sw.model].join(' ').toLowerCase()}">
     <div class="sw-head">${grip()}<span class="dot ignored"></span><span class="name">${sw.name}</span><span class="offline-badge">${t('home.offline_badge')}</span><i class="check"></i></div>
-    <div class="info">${sw.model || ' '}</div><div class="info">${sw.hostname}${sw.location ? ` · ${sw.location}` : ''}</div>
+    ${loopLine(loops)}<div class="info">${sw.model || ' '}</div><div class="info">${sw.hostname}${sw.location ? ` · ${sw.location}` : ''}</div>
     <div class="mini"><i data-w="${used}"></i></div>
     <div class="bottom"><span>${t('home.ports_up', { up: sw.ports_up, total: sw.ports_total })}</span>
       ${ago ? chip('muted', t('home.offline_since', { ago }), t('home.unreachable_short')) : ''}
       ${free ? chip('muted', t('home.free', { count: free }), t('home.chip_help.free', { count: days })) : ''}</div></a>`;
   }
-  return html`<a class="sw${picked.has(sw.device_id) ? ' chosen' : ''}" href="${link(['switch', sw.device_id])}" data-id="${sw.device_id}" data-search="${[sw.name, sw.hostname, sw.location, sw.model].join(' ').toLowerCase()}">
+  return html`<a class="sw${looped}${picked.has(sw.device_id) ? ' chosen' : ''}" href="${href}" data-id="${sw.device_id}" data-search="${[sw.name, sw.hostname, sw.location, sw.model].join(' ').toLowerCase()}">
     <div class="sw-head">${grip()}<span class="dot ${sw.reachable ? 'ok' : isIgnored(sw) ? 'ignored' : 'down'}"></span><span class="name">${sw.name}</span><span class="arrow">→</span><i class="check"></i></div>
-    <div class="info">${sw.model || ' '}</div><div class="info">${sw.hostname}${sw.location ? ` · ${sw.location}` : ''}</div>
+    ${loopLine(loops)}<div class="info">${sw.model || ' '}</div><div class="info">${sw.hostname}${sw.location ? ` · ${sw.location}` : ''}</div>
     <div class="mini"><i data-w="${used}"></i></div>
     <div class="bottom"><span>${t('home.ports_up', { up: sw.ports_up, total: sw.ports_total })}</span>
       ${sw.reachable ? '' : isIgnored(sw) ? chip('muted', t('home.unreachable_ignored'), t('home.chip_help.ignored')) : chip('critical', t('home.unreachable_short'))}
@@ -134,14 +155,17 @@ function entityCards(doc, query, filters, opened) {
     const broken = list.filter(healthDown).length;
     const errors = sum((s) => kindCount(s, 'errors'));
     const watch = sum(watched);
+    const looping = (level) => sum((s) => loopsOn(s).filter((x) => x.level === level).length);
+    const [probable, possible] = [looping('probable'), looping('possible')];
     const outages = sum((s) => s.outages_24h || 0);
     const free = sum((s) => freeCount(s, days));
     const up = sum((s) => s.ports_up);
     const total = sum((s) => s.ports_total);
     const used = total ? Math.round((100 * up) / total) : 0;
-    const state = down || broken || errors ? 'critical' : watch ? 'warning' : 'ok';
+    const state = probable || down || broken || errors ? 'critical' : possible || watch ? 'warning' : 'ok';
     const open = searching || opened.has(e.id) || mode === 'sel';
-    const facts = [down ? t('home.unreachable_count', { count: down }) : '', broken ? t('home.components_down', { count: broken }) : '',
+    const facts = [probable ? t('home.loops.count.probable', { count: probable }) : '', possible ? t('home.loops_possible', { count: possible }) : '',
+      down ? t('home.unreachable_count', { count: down }) : '', broken ? t('home.components_down', { count: broken }) : '',
       errors ? t('home.ports_in_error', { count: errors }) : '', watch ? t('home.ports_to_watch', { count: watch }) : ''].filter(Boolean).join(', ');
     const word = facts || t('home.all_good');
     const card = (index) => html`<section class="entity state-${state}${open ? ' open' : ''}${firstDraw ? ' appear' : ''} delay-${Math.min(index, 9)}" data-entity="${e.id}">
@@ -201,6 +225,7 @@ export async function show(main, route) {
   let chosen = chosenTiles(pref('home_tiles'));
   const [schema, traffic, links, firewalls, loops, ups, equipment] = await Promise.all([loadOptional('schema'), loadOptional('traffic').then(shown.traffic), loadOptional('links').then(shown.links),
     loadOptional('firewalls'), loadLoops().then(shown.loops), loadUps(), loadEquipment()]);
+  keepLoops(loops);
   const loadEndpoints = () => loadOptional('endpoints').then(shown.endpoints);
   let endpoints = needsEndpoints([...chosen, open]) ? await loadEndpoints() : null;
   setHeader({ title: appTitle(doc.organisation), subtitle: appSubtitle(network.switches.length), back: false });
