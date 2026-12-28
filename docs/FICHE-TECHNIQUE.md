@@ -1,10 +1,10 @@
 # Fiche technique
 
-LibrePulse 3.1.1 en une page. Installation : [notice courte](NOTICE.md) ou [guide](GUIDE.md).
+LibrePulse 3.2.1 en une page. Installation : [notice courte](NOTICE.md) ou [guide](GUIDE.md).
 
 | | |
 |---|---|
-| **Rôle** | montrer les switchs suivis par LibreNMS comme dans la baie : façades, ports, appareils branchés, liaisons, pare-feux, bornes Wi-Fi |
+| **Rôle** | montrer les switchs suivis par LibreNMS comme dans la baie : façades, ports, appareils branchés, liaisons ; et les autres équipements : serveurs, stockages, onduleurs, pare-feux, bornes Wi-Fi, imprimantes |
 | **Où** | sur le serveur LibreNMS, à côté de lui ou en plugin ; page `https://<LibreNMS>/librepulse/` |
 | **Licence** | GPL-3.0-or-later, sans garantie |
 | **Langues** | français, anglais |
@@ -28,8 +28,8 @@ Navigateurs : Chromium (Chrome, Edge) et Firefox ; Safari n'a pas été essayé.
 
 | Compte LibreNMS | Droits |
 |---|---|
-| Administrateur (`admin`) | tout sauvegardes, maintenance LibreNMS, logs du serveur | un appareil, régler les DNS, enregistrer les réglages communs, sauvegardes, maintenance LibreNMS |
-| Lecture globale (`global-read`) | tout voir, demander un nouveau relevé ; à donner au compte d'un écran TV |
+| Administrateur (`admin`) | tout voir ; corriger un appareil, ignorer une alerte ou un port pour tout le monde, régler les DNS, enregistrer les réglages communs, sauvegardes, maintenance LibreNMS, logs du serveur |
+| Lecture globale (`global-read`) | tout voir, demander un nouveau relevé, arranger son accueil ; à donner au compte d'un écran TV |
 | Autre compte, ou limité à quelques appareils | refusé (403) |
 | Sans session | renvoyé vers la connexion de LibreNMS, second facteur compris |
 
@@ -42,6 +42,8 @@ accès de plus à celui qui le regarde.
   la carte « Switchs de bureau » (`--desk-map`), écrite dans les tables `custom_map*`.
 - **Équipements** : aucune configuration n'est changée, aucun mot de passe n'est demandé. Les commandes de port sont à
   copier à la main.
+- **Corrections et choix** : nom, lieu, marque et modèle écrits à la main, alertes et ports ignorés sont gardés par LibrePulse,
+  jamais écrits dans LibreNMS.
 - **Croisement des sources** : LLDP/CDP, spanning tree, tables MAC et ARP. Une liaison que personne n'annonce n'est tracée
   que si le spanning tree et les tables MAC sont d'accord.
 - **Boucles et tempêtes de broadcast** : déduites des compteurs de broadcast que LibreNMS relève sur chaque port. Alerte au
@@ -73,9 +75,11 @@ navigateur de l'écran lit alors la station chez la radio, et les Paramètres in
   vrai switch à côté.
 - **Pare-feux** : Stormshield, Fortinet, Palo Alto, Sophos, Netgate (pfSense), Deciso (OPNsense), avant et arrière. Ils sont
   regroupés par paire, et leur haute disponibilité est dite prouvée, déduite, coupée ou inconnue.
-- **Serveurs et stockages** : toutes les marques, avec un schéma des composants que LibreNMS relève. Avant et arrière dessinés
-  pour les Dell PowerEdge 1U (R2x0 à R6xx), PowerStore et Data Domain, les Synology de bureau et les QNAP 1U à quatre baies, d'après
-  les guides des fabricants : emplacement des cartes et nombre de baies vides indicatifs.
+- **Serveurs et stockages** : toutes les marques. Façade dessinée pour de nombreux modèles (Dell, HPE, Lenovo, IBM, Cisco, Fujitsu,
+  Huawei, Supermicro, Oracle, NetApp, Pure Storage, Synology, QNAP…) ; un modèle inconnu a un boîtier fait d'après ce que LibreNMS
+  relève, et la page le dit. Dessin le plus détaillé pour les Dell PowerEdge 1U (R2x0 à R6xx), PowerStore et Data Domain, les Synology
+  de bureau et les QNAP 1U à quatre baies. Emplacement des cartes et nombre de baies vides indicatifs.
+- **Onduleurs, bornes Wi-Fi, imprimantes, routeurs et autres** : tout ce que LibreNMS suit, avec état et alertes.
 - **Logos** : ceux du LibreNMS installé, jamais livrés avec LibrePulse. Les icônes de systèmes et les marques Dell et Synology
   des façades viennent de simple-icons (CC0) ; chaque marque appartient à son propriétaire.
 - **Appareils branchés** : type donné avec son niveau de preuve ; conventions de nommage (`pc-####`, `mitel ####`…) au

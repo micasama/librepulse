@@ -6,7 +6,7 @@ pas arrêté. Résumé en une page : [fiche technique](FICHE-TECHNIQUE.md). Le d
 ## Ce que LibrePulse fait, et ne fait pas
 
 - Il **lit** la base de LibreNMS toutes les 5 minutes, avec un compte qui n'a que le droit de lecture.
-- Il ne se connecte à aucun switch et ne change la configuration d'aucun équipement. Les commandes affichées dans la
+- Il ne se connecte à aucun équipement et ne change la configuration d'aucun équipement. Les commandes affichées dans la
   fiche d'un port sont à copier à la main.
 - Lectures sur le réseau : l'état PoE, demandé par LibreNMS lui-même en SNMP (`POE = no` dans les réglages la
   coupe), et le DNS inverse des adresses vues.
@@ -77,10 +77,20 @@ globale** (`global-read`) dans LibreNMS ; un compte limité à quelques appareil
 
 ## Mettre à jour une version déjà installée
 
-Depuis le dossier de la nouvelle archive, les mêmes commandes : `sudo ./install.sh --precheck`, `sudo ./install.sh`, puis
-`sudo ./install.sh --check`. Les réglages, les données et la façon d'afficher la page (plugin ou à côté de LibreNMS) sont
-gardés. Depuis la 3.0.4, la page n'est plus ouverte qu'aux administrateurs et à la lecture globale : penser au compte de
-l'écran TV.
+Depuis le dossier de la nouvelle archive, les mêmes commandes, sans `--plugin` :
+
+```sh
+sudo ./install.sh --precheck
+sudo ./install.sh
+sudo ./install.sh --check
+```
+
+Les réglages, les données et la façon d'afficher la page (plugin ou à côté de LibreNMS) sont gardés. Rien n'est à vider sur les
+postes : un onglet resté ouvert se recharge tout seul (avant la 3.1.1, le recharger une fois avec F5). Le pas à pas complet et le
+retour à la version précédente sont dans le [guide](GUIDE.md#mettre-à-jour).
+
+En venant d'une version d'avant la 3.0.4, la page n'est plus ouverte qu'aux administrateurs et à la lecture globale : penser au
+compte de l'écran TV.
 
 ## Couper ou retirer
 

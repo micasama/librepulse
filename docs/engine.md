@@ -11,7 +11,7 @@ The engine reads LibreNMS (read-only), works out what the data means, and writes
 ```
 librepulse/
   librenms/      the only access to the LibreNMS database: one read-only connection, named parameterised queries,
-                 schema check (step 1)
+                 schema check
   sources/       everything else read from outside: SNMP through `lnms snmp:walk` (PoE, combo ports), reverse DNS, public lists
                  of security alerts and news (feeds), the engine's memory between runs, the inputs written by the interface
   analysis/      pure functions only: data in, data out, no file, no connection, no clock (`now` is an argument)
@@ -37,6 +37,8 @@ librepulse/
     faceplate      one switch: from the LibreNMS rows to its faceplate document and home page summary
   outputs/       the documents, written atomically; meta.json last
     librenms_map   the "desk switches" custom map in LibreNMS (separate command `desk-map`)
+  server/        what cron runs besides the engine: requests of the page, state of the server, backups, certificate, LibreNMS commands,
+                 security alerts and news, service restarts and system logs (root)
   config.py      settings of one organisation (the only place for them)
   collector.py   one run: sources -> analysis -> outputs
   anomalies.py   every problem met, with a stable code, written to anomalies.json
@@ -50,6 +52,9 @@ python3 -m librepulse collect --data <folder> --state <folder> [--config FILE] [
 python3 -m librepulse check-schema [--json]
 python3 -m librepulse news [--config FILE]
 python3 -m librepulse desk-map --data <folder> [--lang en|fr] [--dry-run] [--librenms-dir DIR] [--account-file FILE]
+python3 -m librepulse tasks --config FILE               # LibreNMS user, every minute: requests of the page, backup, state
+python3 -m librepulse restarts --config FILE            # root, every minute: service restarts, system logs
+python3 -m librepulse import-settings FILE --config FILE  # settings exported from 2.10
 ```
 
 `news` (every minute from cron, reads each source at most once an hour, the NVD every two hours, the last version of LibrePulse every six hours, 15 minutes after a failure)
@@ -94,7 +99,7 @@ One `KEY = VALUE` per line, every key optional (details in `librepulse/config.py
 A bad line is skipped and recorded (`config.invalid`). Device types are the codes of the contract (`workstation`,
 `printer`...).
 
-DNS server per network (optional JSON file, written by the interface in a later step):
+DNS server per network (optional JSON file `dns-settings.json`, written by the interface):
 `{"servers": [{"ip": "...", "name": "...", "replicas": ["..."]}], "networks": {"10.98.20.0/24": "<server ip>"}}`.
 
 ## Memory
@@ -124,8 +129,8 @@ each port, topology changes and loops of the last day. A damaged file is recorde
 
 ## Not in the engine
 
-- State of the services, HTTPS check, daily backup, requests from the page (MAC table refresh, DNS tests): separate
-  commands, with the installation (step 4).
+- State of the services, HTTPS check, daily backup, requests from the page (MAC table refresh, DNS tests): the
+  `tasks` command (`librepulse/server/`).
 - The "desk switches" map in LibreNMS: separate command `desk-map` (above); the engine itself never writes into
   LibreNMS.
 - Partial runs (a few switches): every run is complete; a run of the bench takes about a second.

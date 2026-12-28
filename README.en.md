@@ -41,9 +41,17 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
 |---|---|
 | ![UPSs](docs/captures/onduleurs.png) | ![Wi-Fi access points](docs/captures/bornes-wifi.png) |
 
-| Equipment: servers, storage, Wi-Fi controllers | Networks and VLANs |
+| Equipment: find anything at once | Physical servers, front and rear |
 |---|---|
-| ![Equipment](docs/captures/equipements.png) | ![VLANs](docs/captures/vlans.png) |
+| ![Equipment](docs/captures/equipements.png) | ![Physical servers](docs/captures/serveurs.png) |
+
+| Sheet of an equipment | Name, location, brand and model by hand |
+|---|---|
+| ![Sheet of an equipment](docs/captures/fiche-equipement.png) | ![Edit an equipment](docs/captures/modifier.png) |
+
+| A home page per account | Ignored alert, with its comment |
+|---|---|
+| ![Dashboards of each account](docs/captures/tableaux.png) | ![Ignored alert](docs/captures/alerte-ignoree.png) |
 
 *(screenshots taken on fictitious data, French interface)*
 
@@ -52,6 +60,8 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
 - **Home** in three groups: overview (alerts, outages, errors, free or slow ports…), switches by entity, and a dashboard
   with « To handle now », one problem per line. Click a counter to list the ports behind it. Everything can be moved and
   resized with the mouse.
+- **A home page per LibreNMS account**: everyone arranges their own, with several dashboards, private or shared, and finds it on
+  every computer.
 - **Faceplate** of every switch, stacks included, whatever the brand: built from the model and the port names, as close as
   possible to the real one for HPE, Aruba, Extreme, Cisco, Netgear, Dell, Juniper, Ubiquiti and Allied Telesis. It shows
   the state, speed, PoE and VLAN of each port, and the aggregated ports.
@@ -64,8 +74,15 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
   rear: Stormshield, Fortinet, Palo Alto, Sophos, Netgate, Deciso.
 - **UPSs** followed by LibreNMS, whatever the brand: one drawing each, with the mains, the bypass, the load of each phase, the
   battery and its runtime. A value LibreNMS does not read is a dash.
-- **Equipment** followed by LibreNMS (servers, storage, Wi-Fi controllers): disks, power supplies, fans, processors, memory and
-  volumes of each machine. A server and its management card (iDRAC, iLO...) become one when their serial number is the same.
+- **Equipment**: all that LibreNMS follows and all that the switches see, on one page, with a search and filters (state, brand,
+  entity). Physical servers and storage drawn front and rear for many brands, virtual machines and systems with the icon of their
+  system, UPSs, access points, printers with their toners and paper when LibreNMS follows them. Disks, power supplies, fans,
+  processors, memory and volumes of each machine. Each port leads to the one of the switch: cables drawn, sheet on click. Name,
+  location, brand and model can be written by hand when SNMP does not give them. A server and its management card (iDRAC, iLO…)
+  become one when their serial number is the same.
+- **Alerts and ports to ignore**: a known fault is ignored with a compulsory comment, kept with its author and date; it comes back
+  if it gets worse. A port that goes down normally can be ignored too: its errors and a loop are still reported.
+- **Switches not followed**: a port that leads to a switch missing from LibreNMS is reported, with how to add it.
 - **Loops and broadcast storms**: a red band names the port to unplug, from the counters LibreNMS already reads.
 - **Security alerts**: CERT-FR (ANSSI), the known exploited vulnerabilities of CISA and critical CVEs, the brands found on the
   network first; search, sort and filters. Nothing about the network is sent out.
@@ -113,6 +130,7 @@ tried. The TV mode is made for a large screen, not for a phone.
 | Aruba (CX included), Extreme, Cisco (Catalyst, Nexus, Business), Juniper, Dell, Netgear, Ubiquiti, Allied Telesis switches | faceplate close to the real switch, commands to copy | test data and vendor documentation, without a real switch at hand |
 | Another brand or an unknown model | faceplate built from the port names | test data |
 | Stormshield, Fortinet, Palo Alto, Sophos, Netgate (pfSense), Deciso (OPNsense) firewalls | front and rear of the box, pairs, high availability | test data and vendor documentation; the model is confirmed on the page |
+| Servers, storage, UPSs, access points, printers and other devices followed by LibreNMS | state, parts, alerts, switch port; drawing of the model, or a box made from what LibreNMS reads | test data and readings published by LibreNMS |
 
 A switch drawn wrong? **Settings › Faceplates** prepares a report without names or addresses, to attach to an
 [issue](https://github.com/micasama/librepulse/issues).
@@ -134,7 +152,18 @@ A switch drawn wrong? **Settings › Faceplates** prepares a report without name
 4. Open `https://<LibreNMS server>/librepulse/` while signed in to LibreNMS.
 
 If a step fails, the installer puts the server back as it was. `sudo ./install.sh --check` checks an installation at any
-time. Running `install.sh` again updates the software and keeps settings and data. To remove it: `sudo ./uninstall.sh`.
+time. To remove it: `sudo ./uninstall.sh`.
+
+### Update
+
+From the folder of the new archive, the same commands. Settings, data and the way the page is served (beside LibreNMS or plugin)
+are kept; nothing to clear in the browsers.
+
+```sh
+sudo ./install.sh --precheck && sudo ./install.sh && sudo ./install.sh --check
+```
+
+Step by step, with the check of the archive and the way back: [docs/install.md](docs/install.md#update).
 
 ## Documentation
 
