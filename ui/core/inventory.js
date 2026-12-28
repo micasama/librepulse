@@ -49,7 +49,7 @@ const whereOf = (d) => (d && d.switch ? { id: d.switch.device_id, name: d.switch
 export const plain = (text) => String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 // [{ key, kind, type, name, addresses, macs, brand, model, place, entity, where, followed, state, level, stateText, href, device, own }]
-// state: watch, offline, ok, seen. device: the line of endpoints.json, own: the device LibreNMS follows, when they can be corrected.
+// state: watch, offline, ok, seen. quiet: does not answer, and someone chose to ignore it. device: the line of endpoints.json, own: the device LibreNMS follows, when they can be corrected.
 export function inventory({ equipment, ups, points, endpoints, switches }) {
   const entities = new Map((switches ? switches.entities : []).map((e) => [e.id, e.full_name || e.name]));
   const entityOf = new Map((switches ? switches.switches : []).map((s) => [s.device_id, s.entity]));
@@ -79,7 +79,7 @@ export function inventory({ equipment, ups, points, endpoints, switches }) {
     const kind = tabsOf(m)[0];
     const where = whereOf(at || own);
     add({ key: `m${m.device_id}`, kind, kinds: tabsOf(m), type: kind === 'other' && at && at.type !== 'unknown' ? at.type : TYPE_OF_TAB[kind], name: machineName(m), addresses, macs: at ? [at.mac] : m.ports.slice(0, 1).map((p) => p.mac), brand: m.brand, model: machineModel(m),
-      place: m.location && !addresses.includes(m.location) ? m.location : '', where, followed: true, own: m, href: machineLink(m), ...health(machineHealth(m), m.reachable) });
+      place: m.location && !addresses.includes(m.location) ? m.location : '', where, followed: true, quiet: !m.reachable && !m.reasons.length, own: m, href: machineLink(m), ...health(machineHealth(m), m.reachable) });
   }
   for (const u of ups ? ups.ups : []) {
     const at = seenAt([u.address].filter(Boolean));

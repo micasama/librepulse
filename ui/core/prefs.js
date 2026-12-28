@@ -41,6 +41,7 @@ const DEFAULTS = {
   single_power_models: [],   // ... or for a whole model
   slow_verdicts: {},         // « deviceId|portId »: 'normal' or 'check'
   ignored_ports: {},         // ports whose outages are not reported any more, « deviceId|portId »: { port, description, at }
+  ignored_alerts: {},        // alerts of an equipment ignored with a comment, « deviceId|code »: { level, count, names, comment, by, at }
   desk_verdicts: {},         // desk switches, « deviceId|portId »: { verdict: 'confirmed' or 'rejected', port, description }
   watched_ports: [],         // ports chosen for the « Ports surveillés » widget (« deviceId|portId », « Surveiller »)
   watched_names: {},         // their names (« deviceId|portId »: switch · port)

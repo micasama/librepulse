@@ -6,14 +6,40 @@ import { t } from './i18n.js';
 import { loadOptional, DataError } from './data.js';
 import { compare, number } from './format.js';
 import { link } from './router.js';
+import { ignoredAlert } from './choices.js';
 
 // Keys of the contract 1.6.0, absent from the document of an older engine.
 const SINCE_1_6 = { os: null, memory_pools: [], ports: [], outages_30d: null, dhcp: [], guests: [], sessions: null, processes: null, consumables: [] };
 
+// Two reasons of the same code (overall state and state of a part) are one alert.
+function merged(reasons) {
+  const byCode = new Map();
+  reasons.forEach((r) => {
+    const same = byCode.get(r.code);
+    byCode.set(r.code, same ? { ...same, level: [same.level, r.level].includes('critical') ? 'critical' : same.level, count: same.count + r.count, names: [...same.names, ...r.names] } : r);
+  });
+  return [...byCode.values()];
+}
+
+// `reasons` keeps what is still reported, `ignored` what someone chose to ignore (with its comment in `note`), `alert` the level that
+// remains. `health` stays what the machine says: its drawing shows the faulty part all the same.
+function withChoices(m) {
+  const all = merged(m.reasons).map((r) => ({ ...r, note: ignoredAlert(m.device_id, r) }));
+  const [reasons, ignored] = [all.filter((r) => !r.note), all.filter((r) => r.note)];
+  const left = reasons.some((r) => r.level === 'critical') ? 'critical' : reasons.length ? 'warning' : m.reachable ? 'ok' : 'unknown';
+  return { ...m, reasons, ignored, alert: ignored.length ? left : m.health };
+}
+
+let machines = new Map();
+export const machineById = (id) => machines.get(Number(id));
+
 export async function loadEquipment() {
   try {
     const doc = await loadOptional('equipment');
-    return doc && Array.isArray(doc.equipment) ? { ...doc, equipment: doc.equipment.map((m) => ({ ...SINCE_1_6, ...m })) } : null;
+    if (!doc || !Array.isArray(doc.equipment)) return null;
+    const equipment = doc.equipment.map((m) => withChoices({ ...SINCE_1_6, ...m }));
+    machines = new Map(equipment.map((m) => [m.device_id, m]));
+    return { ...doc, equipment };
   } catch (error) {
     if (!(error instanceof DataError)) throw error;
     return null;
@@ -36,16 +62,18 @@ export const machineLink = (m) => link(['equipment', m.device_id]);
 export const machineName = (m) => m.name || m.model || t('equipment.unnamed');
 const ORDER = { critical: 0, warning: 1, ok: 2, unknown: 3 };
 // the most serious first, then by name
-export const sorted = (list) => [...list].sort((a, b) => (ORDER[a.health] ?? 4) - (ORDER[b.health] ?? 4) || compare(machineName(a), machineName(b)));
+export const sorted = (list) => [...list].sort((a, b) => (ORDER[a.alert] ?? 4) - (ORDER[b.alert] ?? 4) || compare(machineName(a), machineName(b)));
 export const machineModel = (m) => [m.brand, m.model].filter(Boolean).join(' ');
 export const systemOf = (m) => m.members.filter((x) => x.role === 'system').map((x) => x.system).find(Boolean) || '';
 
 const LEVELS = { ok: 'ok', warning: 'warning', critical: 'critical', unknown: 'muted' };
 export const levelOf = (health) => LEVELS[health] || 'muted';
+// Not answering, and nobody chose to ignore it.
+export const offline = (m) => m.reasons.some((r) => r.code === 'offline');
 // A machine that only answers ping is there, nobody knows how it is.
 export function machineHealth(m) {
-  if (!m.reachable) return { level: 'critical', text: t('equipment.health.offline') };
-  return { level: levelOf(m.health), text: t(`equipment.health.${m.detailed || m.health !== 'unknown' ? m.health : 'ping'}`) };
+  if (!m.reachable) return { level: offline(m) ? 'critical' : 'muted', text: t('equipment.health.offline') };
+  return { level: levelOf(m.alert), text: t(`equipment.health.${m.detailed || m.alert !== 'unknown' ? m.alert : 'ping'}`) };
 }
 
 const REASONS = ['offline', 'card_offline', 'disk', 'array', 'supply', 'fan', 'module', 'processor', 'sectors', 'endurance', 'temperature', 'volume', 'licences', 'toner', 'paper', 'state'];

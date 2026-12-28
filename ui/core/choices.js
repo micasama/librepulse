@@ -122,6 +122,34 @@ export async function setPortsIgnored(deviceId, ports, ignored) {
   if (await saveCommon((values) => ({ ignored_ports: change(values.ignored_ports) })) && !waiting) resetPref('ignored_ports');
 }
 
+// ---- alert of an equipment ignored with a comment (« Ignorer » of « Santé des équipements »): « deviceId|code »:
+// { level, count, names, comment, by, at }. It comes back by itself when it gets worse: more serious, more parts, or another
+// part than those seen that day. Without a comment, nothing is ignored. An administrator's choice is saved on the server for everybody.
+
+const ALERT_KEY = /^[0-9]{1,9}\|[a-z_]{1,30}$/;
+const ALERT_LEVELS = ['warning', 'critical'];
+export const COMMENT_MIN = 3;
+export const COMMENT_MAX = 300;
+const ignoredAlerts = () => (pref('ignored_alerts') && typeof pref('ignored_alerts') === 'object' ? pref('ignored_alerts') : {});
+
+// The choice that covers this reason ({ code, level, count, names }), or null.
+export function ignoredAlert(deviceId, reason) {
+  const saved = ignoredAlerts()[`${deviceId}|${reason.code}`];
+  if (!saved || typeof saved.comment !== 'string' || saved.comment.trim().length < COMMENT_MIN || !Array.isArray(saved.names)) return null;
+  const same = ALERT_LEVELS.indexOf(reason.level) <= ALERT_LEVELS.indexOf(saved.level) && reason.count <= saved.count && reason.names.every((n) => saved.names.includes(n));
+  return same ? { comment: saved.comment, by: String(saved.by || ''), at: Number(saved.at) || 0 } : null;
+}
+
+// reasons: those of the machine; comment '' : reported again
+export async function setAlertsIgnored(deviceId, reasons, comment, by = '') {
+  const text = String(comment).trim().slice(0, COMMENT_MAX);
+  const at = Math.floor(Date.now() / 1000);
+  const chosen = Object.fromEntries(reasons.map((r) => [`${deviceId}|${r.code}`, { level: r.level, count: r.count, names: r.names, comment: text, by, at }]).filter(([key]) => ALERT_KEY.test(key)));
+  const change = (all) => Object.fromEntries([...(text.length >= COMMENT_MIN ? Object.entries(chosen) : []), ...Object.entries(all || {}).filter(([key]) => !(key in chosen))].slice(0, MAX));
+  setPref('ignored_alerts', change(ignoredAlerts()));
+  if (await saveCommon((values) => ({ ignored_alerts: change(values.ignored_alerts) })) && !waiting) resetPref('ignored_alerts');
+}
+
 // ---- verdict on a suspected desk switch (3.0.4): 'confirmed' (seen on site: listed even when nothing betrays it any
 // more) or 'rejected' (false positive: no mark, no alert). « deviceId|portId »: { verdict, port, description }.
 // An administrator's verdict is saved on the server for everybody.
