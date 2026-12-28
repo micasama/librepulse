@@ -23,7 +23,14 @@ export const BODIES = {
   sophos: { body: ['#2F3A4C', '#212A39', '#171E2A'], accent: '#2A7DE1', label: 'SOPHOS' },
   pfsense: { body: ['#3A3F46', '#2A2E34', '#1E2125'], accent: '#1475CF', label: 'NETGATE' },
   opnsense: { body: ['#3B4148', '#2B3036', '#1F2328'], accent: '#D94F00', label: 'OPNsense' },
+  // drawn from the catalogue only (catalogue-models.js)
+  checkpoint: { body: ['#3A3F46', '#2A2E34', '#1E2125'], accent: '#E45785', label: 'CHECK POINT' },
+  sonicwall: { body: ['#3A3F46', '#2A2E34', '#1E2125'], accent: '#FF791A', label: 'SONICWALL' },
+  watchguard: { body: ['#4A2226', '#35191C', '#241113'], accent: '#E1261C', label: 'WATCHGUARD' },
+  cisco: { body: ['#35424C', '#263038', '#1A2127'], accent: '#049FD9', label: 'CISCO' },
+  juniper: { body: ['#3A3F46', '#2A2E34', '#1E2125'], accent: '#84B135', label: 'JUNIPER' },
 };
+const PLAIN = { body: ['#3A3F46', '#2A2E34', '#1E2125'], accent: '#64748B', label: '' };
 const EDGE = '#12161B';
 
 const HEIGHT = { '1u': 96, '2u': 186, desktop: 96 };
@@ -392,7 +399,7 @@ let drawn = 0;
 // box; `named`: of the management ones, by name; `labelled`: names over the ports; `unread`: why a socket has no interface.
 export function chassis(model, side, { sockets = [], named = {}, modules = [], label = '', powered = true, dead = [], deadSupplies = [], labelled = false, unread = '' } = {}) {
   drawn += 1;
-  const { body, accent, label: brand } = BODIES[model.brand];
+  const { body, accent, label: brand } = BODIES[model.brand] || PLAIN;
   const front = side === 'front';
   const rack = model.form === '1u' || model.form === '2u';
   const shapes = [];
@@ -447,3 +454,15 @@ export function socketKinds(parts, modules) {
   });
 }
 const socketCount = (parts, modules) => socketKinds(parts, modules).length;
+
+// Width a front needs for its name and its ports: the boxes of the catalogue have as many as they want.
+export function widthNeeded(parts, form) {
+  const width = {
+    logo: () => (form === '1u' ? 110 : 150),
+    gap: (pixels) => pixels,
+    mgmt: (names) => Math.ceil(names.length / 2) * 32 + 8,
+    rj45: (count, { rows = 1 } = {}) => { const columns = Math.ceil(count / rows); return columns * 30 + Math.floor((columns - 1) / 4) * 6 + 8; },
+    cages: (count, { kind = 'sfp' } = {}) => Math.ceil(count / 2) * (CAGE_WIDTH[kind] + 4) + 6,
+  };
+  return parts.reduce((sum, [kind, ...rest]) => sum + width[kind](...rest), form === 'desktop' ? 44 : 84);
+}

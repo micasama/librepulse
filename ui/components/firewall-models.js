@@ -298,7 +298,9 @@ export function socketsOf(model, modules, interfaces) {
   });
   const kinds = socketKinds([...model.front, ...model.rear], modules);
   const free = interfaces.filter((i) => !used.has(i.port_id));
-  const found = model.ifs ? kinds.map((_, index) => (model.ifs[index] || '').toLowerCase().split('|').map((n) => byName.get(n)).find(Boolean)) : inOrder(kinds, free).taken;
+  let found = model.ifs ? kinds.map((_, index) => (model.ifs[index] || '').toLowerCase().split('|').map((n) => byName.get(n)).find(Boolean)) : inOrder(kinds, free).taken;
+  // the catalogue and the system may name the ports in two ways: then the order says which is which, only when there are as many
+  if (model.source && !found.some(Boolean) && free.length === kinds.length) found = free;
   const sockets = interfaces.length ? found.map((i) => socket(take(i))) : [];
   return { sockets, named, left: interfaces.filter((i) => !used.has(i.port_id)) };
 }

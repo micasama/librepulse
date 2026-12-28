@@ -41,6 +41,7 @@ ui/
     faceplate        SVG drawing of a switch; aggregates (its aggregated links), port-who (who is on a port), commands (useful
                      commands per switch family, never run), report (intervention sheet, printed from print/report.html)
     chassis, firewall-models     SVG drawing of a firewall from a list of parts, and their catalogue: add a model there
+    catalogue-models a box from the NetBox catalogue, for the models without drawing
     ups-drawing      SVG drawing of a UPS
     rack, rack-parts front, rear and inside of the models it knows (add one to `MODELS`); ports, trays, power supplies
     rack-chassis, rack-generic   catalogue of the boxes of each maker and the one made for an unknown model; their front and rear
@@ -51,7 +52,7 @@ ui/
     device-dialog    « Modifier »: name, type, location, brand and model written by hand
     alert-notes      « Ignorer » an alert of an equipment: dialog with its compulsory comment, blue « i » that shows it
     settings-dialog  the « Paramètres » dialog and its thirteen tabs; maintenance (LibreNMS commands), server-logs, news-settings,
-                     tv-settings
+                     tv-settings, catalogue-settings
     loop-band        red scrolling band « Alerte boucle »; `<body>` has the class `has-loop` and the document gets the event
                      `librepulse:loop` while it is shown
     news-band        blue scrolling band of the home page, gives its place to loop-band
@@ -170,6 +171,7 @@ it); a foreign `Origin` is refused. Body at most 256 KiB, `{"action": ..., ...}`
 | `set_settings` `{values: {...}}` / `remove_settings` | admin | writes the common settings `settings.json` (the previous one is kept as `settings.json.previous`); unknown names are left out and listed in `ignored`; body up to 3 MiB (logo and background pictures) |
 | `dns_test` `{network}` / `dns_check` | admin | queues a reverse DNS test of a network / of the servers |
 | `mac_refresh` `{device_ids}` | admin | queues a forced re-read of the MAC tables by LibreNMS |
+| `catalogue_update` `{url}` / `catalogue_import` `{content}` (base64 of a `.json.gz` of 1.5 MB at most) | admin | queues the update of the NetBox catalogue, checked by the server before it replaces the one in use |
 | `backup` / `delete_backup` `{file}` / `ssl_check` | admin | queues a backup, its deletion, a certificate check |
 | `maintenance` `{command, device_id}` | admin | queues one LibreNMS command of a closed list: `ping`, `poll`, `discover` (with a switch), `fetch_ouis`, `validate`; its output lands in the `maintenance` document while it runs |
 | `restart` `{unit}` | admin | queues a service restart (only when `RESTART_SERVICES = yes`, only listed units, never cron) |

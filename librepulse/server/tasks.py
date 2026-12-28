@@ -14,6 +14,8 @@ checked in LibreNMS, commands with fixed arguments. Service restarts are not don
     backup         make today's backup now
     delete_backup  delete one backup archive
     ssl_check      check the HTTPS certificate now
+    catalogue_update  download the catalogue of the device ports (sources/catalogue.py) from an https address
+    catalogue_import  the same from a file sent by the page, left beside the requests
     maintenance    run one LibreNMS command of a closed list and keep its output (maintenance.py)
 
 micasama - GPL-3.0-or-later
@@ -26,6 +28,7 @@ import dataclasses
 import fcntl
 import ipaddress
 import os
+import re
 import subprocess
 import time
 import traceback
@@ -38,14 +41,19 @@ from ..anomalies import AnomalyLog
 from ..librenms import LibreNMSError, open_librenms
 from ..librenms import settings as db_settings
 from ..outputs.documents import Writer
-from ..sources import dns, inputs
+from ..sources import catalogue, dns, feeds, inputs
 from ..sources import memory as M
-from . import backup, certificate, files, maintenance, status
+from . import backup, certificate, files, maintenance, news, status
 from .lnms import discovery_command
 
-ACTIONS = ('collect', 'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance')
+ACTIONS = (
+    'collect', 'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance',
+    'catalogue_update', 'catalogue_import',
+)  # fmt: skip
 ROOT_ACTIONS = ('restart',)
 SYSTEM_LOG = 'system_log'  # also done by root; not shown among the requests: repeated while a log is on screen
+CATALOGUE = 'device-catalogue.json'  # where the catalogue in use comes from
+CATALOGUE_UPLOAD = re.compile(r'catalogue-[0-9a-f]{64}\.gz')
 HISTORY, DNS_TESTS, CERTIFICATE, DESK_MAP = (
     'requests-history.json',
     'dns-tests.json',
@@ -70,6 +78,7 @@ class Context:
     ptr: Callable[[str, str], str | None] = dns.ptr_query
     system_lookup: Callable[[str], str | None] = dns.system_lookup
     check_certificate: Callable[[str], dict] = certificate.check
+    reader: Callable[[str], Any] = feeds.Reader  # reads an https address, through this proxy
     db_options: dict = dataclasses.field(default_factory=dict)
 
     @property
@@ -465,6 +474,63 @@ def _is_enabled_switch(ctx: Context, device_id: int) -> bool:
         lnms.db.close()
 
 
+def _catalogue_update(ctx: Context, args: dict) -> tuple[str, str, str]:
+    url = args.get('url')
+    if not isinstance(url, str) or not re.fullmatch(r'https://[^\s"<>]{4,290}', url):
+        return 'refused', '', 'address'
+    proxy = ctx.conf.news_proxy or news.choices(os.path.join(ctx.paths['DATA_DIR'], 'news-settings.json')).proxy
+    _keep_catalogue(ctx, url=url)  # shown again in the page, even when it does not answer
+    try:
+        packed, _ = ctx.reader(proxy).get(url, limit=catalogue.MAX_PACKED)
+    except feeds.FeedError as err:
+        return 'failed', url[:80], err.code
+    return _new_catalogue(ctx, packed or b'', 'downloaded', url[:80])
+
+
+def _catalogue_import(ctx: Context, args: dict) -> tuple[str, str, str]:
+    name = args.get('file')
+    if not isinstance(name, str) or not CATALOGUE_UPLOAD.fullmatch(name):
+        return 'refused', '', 'format'
+    path = os.path.join(ctx.paths['REQUESTS_DIR'], name)
+    try:
+        with open(path, 'rb') as f:
+            packed = f.read(catalogue.MAX_PACKED + 1)
+    except OSError:
+        return 'failed', '', 'unreadable'
+    files.remove(path)
+    return _new_catalogue(ctx, packed, 'imported', '')
+
+
+def _new_catalogue(ctx: Context, packed: bytes, origin: str, target: str) -> tuple[str, str, str]:
+    try:
+        found = catalogue.save(ctx.paths['STATE_DIR'], packed)
+    except catalogue.CatalogueError as err:
+        return 'failed', target, str(err)
+    _keep_catalogue(ctx, origin=origin)
+    return 'done', target, f'{found.count} models, {found.date}'
+
+
+def _keep_catalogue(ctx: Context, **values: str) -> None:
+    kept = files.read_json(ctx.state(CATALOGUE))
+    files.write_json(ctx.state(CATALOGUE), {**(kept if isinstance(kept, dict) else {}), **values})
+
+
+def _catalogue(ctx: Context) -> dict[str, Any] | None:
+    """The catalogue in use, for the page: {date, count, origin, url}."""
+    found = catalogue.load(ctx.paths['STATE_DIR'])
+    if not found:
+        return None
+    kept = files.read_json(ctx.state(CATALOGUE))
+    kept = kept if isinstance(kept, dict) else {}
+    origin = kept.get('origin') if found.imported else 'shipped'
+    return dict(
+        date=found.date,
+        count=found.count,
+        origin=origin if origin in ('shipped', 'imported') else 'downloaded',
+        url=str(kept.get('url') or catalogue.ADDRESS),
+    )
+
+
 HANDLERS = dict(
     collect=_collect,
     mac_refresh=_mac_refresh,
@@ -474,6 +540,8 @@ HANDLERS = dict(
     delete_backup=_delete_backup,
     ssl_check=_ssl_check,
     maintenance=_maintenance,
+    catalogue_update=_catalogue_update,
+    catalogue_import=_catalogue_import,
 )
 
 
@@ -538,14 +606,15 @@ def write_server_document(ctx: Context, history: list[dict[str, Any]]) -> None:
             restart_enabled=bool(ctx.conf.restart_services),
             dns_tests=list(tests['tests'].values()),
             dns_check=tests['check'],
+            catalogue=_catalogue(ctx),
         ),
     )
 
 
 def _target(req: dict[str, Any]) -> str:
     a = req.get('args') or {}
-    for key in ('unit', 'network', 'file'):
-        if isinstance(a.get(key), str):
+    for key in ('unit', 'network', 'file', 'url'):
+        if isinstance(a.get(key), str) and not CATALOGUE_UPLOAD.fullmatch(a[key]):
             return a[key][:80]
     if isinstance(a.get('command'), str):
         return f"{a['command']} {a.get('device_id') or ''}".strip()[:80]

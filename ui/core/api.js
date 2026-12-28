@@ -152,7 +152,7 @@ export function setNews({ sources, feeds, products, proxy }) {
 }
 
 // A request done by the server within a minute; resolves to its id (followed in the server document).
-export const REQUESTS = ['collect', 'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart'];
+export const REQUESTS = ['collect', 'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart', 'catalogue_update', 'catalogue_import'];
 
 export async function request(action, args = {}) {
   if (!REQUESTS.includes(action)) throw new ApiError('invalid');

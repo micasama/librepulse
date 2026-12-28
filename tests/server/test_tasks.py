@@ -6,6 +6,7 @@ micasama - GPL-3.0-or-later
 """
 
 import contextlib
+import gzip
 import io
 import json
 import os
@@ -35,6 +36,7 @@ from librepulse.server import (  # noqa: E402
     system_logs,
     tasks,
 )
+from librepulse.sources import feeds  # noqa: E402
 
 NOW = 1797200000
 
@@ -347,6 +349,68 @@ class Tasks(Folders):
         with open(os.path.join(self.conf.paths['STATE_DIR'], 'tasks.lock'), 'a') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             self.assertEqual(tasks.run(self.context()), 4)
+
+
+class DeviceCatalogue(Folders):
+    """The catalogue of the ports, from an address or from a file of the page."""
+
+    def packed(self, date='2030-01-02'):
+        models = [['TZ570', '', 1, 1, 0, [['rj45', 'X0,X1']]]]
+        doc = dict(format=1, date=date, origin='test', makers={'SonicWall': models})
+        return gzip.compress(json.dumps(doc).encode())
+
+    def run_tasks(self, answer=None):
+        asked = []
+
+        class Reader:
+            def __init__(self, proxy):
+                asked.append(proxy)
+
+            def get(self, url, etag='', limit=0):
+                asked.append(url)
+                if isinstance(answer, Exception):
+                    raise answer
+                return answer, ''
+
+        ctx = Tasks.context(self)
+        ctx.reader = Reader
+        self.assertEqual(tasks.run(ctx), 0)
+        with open(os.path.join(self.conf.paths['DATA_DIR'], 'server.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        return doc['catalogue'], [(r['state'], r['message']) for r in doc['requests']], asked
+
+    def test_update(self):
+        url = 'https://example.org/device-catalogue.json.gz'
+        self.request('20261213-100000-00000001', 'catalogue_update', {'url': url})
+        shown, requests, asked = self.run_tasks(self.packed())
+        self.assertEqual(shown, dict(date='2030-01-02', count=1, origin='downloaded', url=url))
+        self.assertEqual((requests, asked), ([('done', '1 models, 2030-01-02')], ['', url]))
+
+    def test_update_refused(self):
+        self.request('20261213-100000-00000001', 'catalogue_update', {'url': 'http://example.org/x'})
+        shown, requests, asked = self.run_tasks(self.packed())
+        self.assertEqual((shown['origin'], requests, asked), ('shipped', [('refused', 'address')], []))
+
+    def test_update_fails(self):
+        for n, (answer, code) in enumerate(
+            ((feeds.FeedError('http', '404'), 'http'), (b'<html>', 'format'), (self.packed('2020-01-01'), 'older'))
+        ):
+            self.request(f'20261213-10000{n}-00000001', 'catalogue_update', {'url': 'https://example.org/x'})
+            shown, requests, _ = self.run_tasks(answer)
+            self.assertEqual((shown['origin'], shown['url']), ('shipped', 'https://example.org/x'))
+            self.assertIn(('failed', code), requests)
+
+    def test_import(self):
+        name = f'catalogue-{"a" * 64}.gz'
+        path = os.path.join(self.conf.paths['REQUESTS_DIR'], name)
+        with open(path, 'wb') as f:
+            f.write(self.packed())
+        self.request('20261213-100000-00000001', 'catalogue_import', {'file': name})
+        self.request('20261213-100001-00000002', 'catalogue_import', {'file': '../state/arp.json'})
+        shown, requests, asked = self.run_tasks()
+        self.assertEqual((shown['count'], shown['origin'], asked), (1, 'imported', []))
+        self.assertEqual(sorted(requests), [('done', '1 models, 2030-01-02'), ('refused', 'format')])
+        self.assertFalse(os.path.exists(path))
 
 
 class Maintenance(Folders):

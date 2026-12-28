@@ -186,6 +186,8 @@
        "delete_backup",
        "ssl_check",
        "maintenance",
+       "catalogue_update",
+       "catalogue_import",
        "restart",
        "invalid"
       ]
@@ -396,6 +398,44 @@
     },
     {
      "type": "null"
+    }
+   ]
+  },
+  "catalogue": {
+   "description": "catalogue of the ports of the devices without drawing (since 1.8.0)",
+   "anyOf": [
+    {
+     "type": "null"
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "date": {
+       "type": "string"
+      },
+      "count": {
+       "type": "integer",
+       "description": "models"
+      },
+      "origin": {
+       "enum": [
+        "shipped",
+        "downloaded",
+        "imported"
+       ]
+      },
+      "url": {
+       "type": "string",
+       "description": "address it is updated from"
+      }
+     },
+     "required": [
+      "date",
+      "count",
+      "origin",
+      "url"
+     ]
     }
    ]
   }

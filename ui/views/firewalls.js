@@ -10,6 +10,7 @@ import { link } from '../core/router.js';
 import { icon, tileIcon } from '../core/icons.js';
 import { canWrite } from '../core/api.js';
 import { compare, dateTime, duration, number, percent, speed } from '../core/format.js';
+import { pref } from '../core/prefs.js';
 import { firewallChoice, setFirewallChoice } from '../core/choices.js';
 import { librenmsBase, librenmsDevice } from '../core/settings.js';
 import { downloadCsv } from '../core/csv.js';
@@ -17,6 +18,7 @@ import { applyWidths, chip, empty, makeSortable, pageHeader } from '../component
 import { backLabel } from '../components/header.js';
 import { portBubble } from '../components/bubble.js';
 import { bindFollowed, followedButton, openDeviceDialog } from '../components/device-dialog.js';
+import { CATALOGUE, catalogueModel } from '../components/catalogue-models.js';
 import { MODULES, bayCount, face, likelyModules, modelById, modelNamed, modelsOf, portSide, socketsOf } from '../components/firewall-models.js';
 
 const brandName = (brand) => code('firewall_brand', brand);
@@ -24,16 +26,21 @@ const boxName = (box) => box.name || box.addresses[0] || box.macs[0] || t('firew
 const boxLink = (box, query) => link(['firewalls', box.id], query);
 const pairName = (firewall) => firewallName(firewall) || t('firewalls.unnamed');
 
-// Model drawn for a box: the one confirmed by the reader, else the one its name says (still to confirm), else none.
+const fromCatalogue = (box) => (pref('device_catalogue') ? catalogueModel(box) : null);
+const modelFor = (box, id) => (id === CATALOGUE ? fromCatalogue(box) : modelById(id));
+
+// Model drawn for a box: the one confirmed by the reader, else the one its name says (still to confirm), else the one of the NetBox
+// catalogue, else none.
 function modelOf(box) {
-  const choice = firewallChoice(box.id);
+  const kept = firewallChoice(box.id);
+  const choice = kept && kept.model === CATALOGUE && !fromCatalogue(box) ? null : kept;   // turned off, or gone from the catalogue
   const named = modelNamed(box.brand, box.model);
-  const model = choice ? modelById(choice.model) : named;
+  const model = choice ? modelFor(box, choice.model) : named || fromCatalogue(box);
   const modules = !model ? [] : (choice && choice.modules) || likelyModules(model, box.interfaces);
-  return { model, modules, choice, state: choice ? (model ? 'confirmed' : 'refused') : named ? 'to_confirm' : 'unknown' };
+  return { model, modules, choice, state: choice ? (model ? 'confirmed' : 'refused') : named ? 'to_confirm' : model ? 'catalogue' : 'unknown' };
 }
 
-const MODEL_LEVELS = { confirmed: 'ok', to_confirm: 'warning', refused: 'muted', unknown: 'muted' };
+const MODEL_LEVELS = { confirmed: 'ok', to_confirm: 'warning', refused: 'muted', unknown: 'muted', catalogue: 'info' };
 function modelChip(box) {
   const { model, state } = modelOf(box);
   const name = state === 'confirmed' ? model.name : box.model || (model && model.name) || '';
@@ -63,11 +70,12 @@ const roleBadge = (box, alone) => html`<span class="fw-role ${box.role || 'unkno
 function member(box, alone) {
   const facts = [box.hostname || box.addresses[0], box.version, box.uptime_seconds ? t('firewalls.up_since', { duration: duration(box.uptime_seconds) }) : ''].filter(Boolean);
   const picture = drawing(box, null, true);
+  const { model } = modelOf(box);
   return html`<div class="fw-member"><div><h3>${roleBadge(box, alone)}<a href="${boxLink(box)}">${boxName(box)}</a></h3>
       <p class="fw-facts">${facts.join(' · ')}</p>
       ${box.followed ? '' : html`<p class="fw-facts">${t('firewalls.not_followed')}</p>`}
       ${box.reachable === false ? chip('critical', t('firewalls.unreachable')) : ''}${alertChips(box)}${meters(box)}</div>
-    <div class="fw-face-wrap">${picture || html`<a class="fw-no-face" href="${boxLink(box)}">${icon('search', 18)}<span>${t('firewalls.no_drawing')}</span></a>`}</div></div>`;
+    ${model && model.source ? html`<div class="fw-from"><div class="fw-face-wrap">${picture}</div><p class="fw-facts">${t('firewalls.source.netbox')}</p></div>` : html`<div class="fw-face-wrap">${picture || html`<a class="fw-no-face" href="${boxLink(box)}">${icon('search', 18)}<span>${t('firewalls.no_drawing')}</span></a>`}</div>`}</div>`;
 }
 
 // Links of the boxes of a pair, one entry per switch: redundant cables are counted, not repeated.
@@ -171,7 +179,8 @@ function proofs(box) {
 
 // The question asked beside the drawing: is it this box? The answer is kept, for everybody when it comes from an administrator.
 function question(box, draft, choice) {
-  const others = modelsOf(box.brand);
+  const known = fromCatalogue(box);
+  const others = [...modelsOf(box.brand), ...(known && (!modelNamed(box.brand, box.model) || draft.model === known) ? [known] : [])];
   const confirmed = choice && !draft.changing;
   if (confirmed && draft.model) {
     return html`<aside class="fw-ask done"><h3>${icon('check', 16)} ${t('firewalls.confirmed_title')}</h3><p><b>${draft.model.name}</b>${choice.at ? ` · ${t('firewalls.confirmed_at', { date: dateTime(choice.at) })}` : ''}</p>
@@ -197,7 +206,7 @@ function faces(box, draft) {
   if (!model) return html`<div class="fw-faces">${empty(t('firewalls.no_drawing_yet'))}</div>`;
   const sides = ['front', 'rear'].filter((side) => model[side].length || model.form === 'din' || model.form === 'rugged');
   return html`<div class="fw-faces">${sides.map((side) => html`<div><h3>${t(`firewalls.${side}`)}</h3><div class="fw-face-wrap">${face(model, side, { member: box, modules, labelled: true })}</div></div>`)}
-    ${model.note ? html`<p class="note">${t(`firewalls.note.${model.note}`)}</p>` : ''}<p class="note">${t(`firewalls.source.${model.brand === 'stormshield' || model.brand === 'pfsense' ? 'drawn' : 'listed'}`)}</p></div>`;
+    ${model.note ? html`<p class="note">${t(`firewalls.note.${model.note}`)}</p>` : ''}<p class="note">${t(`firewalls.source.${model.source ? 'netbox' : model.brand === 'stormshield' || model.brand === 'pfsense' ? 'drawn' : 'listed'}`)}</p></div>`;
 }
 
 function actions(box) {
@@ -221,7 +230,7 @@ function boxPage(main, firewall, box) {
       ${other ? html`<span class="fw-other">${t('firewalls.other_box')} <a href="${boxLink(other)}">${boxName(other)}</a></span>` : ''}${alertChips(box)}</div>
     <section class="card fw-validate"></section>${linkTable(box)}<div data-part="interfaces"></div>`);
   const draw = () => {
-    render(main.querySelector('.fw-validate'), html`${faces(box, draft)}${question(box, draft, firewallChoice(box.id))}`);
+    render(main.querySelector('.fw-validate'), html`${faces(box, draft)}${question(box, draft, modelOf(box).choice)}`);
     render(main.querySelector('[data-part="interfaces"]'), html`${interfaceTable(box, draft.model ? socketsOf(draft.model, draft.modules, box.interfaces).left : [])}`);
   };
   const keep = (choice) => {
@@ -230,7 +239,7 @@ function boxPage(main, firewall, box) {
     draw();
   };
   const pick = (id) => {
-    const model = modelById(id);
+    const model = modelFor(box, id);
     Object.assign(draft, { model, modules: model ? likelyModules(model, box.interfaces) : [], changing: true });
     draw();
   };

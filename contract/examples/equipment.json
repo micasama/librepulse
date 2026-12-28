@@ -1,5 +1,5 @@
 {
- "contract_version": "1.7.0",
+ "contract_version": "1.8.0",
  "document": "equipment",
  "generated_at": 1796126400,
  "equipment": [
@@ -108,7 +108,8 @@
    "guests": [],
    "sessions": 2,
    "processes": 146,
-   "consumables": []
+   "consumables": [],
+   "catalogue": null
   },
   {
    "device_id": 70,
@@ -554,7 +555,8 @@
    ],
    "sessions": null,
    "processes": null,
-   "consumables": []
+   "consumables": [],
+   "catalogue": null
   },
   {
    "device_id": 71,
@@ -958,7 +960,8 @@
    "guests": [],
    "sessions": null,
    "processes": null,
-   "consumables": []
+   "consumables": [],
+   "catalogue": null
   },
   {
    "device_id": 76,
@@ -1012,7 +1015,8 @@
    "guests": [],
    "sessions": null,
    "processes": null,
-   "consumables": []
+   "consumables": [],
+   "catalogue": null
   },
   {
    "device_id": 74,
@@ -1082,7 +1086,8 @@
    "guests": [],
    "sessions": null,
    "processes": null,
-   "consumables": []
+   "consumables": [],
+   "catalogue": null
   },
   {
    "device_id": 73,
@@ -1271,7 +1276,8 @@
    "guests": [],
    "sessions": null,
    "processes": null,
-   "consumables": []
+   "consumables": [],
+   "catalogue": null
   },
   {
    "arrays": [],
@@ -1378,7 +1384,8 @@
    "swap_percent": null,
    "temperatures": [],
    "volumes": [],
-   "wifi": null
+   "wifi": null,
+   "catalogue": null
   },
   {
    "device_id": 75,
@@ -1437,7 +1444,8 @@
    "guests": [],
    "sessions": null,
    "processes": null,
-   "consumables": []
+   "consumables": [],
+   "catalogue": null
   },
   {
    "arrays": [],
@@ -1491,7 +1499,8 @@
    "swap_percent": null,
    "temperatures": [],
    "volumes": [],
-   "wifi": null
+   "wifi": null,
+   "catalogue": null
   }
  ]
 }
