@@ -28,7 +28,7 @@ import { supplies } from '../components/printer-card.js';
 import { setHeader } from '../components/header.js';
 import { gauges, machineDrawing, volumeGauge } from '../components/equipment-drawing.js';
 import { drawingOf, inside, isGenerated, isTower, opens } from '../components/rack.js';
-import { boxDrawing, hasBox, printerDrawing } from '../components/device-drawing.js';
+import { boxDrawing, hasBox, isAccessPoint, isListed, printerDrawing } from '../components/device-drawing.js';
 import { bindLinks, cables, linesOf } from '../components/machine-links.js';
 import { rackDefs } from '../components/rack-parts.js';
 import { dhcpScopes, guestList, meters, osDetail, osName, systemCard, systemFacts, virtualTag } from '../components/system-card.js';
@@ -72,7 +72,7 @@ function drawing(m, alone = false) {
   const draw = drawingOf(m);
   const side = (name, picture) => (picture ? html`<figure>${picture}<figcaption>${t(`equipment.side.${name}`)}${isGenerated(m) ? ` · ${t('equipment.made')}` : ''}</figcaption></figure>` : '');
   if (m.kind === 'printer') return html`<div class="pr-machine">${printerDrawing(m)}<div>${supplies(m)}</div></div>`;
-  if (hasBox(m)) return html`<div class="rk-views${m.reachable ? '' : ' away'}">${boxDrawing(m)}</div>${machineDrawing(m, alone)}`;
+  if (hasBox(m)) return html`<div class="rk-views${isAccessPoint(m) ? ' small' : ''}${m.reachable ? '' : ' away'}">${boxDrawing(m)}</div>${isListed(m) ? html`<p class="note">${t('firewalls.source.netbox')}</p>` : ''}${machineDrawing(m, alone)}`;
   if (!draw) return m.detailed ? machineDrawing(m, alone) : '';
   return html`<div class="rk-views${isTower(m) ? ' tower' : ''}${m.reachable ? '' : ' away'}">${['front', 'rear'].map((name) => side(name, draw(m, name)))}</div>
     ${m.detailed ? pills(m) : ''}${alone ? '' : volumes(m, 3)}`;

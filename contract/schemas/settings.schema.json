@@ -373,6 +373,10 @@
      },
      "maxItems": 5000,
      "description": "alerts marked as handled, « id@updated_at »: one that changes comes back"
+    },
+    "device_catalogue": {
+     "type": "boolean",
+     "description": "the NetBox catalogue draws the models without drawing (since 1.8.0)"
     }
    }
   }

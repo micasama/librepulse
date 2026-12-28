@@ -5,6 +5,7 @@
 import { html } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { machineName } from '../core/equipment.js';
+import { pref } from '../core/prefs.js';
 import { LIGHT, R, T, led, vent } from './rack-parts.js';
 import { nameplate, socket, sockets } from './rack-generic.js';
 
@@ -68,9 +69,30 @@ export const printerDrawing = (m) => SHAPES[printerShape(m)](m);
 // ---- any other device whose ports are read: a box of one unit
 
 const PORTS = 32;
-export const hasBox = (m) => ['other', 'wifi_controller'].includes(m.kind) && sockets(m).length > 0;
+const known = (m) => (pref('device_catalogue') && m.catalogue && m.catalogue.sockets.length ? m.catalogue : null);
+const PORT_SPEED = { 'sfp+': 10e9, sfp28: 25e9, qsfp: 40e9, sfp: 10e9 };   // drawn as a cage
+// the ports of the NetBox catalogue, when LibreNMS reads none: nothing says if they are used
+const listed = (m) => known(m).sockets.flatMap(({ kind, names }) => names.map((name) => ({ name, description: '', up: false, speed_bps: PORT_SPEED[kind] || null })));
+export const hasBox = (m) => ['other', 'wifi_controller'].includes(m.kind) && (sockets(m).length > 0 || Boolean(known(m)));
+// the drawing owes something to the catalogue: said under it
+export const isListed = (m) => hasBox(m) && Boolean(known(m)) && (isAccessPoint(m) || !sockets(m).length);
+
+// A Wi-Fi access point seen from below, its ports on the edge.
+function accessPoint(m, ports) {
+  const w = Math.max(220, ports.length * 44 + 40);
+  const x = (300 - ports.length * 44) / 2;
+  return svg(m, 300, 300, html`${R(10, 6, 280, 232, '#E8ECF1', 44, '#94A3B8', 2)}${R(26, 22, 248, 200, '#F8FAFC', 34, '#CBD5E1')}${[24, 40, 56].map((r) => html`<path d="M${150 - r} ${112 - r / 3}a${r * 1.25} ${r * 1.25} 0 0 1 ${2 * r} 0" fill="none" stroke="#94A3B8" stroke-width="5" stroke-linecap="round"/>`)}
+    ${led(150, 124, light(m), 6)}${T(150, 164, m.brand, 17, '#1F2937', { w: 800 })}${T(150, 186, m.model.slice(0, 24), 12, '#475569', { w: 600 })}
+    ${R((300 - w) / 2, 242, w, 54, 'url(#rk-zinc)', 8, '#4B5563')}${ports.map((p, i) => socket(x + i * 44, 248, p))}`, 'group');
+}
+
+const portsOf = (m) => (sockets(m).length ? sockets(m) : listed(m));
+export const isAccessPoint = (m) => hasBox(m) && Boolean(known(m)) && known(m).radio && !known(m).units && portsOf(m).length <= 5;
+
 export function boxDrawing(m) {
-  const ports = sockets(m).slice(0, PORTS);
+  const all = portsOf(m);
+  if (isAccessPoint(m)) return accessPoint(m, all);
+  const ports = all.slice(0, PORTS);
   const rows = ports.length > 16 ? 2 : 1;
   const cols = Math.ceil(ports.length / rows);
   const h = rows === 2 ? 124 : 92;

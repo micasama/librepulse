@@ -45,6 +45,7 @@ const DEFAULTS = {
   desk_verdicts: {},         // desk switches, « deviceId|portId »: { verdict: 'confirmed' or 'rejected', port, description }
   watched_ports: [],         // ports chosen for the « Ports surveillés » widget (« deviceId|portId », « Surveiller »)
   watched_names: {},         // their names (« deviceId|portId »: switch · port)
+  device_catalogue: true,    // the NetBox catalogue draws the models without drawing
   firewall_models: {},       // model of a firewall confirmed on its drawing (box id: { model, modules, at })
   dns_last: {},              // last choices of the DNS tests (servers, networks, options), « Réseaux et DNS »
   free_days: 30,             // a port is « free » after 30 or 90 days down (home page and switch page)

@@ -1003,6 +1003,75 @@
         "level"
        ]
       }
+     },
+     "catalogue": {
+      "description": "ports of this model in the NetBox device type library, when it is known for sure; a fallback for the drawings (since 1.8.0)",
+      "anyOf": [
+       {
+        "type": "null"
+       },
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "model": {
+          "type": "string"
+         },
+         "units": {
+          "type": "number",
+          "minimum": 0,
+          "description": "height in rack units; 0: not a rack box"
+         },
+         "supplies": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "power supplies; 0: not known"
+         },
+         "radio": {
+          "type": "boolean",
+          "description": "it has a Wi-Fi radio"
+         },
+         "sockets": {
+          "type": "array",
+          "description": "ports in the order of the library, by runs of one kind; their place on the box is not known",
+          "items": {
+           "type": "object",
+           "additionalProperties": false,
+           "properties": {
+            "kind": {
+             "type": "string",
+             "enum": [
+              "rj45",
+              "sfp",
+              "sfp+",
+              "sfp28",
+              "qsfp",
+              "mgmt"
+             ]
+            },
+            "names": {
+             "type": "array",
+             "items": {
+              "type": "string"
+             }
+            }
+           },
+           "required": [
+            "kind",
+            "names"
+           ]
+          }
+         }
+        },
+        "required": [
+         "model",
+         "units",
+         "supplies",
+         "radio",
+         "sockets"
+        ]
+       }
+      ]
      }
     },
     "required": [
