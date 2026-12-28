@@ -3,8 +3,8 @@
 micasama — GPL-3.0-or-later
 
 The interface (`ui/`) draws the documents of the [data contract](data-contract.md) written by the
-[collection engine](engine.md). It never reads LibreNMS and never builds data: the same files work as a standalone
-page and, later, inside a LibreNMS plugin.
+[collection engine](engine.md). It never reads LibreNMS and never builds data: the same files work beside LibreNMS
+and inside the LibreNMS plugin.
 
 ## Principles
 
@@ -32,23 +32,40 @@ ui/
   app.js           preferences, language, header and footer, views by address, new runs of the engine
   core/            html (escaping), i18n, format, age (readings of LibreNMS too old to be counted), data (documents, version check, new runs), router, prefs,
                    settings (attributes of the page), api (corrections), csv, icons, appearance (title, logo,
-                   background and entity icons chosen in « Paramètres »), loops (what is said of a loop), news (which alerts, in which order), brands (logos: chosen, else those of LibreNMS), os-icons, motion (smooth dragging and resizing)
-  components/      ups-drawing (SVG drawing of a UPS), equipment-drawing (parts of a server or storage), rack (front, rear and inside of the models it knows: add one to `MODELS`) and rack-parts (ports, trays, power supplies), system-card (a virtual machine or a system), printer-card (toners and paper), rack-chassis (catalogue of the boxes of each maker, and the one made for an unknown model),
-  rack-generic (their front and rear), device-drawing (printers, routers and other boxes), machine-links (cables of a machine to the ports of the switches, sheet of a port), equipment-finder (search, filters and list of the equipment, over `core/inventory.js`), ui (chips, bars, sortable tables...), faceplate (SVG drawing of a switch), chart (SVG lines),
-                   chassis (SVG drawing of a firewall from a list of parts), firewall-models (their catalogue: add a model there), catalogue-models (a box from the
-                   NetBox catalogue, for the models without drawing),
-                   commands (useful commands per switch family: dialog and port sheet lines, never run),
-                   report (intervention sheet of a switch, printed from print/report.html),
-                   settings-dialog (the « Paramètres » dialog and its thirteen tabs), maintenance (its LibreNMS commands), server-logs,
-                   loop-band (red scrolling band « Alerte boucle »; `<body>` has the class `has-loop` and the document gets
-                   the event `librepulse:loop` while it is shown),
-                   decor (decoration of the pages, over the cards found in the page) and decor-catalogue (what each one draws: add one there and its name in `i18n`),
-                   news-band (blue scrolling band of the home page, gives its place to loop-band), news-settings,
-                   tv-* (model, shared pieces and one module per layout of the TV mode, tv-hive for the hexagons of « Carte vivante », tv-radio, tv-news, tv-settings, tv-alerts for « Classique »)
-  views/           one module per page: home, switch (+ port-sheet), search, map, equipment (tabs, with ups + ups-list and access-points), firewalls, alerts, vlans, networks,
-                   traffic, status, tv, settings; findings (notable ports, shared)
+                   background and entity icons chosen in « Paramètres »), loops (what is said of a loop), choices (ports and alerts ignored, single power supply wanted, desk switches confirmed), alerts (takes the ignored alerts out of what every view reports),
+                   inventory (every equipment, followed or seen), written (values written by hand), account and perimeter (dashboards, entities shown), radio, map-* (places and lines of the map), xlsx and download, news (which alerts, in which order), brands (logos: chosen, else those of LibreNMS), os-icons, motion (smooth dragging and resizing)
+  components/
+    header, header-buttons, back-to-top, toast, bubble (follows the mouse over the ports of a drawing), export (Excel, CSV, PDF)
+    ui               chips, bars, sortable tables...
+    tiles, tile-dialog, boards   tiles of the home page, « Ajouter une vignette », dashboards of the account
+    faceplate        SVG drawing of a switch; aggregates (its aggregated links), port-who (who is on a port), commands (useful
+                     commands per switch family, never run), report (intervention sheet, printed from print/report.html)
+    chassis, firewall-models     SVG drawing of a firewall from a list of parts, and their catalogue: add a model there
+    catalogue-models a box from the NetBox catalogue, for the models without drawing
+    ups-drawing      SVG drawing of a UPS
+    rack, rack-parts front, rear and inside of the models it knows (add one to `MODELS`); ports, trays, power supplies
+    rack-chassis, rack-generic   catalogue of the boxes of each maker and the one made for an unknown model; their front and rear
+    equipment-drawing, device-drawing, system-card, printer-card   parts of a server or storage; printers, routers and other boxes; a
+                     virtual machine or a system; toners and paper
+    machine-links    cables of a machine to the ports of the switches, sheet of a port
+    equipment-finder search, filters and list of the equipment, over `core/inventory.js`
+    device-dialog    « Modifier »: name, type, location, brand and model written by hand
+    alert-notes      « Ignorer » an alert of an equipment: dialog with its compulsory comment, blue « i » that shows it
+    settings-dialog  the « Paramètres » dialog and its thirteen tabs; maintenance (LibreNMS commands), server-logs, news-settings,
+                     tv-settings, catalogue-settings
+    loop-band        red scrolling band « Alerte boucle »; `<body>` has the class `has-loop` and the document gets the event
+                     `librepulse:loop` while it is shown
+    news-band        blue scrolling band of the home page, gives its place to loop-band
+    decor, decor-catalogue   decoration of the pages, over the cards found in the page; what each one draws: add one there and its
+                     name in `i18n`
+    chart            SVG lines
+    tv-*             TV mode: tv-model and tv-parts (shared), one module per layout (tv-sober, tv-control, tv-map with tv-hive for its
+                     hexagons, tv-wall, tv-classic with tv-alerts), tv-radio, tv-news
+  views/           one module per page: home (+ home-*: tiles, details behind a tile, « À traiter maintenant », widgets), switch
+                   (+ port-sheet), search, map, equipment (tabs, with ups + ups-list and access-points), firewalls, alerts, vlans,
+                   networks, traffic, status, server, tv, settings; findings (notable ports, shared)
   i18n/            fr.json, en.json
-  css/             base, home, faceplate, port-sheet, map, firewalls, ups, equipment, equipment-home, systems, chart, lists, loops, news, tv, tv-layouts, tv-classic, settings, decor
+  css/             base, home, faceplate, port-sheet, map, firewalls, ups, equipment, equipment-home, machine-links, alert-notes, systems, boards, brand, chart, lists, loops, news, tv, tv-layouts, tv-classic, settings, decor
 ```
 
 ## Pages
@@ -90,6 +107,17 @@ Set by whoever serves the page, as attributes of `<html>` (the installer sets `d
 Preferences are read in layers, the last one wins (`core/prefs.js`): defaults, common settings (`settings.json`), browser
 (`localStorage`: refresh, layout of the TV mode...), then the account of the signed-in user.
 
+### Choices made on alerts
+
+`core/choices.js` keeps them in the settings, and `core/alerts.js` applies them when a document is read, so that all the views agree;
+the documents of the engine are not changed.
+
+- `ignored_ports` (« deviceId|portId »): the outages of the port are not reported any more; its errors and a loop still are.
+- `ignored_alerts` (« deviceId|code »): an alert of an equipment, with its comment (3 to 300 characters), author and date, and the
+  level, count and names it had: a worse alert, another part or a new outage is reported again.
+
+An administrator's choice goes to the common settings (everybody); another reader's stays in the browser.
+
 ### Dashboards of each account
 
 Since 3.2 the home page belongs to the LibreNMS account (`core/account.js`, `components/boards.js`, `server/accounts.php`).
@@ -119,8 +147,8 @@ without endpoint), everything stays in the browser as before.
 - beside LibreNMS, through `server/api.php` (nginx or Apache): it boots LibreNMS with the request cookies and asks
   it who is signed in; the interface files are served from the same `/librepulse/` folder;
 - as a LibreNMS plugin (`librenms-plugin/`): LibreNMS routes `/librepulse/...` to the plugin, which reads the
-  signed-in user from LibreNMS; the interface files are served from `/plugins/librepulse/`, and the page gets their
-  address in `ui/index.html` (the modules find the rest from their own address: `UI_URL` of `core/settings.js`).
+  signed-in user from LibreNMS; the interface files are served from `/plugins/librepulse/v-<version>-<time>/`, a copy new
+  at each installation, and the page gets their address in `ui/index.html` (the modules find the rest from their own address: `UI_URL` of `core/settings.js`).
 
 Every request needs a LibreNMS session; administrator means the LibreNMS `admin` role, reader the `global-read`
 ability (administrators have it). Without a session the page redirects to the LibreNMS sign-in page and the rest

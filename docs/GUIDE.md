@@ -1,6 +1,6 @@
 # Guide de LibrePulse
 
-Installer sur un LibreNMS déjà en service : la [notice courte](NOTICE.md) suffit. 
+Installer sur un LibreNMS déjà en service : la [notice courte](NOTICE.md) suffit.
 Ce guide couvre le reste : installation, reprise des réglages de la 2.10, utilisation de la page, configuration,
 sauvegardes et dépannage.
 La [fiche technique](FICHE-TECHNIQUE.md) résume versions, droits, flux réseau et fichiers en une page.
@@ -12,7 +12,7 @@ micasama — GPL-3.0-or-later
 **Sommaire** : [Avant de commencer](#avant-de-commencer) · [Installer](#installer) · [Vérifier](#vérifier) ·
 [Reprendre les réglages de la 2.10](#reprendre-les-réglages-de-la-210) · [Utiliser la page](#utiliser-la-page) ·
 [Maintenance LibreNMS](#maintenance-librenms) · [Configuration](#configuration) · [Carte « Switchs de bureau »](#carte--switchs-de-bureau-) ·
-[Sauvegardes](#sauvegardes) · [Réinstaller, désinstaller](#réinstaller-désinstaller) · [Dépannage](#dépannage) ·
+[Sauvegardes](#sauvegardes) · [Mettre à jour, désinstaller](#mettre-à-jour-désinstaller) · [Dépannage](#dépannage) ·
 [Tests et contributions](#tests-et-contributions)
 
 ## Avant de commencer
@@ -109,6 +109,16 @@ LibreNMS, réponse de la page (une requête sans session doit recevoir `401` ; s
 suit la redirection et affiche l'adresse réellement testée), journaux des tâches planifiées accessibles en écriture
 par l'utilisateur de LibreNMS. Rien n'est modifié.
 
+**Liste des constructeurs (OUI)** : elle relie une adresse MAC à son fabricant, et sert à reconnaître les appareils branchés.
+L'installateur dit si elle est vide, mais ne la télécharge pas. Pour la remplir ou la mettre à jour (le serveur doit joindre
+`wireshark.org`) :
+
+```sh
+sudo -u librenms /opt/librenms/lnms maintenance:fetch-ouis --force
+```
+
+Le bouton « Mettre à jour la liste des constructeurs » de [Maintenance LibreNMS](#maintenance-librenms) fait la même chose.
+
 Le contrôle de la base seul, à tout moment :
 
 ```sh
@@ -151,7 +161,8 @@ automatiquement. Avant de supprimer l'ancienne installation, exportez ce qui mé
 La page montre tout le réseau : elle est réservée aux **administrateurs de LibreNMS** et aux comptes en **lecture
 globale** (rôle `global-read`, à donner aussi au compte de l'écran du mode TV). Un compte limité à quelques
 appareils n'y a pas accès ; sans session, elle renvoie vers la connexion de LibreNMS. Les comptes en lecture globale
-consultent et demandent un nouveau relevé ; les administrateurs peuvent en plus corriger les appareils, régler les DNS, relancer un service, gérer les sauvegardes.
+consultent et demandent un nouveau relevé ; les administrateurs peuvent en plus corriger les
+appareils, ignorer une alerte ou un port pour tout le monde, régler les DNS, relancer un service, gérer les sauvegardes.
 
 Chaque page a sa propre adresse, que l'on peut mettre en favori. La page se met à jour seule après chaque passage du
 moteur (toutes les 5 minutes).
@@ -240,6 +251,20 @@ Le **décor** se choisit dans le menu du bouton Paramètres :
 | Équipements | Fiche d'un équipement | Modifier |
 |---|---|---|
 | ![Équipements](captures/equipements.png) | ![Fiche d'un équipement](captures/fiche-equipement.png) | ![Modifier](captures/modifier.png) |
+
+### Ignorer une alerte ou un port
+
+| | Alerte d'un équipement | Port à surveiller |
+|---|---|---|
+| **Où** | « Ignorer » à côté de l'alerte : fiches et pages de « Équipements », widgets « Santé » | « Ignorer » à côté du port : page du switch, fiche du port, détail de la vignette « Ports qui coupent » ; « Tout ignorer » pour ceux d'un switch |
+| **Commentaire** | obligatoire ; un « i » bleu le montre, avec l'auteur et la date | non |
+| **Ce qui reste signalé** | la pièce en défaut reste en couleur sur le dessin | les erreurs du port et une boucle |
+| **Retour** | tout seul si l'alerte s'aggrave, touche un autre élément ou à la coupure suivante ; ou « Signaler à nouveau » | « Signaler à nouveau » |
+
+Le choix d'un administrateur vaut pour tout le monde, Mode TV compris. Celui d'un compte en lecture globale ne vaut que dans son
+navigateur. LibreNMS n'en sait rien : ses propres alertes (mail, etc.) continuent.
+
+![Alerte ignorée, avec son commentaire](captures/alerte-ignoree.png)
 
 ### Tableaux de bord par utilisateur
 
@@ -438,13 +463,40 @@ sudo ./install.sh --check
 
 Si les chemins ont changé entre les deux serveurs, relisez la fin de `librepulse.conf` (*Where things are*).
 
-## Réinstaller, désinstaller
+## Mettre à jour, désinstaller
 
-**Nouvelle version** : depuis le dossier de la nouvelle version, `sudo ./install.sh` réinstalle par-dessus en gardant
-la configuration, les données, les sauvegardes et le compte de base de données. Si elle échoue, l'ancienne version reste en
-place.
+### Mettre à jour
 
-**Désinstaller** :
+Les nouveautés de chaque version sont dans l'[historique](../CHANGELOG.md), qui commence par ce qu'il faut savoir avant de mettre à
+jour. Un instantané de la machine avant l'opération reste une bonne habitude.
+
+1. Télécharger l'archive et son fichier `.sha256` depuis la
+   [dernière version](https://github.com/micasama/librepulse/releases/latest), les copier sur le serveur, puis contrôler et extraire :
+
+   ```sh
+   sha256sum -c librepulse-X.Y.Z.tar.gz.sha256      # doit répondre OK (ou RÉUSSI)
+   tar xzf librepulse-X.Y.Z.tar.gz && cd librepulse
+   ```
+
+2. Vérifier, installer, contrôler. `--plugin` n'est pas à répéter, l'installateur garde la façon d'afficher la page :
+
+   ```sh
+   sudo ./install.sh --precheck
+   sudo ./install.sh
+   sudo ./install.sh --check
+   ```
+
+La configuration, les données, les tableaux de bord, les sauvegardes et le compte de base de données sont gardés. Si une étape
+échoue, l'ancienne version reste en place. Une collecte en cours est attendue, cinq minutes au plus.
+
+**Sur les postes**, rien à faire : les fichiers de la page ont une adresse nouvelle à chaque installation, et un onglet resté
+ouvert se recharge tout seul (sauf pendant une saisie ou le Mode TV en plein écran). Seul un onglet ouvert avant la 3.1.1 est à
+recharger une fois (F5).
+
+**Revenir à la version précédente** : relancer `sudo ./install.sh` depuis le dossier de l'ancienne archive. Essayé de la 3.2.0 vers
+la 3.1.1 ; ce que l'ancienne version ne connaît pas (tableaux de bord par utilisateur par exemple) n'y est plus affiché.
+
+### Désinstaller
 
 ```sh
 sudo ./uninstall.sh            # logiciel, tâches, commande, configuration web ; garde réglages, données, journaux, compte
@@ -462,6 +514,7 @@ La carte « Switchs de bureau » reste dans LibreNMS : supprimez-la depuis *Maps
 | Page vide ou « données absentes » | `/var/log/librepulse/collect.log` ; lancer un passage à la main : `sudo -u librenms librepulse collect --config /etc/librepulse/librepulse.conf --verbose` |
 | Une fonction manque (voisins, VLAN, PoE…) | **État de LibrePulse** ou `check-schema` : il dit quelle table ou colonne de LibreNMS manque |
 | Pas d'alertes de sécurité | **Paramètres › Alertes et actualités** dit quelle source ne répond pas ; détail dans `/var/log/librepulse/news.log` |
+| Page en erreur après une mise à jour (« does not provide an export named… »), en plugin | défaut des versions d'avant la 3.2.1, où le navigateur mélangeait anciens et nouveaux fichiers : installer la 3.2.1 ou plus |
 | Une nouveauté n'apparaît pas après une mise à jour | recharger la page (F5) : un onglet ouvert avant la 3.1.1 garde l'ancienne. Puis `sudo ./install.sh --check` : la version installée et celle des données doivent être les mêmes |
 | Données anciennes | `/etc/cron.d/librepulse` présent ? `grep librepulse /var/log/syslog` ; un autre passage en cours garde le verrou (code 4) |
 | Vignettes d'appareils à « – », bandeau « LibreNMS ne relève plus » ou « tables MAC » | LibreNMS lui-même a cessé de lire les switchs : poller et découverte (`./validate.php`, module `fdb-table`). Les appareils sont comptés sur 7 jours. Normal sur un LibreNMS de test rempli avec une copie |

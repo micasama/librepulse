@@ -21,7 +21,7 @@ ORGANISATION = LibrePulse
 
 # ---------------------------------------------------------------- Recognition of connected devices
 # Host name shapes of your devices (digits as #) -> device type; simpler: validate them from the interface
-# (Settings > Corrections). Types: workstation, laptop, phone, printer, camera, access_point, server, storage, ...
+# (Settings > Devices). Types: workstation, laptop, phone, printer, camera, access_point, server, storage, ...
 # NAMING_PATTERN = pc-#### : workstation
 # Vendor (as in the IEEE registry) that makes only one kind of device, missing from the built-in list:
 # VENDOR_TYPE = Acme Imaging : printer

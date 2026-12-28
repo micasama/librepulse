@@ -49,9 +49,9 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
 |---|---|
 | ![Fiche d'un équipement](docs/captures/fiche-equipement.png) | ![Modifier un équipement](docs/captures/modifier.png) |
 
-| Un accueil par compte | Réseaux et VLAN |
+| Un accueil par compte | Alerte ignorée, avec son commentaire |
 |---|---|
-| ![Tableaux de bord par utilisateur](docs/captures/tableaux.png) | ![VLAN](docs/captures/vlans.png) |
+| ![Tableaux de bord par utilisateur](docs/captures/tableaux.png) | ![Alerte ignorée](docs/captures/alerte-ignoree.png) |
 
 *(captures réalisées sur des données fictives)*
 
@@ -60,6 +60,8 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
 - **Accueil** en trois groupes : vue d'ensemble (alertes, coupures, erreurs, ports libres ou lents…), switchs par entité
   et tableau de bord, dont « À traiter maintenant », un problème par ligne. Un clic sur un compteur affiche la liste des
   ports concernés. Tout se déplace et se redimensionne à la souris.
+- **Un accueil par compte LibreNMS** : chacun arrange le sien, avec plusieurs tableaux de bord, privés ou partagés, et le retrouve
+  sur tous ses postes.
 - **Façade** de chaque switch, piles comprises, quelle que soit la marque : elle est construite à partir du modèle et des
   noms de ports, au plus près du vrai switch pour HPE, Aruba, Extreme, Cisco, Netgear, Dell, Juniper, Ubiquiti et Allied
   Telesis. Elle montre l'état, la vitesse, le PoE et le VLAN de chaque port, et les ports agrégés.
@@ -74,12 +76,14 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
 - **Onduleurs** suivis par LibreNMS, quelle que soit la marque : un schéma chacun, avec le secteur, le bypass, la charge par
   phase, la batterie et son autonomie. Une valeur que LibreNMS ne relève pas est un tiret.
 - **Équipements** : tout ce que LibreNMS suit et tout ce que les switchs voient, sur une page, avec une recherche et des filtres
-  (état, marque, entité). Serveurs physiques et stockages dessinés avant et arrière pour plusieurs modèles, VM et systèmes avec
-  l'icône de leur système, onduleurs, bornes Wi-Fi, imprimantes avec leurs toners et leur papier quand LibreNMS les suit. Disques, alimentations, ventilateurs,
-  processeurs, mémoire et volumes de chaque machine. Chaque port mène à celui du switch : câbles dessinés, fiche au clic.
-  Nom, lieu, marque et modèle s'écrivent à la main quand SNMP ne les donne pas.
-  Un serveur et sa carte de gestion (iDRAC, iLO…) sont réunis quand leur
-  numéro de série est le même.
+  (état, marque, entité). Serveurs physiques et stockages dessinés avant et arrière pour de nombreuses marques, VM et systèmes
+  avec l'icône de leur système, onduleurs, bornes Wi-Fi, imprimantes avec leurs toners et leur papier quand LibreNMS les suit.
+  Disques, alimentations, ventilateurs, processeurs, mémoire et volumes de chaque machine. Chaque port mène à celui du switch :
+  câbles dessinés, fiche au clic. Nom, lieu, marque et modèle s'écrivent à la main quand SNMP ne les donne pas. Un serveur et sa
+  carte de gestion (iDRAC, iLO…) sont réunis quand leur numéro de série est le même.
+- **Alertes et ports à ignorer** : une panne connue s'ignore avec un commentaire obligatoire, gardé avec son auteur et sa date ;
+  elle revient si elle s'aggrave. Un port qui coupe normalement s'ignore aussi : ses erreurs et une boucle restent signalées.
+- **Switchs non suivis** : un port qui mène à un switch absent de LibreNMS est signalé, avec la façon de l'ajouter.
 - **Boucles et tempêtes de broadcast** : un bandeau rouge nomme le port à débrancher, avec les compteurs que LibreNMS relève
   déjà.
 - **Alertes de sécurité** : CERT-FR (ANSSI), failles déjà exploitées de la CISA et CVE critiques, les marques trouvées sur le
@@ -128,6 +132,7 @@ ESR 153). Safari n'a pas été essayé. Le Mode TV est fait pour un grand écran
 | Switchs Aruba (dont CX), Extreme, Cisco (Catalyst, Nexus, Business), Juniper, Dell, Netgear, Ubiquiti, Allied Telesis | façade proche du vrai switch, commandes à copier | données d'essai et documentation des fabricants, sans vrai switch à côté |
 | Autre marque ou modèle inconnu | façade construite avec les noms de ports | données d'essai |
 | Pare-feux Stormshield, Fortinet, Palo Alto, Sophos, Netgate (pfSense), Deciso (OPNsense) | boîtier avant et arrière, paires, haute disponibilité | données d'essai et documentation des fabricants ; le modèle se confirme sur la page |
+| Serveurs, stockages, onduleurs, bornes Wi-Fi, imprimantes et autres appareils suivis par LibreNMS | état, composants, alertes, port du switch ; dessin du modèle, ou boîtier fait d'après ce que LibreNMS relève | données d'essai et relevés publiés par LibreNMS |
 
 Un switch mal dessiné ? **Paramètres › Façades** prépare un rapport sans nom ni adresse, à joindre à une
 [demande](https://github.com/micasama/librepulse/issues).
@@ -149,12 +154,22 @@ Un switch mal dessiné ? **Paramètres › Façades** prépare un rapport sans n
 4. Ouvrir `https://<serveur LibreNMS>/librepulse/` en étant connecté à LibreNMS.
 
 Si une étape échoue, l'installateur remet le serveur comme il était. `sudo ./install.sh --check` contrôle une
-installation à tout moment. Relancer `install.sh` met à jour le logiciel sans toucher aux réglages ni aux données. Pour
-le retirer : `sudo ./uninstall.sh`.
+installation à tout moment. Pour le retirer : `sudo ./uninstall.sh`.
+
+### Mettre à jour
+
+Depuis le dossier de la nouvelle archive, les mêmes commandes. Réglages, données et façon d'afficher la page (à côté de
+LibreNMS ou plugin) sont gardés ; rien n'est à vider sur les postes.
+
+```sh
+sudo ./install.sh --precheck && sudo ./install.sh && sudo ./install.sh --check
+```
+
+Le pas à pas, avec le contrôle de l'archive et le retour en arrière, est dans le [guide](docs/GUIDE.md#mettre-à-jour).
 
 ## Documentation
 
-- [Nouveautés de la 3.1 et historique des versions](CHANGELOG.md).
+- [Nouveautés et historique des versions](CHANGELOG.md).
 - [Notice courte](docs/NOTICE.md) : installer le plugin sur un LibreNMS en service, vérifier, retirer.
 - [Fiche technique](docs/FICHE-TECHNIQUE.md) : versions, droits, flux réseau, équipements, fichiers, en une page.
 - [Guide](docs/GUIDE.md) : installation pas à pas, utilisation, réglages, dépannage (en français).
