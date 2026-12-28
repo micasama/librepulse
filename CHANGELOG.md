@@ -3,6 +3,13 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
+## À venir
+
+- **Ignorer une alerte d'un équipement, avec un commentaire obligatoire** : bouton « Ignorer » à côté de chaque alerte des serveurs, stockages,
+  onduleurs, bornes Wi-Fi, imprimantes et autres équipements suivis (widgets « Santé », page « Équipements », fiches). Un « i » bleu montre le
+  commentaire, son auteur et sa date ; « Modifier » et « Signaler à nouveau » au clic. L'alerte revient d'elle-même si elle s'aggrave, si elle
+  touche un autre élément ou à la coupure suivante. La pièce en défaut reste en couleur sur le dessin. Le choix d'un administrateur vaut pour tout le monde.
+
 ## 3.2.1 — 28/12/2026
 
 **Nouveau**

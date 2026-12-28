@@ -4419,7 +4419,7 @@
   "example": "Example: disk ordered, to be replaced on 12 January",
   "for_all": "Your choice applies to everybody.",
   "for_me": "Your choice applies to this browser only.",
-  "comes_back": "The alert comes back by itself if it gets worse or affects another part.",
+  "comes_back": "The alert comes back by itself if it gets worse or affects another part, and a new outage is reported again.",
   "confirm": "Ignore",
   "by": "Ignored by {user}, {date}",
   "on": "Ignored on {date}"

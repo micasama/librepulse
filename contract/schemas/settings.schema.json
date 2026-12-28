@@ -139,7 +139,7 @@
     },
     "ignored_alerts": {
      "type": "object",
-     "description": "alerts of an equipment that are not reported any more, « deviceId|code » (code of a reason of equipment.json), with the compulsory comment; level, count and names: the alert as it was, a worse one is reported again",
+     "description": "alerts of an equipment that are not reported any more, « deviceId|code » (code of a reason of equipment.json or ups.json, `offline` for an access point), with the compulsory comment; level, count and names: the alert as it was, a worse one is reported again",
      "propertyNames": {
       "pattern": "^[0-9]{1,9}\\|[a-z_]{1,30}$"
      },

@@ -8,7 +8,7 @@
 
 import { html, render } from '../core/html.js';
 import { t } from '../core/i18n.js';
-import { load, loadOptional, DataError } from '../core/data.js';
+import { load, loadOptional } from '../core/data.js';
 import { link } from '../core/router.js';
 import { bitRate, dateTime, duration, number, speed, time } from '../core/format.js';
 import { icon, tileIcon } from '../core/icons.js';
@@ -16,11 +16,12 @@ import { brandPlate, loadBrands } from '../core/brands.js';
 import { osIcon } from '../core/os-icons.js';
 import { librenmsAdd, librenmsDevice } from '../core/settings.js';
 import { loadUps, placeOf } from '../core/ups.js';
-import { PICTURES, TABS, known, levelOf, loadEquipment, machineHealth, machineLink, machineModel, machineName, offline, otherReasons, size, sorted, systemOf, tabsOf, toWatch } from '../core/equipment.js';
+import { loadPoints, offline } from '../core/alerts.js';
+import { PICTURES, TABS, known, levelOf, loadEquipment, machineHealth, machineLink, machineModel, machineName, otherReasons, reasonText, size, sorted, systemOf, tabsOf, toWatch } from '../core/equipment.js';
 import { picture as devicePicture, tileName } from './home-tiles.js';
 import { FAMILIES, KINDS, inKind, inventory, kindOf } from '../core/inventory.js';
 import { applyWidths, chip, empty } from '../components/ui.js';
-import { alertChips, ignoreButton, noteBadge } from '../components/alert-notes.js';
+import { alertChips, noteBadge, stateChip } from '../components/alert-notes.js';
 import { bindFollowed, followedButton } from '../components/device-dialog.js';
 import { mountFinder } from '../components/equipment-finder.js';
 import { supplies } from '../components/printer-card.js';
@@ -42,15 +43,13 @@ const dot = (level) => html`<i class="ups-dot ${level}"></i>`;
 
 // ---- a machine: its name, what is to be looked at, its drawing
 
-// « Ne répond plus » is itself an alert that can be ignored.
-const stateChip = (m) => html`<span class="eq-alert">${chip(machineHealth(m).level, machineHealth(m).text)}${offline(m) ? ignoreButton(m, 'offline') : ''}</span>`;
 const osLine = (m) => (m.os ? html`<span class="rk-os" title="${osDetail(m.os)}">${osIcon(m.os.family, 15)}<b>${[osName(m.os), m.os.release].filter(Boolean).join(' ')}</b></span>` : '');
 
 function head(m, alone) {
   const main = m.members[0];
   const about = [m.os ? '' : systemOf(m), ...m.members.filter((x) => x.role === 'card').map((x) => t('equipment.with_card', { card: roleName(x) })), main.address, m.location === main.address ? '' : m.location, main.uptime_seconds && main.reachable ? t('equipment.up_for', { duration: duration(main.uptime_seconds) }) : ''].filter(Boolean);
   return html`<div class="ups-head">${brandPlate(m.brand, html`<span class="ups-icon eq-icon ${m.kind}">${tileIcon(PICTURES[m.kind] || 'server', 19)}</span>`)}<h2>${alone ? machineName(m) : html`<a href="${machineLink(m)}">${machineName(m)}</a>`}</h2>
-      <span class="ups-model">${machineModel(m)}</span>${stateChip(m)}${alertChips(m, otherReasons(m))}${osLine(m)}</div>
+      <span class="ups-model">${machineModel(m)}</span>${stateChip(m, machineHealth(m), 'offline')}${alertChips(m, otherReasons(m), reasonText)}${osLine(m)}</div>
     <p class="ups-facts">${about.join(' · ')} ${followedButton(m, 'modify-button')}</p>`;
 }
 
@@ -197,19 +196,9 @@ function systemList(list, endpoints, asked) {
 function controller(m) {
   const cell = (value, text) => html`<span><b>${value}</b><small>${text}</small></span>`;
   const { wifi } = m;
-  return html`<section class="card wf-control">${brandPlate(m.brand, html`<span class="ups-icon eq-icon wifi_controller">${tileIcon('wifi', 19)}</span>`)}<div><h2><a href="${machineLink(m)}">${machineName(m)}</a> <small>${t('equipment.kind.wifi_controller')} ${machineModel(m)}</small></h2><p>${stateChip(m)} ${alertChips(m, otherReasons(m))}</p></div>
+  return html`<section class="card wf-control">${brandPlate(m.brand, html`<span class="ups-icon eq-icon wifi_controller">${tileIcon('wifi', 19)}</span>`)}<div><h2><a href="${machineLink(m)}">${machineName(m)}</a> <small>${t('equipment.kind.wifi_controller')} ${machineModel(m)}</small></h2><p>${stateChip(m, machineHealth(m), 'offline')} ${alertChips(m, otherReasons(m), reasonText)}</p></div>
     ${followedButton(m, 'modify-button')}${wifi && wifi.access_points !== null ? cell(number(wifi.access_points), t('equipment.access_points', { count: wifi.access_points })) : ''}${wifi && wifi.licences_total ? cell(t('equipment.licences_used', { used: number(wifi.licences_used), total: number(wifi.licences_total) }), t('equipment.licences')) : ''}
     ${m.cpu_percent === null ? '' : cell(known(m.cpu_percent, '%'), t('equipment.cpu'))}${m.memory_percent === null ? '' : cell(known(m.memory_percent, '%'), t('equipment.memory'))}</section>`;
-}
-
-// The list of access points in error does not take the other tabs with it.
-async function loadPoints() {
-  try {
-    return await loadOptional('access_points');
-  } catch (error) {
-    if (!(error instanceof DataError)) throw error;
-    return null;
-  }
 }
 
 // ---- the overview: what needs a look, then one tile per kind

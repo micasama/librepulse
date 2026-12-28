@@ -9,8 +9,9 @@ import { compare, number } from '../core/format.js';
 import { canWrite } from '../core/api.js';
 import { tileIcon } from '../core/icons.js';
 import { librenmsBase } from '../core/settings.js';
-import { batteryLevel, known, minutes, otherReasons, placeOf, reasonText, toWatch, unfollowed, upsLink, upsLoad, upsModel, upsName, upsState, worst } from '../core/ups.js';
-import { chip, deviceBadge, deviceName } from '../components/ui.js';
+import { batteryLevel, known, minutes, otherReasons, placeOf, reasonText, toWatch, unfollowed, upsLink, upsLoad, upsModel, upsName, stateCode, upsState, worst } from '../core/ups.js';
+import { alertChips, stateChip } from '../components/alert-notes.js';
+import { deviceBadge, deviceName } from '../components/ui.js';
 
 const picture = html`<span class="ups-icon small">${tileIcon('battery', 17)}</span>`;
 
@@ -29,7 +30,7 @@ function followedTable(list, endpoints) {
     const state = upsState(u);
     const load = upsLoad(u);
     return html`<tr data-href="${upsLink(u)}" tabindex="0" class="${toWatch(u) ? `row-${worst([u])}` : ''}"><td><span class="ups-who">${picture}<span><b>${upsName(u)}</b><small class="sub">${[upsModel(u), u.address].filter(Boolean).join(' · ')}</small></span></span></td>
-      <td>${chip(state.level, state.text)}${u.reachable ? otherReasons(u).map((r) => html` ${chip(r.level, reasonText(r, u))}`) : ''}</td><td>${batteryBar(u)}</td><td class="nowrap"><b>${minutes(u.battery.runtime_minutes)}</b></td>
+      <td>${stateChip(u, state, stateCode(u))} ${alertChips(u, otherReasons(u), (r) => reasonText(r, u))}</td><td>${batteryBar(u)}</td><td class="nowrap"><b>${minutes(u.battery.runtime_minutes)}</b></td>
       <td>${load === null ? '—' : html`<span class="ups-bar load"><span><i data-w="${load}"></i></span><b>${known(load, '%')}</b></span>`}</td>${portCells(placeOf(u, endpoints))}
       <td class="ups-end"><a class="ups-open" href="${upsLink(u)}">${t('ups.open')} →</a></td></tr>`;
   })}</tbody></table></div>`;

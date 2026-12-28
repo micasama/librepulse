@@ -1,4 +1,4 @@
-// alert-notes.js - « Ignorer » an alert of an equipment: the dialog that asks why (a comment is compulsory), and the blue « i » that
+// alert-notes.js - « Ignorer » an alert of an equipment (machine, UPS, access point): the dialog that asks why (a comment is compulsory), and the blue « i » that
 // shows it afterwards. Over the « i »: who ignored what, when and why; a click keeps the bubble open, with « Modifier » and
 // « Signaler à nouveau ». The choices are in core/choices.js.
 // micasama - GPL-3.0-or-later
@@ -8,15 +8,18 @@ import { t } from '../core/i18n.js';
 import { canWrite, currentSession } from '../core/api.js';
 import { dateTime } from '../core/format.js';
 import { COMMENT_MAX, COMMENT_MIN, setAlertsIgnored } from '../core/choices.js';
-import { levelOf, machineById, machineName, reasonText } from '../core/equipment.js';
+import { alertDevice } from '../core/alerts.js';
 import { chip } from './ui.js';
 
 // code '': all the alerts of the machine are proposed
 export const ignoreButton = (m, code = '') => html`<button type="button" class="detail-button alert-ignore" data-alert-ignore="${m.device_id}" data-code="${code}" title="${t('ignored_alerts.ignore_help')}">${t('ignored_ports.ignore')}</button>`;
 export const noteBadge = (m) => (m.ignored.length ? html`<button type="button" class="note-i" data-alert-note="${m.device_id}" aria-label="${t('ignored_alerts.count', { count: m.ignored.length })}">i</button>` : '');
-
+// Buttons at the end of a line.
+export const alertTools = (m) => html`${noteBadge(m)}${m.reasons.length ? ignoreButton(m) : ''}`;
+// A state that is itself an alert (« Ne répond plus », « Sur batterie »), with its button.
+export const stateChip = (m, { level, text }, code) => html`<span class="eq-alert">${chip(level, text)}${m.reasons.some((r) => r.code === code) ? ignoreButton(m, code) : ''}</span>`;
 // The alerts still reported, each with its button, then those ignored and their « i ».
-export const alertChips = (m, reasons) => html`${reasons.map((r) => html`<span class="eq-alert">${chip(r.level, reasonText(r))}${ignoreButton(m, r.code)}</span>`)}${m.ignored.length ? html`<span class="eq-alert">${chip('muted', t('ignored_alerts.count', { count: m.ignored.length }))}${noteBadge(m)}</span>` : ''}`;
+export const alertChips = (m, reasons, text) => html`${reasons.map((r) => html`<span class="eq-alert">${chip(r.level, text(r))}${ignoreButton(m, r.code)}</span>`)}${m.ignored.length ? html`<span class="eq-alert">${chip('muted', t('ignored_alerts.count', { count: m.ignored.length }))}${noteBadge(m)}</span>` : ''}`;
 
 const redraw = () => document.dispatchEvent(new CustomEvent('librepulse:settings'));
 function choose(m, reasons, comment) {
@@ -31,9 +34,9 @@ function openDialog(m, reasons, code, old = '') {
   const dialog = document.createElement('dialog');
   dialog.className = 'modal alert-dialog';
   document.body.append(dialog);
-  const line = (r) => html`<label class="alert-choice level-${levelOf(r.level)}"><input type="checkbox" value="${r.code}"${!code || r.code === code ? html` checked` : ''}><i class="ups-dot ${levelOf(r.level)}"></i><span>${reasonText(r)}</span></label>`;
+  const line = (r) => html`<label class="alert-choice level-${r.level}"><input type="checkbox" value="${r.code}"${!code || r.code === code ? html` checked` : ''}><i class="ups-dot ${r.level}"></i><span>${m.text(r)}</span></label>`;
   render(dialog, html`<form method="dialog"><div class="dialog-head"><h2>${t(old ? 'ignored_alerts.edit_title' : 'ignored_alerts.title', { count: reasons.length })}</h2><button type="button" class="dialog-close" data-close title="${t('common.close')}">×</button></div>
-    <p class="alert-machine">${machineName(m)}</p><div class="alert-choices">${reasons.map(line)}</div>
+    <p class="alert-machine">${m.name}</p><div class="alert-choices">${reasons.map(line)}</div>
     <label class="alert-comment"><span>${t('ignored_alerts.comment')} <em>${t('ignored_alerts.compulsory')}</em></span><textarea rows="3" maxlength="${COMMENT_MAX}" placeholder="${t('ignored_alerts.example')}">${old}</textarea></label>
     <p class="dialog-note">${t(canWrite() ? 'ignored_alerts.for_all' : 'ignored_alerts.for_me')} ${t('ignored_alerts.comes_back')}</p>
     <div class="dialog-foot"><button type="button" class="dialog-button secondary" data-close>${t('common.cancel')}</button><button type="submit" class="dialog-button" disabled>${t(old ? 'common.save' : 'ignored_alerts.confirm')}</button></div></form>`);
@@ -72,7 +75,7 @@ function closeBubble() {
 function openBubble(button) {
   if (anchor === button) return;
   closeBubble();
-  const m = machineById(button.dataset.alertNote);
+  const m = alertDevice(button.dataset.alertNote);
   if (!m || !m.ignored.length) return;
   anchor = button;
   bubble = document.createElement('div');
@@ -80,7 +83,7 @@ function openBubble(button) {
   bubble.setAttribute('role', 'dialog');
   bubble.setAttribute('aria-label', t('ignored_alerts.count', { count: m.ignored.length }));
   const signature = ({ by, at }) => t(by ? 'ignored_alerts.by' : 'ignored_alerts.on', { user: by, date: dateTime(at) });
-  render(bubble, html`${m.ignored.map((r) => html`<section><header><i class="ups-dot ${levelOf(r.level)}"></i>${reasonText(r)}</header><p>${r.note.comment}</p><small>${signature(r.note)}</small>
+  render(bubble, html`${m.ignored.map((r) => html`<section><header><i class="ups-dot ${r.level}"></i>${m.text(r)}</header><p>${r.note.comment}</p><small>${signature(r.note)}</small>
       <div><button type="button" class="detail-button" data-note-edit="${r.code}">${t('device.edit')}</button><button type="button" class="detail-button" data-note-again="${r.code}">${t('ignored_ports.again')}</button></div></section>`)}`);
   document.body.append(bubble);
   const at = button.getBoundingClientRect();
@@ -108,7 +111,7 @@ document.addEventListener('click', (event) => {
   const ignore = event.target.closest('[data-alert-ignore]');
   const note = event.target.closest('[data-alert-note]');
   if (ignore) {
-    const m = machineById(ignore.dataset.alertIgnore);
+    const m = alertDevice(ignore.dataset.alertIgnore);
     if (m && m.reasons.length) openDialog(m, m.reasons, ignore.dataset.code);
   } else if (note) {
     if (anchor === note && pinned) closeBubble();

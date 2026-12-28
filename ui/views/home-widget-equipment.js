@@ -9,7 +9,7 @@ import { number } from '../core/format.js';
 import { tileIcon } from '../core/icons.js';
 import { PICTURES, gaugeLevel, known, machineHealth, machineLink, machineModel, machineName, otherReasons, reasonText, sorted, systemOf } from '../core/equipment.js';
 import { applyWidths, chip } from '../components/ui.js';
-import { ignoreButton, noteBadge } from '../components/alert-notes.js';
+import { alertTools } from '../components/alert-notes.js';
 
 const listOf = (ctx) => (ctx.equipment ? ctx.equipment.equipment : []);
 // null: nothing chosen yet, all those LibreNMS reads; the ones that only answer ping can be ticked
@@ -24,7 +24,6 @@ export function equipmentTools(w, ctx) {
     <button type="button" class="ups-fold" data-ups-fold aria-expanded="${String(!w.options.folded)}">${t(w.options.folded ? 'ups.widget.unfold' : 'ups.widget.fold')}</button>`;
 }
 
-const choices = (m) => html`${noteBadge(m)}${m.reasons.length ? ignoreButton(m) : ''}`;
 const note = (m) => otherReasons(m).map(reasonText).join(' · ');
 const fullest = (m) => (m.volumes.length ? m.volumes[0] : null);
 
@@ -36,7 +35,7 @@ function card(m) {
   const cells = [...parts, ...(m.cpu_percent === null ? [] : [cell(t('equipment.cpu'), known(m.cpu_percent, '%'))]), ...(m.memory_percent === null ? [] : [cell(t('equipment.memory'), known(m.memory_percent, '%'))]),
     ...(volume ? [cell(t('equipment.fullest'), known(volume.percent, '%'))] : []), ...(m.wifi && m.wifi.access_points !== null ? [cell(t('nav.access_points'), number(m.wifi.access_points))] : []), ...(m.power_w === null ? [] : [cell(t('equipment.power'), known(m.power_w, 'W'))])];
   return html`<div class="ups-health eq-own level-${health.level}"><a class="eq-cover" href="${machineLink(m)}" aria-label="${machineName(m)}"></a><span class="ups-health-top"><b>${machineName(m)}</b>${chip(health.level, health.text)}</span>
-    <span class="ups-health-row eq-health-row">${cells.slice(0, 4)}</span><span class="ups-health-foot"><span class="ups-health-note">${machineModel(m) || systemOf(m)}${note(m) ? html` · <em>${note(m)}</em>` : ''}</span>${choices(m)}</span></div>`;
+    <span class="ups-health-row eq-health-row">${cells.slice(0, 4)}</span><span class="ups-health-foot"><span class="ups-health-note">${machineModel(m) || systemOf(m)}${note(m) ? html` · <em>${note(m)}</em>` : ''}</span>${alertTools(m)}</span></div>`;
 }
 
 function line(m) {
@@ -44,7 +43,7 @@ function line(m) {
   const volume = fullest(m);
   const figure = volume && gaugeLevel(volume.percent) !== 'ok' ? `${volume.name} ${known(volume.percent, '%')}` : m.wifi && m.wifi.access_points !== null ? t('equipment.widget.aps', { count: m.wifi.access_points })
     : m.memory_percent === null ? (m.power_w === null ? '' : known(m.power_w, 'W')) : t('equipment.widget.memory', { percent: number(m.memory_percent) });
-  return html`<div class="ups-line eq-own level-${health.level}"><a class="eq-cover" href="${machineLink(m)}" aria-label="${machineName(m)}" title="${[machineModel(m), health.text, note(m)].filter(Boolean).join(' · ')}"></a><i class="ups-dot ${health.level}"></i>${tileIcon(PICTURES[m.kind] || 'server', 15)}<b>${machineName(m)}</b><span class="ups-line-state">${otherReasons(m).length ? reasonText(otherReasons(m)[0]) : health.text}</span><span class="ups-line-time">${figure}</span>${choices(m)}</div>`;
+  return html`<div class="ups-line eq-own level-${health.level}"><a class="eq-cover" href="${machineLink(m)}" aria-label="${machineName(m)}" title="${[machineModel(m), health.text, note(m)].filter(Boolean).join(' · ')}"></a><i class="ups-dot ${health.level}"></i>${tileIcon(PICTURES[m.kind] || 'server', 15)}<b>${machineName(m)}</b><span class="ups-line-state">${otherReasons(m).length ? reasonText(otherReasons(m)[0]) : health.text}</span><span class="ups-line-time">${figure}</span>${alertTools(m)}</div>`;
 }
 
 export function fillEquipment(article, w, ctx) {

@@ -4419,7 +4419,7 @@
   "example": "Exemple : disque commandé, remplacement prévu le 12 janvier",
   "for_all": "Votre choix vaut pour tout le monde.",
   "for_me": "Votre choix ne vaut que dans ce navigateur.",
-  "comes_back": "L'alerte revient d'elle-même si elle s'aggrave ou touche un autre élément.",
+  "comes_back": "L'alerte revient d'elle-même si elle s'aggrave ou touche un autre élément. Une nouvelle coupure est de nouveau signalée.",
   "confirm": "Ignorer",
   "by": "Ignorée par {user}, {date}",
   "on": "Ignorée le {date}"

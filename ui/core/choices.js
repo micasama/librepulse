@@ -122,22 +122,24 @@ export async function setPortsIgnored(deviceId, ports, ignored) {
   if (await saveCommon((values) => ({ ignored_ports: change(values.ignored_ports) })) && !waiting) resetPref('ignored_ports');
 }
 
-// ---- alert of an equipment ignored with a comment (« Ignorer » of « Santé des équipements »): « deviceId|code »:
-// { level, count, names, comment, by, at }. It comes back by itself when it gets worse: more serious, more parts, or another
-// part than those seen that day. Without a comment, nothing is ignored. An administrator's choice is saved on the server for everybody.
+// ---- alert of an equipment ignored with a comment (« Ignorer »): machine, UPS or access point, « deviceId|code »:
+// { level, count, names, comment, by, at }. It comes back by itself when it gets worse: more serious, more parts, another part
+// than those seen that day, or a new outage (`since` after the choice). Without a comment, nothing is ignored. An administrator's choice is saved on the server for everybody.
 
 const ALERT_KEY = /^[0-9]{1,9}\|[a-z_]{1,30}$/;
 const ALERT_LEVELS = ['warning', 'critical'];
 export const COMMENT_MIN = 3;
 export const COMMENT_MAX = 300;
+const CLOCKS_S = 300;   // the clocks of the server and of the computer that chose may differ
 const ignoredAlerts = () => (pref('ignored_alerts') && typeof pref('ignored_alerts') === 'object' ? pref('ignored_alerts') : {});
 
-// The choice that covers this reason ({ code, level, count, names }), or null.
+// The choice that covers this reason ({ code, level, count, names, since }), or null.
 export function ignoredAlert(deviceId, reason) {
   const saved = ignoredAlerts()[`${deviceId}|${reason.code}`];
   if (!saved || typeof saved.comment !== 'string' || saved.comment.trim().length < COMMENT_MIN || !Array.isArray(saved.names)) return null;
   const same = ALERT_LEVELS.indexOf(reason.level) <= ALERT_LEVELS.indexOf(saved.level) && reason.count <= saved.count && reason.names.every((n) => saved.names.includes(n));
-  return same ? { comment: saved.comment, by: String(saved.by || ''), at: Number(saved.at) || 0 } : null;
+  const again = reason.since && reason.since > (Number(saved.at) || 0) + CLOCKS_S;
+  return same && !again ? { comment: saved.comment, by: String(saved.by || ''), at: Number(saved.at) || 0 } : null;
 }
 
 // reasons: those of the machine; comment '' : reported again

@@ -6,40 +6,23 @@ import { t } from './i18n.js';
 import { loadOptional, DataError } from './data.js';
 import { compare, number } from './format.js';
 import { link } from './router.js';
-import { ignoredAlert } from './choices.js';
+import { offline, withChoices } from './alerts.js';
 
 // Keys of the contract 1.6.0, absent from the document of an older engine.
 const SINCE_1_6 = { os: null, memory_pools: [], ports: [], outages_30d: null, dhcp: [], guests: [], sessions: null, processes: null, consumables: [] };
 
-// Two reasons of the same code (overall state and state of a part) are one alert.
-function merged(reasons) {
-  const byCode = new Map();
-  reasons.forEach((r) => {
-    const same = byCode.get(r.code);
-    byCode.set(r.code, same ? { ...same, level: [same.level, r.level].includes('critical') ? 'critical' : same.level, count: same.count + r.count, names: [...same.names, ...r.names] } : r);
-  });
-  return [...byCode.values()];
-}
-
-// `reasons` keeps what is still reported, `ignored` what someone chose to ignore (with its comment in `note`), `alert` the level that
-// remains. `health` stays what the machine says: its drawing shows the faulty part all the same.
-function withChoices(m) {
-  const all = merged(m.reasons).map((r) => ({ ...r, note: ignoredAlert(m.device_id, r) }));
-  const [reasons, ignored] = [all.filter((r) => !r.note), all.filter((r) => r.note)];
-  const left = reasons.some((r) => r.level === 'critical') ? 'critical' : reasons.length ? 'warning' : m.reachable ? 'ok' : 'unknown';
-  return { ...m, reasons, ignored, alert: ignored.length ? left : m.health };
-}
-
-let machines = new Map();
-export const machineById = (id) => machines.get(Number(id));
+// When the machine or its management card stopped answering: another outage is another alert.
+const since = (m, r) => {
+  const down = m.members.filter((x) => !x.reachable && (r.code === 'offline') === (x.device_id === m.device_id)).map((x) => x.down_since);
+  return r.code.endsWith('offline') && down.length ? Math.max(...down) || null : null;
+};
+const describe = (m) => ({ name: machineName(m), text: reasonText });
 
 export async function loadEquipment() {
   try {
     const doc = await loadOptional('equipment');
     if (!doc || !Array.isArray(doc.equipment)) return null;
-    const equipment = doc.equipment.map((m) => withChoices({ ...SINCE_1_6, ...m }));
-    machines = new Map(equipment.map((m) => [m.device_id, m]));
-    return { ...doc, equipment };
+    return { ...doc, equipment: doc.equipment.map((m) => withChoices({ ...SINCE_1_6, ...m, reasons: m.reasons.map((r) => ({ ...r, since: since(m, r) })) }, describe)) };
   } catch (error) {
     if (!(error instanceof DataError)) throw error;
     return null;
@@ -68,8 +51,6 @@ export const systemOf = (m) => m.members.filter((x) => x.role === 'system').map(
 
 const LEVELS = { ok: 'ok', warning: 'warning', critical: 'critical', unknown: 'muted' };
 export const levelOf = (health) => LEVELS[health] || 'muted';
-// Not answering, and nobody chose to ignore it.
-export const offline = (m) => m.reasons.some((r) => r.code === 'offline');
 // A machine that only answers ping is there, nobody knows how it is.
 export function machineHealth(m) {
   if (!m.reachable) return { level: offline(m) ? 'critical' : 'muted', text: t('equipment.health.offline') };

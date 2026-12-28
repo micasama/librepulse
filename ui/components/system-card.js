@@ -8,9 +8,8 @@ import { t } from '../core/i18n.js';
 import { bitRate, duration, number, percent, speed } from '../core/format.js';
 import { link } from '../core/router.js';
 import { osIcon } from '../core/os-icons.js';
-import { gaugeLevel, known, machineHealth, machineLink, machineName, offline, otherReasons, size } from '../core/equipment.js';
-import { chip } from './ui.js';
-import { alertChips, ignoreButton } from './alert-notes.js';
+import { gaugeLevel, known, machineHealth, machineLink, machineName, otherReasons, reasonText, size } from '../core/equipment.js';
+import { alertChips, stateChip } from './alert-notes.js';
 import { volumeGauge } from './equipment-drawing.js';
 
 const SCOPES = 6;    // DHCP scopes and volumes on the card; all of them are on the page of the machine
@@ -81,8 +80,8 @@ export function systemCard(m, place) {
   const health = machineHealth(m);
   const os = m.os || { family: '', name: '', release: '', build: '', kernel: '', hypervisor: '' };
   return html`<section class="card os-card level-${health.level}"><header>${osIcon(os.family, 30)}<div class="os-id"><h2><a href="${machineLink(m)}">${machineName(m)}</a></h2><b>${m.os ? osName(os) : t('equipment.os.unknown_system')}</b><small>${osDetail(os)}</small></div>
-      <div class="os-tags">${chip(health.level, health.text)}${virtualTag(m.os)}</div></header>
-    ${m.reasons.length || m.ignored.length ? html`<p class="os-reasons">${offline(m) ? ignoreButton(m, 'offline') : ''}${alertChips(m, otherReasons(m))}</p>` : ''}
+      <div class="os-tags">${stateChip(m, health, 'offline')}${virtualTag(m.os)}</div></header>
+    ${otherReasons(m).length || m.ignored.length ? html`<p class="os-reasons">${alertChips(m, otherReasons(m), reasonText)}</p>` : ''}
     <div class="${m.reachable ? '' : 'os-away'}">${meters(m)}${systemFacts(m, place)}
       ${m.volumes.length ? html`<h3 class="os-sub">${t('equipment.volumes')}</h3><div class="eq-gauges">${[...m.volumes].sort((a, b) => b.percent - a.percent).slice(0, VOLUMES).map(volumeGauge)}</div>` : ''}${dhcpScopes(m)}</div></section>`;
 }

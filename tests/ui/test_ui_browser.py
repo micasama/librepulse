@@ -1709,6 +1709,105 @@ class Browser(unittest.TestCase):
                 f.write(common)
         page.context.close()
 
+    def test_ignored_alerts(self):
+        """« Ignorer » on an alert of a machine, a UPS or an access point: a comment is compulsory, the « i » shows it."""
+        page = self.page('fr-FR')
+        self.without_loops(page)
+        settings = os.path.join(self.data, 'settings.json')
+        with open(settings, encoding='utf-8') as f:
+            common = f.read()
+        docs = {}  # this test needs the plain examples, not the trapped ones
+        for name in ('equipment', 'ups', 'access-points'):
+            with open(os.path.join(EXAMPLES, name + '.json'), encoding='utf-8') as f:
+                docs[name] = json.load(f)
+        page.route(
+            re.compile(r'/data/(equipment|ups|access-points)\.json'),
+            lambda route: route.fulfill(json=docs[re.search(r'data/([a-z-]+)', route.request.url)[1]]),
+        )
+
+        def saved(act):
+            with page.expect_response(lambda r: r.request.method == 'POST'):
+                act()
+            values = self.server.posts[-1][2]['values']
+            with open(settings, 'w', encoding='utf-8') as f:
+                json.dump(dict(json.loads(common), values=values), f)
+            return values['ignored_alerts']
+
+        def ignore(device, code, comment):
+            page.locator(f'[data-alert-ignore="{device}"][data-code="{code}"]').first.click()
+            send = page.locator('.alert-dialog [type="submit"]')
+            expect(send).to_be_disabled()
+            page.fill('.alert-dialog textarea', '   ')
+            expect(send).to_be_disabled()  # spaces are not a comment
+            page.fill('.alert-dialog textarea', comment)
+            return saved(send.click)
+
+        try:
+            self.visit(page, '#/equipment/70')
+            kept = ignore(70, 'disk', 'Disk ordered <img src=x onerror="window.__xss=1">')
+            self.assertEqual(list(kept), ['70|disk'])
+            self.assertEqual((kept['70|disk']['level'], kept['70|disk']['by']), ('critical', 'someone'))
+            expect(page.locator('.eq-alone.level-warning')).to_have_count(1)  # the RAID array is still reported
+            page.locator('[data-alert-note="70"]').hover()
+            expect(page.locator('.note-bubble p')).to_contain_text('Disk ordered <img')
+            self.assertIsNone(page.evaluate('window.__xss'))
+            # the comment is changed
+            page.locator('[data-alert-note="70"]').click()
+            page.click('[data-note-edit="disk"]')
+            self.assertIn('Disk ordered', page.input_value('.alert-dialog textarea'))
+            page.fill('.alert-dialog textarea', 'Disk received')
+            self.assertEqual(
+                saved(page.locator('.alert-dialog [type="submit"]').click)['70|disk']['comment'], 'Disk received'
+            )
+
+            # a second disk: another alert, reported again
+            reason = docs['equipment']['equipment'][1]['reasons'][0]
+            self.assertEqual(reason['code'], 'disk')
+            before = dict(reason)
+            reason.update(count=2, names=before['names'] + ['Another disk'])
+            page.reload()
+            expect(page.locator('.eq-alone.level-critical')).to_have_count(1)
+            expect(page.locator('[data-alert-note="70"]')).to_have_count(0)
+            reason.clear()
+            reason.update(before)
+
+            # a UPS on battery, then the next power cut
+            self.visit(page, '#/ups/63')
+            ignore(63, 'on_battery', 'Test of the battery')
+            expect(page.locator('.ups-card [data-alert-note="63"]')).to_have_count(1)
+            expect(page.locator('.ups-card [data-alert-ignore]')).to_have_count(0)
+            now = int(time.time())
+            ups = next(u for u in docs['ups']['ups'] if u['device_id'] == 63)
+            ups['polled_at'] = now + 7200
+            ups['battery']['on_battery_minutes'] = 5
+            page.reload()
+            expect(page.locator('.ups-card [data-code="on_battery"]')).to_have_count(1)
+
+            # an access point, quiet on the home page too; then a new outage
+            self.visit(page, '#/access-points')
+            page.locator('[data-alert-ignore="17"]').click()
+            page.fill('.alert-dialog textarea', 'Room closed')
+            saved(page.locator('.alert-dialog [type="submit"]').click)
+            expect(page.locator('tr.level-critical')).to_have_count(0)
+            self.visit(page, '#/equipment')
+            expect(page.locator('.eq-look-list a', has_text='10.98.30.11')).to_have_count(0)
+            expect(page.locator('.eq-quiet [data-alert-note="17"]')).to_have_count(1)
+            point = next(a for a in docs['access-points']['items'] if a['device_id'] == 17)
+            point['down_since'] = now + 7200
+            page.reload()
+            expect(page.locator('.eq-look-list a', has_text='10.98.30.11')).to_have_count(1)
+
+            # reported again on demand
+            self.visit(page, '#/equipment/70')
+            page.locator('[data-alert-note="70"]').click()
+            self.assertNotIn('70|disk', saved(page.locator('[data-note-again="disk"]').click))
+            expect(page.locator('.eq-alone.level-critical')).to_have_count(1)
+            self.assertEqual(page.problems, [])
+        finally:
+            with open(settings, 'w', encoding='utf-8') as f:
+                f.write(common)
+        page.context.close()
+
     def test_dashboard_widgets(self):
         page = self.page('fr-FR')
         self.visit(page, '#/')
