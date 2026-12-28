@@ -2,6 +2,7 @@
    micasama - GPL-3.0-or-later */
 :root {
   --bg: #0b1220; --bg2: #0f1a2e; --card: rgba(255, 255, 255, .045); --card-solid: #121d33; --border: rgba(148, 163, 184, .16);
+  --field: #1b2842; --field-border: rgba(148, 163, 184, .38);   /* fields and lists: opaque, the browser paints the open list with it */
   --text: #e5eaf3; --muted: #8b98ae; --accent: #4f8cff; --accent2: #22d3ee; --violet: #6d5bff;
   --ok: #34d399; --warning: #fbbf24; --critical: #f87171; --info: #60a5fa;
   --shadow: 0 10px 30px rgba(0, 0, 0, .35); --glass: blur(14px) saturate(140%); --radius: 16px;
@@ -10,6 +11,7 @@
 }
 [data-theme="light"] {
   --bg: #eef2f8; --bg2: #e3e9f3; --card: rgba(255, 255, 255, .75); --card-solid: #fff; --border: rgba(15, 23, 42, .10);
+  --field: #fff; --field-border: rgba(15, 23, 42, .26);
   --text: #0f172a; --muted: #5b6678; --shadow: 0 10px 30px rgba(15, 23, 42, .10);
 }
 * { box-sizing: border-box; }
@@ -291,6 +293,10 @@ table.facts td { padding: 3px 0; }
 .ex-check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; cursor: pointer; }
 select { color-scheme: dark; }
 [data-theme="light"] select { color-scheme: light; }
+/* Open list: its own opaque colours. With a see-through one, Chrome and Edge on Windows put the light text on white. */
+option, optgroup { background-color: var(--field); color: var(--text); }
+option:checked { background-color: #2563eb; color: #fff; }
+option:disabled { color: var(--muted); }
 
 /* Dialogs (2.10.1 « export » dialogs): command reference */
 dialog.modal { border: 1px solid var(--border); border-radius: 20px; padding: 0; width: min(560px, 94vw); color: var(--text);
@@ -303,7 +309,7 @@ dialog.modal form { padding: 20px 22px 18px; }
 .dialog-head h2 { margin: 0; font-size: 18px; }
 .dialog-close { border: 0; background: none; color: var(--muted); font-size: 24px; cursor: pointer; line-height: 1; }
 .dialog-note { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
-.dialog-select { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 7px 10px; font-family: inherit; font-size: 13px; min-width: 260px; }
+.dialog-select { background: var(--field); color: var(--text); border: 1px solid var(--field-border); border-radius: 9px; padding: 7px 10px; font-family: inherit; font-size: 13px; min-width: 260px; }
 .print-frame { position: fixed; width: 0; height: 0; border: 0; right: 0; bottom: 0; }
 
 /* « Exporter » dialog (2.10.1): entity, format, options, progress */

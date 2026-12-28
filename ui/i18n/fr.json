@@ -3539,7 +3539,7 @@
   "discover": {
    "title": "Relancer la découverte",
    "what": "Refait l'inventaire du switch : ports, modules, VLAN, voisins, version. LibreNMS le fait seul toutes les 6 heures.",
-   "when": "Après un changement de module, un ajout dans une pile ou une mise à jour de firmware.",
+   "when": "Après un câble déplacé ou retiré entre deux switchs, un changement de module, un ajout dans une pile ou une mise à jour de firmware.",
    "time": "une à plusieurs minutes",
    "button": "Découvrir"
   },

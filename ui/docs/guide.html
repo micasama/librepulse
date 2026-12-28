@@ -1366,7 +1366,11 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
 - <strong>Onglet resté ouvert pendant une mise à jour</strong> : une page qui ne se charge plus recharge LibrePulse toute seule, une fois.
 - <strong>Boucle visible sur la vignette du switch</strong> : l'accueil écrit « Boucle possible » (orange) ou « Boucle probable » (rouge) et le port en
   cause sur la vignette du switch, qui s'ouvre sur ce port. Le site le dit aussi, et le filtre « Avec alertes » en tient compte.
-- Un port décrit comme celui d'un hôte de machines virtuelles (ESXi, Hyper-V, Proxmox) n'est plus annoncé comme menant à un switch non suivi.</p>
+- Un port décrit comme celui d'un hôte de machines virtuelles (ESXi, Hyper-V, Proxmox) n'est plus annoncé comme menant à un switch non suivi.
+- <strong>Câble débranché entre deux ports d'un même switch</strong> : « relié au même switch » disparaît à la collecte qui suit, dès qu'un des deux ports est
+  inactif, sans attendre la découverte de LibreNMS (toutes les 6 heures).
+- <strong>Listes déroulantes lisibles</strong> : une fois ouvertes sous Windows, certaines montraient un texte clair sur fond blanc (choix du switch dans
+  « Maintenance LibreNMS »). Fond plein et bordure plus nette, en sombre et en clair.</p>
 <h2 id="h-320-28122026">3.2.0 — 28/12/2026</h2>
 <p><strong>À savoir avant de mettre à jour</strong>
 - Mise à jour depuis la 3.0.x ou la 3.1.x : relancer <code>install.sh</code> depuis la nouvelle archive. Réglages, données et façon d'afficher la

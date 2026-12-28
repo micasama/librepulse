@@ -306,7 +306,6 @@ body.mode-org .tile-add:is(:hover, :focus-visible) { background: rgba(79, 140, 2
 .widget-target { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 3px 4px 3px 10px; border-radius: 999px;
   border: 1px solid rgba(79, 140, 255, .45); color: var(--widget-title); font-size: 12.5px; max-width: 340px; }
 .widget-target select { background: transparent; border: 0; color: inherit; font: inherit; max-width: 300px; text-overflow: ellipsis; cursor: pointer; padding: 2px 4px; }
-.widget-target select option, .widget-target select optgroup { background: var(--card); color: var(--text); }
 .widget-head .widget-target + .widget-periods { margin-left: 0; }
 /* lists: every row is shown; a scroll bar only beyond 60 % of the screen, or beyond the height chosen by the corner (3.0.4) */
 .widget-body:has(.wl-table) { height: auto; min-height: var(--widget-height); max-height: max(var(--widget-height), 60vh); overflow-y: auto; }
