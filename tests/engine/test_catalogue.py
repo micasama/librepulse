@@ -27,6 +27,7 @@ MODELS = {
         ['Two bis', 'AB-12345', 1, 1, 0, [['rj45', 'g0,g1']]],
         ['Big 9000', '', 7, 9, 0, [['rj45', ','.join(map(str, range(96)))]]],
     ],
+    'Fortinet': [['FG-30E', '', 1, 1, 0, EIGHT]],
     'HPE': [['ProCurve 630', '', 1, 1, 0, EIGHT]],
 }
 
@@ -44,7 +45,7 @@ class Files(unittest.TestCase):
 
     def test_good_file(self):
         found = C.read(packed())
-        self.assertEqual((found.date, found.count), ('2030-01-02', 10))
+        self.assertEqual((found.date, found.count), ('2030-01-02', 11))
 
     def test_wrong_files(self):
         good = MODELS['HPE'][0]
@@ -103,6 +104,7 @@ class Models(unittest.TestCase):
         self.assertEqual(self.model('sonicwall', 'SonicWALL 02-SSC-2833'), 'TZ570')
         self.assertEqual(self.model('juniper', 'SRX345-DUAL-AC'), 'SRX345')
         self.assertEqual(self.model('Cisco', 'ISR4321/K9'), 'ISR4321')
+        self.assertEqual(self.model('fortinet', 'FGT_30E'), 'FG-30E')  # as the box writes it
         found = C.find(self.known, 'checkpoint', 'Check Point 6200')
         self.assertEqual([(s['kind'], len(s['names'])) for s in found['sockets']], [('mgmt', 1), ('rj45', 8)])
 

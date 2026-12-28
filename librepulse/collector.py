@@ -428,7 +428,7 @@ def _switches(
         if n % step == 0 or n == len(switch_ids):
             progress(f'switch {n} of {len(switch_ids)}')
         try:
-            data = _read_switch(lnms, dev, net.activity)
+            data = _read_switch(lnms, dev, net.activity, set(switch_ids))
         except LibreNMSError as err:
             _device_error(log, dev, err)
             continue
@@ -590,7 +590,7 @@ def _equipment(lnms: LibreNMS, elsewhere: list[int], log: AnomalyLog) -> list[di
     return Q.machines(_one_by_one(devices, read, log))
 
 
-def _read_switch(lnms: LibreNMS, dev: int, activity: dict) -> F.SwitchData | None:
+def _read_switch(lnms: LibreNMS, dev: int, activity: dict, followed: set[int]) -> F.SwitchData | None:
     device = lnms.device(dev)
     if device is None:
         return None
@@ -605,7 +605,12 @@ def _read_switch(lnms: LibreNMS, dev: int, activity: dict) -> F.SwitchData | Non
         ports=ports,
         links=links,
         neighbour_names=lnms.device_names(link['remote_device_id'] for link in links),
-        neighbour_ports=lnms.port_names(link['remote_port_id'] for link in links),
+        # a server that writes the MAC address of its card keeps it: its line in the MAC table is found by it
+        neighbour_ports=lnms.port_names(
+            link['remote_port_id']
+            for link in links
+            if link['remote_device_id'] in followed or not P.MAC_TEXT.match(link['remote_port'] or '')
+        ),
         mac_counts=counts,
         fdb=lnms.fdb_entries(dev, few),
         vlans=lnms.port_vlans(dev),

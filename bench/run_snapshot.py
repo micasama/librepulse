@@ -327,24 +327,6 @@ def dump(path, obj):
         f.write('\n')
 
 
-def lines_moved(lost: set[str], added: set[str]) -> tuple[set[str], set[str]]:
-    """The same without the lines that only changed the name of one end: same port at one end, same device at the other
-    (« 00:16:3e:... » of a server that is now « vmnic2 »). Each new line stands for one former line at most."""
-
-    def ends(line: str) -> list[tuple[str, str]]:
-        """[(port of one end, device of the other)]"""
-        a, b = line.split(' <-> ')
-        return [(a, b.split(' ')[0]), (b, a.split(' ')[0])]
-
-    lost, added = set(lost), set(added)
-    for line in sorted(lost):
-        same = next((x for x in sorted(added) if set(ends(line)) & set(ends(x))), None)
-        if same:
-            lost.discard(line)
-            added.discard(same)
-    return lost, added
-
-
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--snapshot', required=True, help='file written by tools/anonymised-snapshot.py export')
@@ -396,9 +378,8 @@ def main():
     result = checks(os.path.join(out, 'data'), snap) if code == 0 else dict(engine_exit=code)
     if a.baseline and code == 0:
         before, after = read(a.baseline)['map_line_ids'], result['map_line_ids']
-        lost, added = lines_moved(before.keys() - after.keys(), after.keys() - before.keys())
-        result['lines_lost_since_baseline'] = sorted(before[k] for k in lost)
-        result['lines_added_since_baseline'] = sorted(after[k] for k in added)
+        result['lines_lost_since_baseline'] = sorted(before[k] for k in before.keys() - after.keys())
+        result['lines_added_since_baseline'] = sorted(after[k] for k in after.keys() - before.keys())
         result['summary']['lines_lost_since_baseline'] = len(result['lines_lost_since_baseline'])
         result['summary']['lines_added_since_baseline'] = len(result['lines_added_since_baseline'])
         if result['lines_lost_since_baseline']:

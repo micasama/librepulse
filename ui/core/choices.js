@@ -214,10 +214,11 @@ export function firewallChoice(boxId) {
   return choice && typeof choice.model === 'string' ? choice : null;
 }
 
-export function setFirewallChoice(boxId, choice) {
+export async function setFirewallChoice(boxId, choice) {
   const change = (all) => Object.fromEntries(Object.entries({ ...all, [boxId]: choice }).slice(-MAX));
   setPref('firewall_models', change(pref('firewall_models')));
-  return saveCommon((values) => ({ firewall_models: change(values.firewall_models) }));
+  // saved: this browser follows the server again, and sees the choices of the other administrators
+  if (await saveCommon((values) => ({ firewall_models: change(values.firewall_models) })) && !waiting) resetPref('firewall_models');
 }
 
 // ---- common settings of the server

@@ -7,7 +7,7 @@
 import { html, render } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { pref } from '../core/prefs.js';
-import { bitRate, speed, time } from '../core/format.js';
+import { bitRate, shortDate, speed, time } from '../core/format.js';
 import { link } from '../core/router.js';
 import { loadFaceplate, DataError } from '../core/data.js';
 import { tileIcon } from '../core/icons.js';
@@ -21,6 +21,7 @@ const DAY = 86400;
 
 export const watchedList = watchedPorts;
 
+const today = (unixSeconds) => new Date(unixSeconds * 1000).toDateString() === new Date().toDateString();   // an hour alone means today
 const level = (pct) => (pct >= 80 ? 'hot' : pct >= 60 ? 'warm' : 'ok');
 
 // Links between devices, most loaded first: [{key: "device|port" of side a, a: {name, port, device_id}, b, ...}]
@@ -155,7 +156,7 @@ export async function fillWatchedPorts(article, w, ctx) {
         <span>${up ? speed(p.speed_bps) : '—'}${up && p.slow_speed_mbps ? html` <small class="wl-warm-text">${t('home.widget.lists.slow')}</small>` : ''}</span>
         <span>${up ? bar(pct, tone) : bar(0, tone)}</span>
         <span class="wl-num ${p.outages_24h ? 'wl-warm-text' : ''}"><b>${p.outages_24h}</b></span>
-        <span>${up ? spark(history(ctx.traffic, r.key), tone) : html`<small>${p.status_changed_at ? t('home.widget.lists.down_since', { time: time(p.status_changed_at) }) : '—'}</small>`}</span>
+        <span>${up ? spark(history(ctx.traffic, r.key), tone) : html`<small>${p.status_changed_at ? t('home.widget.lists.down_since', { time: today(p.status_changed_at) ? time(p.status_changed_at) : shortDate(p.status_changed_at) }) : '—'}</small>`}</span>
         <button type="button" class="wl-unwatch" data-unwatch="${r.key}" title="${t('home.widget.lists.unwatch')}" aria-label="${t('home.widget.lists.unwatch')}">×</button></a>`;
     })}</div>`);
   sizeBars(body);

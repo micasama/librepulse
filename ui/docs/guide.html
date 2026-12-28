@@ -1459,6 +1459,20 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
 - <strong>Paramètres › Façades › Catalogue des façades</strong> : le couper, le mettre à jour depuis une adresse, ou importer un fichier sur un serveur
   sans Internet. Le catalogue (5 195 modèles) est livré avec LibrePulse ; données de la communauté NetBox, licence CC0, sans les photos.
 - Contrat de données 1.8.0 : <code>catalogue</code> dans <code>firewalls.json</code>, <code>equipment.json</code> et <code>server.json</code> ; <code>device_catalogue</code> dans <code>settings.json</code>.</p>
+<p><strong>Corrections</strong> (relecture complète du code)
+- <strong>Voisins</strong> : le port d'un voisin suivi porte le nom que LibreNMS lui connaît, au lieu de l'identifiant ou de l'adresse MAC annoncés par
+  certaines marques. Quelques liaisons de la carte qui manquaient pour cette raison apparaissent.
+- <strong>« Switch non suivi »</strong> n'est plus annoncé sur un port optique relié à un serveur suivi (hôte de machines virtuelles, par exemple).
+- <strong>Équipements</strong> : les équipements suivis par nom DNS sont reconnus aussi par leur adresse ; les noms des bornes Wi-Fi sont retrouvés de la même façon.
+- <strong>Arista, imprimantes, machines virtuelles</strong> : modules optiques d'Arista mieux classés, niveaux d'encre inconnus laissés de côté au lieu
+  d'être montrés comme vides, cartes réseau des machines virtuelles Nutanix et Microsoft (SCVMM) reconnues.
+- <strong>Mini-switchs</strong> : un port à 10 Gb/s ou plus n'est plus soupçonné, quelle que soit la marque.
+- <strong>Accueil</strong> : « coupé depuis » donne la date quand la coupure n'est pas du jour ; les widgets ne laissent plus rien tourner en quittant la page ;
+  le bandeau d'actualités garde la bonne place après un déplacement.
+- <strong>VLAN</strong> : le nom de l'entité est écrit à la place de son code.
+- <strong>Pare-feux</strong> : après un choix de modèle enregistré pour tout le monde, le navigateur voit de nouveau les choix des autres administrateurs ;
+  FortiGate reconnu aussi sous les écritures « FGT » et « FortiWiFi ».
+- <strong>Impression</strong> : le bandeau d'actualités ne sort plus sur le papier.</p>
 <h2 id="h-321-28122026">3.2.1 — 28/12/2026</h2>
 <p><strong>Nouveau</strong>
 - <strong>Ignorer une alerte d'un équipement, avec un commentaire obligatoire</strong> : bouton « Ignorer » à côté de chaque alerte des serveurs, stockages,

@@ -13,6 +13,21 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   sans Internet. Le catalogue (5 195 modèles) est livré avec LibrePulse ; données de la communauté NetBox, licence CC0, sans les photos.
 - Contrat de données 1.8.0 : `catalogue` dans `firewalls.json`, `equipment.json` et `server.json` ; `device_catalogue` dans `settings.json`.
 
+**Corrections** (relecture complète du code)
+- **Voisins** : le port d'un voisin suivi porte le nom que LibreNMS lui connaît, au lieu de l'identifiant ou de l'adresse MAC annoncés par
+  certaines marques. Quelques liaisons de la carte qui manquaient pour cette raison apparaissent.
+- **« Switch non suivi »** n'est plus annoncé sur un port optique relié à un serveur suivi (hôte de machines virtuelles, par exemple).
+- **Équipements** : les équipements suivis par nom DNS sont reconnus aussi par leur adresse ; les noms des bornes Wi-Fi sont retrouvés de la même façon.
+- **Arista, imprimantes, machines virtuelles** : modules optiques d'Arista mieux classés, niveaux d'encre inconnus laissés de côté au lieu
+  d'être montrés comme vides, cartes réseau des machines virtuelles Nutanix et Microsoft (SCVMM) reconnues.
+- **Mini-switchs** : un port à 10 Gb/s ou plus n'est plus soupçonné, quelle que soit la marque.
+- **Accueil** : « coupé depuis » donne la date quand la coupure n'est pas du jour ; les widgets ne laissent plus rien tourner en quittant la page ;
+  le bandeau d'actualités garde la bonne place après un déplacement.
+- **VLAN** : le nom de l'entité est écrit à la place de son code.
+- **Pare-feux** : après un choix de modèle enregistré pour tout le monde, le navigateur voit de nouveau les choix des autres administrateurs ;
+  FortiGate reconnu aussi sous les écritures « FGT » et « FortiWiFi ».
+- **Impression** : le bandeau d'actualités ne sort plus sur le papier.
+
 ## 3.2.1 — 28/12/2026
 
 **Nouveau**

@@ -624,10 +624,11 @@ export function mountDashboard(root, ctx, order) {
       glide(() => zone.querySelectorAll('[data-widget]'), draw, { key: (x) => x.dataset.widget });
     }
   });
-  document.addEventListener('click', (event) => {
+  const clickOutside = (event) => {
     if (!menu.hidden && !event.target.closest('#widget-menu')) menu.hidden = true;
     if (!event.target.closest('#widgets')) closePickers();
-  });
+  };
+  document.addEventListener('click', clickOutside);
 
   // resized by the corner: the frame follows the pointer while the others make room, then settles in the nearest of the four
   // widths of the grid (dashed frame), the height by steps of 10 px; arrows on the keyboard
@@ -708,10 +709,11 @@ export function mountDashboard(root, ctx, order) {
   });
 
   // width changed: charts drawn again at the right size
+  let resize = null;
   if (window.ResizeObserver) {
     let width = zone.clientWidth;
     let timer = null;
-    new ResizeObserver(() => {
+    resize = new ResizeObserver(() => {
       if (Math.abs(zone.clientWidth - width) < 8) return;
       width = zone.clientWidth;
       clearTimeout(timer);
@@ -719,8 +721,15 @@ export function mountDashboard(root, ctx, order) {
         const article = find(w.id);
         if (article) fill(article, w, ctx, order);
       }), 150);
-    }).observe(zone);
+    });
+    resize.observe(zone);
   }
   draw();
-  return () => widgetList().filter((w) => w.type === 'todo').forEach((w) => fill(find(w.id), w, ctx, order));
+  return {
+    drawTodo: () => widgetList().filter((w) => w.type === 'todo').forEach((w) => fill(find(w.id), w, ctx, order)),
+    leave() {   // the page is drawn again at each run: nothing of the old one may stay behind
+      document.removeEventListener('click', clickOutside);
+      if (resize) resize.disconnect();
+    },
+  };
 }

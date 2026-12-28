@@ -156,4 +156,4 @@ body.has-loop .news-band { display: none; }   /* a loop takes the place (loops.c
   .news-screen { grid-template-columns: auto minmax(0, 1fr); }
   .news-screen select { grid-column: 1 / -1; }
 }
-@media (max-width: 520px) { @media print { .news-band { display: none; } }
+@media print { .news-band { display: none; } }

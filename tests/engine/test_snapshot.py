@@ -142,20 +142,6 @@ def run(*args):
 
 
 @unittest.skipUnless(admin_ok(), 'BENCH_DB_TESTS=1 not set, or no MariaDB admin access, or PyMySQL missing')
-class MapLines(unittest.TestCase):
-    """No line of the map may be lost from one version to the next; a port that gets a better name is not a loss."""
-
-    def test_renamed_port_is_not_a_lost_line(self):
-        from run_snapshot import lines_moved
-
-        lost = {'device:1 XGE1/0/1 <-> external:9 00:16:3e:00:00:01', 'device:1 GE1/0/2 <-> device:3 GE1/0/4'}
-        added = {'device:1 XGE1/0/1 <-> external:9 vmnic2', 'device:1 GE1/0/7 <-> device:4 GE1/0/4'}
-        self.assertEqual(
-            lines_moved(lost, added),
-            ({'device:1 GE1/0/2 <-> device:3 GE1/0/4'}, {'device:1 GE1/0/7 <-> device:4 GE1/0/4'}),
-        )
-
-
 class SnapshotOfTheBench(unittest.TestCase):
     """The bench database is renamed like a real site, exported, checked, loaded again and collected."""
 

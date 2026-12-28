@@ -88,7 +88,7 @@ const FORTI_LEDS = ['PWR', 'STA', 'HA'];
 const FORTI_FRONT = [['logo'], ['gap', 60], ['leds', FORTI_LEDS]];
 const FORTI_REAR = [['ground'], ['grille', 300], ['right'], ['psu', 2, { narrow: true }]];
 const PORT_OR_INTERNAL = numbers(1, 6).map((n) => `port${n}|internal${n}`);
-const forti = (id, numbersText, more) => ({ id, name: `FortiGate ${numbersText}`, match: new RegExp(`(FG|FortiGate)[ _-]?(${numbersText.split(' / ').join('|')})\\b`, 'i'), ...more });
+const forti = (id, numbersText, more) => ({ id, name: `FortiGate ${numbersText}`, match: new RegExp(`(FG|FGT|FWF|FortiGate|FortiWiFi)[ _-]?(${numbersText.split(' / ').join('|')})\\b`, 'i'), ...more });
 const FORTINET = [
   forti('fg40f', '40F', { form: 'desktop', w: 460, front: FORTI_FRONT, ifs: ['wan|wan1', 'a|fortilink', 'lan1|internal1', 'lan2|internal2', 'lan3|internal3'],
     rear: [['power'], ['usb', 1], ['console'], ['gap', 12], ['rj45', 5, { names: ['WAN', 'A', '1', '2', '3'] }]] }),
