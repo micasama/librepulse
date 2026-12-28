@@ -1439,6 +1439,37 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.problems, [])
         page.context.close()
 
+    def test_loop_on_the_switch_cards(self):
+        """A card says that a loop is likely or possible, names the port and opens on it (3.2.1)."""
+        with open(os.path.join(EXAMPLES, 'switches.json'), encoding='utf-8') as f:
+            switches = json.load(f)
+        switches['switches'].append({**switches['switches'][0], 'device_id': 9, 'name': 'sw-hq-9'})
+        page = self.page('fr-FR')
+        page.route(re.compile(r'/data/switches\.json'), lambda route: route.fulfill(json=switches))
+        self.visit(page, '#/')
+        lines = page.locator('.sw .sw-loop')
+        self.assertEqual(lines.count(), 2)  # neither the loop that is over nor the port that is held
+        card = page.locator('.sw[data-id="2"]')
+        self.assertIn('Boucle probable port GE1/0/1', ' '.join(card.locator('.sw-loop').text_content().split()))
+        self.assertIn('débrancher le port GE1/0/1', card.locator('.sw-loop').get_attribute('title'))
+        self.assertIn('port=63', card.get_attribute('href'))
+        self.assertIn(
+            'Boucle possible port à trouver', ' '.join(page.text_content('.sw[data-id="9"] .sw-loop').split())
+        )
+        site = page.locator('.entity', has=page.locator('.sw[data-id="2"]'))
+        self.assertIn('1 boucle probable', site.locator('.entity-state').inner_text().lower())
+        self.assertIn('state-critical', site.get_attribute('class'))
+        site.locator('.entity-head').click()
+        expect(card.locator('.sw-loop')).to_be_visible()
+        card.click()
+        expect(page.locator('.panel .loop-box')).to_contain_text('Boucle probable')
+        self.assertEqual(page.problems, [])
+        self.without_loops(page)
+        page.goto('about:blank')
+        self.visit(page, '#/')
+        self.assertEqual(page.locator('.sw-loop, .sw.looped').count(), 0)
+        page.context.close()
+
     def test_no_loop_document(self):
         """An engine older than 3.1, or a document that cannot be read: no band, and every page works."""
         path = os.path.join(self.data, 'loops.json')
@@ -1809,6 +1840,7 @@ class Browser(unittest.TestCase):
     def test_home_page_says_the_problem_first(self):
         page = self.page('fr-FR')
         page.set_viewport_size({'width': 1440, 'height': 1600})
+        self.without_loops(page)
         with open(os.path.join(EXAMPLES, 'switches.json'), encoding='utf-8') as f:
             doc = json.load(f)
         base = {**doc['switches'][0], 'reachable': True, 'health_issues': [], 'findings': [], 'outages_24h': 0}

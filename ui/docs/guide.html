@@ -273,7 +273,8 @@ validée dans <strong>Paramètres › Appareils</strong> s'applique à tous les 
 <p><strong>Boucles et tempêtes de broadcast</strong> : quand un port se met à recevoir une tempête de broadcast, un bandeau rouge
 « Alerte boucle » défile en haut de toutes les pages et du mode TV. Il nomme le port à débrancher, depuis quand, le débit
 de broadcast et son niveau habituel. « Masquer 1 h » le retire de ce navigateur pour cette boucle seulement. La vignette
-« Boucles » passe alors en tête de l'accueil avec le détail, et le port est entouré de rouge sur la façade. C'est un
+« Boucles » passe alors en tête de l'accueil avec le détail, et le port est entouré de rouge sur la façade. La vignette
+du switch écrit « Boucle probable » (rouge) ou « Boucle possible » (orange) avec le port, et s'ouvre sur ce port. C'est un
 indice à vérifier sur place, limité par ce que LibreNMS relève : l'alerte arrive au relevé suivant (5 minutes en
 général), les switchs doivent compter le broadcast, et une boucle entre deux relevés passe inaperçue. Pendant la première
 heure, LibrePulse ne connaît pas encore le niveau habituel des ports.</p>
@@ -1219,7 +1220,7 @@ Apache. Everything else (engine, settings, tasks, database account) is identical
   with <code>api.php</code>): LibreNMS never runs code from <code>/opt/librepulse</code>, and keeps working if it is removed;</li>
 <li>the interface files are served as they are from <code>&lt;LibreNMS&gt;/html/plugins/librepulse</code>, a link to
   <code>/opt/librepulse/ui</code> (the <code>html/plugins/</code> folder of LibreNMS is left out of its git). Their address holds
-  <code>v-&lt;version&gt;-&lt;time&gt;/</code>, a link new at each installation, so that no browser mixes the scripts of two versions;</li>
+  <code>v-&lt;version&gt;-&lt;time&gt;/</code>, a copy new at each installation, so that no browser mixes the scripts of two versions;</li>
 <li><code>Plugin Admin</code> of LibreNMS can turn it off: the page then answers 404;</li>
 <li>the page asks for its data documents as <code>/librepulse/data?document=&lt;name&gt;.json</code>: under Apache, the <code>.htaccess</code>
   of LibreNMS never hands an address containing <code>.js</code> (so <code>.json</code>) to LibreNMS.</li>
@@ -1356,8 +1357,10 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
 <p><strong>Corrections</strong>
 - <strong>Pages en erreur après une mise à jour, en plugin LibreNMS</strong> (« does not provide an export named… », bouton « Équipements » absent) :
   le navigateur gardait d'anciens fichiers et les mélangeait avec ceux de la nouvelle version. Les fichiers de la page ont maintenant une
-  adresse nouvelle à chaque installation. Rien n'est à vider ni à recharger de force sur les postes.
+  adresse nouvelle à chaque installation (une copie, sans lien : Composer et les mises à jour de LibreNMS n'y butent pas). Rien n'est à vider ni à recharger de force sur les postes.
 - <strong>Onglet resté ouvert pendant une mise à jour</strong> : une page qui ne se charge plus recharge LibrePulse toute seule, une fois.
+- <strong>Boucle visible sur la vignette du switch</strong> : l'accueil écrit « Boucle possible » (orange) ou « Boucle probable » (rouge) et le port en
+  cause sur la vignette du switch, qui s'ouvre sur ce port. Le site le dit aussi, et le filtre « Avec alertes » en tient compte.
 - Un port décrit comme celui d'un hôte de machines virtuelles (ESXi, Hyper-V, Proxmox) n'est plus annoncé comme menant à un switch non suivi.</p>
 <h2 id="h-320-28122026">3.2.0 — 28/12/2026</h2>
 <p><strong>À savoir avant de mettre à jour</strong>

@@ -783,6 +783,11 @@
   "ignore": "Ignorer",
   "unreachable_ignored": "injoignable · ignoré",
   "offline_badge": "HORS LIGNE",
+  "loop_port_unknown": "port à trouver",
+  "loops_possible": {
+    "one": "{count} boucle possible",
+    "other": "{count} boucles possibles"
+  },
   "offline_since": "depuis {ago}",
   "tile_dialog": {
    "title": "Ajouter une vignette",

@@ -53,3 +53,11 @@ body.tv-mode .lp-loop-label { font-size: 19px; }
 .faceplate .loop-ring { fill: none; stroke: #f87171; stroke-width: 3; pointer-events: none; }
 .faceplate .loop-ring.possible { stroke: #fb923c; }
 .alert-box.loop-box { border-color: rgba(248, 113, 113, .6); background: rgba(248, 113, 113, .12); }
+
+/* switch card of the home page (3.2.1): the loop and its port under the name, red when probable, orange when possible */
+.sw.looped { --l: #fb923c; border-color: color-mix(in srgb, var(--l) 60%, transparent); box-shadow: inset 4px 0 var(--l); }
+.sw.looped.probable { --l: #ef4444; }
+.sw-loop { display: flex; align-items: center; gap: 6px; margin-top: 7px; padding: 4px 8px; border-radius: 8px; font-size: 12px; line-height: 16px;
+  color: var(--text); background: color-mix(in srgb, var(--l) 20%, transparent); }
+.sw-loop svg { flex: none; color: var(--l); } .sw-loop b { flex: none; }
+.sw-loop span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sw-loop em { flex: none; font-style: normal; font-weight: 700; }

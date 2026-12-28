@@ -783,6 +783,11 @@
   "ignore": "Ignore",
   "unreachable_ignored": "unreachable · ignored",
   "offline_badge": "OFFLINE",
+  "loop_port_unknown": "port to find",
+  "loops_possible": {
+    "one": "{count} possible loop",
+    "other": "{count} possible loops"
+  },
   "offline_since": "for {ago}",
   "tile_dialog": {
    "title": "Add a tile",

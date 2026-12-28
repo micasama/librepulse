@@ -190,7 +190,8 @@ validée dans **Paramètres › Appareils** s'applique à tous les appareils qui
 **Boucles et tempêtes de broadcast** : quand un port se met à recevoir une tempête de broadcast, un bandeau rouge
 « Alerte boucle » défile en haut de toutes les pages et du mode TV. Il nomme le port à débrancher, depuis quand, le débit
 de broadcast et son niveau habituel. « Masquer 1 h » le retire de ce navigateur pour cette boucle seulement. La vignette
-« Boucles » passe alors en tête de l'accueil avec le détail, et le port est entouré de rouge sur la façade. C'est un
+« Boucles » passe alors en tête de l'accueil avec le détail, et le port est entouré de rouge sur la façade. La vignette
+du switch écrit « Boucle probable » (rouge) ou « Boucle possible » (orange) avec le port, et s'ouvre sur ce port. C'est un
 indice à vérifier sur place, limité par ce que LibreNMS relève : l'alerte arrive au relevé suivant (5 minutes en
 général), les switchs doivent compter le broadcast, et une boucle entre deux relevés passe inaperçue. Pendant la première
 heure, LibrePulse ne connaît pas encore le niveau habituel des ports.

@@ -87,7 +87,7 @@ class PageController extends Controller
         return '';
     }
 
-    /** Address of the interface files, new at each installation (link ui/v-<version>-<time> put by install.sh): no script
+    /** Address of the interface files, new at each installation (copy ui/v-<version>-<time> made by install.sh): no script
      *  kept by a browser from a former version is mixed with those of this one. */
     private static function uiPath(string $dir): string
     {
