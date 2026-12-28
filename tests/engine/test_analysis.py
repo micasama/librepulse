@@ -365,6 +365,15 @@ class Relays(unittest.TestCase):
         self.assertIsNone(relays.relay(self.port(), devices[:1]))  # one brand: one device
         machines = [dict(self.device(i, 'VMware'), mac=f'00:50:56:00:00:{i:02x}') for i in range(6)]
         self.assertIsNone(relays.relay(self.port(), [*machines, *devices]))  # a host of virtual machines
+        for text in (
+            'HOST-ESX7 card 2',
+            'ESXi',
+            'srv hyper-v 2',
+            'Proxmox01',
+        ):  # its machines are not the most numerous
+            self.assertIsNone(relays.relay(self.port(description=text), devices), text)
+        for text in ('Essex hall', 'servers'):
+            self.assertIsNotNone(relays.relay(self.port(description=text), devices), text)
 
     def test_copper_port_needs_many_addresses_and_no_wifi(self):
         devices = [self.device(1, 'A'), self.device(2, 'B')]

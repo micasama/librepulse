@@ -390,6 +390,14 @@ class Plugin(unittest.TestCase):
         # Apache: the .htaccess of LibreNMS hands no address containing ".js" (so ".json") to LibreNMS
         self.assertIn('data-data-url="data?document="', read('librenms-plugin', 'src', 'PageController.php'))
 
+    def test_plugin_files_have_a_new_address_at_each_installation(self):
+        """LibreNMS sends the interface files without a rule for the caches: at one address, a browser mixes the scripts of two
+        versions (3.2.0: « does not provide an export named »)."""
+        self.assertRegex(read('install.sh'), r'ln -s \. "\$PREFIX\.new/ui/v-')
+        page = read('librenms-plugin', 'src', 'PageController.php')
+        self.assertIn("glob($dir . '/v-*', GLOB_ONLYDIR)", page)
+        self.assertIn("self::uiPath($s['UI_DIR'])", page)
+
     def test_interface_finds_its_files_from_its_own_folder(self):
         """In the plugin the page is /librepulse/ but its files are in /plugins/librepulse/: links to the files of
         the interface go through UI_URL (folder of the scripts), never through the address of the page."""

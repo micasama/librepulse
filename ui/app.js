@@ -26,6 +26,7 @@ import { stopped } from './core/age.js';
 import { loadNews, newerRelease } from './core/news.js';
 import { drawLibrenmsButton, firewallButton, settingsButton, tvButton } from './components/header-buttons.js';
 
+const RELOADED = 'librepulse.reloaded';   // time of the last automatic reload of this tab
 const VIEWS = {
   '': () => import('./views/home.js'),
   switch: () => import('./views/switch.js'),
@@ -217,6 +218,20 @@ function markNav(parts) {
   });
 }
 
+// The script of a view. One that does not load, or not with the others, most often means that LibrePulse was updated since
+// this page was opened: it is loaded again, once a minute at most, so that a real error is still shown.
+async function loadView(loader) {
+  try {
+    return await loader();
+  } catch (error) {
+    const last = Number(window.sessionStorage.getItem(RELOADED)) || 0;
+    if (Date.now() - last < 60000) throw error;
+    window.sessionStorage.setItem(RELOADED, String(Date.now()));
+    window.location.reload();
+    return new Promise(() => {});   // nothing more is drawn: the page is leaving
+  }
+}
+
 async function draw({ keepScroll = false } = {}) {
   const route = parseHash();
   const name = route.parts[0] || '';
@@ -242,7 +257,7 @@ async function draw({ keepScroll = false } = {}) {
     return;
   }
   try {
-    const view = await loader();
+    const view = await loadView(loader);
     if (ticket !== drawing) return;
     const leave = await view.show(main, route);
     if (ticket !== drawing) {

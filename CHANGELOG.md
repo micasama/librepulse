@@ -3,6 +3,15 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
+## 3.2.1 — 28/12/2026
+
+**Corrections**
+- **Pages en erreur après une mise à jour, en plugin LibreNMS** (« does not provide an export named… », bouton « Équipements » absent) :
+  le navigateur gardait d'anciens fichiers et les mélangeait avec ceux de la nouvelle version. Les fichiers de la page ont maintenant une
+  adresse nouvelle à chaque installation. Rien n'est à vider ni à recharger de force sur les postes.
+- **Onglet resté ouvert pendant une mise à jour** : une page qui ne se charge plus recharge LibrePulse toute seule, une fois.
+- Un port décrit comme celui d'un hôte de machines virtuelles (ESXi, Hyper-V, Proxmox) n'est plus annoncé comme menant à un switch non suivi.
+
 ## 3.2.0 — 28/12/2026
 
 **À savoir avant de mettre à jour**
