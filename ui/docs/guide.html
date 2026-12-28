@@ -137,6 +137,12 @@ vous-même (les commandes SQL sont dans <a href="#installation-what-changes-in-l
 LibreNMS, réponse de la page (une requête sans session doit recevoir <code>401</code> ; si le serveur redirige vers HTTPS, le contrôle
 suit la redirection et affiche l'adresse réellement testée), journaux des tâches planifiées accessibles en écriture
 par l'utilisateur de LibreNMS. Rien n'est modifié.</p>
+<p><strong>Liste des constructeurs (OUI)</strong> : elle relie une adresse MAC à son fabricant, et sert à reconnaître les appareils branchés.
+L'installateur dit si elle est vide, mais ne la télécharge pas. Pour la remplir ou la mettre à jour (le serveur doit joindre
+<code>wireshark.org</code>) :</p>
+<pre><code class="language-sh">sudo -u librenms /opt/librenms/lnms maintenance:fetch-ouis --force
+</code></pre>
+<p>Le bouton « Mettre à jour la liste des constructeurs » de <a href="#g-maintenance-librenms">Maintenance LibreNMS</a> fait la même chose.</p>
 <p>Le contrôle de la base seul, à tout moment :</p>
 <pre><code class="language-sh">sudo -u librenms librepulse check-schema --config /etc/librepulse/librepulse.conf
 </code></pre>
@@ -1133,6 +1139,8 @@ sudo ./install.sh --check
 <p>Les réglages, les données et la façon d'afficher la page (plugin ou à côté de LibreNMS) sont gardés. Rien n'est à vider sur les
 postes : un onglet resté ouvert se recharge tout seul (avant la 3.1.1, le recharger une fois avec F5). Le pas à pas complet et le
 retour à la version précédente sont dans le <a href="#g-mettre-à-jour">guide</a>.</p>
+<p><code>install.sh</code> ne met pas à jour la liste des constructeurs (OUI), qui relie une adresse MAC à son fabricant. Si des appareils
+récents restent « non identifiés », la mettre à jour avec <strong>Paramètres › Maintenance LibreNMS</strong> ou la commande de l'étape 3.</p>
 <p>En venant d'une version d'avant la 3.0.4, la page n'est plus ouverte qu'aux administrateurs et à la lecture globale : penser au
 compte de l'écran TV.</p>
 <h2 id="n-couper-ou-retirer">Couper ou retirer</h2>

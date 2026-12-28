@@ -89,6 +89,9 @@ Les réglages, les données et la façon d'afficher la page (plugin ou à côté
 postes : un onglet resté ouvert se recharge tout seul (avant la 3.1.1, le recharger une fois avec F5). Le pas à pas complet et le
 retour à la version précédente sont dans le [guide](GUIDE.md#mettre-à-jour).
 
+`install.sh` ne met pas à jour la liste des constructeurs (OUI), qui relie une adresse MAC à son fabricant. Si des appareils
+récents restent « non identifiés », la mettre à jour avec **Paramètres › Maintenance LibreNMS** ou la commande de l'étape 3.
+
 En venant d'une version d'avant la 3.0.4, la page n'est plus ouverte qu'aux administrateurs et à la lecture globale : penser au
 compte de l'écran TV.
 

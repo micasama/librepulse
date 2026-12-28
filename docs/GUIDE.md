@@ -109,6 +109,16 @@ LibreNMS, réponse de la page (une requête sans session doit recevoir `401` ; s
 suit la redirection et affiche l'adresse réellement testée), journaux des tâches planifiées accessibles en écriture
 par l'utilisateur de LibreNMS. Rien n'est modifié.
 
+**Liste des constructeurs (OUI)** : elle relie une adresse MAC à son fabricant, et sert à reconnaître les appareils branchés.
+L'installateur dit si elle est vide, mais ne la télécharge pas. Pour la remplir ou la mettre à jour (le serveur doit joindre
+`wireshark.org`) :
+
+```sh
+sudo -u librenms /opt/librenms/lnms maintenance:fetch-ouis --force
+```
+
+Le bouton « Mettre à jour la liste des constructeurs » de [Maintenance LibreNMS](#maintenance-librenms) fait la même chose.
+
 Le contrôle de la base seul, à tout moment :
 
 ```sh
