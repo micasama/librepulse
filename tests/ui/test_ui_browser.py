@@ -1453,8 +1453,13 @@ class Browser(unittest.TestCase):
         """The tile comes by itself without any loop, and its detail says how to go back to the source (3.3)."""
         with open(os.path.join(EXAMPLES, 'loops.json'), encoding='utf-8') as f:
             doc = {**json.load(f), 'loops': [], 'transit': []}
+        with open(os.path.join(EXAMPLES, 'switches.json'), encoding='utf-8') as f:
+            switches = json.load(f)
+        root = {'device_id': doc['spanning_tree'][0]['root_device_id'], 'name': 'core-1', 'os': 'comware'}
+        switches['switches'].append({**switches['switches'][0], **root})
         page = self.page('fr-FR')
         page.route(re.compile(r'/data/loops\.json'), lambda route: route.fulfill(json=doc))
+        page.route(re.compile(r'/data/switches\.json'), lambda route: route.fulfill(json=switches))
         self.visit(page, '#/')
         self.assertEqual(page.locator('.lp-loop-band').count(), 0)  # never the red band
         tile = page.locator('#tiles [data-tile-id="loops"]')
@@ -1465,7 +1470,8 @@ class Browser(unittest.TestCase):
         for words in ('Le réseau se réorganise sans arrêt', '612 signaux en 24 h', 'la nuit aussi'):
             self.assertIn(words, box.inner_text())
         box.locator('summary').first.click()
-        self.assertIn('racine', box.inner_text())
+        for words in ('sa « racine »', 'core-1', 'HPE Comware', 'display stp tc'):
+            self.assertIn(words, box.inner_text())
         self.assertEqual(page.problems, [])
         page.context.close()
 
@@ -1608,7 +1614,8 @@ class Browser(unittest.TestCase):
             doc = json.load(f)
         page = self.page('fr-FR')
         try:
-            for change in (lambda: os.remove(path), lambda: write(path, []), lambda: write(path, {**doc, 'loops': []})):
+            quiet = {**doc, 'loops': [], 'spanning_tree': []}
+            for change in (lambda: os.remove(path), lambda: write(path, []), lambda: write(path, quiet)):
                 change()
                 self.visit(page, '#/')
                 page.wait_for_timeout(200)
