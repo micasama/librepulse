@@ -13,6 +13,12 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   sans Internet. Le catalogue (5 195 modèles) est livré avec LibrePulse ; données de la communauté NetBox, licence CC0, sans les photos.
 - Contrat de données 1.8.0 : `catalogue` dans `firewalls.json`, `equipment.json` et `server.json` ; `device_catalogue` dans `settings.json`.
 
+**Boucles réseau** (réglages vérifiés sur 30 jours de mesures d'un vrai réseau)
+- **Port d'ordinaire calme** : l'alerte rouge part dès 300 paquets de broadcast par seconde s'il reçoit au moins 20 fois son habitude, au lieu
+  d'attendre 1 000. Les liaisons chargées gardent le seuil `BROADCAST_STORM`.
+- **« Boucle retenue par le spanning tree »** n'est plus annoncé pour un poste allumé après la dernière découverte de LibreNMS.
+- **Compteurs qui sautent** sur plusieurs ports d'un switch à la fois : ces relevés impossibles ne déclenchent plus d'alerte.
+
 **Corrections** (relecture complète du code)
 - **Voisins** : le port d'un voisin suivi porte le nom que LibreNMS lui connaît, au lieu de l'identifiant ou de l'adresse MAC annoncés par
   certaines marques. Quelques liaisons de la carte qui manquaient pour cette raison apparaissent.

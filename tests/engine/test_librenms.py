@@ -285,6 +285,16 @@ class Equivalence(unittest.TestCase):
             seen += len(new)
         self.assertTrue(seen)
 
+    def test_ports_up_at(self):
+        old = legacy_sql(
+            'SELECT reference, UNIX_TIMESTAMP(MAX(datetime)) FROM eventlog WHERE datetime > NOW() - INTERVAL 2 DAY '
+            "AND message LIKE 'ifOperStatus: % -> up' GROUP BY reference"
+        )
+        self.assertTrue(old)
+        ports = [int(r[0]) for r in old]
+        self.assertEqual(table(old), table(self.lnms.ports_up_at(ports, 2 * 86400).items()))
+        self.assertEqual(self.lnms.ports_up_at([], 2 * 86400), {})
+
     def test_device_outages(self):
         old = legacy_sql(
             'SELECT device_id, MAX(going_down) FROM device_outages WHERE up_again IS NULL GROUP BY device_id'

@@ -113,8 +113,28 @@ class Loops(unittest.TestCase):
         self.assertEqual(run(memory=known, p207=1500)[0]['loops'], [])
 
     def test_far_above_the_usual_rate_is_only_possible(self):
-        body, _ = run(memory=learnt(), p207=900)
+        body, _ = run(memory=learnt(), p208=250)
         self.assertEqual([(x['level'], x['reason']) for x in body['loops']], [('possible', 'jump')])
+
+    def test_a_quiet_port_does_not_wait_for_the_threshold(self):
+        body, known = run(memory=learnt(), p208=350, p124=370, p224=370)
+        self.assertEqual([(x['port_id'], x['level'], x['reason']) for x in body['loops']], [(208, 'probable', 'storm')])
+        self.assertEqual(L.usual_of(known['usual']['208']), 3, 'a storm is not learnt as usual')
+        self.assertEqual(run(None, known, NOW + POLL, p208=200)[0]['loops'][0]['state'], 'active', 'it slows down')
+        self.assertEqual(run(memory=learnt(), p207=700)[0]['loops'], [], 'not that far above its usual rate')
+        self.assertEqual(run(p208=350)[0]['loops'], [], 'usual rate not known yet')
+
+    def test_a_quiet_link_carries_it_too(self):
+        (loop,) = run(memory=learnt(), p124=900)[0]['loops']
+        self.assertEqual((loop['device_id'], loop['level'], loop['seen_on']['port_id']), (2, 'probable', 124))
+
+    def test_counters_that_jump_together(self):
+        fast = port(303, speed_bps=10_000_000_000)
+        ports = [port(301), port(302), fast]
+        body, _ = run([switch(3, 'edge', *ports)], p301=170e6, p302=150e6, p303=9e6)
+        self.assertEqual((body['loops'], body['ports_counted']), ([], 0))
+        body, _ = run([switch(3, 'edge', *ports)], p301=170e6, p302=5, p303=9e6)
+        self.assertEqual([x['port_id'] for x in body['loops']], [303], 'one wrong port does not silence the switch')
 
     def test_a_storm_seen_only_on_a_link_is_followed_to_its_switch(self):
         body, _ = run(memory=learnt(), p124=17_900)
@@ -165,6 +185,20 @@ class Loops(unittest.TestCase):
         self.assertEqual(levels(medium='sfp+'), [], 'a fibre uplink too')
         self.assertEqual(levels(aggregate='BAGG1'), [])
         self.assertEqual(levels(oper_status='down'), [])
+
+    def test_blocked_before_it_was_plugged(self):
+        def found(discovered, changed, up_at=None):
+            sw = [switch(1, 'core', port(101, stp_state='blocking', status_changed_at=changed))]
+            read = readings(NOW, **QUIET)
+            read.discovered.update(discovered)
+            read.up_at.update(up_at or {})
+            return [x['level'] for x in L.detect(sw, read, {}, 1000, NOW)[0]['loops']]
+
+        self.assertEqual(found({1: NOW - 3600}, NOW - 7200), ['held'])
+        self.assertEqual(found({1: NOW - 3600}, None), ['held'])
+        self.assertEqual(found({1: NOW - 7200}, NOW - 3600), [], 'the state is the one of the port when it was off')
+        self.assertEqual(found({1: NOW - 7200}, None, {101: NOW - 3600}), [], 'known from the event log')
+        self.assertEqual(found({1: NOW - 5 * 86400}, NOW - 9 * 86400), [], 'read too long ago')
 
     def test_cable_back_to_the_same_switch(self):
         looped = [switch(1, 'core', port(101, neighbours=to(1, 'core', 'GE1/0/2')), port(102))]

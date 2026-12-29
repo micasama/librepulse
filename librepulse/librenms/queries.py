@@ -28,6 +28,7 @@ from .errors import SchemaError
 from .schema import TABLE_BY_NAME, SchemaReport, check, identifier
 
 PORT_DOWN_MESSAGE = 'ifOperStatus: up -> down'  # event of a real port outage (the port was up before)
+PORT_UP_MESSAGE = 'ifOperStatus: % -> up'
 DEVICE_DOWN_MESSAGE = 'status changed to Down'
 MAC_MAX_AGE_DAYS = 7  # MAC table entries older than this are ignored
 MACS_PER_QUERY = 1000
@@ -651,6 +652,21 @@ class LibreNMS:
             if ref.isdigit():  # eventlog.reference holds the port_id for port events
                 out[int(ref)] = dict(count=int(r['n']), last=unix(r['last']))
         return out
+
+    def ports_up_at(self, port_ids: Iterable[int], window_seconds: int) -> dict[int, int]:
+        """{port_id: Unix time it last came up} among `port_ids`, within the last `window_seconds` (event log)."""
+        ids = [str(int(p)) for p in port_ids]
+        if not ids or not self.schema.feature_on('port_outages'):
+            return {}
+        return {
+            int(r['reference']): unix(r['t'])
+            for r in self.db.rows(
+                'SELECT reference, UNIX_TIMESTAMP(MAX(datetime)) AS t FROM eventlog '
+                'WHERE datetime > NOW() - INTERVAL %s SECOND AND message LIKE %s '
+                f'AND reference IN ({placeholders(ids)}) GROUP BY reference ORDER BY reference',
+                [int(window_seconds), PORT_UP_MESSAGE, *ids],
+            )
+        }
 
     def open_device_outages(self) -> dict[int, int]:
         """{device_id: Unix time the current outage began} for devices down now (device_outages, else the event log)."""

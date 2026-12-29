@@ -410,7 +410,7 @@ redémarrer. Les principales clés :
 | `WATCH_KEYWORDS` | mots des descriptions de port qui rendent une coupure digne d'une alerte (liaison, serveur…) |
 | `END_DEVICE_NEIGHBOURS` | début des noms LLDP/CDP d'appareils qui ne sont pas des équipements réseau |
 | `POE`, `POE_MINUTES` | lecture de l'état PoE par LibreNMS, et son intervalle |
-| `BROADCAST_STORM` | broadcast reçu par un port, en paquets par seconde, à partir duquel une boucle est suspectée (1000 par défaut) ; à relever si un réseau très chargé déclenche l'alerte à tort |
+| `BROADCAST_STORM` | broadcast reçu par un port, en paquets par seconde, à partir duquel une boucle est suspectée (1000 par défaut) ; un port d'ordinaire calme est signalé dès 30 % de cette valeur (300), s'il reçoit au moins 20 fois son habitude ; à relever si un réseau très chargé déclenche l'alerte à tort |
 | `UNUSED_DAYS` | nombre de jours après lequel un port éteint est compté inutilisé |
 | `RESTART_SERVICES` | autorise les administrateurs à relancer un service arrêté depuis la page |
 | `SYSTEM_LOGS` | autorise les administrateurs à lire la fin des logs du système depuis la page (`no` : seulement ceux de LibreNMS et de LibrePulse) |

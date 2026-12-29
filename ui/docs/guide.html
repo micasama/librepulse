@@ -624,7 +624,7 @@ redémarrer. Les principales clés :</p>
 </tr>
 <tr>
 <td><code>BROADCAST_STORM</code></td>
-<td>broadcast reçu par un port, en paquets par seconde, à partir duquel une boucle est suspectée (1000 par défaut) ; à relever si un réseau très chargé déclenche l'alerte à tort</td>
+<td>broadcast reçu par un port, en paquets par seconde, à partir duquel une boucle est suspectée (1000 par défaut) ; un port d'ordinaire calme est signalé dès 30 % de cette valeur (300), s'il reçoit au moins 20 fois son habitude ; à relever si un réseau très chargé déclenche l'alerte à tort</td>
 </tr>
 <tr>
 <td><code>UNUSED_DAYS</code></td>
@@ -1460,6 +1460,13 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
 <li><strong>Paramètres › Façades › Catalogue des façades</strong> : le couper, le mettre à jour depuis une adresse, ou importer un fichier sur un serveur
   sans Internet. Le catalogue (5 195 modèles) est livré avec LibrePulse ; données de la communauté NetBox, licence CC0, sans les photos.</li>
 <li>Contrat de données 1.8.0 : <code>catalogue</code> dans <code>firewalls.json</code>, <code>equipment.json</code> et <code>server.json</code> ; <code>device_catalogue</code> dans <code>settings.json</code>.</li>
+</ul>
+<p><strong>Boucles réseau</strong> (réglages vérifiés sur 30 jours de mesures d'un vrai réseau)</p>
+<ul>
+<li><strong>Port d'ordinaire calme</strong> : l'alerte rouge part dès 300 paquets de broadcast par seconde s'il reçoit au moins 20 fois son habitude, au lieu
+  d'attendre 1 000. Les liaisons chargées gardent le seuil <code>BROADCAST_STORM</code>.</li>
+<li><strong>« Boucle retenue par le spanning tree »</strong> n'est plus annoncé pour un poste allumé après la dernière découverte de LibreNMS.</li>
+<li><strong>Compteurs qui sautent</strong> sur plusieurs ports d'un switch à la fois : ces relevés impossibles ne déclenchent plus d'alerte.</li>
 </ul>
 <p><strong>Corrections</strong> (relecture complète du code)</p>
 <ul>

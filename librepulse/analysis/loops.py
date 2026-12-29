@@ -5,7 +5,8 @@ port. What LibreNMS already reads is enough: broadcast received by each port (ev
 spanning tree (every poll), times each port went to forwarding (every discovery), MAC tables (every discovery).
 
   1. storm: a port that receives THRESHOLD broadcast packets per second or more (BROADCAST_STORM), and at least
-     USUAL_RATIO times its own usual rate when that is known;
+     USUAL_RATIO times its own usual rate when that is known. A quiet port does not have to reach THRESHOLD: QUIET_SHARE
+     of it is enough when that is QUIET_RATIO times its usual rate;
   2. a link to another switch, or a member of an aggregate, carries the storm: it is in transit, not the place to look;
   3. what is left is the place: level `probable`. A port far above its usual rate but under the threshold is `possible`;
   4. when only links carry the storm, it is followed from switch to switch up to the one it comes from.
@@ -28,6 +29,9 @@ from . import ports as P
 DEFAULT_THRESHOLD = 1000  # broadcast packets per second received by a port
 FRESH_SECONDS = 900  # older readings say nothing of the present
 USUAL_RATIO = 3  # a storm is at least this many times the usual rate of the port
+# A busy link between switches normally reaches several hundred packets per second, a socket almost none: one threshold for
+# both either accuses the links or misses the loop of a socket.
+QUIET_SHARE, QUIET_RATIO = 0.3, 20
 JUMP_RATIO, JUMP_FLOOR = 20, 200  # « possible »: far above the usual rate, yet under the threshold
 USUAL_MIN_READINGS = 12  # about an hour: before that, the usual rate is not known
 USUAL_MAX_READINGS = 2016  # the usual rate follows about 7 days of 5-minute polls
@@ -37,6 +41,7 @@ ENDED_SECONDS = 86400  # loops that are over stay listed for a day
 HOUR, DAY = 3600, 86400
 FLAPPING_PER_DAY = 100
 SMALLEST_FRAME_BITS = 84 * 8  # on the wire: a higher packet rate than the speed of the port allows is a reading error
+STP_FRESH_SECONDS = 2 * 86400  # LibreNMS reads the spanning tree at discovery (every 6 hours): older says nothing
 MAX_TRANSIT = 50
 LEVELS = ('probable', 'possible', 'held')
 
@@ -48,6 +53,8 @@ class Readings:
     packets: dict[int, dict[str, Any]]  # {port_id: {broadcast, multicast, discards, polled_at}} received per second
     topology: dict[int, int]  # {device_id: topology changes since the switch started}
     transitions: dict[int, int]  # {port_id: times the port went to forwarding since the switch started}
+    discovered: dict[int, int] = dataclasses.field(default_factory=dict)  # {device_id: time of the last discovery}
+    up_at: dict[int, int] = dataclasses.field(default_factory=dict)  # {port_id: time a blocked port last came up}
 
 
 def increase(points: list[list[int]], value: int, now: int, window: int) -> tuple[int | None, list[list[int]]]:
@@ -108,10 +115,46 @@ def received(reading: dict[str, Any] | None, port: dict[str, Any], now: int) -> 
         return None
     if reading['polled_at'] is None or now - reading['polled_at'] > FRESH_SECONDS:
         return None
-    speed = port['speed_bps']
-    if speed and reading['broadcast'] > 1.1 * speed / SMALLEST_FRAME_BITS:
-        return None
-    return float(reading['broadcast'])
+    return None if impossible(reading, port) else float(reading['broadcast'])
+
+
+def impossible(reading: dict[str, Any], port: dict[str, Any]) -> bool:
+    """More packets than the speed of the port allows."""
+    return bool(port['speed_bps'] and reading['broadcast'] > 1.1 * port['speed_bps'] / SMALLEST_FRAME_BITS)
+
+
+def received_by(packets: dict[int, dict[str, Any]], ports: list[dict[str, Any]], now: int) -> dict[int, float | None]:
+    """{port_id: received()} for the ports of a switch. Impossible values on several ports of one poll mean that the
+    counters of the switch jumped: what its faster ports show at that poll is just as wrong."""
+    wrong = [
+        r['polled_at']
+        for p in ports
+        if p['oper_status'] == 'up' and (r := packets.get(p['port_id'])) and r['broadcast'] and impossible(r, p)
+    ]
+    jumped = {at for at in wrong if wrong.count(at) > 1}
+    rates = {p['port_id']: received(packets.get(p['port_id']), p, now) for p in ports}
+    return {k: None if v is not None and packets[k]['polled_at'] in jumped else v for k, v in rates.items()}
+
+
+def is_storm(rate: float | None, usual: float | None, limit: float) -> bool:
+    if rate is None:
+        return False
+    if rate >= limit and (usual is None or rate >= USUAL_RATIO * usual):
+        return True
+    return usual is not None and rate >= max(QUIET_SHARE * limit, QUIET_RATIO * usual)
+
+
+def blocked_now(device_id: int, port: dict[str, Any], readings: Readings, now: int) -> bool:
+    """The spanning tree blocks the port, and that is still true: many switches call blocked a port that is off, so the
+    state read before the port came up says nothing of it."""
+    if port['stp_state'] != 'blocking':
+        return False
+    read_at = readings.discovered.get(device_id)
+    if read_at is None:
+        return True
+    # not every switch dates the change of state correctly: the event log of LibreNMS has it too
+    changed = max(port.get('status_changed_at') or 0, readings.up_at.get(port['port_id'], 0))
+    return now - read_at <= STP_FRESH_SECONDS and changed <= read_at
 
 
 PLACE = ('device_id', 'switch', 'port_id', 'port', 'description', 'connected_to')
@@ -161,7 +204,7 @@ def detect(
 
     for dev, sw in by_id.items():
         ports = sw['ports']
-        rates = {p['port_id']: received(readings.packets.get(p['port_id']), p, now) for p in ports}
+        rates = received_by(readings.packets, ports, now)
         if not sw['summary']['reachable'] or (
             all(r is None for r in rates.values()) and any(p['port_id'] in readings.packets for p in ports)
         ):
@@ -174,8 +217,7 @@ def detect(
             link = None if stack else link_of(dev, p, ports, followed)
             before = usual_of(usual.get(key))
             going_on = incidents.get(f'port:{pid}', {}).get('reason') == 'storm'
-            limit = threshold / 2 if going_on else threshold
-            storm = rate is not None and rate >= limit and (before is None or rate >= USUAL_RATIO * before)
+            storm = is_storm(rate, before, threshold / 2 if going_on else threshold)
             if rate is not None:
                 counted += 1
                 if not storm:
@@ -215,7 +257,7 @@ def detect(
                 add(f'port:{pid}', _place(sw, p), 'probable', 'storm', **facts)
             elif rate is not None and before is not None and rate >= max(JUMP_FLOOR, JUMP_RATIO * before):
                 add(f'port:{pid}', _place(sw, p), 'possible', 'jump', **facts)
-            elif desk_socket and p['stp_state'] == 'blocking':
+            elif desk_socket and blocked_now(dev, p, readings, now):
                 add(f'port:{pid}', _place(sw, p), 'held', 'blocked', **facts)
             elif p['oper_status'] == 'up' and loops_to:
                 add(f'port:{pid}', _place(sw, p), 'possible', 'own_cable', **facts)

@@ -460,11 +460,24 @@ def _switches(
 def _loops(lnms: LibreNMS, conf, switches: list, memory: dict[str, Any], now: int) -> tuple[dict, dict]:
     """(body of the `loops` document, memory of the next run); the faceplates receive the broadcast of their ports."""
     packets = lnms.broadcast_rates()
-    readings = L.Readings(packets, lnms.topology_changes(), lnms.forward_transitions())
+    blocked = [
+        p['port_id']
+        for sw in switches
+        for p in sw['ports']
+        if p['stp_state'] == 'blocking' and p['oper_status'] == 'up' and p['medium'] == 'rj45'
+    ]
+    readings = L.Readings(
+        packets,
+        lnms.topology_changes(),
+        lnms.forward_transitions(),
+        lnms.discovery_times(),
+        lnms.ports_up_at(blocked, L.STP_FRESH_SECONDS),
+    )
     body, memory = L.detect(switches, readings, memory, conf.broadcast_storm, now)
     for sw in switches:
+        rates = L.received_by(packets, sw['ports'], now)
         for p in sw['ports']:
-            p['broadcast_in_per_second'] = L.received(packets.get(p['port_id']), p, now)
+            p['broadcast_in_per_second'] = rates[p['port_id']]
     storms = [x for x in body['loops'] if x['reason'] == 'storm' and x['state'] == 'active' and x['port_id']]
     if storms:
         _strangers(lnms, storms)
