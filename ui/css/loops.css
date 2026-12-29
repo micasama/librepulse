@@ -61,3 +61,8 @@ body.tv-mode .lp-loop-label { font-size: 19px; }
   color: var(--text); background: color-mix(in srgb, var(--l) 20%, transparent); }
 .sw-loop svg { flex: none; color: var(--l); } .sw-loop b { flex: none; }
 .sw-loop span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sw-loop em { flex: none; font-style: normal; font-weight: 700; }
+
+/* spanning tree that never settles (3.3), under the « Boucles » tile */
+.tree-alert { margin: 10px 0 14px; } .tree-alert p { margin: 6px 0; line-height: 1.5; }
+.tree-alert .tree-family { margin: 6px 0; } .tree-alert .tree-family .cmd-line { padding-left: 14px; }
+.tree-alert .cmd-code code { margin: 0; padding: 0; background: none; }

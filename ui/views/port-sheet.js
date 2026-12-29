@@ -131,7 +131,7 @@ export function portSheet(doc, p, switchLink = () => null, { loop = null, thresh
       ${row(t('port.stp'), stpFacts(doc, p))}
       ${row(t('port.macs'), !p.mac_count ? '—' : p.devices.length ? t('port.mac_seen', { present: p.devices.filter((d) => d.present !== false).length, count: p.mac_count }) : t('port.behind_count', { count: p.mac_count }))}
       ${p.watch && KNOWN_ABOVE.includes(p.watch.reason) ? row(t('port.watched'), code('watch', p.watch.reason)) : ''}
-      ${row(t('port.kind'), `${code('medium', p.medium)}${p.transceiver ? ` · ${p.transceiver}` : ''}`)}
+      ${row(t('port.kind'), `${code('medium', p.medium)}${p.copper_module ? ` · ${t('port.copper_module')}` : ''}${p.transceiver ? ` · ${p.transceiver}` : ''}`)}
       ${row('PoE', p.poe === 'delivering' ? chip('warning', `⚡ ${t('port.poe_delivering')}`) : p.poe === 'fault' ? chip('critical', code('poe', p.poe)) : p.poe ? code('poe', p.poe) : t('port.no_poe'))}
       ${row(t('port.optical'), p.optical_dbm !== null ? `${number(p.optical_dbm, 1)} dBm` : '—')}
       ${row('MTU', p.mtu ?? '—')}

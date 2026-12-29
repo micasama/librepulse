@@ -27,6 +27,7 @@ librepulse/
     cabling        links between switches: LLDP/CDP, spanning tree, MAC and ARP tables crossed
     firewalls      firewalls: every box once, pairs, high availability
     loops          loops and broadcast storms: the port to unplug, usual broadcast of each port
+    spanning_tree  a tree that keeps changing day and night, and its root
     relays         ports that lead to a switch or a device LibreNMS does not follow
     printers       toners, drums and paper trays of a printer
     equipment      servers, storage, printers, Wi-Fi controllers, other devices: parts read from the sensors, a server joined to its card by serial number

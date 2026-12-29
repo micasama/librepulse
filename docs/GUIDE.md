@@ -207,6 +207,11 @@ indice à vérifier sur place, limité par ce que LibreNMS relève : l'alerte ar
 général), les switchs doivent compter le broadcast, et une boucle entre deux relevés passe inaperçue. Pendant la première
 heure, LibrePulse ne connaît pas encore le niveau habituel des ports.
 
+**Le spanning tree bouge trop** : quand la topologie change sans arrêt, la nuit comme le jour, la vignette « Boucles » passe
+en orange et en tête de l'accueil. Son détail nomme le switch racine et donne les commandes de lecture à copier, marque par
+marque, pour remonter de switch en switch jusqu'à la source. Rien n'est à régler : l'alerte paraît après 20 heures de relevés,
+et s'efface seule deux à trois heures après la réparation.
+
 ![Alerte boucle](captures/boucle.png)
 
 ![Port en boucle, entouré sur la façade](captures/boucle-facade.png)

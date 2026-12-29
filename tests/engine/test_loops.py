@@ -6,6 +6,7 @@ accused, and an ordinary network stays silent.
 micasama - GPL-3.0-or-later
 """
 
+import json
 import os
 import sys
 import tempfile
@@ -16,6 +17,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, ROOT)
 
 from librepulse.analysis import loops as L  # noqa: E402
+from librepulse.analysis import spanning_tree as ST  # noqa: E402
 from librepulse.analysis.faceplate import drop_unplugged_own_cables  # noqa: E402
 from librepulse.anomalies import AnomalyLog  # noqa: E402
 from librepulse.config import EngineConfig  # noqa: E402
@@ -247,6 +249,54 @@ class Loops(unittest.TestCase):
             bad = store.load(memory.LOOPS)
             self.assertEqual((bad['incidents'], bad['usual']), ({}, {}))
         self.assertEqual(EngineConfig().broadcast_storm, L.DEFAULT_THRESHOLD)
+
+
+class SpanningTree(unittest.TestCase):
+    """A tree that changes all day and all night is reported, one that changes when people arrive is not."""
+
+    def replay(self, changes, hours=26, switches=3, reachable=lambda dev, at: True, totals=None):
+        """changes(second of the day) -> True at the minutes when the tree changes."""
+        kept, total, found = {}, 1000, []
+        start = NOW - NOW % 3600
+        for at in range(start, start + hours * 3600, POLL):
+            total += sum(1 for s in range(at - POLL, at, 60) if changes(s % 86400))
+            sws = [switch(d, f'sw-{d}', reachable=reachable(d, at)) for d in range(1, switches + 1)]
+            trees = {
+                d: dict(changes=(totals or {}).get(d, lambda t, _: t)(total, at), root='0016440000aa')
+                for d in range(1, switches + 1)
+            }
+            found, kept = ST.watch(sws, trees, {'0016440000aa': 1}, json.loads(json.dumps(kept)), at)
+        return found
+
+    def test_changes_day_and_night(self):
+        (found,) = self.replay(lambda s: s % 180 == 0)
+        self.assertEqual((found['root'], found['root_device_id'], found['switches']), ('sw-1', 1, 3))
+        self.assertEqual((found['changes_24h'], found['every_seconds'], found['hours_moving']), (480, 180, 24))
+
+    def test_working_hours_only(self):
+        self.assertEqual(self.replay(lambda s: 7 * 3600 <= s < 19 * 3600), [])  # one a minute, but not at night
+        self.assertEqual(self.replay(lambda s: s % 1200 == 0), [])  # 3 an hour: not worth a line
+
+    def test_not_before_a_whole_night_was_read(self):
+        self.assertEqual(self.replay(lambda s: s % 180 == 0, hours=19), [])
+
+    def test_repaired(self):
+        this = NOW // 3600
+        hours = {this - n: 20 for n in range(1, 25)}
+        self.assertIsNotNone(ST.restless(hours, NOW))
+        self.assertIsNone(ST.restless(hours | {this - 1: 0, this - 2: 0}, NOW))  # quiet for two hours
+
+    def test_one_switch_does_not_decide_for_the_tree(self):
+        restarted = lambda total, at: total % 700  # noqa: E731
+        (found,) = self.replay(lambda s: s % 180 == 0, totals={2: restarted})
+        self.assertEqual(found['changes_24h'], 480)
+        self.assertEqual(self.replay(lambda s: False, totals={2: lambda t, at: at // 60}), [])
+        (found,) = self.replay(lambda s: s % 180 == 0, reachable=lambda dev, at: dev != 3)
+        self.assertEqual(found['changes_24h'], 480)
+
+    def test_memory_is_kept_by_its_validator(self):
+        entry = ST.count(ST.count(None, 5, NOW), 9, NOW + POLL)
+        self.assertEqual(memory.CLEAN[memory.LOOPS](dict(changes={'1': entry, '2': 'x'}))['changes'], {'1': entry})
 
 
 if __name__ == '__main__':

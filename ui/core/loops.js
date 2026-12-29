@@ -24,6 +24,9 @@ export const probableLoops = (doc) => active(doc).filter((x) => x.level === 'pro
 export const loopsToSee = (doc) => active(doc).filter((x) => x.level === 'probable' || x.level === 'possible');
 export const loopOnPort = (doc, portId) => active(doc).find((x) => x.port_id === portId) || null;
 
+// Spanning trees that keep changing, day and night (3.3).
+export const restlessTrees = (doc) => (doc && Array.isArray(doc.spanning_tree) ? doc.spanning_tree : []);
+
 export const loopLink = (x) => link(['switch', x.device_id], x.port_id ? { port: x.port_id } : {});
 
 // « 18 400 broadcast/s »

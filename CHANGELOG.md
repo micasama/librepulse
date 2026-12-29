@@ -19,6 +19,16 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **« Boucle retenue par le spanning tree »** n'est plus annoncé pour un poste allumé après la dernière découverte de LibreNMS.
 - **Compteurs qui sautent** sur plusieurs ports d'un switch à la fois : ces relevés impossibles ne déclenchent plus d'alerte.
 
+- **« Le spanning tree bouge trop »** : une alerte orange paraît quand la topologie change sans arrêt, la nuit comme le jour (au moins 10 fois par
+  heure sur les 24 dernières heures). Les postes allumés le matin ne la déclenchent pas, et rien n'est à régler : LibrePulse l'apprend en une journée
+  de relevés. Elle nomme le switch racine et donne, marque par marque, les commandes de lecture à copier pour remonter à la source.
+
+**Switchs non suivis**
+- **« Switch à ajouter »** : un switch qui s'annonce (LLDP, CDP) sans être dans LibreNMS est signalé avec son port, son modèle et son adresse
+  quand elle est connue, au lieu de passer pour un serveur. Un nom d'usine jamais changé est signalé aussi.
+- **Module cuivre dans un port SFP** : le port n'est plus annoncé « optique » et n'a plus les conseils de la fibre.
+- Contrat 1.8.0 : `spanning_tree` dans `loops.json` ; `copper_module` d'un port ; raisons `neighbour` et `copper_module`, et `neighbour`, dans `relay`.
+
 **Corrections** (relecture complète du code)
 - **Voisins** : le port d'un voisin suivi porte le nom que LibreNMS lui connaît, au lieu de l'identifiant ou de l'adresse MAC annoncés par
   certaines marques. Quelques liaisons de la carte qui manquaient pour cette raison apparaissent.

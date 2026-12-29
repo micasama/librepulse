@@ -427,6 +427,16 @@ def is_network_neighbour(neighbour: dict[str, Any], end_devices: re.Pattern) -> 
 MAC_TEXT = re.compile(r'^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$', re.I)
 
 
+# type of a module LibreNMS read, when it does not say « Copper »: « 1000_BASE_T_AN_SFP », « 10GBASE-CR », « STACK_SFP_PLUS »
+COPPER_MODULE = re.compile(r'base[-_ ]?(t|cr\d?)(?![a-z])|copper|twinax|\bdac\b|^stack_', re.I)
+
+
+def is_copper_module(module: dict[str, Any]) -> bool:
+    """Copper module or cable in an SFP cage: the port is not an optical one."""
+    cable = module.get('cable') or ''
+    return 'copper' in cable.lower() if cable else bool(COPPER_MODULE.search(module.get('type') or ''))
+
+
 def watch_reason(port: dict[str, Any], keywords: re.Pattern) -> dict[str, str] | None:
     """Why an outage on this port deserves an alert; None for an ordinary access port."""
     uplink = next((n for n in port['neighbours'] if n['network']), None)
@@ -437,7 +447,7 @@ def watch_reason(port: dict[str, Any], keywords: re.Pattern) -> dict[str, str] |
         name = access_point['name']
         return dict(reason='access_point', detail=name if name != '?' else port['description'])
     if port['medium'] != 'rj45':
-        return dict(reason='optical', detail='')
+        return dict(reason='copper_module' if port['copper_module'] else 'optical', detail='')
     if (port['speed_bps'] or 0) >= 1e10:
         return dict(reason='high_speed', detail='')
     if keywords.search(port['description'] or ''):

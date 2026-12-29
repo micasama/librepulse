@@ -86,6 +86,7 @@ LINK_COLUMNS = (
     'remote_hostname',
     'remote_port',
     'remote_platform',
+    'remote_version',
     'remote_device_id',
     'remote_port_id',
 )
@@ -437,6 +438,20 @@ class LibreNMS:
             )
         }
 
+    def spanning_trees(self) -> dict[int, dict[str, Any]]:
+        """{device_id: {changes, root}}: topology changes since the switch started and address of the root, of the instance
+        that changes the most (a switch with one tree per VLAN counts the same change in each of them)."""
+        if not self._has('stp', 'topChanges'):
+            return {}
+        out: dict[int, dict[str, Any]] = {}
+        for r in self.db.rows(
+            f"SELECT device_id, topChanges, {self._columns('stp', ['designatedRoot'])} FROM stp ORDER BY device_id"
+        ):
+            changes = int(r['topChanges'] or 0)
+            if r['device_id'] not in out or changes > out[r['device_id']]['changes']:
+                out[r['device_id']] = dict(changes=changes, root=r['designatedRoot'] or '')
+        return out
+
     def forward_transitions(self) -> dict[int, int]:
         """{port_id: times the port went to forwarding since the switch started}, read by LibreNMS at each discovery."""
         if not self._has('ports_stp', 'forwardTransitions'):
@@ -493,11 +508,11 @@ class LibreNMS:
         return members
 
     def transceivers(self, device_id: int) -> list[dict[str, Any]]:
-        """Optical modules: [{port_id, vendor, model}]."""
+        """Modules of the cages: [{port_id, vendor, model, type, cable}]; `cable` says « Copper » for a copper one."""
         if not self.schema.feature_on('optics'):
             return []
         return self.db.rows(
-            f"SELECT port_id, {self._columns('transceivers', ['vendor', 'model'])} FROM transceivers "
+            f"SELECT port_id, {self._columns('transceivers', ['vendor', 'model', 'type', 'cable'])} FROM transceivers "
             'WHERE device_id = %s ORDER BY port_id',
             [int(device_id)],
         )

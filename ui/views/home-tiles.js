@@ -5,7 +5,7 @@
 
 import { html } from '../core/html.js';
 import { t } from '../core/i18n.js';
-import { number } from '../core/format.js';
+import { duration, number } from '../core/format.js';
 import { DEVICE_TYPES } from '../core/api.js';
 import { deskText } from '../components/ui.js';
 import { tile as pastelTile } from '../components/tiles.js';
@@ -13,7 +13,7 @@ import { outageToWatch } from '../components/faceplate.js';
 import { isIgnored, unreachableAlert, powerReminder, slowVerdict, deskSwitches, ignoredPorts } from '../core/choices.js';
 import { macNote, stopped } from '../core/age.js';
 import { toWatch, unfollowed, worst } from '../core/ups.js';
-import { loopTitle, loopsToSee, probableLoops } from '../core/loops.js';
+import { loopTitle, loopsToSee, probableLoops, restlessTrees } from '../core/loops.js';
 import { collect, findingsCsv } from './findings.js';
 import { detail as detailCard, freeDays, freeFindings, firmwares, countDevices } from './home-details.js';
 
@@ -34,8 +34,8 @@ const DEVICE_PICTURES = {
 
 export const deviceTypeOf = (id) => (id.startsWith('device_') ? id.slice(7) : '');
 export const isTile = (id) => CATALOGUE.includes(id);
-// The « Boucles » tile comes first by itself while a storm goes on, even when it was not chosen.
-export const shownTiles = (chosen, loops) => (loopsToSee(loops).some((x) => x.since) && !chosen.includes('loops') ? ['loops', ...chosen] : chosen);
+// The « Boucles » tile comes first by itself while a storm goes on or the spanning tree keeps changing, even when it was not chosen.
+export const shownTiles = (chosen, loops) => ((loopsToSee(loops).some((x) => x.since) || restlessTrees(loops).length) && !chosen.includes('loops') ? ['loops', ...chosen] : chosen);
 export const picture = (id) => BASE_PICTURES[id] || DEVICE_PICTURES[deviceTypeOf(id)] || 'switch';
 
 // Tiles chosen in this browser, in their order (2.10.1: at most 24, unknown ones dropped).
@@ -120,11 +120,15 @@ function make(id, doc, { endpoints, firewalls, loops, ups }, open, fixed) {
     case 'loops': {
       const list = loopsToSee(loops);
       const probable = probableLoops(loops);
+      const [tree] = restlessTrees(loops);
+      if (tree && !list.length) {
+        return tile(id, tree.changes_24h, t('home.tile.tree_changes', { count: tree.changes_24h }), options({ note: t('loops.tree.every', { every: duration(tree.every_seconds) }), level: 'warning', clickable: true }));
+      }
       const seen = probable.length ? probable : list;
       const text = t(`home.tile.${probable.length ? 'loops' : 'loops_possible'}`, { count: seen.length });
       const note = !loops ? t('home.tile.note.loops_unknown') : !loops.ports_counted && !list.length ? t('home.tile.note.loops_uncounted')
         : seen.length === 1 ? loopTitle(seen[0], true) : seen.length ? t('home.tile.note.on_switches', { count: new Set(seen.map((x) => x.device_id)).size }) : nothing();
-      return tile(id, seen.length, text, options({ note, level: probable.length ? 'alert' : list.length ? 'warning' : '', clickable: Boolean(loops && loops.loops.length + loops.transit.length) }));
+      return tile(id, seen.length, text, options({ note, level: probable.length ? 'alert' : list.length ? 'warning' : '', clickable: Boolean(loops && loops.loops.length + loops.transit.length + restlessTrees(loops).length) }));
     }
     case 'errors': {
       const n = sum((s) => kindCount(s, 'errors'));

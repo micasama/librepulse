@@ -68,6 +68,7 @@ with open(os.path.join(ROOT, 'contract', 'schemas', 'loops.schema.json'), encodi
 LOOP_ROLES = LOOP['stranger']['anyOf'][0]['properties']['role']['enum']
 with open(os.path.join(ROOT, 'contract', 'schemas', 'equipment.schema.json'), encoding='utf-8') as f:
     MACHINE = json.load(f)['properties']['equipment']['items']['properties']
+RELAYS = ['neighbour', 'announced', 'optical', 'copper_module', 'described', 'seen', 'count']
 NEWS_SOURCES = ['certfr', 'cisa', 'cve', 'lmi']
 DYNAMIC_KEYS = {
     'device': ['shown_name', 'location', 'brand', 'model'],
@@ -92,8 +93,8 @@ DYNAMIC_KEYS = {
     'settings.news.error': ['unreachable', 'refused', 'http', 'too_large', 'format', 'address'],
     'aggregates': ['deduced', 'deduced_help', 'probable', 'probable_help', 'unknown', 'unknown_help'],
     'who.behind': ['ap', 'desk', 'host', 'link', 'none', 'one', 'phone', 'several', 'relay'],
-    'who.relay': ['announced', 'optical', 'described', 'seen', 'count'],
-    'findings.relay': ['announced', 'optical', 'described', 'seen', 'count'],
+    'who.relay': RELAYS,
+    'findings.relay': RELAYS,
     'firewalls.stat': ['alerts', 'alone', 'boxes', 'pairs', 'to_confirm', 'unfollowed'],
     'firewalls.col': [
         'address',

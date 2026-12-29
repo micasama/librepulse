@@ -379,7 +379,7 @@ class Browser(unittest.TestCase):
     def without_loops(self, page):
         """The loop of the examples adds a tile and a line of its own to the home page."""
         with open(os.path.join(EXAMPLES, 'loops.json'), encoding='utf-8') as f:
-            doc = {**json.load(f), 'loops': [], 'transit': []}
+            doc = {**json.load(f), 'loops': [], 'transit': [], 'spanning_tree': []}
         page.route(re.compile(r'/data/loops\.json'), lambda route: route.fulfill(json=doc))
 
     def visit(self, page, view):
@@ -1438,6 +1438,26 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.locator('.faceplate g[data-port="63"] .loop-ring.probable').count(), 1)
         self.assertEqual(page.locator('.faceplate .loop-ring').count(), 1)  # not the port that is held
         self.assertIn('Boucle probable', page.inner_text('.panel .loop-box'))
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_spanning_tree_that_keeps_changing(self):
+        """The tile comes by itself without any loop, and its detail says how to go back to the source (3.3)."""
+        with open(os.path.join(EXAMPLES, 'loops.json'), encoding='utf-8') as f:
+            doc = {**json.load(f), 'loops': [], 'transit': []}
+        page = self.page('fr-FR')
+        page.route(re.compile(r'/data/loops\.json'), lambda route: route.fulfill(json=doc))
+        self.visit(page, '#/')
+        self.assertEqual(page.locator('.lp-loop-band').count(), 0)  # never the red band
+        tile = page.locator('#tiles [data-tile-id="loops"]')
+        self.assertIn('612', tile.inner_text())
+        tile.click()
+        page.wait_for_selector('#tile-detail.open')
+        box = page.locator('.tree-alert')
+        for words in ('Le spanning tree bouge trop', '612 changements en 24 h', 'la nuit aussi'):
+            self.assertIn(words, box.inner_text())
+        box.locator('summary').first.click()
+        self.assertIn('racine', box.inner_text())
         self.assertEqual(page.problems, [])
         page.context.close()
 
@@ -4223,6 +4243,33 @@ class Browser(unittest.TestCase):
             'lnms device:add --v2c',
             'Derrière cet appareil',
         ):
+            self.assertIn(expected, text)
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_announced_switch_to_add(self):
+        page = self.page('fr-FR')
+        with open(os.path.join(EXAMPLES, 'faceplate.json'), encoding='utf-8') as f:
+            port = json.load(f)['ports'][0]
+        near = dict(name='HPE', port='GE1/0/23', protocol='LLDP', device_id=None, platform='5130 Switch')
+        seen = dict(mac='00:16:44:00:01:10', ip='10.98.1.9', name='', vendor='Hewlett Packard Enterprise')
+        port.update(
+            neighbours=[dict(near, network=True, access_point=False)], access_points=[], desk_switch=None, mac_count=2,
+            relay=dict(reason='neighbour', announced=1, switches=[seen], switches_total=1,
+                       neighbour=dict(name='HPE', model='5130 Switch', factory_name=True)),
+        )  # fmt: skip
+        self.visit(page, '#/')
+        text = page.evaluate(
+            """async (port) => {
+              const { whoSection } = await import('./components/port-who.js');
+              const { render } = await import('./core/html.js');
+              const box = document.createElement('div');
+              render(box, whoSection({ device: { device_id: 1, mac_table_read_at: null }, ports: [port] }, port, () => null));
+              return box.textContent;
+            }""",
+            port,
+        )
+        for expected in ('Switch à ajouter dans LibreNMS', '10.98.1.9', "nom d'usine", 'device:add --v2c'):
             self.assertIn(expected, text)
         self.assertEqual(page.problems, [])
         page.context.close()

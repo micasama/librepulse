@@ -16,7 +16,7 @@ from . import ports as P
 from . import vlans as V
 from .endpoints import MAX_DETAILED_MACS, port_endpoints
 from .networks import ipv4
-from .recognition import Context, announced_type, bare_mac, classify, vendor_of
+from .recognition import Context, announced_type, bare_mac, classify, says_switch, switch_model, vendor_of
 
 PROTOCOLS = ('LLDP', 'CDP', 'FDP', 'EDP')
 PLACEHOLDER_LOCATION = 'Hangzhou, China'  # what LibreNMS shows for a device without location
@@ -194,6 +194,7 @@ def _neighbours(
         rid = link.get('remote_device_id') or None
         protocol = (link.get('protocol') or '').upper()
         known, announced = names.get(rid) or '', link.get('remote_hostname') or ''
+        version = link.get('remote_version') or ''
         if announced and ipv4(known) and not P.MAC_TEXT.match(announced):
             known = ''  # device only pinged by LibreNMS, named by its address: what it announces says more
         n = dict(
@@ -201,7 +202,7 @@ def _neighbours(
             port=link.get('remote_port') or '',
             protocol=protocol if protocol in PROTOCOLS else 'OTHER',
             device_id=rid,
-            platform=(link.get('remote_platform') or '')[:80],
+            platform=(link.get('remote_platform') or (switch_model(version) if says_switch(version) else ''))[:80],
         )
         n['access_point'] = is_access_point(link)
         n['network'] = not n['access_point'] and P.is_network_neighbour(n, end_devices)
@@ -375,6 +376,7 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
                 ),
                 '',
             ),
+            copper_module=any(t['port_id'] == pid and P.is_copper_module(t) for t in sw.transceivers),
             mac_address=r.get('ifPhysAddress') or '',
             desk_switch=None,
             relay=None,
@@ -509,6 +511,7 @@ def findings(ports: list[dict[str, Any]], unused_days: int) -> list[dict[str, An
                     speed_bps=p['speed_bps'],
                     duplex=p['duplex'],
                     medium=p['medium'],
+                    copper_module=p['copper_module'],
                     optical_dbm=p['optical_dbm'],
                     oper_status=p['oper_status'],
                 )
@@ -531,6 +534,7 @@ def findings(ports: list[dict[str, Any]], unused_days: int) -> list[dict[str, An
             status_changed_at=p['status_changed_at'],
             watch=p['watch'],
             medium=p['medium'],
+            copper_module=p['copper_module'],
         )
         for p in ports
         if p['outages_24h'] > 0
@@ -563,6 +567,7 @@ def findings(ports: list[dict[str, Any]], unused_days: int) -> list[dict[str, An
                 speed_mbps=speed,
                 duplex=p['duplex'],
                 medium=p['medium'],
+                copper_module=p['copper_module'],
                 device_type=p['devices'][0]['type'] if p['devices'] else None,
                 vendor=p['devices'][0]['vendor'] if p['devices'] else '',
             )

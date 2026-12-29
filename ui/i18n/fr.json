@@ -263,6 +263,10 @@
    "ups": {
     "one": "onduleur",
     "other": "onduleurs"
+   },
+   "tree_changes": {
+    "one": "changement de spanning tree en 24 h",
+    "other": "changements de spanning tree en 24 h"
    }
   },
   "detail": {
@@ -533,7 +537,8 @@
    "slow_optical": "Port optique : module SFP 100 Mb/s ou réglage forcé ?",
    "slow_100": "Câble ou prise : 2 paires sur 4 (câble ancien, brassage, prise abîmée) ; tester avec un autre cordon",
    "slow_other": "Câble, prise ou carte réseau : tester avec un autre cordon et un autre port",
-   "outage_access_point": "Borne Wi-Fi {name} : plus de Wi-Fi autour pendant la coupure"
+   "outage_access_point": "Borne Wi-Fi {name} : plus de Wi-Fi autour pendant la coupure",
+   "outage_copper_module": "Port SFP avec un module cuivre : en général une liaison ou un serveur"
   },
   "errors": {
    "strong": {
@@ -973,7 +978,25 @@
    "other": "{count} changements de topologie en 1 h"
   },
   "seen_on": "tempête mesurée sur {switch}, port {port}",
-  "reading_lost": "le switch ne répond plus, dernières valeurs connues"
+  "reading_lost": "le switch ne répond plus, dernières valeurs connues",
+  "tree": {
+   "title": "Le spanning tree bouge trop",
+   "count": "{count} changements en 24 h",
+   "every": "un toutes les {every}",
+   "rhythm": "Un changement toutes les {every} environ, pendant {moving} des {read} dernières heures relevées : la nuit aussi. Ce ne sont donc pas des postes que l'on allume, mais un appareil en défaut ou un switch qui redémarre.",
+   "effect": {
+    "one": "À chaque changement, le switch oublie ses adresses MAC et envoie tout partout, le temps de les réapprendre.",
+    "other": "À chaque changement, les {count} switchs oublient leurs adresses MAC et envoient tout partout, le temps de les réapprendre."
+   },
+   "how": "Comment trouver la source ?",
+   "start": "Commencez par le switch racine :",
+   "start_unknown": "Commencez par le switch au centre du réseau (la racine du spanning tree n'est pas suivie par LibreNMS).",
+   "follow": "Avec les commandes ci-dessous, repérez le port qui reçoit les changements, puis passez au switch branché derrière ce port. Recommencez de switch en switch.",
+   "source": "La source est le port qui déclenche le changement au lieu de le recevoir, ou celui qui mène à un switch que vous ne pouvez pas ouvrir.",
+   "fix": "Sur ce port, vérifiez l'appareil branché, son câble et son alimentation.",
+   "read_only": "Ces commandes lisent seulement, elles ne changent rien sur les switchs.",
+   "no_commands": "LibrePulse n'a pas de commandes pour la marque de ces switchs : cherchez « topology change » dans leur documentation."
+  }
  },
  "findings": {
   "kind": "Type",
@@ -1022,7 +1045,9 @@
    "optical": "plusieurs appareils derrière un port optique",
    "described": "liaison d'après la description du port, sans voisin annoncé",
    "seen": "plusieurs appareils derrière ce port",
-   "count": "trop d'adresses pour un seul appareil"
+   "count": "trop d'adresses pour un seul appareil",
+   "neighbour": "switch à ajouter dans LibreNMS",
+   "copper_module": "plusieurs appareils derrière un port SFP (module cuivre)"
   }
  },
  "switch": {
@@ -1348,7 +1373,8 @@
   "watch_help_on": "Ce port est dans le widget « Ports surveillés » ; cliquer pour l'en retirer",
   "mac_seen": "{present} au dernier relevé · {count} sur 7 jours",
   "macs": "Adresses MAC",
-  "neighbour": "Voisin"
+  "neighbour": "Voisin",
+  "copper_module": "module cuivre"
  },
  "advice": {
   "title": "À vérifier sur place",
@@ -2678,7 +2704,8 @@
    "optical": "port optique",
    "high_speed": "10 Gb/s ou plus",
    "flagged": "mot-clé de description",
-   "access_point": "borne Wi-Fi"
+   "access_point": "borne Wi-Fi",
+   "copper_module": "port SFP avec un module cuivre"
   },
   "desk_switch_level": {
    "very_likely": "presque certain",
@@ -3708,7 +3735,18 @@
    "seen": {
     "one": "{count} adresse vue sur ce port en 7 jours, dont celle d'un switch, et aucun voisin annoncé (LLDP, CDP)",
     "other": "{count} adresses vues sur ce port en 7 jours, dont celle d'un switch, et aucun voisin annoncé (LLDP, CDP)"
-   }
+   },
+   "neighbour": "un switch s'annonce sur ce port, LibreNMS ne le suit pas",
+   "copper_module": {
+    "one": "{count} adresse vue sur ce port SFP (module cuivre) en 7 jours, et aucun voisin annoncé (LLDP, CDP)",
+    "other": "{count} adresses vues sur ce port SFP (module cuivre) en 7 jours, et aucun voisin annoncé (LLDP, CDP)"
+   },
+   "to_add": "Switch à ajouter dans LibreNMS",
+   "no_address": "adresse IP inconnue",
+   "factory_name": "Il porte encore son nom d'usine (« {name} ») : il n'a sans doute jamais été configuré.",
+   "how_add": "Comment l'ajouter ?",
+   "its_address": "adresse IP",
+   "rename": "Donnez-lui un nom : la carte et les alertes seront plus claires."
   }
  },
  "alerts": {

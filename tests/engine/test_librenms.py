@@ -259,7 +259,7 @@ class Equivalence(unittest.TestCase):
                 f"SELECT sensor_descr, sensor_current FROM sensors WHERE device_id={d} AND sensor_class='dbm'"
             )
             self.assertEqual(table(old), table([list(r.values()) for r in self.lnms.optical_levels(d)]), d)
-            old = legacy_sql(f'SELECT port_id, vendor, model FROM transceivers WHERE device_id={d}')
+            old = legacy_sql(f'SELECT port_id, vendor, model, type, cable FROM transceivers WHERE device_id={d}')
             self.assertEqual(table(old), table([list(r.values()) for r in self.lnms.transceivers(d)]), d)
         old = legacy_sql('SELECT device_id, port_id, vlan, untagged FROM ports_vlans')
         self.assertEqual(table(old), table([list(r.values()) for r in self.lnms.port_vlans()]))

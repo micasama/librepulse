@@ -285,6 +285,10 @@ du switch écrit « Boucle probable » (rouge) ou « Boucle possible » (orange)
 indice à vérifier sur place, limité par ce que LibreNMS relève : l'alerte arrive au relevé suivant (5 minutes en
 général), les switchs doivent compter le broadcast, et une boucle entre deux relevés passe inaperçue. Pendant la première
 heure, LibrePulse ne connaît pas encore le niveau habituel des ports.</p>
+<p><strong>Le spanning tree bouge trop</strong> : quand la topologie change sans arrêt, la nuit comme le jour, la vignette « Boucles » passe
+en orange et en tête de l'accueil. Son détail nomme le switch racine et donne les commandes de lecture à copier, marque par
+marque, pour remonter de switch en switch jusqu'à la source. Rien n'est à régler : l'alerte paraît après 20 heures de relevés,
+et s'efface seule deux à trois heures après la réparation.</p>
 <p><img alt="Alerte boucle" src="captures/boucle.png"></p>
 <p><img alt="Port en boucle, entouré sur la façade" src="captures/boucle-facade.png"></p>
 <p><strong>Switchs de bureau</strong> : un petit switch repéré derrière une prise peut être confirmé ou rejeté (faux positif) par un
@@ -1466,7 +1470,21 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
 <li><strong>Port d'ordinaire calme</strong> : l'alerte rouge part dès 300 paquets de broadcast par seconde s'il reçoit au moins 20 fois son habitude, au lieu
   d'attendre 1 000. Les liaisons chargées gardent le seuil <code>BROADCAST_STORM</code>.</li>
 <li><strong>« Boucle retenue par le spanning tree »</strong> n'est plus annoncé pour un poste allumé après la dernière découverte de LibreNMS.</li>
-<li><strong>Compteurs qui sautent</strong> sur plusieurs ports d'un switch à la fois : ces relevés impossibles ne déclenchent plus d'alerte.</li>
+<li>
+<p><strong>Compteurs qui sautent</strong> sur plusieurs ports d'un switch à la fois : ces relevés impossibles ne déclenchent plus d'alerte.</p>
+</li>
+<li>
+<p><strong>« Le spanning tree bouge trop »</strong> : une alerte orange paraît quand la topologie change sans arrêt, la nuit comme le jour (au moins 10 fois par
+  heure sur les 24 dernières heures). Les postes allumés le matin ne la déclenchent pas, et rien n'est à régler : LibrePulse l'apprend en une journée
+  de relevés. Elle nomme le switch racine et donne, marque par marque, les commandes de lecture à copier pour remonter à la source.</p>
+</li>
+</ul>
+<p><strong>Switchs non suivis</strong></p>
+<ul>
+<li><strong>« Switch à ajouter »</strong> : un switch qui s'annonce (LLDP, CDP) sans être dans LibreNMS est signalé avec son port, son modèle et son adresse
+  quand elle est connue, au lieu de passer pour un serveur. Un nom d'usine jamais changé est signalé aussi.</li>
+<li><strong>Module cuivre dans un port SFP</strong> : le port n'est plus annoncé « optique » et n'a plus les conseils de la fibre.</li>
+<li>Contrat 1.8.0 : <code>spanning_tree</code> dans <code>loops.json</code> ; <code>copper_module</code> d'un port ; raisons <code>neighbour</code> et <code>copper_module</code>, et <code>neighbour</code>, dans <code>relay</code>.</li>
 </ul>
 <p><strong>Corrections</strong> (relecture complète du code)</p>
 <ul>

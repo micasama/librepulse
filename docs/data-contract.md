@@ -62,6 +62,8 @@ Since LibrePulse 3.2.1, still 1.7.0: `ignored_ports` and `ignored_alerts` in the
 Added in 1.8.0 (LibrePulse 3.3): `catalogue` of a firewall box (`firewalls.json`) and of a machine of kind `other` or `wifi_controller`
 (`equipment.json`): the ports of its model in the NetBox device type library, null when the model is not known for sure. `catalogue` of
 `server.json`: the file in use, its date and where it comes from. `device_catalogue` in the values of `settings.json`.
+`spanning_tree` (`loops.json`); `copper_module` of a port and of a finding, also a reason of `relay` and `watch`; reason `neighbour` of `relay`, with
+`neighbour`: the switch that announces itself and that LibreNMS does not follow.
 
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.
@@ -197,6 +199,9 @@ lists the links that carry it, never its source. `reading_lost`: the switch stop
 for an hour. `usual_*` is the average of about 7 days, `null` during the first hour. `ports_counted` at 0 means that no
 switch counts the broadcast: silence then proves nothing. `stranger` depends on the MAC tables, read at each discovery
 (6 hours by default): it is often missing at the beginning of a loop.
+`spanning_tree` (`librepulse/analysis/spanning_tree.py`): a tree that changes at least 10 times an hour on average, in 9 hours out of 10,
+over the last 24 full hours; the median of its switches is counted, since they all see the same changes. Empty until 20 of these hours were
+read. LibreNMS does not say by which port a change comes in: the interface gives the commands that do, starting at the root.
 
 ## Changes from 2.10.1
 

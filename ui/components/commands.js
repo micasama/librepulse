@@ -660,6 +660,39 @@ export function family(device) {
   return device.family === 'procurve' ? 'procurve' : '';
 }
 
+// Where the changes of the spanning tree come from, per family. What « received » and « detected » look like is in the note.
+// A family without its own lines gets those of its reference about the log and the spanning tree.
+const RECEIVED = L('Compteurs par port : celui qui reçoit le plus mène à la source', 'Counters per port: the one that receives the most leads to the source');
+const TREE_LINES = {
+  comware: [
+    [L('Changements reçus par port', 'Changes received per port'), 'display stp tc', RECEIVED],
+    [L('Journal des changements', 'Log of the changes'), 'display logbuffer reverse | include TC', L('« notified » : reçu par ce port, continuer derrière lui ; « detected » : parti de ce port', '« notified »: received by this port, go on behind it; « detected »: started on this port')],
+  ],
+  aoscx: [
+    [L('Journal des changements', 'Log of the changes'), 'show logging -r -c mstp', L('« received on port » : continuer derrière ce port ; « generated on port » : parti de ce port', '« received on port »: go on behind this port; « generated on port »: started on this port')],
+    [L('Changements reçus par port', 'Changes received per port'), 'show spanning-tree', L('Colonne TCN-Rx', 'Column TCN-Rx')],
+  ],
+  procurve: [
+    [L('Derniers changements reçus', 'Last changes received'), 'show spanning-tree topo-change-history received', L('Port, adresse et heure ; selon modèle et version', 'Port, address and time; depending on model and version')],
+    [L('Journal (ports qui tombent et reviennent)', 'Log (ports that go down and up)'), 'show logging -r'],
+  ],
+  cisco: [
+    [L('Dernier changement : nombre, heure et port', 'Last change: number, time and port'), 'show spanning-tree detail | include ieee|occurr|from|is exec', L('« from » : port par lequel il est arrivé', '« from »: port it came by')],
+    [L('Journal (ports qui tombent et reviennent)', 'Log (ports that go down and up)'), 'show logging'],
+  ],
+  juniper: [
+    [L('Dernier changement : nombre, heure et port', 'Last change: number, time and port'), 'show spanning-tree bridge', L('« Topology change initiator » et « last recvd. from »', '« Topology change initiator » and « last recvd. from »')],
+    [L('Journal (ports qui tombent et reviennent)', 'Log (ports that go down and up)'), 'show log messages | last 50'],
+  ],
+};
+
+export const familyName = (name) => say(FAMILIES[name].name);
+
+export function treeCommands(name) {
+  const lines = TREE_LINES[name] || FAMILIES[name].sections[0][1].filter((l) => /spanning|stp|show log|display logbuffer|show logging/.test(l[1]));
+  return lines.map((l) => line(l));
+}
+
 const fill = (command, port, vlan) => command.replaceAll('{p}', port || '<port>').replaceAll('{v}', String(vlan || 30));
 
 function line([label, command, note], port, vlan) {
