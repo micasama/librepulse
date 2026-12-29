@@ -256,8 +256,8 @@ class CodeRules(unittest.TestCase):
 
     def test_no_subprocess_sql(self):
         # the engine only runs `lnms snmp:walk` (sources/snmp.py) and `lnms config:get` (librenms_config.py):
-        # never a database client. The server tasks (librepulse/server/) run fixed commands: systemctl, discovery and maintenance.py commands of LibreNMS,
-        # openssl, git, logger.
+        # never a database client. The server tasks (librepulse/server/) run fixed commands: systemctl, discovery and
+        # maintenance.py commands of LibreNMS, openssl, git, logger.
         allowed = (
             os.path.join('librepulse', 'sources', 'snmp.py'),
             os.path.join('librepulse', 'sources', 'librenms_config.py'),
