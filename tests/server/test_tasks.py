@@ -298,6 +298,29 @@ class Tasks(Folders):
         self.assertEqual(requests['collect'], ('failed', 'ValueError: nobody expected this'))
         self.assertEqual(requests['backup'][0], 'done')
 
+    def test_programs_read_again(self):
+        servers = {7: dict(type='server', os='windows', version='Server 2022'), 8: dict(type='network', os='ios')}
+        lnms = mock.Mock()
+        lnms.enabled_device_ids = lambda ids: [i for i in ids if i in servers]
+        lnms.device = servers.get
+        walk = mock.Mock(status='ok', text='| .1.3.6.1.4.1.77.1.2.3.1.3.3.68.78.83 | 1 |\n')
+        for n, device_id in enumerate((7, 8, 9, 'x')):
+            self.request(f'20261213-10000{n}-0000000{n}', 'programs_read', {'device_id': device_id})
+        with (
+            mock.patch.object(tasks, '_open_librenms', lambda ctx: lnms),
+            mock.patch.object(tasks.Snmp, 'walk', lambda *a: walk),
+            mock.patch.object(tasks, 'write_server_document', lambda ctx, history: self.history.extend(history)),
+        ):
+            self.history = []
+            self.assertEqual(tasks.run(self.context()), 0)
+        states = {r['id'][-1]: (r['state'], r['message']) for r in self.history}
+        self.assertEqual(states['0'], ('done', 'ok: 1 names'))
+        self.assertEqual([states[i][0] for i in '123'], ['refused'] * 3)
+        with open(os.path.join(self.conf.paths['DATA_DIR'], 'programs', '7.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        self.assertEqual((doc['document'], doc['services']), ('programs', [dict(name='DNS', running=True)]))
+        self.assertEqual(os.listdir(os.path.join(self.conf.paths['DATA_DIR'], 'programs')), ['7.json'])
+
     def test_dns_test_of_every_network(self):
         with open(os.path.join(self.conf.paths['STATE_DIR'], 'arp.json'), 'w') as f:
             json.dump({'001122334455': ['10.98.1.20', NOW], '001122334466': ['10.98.2.20', NOW]}, f)

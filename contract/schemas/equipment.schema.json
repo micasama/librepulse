@@ -177,7 +177,10 @@
           "licences",
           "state",
           "toner",
-          "paper"
+          "paper",
+          "program",
+          "program_memory",
+          "software"
          ]
         },
         "level": {
@@ -1071,6 +1074,117 @@
          "sockets"
         ]
        }
+      ]
+     },
+     "programs": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "additionalProperties": false,
+      "description": "programs watched on a server, since 1.8.0; null: not a server whose system is known, or PROGRAMS = no",
+      "properties": {
+       "list": {
+        "enum": [
+         "ok",
+         "hidden",
+         "silent",
+         "never"
+        ],
+        "description": "last reading of the list (programs/<device_id>.json); hidden: the machine answers, its SNMP agent does not give its programs; silent: no answer; never: not read yet"
+       },
+       "list_read_at": {
+        "$ref": "common.schema.json#/$defs/unix_time_or_null"
+       },
+       "minutes": {
+        "type": "integer",
+        "enum": [
+         5,
+         10,
+         15,
+         30,
+         60
+        ],
+        "description": "how long a program may be missing, or use too much memory, before it is reported"
+       },
+       "items": {
+        "type": "array",
+        "maxItems": 50,
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "kind": {
+           "enum": [
+            "service",
+            "process",
+            "software"
+           ]
+          },
+          "name": {
+           "type": "string"
+          },
+          "state": {
+           "enum": [
+            "running",
+            "present",
+            "waiting",
+            "stopped",
+            "memory",
+            "missing",
+            "unknown"
+           ],
+           "description": "waiting: missing, for less than `minutes`; memory: above its limit; present, missing: software; unknown: not read"
+          },
+          "since": {
+           "$ref": "common.schema.json#/$defs/unix_time_or_null",
+           "description": "running, present: no stop seen since; waiting, stopped, missing: since the first reading without it; memory: above its limit since"
+          },
+          "count": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "minimum": 1,
+           "description": "processes of this name"
+          },
+          "memory_bytes": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "minimum": 0
+          },
+          "memory_limit_bytes": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "minimum": 1
+          },
+          "version": {
+           "type": "string",
+           "description": "of a software, empty when its name does not say it"
+          }
+         },
+         "required": [
+          "kind",
+          "name",
+          "state",
+          "since",
+          "count",
+          "memory_bytes",
+          "memory_limit_bytes",
+          "version"
+         ]
+        }
+       }
+      },
+      "required": [
+       "list",
+       "list_read_at",
+       "minutes",
+       "items"
       ]
      }
     },

@@ -12,7 +12,7 @@ The engine reads LibreNMS (read-only), works out what the data means, and writes
 librepulse/
   librenms/      the only access to the LibreNMS database: one read-only connection, named parameterised queries,
                  schema check
-  sources/       everything else read from outside: SNMP through `lnms` (PoE, combo ports, ports of a loop), reverse DNS, public lists
+  sources/       everything else read from outside: SNMP through `lnms` (PoE, combo ports, programs of the servers, ports of a loop), reverse DNS, public lists
                  of security alerts and news (feeds), ports of the models without drawing (catalogue), the engine's memory between runs, the inputs written by the interface
   analysis/      pure functions only: data in, data out, no file, no connection, no clock (`now` is an argument)
     recognition    type of a connected device, proof level and proof
@@ -33,6 +33,7 @@ librepulse/
     printers       toners, drums and paper trays of a printer
     equipment      servers, storage, printers, Wi-Fi controllers, other devices: parts read from the sensors, a server joined to its card by serial number
     systems        what a server says of itself: operating system, hypervisor, network cards, memory, DHCP scopes, virtual machines
+    programs       services, processes and software watched on the servers: names made readable, stopped since when
     ups            UPSs: battery, phases, alarms, whatever the brand (UPS-MIB and APC by index, the others by their words)
     brands         brands seen on the network, and whether a security notice is about one of them
     topology       map of the links, traffic history, access points and where they hang from
@@ -94,6 +95,7 @@ One `KEY = VALUE` per line, every key optional (details in `librepulse/config.py
 | `WATCH_KEYWORDS` | regex on port descriptions: an outage there deserves an alert | uplink, core, server... |
 | `END_DEVICE_NEIGHBOURS` | regex on LLDP/CDP names of end devices | `mitel\|axis\|snc-\|sep\|linux` |
 | `POE`, `POE_MINUTES` | read PoE and combo media by SNMP, at most every N minutes | yes, 15 |
+| `PROGRAMS` | read the services, processes and software of the servers by SNMP: the list once a day (6 servers per run), what is watched at each run | yes |
 | `DESK_MAP` | draws the "desk switches" map in LibreNMS every Monday | no |
 | `LOOP_WATCH` | while a probable loop lasts, read the broadcast of the ports it goes through every 15 seconds (`server/loop_watch.py`) | yes |
 | `BROADCAST_STORM` | broadcast packets per second received by a port from which a storm is suspected (100 at least); 30 % of it is enough for a quiet port, at 20 times its usual rate | 1000 |
@@ -111,7 +113,7 @@ DNS server per network (optional JSON file `dns-settings.json`, written by the i
 Private to the engine, in `--state`, may change at any version: ARP history (30 days), last time each port was up
 (60 days after the port disappears), where each access point hangs from (90 days), reverse DNS cache, number of
 LLDP/CDP neighbours per switch, last SNMP readings, traffic history (7 days), usual broadcast of
-each port, topology changes and loops of the last day. A damaged file is recorded
+each port, topology changes and loops of the last day, since when each watched program runs or is stopped. A damaged file is recorded
 (`memory.unreadable`) and the engine starts again from an empty memory.
 
 ## Proof of a device type

@@ -35,6 +35,7 @@ export const DOCUMENTS = {
   settings: 'settings.json',
   news: 'news.json',
   news_settings: 'news-settings.json',
+  program_settings: 'program-settings.json',
 };
 
 export class DataError extends Error {
@@ -89,6 +90,13 @@ export function load(name) {
 export function loadFaceplate(path) {
   if (!/^devices\/\d+\.json$/.test(path)) throw new DataError('unreadable', String(path), 'path');
   return loadPath(path, 'faceplate');
+}
+
+// Services, processes and software of one server: programs/<device_id>.json, for administrators. again: read once more.
+export function loadPrograms(deviceId, again = false) {
+  const path = `programs/${Number(deviceId)}.json`;
+  if (again) cache.delete(path);
+  return loadPath(path, 'programs');
 }
 
 function loadPath(path, expected) {

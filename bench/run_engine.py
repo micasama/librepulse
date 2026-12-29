@@ -94,6 +94,7 @@ def memory(sc):
         for ip, e in legacy.get('bornes_lieux.json', {}).items()
     }
     out['loops.json'] = sc.loops_memory() if hasattr(sc, 'loops_memory') else {}
+    out['programs.json'] = sc.programs_memory() if hasattr(sc, 'watched') else {}
     out['neighbours.json'] = {str(ids[k]): v for k, v in legacy.get('voisins.json', {}).items()}
     return out
 
@@ -130,6 +131,9 @@ def main():
     with open(os.path.join(root, 'engine.conf'), 'w', encoding='utf-8') as f:
         f.write(engine_config(sc.config()))
     dump(os.path.join(data, 'corrections.json'), corrections(sc.manual()))
+    if hasattr(sc, 'watched'):
+        head = dict(contract_version='1.8.0', document='program_settings', generated_at=scenario.NOW_TS)
+        dump(os.path.join(data, 'program-settings.json'), head | dict(machines=sc.program_settings()))
     for name, content in memory(sc).items():
         dump(os.path.join(state, name), content)
     os.environ.update(BENCH_SNMP=env['BENCH_SNMP'], TZ='UTC')

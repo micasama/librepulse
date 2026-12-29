@@ -823,7 +823,10 @@
     "other": "{count} things to handle"
    },
    "none": "nothing to handle",
-   "foot": "most serious first · click: the switch or the port"
+   "foot": "most serious first · click: the switch, the port or the server",
+   "program": "{name} stopped for {duration}",
+   "program_memory": "{name}: high memory for {duration}",
+   "software": "{name} missing for {duration}"
   },
   "entity_summary_help": {
    "one": "{count} switch · {percent} % of the ports up",
@@ -3000,7 +3003,8 @@
    "invalid": "Invalid request",
    "maintenance": "LibreNMS command",
    "catalogue_update": "Faceplate catalogue updated",
-   "catalogue_import": "Faceplate catalogue imported"
+   "catalogue_import": "Faceplate catalogue imported",
+   "programs_read": "Programs of a server"
   },
   "request_state": {
    "pending": "waiting",
@@ -4331,6 +4335,18 @@
    "paper": {
     "one": "{count} tray without paper",
     "other": "{count} trays without paper"
+   },
+   "program": {
+    "one": "{count} program stopped",
+    "other": "{count} programs stopped"
+   },
+   "program_memory": {
+    "one": "{count} program high on memory",
+    "other": "{count} programs high on memory"
+   },
+   "software": {
+    "one": "{count} software missing",
+    "other": "{count} software missing"
    }
   },
   "reason_names": "{reason}: {names}",
@@ -4657,6 +4673,99 @@
    "guests": "Virtual machines seen through this port",
    "others": "Other devices on this port",
    "virtual": "Virtual machine: this port is that of the machine hosting it."
+  },
+  "programs": {
+   "title": "Watched programs",
+   "choose": "Choose what to watch",
+   "watched": {
+    "one": "{count} watched",
+    "other": "{count} watched"
+   },
+   "wrong": {
+    "one": "{count} at fault",
+    "other": "{count} at fault"
+   },
+   "in_order": "{count} of {total} in order",
+   "kind": {
+    "service": "Windows service",
+    "process": "Process",
+    "software": "Installed software"
+   },
+   "state": {
+    "running": "Running",
+    "present": "Present",
+    "waiting": "Not running",
+    "stopped": "Stopped",
+    "memory": "High memory",
+    "missing": "Missing",
+    "unknown": "Not read"
+   },
+   "since": {
+    "running": "no stop seen for {duration}",
+    "present": "present for {duration}",
+    "waiting": "missing for {duration}",
+    "stopped": "stopped for {duration}",
+    "memory": "above for {duration}",
+    "missing": "missing for {duration}"
+   },
+   "count": {
+    "one": "{count} running",
+    "other": "{count} running"
+   },
+   "limit": "limit {size}",
+   "version": "version {version}",
+   "first_reading": "first reading at the next collection",
+   "not_read": "not read last time",
+   "paused": "paused",
+   "none": "This machine does not give the list of its programs.",
+   "hidden_linux": "It answers LibreNMS, but its SNMP service hides this part (default setting of Debian and Ubuntu). To add to /etc/snmp/snmpd.conf, then restart snmpd:",
+   "hidden_windows": "It answers LibreNMS, but its SNMP service does not give this part. Check that the SNMP service of Windows is the one that answers.",
+   "silent": "It did not answer this SNMP question. Check that LibreNMS can still poll it.",
+   "nothing": "Nothing is watched on this machine. Choose the services, processes and software that must always be there.",
+   "foot": "Services and processes are read at each collection, software once a day. “No stop seen” counts from the day the watch began.",
+   "dialog_title": "What to watch on {name}?",
+   "tab": {
+    "service": "Services",
+    "process": "Processes",
+    "software": "Installed software",
+    "chosen": "Chosen"
+   },
+   "search": "Search, or type the exact name of a stopped program to add it",
+   "add": {
+    "service": "Watch the service “{name}”",
+    "process": "Watch the process “{name}”",
+    "software": "Watch the software “{name}”"
+   },
+   "more": {
+    "one": "{count} other program: narrow the search.",
+    "other": "{count} other programs: narrow the search."
+   },
+   "none_chosen": "Nothing chosen yet.",
+   "not_found": "No program of that name.",
+   "empty_list": "This list has not been read yet, or the machine does not give it.",
+   "not_listed": "not in the list read",
+   "limit_label": "memory limit",
+   "limit_help": "Report when {name} uses more memory than this",
+   "rule_minutes": "Report when the program has been stopped for",
+   "rule_where": "Watch the same programs on other machines",
+   "only_here": "{name} only",
+   "where_seen": {
+    "one": "wherever they exist ({count} other machine read)",
+    "other": "wherever they exist ({count} other machines read)"
+   },
+   "read_at": "List read on {time}",
+   "never_read": "List never read",
+   "reread": "Read again now",
+   "waiting": "Request sent: the server reads the list within a minute.",
+   "reread_done": "List read again.",
+   "reread_hidden": "The machine answers, but hides the list of its programs.",
+   "reread_failed": "The machine did not give its list.",
+   "too_many": "{count} programs at most per machine.",
+   "saved": "Saved: first reading in a minute or two.",
+   "saved_elsewhere": {
+    "one": "Saved, here and on {count} other machine.",
+    "other": "Saved, here and on {count} other machines."
+   }
   }
  },
  "age": {

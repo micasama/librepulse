@@ -1,0 +1,89 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/program-settings.schema.json",
+ "title": "Programs to watch on the servers (input)",
+ "description": "Written by the interface (administrators, page of a server) through api.php, read by the engine. Since 1.8.0.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "type": "string",
+   "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+  },
+  "document": {
+   "const": "program_settings"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "machines": {
+   "type": "object",
+   "maxProperties": 1000,
+   "propertyNames": {
+    "pattern": "^[1-9][0-9]{0,8}$"
+   },
+   "description": "by device_id",
+   "additionalProperties": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "minutes": {
+      "enum": [
+       5,
+       10,
+       15,
+       30,
+       60
+      ]
+     },
+     "items": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "kind": {
+         "enum": [
+          "service",
+          "process",
+          "software"
+         ]
+        },
+        "name": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 200
+        },
+        "memory_limit_mb": {
+         "type": [
+          "integer",
+          "null"
+         ],
+         "minimum": 1,
+         "description": "processes only"
+        }
+       },
+       "required": [
+        "kind",
+        "name",
+        "memory_limit_mb"
+       ]
+      }
+     }
+    },
+    "required": [
+     "minutes",
+     "items"
+    ]
+   }
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "machines"
+ ]
+}

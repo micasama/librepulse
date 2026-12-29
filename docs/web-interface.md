@@ -51,6 +51,7 @@ ui/
     equipment-finder search, filters and list of the equipment, over `core/inventory.js`
     device-dialog    « Modifier »: name, type, location, brand and model written by hand
     alert-notes      « Ignorer » an alert of an equipment: dialog with its compulsory comment, blue « i » that shows it
+    programs, programs-dialog   programs watched on a server: their state, the choice of what to watch
     settings-dialog  the « Paramètres » dialog and its thirteen tabs; maintenance (LibreNMS commands), server-logs, news-settings,
                      tv-settings, catalogue-settings
     loop-band        red scrolling band « Alerte boucle »; `<body>` has the class `has-loop` and the document gets the event
@@ -170,6 +171,8 @@ it); a foreign `Origin` is refused. Body at most 256 KiB, `{"action": ..., ...}`
 | `set_naming_pattern` `{pattern, type}` (2 to 40 characters, any but control ones) / `remove_naming_pattern` `{pattern}` | admin | writes `corrections.json` |
 | `set_dns` `{servers: [{ip, name, replicas}], networks: {cidr: server ip}}` | admin | writes `dns-settings.json` |
 | `set_news` `{sources, feeds, products, proxy}` | admin | writes `news-settings.json`; feeds in `https`, proxy without password |
+| `set_programs` `{machines: {device_id: {minutes, items: [{kind, name, memory_limit_mb}]}}}` | admin | writes `program-settings.json`, these machines only; no item removes the machine; 50 programs per machine at most |
+| `programs_read` `{device_id}` | admin | queues a new reading of the services, processes and software of a server |
 | `set_settings` `{values: {...}}` / `remove_settings` | admin | writes the common settings `settings.json` (the previous one is kept as `settings.json.previous`); unknown names are left out and listed in `ignored`; body up to 3 MiB (logo and background pictures) |
 | `dns_test` `{network}` / `dns_check` | admin | queues a reverse DNS test of a network / of the servers |
 | `mac_refresh` `{device_ids}` | admin | queues a forced re-read of the MAC tables by LibreNMS |

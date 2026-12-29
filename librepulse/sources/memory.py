@@ -7,6 +7,7 @@
     neighbours.json     {device_id: LLDP/CDP neighbours at the last run}
     snmp.json           {poe: {read_at, switches: {device_id: {ifIndex: state}}}, combo: {...: 'fiber' | 'copper'}}
     traffic.json        {points: [...]}                         7 days of totals
+    programs.json       {device_id: {"kind|name": {ok, gone, high}}}   since when each watched program runs, is missing...
     loops.json          {usual: {port_id: [rate, readings, at]}, topology, transitions, incidents,
                         changes, details}                        broadcast storms
 
@@ -25,7 +26,7 @@ from typing import Any
 
 from ..anomalies import AnomalyLog
 
-ARP, ACTIVITY, AP_PLACES, DNS_CACHE, NEIGHBOURS, SNMP, TRAFFIC, LOOPS = (
+ARP, ACTIVITY, AP_PLACES, DNS_CACHE, NEIGHBOURS, SNMP, TRAFFIC, LOOPS, PROGRAMS = (
     'arp.json',
     'port-activity.json',
     'ap-places.json',
@@ -34,6 +35,7 @@ ARP, ACTIVITY, AP_PLACES, DNS_CACHE, NEIGHBOURS, SNMP, TRAFFIC, LOOPS = (
     'snmp.json',
     'traffic.json',
     'loops.json',
+    'programs.json',
 )
 
 
@@ -79,6 +81,13 @@ def _loops(d: dict[str, Any]) -> dict[str, dict]:
     return {name: {k: v for k, v in part.items() if keep[name](v)} for name, part in parts.items()}
 
 
+def _programs(d: dict[str, Any]) -> dict[str, dict]:
+    def times(v: Any) -> bool:
+        return isinstance(v, dict) and all(isinstance(x, int) for x in v.values())
+
+    return {k: {n: t for n, t in v.items() if times(t)} for k, v in d.items() if isinstance(v, dict)}
+
+
 # validators: keep the entries that have the expected shape
 CLEAN: dict[str, Callable[[Any], Any]] = {
     ARP: lambda d: {
@@ -104,6 +113,7 @@ CLEAN: dict[str, Callable[[Any], Any]] = {
         if k in ('poe', 'combo') and isinstance(v, dict) and isinstance(v.get('switches'), dict)
     },
     LOOPS: _loops,
+    PROGRAMS: _programs,
     TRAFFIC: lambda d: {
         'points': [p for p in _list(d.get('points')) if isinstance(p, dict) and isinstance(p.get('t'), int)]
     },

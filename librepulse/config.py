@@ -12,6 +12,8 @@ add one item each. Every key is optional.
     END_DEVICE_NEIGHBOURS = sep|axis               regex on LLDP/CDP names of end devices (not network devices)
     POE = yes                                      read PoE and combo port media by SNMP (through `lnms snmp:walk`)
     POE_MINUTES = 15                               at most one SNMP reading per this many minutes
+    PROGRAMS = yes                                 read the services, processes and software of the servers by SNMP (through
+                                                   `lnms snmp:walk`), to watch those chosen in the interface
     BROADCAST_STORM = 1000                         broadcast packets per second received by a port that make a storm
                                                    (loop); at least 100
     LOOP_WATCH = yes                               while a loop lasts, read the broadcast of the ports it goes through every
@@ -94,6 +96,7 @@ class EngineConfig:
     )
     poe: bool = True
     poe_minutes: int = 15
+    programs: bool = True
     unused_days: int = 30
     broadcast_storm: int = DEFAULT_THRESHOLD
     loop_watch: bool = True
@@ -216,7 +219,7 @@ def parse(text: str, log: AnomalyLog, source: str = 'configuration') -> EngineCo
                 bad(lineno, key, 'expected http://host:port')
                 continue
             conf.news_proxy = value
-        elif key in ('POE', 'LOOP_WATCH', 'RESTART_SERVICES', 'SYSTEM_LOGS', 'DESK_MAP', 'NEWS'):
+        elif key in ('POE', 'PROGRAMS', 'LOOP_WATCH', 'RESTART_SERVICES', 'SYSTEM_LOGS', 'DESK_MAP', 'NEWS'):
             b = _bool(value)
             if b is None:
                 bad(lineno, key, 'expected yes or no')

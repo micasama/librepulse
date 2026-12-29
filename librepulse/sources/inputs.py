@@ -12,6 +12,7 @@ import os
 import re
 from typing import Any
 
+from ..analysis import programs as P
 from ..analysis.networks import ipv4, network
 from ..analysis.recognition import DEVICE_TYPES, bare_mac, valid_shape
 from ..anomalies import AnomalyLog
@@ -104,6 +105,30 @@ def dns_settings(path: str | None, log: AnomalyLog) -> tuple[list[dict[str, Any]
         if network(c) and ipv4(srv) in seen:
             networks[network(c)] = ipv4(srv)
     return servers, networks
+
+
+MAX_MACHINES, MAX_PROGRAMS = 1000, 50  # as server/core.php
+
+
+def programs(path: str, log: AnomalyLog) -> dict[int, dict[str, Any]]:
+    """{device_id: {minutes, items: [{kind, name, memory_limit_mb}]}} of the programs to watch (program-settings.json)."""
+    data = _object(_read(path, log, 'programs.unreadable'))
+    out = {}
+    for text, v in list(_object(data.get('machines')).items())[:MAX_MACHINES]:
+        items, seen = [], set()
+        chosen = _object(v).get('items')
+        for i in chosen[:MAX_PROGRAMS] if isinstance(chosen, list) else []:
+            i = _object(i)
+            name, limit = i.get('name'), i.get('memory_limit_mb')
+            if i.get('kind') not in P.KINDS or not isinstance(name, str) or not name or P.key(i) in seen:
+                continue
+            seen.add(P.key(i))
+            good = isinstance(limit, int) and not isinstance(limit, bool) and limit > 0 and i['kind'] == 'process'
+            items.append(dict(kind=i['kind'], name=name[: P.NAME_MAX], memory_limit_mb=limit if good else None))
+        if re.fullmatch(r'[0-9]{1,9}', str(text)) and items:
+            minutes = _object(v).get('minutes')
+            out[int(text)] = dict(minutes=minutes if minutes in P.MINUTES else P.DEFAULT_MINUTES, items=items)
+    return out
 
 
 MAX_WATCHED = 200  # by account

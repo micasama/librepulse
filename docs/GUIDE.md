@@ -34,8 +34,9 @@ sudo ./install.sh --precheck            # ajouter --plugin pour la version plugi
 ```
 
 Le logiciel lit la base de LibreNMS toutes les 5 minutes, au rythme de ses relevés : il ne parle à aucun switch. Seul
-LibreNMS le fait : pour l'état PoE (`lnms snmp:walk`, lecture seule, réglage `POE`), pendant une boucle pour quelques ports
-(`lnms snmp:get`, lecture seule, réglage `LOOP_WATCH`), et quand un administrateur le demande
+LibreNMS le fait : pour l'état PoE et les programmes des serveurs (`lnms snmp:walk`, lecture seule, réglages `POE` et
+`PROGRAMS`), pendant une boucle pour quelques ports (`lnms snmp:get`, lecture seule, réglage `LOOP_WATCH`), et quand un
+administrateur le demande
 (« Rafraîchir les MAC », [Maintenance LibreNMS](#maintenance-librenms)).
 
 ## Installer
@@ -287,6 +288,30 @@ navigateur. LibreNMS n'en sait rien : ses propres alertes (mail, etc.) continuen
 
 ![Alerte ignorée, avec son commentaire](captures/alerte-ignoree.png)
 
+### Surveiller les programmes d'un serveur
+
+Sur la fiche d'un serveur, **Programmes surveillés › Choisir quoi surveiller** (administrateurs) montre ses services Windows, ses processus
+et ses logiciels installés, lus par LibreNMS en SNMP, sans agent à installer. Cocher ce qui doit toujours être là, puis enregistrer.
+
+| | Service Windows | Processus | Logiciel installé |
+|---|---|---|---|
+| **Relu** | à chaque collecte (5 minutes) | à chaque collecte | une fois par jour |
+| **Signalé** | arrêté depuis 10 minutes (5 à 60 au choix) | arrêté depuis 10 minutes, ou au-dessus du seuil de mémoire choisi | absent |
+
+- L'alerte apparaît sur la fiche et la page « Équipements », et dans « À traiter maintenant ». « Ignorer » marche comme pour les autres alertes ;
+  un nouvel arrêt est de nouveau signalé.
+- Un programme déjà arrêté n'est pas dans la liste : écrire son nom exact dans la recherche pour l'ajouter.
+- « Surveiller les mêmes programmes sur d'autres machines » les ajoute partout où ils existent, d'après la dernière liste lue.
+- Une machine qui ne répond pas n'est pas jugée : elle est déjà signalée elle-même.
+- « Aucun arrêt vu depuis… » compte depuis le début de la surveillance. Un programme redémarré entre deux collectes passe inaperçu.
+- **Linux** : le SNMP ne donne pas la liste des services, seulement les processus et les logiciels. Debian et Ubuntu cachent même
+  cette partie : ajouter `view systemonly included .1.3.6.1.2.1.25` dans `/etc/snmp/snmpd.conf` du serveur, puis `systemctl restart snmpd`.
+- **Relire maintenant** redemande la liste tout de suite, par exemple après une installation.
+
+![Programmes surveillés d'un serveur](captures/programmes.png)
+
+![Choisir quoi surveiller](captures/programmes-choix.png)
+
 ### Tableaux de bord par utilisateur
 
 ![Mon tableau de bord](captures/tableaux.png)
@@ -431,6 +456,7 @@ redémarrer. Les principales clés :
 | `WATCH_KEYWORDS` | mots des descriptions de port qui rendent une coupure digne d'une alerte (liaison, serveur…) |
 | `END_DEVICE_NEIGHBOURS` | début des noms LLDP/CDP d'appareils qui ne sont pas des équipements réseau |
 | `POE`, `POE_MINUTES` | lecture de l'état PoE par LibreNMS, et son intervalle |
+| `PROGRAMS` | lecture des services, processus et logiciels des serveurs par LibreNMS (`no` : rien n'est lu ni surveillé) |
 | `BROADCAST_STORM` | broadcast reçu par un port, en paquets par seconde, à partir duquel une boucle est suspectée (1000 par défaut) ; un port d'ordinaire calme est signalé dès 30 % de cette valeur (300), s'il reçoit au moins 20 fois son habitude ; à relever si un réseau très chargé déclenche l'alerte à tort |
 | `LOOP_WATCH` | pendant une boucle probable, lire en SNMP toutes les 15 secondes les ports par où elle passe (`yes` par défaut) |
 | `UNUSED_DAYS` | nombre de jours après lequel un port éteint est compté inutilisé |

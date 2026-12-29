@@ -188,6 +188,7 @@
        "maintenance",
        "catalogue_update",
        "catalogue_import",
+       "programs_read",
        "restart",
        "invalid"
       ]
