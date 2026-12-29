@@ -19,7 +19,8 @@
   "firewalls": "Firewalls",
   "alerts": "Security alerts",
   "ups": "UPSs",
-  "equipment": "Equipment"
+  "equipment": "Equipment",
+  "health": "Network health"
  },
  "common": {
   "unknown": "unknown",
@@ -258,11 +259,21 @@
      "one": "{count} followed",
      "other": "{count} followed"
     },
-    "ups_watch": "{count} to watch"
+    "ups_watch": "{count} to watch",
+    "network_health": {
+     "one": "network report · {count} other point",
+     "other": "network report · {count} other points"
+    },
+    "network_health_none": "report not ready yet",
+    "network_health_ok": "network report · everything is in order"
    },
    "ups": {
     "one": "UPS",
     "other": "UPSs"
+   },
+   "network_health": {
+    "one": "point to fix",
+    "other": "points to fix"
    }
   },
   "detail": {
@@ -387,6 +398,10 @@
    "lost_neighbours": {
     "name": "Lost neighbours",
     "desc": "Switches that suddenly lost all their LLDP/CDP neighbours (failed read by LibreNMS): the link map is incomplete for them"
+   },
+   "network_health": {
+    "name": "Network health",
+    "desc": "Points to fix of the network report, made by itself at each collection"
    }
   },
   "device_tiles": {
@@ -892,6 +907,24 @@
    "none": "no loop going on",
    "legend": "at each LibreNMS poll · threshold {rate}",
    "uncounted": "LibreNMS has no broadcast counter for these switches: a storm cannot be seen."
+  },
+  "health_note": {
+   "title": "The first report on the network is ready.",
+   "fix": {
+    "one": "{count} point to fix",
+    "other": "{count} points to fix"
+   },
+   "improve": {
+    "one": "{count} to improve",
+    "other": "{count} to improve"
+   },
+   "missing": {
+    "one": "{count} piece of data LibreNMS does not read yet",
+    "other": "{count} pieces of data LibreNMS does not read yet"
+   },
+   "good": "Everything is in order",
+   "see": "See the report",
+   "later": "Later"
   }
  },
  "boards": {
@@ -2761,7 +2794,8 @@
    "librenms_version": "LibreNMS version",
    "stp_bridges": "Spanning tree address of the switches",
    "aggregates": "Members of the aggregates",
-   "volumes": "Volumes of the servers and storage"
+   "volumes": "Volumes of the servers and storage",
+   "syslog": "Logs of the devices (syslog)"
   },
   "request": {
    "collect": "Collection now",
@@ -4463,5 +4497,603 @@
   "confirm": "Ignore",
   "by": "Ignored by {user}, {date}",
   "on": "Ignored on {date}"
+ },
+ "health": {
+  "title": "Network health",
+  "subtitle": {
+   "one": "{count} switch checked · report made by itself, read-only",
+   "other": "{count} switches checked · report made by itself, read-only"
+  },
+  "none": "The report will be ready at the end of the next collection, within 5 minutes.",
+  "tab": {
+   "network": "The network",
+   "switches": "By switch"
+  },
+  "print": "Export as PDF",
+  "count": {
+   "fix": "to fix",
+   "improve": "to improve",
+   "missing": {
+    "one": "piece of data missing",
+    "other": "pieces of data missing"
+   },
+   "ok": {
+    "one": "check in order",
+    "other": "checks in order"
+   }
+  },
+  "count_note": {
+   "fix": "disturb the network today",
+   "improve": "nothing urgent",
+   "missing": "LibreNMS does not read them",
+   "ok": "everything could be checked"
+  },
+  "count_unknown": {
+   "one": "{count} could not be checked",
+   "other": "{count} could not be checked"
+  },
+  "count_checks": {
+   "one": "{count} check",
+   "other": "{count} checks"
+  },
+  "group": {
+   "fix": "To fix",
+   "improve": "To improve",
+   "missing": "Missing data",
+   "ok": "In order"
+  },
+  "group_note": {
+   "fix": "in the order in which to deal with them",
+   "improve": "when you have time",
+   "missing": "why some pages stay empty"
+  },
+  "ignored": {
+   "one": "{count} point ignored",
+   "other": "{count} points ignored"
+  },
+  "unknown": "Could not be checked here:",
+  "modules_unknown": "Modules of LibreNMS: its settings could not be read",
+  "seen": "What is seen",
+  "why": "Why it matters",
+  "empty": "What stays empty",
+  "how": "How to improve it",
+  "done": "Solved when",
+  "days_on": "Changes per day, seen on",
+  "days_ago": "{count} days ago",
+  "days_top": "{count} at most",
+  "yesterday": "yesterday",
+  "days_label": "Changes per day, from the oldest to the latest: {list}",
+  "at_night": "There are some at night too: these are not only computers being switched on.",
+  "more": {
+   "one": "and {count} more",
+   "other": "and {count} more"
+  },
+  "on_librenms": "LibreNMS server · librenms account",
+  "on_switch": "{name} · {family} · read-only",
+  "changes": {
+   "switch": "Changes the configuration of the switch",
+   "librenms": "Changes a setting of LibreNMS"
+  },
+  "where": {
+   "librenms": "LibreNMS",
+   "seen": {
+    "one": "seen on {count} switch",
+    "other": "seen on {count} switches"
+   },
+   "more": {
+    "one": "{names} and {count} more",
+    "other": "{names} and {count} more"
+   }
+  },
+  "unread": "not read",
+  "in_order": "in order",
+  "col": {
+   "switch": "Switch",
+   "health": "Health",
+   "links": "Links",
+   "ports": "Ports",
+   "stp": "Loop protection (STP)",
+   "hardware": "Hardware",
+   "readings": "Data read",
+   "first": "Where to begin"
+  },
+  "state": {
+   "silent": "Unreachable",
+   "fix": "To fix",
+   "improve": "To improve",
+   "missing": "Missing data",
+   "ok": "Good health",
+   "partly": "In order, partly read",
+   "unread": "Not read"
+  },
+  "table_note": "The one in the worst state first. A silent switch or a missing piece of data shows « not read », never « in order ». Ignored points are not counted.",
+  "first": {
+   "loop": "Follow the cable of port {port}",
+   "unreachable": "Check its power supply and its cable",
+   "hardware": "Look on site: {detail}",
+   "stp_changes": "Find where the changes come from",
+   "port_errors": "Change the cable of port {port}",
+   "unfollowed": "Identify the switch behind {port}",
+   "port_outages": "Change the cable of port {port}",
+   "stuck_slow": "Look at what is plugged into {port}",
+   "half_duplex": "Check the setting of port {port}",
+   "stp_root": "Give it a priority if it is the core of the network",
+   "no_neighbours": "Turn LLDP on, on the switch",
+   "no_mac_table": "Refresh the MACs of this switch",
+   "no_stp": "Check that the spanning tree is on",
+   "nothing": "Nothing to do",
+   "stp_seen": "Nothing here: the source is elsewhere",
+   "unread": "Nothing: it does not answer, and its alert is ignored"
+  },
+  "cell": {
+   "loop": {
+    "one": "loop",
+    "other": "{count} loops"
+   },
+   "unreachable": "does not answer",
+   "hardware": {
+    "one": "1 faulty part",
+    "other": "{count} faulty parts"
+   },
+   "stp_changes": "too many changes",
+   "port_errors": {
+    "one": "1 with errors",
+    "other": "{count} with errors"
+   },
+   "unfollowed": {
+    "one": "1 switch not followed",
+    "other": "{count} switches not followed"
+   },
+   "port_outages": {
+    "one": "1 unstable",
+    "other": "{count} unstable"
+   },
+   "stuck_slow": {
+    "one": "1 at 10 Mb/s",
+    "other": "{count} at 10 Mb/s"
+   },
+   "half_duplex": {
+    "one": "1 half duplex",
+    "other": "{count} half duplex"
+   },
+   "stp_root": "root not chosen",
+   "no_neighbours": "neighbours not read",
+   "no_mac_table": "MAC table not read",
+   "no_stp": "not read",
+   "stp_seen": "{count} a day"
+  },
+  "value": {
+   "port_errors": "{value} errors/s",
+   "port_outages": "{value} outages in 24 h",
+   "half_duplex": "{value} Mb/s",
+   "since": "since {date}",
+   "read": "read {ago}"
+  },
+  "check": {
+   "loop": {
+    "title": {
+     "one": "A loop to undo on {switch}",
+     "other": "{count} loops to undo"
+    },
+    "detail": {
+     "one": "Port {port}: the page of the switch says what is seen there",
+     "other": "The first one: {switch}, port {port}"
+    },
+    "seen": "A cable comes back to the same network. Either the broadcast traffic runs wild on this port, or the port is linked to another port of the same switch.",
+    "why": "A loop can stop a whole network within seconds. Even when the spanning tree holds it, it starts again as soon as a setting changes.",
+    "done": "no loop is seen any more.",
+    "ok": "No loop going on",
+    "unknown": "Loops: no switch counts its broadcast packets",
+    "plain": "Think of a roundabout with no exit: messages go round for ever, more and more of them, until the whole town is stuck.",
+    "step1": "Follow the cable of port {port}. :: Both ends often lead to the same switch, or to a small desk switch plugged in twice.",
+    "step2": "Unplug the extra cable, :: then check that no port is blocked any more."
+   },
+   "unreachable": {
+    "title": {
+     "one": "{switch} does not answer any more",
+     "other": "{count} switches do not answer any more"
+    },
+    "detail": "LibreNMS receives nothing, its last values are old",
+    "seen": "LibreNMS asks these switches every 5 minutes and gets no answer any more.",
+    "why": "A silent switch may be off, or only cut from LibreNMS. Either way, a fault behind it goes unnoticed.",
+    "done": "the switch answers LibreNMS again.",
+    "ok": "Every switch answers",
+    "plain": "LibreNMS checks on each switch every 5 minutes, like a phone call. This one does not pick up any more.",
+    "step1": "Check on site :: its power supply and the cable that links it to the rest of the network.",
+    "step2": "Look at the switch before it. :: Its log says whether the link went down, and when.",
+    "step3": "If it works :: but stays silent, check its address and its SNMP credentials in LibreNMS."
+   },
+   "hardware": {
+    "title": {
+     "one": "A faulty part on {switch}",
+     "other": "{count} faulty parts"
+    },
+    "detail": {
+     "one": "{detail} of {switch}",
+     "other": "The first one: {detail} of {switch}"
+    },
+    "seen": "The switch itself reports these parts as faulty: power supply, fan or temperature.",
+    "why": "The switch still works, but without any spare: the next fault stops it. Without a fan it heats up and wears out.",
+    "done": "the switch reports no fault any more.",
+    "ok": "Power supplies, fans and temperatures in order",
+    "plain": "Like a car with a warning light on: it still runs, but better open the bonnet before it breaks down.",
+    "step1": "Confirm it on the switch. :: Its log gives the date of the fault.",
+    "step2": "Look on site: :: an unplugged power supply gives the same alert as a broken one.",
+    "step3": "Replace the part, :: or the whole switch when it cannot be taken out."
+   },
+   "stp_changes": {
+    "title": "The network works out its paths again {per_day} times a day",
+    "detail": "The spanning tree, which keeps loops away, never stops moving",
+    "seen": "LibreNMS records one change every 5 minutes at most: the real number may be higher. On a quiet network, there are some only when a switch is plugged in or restarted.",
+    "why": "At each change, the switches forget where the devices are. For a moment the traffic goes out on every port: small slowdowns, and a real loop becomes harder to spot.",
+    "done": "less than 20 changes a day are left for 2 days. The report sees it by itself.",
+    "ok": "Quiet spanning tree",
+    "unknown": "Spanning tree changes: LibreNMS does not read the spanning tree",
+    "plain": "The spanning tree is the satnav of the switches: it picks the roads and closes those that would go round in circles. Here it keeps working out the route again.",
+    "step1": "Go back to the source. :: LibreNMS does not say where the change comes from, the switches do. Start with {switch}: the port that receives the most leads to the next switch. Go on until the port of a device.",
+    "step2": "Look at what is plugged into this port: :: damaged cable, small switch added in an office, device that keeps restarting.",
+    "step3": "Declare the computer ports as « edge ports ». :: A computer switched on then no longer disturbs the whole network."
+   },
+   "port_errors": {
+    "title": {
+     "one": "A port loses packets on {switch}",
+     "other": "{count} ports lose packets"
+    },
+    "detail": {
+     "one": "Port {port}: often a damaged cable or socket",
+     "other": "Often a damaged cable or socket"
+    },
+    "seen": "The switch receives or sends damaged packets on these ports.",
+    "why": "A lost packet is sent again: slowdowns, voice or picture cuts, transfers that fail.",
+    "done": "the port has no error for a day.",
+    "ok": "No port loses packets",
+    "plain": "Like a phone call with a crackling line: you have to repeat yourself, so everything takes longer.",
+    "step1": "Look at the counters :: of port {port}. « CRC » errors come from the cable, « collisions » from a wrong speed setting.",
+    "step2": "Change the cable, :: then try another socket. On a fibre, clean the connectors and check the module.",
+    "step3": "Try another port :: of the switch, to know whether the fault follows the device."
+   },
+   "unfollowed": {
+    "title": {
+     "one": "A port of {switch} leads to a switch that is not followed",
+     "other": "{count} ports lead to a switch that is not followed"
+    },
+    "detail": "LibreNMS does not know it: neither its faults nor its ports are seen",
+    "seen": "A switch announces itself behind these ports, or too many devices are seen there for a single cable.",
+    "why": "A fault or a loop on that switch will be seen nowhere, and the map of the network stops before it.",
+    "done": "LibreNMS follows the switch, or « False positive » is chosen on the sheet of the port.",
+    "ok": "No unknown switch behind the ports",
+    "plain": "A door of the house opens on a room that is not on the plan. It exists, but nobody keeps an eye on it.",
+    "step1": "Find the switch. :: The port and what announces itself there are listed here; its address can be read on the switch before it, when it gives one.",
+    "step2": "Add it to LibreNMS, :: with its address and its read-only SNMP community.",
+    "step3": "If it cannot be managed remotely, :: write its place in the description of the port."
+   },
+   "port_outages": {
+    "title": {
+     "one": "A port of {switch} keeps going down",
+     "other": "{count} ports keep going down"
+    },
+    "detail": "At least 10 outages in 24 hours",
+    "seen": "The link goes down and comes back, again and again. A computer switched off in the evening makes only one or two outages.",
+    "why": "The device loses the network each time, and each outage may move the spanning tree.",
+    "done": "the port stays under 10 outages in 24 hours.",
+    "ok": "No port keeps going down",
+    "plain": "Like a power socket with a loose contact: the device goes on, off, and on again.",
+    "step1": "Read the log of the switch :: to see the rhythm of the outages: regular, often a device that restarts; at random, rather a cable.",
+    "step2": "Change the cable, :: then check the device plugged in and its power supply."
+   },
+   "stuck_slow": {
+    "title": {
+     "one": "A port of {switch} stays at 10 Mb/s",
+     "other": "{count} ports stay at 10 Mb/s"
+    },
+    "detail": "Never faster in {days} days. Other ports at 10 Mb/s left out: {asleep}, most likely computers asleep",
+    "seen": "A computer asleep or switched off goes down to 10 Mb/s then back up: those are left out. These ports never changed speed.",
+    "why": "10 Mb/s is a hundred times less than a normal port. A damaged cable with a broken pair often gives this.",
+    "done": "the port goes up to 100 Mb/s or more, or « It is normal » is chosen.",
+    "ok": "No port stuck at 10 Mb/s",
+    "unknown": "Ports stuck at 10 Mb/s: LibreNMS needs 7 days of event log",
+    "plain": "A network cable is a road with several lanes. When a wire is broken, only a small lane is left and everybody crawls.",
+    "step1": "Look at what is plugged in. :: Some devices go no faster: badge reader, controller, old printer. Then choose « It is normal » on the sheet of the port.",
+    "step2": "Otherwise change the cable, :: then try another socket.",
+    "step3": "Check that the speed is automatic :: on both sides."
+   },
+   "half_duplex": {
+    "title": {
+     "one": "A port of {switch} takes turns to talk",
+     "other": "{count} ports take turns to talk"
+    },
+    "detail": "Half duplex: it talks or listens, never both at once",
+    "seen": "Most often, one side of the cable is set by hand and the other one is automatic.",
+    "why": "As soon as the traffic goes up, the packets collide: slowdowns and losses. No real effect for an old device that talks little.",
+    "done": "the port is back in full duplex.",
+    "ok": "No port in half duplex",
+    "plain": "Like a walkie-talkie: while one talks, the other must keep quiet. A normal port is a telephone, you talk and listen at once.",
+    "step1": "Look at port {port}: :: its speed, its duplex and whether it is automatic.",
+    "step2": "Set both sides back to automatic, :: or set both to the same values if the device cannot negotiate."
+   },
+   "stp_root": {
+    "title": "The leader of the network is chosen by chance",
+    "detail": "{switch} is the root of the spanning tree, although nobody decided it",
+    "seen": "{switch} is the root of {switches} switches with the default priority, 32768. When equal, the smallest MAC address wins, often the oldest switch.",
+    "why": "After a fault or an addition, the root may move to a small switch at the end of the network: the traffic then takes detours.",
+    "done": "the root has a priority lower than 32768.",
+    "ok": "Root of the spanning tree chosen",
+    "unknown": "Root of the spanning tree: LibreNMS does not know it, or does not follow that switch",
+    "plain": "The switches elect a leader, and every path starts from it. Here nobody named a candidate: the leader was picked by chance.",
+    "step1": "Check the current root :: on {switch}.",
+    "step2": "Give a priority to the core of the network, :: for example 4096, and 8192 to its backup. Outside working hours: the tree is computed again."
+   },
+   "module_discovery_protocols": {
+    "title": "The neighbours of the switches are not read",
+    "detail": "Module turned off in LibreNMS",
+    "seen": "Reading this data is turned off in the settings of LibreNMS, and it has none.",
+    "why": "Map of the network: the links announced by LLDP or CDP are missing.",
+    "done": "LibreNMS has read the first data.",
+    "ok": "Reading of the neighbours turned on",
+    "plain": "Each switch can say who is at the end of its cables. LibreNMS has not been told to ask.",
+    "step1": "Turn the module on, :: in the settings of LibreNMS or with this command on its server.",
+    "step2": "Wait for the next discovery, :: 6 hours at most, or start it in Settings, LibreNMS maintenance."
+   },
+   "module_fdb_table": {
+    "title": "The MAC tables are not read",
+    "detail": "Module turned off in LibreNMS",
+    "seen": "Reading this data is turned off in the settings of LibreNMS, and it has none.",
+    "why": "Devices plugged into each port, search for a device, desk switches.",
+    "done": "LibreNMS has read the first data.",
+    "ok": "Reading of the MAC tables turned on",
+    "plain": "Each switch keeps a notebook: this device is on that port. LibreNMS has not been told to read it.",
+    "step1": "Turn the module on, :: in the settings of LibreNMS or with this command on its server.",
+    "step2": "Wait for the next discovery, :: 6 hours at most, or start it in Settings, LibreNMS maintenance."
+   },
+   "module_arp_table": {
+    "title": "The IP addresses of the devices are not read",
+    "detail": "Module turned off in LibreNMS",
+    "seen": "Reading this data is turned off in the settings of LibreNMS, and it has none.",
+    "why": "IP address and name of the devices plugged in, Networks and DNS page.",
+    "done": "LibreNMS has read the first data.",
+    "ok": "Reading of the IP addresses turned on",
+    "plain": "This is the phone book of the network: it links the IP address of a device to its network card. LibreNMS has not been told to open it.",
+    "step1": "Turn the module on, :: in the settings of LibreNMS or with this command on its server.",
+    "step2": "Wait for the next discovery, :: 6 hours at most, or start it in Settings, LibreNMS maintenance."
+   },
+   "module_vlans": {
+    "title": "The VLANs are not read",
+    "detail": "Module turned off in LibreNMS",
+    "seen": "Reading this data is turned off in the settings of LibreNMS, and it has none.",
+    "why": "VLANs page, and VLAN of each port.",
+    "done": "LibreNMS has read the first data.",
+    "ok": "Reading of the VLANs turned on",
+    "plain": "A VLAN is a separate network inside the same cables, like corridors of different colours. LibreNMS has not been told to read them.",
+    "step1": "Turn the module on, :: in the settings of LibreNMS or with this command on its server.",
+    "step2": "Wait for the next discovery, :: 6 hours at most, or start it in Settings, LibreNMS maintenance."
+   },
+   "module_stp": {
+    "title": "The spanning tree is not read",
+    "detail": "Module turned off in LibreNMS",
+    "seen": "Reading this data is turned off in the settings of LibreNMS, and it has none.",
+    "why": "Blocked ports, root of the tree, and a part of the loop detection.",
+    "done": "LibreNMS has read the first data.",
+    "ok": "Reading of the spanning tree turned on",
+    "plain": "The spanning tree is the satnav of the switches: it keeps messages from going round in circles. LibreNMS has not been told to read it.",
+    "step1": "Turn the module on, :: in the settings of LibreNMS or with this command on its server.",
+    "step2": "Wait for the next discovery, :: 6 hours at most, or start it in Settings, LibreNMS maintenance."
+   },
+   "module_sensors": {
+    "title": "The sensors of the switches are not read",
+    "detail": "Module turned off in LibreNMS",
+    "seen": "Reading this data is turned off in the settings of LibreNMS, and it has none.",
+    "why": "Power supplies, fans, temperatures and light of the fibres.",
+    "done": "LibreNMS has read the first data.",
+    "ok": "Reading of the sensors turned on",
+    "plain": "This is the dashboard of the switches: temperature, fans, power supply. LibreNMS has not been told to look at it.",
+    "step1": "Turn the module on, :: in the settings of LibreNMS or with this command on its server.",
+    "step2": "Wait for the next discovery, :: 6 hours at most, or start it in Settings, LibreNMS maintenance."
+   },
+   "module_printer_supplies": {
+    "title": "The printers are not read",
+    "detail": "Module turned off in LibreNMS",
+    "seen": "The discovery of printer supplies is turned off in LibreNMS. Yet printers are seen on the network: {printers}.",
+    "why": "Equipment, Printers tab: no ink or paper level.",
+    "done": "LibreNMS has read a first ink level.",
+    "ok": "Reading of the printers turned on",
+    "plain": "Printers can tell how much ink and paper they have left. LibreNMS has not been told to ask.",
+    "step1": "Turn the module on, :: in the settings of LibreNMS or with this command on its server.",
+    "step2": "Add the printers to LibreNMS, :: with their SNMP community. LibrePulse lists them with their port in Equipment, Printers tab.",
+    "step3": "Wait for the next discovery, :: 6 hours at most, or start it in Settings, LibreNMS maintenance."
+   },
+   "no_neighbours": {
+    "title": {
+     "one": "{switch} does not announce its neighbours",
+     "other": "{count} switches do not announce their neighbours"
+    },
+    "detail": "LLDP, the way to introduce itself, is most likely turned off",
+    "seen": "The other switches give their neighbours, not these ones. A lone switch at the end of a cable without any LLDP neighbour gives the same result.",
+    "why": "Map of the network: its links are missing, or guessed from the MAC tables.",
+    "done": "at least one neighbour is read.",
+    "ok": "Every switch announces its neighbours",
+    "unknown": "Neighbours of the switches: none announces any, or a single switch is followed",
+    "plain": "A switch usually introduces itself to its neighbours: « hello, I am so-and-so, at the end of this cable ». This one keeps quiet.",
+    "step1": "Look at its neighbours :: on the switch itself.",
+    "step2": "Turn LLDP on, :: on the whole switch and on its link ports."
+   },
+   "no_mac_table": {
+    "title": {
+     "one": "Nobody knows what is plugged into {switch}",
+     "other": "Nobody knows what is plugged into {count} switches"
+    },
+    "detail": "MAC table not read for at least 2 days",
+    "seen": "LibreNMS reads this table at each discovery, every 6 hours. Here, nothing recent although ports are up.",
+    "why": "Devices plugged into these switches, search for a device, desk switches.",
+    "done": "the MAC table is read.",
+    "ok": "MAC tables read",
+    "unknown": "MAC tables: LibreNMS does not say when it reads them",
+    "plain": "Each switch keeps a notebook: this device is on that port. Here the notebook does not reach LibreNMS.",
+    "step1": "Read it again :: with « Refresh the MACs », in Settings, Refresh.",
+    "step2": "Check LibreNMS, :: with this command on its server.",
+    "step3": "If a single switch is concerned, :: its system may not give this table by SNMP: an update may add it."
+   },
+   "no_stp": {
+    "title": {
+     "one": "The loop protection of {switch} is not read",
+     "other": "The loop protection of {count} switches is not read"
+    },
+    "detail": "Spanning tree turned off on the switch, or that LibreNMS cannot read",
+    "seen": "The other switches give their spanning tree, not these ones.",
+    "why": "Blocked ports of these switches. Above all, without a spanning tree nothing stops a loop.",
+    "done": "LibreNMS reads the spanning tree of the switch.",
+    "ok": "Spanning tree read on every switch",
+    "unknown": "Spanning tree: LibreNMS reads it on no switch",
+    "plain": "The spanning tree is the seat belt against loops. Here nobody knows whether it is fastened.",
+    "step1": "Check on the switch :: that the spanning tree is on.",
+    "step2": "If it is on, :: only LibreNMS does not read it: this point can be ignored, with a comment."
+   },
+   "late_readings": {
+    "title": "LibreNMS is late in its readings",
+    "detail": "Late devices: {polls} for the polls, {discoveries} for the discovery",
+    "seen": "A poll must run every 5 minutes, a discovery every 6 hours.",
+    "why": "Every page shows old values, and a fault is seen later.",
+    "done": "every device is read on time.",
+    "ok": "LibreNMS reads the devices on time",
+    "unknown": "Late readings: LibreNMS does not give its running times",
+    "plain": "LibreNMS does its round like a postman. There are too many letter boxes for one day, and the mail arrives late.",
+    "step1": "Check LibreNMS, :: with this command on its server: it says what is wrong.",
+    "step2": "Look at the load of the server: :: too few processors or polling tasks in parallel is the most common cause."
+   },
+   "no_vendors": {
+    "title": "The makers of the devices are not known",
+    "detail": "The list of makers of LibreNMS is empty",
+    "seen": "LibreNMS finds the maker of a device from the beginning of its MAC address, in a list to download.",
+    "why": "Type and brand of the devices plugged in: most stay unknown.",
+    "done": "the list holds makers.",
+    "ok": "Makers of the devices known",
+    "plain": "The beginning of a MAC address is like a dialling code: it says which brand made the device. Only the list of codes is missing.",
+    "step1": "Download the list, :: with this command on the LibreNMS server, or in Settings, LibreNMS maintenance. The server must be able to reach the Internet."
+   },
+   "no_syslog": {
+    "title": "No log arrives from the switches",
+    "detail": "Reception turned on in LibreNMS, no message for at least 7 days",
+    "seen": "LibreNMS waits for the logs (syslog) of the devices, but receives none.",
+    "why": "No page. Logs help to date a fault and to find its cause, in LibreNMS.",
+    "done": "a first message is received.",
+    "ok": "Logs of the devices received",
+    "unknown": "Logs of the devices: setting or table of LibreNMS not readable",
+    "plain": "Switches keep a logbook. Either nobody asked them for it, or it gets lost on the way.",
+    "step1": "Check the reception: :: on the server, rsyslog or syslog-ng must hand the messages over to LibreNMS.",
+    "step2": "Send the logs of the switches :: to the address of the LibreNMS server, a single switch first to try."
+   },
+   "ping_only": {
+    "title": {
+     "one": "{switch} is only pinged",
+     "other": "{count} network devices are only pinged"
+    },
+    "detail": "No ports, no neighbours, no device plugged in",
+    "seen": "LibreNMS only knows whether these devices answer: they were added without SNMP.",
+    "why": "No faceplate, no link and no device plugged in for them.",
+    "done": "LibreNMS reads its ports.",
+    "ok": "Every network device is read by SNMP",
+    "plain": "LibreNMS knows whether they are awake, but cannot talk with them. That takes SNMP, the language of monitoring.",
+    "step1": "Turn read-only SNMP on, :: on the device, then give its community to LibreNMS."
+   },
+   "no_location": {
+    "title": {
+     "one": "{switch} has no location",
+     "other": "{count} switches have no location"
+    },
+    "detail": "To be filled in, to find them on site",
+    "seen": "LibreNMS takes the location from the SNMP « location » setting of the switch, empty here.",
+    "why": "Location of the switches on the home page, the map and the intervention sheet.",
+    "done": "every switch has a location.",
+    "ok": "Every switch has a location",
+    "plain": "On the day of a fault, knowing which building to run to saves a lot of time.",
+    "step1": "Write the location, :: on the page of the device in LibreNMS, or with « Edit » on the page of the switch in LibrePulse."
+   }
+  },
+  "plain": "In plain words:",
+  "effort": {
+   "hands": "Easy · on site",
+   "librenms": "Easy · in LibreNMS",
+   "switch": "With care · setting of a switch"
+  },
+  "effort_note": {
+   "hands": "Look, try, replace: nothing to configure.",
+   "librenms": "A few clicks or one command, without touching the switches.",
+   "switch": "One step changes a setting. If it is your first time, do it with someone who knows."
+  },
+  "run": {
+   "switch": "Connect to the switch by SSH (with PuTTY for example), paste the line, then Enter.",
+   "librenms": "Connect to the server by SSH, move to the librenms account (sudo su - librenms), then paste the line."
+  },
+  "weather": {
+   "sun": "Clear blue sky",
+   "fair": "Sunny spells",
+   "rain": "A few showers",
+   "storm": "Storm warning"
+  },
+  "weather_text": {
+   "sun": "Nothing to fix or improve in what could be checked. Time for a coffee.",
+   "fair": "Nothing disturbs the network today. A few improvements are left, at your own pace.",
+   "rain": "The network runs, with points to look after. Take them one by one, in order.",
+   "storm": "A loop can bring the whole network down: deal with it first."
+  },
+  "begin": "Begin with",
+  "words": {
+   "title": "Network words, in two lines",
+   "switch": {
+    "name": "Switch",
+    "text": "The power strip of the network: it links devices together through their cables."
+   },
+   "port": {
+    "name": "Port",
+    "text": "A socket of the switch. One cable, one port."
+   },
+   "mac": {
+    "name": "MAC address",
+    "text": "The serial number of a network card. It does not depend on where it is plugged in."
+   },
+   "ip": {
+    "name": "IP address",
+    "text": "The postal address of a device on the network. It can change."
+   },
+   "vlan": {
+    "name": "VLAN",
+    "text": "A separate network inside the same cables, for example one for the phones and one for the computers."
+   },
+   "loop": {
+    "name": "Loop",
+    "text": "A cable that leads back to the same place: messages go round in circles and block everything."
+   },
+   "stp": {
+    "name": "Spanning tree (STP)",
+    "text": "The loop protection of the switches: it closes the extra paths, and opens them again after a fault."
+   },
+   "root": {
+    "name": "Root",
+    "text": "The switch that leads the spanning tree. It had better be the one at the centre of the network."
+   },
+   "lldp": {
+    "name": "LLDP",
+    "text": "The way switches introduce themselves to their neighbours. The map of the network comes from it."
+   },
+   "snmp": {
+    "name": "SNMP",
+    "text": "The language LibreNMS speaks with the devices to check on them."
+   },
+   "community": {
+    "name": "SNMP community",
+    "text": "The reading password the device asks LibreNMS for."
+   },
+   "duplex": {
+    "name": "Half duplex, full duplex",
+    "text": "Walkie-talkie or telephone: each in turn, or both at once."
+   },
+   "syslog": {
+    "name": "Syslog",
+    "text": "The logbook that devices send to a server."
+   },
+   "edge": {
+    "name": "Edge port",
+    "text": "A port with a single device, never another switch. Switching it on disturbs nobody."
+   }
+  }
  }
 }

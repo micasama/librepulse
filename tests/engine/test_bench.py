@@ -30,9 +30,9 @@ from test_librenms import admin_ok  # noqa: E402
 BENCH = os.path.join(ROOT, 'bench')
 DOCUMENTS = {
     'meta', 'schema', 'anomalies', 'switches', 'faceplate', 'links', 'access_points', 'endpoints', 'vlans', 'networks',
-    'traffic', 'corrections', 'firewalls', 'loops', 'ups', 'equipment', 'brands',
+    'traffic', 'corrections', 'firewalls', 'loops', 'ups', 'equipment', 'brands', 'network_health',
 }  # fmt: skip
-NAMES = {'access_points': 'access-points'}
+NAMES = {'access_points': 'access-points', 'network_health': 'network-health'}
 
 
 def run(*args):
@@ -88,6 +88,13 @@ class Bench(unittest.TestCase):
             schema = schemas[NAMES.get(doc['document'], doc['document'])]
             errors = [e.message for e in jsonschema.Draft202012Validator(schema, registry=registry).iter_errors(doc)]
             self.assertEqual(errors, [], path)
+
+    def test_network_health(self):
+        """The whole chain: what the bench holds is reported, what it does not give is never said to be in order."""
+        checks = {c['code']: c for c in self.documents(self.out[0])['network-health.json']['checks']}
+        self.assertEqual(checks['unreachable']['state'], 'found')
+        for code in ('no_syslog', 'stp_changes', 'stuck_slow', 'module_stp'):  # no such table, events or setting
+            self.assertEqual(checks[code]['state'], 'unknown', code)
 
     def test_ups(self):
         """Two UPSs read end to end, the outlet strip left out: LibreNMS types it as « power » too."""

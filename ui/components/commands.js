@@ -660,6 +660,18 @@ export function family(device) {
   return device.family === 'procurve' ? 'procurve' : '';
 }
 
+// « Santé du réseau »: one command that only reads, for its first step. Where the changes of the spanning tree come from; a
+// family that is not in the list gets its spanning tree line.
+const TREE = { comware: 'display stp tc', aoscx: 'show spanning-tree', procurve: 'show spanning-tree topo-change-history received',
+  cisco: 'show spanning-tree detail | include ieee|occurr|from|is exec', juniper: 'show spanning-tree bridge' };
+const LOOK = { stp: /spanning|\bstp\b/, log: /logbuffer|logging|show log/, lldp: /lldp/ };
+export const familyName = (name) => say(FAMILIES[name].name).split(' (')[0];
+export function lookCommand(name, kind, port) {
+  const found = FAMILIES[name].sections[0][1].find(([label, command]) => (kind === 'port' ? label[0].startsWith("Détail d'un port") : LOOK[kind].test(command)));
+  return found ? fill(found[1], port) : '';
+}
+export const treeCommand = (name) => TREE[name] || lookCommand(name, 'stp');
+
 const fill = (command, port, vlan) => command.replaceAll('{p}', port || '<port>').replaceAll('{v}', String(vlan || 30));
 
 function line([label, command, note], port, vlan) {

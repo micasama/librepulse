@@ -61,7 +61,8 @@ Since LibrePulse 3.2.1, still 1.7.0: `ignored_ports` and `ignored_alerts` in the
 
 Added in 1.8.0 (LibrePulse 3.3): `catalogue` of a firewall box (`firewalls.json`) and of a machine of kind `other` or `wifi_controller`
 (`equipment.json`): the ports of its model in the NetBox device type library, null when the model is not known for sure. `catalogue` of
-`server.json`: the file in use, its date and where it comes from. `device_catalogue` in the values of `settings.json`.
+`server.json`: the file in use, its date and where it comes from. `device_catalogue` in the values of `settings.json`. New document `network_health`. In `ignored_alerts`, device 0 stands for the network: its codes
+are those of the checks of this document.
 
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.
@@ -92,6 +93,7 @@ Paths are relative to the data folder the engine writes and the interface reads.
 | `faceplate` | `devices/<device_id>.json` | one switch: device, stack members, ports, connected devices, neighbours, health |
 | `links` | `links.json` | network devices and the links between them (map) |
 | `loops` | `loops.json` | loops and broadcast storms: the ports to unplug, the links that carry the storm, those over for less than a day |
+| `network_health` | `network-health.json` | health report of the network: one check per question, what is found and where |
 | `ups` | `ups.json` | UPSs followed by LibreNMS, from their sensors: what feeds the output, phases of the input, bypass and output, battery as a whole, alarms, last test, outlets, probes, and `reasons`: what is to be looked at |
 | `equipment` | `equipment.json` | servers, storage and Wi-Fi controllers followed by LibreNMS: processor, memory, volumes, and from their sensors disks, arrays, power supplies, fans, memory modules, probes; `reasons`: what is to be looked at |
 | `brands` | `brands.json` | brands named in `ups` and `equipment`, with the logo the LibreNMS of the site has for them (data address, empty when it has none) |
@@ -186,6 +188,12 @@ prove a real machine. `ports[].slot` is the PCI bus: it groups the ports of one 
 in the order of the library, by runs of one kind (`rj45`, `sfp`, `sfp+`, `sfp28`, `qsfp`, `mgmt`); the library does not say where they
 are on the box, and it can be wrong. `units` is 0 for a box that is not a rack one, `supplies` is 0 when not known. The model is matched
 strictly (`librepulse/sources/catalogue.py`): several devices with other ports under one name, or many fewer ports than LibreNMS reads, give null.
+
+**Network health** (`network-health.json`) — found by `librepulse/analysis/network_health.py` from the other documents, the event log and
+the spanning tree of LibreNMS, and eight of its settings read once a day by `lnms config:get` (seven discovery modules, `enable_syslog`; never a password).
+The checks come in the order in which to deal with them. `state` is `unknown` when the data to answer is missing: a reader must not show it as fine.
+The document only holds codes, numbers and places; the explanations and the steps are texts of the interface (`health.check.<code>`). `no_syslog` is left
+out when LibreNMS is not set to receive the logs. LibreNMS writes at most one topology change per switch and per poll: the numbers per day are a minimum.
 
 **Loops** (`loops.json`) — found by `librepulse/analysis/loops.py` from the broadcast each port receives (read by LibreNMS
 at each poll), always clues to check on site. `level`: `probable` (the only one that raises the red band), `possible`,

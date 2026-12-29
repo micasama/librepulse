@@ -21,6 +21,7 @@ export const DOCUMENTS = {
   equipment: 'equipment.json',
   brands: 'brands.json',
   loops: 'loops.json',
+  network_health: 'network-health.json',
   access_points: 'access-points.json',
   endpoints: 'endpoints.json',
   vlans: 'vlans.json',

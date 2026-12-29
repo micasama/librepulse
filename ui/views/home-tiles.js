@@ -19,12 +19,12 @@ import { detail as detailCard, freeDays, freeFindings, firmwares, countDevices }
 
 // Catalogue in the order of 2.10.1; device tiles are « device_<type> » (types of the data contract).
 const BASE_TILES = ['switches', 'unreachable', 'ports', 'loops', 'errors', 'outages', 'free', 'health', 'firmware', 'slow_10', 'slow_100',
-  'access_points', 'desk_switch', 'lost_neighbours'];
+  'access_points', 'desk_switch', 'lost_neighbours', 'network_health'];
 export const CATALOGUE = [...BASE_TILES, ...DEVICE_TYPES.map((type) => `device_${type}`)];
-export const DEFAULT_TILES = ['switches', 'unreachable', 'ports', 'errors', 'outages', 'free', 'health'];
+export const DEFAULT_TILES = ['switches', 'unreachable', 'ports', 'errors', 'outages', 'free', 'health', 'network_health'];
 const MAX_TILES = 24;
 const BASE_PICTURES = { switches: 'switch', unreachable: 'error', ports: 'ports', loops: 'loop', errors: 'error', outages: 'outage', free: 'free', health: 'health',
-  firmware: 'chip', slow_10: 'slow', slow_100: 'slow', access_points: 'wifi', desk_switch: 'desk', lost_neighbours: 'link' };
+  firmware: 'chip', slow_10: 'slow', slow_100: 'slow', access_points: 'wifi', desk_switch: 'desk', lost_neighbours: 'link', network_health: 'pulse' };
 const DEVICE_PICTURES = {
   workstation: 'computer', laptop: 'laptop', phone: 'phone', printer: 'printer', camera: 'camera', access_point: 'wifi', server: 'server',
   storage: 'disk', virtual_machine: 'chip', virtual_host: 'server', building_automation: 'tuning', payment_terminal: 'payment', access_control: 'lock',
@@ -89,7 +89,7 @@ const uncounted = (id, doc, text, options) => tile(id, '–', text, options({ no
 
 const nothing = () => t('home.tile.note.nothing');
 
-function make(id, doc, { endpoints, firewalls, loops, ups }, open, fixed) {
+function make(id, doc, { endpoints, firewalls, health, loops, ups }, open, fixed) {
   const all = doc.switches;
   const sum = (fn) => all.reduce((n, sw) => n + fn(sw), 0);
   const options = (more = {}) => ({ open, fixed, ...more });
@@ -169,6 +169,12 @@ function make(id, doc, { endpoints, firewalls, loops, ups }, open, fixed) {
     case 'lost_neighbours': {
       const n = all.filter((s) => s.lost_neighbours > 0).length;
       return tile(id, n, t('home.tile.lost_neighbours', { count: n }), options({ note: n ? t('home.tile.note.lost_neighbours') : nothing(), level: n ? 'warning' : '', clickable: n > 0 }));
+    }
+    case 'network_health': {
+      if (!health) return tile(id, '–', t('home.tile.network_health', { count: 2 }), options({ note: t('home.tile.note.network_health_none'), classes: 'calm' }));
+      const { fix, improve, missing } = health.groups;
+      const note = fix.length || improve.length || missing.length ? t('home.tile.note.network_health', { count: improve.length + missing.length }) : t('home.tile.note.network_health_ok');
+      return tile(id, fix.length, t('home.tile.network_health', { count: fix.length }), options({ note, level: fix.length ? 'alert' : improve.length ? 'warning' : '', clickable: true }));
     }
     default: {   // access_points
       const ap = doc.access_points;

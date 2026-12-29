@@ -77,6 +77,8 @@ const PATHS = {
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   chart: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
   arrow_left: '<path d="M19 12H5"/><path d="m11 6-6 6 6 6"/>',
+  pulse: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
+  bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.6c.6.6 1 1.2 1 2.4h5.6c0-1.2.4-1.8 1-2.4A6 6 0 0 0 12 3z"/>',
   chevron: '<path d="m6 9 6 6 6-6"/>',
   chevron_up: '<path d="m6 15 6-6 6 6"/>',
   organise: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>',
@@ -110,6 +112,7 @@ export function deviceSymbol(type) {
 
 // Big tile pictures of 2.10.1 (filled shape plus outline), drawn as a tilted watermark in the corner of each tile.
 const TILE_PATHS = {
+  pulse: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
   battery: '<rect x="2" y="7" width="17" height="10" rx="2.5"/><path d="M22 11v2M11 8.8 8.5 12.4h4L10 15.6"/>',
   disk: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
   payment: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6 15h4"/>',

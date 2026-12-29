@@ -1,0 +1,237 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/network-health.schema.json",
+ "title": "Health of the network (since 1.8.0)",
+ "description": "What to fix, what to improve and what LibreNMS does not read, one check per question, in the order in which to deal with them. The texts belong to the interface; nothing is ever done on a switch.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "type": "string",
+   "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+  },
+  "document": {
+   "const": "network_health"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "checks": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "code": {
+      "enum": [
+       "loop",
+       "unreachable",
+       "hardware",
+       "stp_changes",
+       "port_errors",
+       "unfollowed",
+       "port_outages",
+       "stuck_slow",
+       "half_duplex",
+       "stp_root",
+       "module_discovery_protocols",
+       "module_fdb_table",
+       "module_arp_table",
+       "module_vlans",
+       "module_stp",
+       "module_sensors",
+       "module_printer_supplies",
+       "no_neighbours",
+       "no_mac_table",
+       "no_stp",
+       "late_readings",
+       "no_vendors",
+       "no_syslog",
+       "ping_only",
+       "no_location"
+      ]
+     },
+     "area": {
+      "enum": [
+       "links",
+       "ports",
+       "stp",
+       "hardware",
+       "readings",
+       "network"
+      ],
+      "description": "column of the table by switch; `network`: LibreNMS as a whole"
+     },
+     "state": {
+      "enum": [
+       "ok",
+       "found",
+       "unknown"
+      ],
+      "description": "unknown: the data to answer is missing, which is never the same as ok"
+     },
+     "group": {
+      "enum": [
+       "fix",
+       "improve",
+       "missing",
+       null
+      ],
+      "description": "null when nothing is found"
+     },
+     "values": {
+      "type": "object",
+      "additionalProperties": {
+       "type": [
+        "number",
+        "boolean"
+       ]
+      },
+      "description": "numbers of the sentences: per_day, switches, root (the switch shown is the root), at_night, days (of event log), asleep (ports at 10 Mb/s left out), printers, polls, discoveries"
+     },
+     "places_total": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "places": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "device_id": {
+         "anyOf": [
+          {
+           "$ref": "common.schema.json#/$defs/device_id"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "null: the whole network"
+        },
+        "switch": {
+         "type": "string"
+        },
+        "port_id": {
+         "anyOf": [
+          {
+           "$ref": "common.schema.json#/$defs/port_id"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "port": {
+         "type": "string"
+        },
+        "description": {
+         "type": "string",
+         "description": "description of the port"
+        },
+        "detail": {
+         "type": "string",
+         "description": "what is plugged in, the faulty part, the other end of the cable or the switch seen, '' when nothing more is known"
+        },
+        "since": {
+         "$ref": "common.schema.json#/$defs/unix_time_or_null",
+         "description": "since when it is seen, or last reading"
+        },
+        "value": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "description": "by check: errors per second, outages in 24 h, speed in Mb/s, topology changes a day, value of the sensor"
+        }
+       },
+       "required": [
+        "device_id",
+        "switch",
+        "port_id",
+        "port",
+        "description",
+        "detail",
+        "since",
+        "value"
+       ]
+      },
+      "description": "the first ones to deal with, 500 at most"
+     }
+    },
+    "required": [
+     "code",
+     "area",
+     "state",
+     "group",
+     "values",
+     "places_total",
+     "places"
+    ]
+   }
+  },
+  "topology_history": {
+   "anyOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "device_id": {
+       "$ref": "common.schema.json#/$defs/device_id"
+      },
+      "switch": {
+       "type": "string"
+      },
+      "days": {
+       "type": "array",
+       "items": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "description": "changes seen by this switch on each of the last 14 whole days, the oldest first; LibreNMS counts one per poll at most"
+      },
+      "seen": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "device_id": {
+          "$ref": "common.schema.json#/$defs/device_id"
+         },
+         "per_day": {
+          "type": "integer",
+          "minimum": 0
+         }
+        },
+        "required": [
+         "device_id",
+         "per_day"
+        ]
+       },
+       "description": "every switch that sees many changes"
+      }
+     },
+     "required": [
+      "device_id",
+      "switch",
+      "days",
+      "seen"
+     ]
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "description": "null when the spanning tree is quiet"
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "checks",
+  "topology_history"
+ ]
+}
