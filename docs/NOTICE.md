@@ -9,7 +9,8 @@ pas arrêté. Résumé en une page : [fiche technique](FICHE-TECHNIQUE.md). Le d
 - Il ne se connecte à aucun équipement et ne change la configuration d'aucun équipement. Les commandes affichées dans la
   fiche d'un port sont à copier à la main.
 - Lectures sur le réseau : l'état PoE, demandé par LibreNMS lui-même en SNMP (`POE = no` dans les réglages la
-  coupe), et le DNS inverse des adresses vues.
+  coupe), pendant une boucle le broadcast des quelques ports où elle passe (`LOOP_WATCH = no` la coupe), et le DNS
+  inverse des adresses vues.
 - Sur demande d'un administrateur seulement, **Paramètres › Maintenance LibreNMS** fait tester, réinterroger ou redécouvrir
   un switch par LibreNMS, comme en ligne de commande.
 - Le catalogue des façades est livré avec LibrePulse. Il n'est téléchargé que si un administrateur clique sur « Mettre à jour ».

@@ -8,8 +8,8 @@ and sends say by which way it goes:
   - ring: links that carry the storm in both directions and come back to their starting point are a loop between
     switches: one cable too many. The one that came up last, just before the storm, is the one to unplug first.
 
-A storm goes one way only on a link that takes part in no loop: a ring is never confused with it. A link one end of which
-the spanning tree blocks is not part of a ring, whatever it receives. When a switch no longer answers, the other end of
+A storm goes one way only on a link that takes part in no loop: a ring is never confused with it. The spanning tree is not
+asked: a port it blocks sends nothing, which the rates show at once, while LibreNMS reads its state every 6 hours only. When a switch no longer answers, the other end of
 its links still says what they carry.
 
 Then the story of the loop: what LibreNMS and the engine saw, with its time. Pure functions: no database, no clock, no file.
@@ -51,7 +51,6 @@ def _end(side: dict[str, Any], port: dict[str, Any], members: list[dict[str, Any
         received=_total(f[0] for f in flows),
         sent=_total(f[1] for f in flows),
         usual=None,
-        blocked=all(p['stp_state'] == 'blocking' for p in members),
         changed_at=max((p.get('status_changed_at') or 0 for p in members), default=0) or None,
     )
 
@@ -114,10 +113,7 @@ def carried(storm: float, floor: float) -> Callable[[dict[str, Any], int], bool]
 
 def ring(net: list[dict[str, Any]], carries: Callable[[dict[str, Any], int], bool]) -> list[dict[str, Any]]:
     """Links of the shortest ring the storm turns in, in order; [] when there is none."""
-    turning = [
-        x for x in net
-        if all(carries(x, d) for d in x['devices']) and not any(e and e['blocked'] for e in x['ends'].values())
-    ]  # fmt: skip
+    turning = [x for x in net if all(carries(x, d) for d in x['devices'])]
     best: list[dict[str, Any]] = []
     for first in turning:
         start, goal = first['devices']

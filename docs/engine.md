@@ -12,7 +12,7 @@ The engine reads LibreNMS (read-only), works out what the data means, and writes
 librepulse/
   librenms/      the only access to the LibreNMS database: one read-only connection, named parameterised queries,
                  schema check
-  sources/       everything else read from outside: SNMP through `lnms snmp:walk` (PoE, combo ports), reverse DNS, public lists
+  sources/       everything else read from outside: SNMP through `lnms` (PoE, combo ports, ports of a loop), reverse DNS, public lists
                  of security alerts and news (feeds), ports of the models without drawing (catalogue), the engine's memory between runs, the inputs written by the interface
   analysis/      pure functions only: data in, data out, no file, no connection, no clock (`now` is an argument)
     recognition    type of a connected device, proof level and proof
@@ -27,6 +27,7 @@ librepulse/
     cabling        links between switches: LLDP/CDP, spanning tree, MAC and ARP tables crossed
     firewalls      firewalls: every box once, pairs, high availability
     loops          loops and broadcast storms: the port to unplug, usual broadcast of each port
+    loop_path      way of a loop from switch to switch up to its port, or ring of switches and cable to unplug; its story
     spanning_tree  a tree that keeps changing day and night, and its root
     relays         ports that lead to a switch or a device LibreNMS does not follow
     printers       toners, drums and paper trays of a printer
@@ -54,6 +55,7 @@ python3 -m librepulse check-schema [--json]
 python3 -m librepulse news [--config FILE]
 python3 -m librepulse desk-map --data <folder> [--lang en|fr] [--dry-run] [--librenms-dir DIR] [--account-file FILE]
 python3 -m librepulse tasks --config FILE               # LibreNMS user, every minute: requests of the page, backup, state
+python3 -m librepulse watch-loops --config FILE         # LibreNMS user, every minute: ports of a loop, every 15 s while it lasts
 python3 -m librepulse restarts --config FILE            # root, every minute: service restarts, system logs
 python3 -m librepulse import-settings FILE --config FILE  # settings exported from 2.10
 ```
@@ -93,6 +95,7 @@ One `KEY = VALUE` per line, every key optional (details in `librepulse/config.py
 | `END_DEVICE_NEIGHBOURS` | regex on LLDP/CDP names of end devices | `mitel\|axis\|snc-\|sep\|linux` |
 | `POE`, `POE_MINUTES` | read PoE and combo media by SNMP, at most every N minutes | yes, 15 |
 | `DESK_MAP` | draws the "desk switches" map in LibreNMS every Monday | no |
+| `LOOP_WATCH` | while a probable loop lasts, read the broadcast of the ports it goes through every 15 seconds (`server/loop_watch.py`) | yes |
 | `BROADCAST_STORM` | broadcast packets per second received by a port from which a storm is suspected (100 at least); 30 % of it is enough for a quiet port, at 20 times its usual rate | 1000 |
 | `NEWS`, `NEWS_PROXY` | security alerts and news read from the Internet (`no`: never); proxy of these readings | yes, none |
 | `UNUSED_DAYS` | a port down this long is listed as unused | 30 |

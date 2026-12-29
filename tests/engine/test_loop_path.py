@@ -138,8 +138,13 @@ class Way(unittest.TestCase):
         self.assertEqual(sorted(body['loops'][0]['ring']), ['core', 'far'])
 
     def test_no_ring_where_the_spanning_tree_blocks_or_in_an_aggregate(self):
-        net = Net(p302=dict(stp_state='blocking'))
-        self.assertEqual([x['ring'] for x in net.run(RING, net.learnt())[0]['loops']], [None])
+        net = Net()
+        # a blocked port receives the storm and sends nothing back
+        rates = RING | {302: (9000, 0), 203: (12, 9000)}
+        self.assertEqual({x['ring'] and True for x in net.run(rates, net.learnt())[0]['loops']}, {None})
+        # its state, read every 6 hours, may be older than the loop: the rates have the last word
+        late = Net(p302=dict(stp_state='blocking'))
+        self.assertEqual(len(late.run(RING, late.learnt())[0]['loops'][0]['ring']), 3)
         pair = Net()
         pair.switches[0]['ports'] = [uplink(i, aggregate='BAGG1') for i in (104, 105)]
         pair.switches[3]['ports'] = [uplink(i, aggregate='BAGG1') for i in (401, 402)]

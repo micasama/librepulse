@@ -48,6 +48,7 @@ accès de plus à celui qui le regarde.
   que si le spanning tree et les tables MAC sont d'accord.
 - **Boucles et tempêtes de broadcast** : déduites des compteurs de broadcast que LibreNMS relève sur chaque port. Alerte au
   relevé suivant (5 minutes en général), seuil `BROADCAST_STORM` ; un switch qui ne compte pas le broadcast n'est pas couvert.
+  Page de suivi : chemin jusqu'au port ou anneau entre switchs, journal, courbe ; ports du chemin relus toutes les 15 secondes.
 - **Agrégations de ports** : lues dans `ports_stack` de LibreNMS. Sur HPE Comware, LibreNMS n'y met que les câbles actifs :
   un port inactif de même description est montré comme « probable ». Sans cette table, les ports sont déduits (même
   description ou mêmes VLAN, débits qui s'additionnent exactement) et marqués « déduit ».
@@ -60,6 +61,7 @@ accès de plus à celui qui le regarde.
 | Base de LibreNMS | collecte | toutes les 5 minutes |
 | Serveurs DNS | noms des adresses vues | à la collecte |
 | Switchs, en SNMP, par LibreNMS lui-même | état PoE (`POE = no` pour couper) | au plus une fois par `POE_MINUTES` |
+| Switchs, en SNMP, par LibreNMS lui-même | broadcast et état des ports par où passe une boucle (`LOOP_WATCH = no` pour couper), 8 switchs au plus par boucle | toutes les 15 secondes pendant une boucle probable, jamais sinon |
 | Switchs, par LibreNMS lui-même | rafraîchir les MAC, tester, réinterroger, redécouvrir | sur demande d'un administrateur |
 | Internet | Composer (installation en plugin) ; liste des constructeurs (`wireshark.org`) | à l'installation ; sur demande d'un administrateur |
 | Internet | alertes de sécurité et actualités : `cert.cyber.gouv.fr`, `raw.githubusercontent.com` (CISA), `services.nvd.nist.gov`, `www.lemondeinformatique.fr` ; nouvelle version de LibrePulse : `api.github.com` | toutes les heures (version : six heures) ; `NEWS = no` pour ne rien lire |
@@ -110,7 +112,7 @@ par la tâche root, à la demande ; `SYSTEM_LOGS = no` les désactive.
 | Compte de base, mot de passe tiré au hasard | `/etc/librepulse/db-account.env` |
 | Données, tableaux de bord des utilisateurs, sauvegardes | `/var/lib/librepulse/` |
 | Journaux | `/var/log/librepulse/` |
-| Tâches | `/etc/cron.d/librepulse` : collecte toutes les 5 minutes, demandes de la page chaque minute |
+| Tâches | `/etc/cron.d/librepulse` : collecte toutes les 5 minutes, demandes de la page et suivi d'une boucle chaque minute |
 
 Une collecte prend environ 8 secondes pour 94 switchs. Une installation qui échoue est entièrement annulée ;
 `uninstall.sh --purge` retire tout.

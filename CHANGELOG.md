@@ -16,6 +16,11 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 **Boucles réseau** (réglages vérifiés sur 30 jours de mesures d'un vrai réseau)
 - **Port d'ordinaire calme** : l'alerte rouge part dès 300 paquets de broadcast par seconde s'il reçoit au moins 20 fois son habitude, au lieu
   d'attendre 1 000. Les liaisons chargées gardent le seuil `BROADCAST_STORM`.
+- **Suivre une boucle en direct** : un clic sur une boucle ouvre sa page. Où aller et quoi faire, le chemin de switch en switch jusqu'au
+  port, la courbe, tout ce qui s'est passé, et un rapport PDF. Pendant la boucle, les ports du chemin sont lus toutes les 15 secondes
+  environ (lecture seule, par LibreNMS) : la page dit si le câble débranché était le bon. `LOOP_WATCH = no` coupe cette lecture.
+- **Boucle entre plusieurs switchs** : l'anneau est reconnu et dessiné, avec le câble à couper en premier.
+- **« C'est quoi, une boucle ? »** : une explication animée, avec des mots simples, et un petit lexique sur la page de suivi.
 - **« Boucle retenue par le spanning tree »** n'est plus annoncé pour un poste allumé après la dernière découverte de LibreNMS.
 - **Compteurs qui sautent** sur plusieurs ports d'un switch à la fois : ces relevés impossibles ne déclenchent plus d'alerte.
 
@@ -27,7 +32,7 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **« Switch à ajouter »** : un switch qui s'annonce (LLDP, CDP) sans être dans LibreNMS est signalé avec son port, son modèle et son adresse
   quand elle est connue, au lieu de passer pour un serveur. Un nom d'usine jamais changé est signalé aussi.
 - **Module cuivre dans un port SFP** : le port n'est plus annoncé « optique » et n'a plus les conseils de la fibre.
-- Contrat 1.8.0 : `spanning_tree` dans `loops.json` ; `copper_module` d'un port ; raisons `neighbour` et `copper_module`, et `neighbour`, dans `relay`.
+- Contrat 1.8.0 : `spanning_tree` dans `loops.json` ; `copper_module` d'un port ; raisons `neighbour` et `copper_module`, et `neighbour`, dans `relay` ; documents `loop-details.json` et `loop-live.json`, `ring` d'une boucle.
 
 **Corrections** (relecture complète du code)
 - **Voisins** : le port d'un voisin suivi porte le nom que LibreNMS lui connaît, au lieu de l'identifiant ou de l'adresse MAC annoncés par

@@ -32,7 +32,7 @@ ui/
   app.js           preferences, language, header and footer, views by address, new runs of the engine
   core/            html (escaping), i18n, format, age (readings of LibreNMS too old to be counted), data (documents, version check, new runs), router, prefs,
                    settings (attributes of the page), api (corrections), csv, icons, appearance (title, logo,
-                   background and entity icons chosen in « Paramètres »), loops (what is said of a loop), choices (ports and alerts ignored, single power supply wanted, desk switches confirmed), alerts (takes the ignored alerts out of what every view reports),
+                   background and entity icons chosen in « Paramètres »), loops (what is said of a loop), loop-follow (way, story and close readings of a loop put together), choices (ports and alerts ignored, single power supply wanted, desk switches confirmed), alerts (takes the ignored alerts out of what every view reports),
                    inventory (every equipment, followed or seen), written (values written by hand), account and perimeter (dashboards, entities shown), radio, map-* (places and lines of the map), xlsx and download, news (which alerts, in which order), brands (logos: chosen, else those of LibreNMS), os-icons, motion (smooth dragging and resizing)
   components/
     header, header-buttons, back-to-top, toast, bubble (follows the mouse over the ports of a drawing), export (Excel, CSV, PDF)
@@ -55,6 +55,7 @@ ui/
                      tv-settings, catalogue-settings
     loop-band        red scrolling band « Alerte boucle »; `<body>` has the class `has-loop` and the document gets the event
                      `librepulse:loop` while it is shown
+    loop-parts       drawings of the page of a loop: way, ring, chart, story, ports, « C'est quoi, une boucle ? »
     news-band        blue scrolling band of the home page, gives its place to loop-band
     decor, decor-catalogue   decoration of the pages, over the cards found in the page; what each one draws: add one there and its
                      name in `i18n`
@@ -62,7 +63,7 @@ ui/
     tv-*             TV mode: tv-model and tv-parts (shared), one module per layout (tv-sober, tv-control, tv-map with tv-hive for its
                      hexagons, tv-wall, tv-classic with tv-alerts), tv-radio, tv-news
   views/           one module per page: home (+ home-*: tiles, details behind a tile, « À traiter maintenant », widgets), switch
-                   (+ port-sheet), search, map, equipment (tabs, with ups + ups-list and access-points), firewalls, alerts, vlans,
+                   (+ port-sheet), loop, search, map, equipment (tabs, with ups + ups-list and access-points), firewalls, alerts, vlans,
                    networks, traffic, status, server, tv, settings; findings (notable ports, shared)
   i18n/            fr.json, en.json
   css/             base, home, faceplate, port-sheet, map, firewalls, ups, equipment, equipment-home, machine-links, alert-notes, systems, boards, brand, chart, lists, loops, news, tv, tv-layouts, tv-classic, settings, decor
@@ -74,6 +75,7 @@ ui/
 |---|---|---|
 | `#/` | counters, notable ports behind each counter (`?show=desk_switch`, `outages`...), switches by entity | switches, schema, loops |
 | `#/switch/<device_id>?port=<port_id>` | identity, health, faceplate, ports, sheet of a port, CSV export | switches, `devices/<id>.json`, loops |
+| `#/loop/<id>` | where to go, way of the loop up to its port, story, chart; `loop-live.json` read again every 5 s; « Rapport PDF » prints the page | loops, loop_details, loop_live, `devices/<id>.json` |
 | `#/search?q=` | switches, connected devices (name, IP, MAC in any format, vendor), port descriptions | switches, endpoints |
 | `#/map` | links between network devices, firewalls (one node per pair) | links, firewalls |
 | `#/firewalls?view=boxes` | firewalls of every brand: one card per pair, both boxes drawn, switches behind them; table of the boxes, CSV export | firewalls |
@@ -175,7 +177,7 @@ it); a foreign `Origin` is refused. Body at most 256 KiB, `{"action": ..., ...}`
 | `backup` / `delete_backup` `{file}` / `ssl_check` | admin | queues a backup, its deletion, a certificate check |
 | `maintenance` `{command, device_id}` | admin | queues one LibreNMS command of a closed list: `ping`, `poll`, `discover` (with a switch), `fetch_ouis`, `validate`; its output lands in the `maintenance` document while it runs |
 | `restart` `{unit}` | admin | queues a service restart (only when `RESTART_SERVICES = yes`, only listed units, never cron) |
-| `log` `{log, lines}` | admin | the last 200, 500 or 1000 lines of one log of a closed list: `librenms`, `daily`, `collect`, `tasks`, `news`, `desk_map`, `install`, read at once; `web`, `php`, `database`, `cron`, `system`, read by root (`librepulse restarts`) within a minute (a `system_log` request is left when the copy is older than 55 s). Answer: `{state, source, read_at, pending, lines}`, `state` being `ok`, `absent`, `unreadable`, `waiting` or `off` (`SYSTEM_LOGS = no`) |
+| `log` `{log, lines}` | admin | the last 200, 500 or 1000 lines of one log of a closed list: `librenms`, `daily`, `collect`, `tasks`, `news`, `loops`, `desk_map`, `install`, read at once; `web`, `php`, `database`, `cron`, `system`, read by root (`librepulse restarts`) within a minute (a `system_log` request is left when the copy is older than 55 s). Answer: `{state, source, read_at, pending, lines}`, `state` being `ok`, `absent`, `unreadable`, `waiting` or `off` (`SYSTEM_LOGS = no`) |
 
 `type` is a device type of the contract (`""` keeps the recognised type). Documents are changed under a lock and
 renamed in place. Queued actions are files of `REQUESTS_DIR`, at most 50 waiting, the same request waiting once:

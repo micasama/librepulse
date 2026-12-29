@@ -63,7 +63,7 @@ Added in 1.8.0 (LibrePulse 3.3): `catalogue` of a firewall box (`firewalls.json`
 (`equipment.json`): the ports of its model in the NetBox device type library, null when the model is not known for sure. `catalogue` of
 `server.json`: the file in use, its date and where it comes from. `device_catalogue` in the values of `settings.json`.
 `spanning_tree` (`loops.json`); `copper_module` of a port and of a finding, also a reason of `relay` and `watch`; reason `neighbour` of `relay`, with
-`neighbour`: the switch that announces itself and that LibreNMS does not follow.
+`neighbour`: the switch that announces itself and that LibreNMS does not follow. Documents `loop_details` and `loop_live`; `ring` of a loop.
 
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.
@@ -94,6 +94,8 @@ Paths are relative to the data folder the engine writes and the interface reads.
 | `faceplate` | `devices/<device_id>.json` | one switch: device, stack members, ports, connected devices, neighbours, health |
 | `links` | `links.json` | network devices and the links between them (map) |
 | `loops` | `loops.json` | loops and broadcast storms: the ports to unplug, the links that carry the storm, those over for less than a day |
+| `loop_details` | `loop-details.json` | for each storm of `loops`: switches and links it goes through, measurements, story |
+| `loop_live` | `loop-live.json` | written by `librepulse watch-loops` while a probable storm lasts: its ports read every 15 seconds. Missing until a first loop |
 | `ups` | `ups.json` | UPSs followed by LibreNMS, from their sensors: what feeds the output, phases of the input, bypass and output, battery as a whole, alarms, last test, outlets, probes, and `reasons`: what is to be looked at |
 | `equipment` | `equipment.json` | servers, storage and Wi-Fi controllers followed by LibreNMS: processor, memory, volumes, and from their sensors disks, arrays, power supplies, fans, memory modules, probes; `reasons`: what is to be looked at |
 | `brands` | `brands.json` | brands named in `ups` and `equipment`, with the logo the LibreNMS of the site has for them (data address, empty when it has none) |
@@ -199,6 +201,15 @@ lists the links that carry it, never its source. `reading_lost`: the switch stop
 for an hour. `usual_*` is the average of about 7 days, `null` during the first hour. `ports_counted` at 0 means that no
 switch counts the broadcast: silence then proves nothing. `stranger` depends on the MAC tables, read at each discovery
 (6 hours by default): it is often missing at the beginning of a loop.
+`ring`: switches of a loop between switches; `port` is then the end of the cable to unplug first.
+
+**Way of a loop** (`loop-details.json`, `librepulse/analysis/loop_path.py`) — `kind` `port`: the links that carry the storm are followed from
+the switch it comes in by up to the most connected one; `switches` goes from that one to the source, the other switches reached are in
+`spread`. `kind` `ring`: links that carry it in both directions and come back to their starting point; `cut` is the one to unplug first
+(`cut_reason`). A link is read from its other end when a switch no longer answers. What a link carries is what its end `received`,
+else what the other one sent. In `loop-live.json`, `state` is `calm` when the port is off or nothing is left on it for two readings; a
+switch that does not answer proves nothing. Both keep the `id` of the loop.
+
 `spanning_tree` (`librepulse/analysis/spanning_tree.py`): a tree that changes at least 20 times an hour on average, in 9 hours out of 10,
 over the last 24 full hours; the median of its switches is counted, since they all see the same changes (many count one change several times). Empty until 20 of these hours were
 read. LibreNMS does not say by which port a change comes in: the interface gives the commands that do, starting at the root.
