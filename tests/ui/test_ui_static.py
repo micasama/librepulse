@@ -735,5 +735,23 @@ class Texts(unittest.TestCase):
                 self.assertIn(group, groups, f'{name}: codes.{group}')
 
 
+class TreeCommands(unittest.TestCase):
+    def test_every_family_can_follow_a_change(self):
+        """Every family of the command reference has its lines to go back to the source of a spanning tree change,
+        and none of them changes anything on the switch."""
+        with open(os.path.join(ROOT, 'ui', 'components', 'commands.js'), encoding='utf-8') as f:
+            text = f.read()
+        families = set(
+            re.findall(r'^  (\w+): \{$', text[text.index('const FAMILIES') : text.index('const SHEET_LINES')], re.M)
+        )
+        start = text.index('const TREE_LINES')
+        lines = text[start : text.index('\n};', start)]
+        self.assertGreater(len(families), 10)
+        self.assertEqual(set(re.findall(r'^  (\w+): ', lines, re.M)), families)
+        commands = re.findall(r"\), '([^']+)'|[A-Z]+, '([^']+)'", lines)
+        for command in (a or b for a, b in commands):
+            self.assertRegex(command, r'^(show|display) ')
+
+
 if __name__ == '__main__':
     unittest.main()
