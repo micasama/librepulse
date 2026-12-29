@@ -1,6 +1,6 @@
 // home-todo.js - « À traiter maintenant » widget of the home page (3.0.4): what is wrong at the last reading, one line
 // per problem with its switch, its cause and its entity, the most serious first. Same rules as the tiles and the « Avec
-// alertes » filter: unreachable switch, component down, ports in error, outages to watch.
+// alertes » filter: unreachable switch, component down, ports in error, outages to watch; and the programs watched on the servers.
 // micasama - GPL-3.0-or-later
 
 import { html, render } from '../core/html.js';
@@ -8,6 +8,7 @@ import { t, code } from '../core/i18n.js';
 import { duration, number } from '../core/format.js';
 import { link } from '../core/router.js';
 import { broadcast, loopLink, loopsToSee, loopWord, restlessTrees } from '../core/loops.js';
+import { machineLink, machineName, programsToWatch } from '../core/equipment.js';
 import { isIgnored } from '../core/choices.js';
 import { chip } from '../components/ui.js';
 import { outageToWatch } from '../components/faceplate.js';
@@ -25,7 +26,11 @@ function componentsDown(sw) {
 // Problems, most serious first: [{level: critical|warning, rank, weight, sw, text, more, href}]. Nothing is said of the ports and
 // components of a switch that does not answer: their reading is old.
 // loops: document loops.json or null; a loop comes before everything, since it can take the whole network down.
-export function problems(switches, loops = null) {
+// equipment: document equipment.json or null, for the programs watched on the servers.
+export function problems(switches, loops = null, equipment = null) {
+  const programs = (equipment ? equipment.equipment : []).flatMap((m) => programsToWatch(m).map(({ code: kind, item }) => ({
+    level: kind === 'program' ? 'critical' : 'warning', rank: kind === 'program' ? 2 : 3, weight: 0, sw: { name: machineName(m), entity: t(`equipment.kind.${m.kind}`) },
+    text: t(`home.todo.${kind}`, { name: item.name, duration: duration(Math.max(60, Date.now() / 1000 - item.since)) }), more: t(`equipment.programs.kind.${item.kind}`), href: machineLink(m) })));
   const looped = loopsToSee(loops).map((x) => ({ x, sw: switches.find((s) => s.device_id === x.device_id) })).filter(({ sw }) => sw)
     .map(({ x, sw }) => ({ level: x.level === 'probable' ? 'critical' : 'warning', rank: x.level === 'probable' ? -1 : 3, weight: x.broadcast_per_second || 0, sw,
       text: [loopWord(x), x.port_id ? t('loops.port', { port: x.port }) : '', x.broadcast_per_second ? broadcast(x.broadcast_per_second) : ''].filter(Boolean).join(' · '),
@@ -55,11 +60,11 @@ export function problems(switches, loops = null) {
     });
     return found;
   });
-  return [...looped, ...trees, ...rows].sort((a, b) => a.rank - b.rank || b.weight - a.weight || a.sw.name.localeCompare(b.sw.name, undefined, { numeric: true }));
+  return [...looped, ...trees, ...programs, ...rows].sort((a, b) => a.rank - b.rank || b.weight - a.weight || a.sw.name.localeCompare(b.sw.name, undefined, { numeric: true }));
 }
 
 export function fillTodo(article, w, ctx) {
-  const rows = problems(ctx.switches, ctx.loops);
+  const rows = problems(ctx.switches, ctx.loops, ctx.equipment);
   const names = new Map(ctx.entities.map((e) => [e.id, e.name]));
   article.classList.toggle('todo-none', !rows.length);
   render(article.querySelector('.todo-count'), rows.length

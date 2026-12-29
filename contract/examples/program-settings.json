@@ -1,0 +1,32 @@
+{
+ "contract_version": "1.8.0",
+ "document": "program_settings",
+ "generated_at": 1796126400,
+ "machines": {
+  "72": {
+   "minutes": 10,
+   "items": [
+    {
+     "kind": "service",
+     "name": "Print Spooler",
+     "memory_limit_mb": null
+    },
+    {
+     "kind": "service",
+     "name": "Backup agent",
+     "memory_limit_mb": null
+    },
+    {
+     "kind": "process",
+     "name": "sqlservr.exe",
+     "memory_limit_mb": 6144
+    },
+    {
+     "kind": "software",
+     "name": "Antivirus",
+     "memory_limit_mb": null
+    }
+   ]
+  }
+ }
+}

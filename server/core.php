@@ -7,7 +7,7 @@
  *
  *   GET  <base>                 the interface (ui/index.html), for a user signed in to LibreNMS; otherwise the
  *                               LibreNMS sign-in page
- *   GET  <base>data/<document>  a document of the data contract (DATA_DIR), signed-in users (maintenance.json: administrators)
+ *   GET  <base>data/<document>  a document of the data contract (DATA_DIR), signed-in users (maintenance.json and programs/: administrators)
  *   GET  <base>backups/<file>   a backup archive, administrators
  *   POST <base>api              a JSON request {"action": ...}, header X-LibrePulse-Request: 1 (a cross-site form
  *                               cannot send it), same origin. See docs/web-interface.md for the actions.
@@ -17,7 +17,7 @@
  * in the LibrePulse namespace, so that nothing clashes with the global helpers of LibreNMS and Laravel.
  *
  * Changes go to three places only: the dashboards of the user himself (accounts.php), the input documents of the data folder (corrections.json, dns-settings.json,
- * settings.json, news-settings.json), rewritten atomically under a lock, and the requests folder, one JSON file per request, done every
+ * settings.json, news-settings.json, program-settings.json), rewritten atomically under a lock, and the requests folder, one JSON file per request, done every
  * minute by `python3 -m librepulse tasks` (LibreNMS user) or `restarts` (root: service restarts and the end of a
  * system log, nothing else), which check them again.
  *
@@ -44,9 +44,9 @@ const DEVICE_TYPES = [
 const USER_ACTIONS = ['whoami', 'collect', 'set_account'];
 const ADMIN_ACTIONS = ['set_device', 'remove_device', 'set_followed', 'set_naming_pattern', 'remove_naming_pattern', 'set_dns', 'set_news', 'set_settings', 'remove_settings',
     'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart', 'log',
-    'catalogue_update', 'catalogue_import'];
+    'catalogue_update', 'catalogue_import', 'set_programs', 'programs_read'];
 const QUEUED = ['collect', 'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart',
-    'catalogue_update', 'catalogue_import'];
+    'catalogue_update', 'catalogue_import', 'programs_read'];
 // LibreNMS commands an administrator may run (librepulse/server/maintenance.py): name => takes a switch
 const MAINTENANCE = ['ping' => true, 'poll' => true, 'discover' => true, 'fetch_ouis' => false, 'validate' => false];
 const RESTARTABLE = '/^(nginx|apache2|httpd|php[0-9.]*-fpm|mariadb|mysql|mysqld|rrdcached|redis-server|redis|snmpd|librenms)\.service$|^librenms-scheduler\.timer$/';
@@ -73,6 +73,11 @@ const MAX_PENDING = 50;
 const MAX_DEVICES = 20000;
 // corrections.json: devices by MAC address, devices of LibreNMS by id, naming patterns validated
 const CORRECTIONS = ['devices' => 'object', 'followed' => 'object', 'naming_patterns' => 'object'];
+// program-settings.json: programs watched on the servers (librepulse/sources/inputs.py)
+const PROGRAM_KINDS = ['service', 'process', 'software'];
+const PROGRAM_MINUTES = [5, 10, 15, 30, 60];
+const MAX_MACHINES = 1000;
+const MAX_PROGRAMS = 50;
 const MAX_PATTERNS = 500;
 const MAX_LOGOS = 60;
 
@@ -220,10 +225,11 @@ function handle(array $s, string $kind, string $rest, array $user, array $server
         $index();
     }
     if ($kind === 'data') {
-        if (!preg_match('#^(?:[a-z][a-z-]{1,30}|devices/\d{1,9})\.json$#', $rest)) {
+        if (!preg_match('#^(?:[a-z][a-z-]{1,30}|(?:devices|programs)/\d{1,9})\.json$#', $rest)) {
             reply(404, ['error' => 'missing']);
         }
-        if ($rest === 'maintenance.json' && !$user['admin']) {   // output of commands run on the server
+        // output of commands run on the server; what is installed on each server
+        if (($rest === 'maintenance.json' || str_starts_with($rest, 'programs/')) && !$user['admin']) {
             reply(403, ['error' => 'admin']);
         }
         send_file($s['DATA_DIR'] . '/' . $rest, 'application/json; charset=utf-8');
@@ -292,6 +298,10 @@ function api(array $s, array $user, array $server, callable $read): never
     }
     if ($action === 'set_news') {
         news_settings($s['DATA_DIR'], $body);
+        reply(200);
+    }
+    if ($action === 'set_programs') {
+        program_settings($s['DATA_DIR'], $body);
         reply(200);
     }
     if ($action === 'log') {
@@ -605,6 +615,42 @@ function news_settings(string $data, array $body): void
         fn (array $doc) => $clean + ['proxy' => $proxy]);
 }
 
+/** Programs to watch: ['machines' => [device id => ['minutes' => 10, 'items' => [...]]]] replaces these machines only; no item: nothing is watched there. */
+function program_settings(string $data, array $body): void
+{
+    $machines = $body['machines'] ?? null;
+    if (!is_array($machines) || $machines === [] || count($machines) > MAX_MACHINES) {
+        reply(400, ['error' => 'invalid']);
+    }
+    $clean = [];
+    foreach ($machines as $id => $m) {
+        $items = is_array($m) ? ($m['items'] ?? null) : null;
+        if (!preg_match('/^[1-9][0-9]{0,8}$/D', (string)$id) || !is_array($items) || !array_is_list($items) || count($items) > MAX_PROGRAMS
+            || !in_array($m['minutes'] ?? null, PROGRAM_MINUTES, true)) {
+            reply(400, ['error' => 'invalid']);
+        }
+        $kept = [];
+        foreach ($items as $i) {
+            $name = is_array($i) ? text($i['name'] ?? null, 200) : null;
+            $limit = is_array($i) ? ($i['memory_limit_mb'] ?? null) : null;
+            if ($name === null || $name === '' || !in_array($i['kind'] ?? null, PROGRAM_KINDS, true)
+                || ($limit !== null && ($i['kind'] !== 'process' || !is_int($limit) || $limit < 1 || $limit > 16777216))) {
+                reply(400, ['error' => 'invalid']);
+            }
+            $kept[$i['kind'] . '|' . $name] = ['kind' => $i['kind'], 'name' => $name, 'memory_limit_mb' => $limit];
+        }
+        $clean[(string)$id] = ['minutes' => $m['minutes'], 'items' => array_values($kept)];
+    }
+    update_document($data, 'program-settings.json', 'program_settings', ['machines' => 'object'], function (array $doc) use ($clean): array {
+        $all = array_filter($clean + $doc['machines'], fn ($m) => is_array($m) && ($m['items'] ?? []) !== []);   // the keys are numbers: + keeps them
+        if (count($all) > MAX_MACHINES) {
+            reply(400, ['error' => 'invalid']);
+        }
+        ksort($all);
+        return ['machines' => $all];
+    });
+}
+
 function queue(array $s, string $action, array $args, string $user): string
 {
     $folder = $s['REQUESTS_DIR'];
@@ -676,6 +722,9 @@ function queued_args(array $s, array $body): array
                 reply(500, ['error' => 'write']);
             }
             return ['file' => $name];
+        case 'programs_read':
+            $i = $body['device_id'] ?? null;
+            return is_int($i) && $i > 0 && $i < 1000000000 ? ['device_id' => $i] : reply(400, ['error' => 'invalid']);
         case 'maintenance':
             $c = $body['command'] ?? null;
             if (!is_string($c) || !isset(MAINTENANCE[$c])) {

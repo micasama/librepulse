@@ -471,6 +471,10 @@ def member(device: dict[str, Any], address: str, down_since: int | None) -> dict
     )
 
 
+def reason(code: str, level: str, names: list[str]) -> dict[str, Any]:
+    return dict(code=code, level=level, count=len(names), names=[n for n in names if n][:3])
+
+
 def reasons(m: dict[str, Any]) -> list[dict[str, Any]]:
     """What is to be looked at, the most serious first: [{code, level, count, names}]. The readings of a device that does not
     answer are its last ones: they say nothing about now."""
@@ -479,7 +483,7 @@ def reasons(m: dict[str, Any]) -> list[dict[str, Any]]:
     def add(code: str, level: str, names: Iterable[str]) -> None:
         names = list(names)
         if names:
-            out.append(dict(code=code, level=level, count=len(names), names=[n for n in names if n][:3]))
+            out.append(reason(code, level, names))
 
     down = [x for x in m['members'] if not x['reachable']]
     add('offline', 'critical', [x['name'] for x in down if x['device_id'] == m['device_id']])
@@ -556,8 +560,21 @@ def machine(kind: str, group: list[dict[str, Any]]) -> dict[str, Any]:
         or m['memory_percent'] is not None
     )
     m['reasons'] = reasons(m)
+    m['programs'] = None
+    return with_health(m)
+
+
+def with_health(m: dict[str, Any]) -> dict[str, Any]:
     m['health'] = m['reasons'][0]['level'] if m['reasons'] else 'ok' if m['detailed'] else 'unknown'
     return m
+
+
+def add_programs(m: dict[str, Any], programs: dict[str, Any], found: Iterable[tuple[str, str, list[str]]]) -> None:
+    """The watched programs of a machine (analysis/programs.py) and what they add to its reasons."""
+    m['programs'] = programs
+    m['reasons'] += [reason(code, level, names) for code, level, names in found]
+    m['reasons'].sort(key=lambda r: SEVERITY.index(r['level']))
+    with_health(m)
 
 
 KINDS = ('server', 'storage', 'printer', 'wifi_controller', 'other')

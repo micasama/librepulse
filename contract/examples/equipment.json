@@ -109,7 +109,54 @@
    "sessions": 2,
    "processes": 146,
    "consumables": [],
-   "catalogue": null
+   "catalogue": null,
+   "programs": {
+    "list": "ok",
+    "list_read_at": 1796104800,
+    "minutes": 10,
+    "items": [
+     {
+      "kind": "service",
+      "name": "Print Spooler",
+      "state": "running",
+      "since": 1795089600,
+      "count": null,
+      "memory_bytes": null,
+      "memory_limit_bytes": null,
+      "version": ""
+     },
+     {
+      "kind": "service",
+      "name": "Backup agent",
+      "state": "waiting",
+      "since": 1796126100,
+      "count": null,
+      "memory_bytes": null,
+      "memory_limit_bytes": null,
+      "version": ""
+     },
+     {
+      "kind": "process",
+      "name": "sqlservr.exe",
+      "state": "running",
+      "since": 1795089600,
+      "count": 1,
+      "memory_bytes": 4402341478,
+      "memory_limit_bytes": 6442450944,
+      "version": ""
+     },
+     {
+      "kind": "software",
+      "name": "Antivirus",
+      "state": "present",
+      "since": 1795089600,
+      "count": null,
+      "memory_bytes": null,
+      "memory_limit_bytes": null,
+      "version": "12.4"
+     }
+    ]
+   }
   },
   {
    "device_id": 70,
@@ -556,7 +603,8 @@
    "sessions": null,
    "processes": null,
    "consumables": [],
-   "catalogue": null
+   "catalogue": null,
+   "programs": null
   },
   {
    "device_id": 71,
@@ -961,7 +1009,8 @@
    "sessions": null,
    "processes": null,
    "consumables": [],
-   "catalogue": null
+   "catalogue": null,
+   "programs": null
   },
   {
    "device_id": 76,
@@ -1016,7 +1065,8 @@
    "sessions": null,
    "processes": null,
    "consumables": [],
-   "catalogue": null
+   "catalogue": null,
+   "programs": null
   },
   {
    "device_id": 74,
@@ -1087,7 +1137,8 @@
    "sessions": null,
    "processes": null,
    "consumables": [],
-   "catalogue": null
+   "catalogue": null,
+   "programs": null
   },
   {
    "device_id": 73,
@@ -1277,7 +1328,8 @@
    "sessions": null,
    "processes": null,
    "consumables": [],
-   "catalogue": null
+   "catalogue": null,
+   "programs": null
   },
   {
    "arrays": [],
@@ -1385,7 +1437,8 @@
    "temperatures": [],
    "volumes": [],
    "wifi": null,
-   "catalogue": null
+   "catalogue": null,
+   "programs": null
   },
   {
    "device_id": 75,
@@ -1445,7 +1498,8 @@
    "sessions": null,
    "processes": null,
    "consumables": [],
-   "catalogue": null
+   "catalogue": null,
+   "programs": null
   },
   {
    "arrays": [],
@@ -1500,7 +1554,8 @@
    "temperatures": [],
    "volumes": [],
    "wifi": null,
-   "catalogue": null
+   "catalogue": null,
+   "programs": null
   }
  ]
 }

@@ -16,6 +16,7 @@ checked in LibreNMS, commands with fixed arguments. Service restarts are not don
     ssl_check      check the HTTPS certificate now
     catalogue_update  download the catalogue of the device ports (sources/catalogue.py) from an https address
     catalogue_import  the same from a file sent by the page, left beside the requests
+    programs_read  read again the services, processes and software of one server (sources/programs.py)
     maintenance    run one LibreNMS command of a closed list and keep its output (maintenance.py)
 
 micasama - GPL-3.0-or-later
@@ -37,18 +38,21 @@ from typing import Any
 
 from .. import VERSION
 from ..analysis import networks as N
+from ..analysis import programs as G
+from ..analysis import systems
 from ..anomalies import AnomalyLog
 from ..librenms import LibreNMSError, open_librenms
 from ..librenms import settings as db_settings
 from ..outputs.documents import Writer
-from ..sources import catalogue, dns, feeds, inputs
+from ..sources import catalogue, dns, feeds, inputs, programs
 from ..sources import memory as M
+from ..sources.snmp import Snmp
 from . import backup, certificate, files, maintenance, news, status
 from .lnms import discovery_command
 
 ACTIONS = (
     'collect', 'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance',
-    'catalogue_update', 'catalogue_import',
+    'catalogue_update', 'catalogue_import', 'programs_read',
 )  # fmt: skip
 ROOT_ACTIONS = ('restart',)
 SYSTEM_LOG = 'system_log'  # also done by root; not shown among the requests: repeated while a log is on screen
@@ -531,6 +535,28 @@ def _catalogue(ctx: Context) -> dict[str, Any] | None:
     )
 
 
+def _programs_read(ctx: Context, args: dict) -> tuple[str, str, str]:
+    device_id = args.get('device_id')
+    if not isinstance(device_id, int) or isinstance(device_id, bool) or not 0 < device_id < 10**9:
+        return 'refused', '', 'invalid server'
+    target = str(device_id)
+    if not ctx.conf.programs:
+        return 'refused', target, 'PROGRAMS = no'
+    lnms = _open_librenms(ctx)
+    try:
+        device = lnms.device(device_id) if lnms.enabled_device_ids([device_id]) else None
+    finally:
+        lnms.db.close()
+    system = systems.system(device, []) if device and device.get('type') == 'server' else None
+    if not system or system['family'] in G.NO_SYSTEM:
+        return 'refused', target, 'not a server with a known system'
+    data, now = ctx.paths['DATA_DIR'], int(ctx.now())
+    body = programs.refresh(Snmp(ctx.paths['LIBRENMS_DIR'], AnomalyLog()), data, device_id, system['family'], now)
+    Writer(data, now, AnomalyLog()).write('programs', programs.path_of(device_id), body)
+    count = sum(len(body[k]) for k in programs.LIST_KEYS)
+    return ('done' if body['state'] == 'ok' else 'failed'), target, f'{body["state"]}: {count} names'
+
+
 HANDLERS = dict(
     collect=_collect,
     mac_refresh=_mac_refresh,
@@ -542,6 +568,7 @@ HANDLERS = dict(
     maintenance=_maintenance,
     catalogue_update=_catalogue_update,
     catalogue_import=_catalogue_import,
+    programs_read=_programs_read,
 )
 
 
@@ -616,6 +643,8 @@ def _target(req: dict[str, Any]) -> str:
     for key in ('unit', 'network', 'file', 'url'):
         if isinstance(a.get(key), str) and not CATALOGUE_UPLOAD.fullmatch(a[key]):
             return a[key][:80]
+    if req.get('action') == 'programs_read':
+        return str(a.get('device_id') or '')[:20]
     if isinstance(a.get('command'), str):
         return f"{a['command']} {a.get('device_id') or ''}".strip()[:80]
     if isinstance(a.get('device_ids'), list):

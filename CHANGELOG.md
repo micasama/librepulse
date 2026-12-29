@@ -11,7 +11,13 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   indicative, c'est écrit sous le dessin. Les façades de LibrePulse, les ports relevés par LibreNMS et vos choix passent toujours avant : aucune façade actuelle ne change.
 - **Paramètres › Façades › Catalogue des façades** : le couper, le mettre à jour depuis une adresse, ou importer un fichier sur un serveur
   sans Internet. Le catalogue (5 195 modèles) est livré avec LibrePulse ; données de la communauté NetBox, licence CC0, sans les photos.
-- Contrat de données 1.8.0 : `catalogue` dans `firewalls.json`, `equipment.json` et `server.json` ; `device_catalogue` dans `settings.json`.
+- **Programmes surveillés sur les serveurs** : services Windows, processus et logiciels installés, lus en SNMP par LibreNMS, sans agent. Sur
+  la fiche d'un serveur, « Choisir quoi surveiller » montre ce qui y tourne ; un administrateur coche ce qui doit toujours être là, avec un
+  seuil de mémoire facultatif pour un processus, et peut le demander aussi sur les autres machines. Un programme arrêté depuis
+  10 minutes (réglable) est signalé sur la fiche, la page « Équipements » et « À traiter maintenant », avec le bouton « Ignorer ».
+  Linux : processus et logiciels seulement, après une ligne à ajouter à `snmpd.conf`. `PROGRAMS = no` dans les réglages coupe ces lectures.
+- Contrat de données 1.8.0 : `catalogue` dans `firewalls.json`, `equipment.json` et `server.json` ; `device_catalogue` dans `settings.json` ;
+  `programs` et ses alertes dans `equipment.json`, documents `programs/<id>.json` et `program-settings.json`.
 
 **Boucles réseau** (réglages vérifiés sur 30 jours de mesures d'un vrai réseau)
 - **Port d'ordinaire calme** : l'alerte rouge part dès 300 paquets de broadcast par seconde s'il reçoit au moins 20 fois son habitude, au lieu

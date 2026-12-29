@@ -159,6 +159,12 @@ class Api(unittest.TestCase):
             f.write('{}')
         self.assertEqual(self.call('data/maintenance.json', 'reader')[0], 403)
         self.assertEqual(self.call('data/maintenance.json', 'admin')[0], 200)
+        os.makedirs(os.path.join(self.dirs['data'], 'programs'), exist_ok=True)
+        with open(os.path.join(self.dirs['data'], 'programs', '72.json'), 'w', encoding='utf-8') as f:
+            f.write('{}')  # what is installed on a server
+        self.assertEqual(self.call('data/programs/72.json', 'reader')[0], 403)
+        self.assertEqual(self.call('data/programs/72.json', 'admin')[0], 200)
+        self.assertEqual(self.call('data/programs/../maintenance.json', 'reader')[0] // 100, 4)
 
     def test_logs(self):
         def log(name, lines=200, who='admin'):
@@ -543,6 +549,51 @@ class Api(unittest.TestCase):
         with open(os.path.join(self.dirs['data'], 'news-settings.json'), encoding='utf-8') as f:
             self.assertEqual(json.load(f), doc, 'a refused request changes nothing')
 
+    def test_programs_to_watch(self):
+        def saved():
+            with open(os.path.join(self.dirs['data'], 'program-settings.json'), encoding='utf-8') as f:
+                return json.load(f)
+
+        def item(kind='service', name='Print Spooler', limit=None):
+            return dict(kind=kind, name=name, memory_limit_mb=limit)
+
+        def send(machines, who='admin'):
+            return self.api({'action': 'set_programs', 'machines': machines}, who)[0]
+
+        java = item('process', 'java.exe', 6144)
+        self.assertEqual(send({'72': dict(minutes=10, items=[item(), java, item()])}), 200)
+        doc = saved()
+        self.assertEqual((doc['document'], doc['contract_version']), ('program_settings', '1.8.0'))
+        self.assertEqual(doc['machines'], {'72': dict(minutes=10, items=[item(), java])})
+        # one machine at a time: the others stay
+        self.assertEqual(send({'9': dict(minutes=5, items=[item(name='Écoute')])}), 200)
+        self.assertEqual(set(saved()['machines']), {'72', '9'})
+        self.assertEqual(send({'72': dict(minutes=10, items=[])}), 200)
+        self.assertEqual(set(saved()['machines']), {'9'})
+        before = saved()
+        good = dict(minutes=10, items=[item()])
+        for wrong in (
+            {},
+            'x',
+            {'0': good},
+            {'../1': good},
+            {'72': 'x'},
+            {'72': good | dict(minutes=11)},
+            {'72': good | dict(minutes='10')},
+            {'72': good | dict(items='x')},
+            {'72': good | dict(items=[item('driver')])},
+            {'72': good | dict(items=[item(name=' ')])},
+            {'72': good | dict(items=[item(name='x' * 201)])},
+            {'72': good | dict(items=[item(limit=10)])},
+            {'72': good | dict(items=[item('process', 'x', 0)])},
+            {'72': good | dict(items=[item('process', 'x', 1.5)])},
+            {'72': good | dict(items=[item(name=f's{i}') for i in range(51)])},
+        ):
+            with self.subTest(wrong=str(wrong)[:80]):
+                self.assertEqual(send(wrong), 400)
+        self.assertEqual(send({'72': good}, 'reader'), 403)
+        self.assertEqual(saved(), before, 'a refused request changes nothing')
+
     # ------------------------------------------------------------------ requests
     def test_requests_are_checked_then_queued(self):
         ok = [
@@ -554,6 +605,7 @@ class Api(unittest.TestCase):
             ),
             ({'action': 'restart', 'unit': 'php8.4-fpm.service'}, {'unit': 'php8.4-fpm.service'}),
             ({'action': 'ssl_check', 'extra': 'ignored'}, {}),
+            ({'action': 'programs_read', 'device_id': 72, 'x': 1}, {'device_id': 72}),
             ({'action': 'maintenance', 'command': 'ping', 'device_id': 3, 'x': 1}, {'command': 'ping', 'device_id': 3}),
         ]
         for body, args in ok:
