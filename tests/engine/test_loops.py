@@ -6,6 +6,7 @@ accused, and an ordinary network stays silent.
 micasama - GPL-3.0-or-later
 """
 
+import json
 import os
 import sys
 import tempfile
@@ -16,6 +17,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, ROOT)
 
 from librepulse.analysis import loops as L  # noqa: E402
+from librepulse.analysis import spanning_tree as ST  # noqa: E402
 from librepulse.analysis.faceplate import drop_unplugged_own_cables  # noqa: E402
 from librepulse.anomalies import AnomalyLog  # noqa: E402
 from librepulse.config import EngineConfig  # noqa: E402
@@ -113,8 +115,28 @@ class Loops(unittest.TestCase):
         self.assertEqual(run(memory=known, p207=1500)[0]['loops'], [])
 
     def test_far_above_the_usual_rate_is_only_possible(self):
-        body, _ = run(memory=learnt(), p207=900)
+        body, _ = run(memory=learnt(), p208=250)
         self.assertEqual([(x['level'], x['reason']) for x in body['loops']], [('possible', 'jump')])
+
+    def test_a_quiet_port_does_not_wait_for_the_threshold(self):
+        body, known = run(memory=learnt(), p208=350, p124=370, p224=370)
+        self.assertEqual([(x['port_id'], x['level'], x['reason']) for x in body['loops']], [(208, 'probable', 'storm')])
+        self.assertEqual(L.usual_of(known['usual']['208']), 3, 'a storm is not learnt as usual')
+        self.assertEqual(run(None, known, NOW + POLL, p208=200)[0]['loops'][0]['state'], 'active', 'it slows down')
+        self.assertEqual(run(memory=learnt(), p207=700)[0]['loops'], [], 'not that far above its usual rate')
+        self.assertEqual(run(p208=350)[0]['loops'], [], 'usual rate not known yet')
+
+    def test_a_quiet_link_carries_it_too(self):
+        (loop,) = run(memory=learnt(), p124=900)[0]['loops']
+        self.assertEqual((loop['device_id'], loop['level'], loop['seen_on']['port_id']), (2, 'probable', 124))
+
+    def test_counters_that_jump_together(self):
+        fast = port(303, speed_bps=10_000_000_000)
+        ports = [port(301), port(302), fast]
+        body, _ = run([switch(3, 'edge', *ports)], p301=170e6, p302=150e6, p303=9e6)
+        self.assertEqual((body['loops'], body['ports_counted']), ([], 0))
+        body, _ = run([switch(3, 'edge', *ports)], p301=170e6, p302=5, p303=9e6)
+        self.assertEqual([x['port_id'] for x in body['loops']], [303], 'one wrong port does not silence the switch')
 
     def test_a_storm_seen_only_on_a_link_is_followed_to_its_switch(self):
         body, _ = run(memory=learnt(), p124=17_900)
@@ -166,6 +188,20 @@ class Loops(unittest.TestCase):
         self.assertEqual(levels(aggregate='BAGG1'), [])
         self.assertEqual(levels(oper_status='down'), [])
 
+    def test_blocked_before_it_was_plugged(self):
+        def found(discovered, changed, up_at=None):
+            sw = [switch(1, 'core', port(101, stp_state='blocking', status_changed_at=changed))]
+            read = readings(NOW, **QUIET)
+            read.discovered.update(discovered)
+            read.up_at.update(up_at or {})
+            return [x['level'] for x in L.detect(sw, read, {}, 1000, NOW)[0]['loops']]
+
+        self.assertEqual(found({1: NOW - 3600}, NOW - 7200), ['held'])
+        self.assertEqual(found({1: NOW - 3600}, None), ['held'])
+        self.assertEqual(found({1: NOW - 7200}, NOW - 3600), [], 'the state is the one of the port when it was off')
+        self.assertEqual(found({1: NOW - 7200}, None, {101: NOW - 3600}), [], 'known from the event log')
+        self.assertEqual(found({1: NOW - 5 * 86400}, NOW - 9 * 86400), [], 'read too long ago')
+
     def test_cable_back_to_the_same_switch(self):
         looped = [switch(1, 'core', port(101, neighbours=to(1, 'core', 'GE1/0/2')), port(102))]
         body, _ = run(looped)
@@ -213,6 +249,54 @@ class Loops(unittest.TestCase):
             bad = store.load(memory.LOOPS)
             self.assertEqual((bad['incidents'], bad['usual']), ({}, {}))
         self.assertEqual(EngineConfig().broadcast_storm, L.DEFAULT_THRESHOLD)
+
+
+class SpanningTree(unittest.TestCase):
+    """A tree that changes all day and all night is reported, one that changes when people arrive is not."""
+
+    def replay(self, changes, hours=26, switches=3, reachable=lambda dev, at: True, totals=None):
+        """changes(second of the day) -> True at the minutes when the tree changes."""
+        kept, total, found = {}, 1000, []
+        start = NOW - NOW % 3600
+        for at in range(start, start + hours * 3600, POLL):
+            total += sum(1 for s in range(at - POLL, at, 60) if changes(s % 86400))
+            sws = [switch(d, f'sw-{d}', reachable=reachable(d, at)) for d in range(1, switches + 1)]
+            trees = {
+                d: dict(changes=(totals or {}).get(d, lambda t, _: t)(total, at), root='0016440000aa')
+                for d in range(1, switches + 1)
+            }
+            found, kept = ST.watch(sws, trees, {'0016440000aa': 1}, json.loads(json.dumps(kept)), at)
+        return found
+
+    def test_changes_day_and_night(self):
+        (found,) = self.replay(lambda s: s % 120 == 0)
+        self.assertEqual((found['root'], found['root_device_id'], found['switches']), ('sw-1', 1, 3))
+        self.assertEqual((found['changes_24h'], found['hours_moving']), (720, 24))
+
+    def test_working_hours_only(self):
+        self.assertEqual(self.replay(lambda s: 7 * 3600 <= s < 19 * 3600), [])  # one a minute, but not at night
+        self.assertEqual(self.replay(lambda s: s % 1200 == 0), [])  # 3 an hour: not worth a line
+
+    def test_not_before_a_whole_night_was_read(self):
+        self.assertEqual(self.replay(lambda s: s % 120 == 0, hours=19), [])
+
+    def test_repaired(self):
+        this = NOW // 3600
+        hours = {this - n: 20 for n in range(1, 25)}
+        self.assertIsNotNone(ST.restless(hours, NOW))
+        self.assertIsNone(ST.restless(hours | {this - 1: 0, this - 2: 0}, NOW))  # quiet for two hours
+
+    def test_one_switch_does_not_decide_for_the_tree(self):
+        restarted = lambda total, at: total % 700  # noqa: E731
+        (found,) = self.replay(lambda s: s % 120 == 0, totals={2: restarted})
+        self.assertEqual(found['changes_24h'], 720)
+        self.assertEqual(self.replay(lambda s: False, totals={2: lambda t, at: at // 60}), [])
+        (found,) = self.replay(lambda s: s % 120 == 0, reachable=lambda dev, at: dev != 3)
+        self.assertEqual(found['changes_24h'], 720)
+
+    def test_memory_is_kept_by_its_validator(self):
+        entry = ST.count(ST.count(None, 5, NOW), 9, NOW + POLL)
+        self.assertEqual(memory.CLEAN[memory.LOOPS](dict(changes={'1': entry, '2': 'x'}))['changes'], {'1': entry})
 
 
 if __name__ == '__main__':

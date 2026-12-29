@@ -81,6 +81,8 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
   Disques, alimentations, ventilateurs, processeurs, mémoire et volumes de chaque machine. Chaque port mène à celui du switch :
   câbles dessinés, fiche au clic. Nom, lieu, marque et modèle s'écrivent à la main quand SNMP ne les donne pas. Un serveur et sa
   carte de gestion (iDRAC, iLO…) sont réunis quand leur numéro de série est le même.
+- **Programmes des serveurs** : services Windows, processus et logiciels à surveiller, choisis dans la liste lue en SNMP, sans agent.
+  Un programme arrêté est signalé sur la fiche du serveur et sur l'accueil.
 - **Alertes et ports à ignorer** : une panne connue s'ignore avec un commentaire obligatoire, gardé avec son auteur et sa date ;
   elle revient si elle s'aggrave. Un port qui coupe normalement s'ignore aussi : ses erreurs et une boucle restent signalées.
 - **Switchs non suivis** : un port qui mène à un switch absent de LibreNMS est signalé, avec la façon de l'ajouter.

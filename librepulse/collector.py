@@ -10,6 +10,7 @@ micasama - GPL-3.0-or-later
 
 from __future__ import annotations
 
+import concurrent.futures as cf
 import dataclasses
 import fcntl
 import os
@@ -31,6 +32,8 @@ from .analysis import network_health as H
 from .analysis import networks as N
 from .analysis import ports as P
 from .analysis import printers as R
+from .analysis import programs as G
+from .analysis import spanning_tree as ST
 from .analysis import systems as S
 from .analysis import topology as T
 from .analysis import ups as U
@@ -45,6 +48,7 @@ from .librenms.queries import MAC_MAX_AGE_DAYS
 from .outputs.documents import Writer
 from .sources import catalogue, inputs, librenms_config
 from .sources import memory as M
+from .sources import programs as reader
 from .sources.brands import logos
 from .sources.dns import ReverseDns
 from .sources.snmp import OID_MAU, OID_POE, Snmp, parse_mau, parse_poe
@@ -55,6 +59,9 @@ DNS_BUDGET_SECONDS = 45
 QUICK_DNS_SECONDS = 5
 MAX_DESK_SWITCH_MACS = 60
 PROGRESS_STEPS = 5
+PROGRAM_LISTS_EVERY = 86400
+PROGRAM_LISTS_PER_RUN = 6  # the servers are not all asked for their list by the same run
+PROGRAM_READERS = 4
 OUTAGE_DAYS = 30  # outages counted on the sheet of a server
 SETTINGS_SECONDS = 86400  # settings of LibreNMS read again (health report)
 GATEWAY_NETWORKS = 2  # an address of a network device that answers in several networks is a gateway
@@ -280,6 +287,8 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
     for m in equipment:  # servers, storage and printers have their own drawings
         unknown = m['kind'] in ('other', 'wifi_controller')
         m['catalogue'] = catalogue.find(known, m['brand'], m['model'], len(m['ports'])) if unknown else None
+    if conf.programs:
+        _programs(conf, opt, mem, log, writer, equipment, now, librenms_dir)
     writer.write('ups', 'ups.json', dict(ups=ups))
     writer.write('equipment', 'equipment.json', dict(equipment=equipment))
     brands = {x['brand'] for x in ups + equipment} | inputs.brands(os.path.join(opt.data_dir, 'corrections.json'))
@@ -521,11 +530,29 @@ def _switches(
 def _loops(lnms: LibreNMS, conf, switches: list, memory: dict[str, Any], now: int) -> tuple[dict, dict]:
     """(body of the `loops` document, memory of the next run); the faceplates receive the broadcast of their ports."""
     packets = lnms.broadcast_rates()
-    readings = L.Readings(packets, lnms.topology_changes(), lnms.forward_transitions())
+    blocked = [
+        p['port_id']
+        for sw in switches
+        for p in sw['ports']
+        if p['stp_state'] == 'blocking' and p['oper_status'] == 'up' and p['medium'] == 'rj45'
+    ]
+    readings = L.Readings(
+        packets,
+        lnms.topology_changes(),
+        lnms.forward_transitions(),
+        lnms.discovery_times(),
+        lnms.ports_up_at(blocked, L.STP_FRESH_SECONDS),
+    )
+    trees = {dev: dict(tree, root=C.bridge_address(tree['root']) or '') for dev, tree in lnms.spanning_trees().items()}
+    owners = {C.bridge_address(r['bridgeAddress']): r['device_id'] for r in lnms.bridge_addresses()}
+    changing, hours = ST.watch(switches, trees, owners, memory.get('changes') or {}, now)
     body, memory = L.detect(switches, readings, memory, conf.broadcast_storm, now)
+    body['spanning_tree'] = changing
+    memory['changes'] = hours
     for sw in switches:
+        rates = L.received_by(packets, sw['ports'], now)
         for p in sw['ports']:
-            p['broadcast_in_per_second'] = L.received(packets.get(p['port_id']), p, now)
+            p['broadcast_in_per_second'] = rates[p['port_id']]
     storms = [x for x in body['loops'] if x['reason'] == 'storm' and x['state'] == 'active' and x['port_id']]
     if storms:
         _strangers(lnms, storms)
@@ -651,6 +678,63 @@ def _equipment(lnms: LibreNMS, elsewhere: list[int], log: AnomalyLog) -> list[di
     return Q.machines(_one_by_one(devices, read, log))
 
 
+def _programs(
+    conf, opt: Options, mem: M.Memory, log: AnomalyLog, writer: Writer, equipment: list, now: int, librenms_dir: str
+) -> None:
+    """The programs watched on the servers (m['programs']), and the list of a few machines read again when a day old."""
+    machines = {m['device_id']: m for m in equipment if G.eligible(m)}
+    reader.remove_stale(opt.data_dir, set(machines))
+    chosen = inputs.programs(os.path.join(opt.data_dir, 'program-settings.json'), log)
+    chosen = {dev: c for dev, c in chosen.items() if dev in machines}
+    past = mem.load(M.PROGRAMS)
+    lists = {dev: reader.load(opt.data_dir, dev) for dev in machines}
+    up = [dev for dev, m in machines.items() if m['reachable']]
+    snmp = Snmp(librenms_dir, log)
+    can_read = bool(up) and not opt.quick and snmp.available()
+
+    def asked_at(dev: int) -> int:
+        return (lists[dev] or {}).get('asked_at', 0)
+
+    def fresh(dev: int) -> tuple[int, dict[str, Any]]:
+        return dev, reader.refresh(snmp, opt.data_dir, dev, machines[dev]['os']['family'], now)
+
+    def running(dev: int) -> tuple[int, dict[str, Any]]:
+        kinds = sorted({i['kind'] for i in chosen[dev]['items']} - {'software'})
+        return dev, reader.read(snmp, dev, kinds)[1] if kinds else {}
+
+    found: dict[int, dict[str, Any]] = {}
+    if can_read:
+        due = sorted((d for d in up if now - asked_at(d) >= PROGRAM_LISTS_EVERY), key=lambda d: (asked_at(d), d))
+        with cf.ThreadPoolExecutor(PROGRAM_READERS) as ex:
+            for dev, body in ex.map(fresh, due[:PROGRAM_LISTS_PER_RUN]):
+                lists[dev] = body
+                writer.write('programs', reader.path_of(dev), body)
+            found = dict(ex.map(running, [d for d in up if d in chosen]))
+
+    memory = {}
+    for dev, m in machines.items():
+        known = lists[dev] or {}
+        items: list[dict[str, Any]] = []
+        if dev in chosen:
+            was = past.get(str(dev), {})
+            read = {k: v or None for k, v in found.get(dev, {}).items()}
+            read['software'] = known.get('software') or None
+            if not m['reachable']:
+                was, read = G.silent(was), {}
+            items, memory[str(dev)] = G.judge(chosen[dev], read, was, now)
+        Q.add_programs(
+            m,
+            dict(
+                list=known.get('state', 'never'),
+                list_read_at=known.get('read_at') or None,
+                minutes=chosen[dev]['minutes'] if dev in chosen else G.DEFAULT_MINUTES,
+                items=items,
+            ),
+            G.reasons(items),
+        )
+    mem.save(M.PROGRAMS, memory)
+
+
 def _read_switch(lnms: LibreNMS, dev: int, activity: dict, followed: set[int]) -> F.SwitchData | None:
     device = lnms.device(dev)
     if device is None:
@@ -722,6 +806,12 @@ def _relays(switches: list[dict[str, Any]], behind: list[dict[str, Any]]) -> Non
     for sw in switches:
         for p in sw['ports']:
             p['relay'] = relay(p, p['devices'] or by_port.get(p['port_id'], []))
+            if p['relay'] and p['relay']['neighbour']:
+                p['desk_switch'] = None  # it announces itself: nothing to suspect any more, one line is enough
+        known = {p['port_id'] for p in sw['ports'] if p['relay'] and p['relay']['neighbour']}
+        sw['summary']['findings'] = [
+            f for f in sw['summary']['findings'] if f['kind'] != 'desk_switch' or f['port_id'] not in known
+        ]
         sw['summary']['findings'] += [finding(p, P.connected_to(p)) for p in sw['ports'] if p['relay']]
 
 

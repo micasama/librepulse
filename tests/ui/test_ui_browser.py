@@ -163,6 +163,10 @@ def trapped_examples(folder):
     server['cpu_model'] = server['serial'] = server['supplies'][0]['name'] = server['fans'][0]['name'] = TRAP
     nas['brand'] = nas['volumes'][0]['name'] = nas['states'][0]['text'] = nas['temperatures'][0]['name'] = TRAP
     nas['members'][0]['system'] = nas['members'][0]['version'] = machines[76]['name'] = TRAP2
+    watched = machines[72]['programs']['items']
+    watched[0]['name'] = watched[3]['version'] = docs['programs.json']['services'][1]['name'] = TRAP
+    watched[1]['name'] = docs['programs.json']['software'][0]['version'] = TRAP2
+    docs['program-settings.json']['machines']['72']['items'][0]['name'] = TRAP
     docs['networks.json']['networks'][0]['example_name'] = TRAP
     loop = docs['loops.json']['loops'][0]
     loop['description'] = loop['stranger']['name'] = TRAP
@@ -194,9 +198,11 @@ def trapped_examples(folder):
     srv['dns_tests'][0]['results'][0]['name'] = TRAP
     docs['dns-settings.json']['servers'][0]['name'] = TRAP2
     docs['corrections.json']['devices']['00:16:46:00:00:01']['name'] = TRAP
-    os.makedirs(os.path.join(folder, 'devices'))
+    places = {'faceplate.json': ('devices', '2.json'), 'programs.json': ('programs', '72.json')}
+    for place, _ in places.values():
+        os.makedirs(os.path.join(folder, place))
     for name, doc in docs.items():
-        target = os.path.join(folder, 'devices', '2.json') if name == 'faceplate.json' else os.path.join(folder, name)
+        target = os.path.join(folder, *places.get(name, (name,)))
         with open(target, 'w', encoding='utf-8') as f:
             json.dump(doc, f)
 
@@ -379,7 +385,7 @@ class Browser(unittest.TestCase):
     def without_loops(self, page):
         """The loop of the examples adds a tile and a line of its own to the home page."""
         with open(os.path.join(EXAMPLES, 'loops.json'), encoding='utf-8') as f:
-            doc = {**json.load(f), 'loops': [], 'transit': []}
+            doc = {**json.load(f), 'loops': [], 'transit': [], 'spanning_tree': []}
         page.route(re.compile(r'/data/loops\.json'), lambda route: route.fulfill(json=doc))
 
     def visit(self, page, view):
@@ -1441,6 +1447,32 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.problems, [])
         page.context.close()
 
+    def test_spanning_tree_that_keeps_changing(self):
+        """The tile comes by itself without any loop, and its detail says how to go back to the source (3.3)."""
+        with open(os.path.join(EXAMPLES, 'loops.json'), encoding='utf-8') as f:
+            doc = {**json.load(f), 'loops': [], 'transit': []}
+        with open(os.path.join(EXAMPLES, 'switches.json'), encoding='utf-8') as f:
+            switches = json.load(f)
+        root = {'device_id': doc['spanning_tree'][0]['root_device_id'], 'name': 'core-1', 'os': 'comware'}
+        switches['switches'].append({**switches['switches'][0], **root})
+        page = self.page('fr-FR')
+        page.route(re.compile(r'/data/loops\.json'), lambda route: route.fulfill(json=doc))
+        page.route(re.compile(r'/data/switches\.json'), lambda route: route.fulfill(json=switches))
+        self.visit(page, '#/')
+        self.assertEqual(page.locator('.lp-loop-band').count(), 0)  # never the red band
+        tile = page.locator('#tiles [data-tile-id="loops"]')
+        expect(tile).to_contain_text('612')  # the number counts up on the first display
+        tile.click()
+        page.wait_for_selector('#tile-detail.open')
+        box = page.locator('.tree-alert')
+        for words in ('Le réseau se réorganise sans arrêt', '612 signaux en 24 h', 'la nuit aussi'):
+            self.assertIn(words, box.inner_text())
+        box.locator('summary').first.click()
+        for words in ('sa « racine »', 'core-1', 'HPE Comware', 'display stp tc'):
+            self.assertIn(words, box.inner_text())
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
     def test_loop_on_the_switch_cards(self):
         """A card says that a loop is likely or possible, names the port and opens on it (3.2.1)."""
         with open(os.path.join(EXAMPLES, 'switches.json'), encoding='utf-8') as f:
@@ -1479,7 +1511,8 @@ class Browser(unittest.TestCase):
             doc = json.load(f)
         page = self.page('fr-FR')
         try:
-            for change in (lambda: os.remove(path), lambda: write(path, []), lambda: write(path, {**doc, 'loops': []})):
+            quiet = {**doc, 'loops': [], 'spanning_tree': []}
+            for change in (lambda: os.remove(path), lambda: write(path, []), lambda: write(path, quiet)):
                 change()
                 self.visit(page, '#/')
                 page.wait_for_timeout(200)
@@ -1865,6 +1898,106 @@ class Browser(unittest.TestCase):
         finally:
             with open(settings, 'w', encoding='utf-8') as f:
                 f.write(common)
+        page.context.close()
+
+    def test_programs_of_a_server(self):
+        """Programs watched on a server: its page, its card, the home page, and the choice of what to watch."""
+        page = self.page('fr-FR')
+        self.without_loops(page)
+        docs, now = {}, int(time.time())
+        for name in ('equipment', 'programs', 'program-settings', 'server'):
+            with open(os.path.join(EXAMPLES, name + '.json'), encoding='utf-8') as f:
+                docs[name] = json.load(f)
+        machine = next(m for m in docs['equipment']['equipment'] if m['device_id'] == 72)
+        service = machine['programs']['items'][1]
+        service.update(state='stopped', since=now - 840)
+        machine.update(
+            health='critical', reasons=[dict(code='program', level='critical', count=1, names=['Backup agent'])]
+        )
+        twin = json.loads(json.dumps(machine)) | dict(device_id=172, name='files-2', health='ok', reasons=[])
+        twin['members'][0].update(device_id=172, name='files-2')
+        twin['programs']['items'] = []
+        docs['equipment']['equipment'].append(twin)
+
+        def answer(route):
+            name = re.search(r'data/([a-z-]+)', route.request.url)[1]
+            route.fulfill(json=docs[name])
+
+        page.route(re.compile(r'/data/(equipment|programs/\d+|program-settings|server)\.json'), answer)
+        self.visit(page, '#/')
+        expect(page.locator('.wl-todo a', has_text='Backup agent arrêté depuis 14 minutes')).to_have_count(1)
+        self.visit(page, '#/equipment?kind=system')
+        expect(page.locator('.os-card', has_text='Programmes surveillés').first).to_contain_text('3 sur 4 en ordre')
+        self.visit(page, '#/equipment/72')
+        rows = page.locator('.pg-row')
+        expect(rows).to_have_count(4)
+        expect(rows.first).to_contain_text('arrêté depuis 14 minutes')  # what is wrong comes first
+        expect(rows.first.locator('[data-alert-ignore="72"][data-code="program"]')).to_have_count(1)
+        expect(rows.filter(has_text='sqlservr.exe')).to_contain_text('seuil 6')
+
+        # a service that runs, a stopped one written by hand, a memory limit, the same on the other machines
+        page.click('[data-programs="72"]')
+        dialog = page.locator('.pg-dialog')
+        expect(dialog.locator('.pg-choice')).to_have_count(4)
+        expect(dialog.locator('.pg-choice', has_text='Backup agent')).to_contain_text('Arrêté')
+        dialog.locator('[data-limit="process|sqlservr.exe"]').fill('8')
+        dialog.locator('[data-tab="service"]').click()
+        dialog.locator('[data-choice="service|DNS Server"]').check()
+        dialog.locator('[data-choice="service|Print Spooler"]').uncheck()
+        dialog.locator('.pg-search').fill('Old  <b>agent</b>')
+        dialog.locator('[data-add]').click()
+        expect(dialog.locator('.pg-choice')).to_have_count(5)
+        dialog.locator('#pg-minutes').select_option('30')
+        dialog.locator('#pg-where').select_option('all')
+        before = len(self.server.posts)
+        dialog.locator('#pg-save').click()
+        expect(dialog).to_have_count(0)
+        posts = [body for _, _, body in self.server.posts[before:]]
+        self.assertEqual([p['action'] for p in posts], ['set_programs', 'collect'])
+        sent = posts[0]['machines']
+        self.assertEqual(sent['72']['minutes'], 30)
+        self.assertEqual(
+            {(i['kind'], i['name']): i['memory_limit_mb'] for i in sent['72']['items']},
+            {
+                ('service', 'Backup agent'): None,
+                ('process', 'sqlservr.exe'): 8192,
+                ('software', 'Antivirus'): None,
+                ('service', 'DNS Server'): None,
+                ('service', 'Old <b>agent</b>'): None,
+            },
+        )
+        # only what exists there
+        self.assertEqual({i['name'] for i in sent['172']['items']}, {'sqlservr.exe', 'Antivirus', 'DNS Server'})
+        # what was just chosen waits for its first reading
+        docs['program-settings']['machines'] = sent
+        page.reload()
+        expect(rows).to_have_count(5)
+        expect(rows.filter(has_text='DNS Server')).to_contain_text('première lecture')
+
+        # read again now
+        page.click('[data-programs="72"]')
+        docs['programs']['services'].append(dict(name='New service', running=True))
+        done = dict(docs['server']['requests'][0], id='20261213-120000-0123abcd', action='programs_read', state='done')
+        docs['server']['requests'].insert(0, done)
+        page.click('#pg-reread')
+        expect(dialog.locator('#pg-message')).to_have_text('Liste relue.')
+        dialog.locator('[data-tab="service"]').click()
+        expect(dialog.locator('.pg-choice', has_text='New service')).to_have_count(1)
+        page.keyboard.press('Escape')
+
+        # a machine that hides its programs, and somebody who is not an administrator
+        machine['programs'].update(list='hidden', list_read_at=None, items=[])
+        docs['program-settings']['machines'] = {}
+        page.reload()
+        expect(page.locator('.pg-help')).to_contain_text('ne donne pas la liste')
+        self.server.admin = False
+        try:
+            page.reload()
+            expect(page.locator('.eq-alone')).to_have_count(1)
+            expect(page.locator('.pg')).to_have_count(0)
+        finally:
+            self.server.admin = True
+        self.assertEqual(page.problems, [])
         page.context.close()
 
     def test_dashboard_widgets(self):
@@ -4280,6 +4413,33 @@ class Browser(unittest.TestCase):
             'lnms device:add --v2c',
             'Derrière cet appareil',
         ):
+            self.assertIn(expected, text)
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_announced_switch_to_add(self):
+        page = self.page('fr-FR')
+        with open(os.path.join(EXAMPLES, 'faceplate.json'), encoding='utf-8') as f:
+            port = json.load(f)['ports'][0]
+        near = dict(name='HPE', port='GE1/0/23', protocol='LLDP', device_id=None, platform='5130 Switch')
+        seen = dict(mac='00:16:44:00:01:10', ip='10.98.1.9', name='', vendor='Hewlett Packard Enterprise')
+        port.update(
+            neighbours=[dict(near, network=True, access_point=False)], access_points=[], desk_switch=None, mac_count=2,
+            relay=dict(reason='neighbour', announced=1, switches=[seen], switches_total=1,
+                       neighbour=dict(name='HPE', model='5130 Switch', factory_name=True)),
+        )  # fmt: skip
+        self.visit(page, '#/')
+        text = page.evaluate(
+            """async (port) => {
+              const { whoSection } = await import('./components/port-who.js');
+              const { render } = await import('./core/html.js');
+              const box = document.createElement('div');
+              render(box, whoSection({ device: { device_id: 1, mac_table_read_at: null }, ports: [port] }, port, () => null));
+              return box.textContent;
+            }""",
+            port,
+        )
+        for expected in ('Switch à ajouter dans LibreNMS', '10.98.1.9', "nom d'usine", 'device:add --v2c'):
             self.assertIn(expected, text)
         self.assertEqual(page.problems, [])
         page.context.close()

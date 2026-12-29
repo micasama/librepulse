@@ -37,6 +37,7 @@ DOCUMENTS_NOT_COMPARED = {
     'equipment.json',
     'brands.json',
     'network-health.json',
+    'program-settings.json',
 }  # not in 2.10.1
 DROPPED = {'contract_version', 'document', 'generated_at', 'if_index', 'broadcast_in_per_second'}
 STATE_ORDER = {'critical': 0, 'warning': 1, 'info': 2, 'ok': 3}
@@ -166,6 +167,7 @@ def main():
         e['rx'] = re.compile(e['path'])
         e['used'] = 0
     ref, res = files(a.reference), files(a.result) - DOCUMENTS_NOT_COMPARED
+    res = {f for f in res if not f.startswith('programs/')}
     ports = faceplates(a.result)
     unexpected = [f'{x}: missing from the result' for x in sorted(ref - res)] + [
         f'{x}: not in the reference' for x in sorted(res - ref)

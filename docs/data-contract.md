@@ -61,8 +61,11 @@ Since LibrePulse 3.2.1, still 1.7.0: `ignored_ports` and `ignored_alerts` in the
 
 Added in 1.8.0 (LibrePulse 3.3): `catalogue` of a firewall box (`firewalls.json`) and of a machine of kind `other` or `wifi_controller`
 (`equipment.json`): the ports of its model in the NetBox device type library, null when the model is not known for sure. `catalogue` of
-`server.json`: the file in use, its date and where it comes from. `device_catalogue` in the values of `settings.json`. New document `network_health`. In `ignored_alerts`, device 0 stands for the network: its codes
-are those of the checks of this document.
+`server.json`: the file in use, its date and where it comes from. `device_catalogue` in the values of `settings.json`.
+Documents `programs` and `program_settings`; `programs` and the reasons `program`, `program_memory` and `software` of a machine (`equipment.json`).
+New document `network_health`. In `ignored_alerts`, device 0 stands for the network: its codes are those of the checks of this document.
+`spanning_tree` (`loops.json`); `copper_module` of a port and of a finding, also a reason of `relay` and `watch`; reason `neighbour` of `relay`, with
+`neighbour`: the switch that announces itself and that LibreNMS does not follow.
 
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.
@@ -109,6 +112,8 @@ Paths are relative to the data folder the engine writes and the interface reads.
 | `news` | `news.json` | written by `librepulse news`: security alerts of CERT-FR, CISA and the NVD, technology news, brands of the network they name, state of each source |
 | `news_settings` | `news-settings.json` | **input**: sources, other feeds, products followed and proxy, written by the interface |
 | `maintenance` | `maintenance.json` | written by `librepulse tasks` while a command runs: last run of each LibreNMS command of « Paramètres > Maintenance LibreNMS », its output and what it means (`code`, `values`). Served to administrators only, missing until a command has run |
+| `programs` | `programs/<device_id>.json` | one server: its Windows services, processes and installed software, read through SNMP once a day or when asked. Served to administrators only |
+| `program_settings` | `program-settings.json` | **input**: the programs watched on each server, the memory a process may use, and how long one must be stopped to be reported, written by the interface |
 
 Each document is written to a temporary file then renamed: a reader never sees half a document.
 
@@ -195,6 +200,15 @@ The checks come in the order in which to deal with them. `state` is `unknown` wh
 The document only holds codes, numbers and places; the explanations and the steps are texts of the interface (`health.check.<code>`). `no_syslog` is left
 out when LibreNMS is not set to receive the logs. LibreNMS writes at most one topology change per switch and per poll: the numbers per day are a minimum.
 
+**Programs** (`programs` of a machine) — what an administrator chose to watch, read at each run by `lnms snmp:walk` (`librepulse/sources/programs.py`).
+`state`: `running` (service, process), `present` (software), `waiting` (not there, for less than `minutes`), `stopped`, `missing`
+(software), `memory` (above its limit for `minutes`), `unknown` (not read this time: the machine did not answer, nothing is judged and
+its delay starts again). `since` is the first reading that found this state: SNMP gives no start time, so a program restarted between
+two readings is not seen. `list`: `hidden` when the machine answers without this part of SNMP (default of Debian and Ubuntu), `silent`
+when it does not answer. A service is known by its displayed name. Windows seems to list the running services only: one that is not in
+the list is stopped. Linux has no list of its services in SNMP, only processes. The version is taken out of the name of a software (`7-Zip 22.01 (x64)`:
+`7-Zip (x64)`, `22.01`), so that an update is not a disappearance.
+
 **Loops** (`loops.json`) — found by `librepulse/analysis/loops.py` from the broadcast each port receives (read by LibreNMS
 at each poll), always clues to check on site. `level`: `probable` (the only one that raises the red band), `possible`,
 `held` (the spanning tree blocks a socket with no switch behind it: the loop does no harm). `reason`: `storm` (at least
@@ -205,6 +219,9 @@ lists the links that carry it, never its source. `reading_lost`: the switch stop
 for an hour. `usual_*` is the average of about 7 days, `null` during the first hour. `ports_counted` at 0 means that no
 switch counts the broadcast: silence then proves nothing. `stranger` depends on the MAC tables, read at each discovery
 (6 hours by default): it is often missing at the beginning of a loop.
+`spanning_tree` (`librepulse/analysis/spanning_tree.py`): a tree that changes at least 20 times an hour on average, in 9 hours out of 10,
+over the last 24 full hours; the median of its switches is counted, since they all see the same changes (many count one change several times). Empty until 20 of these hours were
+read. LibreNMS does not say by which port a change comes in: the interface gives the commands that do, starting at the root.
 
 ## Changes from 2.10.1
 

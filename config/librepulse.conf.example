@@ -34,9 +34,16 @@ ORGANISATION = LibrePulse
 # PoE state and combo port media read through LibreNMS itself (lnms snmp:walk, its own SNMP settings), read-only.
 POE = yes
 POE_MINUTES = 15
+# ---------------------------------------------------------------- programs of the servers
+# Windows services, processes and installed software read through LibreNMS itself (lnms snmp:walk), read-only: the list of each
+# server once a day, and the programs chosen on its page at each collection. no: nothing is read.
+PROGRAMS = yes
+
+# ---------------------------------------------------------------- ports
 # A port down for this many days is listed as unused.
 UNUSED_DAYS = 30
 # Broadcast packets per second received by one port from which LibrePulse announces a loop (network storm).
+# A port that is usually quiet is announced from 30 % of it, at 20 times its usual rate.
 BROADCAST_STORM = 1000
 
 # ---------------------------------------------------------------- Server

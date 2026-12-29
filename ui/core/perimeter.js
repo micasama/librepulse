@@ -16,7 +16,8 @@ export function perimeter(entities, switchesDoc) {
   return {
     limited: true,
     switches: (doc) => ({ ...doc, switches, entities: kept, access_points: doc.access_points && { ...doc.access_points, total: sum('total'), offline: sum('offline') } }),
-    loops: (doc) => doc && { ...doc, loops: doc.loops.filter((x) => ids.has(x.device_id)), transit: doc.transit.filter((x) => ids.has(x.device_id)) },
+    loops: (doc) => doc && { ...doc, loops: doc.loops.filter((x) => ids.has(x.device_id)), transit: doc.transit.filter((x) => ids.has(x.device_id)),
+      spanning_tree: (doc.spanning_tree || []).filter((x) => ids.has(x.root_device_id)) },
     endpoints: (doc) => doc && { ...doc, items: doc.items.filter((d) => d.switch && ids.has(d.switch.device_id)) },
     links: (doc) => {   // a link is shown as soon as one end is here
       if (!doc) return doc;

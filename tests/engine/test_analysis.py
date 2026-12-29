@@ -355,7 +355,10 @@ class Relays(unittest.TestCase):
 
     @staticmethod
     def port(**changes):
-        return dict(dict(mac_count=30, medium='sfp+', description='', neighbours=[], desk_switch=None), **changes)
+        return dict(
+            dict(mac_count=30, medium='sfp+', copper_module=False, description='', neighbours=[], desk_switch=None),
+            **changes,
+        )
 
     @staticmethod
     def device(n, vendor='Example', kind='workstation', ip=None):
@@ -363,6 +366,63 @@ class Relays(unittest.TestCase):
         return dict(
             mac=f'3c:52:82:00:{n:02x}:00', vendor=vendor, type=kind, ip=ip, name='', wifi_client=False, proof=proof
         )
+
+    ANNOUNCED = 'HPE Comware Platform Software, Release 1\r\nHPE 5130-24G-4SFP+ EI Switch\r\nCopyright (c) 2016'
+
+    def neighbour(self, name='HPE', port='GigabitEthernet1/0/23', text=ANNOUNCED, device_id=None):
+        links = [
+            dict(local_port_id=1, protocol='lldp', remote_hostname=name, remote_port=port)
+            | dict(remote_platform=None, remote_version=text, remote_device_id=device_id, remote_port_id=None)
+        ]
+        ends = config.EngineConfig().end_device_neighbours
+        return faceplate._neighbours(links, {}, {}, ends, lambda _: False)[1]
+
+    def test_copper_module_is_not_an_optical_port(self):
+        devices = [self.device(1, 'ALE', 'phone'), self.device(2, 'Netgear', 'switch'), self.device(3)]
+        self.assertEqual(relays.relay(self.port(copper_module=True), devices)['reason'], 'copper_module')
+        for cable, kind, copper in (
+            ('Copper', '1000_BASE_T_AN_SFP', True),
+            ('SM', '1000_BASE_LX_SFP', False),
+            (None, '10GBASE-CR', True),
+            (None, '1000BASE-T', True),
+            (None, '10GBASE-LR', False),
+            (None, None, False),
+        ):
+            self.assertEqual(P.is_copper_module(dict(cable=cable, type=kind)), copper, (cable, kind))
+
+    def test_announced_switch_that_is_not_followed(self):
+        def hpe(end, ip=None):
+            return dict(self.device(1, 'Hewlett Packard Enterprise', 'server', ip), mac=f'00:16:44:00:01:{end}')
+
+        port = self.port(medium='rj45', neighbours=self.neighbour())
+        devices = [hpe('10', '10.98.1.9'), hpe('27'), self.device(3, 'HP Inc.')]
+        found = relays.relay(port, devices)
+        self.assertEqual(found['reason'], 'neighbour')
+        self.assertEqual(found['neighbour'], dict(name='HPE', model='HPE 5130-24G-4SFP+ EI Switch', factory_name=True))
+        self.assertEqual([s['ip'] for s in found['switches']], ['10.98.1.9', None])
+        self.assertEqual([d['type'] for d in devices], ['switch', 'switch', 'workstation'])
+        port.update(relay=found, port_id=1, short_name='GE1/0/2')
+        self.assertEqual(relays.finding(port, 'HPE')['switch'], 'HPE (10.98.1.9)')
+        # a server of the same maker behind that switch: nobody knows which is which
+        two = [hpe('10', '10.98.1.9'), dict(hpe('10'), mac='00:16:44:77:01:10')]
+        self.assertEqual(relays.relay(port, two)['switches'], [])
+        self.assertEqual({d['type'] for d in two}, {'server'})
+        # the switch gives the address of its port: that tells them apart
+        port = self.port(neighbours=self.neighbour('sw-9', '00:16:44:00:01:30'))
+        found = relays.relay(port, two)
+        self.assertEqual([s['ip'] for s in found['switches']], ['10.98.1.9'])
+        self.assertFalse(found['neighbour']['factory_name'])
+
+    def test_neighbours_that_are_not_a_switch_to_add(self):
+        for name, text in (
+            ('storage', 'Dell EMC PowerStore'),
+            ('SEP001', 'Mitel 6920 SIP 6.7'),
+            ('hall', 'Ruckus R350 Multimedia Hotzone Wireless AP/SW Version: 7.2.0'),
+            ('box', 'Linux 6.1'),
+            ('esx', 'VMware virtual switch'),
+        ):
+            self.assertIsNone(relays.relay(self.port(neighbours=self.neighbour(name, text=text)), []), name)
+        self.assertIsNone(relays.relay(self.port(neighbours=self.neighbour(device_id=7)), []))  # followed
 
     def test_optical_port_names_the_switch_behind(self):
         devices = [self.device(1, 'ALE', 'phone'), self.device(2, 'Netgear', 'switch'), self.device(3)]

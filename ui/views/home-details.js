@@ -11,13 +11,17 @@ import { pref } from '../core/prefs.js';
 import { icon, tileIcon } from '../core/icons.js';
 import { chip, deviceBadge, deviceName, proofLevel, unit, verdictButtons, deskButtons, ignorePortsButton } from '../components/ui.js';
 import { outageToWatch, outageWatchCount, OUTAGE_THRESHOLDS } from '../components/faceplate.js';
-import { broadcast, loopLink, loopNotes, loopTodo, loopsToSee, startedAt } from '../core/loops.js';
+import { broadcast, loopLink, loopNotes, loopTodo, loopsToSee, restlessTrees, startedAt } from '../core/loops.js';
+import { treeAlert } from '../components/tree-alert.js';
 import { collect, suspicion } from './findings.js';
 import { isIgnored, powerWanted, wantedSwitches, wantedModels, slowVerdict, deskSwitches, ignoredPorts, isPortIgnored } from '../core/choices.js';
 import { canWrite } from '../core/api.js';
 import { upsBody } from './ups-list.js';
 import { followedLink } from '../core/equipment.js';
 import { devicesOf } from '../core/inventory.js';
+
+// An SFP cage with a copper module is no more an optical port than a socket.
+const onFibre = (f) => Boolean(f.medium) && f.medium !== 'rj45' && !f.copper_module;
 
 export const freeDays = () => (pref('free_days') === 90 ? 90 : 30);
 
@@ -98,7 +102,7 @@ function transitRow(x) {
     <td>${chip('muted', t('home.loops.transit'))}</td><td class="lead">${t('home.loops.transit_lead')}</td>`);
 }
 
-function loopsBody(doc) {
+function loopsBody(doc, switches) {
   const seen = loopsToSee(doc);
   const list = doc ? doc.loops : [];
   const held = list.filter((x) => x.state === 'active' && x.level === 'held');
@@ -112,7 +116,7 @@ function loopsBody(doc) {
   return {
     count: seen.length,
     body: html`${summaryLine(chips, doc ? t('home.loops.legend', { rate: broadcast(doc.threshold_per_second) }) : '')}
-      ${doc && !doc.ports_counted ? html`<p class="note">${t('home.loops.uncounted')}</p>` : ''}${rows.length ? table(head, rows.slice(0, 200), rows.length) : ''}`,
+      ${doc && !doc.ports_counted ? html`<p class="note">${t('home.loops.uncounted')}</p>` : ''}${restlessTrees(doc).map((x) => treeAlert(x, switches))}${rows.length ? table(head, rows.slice(0, 200), rows.length) : ''}`,
   };
 }
 
@@ -126,7 +130,7 @@ export function errorLevel(f) {
 
 function errorLead(f) {
   if (f.duplex === 'half') return t('home.lead.error_half_duplex');
-  if (f.medium && f.medium !== 'rj45') {
+  if (onFibre(f)) {
     return t('home.lead.error_optical') + (f.optical_dbm !== null && f.optical_dbm !== undefined ? ` (${number(f.optical_dbm, 1)} dBm)` : '');
   }
   const input = f.in_per_second ?? f.errors_per_second;
@@ -168,7 +172,7 @@ function outageReasons(f, threshold) {
   const w = f.watch;
   if (w && w.reason === 'uplink') reasons.push(t('home.lead.outage_uplink', { name: w.detail || '' }));
   else if (w && w.reason === 'access_point') reasons.push(t('home.lead.outage_access_point', { name: w.detail || '' }));
-  else if (w && w.reason === 'optical') reasons.push(t('home.lead.outage_optical'));
+  else if (w && ['optical', 'copper_module'].includes(w.reason)) reasons.push(t(`home.lead.outage_${w.reason}`));
   else if (w && w.reason === 'high_speed') reasons.push(t('home.lead.outage_high_speed'));
   else if (w && w.reason === 'flagged') reasons.push(t('home.lead.outage_flagged', { word: w.detail || '' }));
   if (f.outages_24h >= threshold) reasons.push(t('home.lead.outage_often', { count: f.outages_24h, threshold }));
@@ -351,7 +355,7 @@ function slowLead(f, mbps) {
   if (f.duplex === 'half') return t('home.lead.slow_half_duplex');
   if (f.device_type === 'ups' || UPS_VENDORS.test(f.vendor || '')) return t('home.lead.slow_ups');
   if (f.device_type === 'printer' && mbps === 10) return t('home.lead.slow_printer');
-  if (f.medium && f.medium !== 'rj45') return t('home.lead.slow_optical');
+  if (onFibre(f)) return t('home.lead.slow_optical');
   return mbps === 100 ? t('home.lead.slow_100') : t('home.lead.slow_other');
 }
 
@@ -487,7 +491,7 @@ export function detail(doc, endpoints, open, { picture, deviceTile, exportable, 
   const followed = deviceTile && deviceTile.type === 'ups' ? upsBody(ups, endpoints) : null;
   if (followed) part = followed;
   else if (deviceTile) part = devicesBody(doc, endpoints, deviceTile.type, deviceTile.name, entityOrder);
-  else if (open === 'loops') part = loopsBody(loops);
+  else if (open === 'loops') part = loopsBody(loops, doc.switches);
   else if (open === 'errors') part = errorsBody(doc);
   else if (open === 'outages') part = outagesBody(doc);
   else if (open === 'free') part = freeBody(doc, entityOrder);

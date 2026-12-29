@@ -162,6 +162,7 @@ TABLES = [
             protocol=OPT,
             remote_hostname=OPT,
             remote_platform=OPT,
+            remote_version=OPT,
             remote_device_id=OPT,
             remote_port_id=OPT,
         ),
@@ -169,6 +170,7 @@ TABLES = [
             remote_device_id='neighbours are not matched with devices of LibreNMS: no links between switches',
             remote_hostname='neighbours have no name',
             remote_platform='neighbours have no platform',
+            remote_version='a switch LibreNMS does not follow is not recognised by what it announces',
         ),
     ),
     Table(
@@ -209,7 +211,7 @@ TABLES = [
         dict(device_id=R, bridgeAddress=R, topChanges=OPT, designatedRoot=OPT, priority=OPT),
         dict(
             topChanges='the topology changes of the spanning tree are not counted',
-            designatedRoot='the root of the spanning tree is not known',
+            designatedRoot='the root of the spanning tree is not known, the switch to start from when it keeps changing',
             priority='nothing says whether the root of the spanning tree was chosen',
         ),
     ),
@@ -285,8 +287,13 @@ TABLES = [
     Table(
         'transceivers',
         'optics',
-        dict(device_id=R, port_id=R, vendor=OPT, model=OPT),
-        dict(vendor='optical modules have no vendor', model='optical modules have no model'),
+        dict(device_id=R, port_id=R, vendor=OPT, model=OPT, type=OPT, cable=OPT),
+        dict(
+            vendor='optical modules have no vendor',
+            model='optical modules have no model',
+            type='copper modules may be taken for optical ones',
+            cable='copper modules may be taken for optical ones',
+        ),
     ),
     Table(
         'storage',

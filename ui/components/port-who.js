@@ -118,6 +118,19 @@ function relayCard(doc, p) {
     <div class="verdict-line">${deskButtons(doc.device.device_id, p, p.short_name || p.name)}</div>`;
 }
 
+// The switch announced on the cable, that LibreNMS does not follow (3.3): its address when it is known, and how to add it.
+function toAdd(doc, p) {
+  const { neighbour: n, switches } = p.relay;
+  const add = librenmsAdd();
+  const known = switches.find((s) => s.ip);
+  return html`<div class="who-relay"><b>${t('who.relay.to_add')}</b> ${facts([known ? known.ip : t('who.relay.no_address'), known && known.mac])}
+      ${n.factory_name ? html`<div class="muted-small">${t('who.relay.factory_name', { name: n.name })}</div>` : ''}</div>
+    <details class="who-how"><summary>${t('who.relay.how_add')}</summary><ol>
+      <li>${t('who.relay.add', { ip: known ? known.ip : t('who.relay.its_address') })} ${add ? html`<a href="${add}" target="_blank" rel="noopener">${t('who.relay.add_link')} ↗</a>` : ''}<code>lnms device:add --v2c -c ${t('who.relay.community')} ${known ? known.ip : `<${t('who.relay.its_address')}>`}</code><div class="muted-small">${t('who.relay.snmp')}</div></li>
+      ${n.factory_name ? html`<li>${t('who.relay.rename')}</li>` : ''}</ol></details>
+    <div class="verdict-line">${deskButtons(doc.device.device_id, p, p.short_name || p.name)}</div>`;
+}
+
 function cableCard(c, kind, doc, p, switchLink) {
   const n = c.neighbour;
   if (c.relay) return relayCard(doc, p);
@@ -143,7 +156,7 @@ function cableCard(c, kind, doc, p, switchLink) {
     return html`<div class="who-device">${host ? deviceBadge(c.device.type, c.device.vendor) : plate('switch')}<div class="neighbour-text"><b>${to ? html`<a href="${to}">${n.name}</a>` : own ? own.text : n.name}</b>
       <span class="muted-small">${host ? code('device_type', c.device.type) : ''}</span>
       ${facts([n.port && t('who.its_port', { port: n.port }), n.protocol === 'STP' ? t('who.by_stp') : t('who.by_protocol', { protocol: n.protocol }), c.device && c.device.ip])}
-      ${n.platform ? html`<div class="muted-tiny">${n.platform}</div>` : ''}</div></div>`;
+      ${n.platform ? html`<div class="muted-tiny">${n.platform}</div>` : ''}</div></div>${p.relay && p.relay.neighbour && p.relay.neighbour.name === n.name ? toAdd(doc, p) : ''}`;
   }
   const d = c.device || standIn(c);
   return html`${deviceCard(d)}<div class="who-proof">${n ? html`✓ ${t('who.by_protocol', { protocol: n.protocol })}` : proofText(d)}</div>`;

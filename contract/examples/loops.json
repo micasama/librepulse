@@ -139,5 +139,16 @@
    "broadcast_per_second": 17900,
    "usual_broadcast_per_second": 40
   }
+ ],
+ "spanning_tree": [
+  {
+   "changes_24h": 612,
+   "hours_read": 24,
+   "hours_moving": 24,
+   "switches": 3,
+   "root_device_id": 1,
+   "root": "core-1",
+   "root_address": "0c98b0000100"
+  }
  ]
 }

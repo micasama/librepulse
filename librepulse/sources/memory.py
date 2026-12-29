@@ -7,6 +7,7 @@
     neighbours.json     {device_id: LLDP/CDP neighbours at the last run}
     snmp.json           {poe: {read_at, switches: {device_id: {ifIndex: state}}}, combo: {...: 'fiber' | 'copper'}}
     traffic.json        {points: [...]}                         7 days of totals
+    programs.json       {device_id: {"kind|name": {ok, gone, high}}}   since when each watched program runs, is missing...
     loops.json          {usual: {port_id: [rate, readings, at]}, topology, transitions, incidents}   broadcast storms
     health.json         {errors: {port_id: [since, last seen]}, settings: {read_at, values}}   health report
 
@@ -25,7 +26,7 @@ from typing import Any
 
 from ..anomalies import AnomalyLog
 
-ARP, ACTIVITY, AP_PLACES, DNS_CACHE, NEIGHBOURS, SNMP, TRAFFIC, LOOPS, HEALTH = (
+ARP, ACTIVITY, AP_PLACES, DNS_CACHE, NEIGHBOURS, SNMP, TRAFFIC, LOOPS, HEALTH, PROGRAMS = (
     'arp.json',
     'port-activity.json',
     'ap-places.json',
@@ -35,6 +36,7 @@ ARP, ACTIVITY, AP_PLACES, DNS_CACHE, NEIGHBOURS, SNMP, TRAFFIC, LOOPS, HEALTH = 
     'traffic.json',
     'loops.json',
     'health.json',
+    'programs.json',
 )
 
 
@@ -56,16 +58,32 @@ def _points(v: Any) -> bool:
 
 
 def _loops(d: dict[str, Any]) -> dict[str, dict]:
-    parts = {k: d[k] if isinstance(d.get(k), dict) else {} for k in ('usual', 'topology', 'transitions', 'incidents')}
+    parts = {
+        k: d[k] if isinstance(d.get(k), dict) else {}
+        for k in ('usual', 'topology', 'transitions', 'changes', 'incidents')
+    }
     keep: dict[str, Callable[[Any], bool]] = dict(
         usual=lambda v: _numbers(v, 3),
         topology=lambda v: (
             isinstance(v, dict) and _points(v.get('points')) and (v.get('usual') is None or _numbers(v['usual'], 3))
         ),
         transitions=_points,
+        changes=lambda v: (
+            isinstance(v, dict)
+            and all(isinstance(v.get(k), int) for k in ('at', 'total'))
+            and isinstance(v.get('hours'), dict)
+            and all(h.isdigit() and isinstance(n, int) for h, n in v['hours'].items())
+        ),
         incidents=lambda v: isinstance(v, dict) and set(v) >= INCIDENT_KEYS and isinstance(v['seen'], (int, float)),
     )
     return {name: {k: v for k, v in part.items() if keep[name](v)} for name, part in parts.items()}
+
+
+def _programs(d: dict[str, Any]) -> dict[str, dict]:
+    def times(v: Any) -> bool:
+        return isinstance(v, dict) and all(isinstance(x, int) for x in v.values())
+
+    return {k: {n: t for n, t in v.items() if times(t)} for k, v in d.items() if isinstance(v, dict)}
 
 
 # validators: keep the entries that have the expected shape
@@ -106,6 +124,7 @@ CLEAN: dict[str, Callable[[Any], Any]] = {
     },
     LOOPS: _loops,
     HEALTH: _health,
+    PROGRAMS: _programs,
     TRAFFIC: lambda d: {
         'points': [p for p in _list(d.get('points')) if isinstance(p, dict) and isinstance(p.get('t'), int)]
     },

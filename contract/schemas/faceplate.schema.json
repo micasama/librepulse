@@ -364,6 +364,10 @@
      "transceiver": {
       "type": "string"
      },
+     "copper_module": {
+      "type": "boolean",
+      "description": "since 1.8.0: copper module or cable in an SFP cage, the port is not an optical one"
+     },
      "mac_address": {
       "type": "string"
      },
@@ -404,8 +408,10 @@
          "reason": {
           "type": "string",
           "enum": [
+           "neighbour",
            "announced",
            "optical",
+           "copper_module",
            "described",
            "seen",
            "count"
@@ -446,6 +452,36 @@
          },
          "switches_total": {
           "type": "integer"
+         },
+         "neighbour": {
+          "description": "since 1.8.0: the switch that announces itself on the port (reason `neighbour`), null for the other reasons",
+          "anyOf": [
+           {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+             "name": {
+              "type": "string"
+             },
+             "model": {
+              "type": "string",
+              "description": "what it announces, '' when nothing"
+             },
+             "factory_name": {
+              "type": "boolean",
+              "description": "nobody gave it a name: brand, « Switch » or model"
+             }
+            },
+            "required": [
+             "name",
+             "model",
+             "factory_name"
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
          }
         },
         "required": [
@@ -741,6 +777,7 @@
       "uplink",
       "access_point",
       "optical",
+      "copper_module",
       "high_speed",
       "flagged"
      ]

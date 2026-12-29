@@ -40,7 +40,7 @@ export function commandOf(check, n, switches) {
   const sw = look && switches.find((s) => s.device_id === place.device_id);
   const name = sw && family(sw);
   const text = name && (look === 'tree' ? treeCommand(name) : lookCommand(name, look, place.port));
-  return text ? { where: t('health.on_switch', { name: sw.name, family: familyName(name) }), text, run: 'switch' } : null;
+  return text ? { where: t('health.on_switch', { name: sw.name, family: familyName(name).split(' (')[0] }), text, run: 'switch' } : null;
 }
 
 // « Lead :: rest »: the first words in bold.

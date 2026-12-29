@@ -30,9 +30,9 @@ from test_librenms import admin_ok  # noqa: E402
 BENCH = os.path.join(ROOT, 'bench')
 DOCUMENTS = {
     'meta', 'schema', 'anomalies', 'switches', 'faceplate', 'links', 'access_points', 'endpoints', 'vlans', 'networks',
-    'traffic', 'corrections', 'firewalls', 'loops', 'ups', 'equipment', 'brands', 'network_health',
+    'traffic', 'corrections', 'firewalls', 'loops', 'ups', 'equipment', 'brands', 'programs', 'program_settings', 'network_health',
 }  # fmt: skip
-NAMES = {'access_points': 'access-points', 'network_health': 'network-health'}
+NAMES = {'access_points': 'access-points', 'program_settings': 'program-settings', 'network_health': 'network-health'}
 
 
 def run(*args):
@@ -142,6 +142,31 @@ class Bench(unittest.TestCase):
         self.assertEqual((srv['sessions'], srv['processes'], srv['outages_30d']), (2, 146, 0))
         self.assertEqual([p['kind'] for p in srv['memory_pools']], ['virtual'])
         self.assertEqual((found['srv-ping']['health'], found['srv-ping']['detailed']), ('unknown', False))
+
+    def test_programs(self):
+        docs = self.documents(self.out[0])
+        found = {m['name']: m for m in docs['equipment.json']['equipment']}
+        srv = found['srv-files']
+        self.assertEqual(
+            [(i['name'], i['state'], scenario.NOW_TS - i['since']) for i in srv['programs']['items']],
+            [
+                ("Spouleur d'impression", 'running', 12 * 86400),
+                ('Agent de sauvegarde', 'stopped', 840),
+                ('java.exe', 'memory', 7800),
+                ('7-Zip (x64)', 'present', 0),
+                ('Antivirus', 'missing', 0),
+            ],
+        )
+        self.assertEqual([r['code'] for r in srv['reasons']], ['program', 'program_memory', 'software'])
+        self.assertEqual(srv['health'], 'critical')
+        doc = docs[f'programs/{srv["device_id"]}.json']
+        self.assertEqual([s['name'] for s in doc['services'] if not s['running']], ['Mise à jour'])
+        java = next(p for p in doc['processes'] if p['name'] == 'java.exe')
+        self.assertEqual((java['count'], java['memory_bytes']), (2, 7_340_032 * 1024))
+        self.assertEqual(
+            {n: found[n]['programs']['list'] for n in ('srv-1', 'srv-files')}, {'srv-1': 'hidden', 'srv-files': 'ok'}
+        )
+        self.assertEqual([found[n]['programs'] for n in ('host-1', 'nas-1', 'printer-1')], [None] * 3)
 
     def test_differences_with_reference_are_expected(self):
         r = run(os.path.join(BENCH, 'compare_engine.py'), self.ref, os.path.join(self.out[0], 'data'))

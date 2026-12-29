@@ -293,6 +293,10 @@
       },
       "oper_status": {
        "$ref": "common.schema.json#/$defs/oper_status"
+      },
+      "copper_module": {
+       "type": "boolean",
+       "description": "since 1.8.0: copper module in the SFP cage"
       }
      },
      "required": [
@@ -399,6 +403,10 @@
       },
       "medium": {
        "$ref": "common.schema.json#/$defs/medium"
+      },
+      "copper_module": {
+       "type": "boolean",
+       "description": "since 1.8.0: copper module in the SFP cage"
       }
      },
      "required": [
@@ -545,8 +553,10 @@
       "reason": {
        "type": "string",
        "enum": [
+        "neighbour",
         "announced",
         "optical",
+        "copper_module",
         "described",
         "seen",
         "count"
@@ -631,6 +641,10 @@
       },
       "vendor": {
        "type": "string"
+      },
+      "copper_module": {
+       "type": "boolean",
+       "description": "since 1.8.0: copper module in the SFP cage"
       }
      },
      "required": [

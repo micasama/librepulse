@@ -274,6 +274,10 @@
    "network_health": {
     "one": "point to fix",
     "other": "points to fix"
+    },
+   "tree_changes": {
+    "one": "reorganisation signal in 24 h",
+    "other": "reorganisation signals in 24 h"
    }
   },
   "detail": {
@@ -548,7 +552,8 @@
    "slow_optical": "Optical port: 100 Mb/s SFP module or forced setting?",
    "slow_100": "Cable or socket: 2 pairs out of 4 (old cable, patching, damaged socket); test with another cord",
    "slow_other": "Cable, socket or network card: test with another cord and another port",
-   "outage_access_point": "Wi-Fi access point {name}: no Wi-Fi around it during the outage"
+   "outage_access_point": "Wi-Fi access point {name}: no Wi-Fi around it during the outage",
+   "outage_copper_module": "SFP port with a copper module: usually a link or a server"
   },
   "errors": {
    "strong": {
@@ -833,7 +838,10 @@
     "other": "{count} things to handle"
    },
    "none": "nothing to handle",
-   "foot": "most serious first · click: the switch or the port"
+   "foot": "most serious first · click: the switch, the port or the server",
+   "program": "{name} stopped for {duration}",
+   "program_memory": "{name}: high memory for {duration}",
+   "software": "{name} missing for {duration}"
   },
   "entity_summary_help": {
    "one": "{count} switch · {percent} % of the ports up",
@@ -1006,7 +1014,27 @@
    "other": "{count} topology changes in 1 h"
   },
   "seen_on": "storm measured on {switch}, port {port}",
-  "reading_lost": "the switch no longer answers, last known values"
+  "reading_lost": "the switch no longer answers, last known values",
+  "tree": {
+   "title": "The network keeps reorganising itself",
+   "count": "{count} signals in 24 h",
+   "night": "night and day",
+   "what": "The spanning tree protects switches against loops. When a port goes down or comes back, it warns every switch, and they must learn again where each device is. That is normal from time to time, not day and night.",
+   "rhythm": "Here, the switches receive these signals {moving} hours out of {read}, at night too. The cause is probably a faulty device, a damaged cable or a switch that restarts, rather than a computer being switched on.",
+   "effect": {
+    "one": "The network may slow down at times.",
+    "other": "The network may slow down at times, on {count} switches."
+   },
+   "how": "Find the cause, step by step",
+   "start": "Connect to the central switch of the spanning tree (its « root »):",
+   "start_unknown": "Connect to the most central switch of your network.",
+   "follow": "Type the commands given below for its brand. They help to find the port the signals come by.",
+   "next": "Look for what is plugged into that port: open the switch in LibrePulse and click the port. If it is another switch, do the same on that one.",
+   "source": "You are there when the port no longer leads to a switch, or leads to a switch you cannot open.",
+   "fix": "Check the cable, the power supply and the device there. If you can unplug it for a few minutes without disturbing anyone and the signals stop, that is the one.",
+   "read_only": "These commands only show information: you cannot break the settings of a switch with them.",
+   "no_commands": "LibrePulse has no commands for the brand of these switches: look for « topology change » in their documentation."
+  }
  },
  "findings": {
   "kind": "Kind",
@@ -1055,7 +1083,9 @@
    "optical": "several devices behind an optical port",
    "described": "a link according to the port description, with no neighbour announced",
    "seen": "several devices behind this port",
-   "count": "too many addresses for a single device"
+   "count": "too many addresses for a single device",
+   "neighbour": "switch to add to LibreNMS",
+   "copper_module": "several devices behind an SFP port (copper module)"
   }
  },
  "switch": {
@@ -1381,7 +1411,8 @@
   "watch_help_on": "This port is in the « Watched ports » widget; click to remove it",
   "mac_seen": "{present} at the last reading · {count} in 7 days",
   "macs": "MAC addresses",
-  "neighbour": "Neighbour"
+  "neighbour": "Neighbour",
+  "copper_module": "copper module"
  },
  "advice": {
   "title": "To check on site",
@@ -2711,7 +2742,8 @@
    "optical": "optical port",
    "high_speed": "10 Gb/s or more",
    "flagged": "description keyword",
-   "access_point": "Wi-Fi access point"
+   "access_point": "Wi-Fi access point",
+   "copper_module": "SFP port with a copper module"
   },
   "desk_switch_level": {
    "very_likely": "almost certain",
@@ -2809,7 +2841,8 @@
    "invalid": "Invalid request",
    "maintenance": "LibreNMS command",
    "catalogue_update": "Faceplate catalogue updated",
-   "catalogue_import": "Faceplate catalogue imported"
+   "catalogue_import": "Faceplate catalogue imported",
+   "programs_read": "Programs of a server"
   },
   "request_state": {
    "pending": "waiting",
@@ -3742,7 +3775,19 @@
    "seen": {
     "one": "{count} address seen on this port in 7 days, one of them a switch's, and no neighbour announced (LLDP, CDP)",
     "other": "{count} addresses seen on this port in 7 days, one of them a switch's, and no neighbour announced (LLDP, CDP)"
-   }
+   },
+   "neighbour": "a switch announces itself on this port, LibreNMS does not follow it",
+   "copper_module": {
+    "one": "{count} address seen on this SFP port (copper module) in 7 days, and no neighbour announced (LLDP, CDP)",
+    "other": "{count} addresses seen on this SFP port (copper module) in 7 days, and no neighbour announced (LLDP, CDP)"
+   },
+   "to_add": "Switch to add to LibreNMS",
+   "no_address": "IP address unknown",
+   "factory_name": "It still has its factory name (« {name} »): nobody has probably ever set it up.",
+   "how_add": "How to add it?",
+   "its_address": "IP address",
+   "rename": "Give it a telling name (its place, for example): you will find it faster on the map and in the alerts.",
+   "snmp": "SNMP is the setting that lets LibreNMS read the state of the switch; the « community » is its read password."
   }
  },
  "alerts": {
@@ -4126,6 +4171,18 @@
    "paper": {
     "one": "{count} tray without paper",
     "other": "{count} trays without paper"
+   },
+   "program": {
+    "one": "{count} program stopped",
+    "other": "{count} programs stopped"
+   },
+   "program_memory": {
+    "one": "{count} program high on memory",
+    "other": "{count} programs high on memory"
+   },
+   "software": {
+    "one": "{count} software missing",
+    "other": "{count} software missing"
    }
   },
   "reason_names": "{reason}: {names}",
@@ -4452,6 +4509,99 @@
    "guests": "Virtual machines seen through this port",
    "others": "Other devices on this port",
    "virtual": "Virtual machine: this port is that of the machine hosting it."
+  },
+  "programs": {
+   "title": "Watched programs",
+   "choose": "Choose what to watch",
+   "watched": {
+    "one": "{count} watched",
+    "other": "{count} watched"
+   },
+   "wrong": {
+    "one": "{count} at fault",
+    "other": "{count} at fault"
+   },
+   "in_order": "{count} of {total} in order",
+   "kind": {
+    "service": "Windows service",
+    "process": "Process",
+    "software": "Installed software"
+   },
+   "state": {
+    "running": "Running",
+    "present": "Present",
+    "waiting": "Not running",
+    "stopped": "Stopped",
+    "memory": "High memory",
+    "missing": "Missing",
+    "unknown": "Not read"
+   },
+   "since": {
+    "running": "no stop seen for {duration}",
+    "present": "present for {duration}",
+    "waiting": "missing for {duration}",
+    "stopped": "stopped for {duration}",
+    "memory": "above for {duration}",
+    "missing": "missing for {duration}"
+   },
+   "count": {
+    "one": "{count} running",
+    "other": "{count} running"
+   },
+   "limit": "limit {size}",
+   "version": "version {version}",
+   "first_reading": "first reading at the next collection",
+   "not_read": "not read last time",
+   "paused": "paused",
+   "none": "This machine does not give the list of its programs.",
+   "hidden_linux": "It answers LibreNMS, but its SNMP service hides this part (default setting of Debian and Ubuntu). To add to /etc/snmp/snmpd.conf, then restart snmpd:",
+   "hidden_windows": "It answers LibreNMS, but its SNMP service does not give this part. Check that the SNMP service of Windows is the one that answers.",
+   "silent": "It did not answer this SNMP question. Check that LibreNMS can still poll it.",
+   "nothing": "Nothing is watched on this machine. Choose the services, processes and software that must always be there.",
+   "foot": "Services and processes are read at each collection, software once a day. “No stop seen” counts from the day the watch began.",
+   "dialog_title": "What to watch on {name}?",
+   "tab": {
+    "service": "Services",
+    "process": "Processes",
+    "software": "Installed software",
+    "chosen": "Chosen"
+   },
+   "search": "Search, or type the exact name of a stopped program to add it",
+   "add": {
+    "service": "Watch the service “{name}”",
+    "process": "Watch the process “{name}”",
+    "software": "Watch the software “{name}”"
+   },
+   "more": {
+    "one": "{count} other program: narrow the search.",
+    "other": "{count} other programs: narrow the search."
+   },
+   "none_chosen": "Nothing chosen yet.",
+   "not_found": "No program of that name.",
+   "empty_list": "This list has not been read yet, or the machine does not give it.",
+   "not_listed": "not in the list read",
+   "limit_label": "memory limit",
+   "limit_help": "Report when {name} uses more memory than this",
+   "rule_minutes": "Report when the program has been stopped for",
+   "rule_where": "Watch the same programs on other machines",
+   "only_here": "{name} only",
+   "where_seen": {
+    "one": "wherever they exist ({count} other machine read)",
+    "other": "wherever they exist ({count} other machines read)"
+   },
+   "read_at": "List read on {time}",
+   "never_read": "List never read",
+   "reread": "Read again now",
+   "waiting": "Request sent: the server reads the list within a minute.",
+   "reread_done": "List read again.",
+   "reread_hidden": "The machine answers, but hides the list of its programs.",
+   "reread_failed": "The machine did not give its list.",
+   "too_many": "{count} programs at most per machine.",
+   "saved": "Saved: first reading in a minute or two.",
+   "saved_elsewhere": {
+    "one": "Saved, here and on {count} other machine.",
+    "other": "Saved, here and on {count} other machines."
+   }
   }
  },
  "age": {

@@ -1,0 +1,123 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/programs.schema.json",
+ "title": "Programs of one server (since 1.8.0)",
+ "description": "programs/<device_id>.json: what can be watched on a server, read through SNMP once a day or when asked. For administrators only.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "type": "string",
+   "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+  },
+  "document": {
+   "const": "programs"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "device_id": {
+   "$ref": "common.schema.json#/$defs/device_id"
+  },
+  "state": {
+   "enum": [
+    "ok",
+    "hidden",
+    "silent"
+   ],
+   "description": "last reading, see `programs` of a machine"
+  },
+  "asked_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "read_at": {
+   "type": "integer",
+   "minimum": 0,
+   "description": "0: never read. When the last reading gave nothing, the lists are those of this date"
+  },
+  "services": {
+   "type": "array",
+   "maxItems": 3000,
+   "description": "Windows services; Windows seems to give only those that run",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "running": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "name",
+     "running"
+    ]
+   }
+  },
+  "processes": {
+   "type": "array",
+   "maxItems": 3000,
+   "description": "processes of one name together, those of the Linux kernel left out",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "count": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "memory_bytes": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0
+     }
+    },
+    "required": [
+     "name",
+     "count",
+     "memory_bytes"
+    ]
+   }
+  },
+  "software": {
+   "type": "array",
+   "maxItems": 3000,
+   "description": "installed software; the name is without the version, so that it stays the same after an update",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "version": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "version"
+    ]
+   }
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "device_id",
+  "state",
+  "asked_at",
+  "read_at",
+  "services",
+  "processes",
+  "software"
+ ]
+}
