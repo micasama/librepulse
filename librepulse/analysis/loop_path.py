@@ -8,9 +8,9 @@ and sends say by which way it goes:
   - ring: links that carry the storm in both directions and come back to their starting point are a loop between
     switches: one cable too many. The one that came up last, just before the storm, is the one to unplug first.
 
-A storm goes one way only on a link that takes part in no loop: a ring is never confused with it. The spanning tree is not
-asked: a port it blocks sends nothing, which the rates show at once, while LibreNMS reads its state every 6 hours only. When a switch no longer answers, the other end of
-its links still says what they carry.
+A storm goes one way only on a link that takes part in no loop: a ring is never confused with it. The spanning tree is
+not asked: a port it blocks sends nothing, which the rates show at once, while LibreNMS reads its state every 6 hours
+only. When a switch no longer answers, the other end of its links still says what they carry.
 
 Then the story of the loop: what LibreNMS and the engine saw, with its time. Pure functions: no database, no clock, no file.
 
