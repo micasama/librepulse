@@ -216,7 +216,13 @@ TABLES = [
     Table(
         'ports_statistics',
         'storms',
-        dict(port_id=R, ifInBroadcastPkts_rate=R, ifInMulticastPkts_rate=OPT, ifInDiscards_rate=OPT),
+        dict(
+            port_id=R,
+            ifInBroadcastPkts_rate=R,
+            ifOutBroadcastPkts_rate=OPT,
+            ifInMulticastPkts_rate=OPT,
+            ifInDiscards_rate=OPT,
+        ),
     ),
     Table('ports_stack', 'aggregates', dict(device_id=R, high_port_id=R, low_port_id=R)),
     Table('eventlog', 'port_outages', dict(device_id=R, reference=R, message=R, datetime=R)),

@@ -1,0 +1,623 @@
+{
+ "contract_version": "1.8.0",
+ "document": "loop_details",
+ "generated_at": 1796126400,
+ "items": [
+  {
+   "id": "port:63:1796121720",
+   "kind": "port",
+   "switches": [
+    {
+     "device_id": 1,
+     "switch": "core-1",
+     "location": "Building A, server room",
+     "answers": true,
+     "cpu_percent": 92
+    },
+    {
+     "device_id": 2,
+     "switch": "sw-hq-1",
+     "location": "Building A, floor 2",
+     "answers": true,
+     "cpu_percent": 99
+    }
+   ],
+   "links": [
+    {
+     "ends": [
+      {
+       "device_id": 1,
+       "port_id": 24,
+       "port_ids": [
+        24
+       ],
+       "port": "GE1/0/24",
+       "received_per_second": 17900,
+       "sent_per_second": 9,
+       "usual_per_second": 40,
+       "up_since": 1788350900
+      },
+      {
+       "device_id": 2,
+       "port_id": 86,
+       "port_ids": [
+        86
+       ],
+       "port": "GE1/0/24",
+       "received_per_second": 6,
+       "sent_per_second": 18000,
+       "usual_per_second": 4,
+       "up_since": 1788350900
+      }
+     ],
+     "speed_bps": 1000000000
+    }
+   ],
+   "cut": null,
+   "cut_reason": null,
+   "spread": [
+    {
+     "device_id": 9,
+     "switch": "sw-annex-1",
+     "broadcast_per_second": 17800
+    }
+   ],
+   "spread_count": 1,
+   "readings": [
+    {
+     "at": 1796121720,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 8924,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 9016
+      },
+      {
+       "port_id": 63,
+       "received_per_second": 9200,
+       "sent_per_second": 184
+      }
+     ]
+    },
+    {
+     "at": 1796122020,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 16296,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 16464
+      },
+      {
+       "port_id": 63,
+       "received_per_second": 16800,
+       "sent_per_second": 336
+      }
+     ]
+    },
+    {
+     "at": 1796122320,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 20370,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 20580
+      },
+      {
+       "port_id": 63,
+       "received_per_second": 21000,
+       "sent_per_second": 420
+      }
+     ]
+    },
+    {
+     "at": 1796122620,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 19788,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 19992
+      },
+      {
+       "port_id": 63,
+       "received_per_second": 20400,
+       "sent_per_second": 408
+      }
+     ]
+    },
+    {
+     "at": 1796122920,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 18527,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 18718
+      },
+      {
+       "port_id": 63,
+       "received_per_second": 19100,
+       "sent_per_second": 382
+      }
+     ]
+    },
+    {
+     "at": 1796123220,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 18139,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 18326
+      },
+      {
+       "port_id": 63,
+       "received_per_second": 18700,
+       "sent_per_second": 374
+      }
+     ]
+    },
+    {
+     "at": 1796123520,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 18333,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 18522
+      },
+      {
+       "port_id": 63,
+       "received_per_second": 18900,
+       "sent_per_second": 378
+      }
+     ]
+    },
+    {
+     "at": 1796123820,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 17654,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 17836
+      },
+      {
+       "port_id": 63,
+       "received_per_second": 18200,
+       "sent_per_second": 364
+      }
+     ]
+    },
+    {
+     "at": 1796124120,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 18042,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 18228
+      },
+      {
+       "port_id": 63,
+       "received_per_second": 18600,
+       "sent_per_second": 372
+      }
+     ]
+    },
+    {
+     "at": 1796124420,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 17751,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 17934
+      },
+      {
+       "port_id": 63,
+       "received_per_second": 18300,
+       "sent_per_second": 366
+      }
+     ]
+    },
+    {
+     "at": 1796124720,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 18236,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 18424
+      },
+      {
+       "port_id": 63,
+       "received_per_second": 18800,
+       "sent_per_second": 376
+      }
+     ]
+    },
+    {
+     "at": 1796125020,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 17945,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 18130
+      },
+      {
+       "port_id": 63,
+       "received_per_second": 18500,
+       "sent_per_second": 370
+      }
+     ]
+    },
+    {
+     "at": 1796125320,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 17557,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 17738
+      },
+      {
+       "port_id": 63,
+       "received_per_second": 18100,
+       "sent_per_second": 362
+      }
+     ]
+    },
+    {
+     "at": 1796125620,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 18042,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 18228
+      },
+      {
+       "port_id": 63,
+       "received_per_second": 18600,
+       "sent_per_second": 372
+      }
+     ]
+    },
+    {
+     "at": 1796125920,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 17848,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 18032
+      },
+      {
+       "port_id": 63,
+       "received_per_second": 18400,
+       "sent_per_second": 368
+      }
+     ]
+    }
+   ],
+   "events": [
+    {
+     "at": 1796121580,
+     "kind": "port_up",
+     "device_id": 2,
+     "switch": "sw-hq-1",
+     "port": "GE1/0/1",
+     "name": "",
+     "value": null
+    },
+    {
+     "at": 1796121720,
+     "kind": "started",
+     "device_id": 2,
+     "switch": "sw-hq-1",
+     "port": "GE1/0/1",
+     "name": "",
+     "value": 9200
+    },
+    {
+     "at": 1796121720,
+     "kind": "reached",
+     "device_id": null,
+     "switch": "",
+     "port": "",
+     "name": "core-1, sw-annex-1",
+     "value": 2
+    },
+    {
+     "at": 1796122020,
+     "kind": "cpu",
+     "device_id": 2,
+     "switch": "sw-hq-1",
+     "port": "",
+     "name": "",
+     "value": 99
+    },
+    {
+     "at": 1796122320,
+     "kind": "stranger",
+     "device_id": 2,
+     "switch": "sw-hq-1",
+     "port": "GE1/0/1",
+     "name": "core-1",
+     "value": null
+    },
+    {
+     "at": 1796122620,
+     "kind": "topology",
+     "device_id": 2,
+     "switch": "sw-hq-1",
+     "port": "GE1/0/1",
+     "name": "",
+     "value": 14
+    }
+   ]
+  },
+  {
+   "id": "port:65:1796066400",
+   "kind": "port",
+   "switches": [
+    {
+     "device_id": 1,
+     "switch": "core-1",
+     "location": "Building A, server room",
+     "answers": true,
+     "cpu_percent": 92
+    },
+    {
+     "device_id": 2,
+     "switch": "sw-hq-1",
+     "location": "Building A, floor 2",
+     "answers": true,
+     "cpu_percent": 99
+    }
+   ],
+   "links": [
+    {
+     "ends": [
+      {
+       "device_id": 1,
+       "port_id": 24,
+       "port_ids": [
+        24
+       ],
+       "port": "GE1/0/24",
+       "received_per_second": 17900,
+       "sent_per_second": 9,
+       "usual_per_second": 40,
+       "up_since": 1788350900
+      },
+      {
+       "device_id": 2,
+       "port_id": 86,
+       "port_ids": [
+        86
+       ],
+       "port": "GE1/0/24",
+       "received_per_second": 6,
+       "sent_per_second": 18000,
+       "usual_per_second": 4,
+       "up_since": 1788350900
+      }
+     ],
+     "speed_bps": 1000000000
+    }
+   ],
+   "cut": null,
+   "cut_reason": null,
+   "spread": [],
+   "spread_count": 0,
+   "readings": [
+    {
+     "at": 1796066400,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 2037,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 2058
+      },
+      {
+       "port_id": 65,
+       "received_per_second": 2100,
+       "sent_per_second": 42
+      }
+     ]
+    },
+    {
+     "at": 1796066700,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 5044,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 5096
+      },
+      {
+       "port_id": 65,
+       "received_per_second": 5200,
+       "sent_per_second": 104
+      }
+     ]
+    },
+    {
+     "at": 1796067000,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 4753,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 4802
+      },
+      {
+       "port_id": 65,
+       "received_per_second": 4900,
+       "sent_per_second": 98
+      }
+     ]
+    },
+    {
+     "at": 1796067300,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 4559,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 4606
+      },
+      {
+       "port_id": 65,
+       "received_per_second": 4700,
+       "sent_per_second": 94
+      }
+     ]
+    },
+    {
+     "at": 1796067600,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 3783,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 3822
+      },
+      {
+       "port_id": 65,
+       "received_per_second": 3900,
+       "sent_per_second": 78
+      }
+     ]
+    },
+    {
+     "at": 1796067900,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 2328,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 2352
+      },
+      {
+       "port_id": 65,
+       "received_per_second": 2400,
+       "sent_per_second": 48
+      }
+     ]
+    }
+   ],
+   "events": [
+    {
+     "at": 1796066400,
+     "kind": "started",
+     "device_id": 2,
+     "switch": "sw-hq-1",
+     "port": "GE1/0/3",
+     "name": "",
+     "value": 2100
+    },
+    {
+     "at": 1796068200,
+     "kind": "ended",
+     "device_id": 2,
+     "switch": "sw-hq-1",
+     "port": "GE1/0/3",
+     "name": "",
+     "value": null
+    }
+   ]
+  }
+ ]
+}

@@ -28,6 +28,9 @@ export const loopOnPort = (doc, portId) => active(doc).find((x) => x.port_id ===
 export const restlessTrees = (doc) => (doc && Array.isArray(doc.spanning_tree) ? doc.spanning_tree : []);
 
 export const loopLink = (x) => link(['switch', x.device_id], x.port_id ? { port: x.port_id } : {});
+// A storm has its own page, where it is followed (views/loop.js, 3.3); the other loops open the port.
+export const followed = (x) => x.reason === 'storm';
+export const followLink = (x) => (followed(x) ? link(['loop', x.id]) : loopLink(x));
 
 // « 18 400 broadcast/s »
 export const broadcast = (value) => t('loops.rate', { rate: number(value, value < 10 ? 1 : 0) });
@@ -40,6 +43,7 @@ export const startedAt = (at) => (Date.now() / 1000 - at < 86400
 export function loopTitle(x, short = false) {
   if (short) return x.port_id ? t('loops.at_port', { switch: x.switch, port: x.port }) : x.switch;
   const key = x.level === 'probable' ? 'probable' : 'possible';
+  if (x.ring) return t(`loops.title.${key}_ring`, { switches: new Intl.ListFormat(language(), { type: 'conjunction' }).format(x.ring) });
   return x.port_id ? t(`loops.title.${key}`, { switch: x.switch, port: x.port }) : t(`loops.title.${key}_switch`, { switch: x.switch });
 }
 
@@ -51,6 +55,7 @@ export function loopTodo(x) {
   if (x.reason === 'own_cable' || x.own_cable) return t('loops.todo.own_cable', { port: x.port, other: x.own_cable });
   if (x.level === 'held') return t('loops.todo.held');
   if (x.reason === 'flapping') return t('loops.todo.flapping', { port: x.port });
+  if (x.ring) return t('loops.todo.ring', { switch: x.switch, port: x.port });
   if (!x.port_id) return t('loops.todo.switch', { switch: x.switch });
   return t(x.level === 'probable' ? 'loops.todo.unplug' : 'loops.todo.watch', { port: x.port });
 }

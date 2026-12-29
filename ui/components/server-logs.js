@@ -11,7 +11,7 @@ import { readLog, ApiError } from '../core/api.js';
 import { download } from '../core/download.js';
 import { copy } from './commands.js';
 
-const LOGS = { librenms: ['librenms', 'daily'], librepulse: ['collect', 'tasks', 'news', 'desk_map', 'install'], system: ['web', 'php', 'database', 'cron', 'system'] };
+const LOGS = { librenms: ['librenms', 'daily'], librepulse: ['collect', 'tasks', 'news', 'loops', 'desk_map', 'install'], system: ['web', 'php', 'database', 'cron', 'system'] };
 const LINES = [200, 500, 1000];
 const LEVELS = ['all', 'warning', 'critical'];
 const FOLLOW_SECONDS = 5;

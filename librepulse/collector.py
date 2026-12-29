@@ -26,6 +26,7 @@ from .analysis import endpoints as E
 from .analysis import equipment as Q
 from .analysis import faceplate as F
 from .analysis import firewalls as W
+from .analysis import loop_path as LP
 from .analysis import loops as L
 from .analysis import networks as N
 from .analysis import ports as P
@@ -249,8 +250,10 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
     )
     writer.write('access_points', 'access-points.json', dict(items=ap_items))
     T.attach_access_points(switches, ap_items)
-    loops, loops_memory = _loops(lnms, conf, switches, mem.load(M.LOOPS), now)
+    links = T.link_map(switches, wiring)
+    loops, details, loops_memory = _loops(lnms, conf, switches, links['links'], mem.load(M.LOOPS), now)
     writer.write('loops', 'loops.json', loops)
+    writer.write('loop_details', 'loop-details.json', dict(items=details))
     for sw in switches:
         writer.write('faceplate', sw['summary']['path'], sw['faceplate'])
     writer.remove_stale_faceplates({f"{sw['summary']['device_id']}.json" for sw in switches})
@@ -283,7 +286,7 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
     writer.write('equipment', 'equipment.json', dict(equipment=equipment))
     brands = {x['brand'] for x in ups + equipment} | inputs.brands(os.path.join(opt.data_dir, 'corrections.json'))
     writer.write('brands', 'brands.json', dict(brands=logos(librenms_dir, brands)))
-    writer.write('links', 'links.json', T.link_map(switches, wiring))
+    writer.write('links', 'links.json', links)
 
     traffic = T.traffic_history(
         mem.load(M.TRAFFIC).get('points', []),
@@ -458,8 +461,11 @@ def _switches(
     return switches, neighbour_counts, (lldp_text, lldp_names)
 
 
-def _loops(lnms: LibreNMS, conf, switches: list, memory: dict[str, Any], now: int) -> tuple[dict, dict]:
-    """(body of the `loops` document, memory of the next run); the faceplates receive the broadcast of their ports."""
+def _loops(
+    lnms: LibreNMS, conf, switches: list, links: list, memory: dict[str, Any], now: int
+) -> tuple[dict, list, dict]:
+    """(body of the `loops` document, items of `loop_details`, memory of the next run); the faceplates receive the broadcast
+    of their ports."""
     packets = lnms.broadcast_rates()
     blocked = [
         p['port_id']
@@ -477,7 +483,9 @@ def _loops(lnms: LibreNMS, conf, switches: list, memory: dict[str, Any], now: in
     trees = {dev: dict(tree, root=C.bridge_address(tree['root']) or '') for dev, tree in lnms.spanning_trees().items()}
     owners = {C.bridge_address(r['bridgeAddress']): r['device_id'] for r in lnms.bridge_addresses()}
     changing, hours = ST.watch(switches, trees, owners, memory.get('changes') or {}, now)
-    body, memory = L.detect(switches, readings, memory, conf.broadcast_storm, now)
+    told = memory.get('details') or {}
+    body, memory = L.detect(switches, readings, memory, conf.broadcast_storm, now, links)
+    memory['details'] = told
     body['spanning_tree'] = changing
     memory['changes'] = hours
     for sw in switches:
@@ -487,7 +495,22 @@ def _loops(lnms: LibreNMS, conf, switches: list, memory: dict[str, Any], now: in
     storms = [x for x in body['loops'] if x['reason'] == 'storm' and x['state'] == 'active' and x['port_id']]
     if storms:
         _strangers(lnms, storms)
-    return body, memory
+    details = L.tell(body, switches, links, packets, memory, now)
+    _loop_log(lnms, switches, body['loops'], details)
+    return body, details, memory
+
+
+def _loop_log(lnms: LibreNMS, switches: list, loops: list[dict[str, Any]], details: list[dict[str, Any]]) -> None:
+    """Adds to the story of the loops going on what LibreNMS logged of their ports and switches."""
+    names = {sw['summary']['device_id']: sw['summary']['name'] for sw in switches}
+    ports = {p['port_id']: p['short_name'] for sw in switches for p in sw['ports']} if details else {}
+    going_on = {x['id']: x for x in loops if x['state'] == 'active'}
+    for item in details:
+        x = going_on.get(item['id'])
+        if x:
+            ids = LP.ports_of(item, x)
+            devices = {s['device_id'] for s in item['switches']} | set(ids.values())
+            LP.add_log(item, lnms.loop_events(ids, devices, x['since'] - LP.BEFORE_SECONDS), names, ports)
 
 
 def _strangers(lnms: LibreNMS, storms: list[dict[str, Any]]) -> None:

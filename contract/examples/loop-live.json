@@ -1,0 +1,264 @@
+{
+ "contract_version": "1.8.0",
+ "document": "loop_live",
+ "generated_at": 1796126400,
+ "items": [
+  {
+   "id": "port:63:1796121720",
+   "state": "running",
+   "started_at": 1796126235,
+   "read_at": 1796126385,
+   "every_seconds": 15,
+   "calm_since": null,
+   "quiet": 0,
+   "switches": [
+    {
+     "device_id": 2,
+     "answers": true,
+     "answered_at": 1796126385
+    },
+    {
+     "device_id": 1,
+     "answers": true,
+     "answered_at": 1796126385
+    }
+   ],
+   "ports": [
+    {
+     "port_id": 63,
+     "status": "up"
+    },
+    {
+     "port_id": 86,
+     "status": "up"
+    },
+    {
+     "port_id": 24,
+     "status": "up"
+    }
+   ],
+   "readings": [
+    {
+     "at": 1796126250,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 17848,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 18032
+      },
+      {
+       "port_id": 63,
+       "received_per_second": 18400,
+       "sent_per_second": 368
+      }
+     ]
+    },
+    {
+     "at": 1796126265,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 17800,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 17983
+      },
+      {
+       "port_id": 63,
+       "received_per_second": 18350,
+       "sent_per_second": 367
+      }
+     ]
+    },
+    {
+     "at": 1796126280,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 17867,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 18052
+      },
+      {
+       "port_id": 63,
+       "received_per_second": 18420,
+       "sent_per_second": 368
+      }
+     ]
+    },
+    {
+     "at": 1796126295,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 17838,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 18022
+      },
+      {
+       "port_id": 63,
+       "received_per_second": 18390,
+       "sent_per_second": 368
+      }
+     ]
+    },
+    {
+     "at": 1796126310,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 17955,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 18140
+      },
+      {
+       "port_id": 63,
+       "received_per_second": 18510,
+       "sent_per_second": 370
+      }
+     ]
+    },
+    {
+     "at": 1796126325,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 17906,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 18091
+      },
+      {
+       "port_id": 63,
+       "received_per_second": 18460,
+       "sent_per_second": 369
+      }
+     ]
+    },
+    {
+     "at": 1796126340,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 17829,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 18012
+      },
+      {
+       "port_id": 63,
+       "received_per_second": 18380,
+       "sent_per_second": 368
+      }
+     ]
+    },
+    {
+     "at": 1796126355,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 17887,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 18071
+      },
+      {
+       "port_id": 63,
+       "received_per_second": 18440,
+       "sent_per_second": 369
+      }
+     ]
+    },
+    {
+     "at": 1796126370,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 17848,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 18032
+      },
+      {
+       "port_id": 63,
+       "received_per_second": 18400,
+       "sent_per_second": 368
+      }
+     ]
+    },
+    {
+     "at": 1796126385,
+     "ports": [
+      {
+       "port_id": 24,
+       "received_per_second": 17858,
+       "sent_per_second": 9
+      },
+      {
+       "port_id": 86,
+       "received_per_second": 6,
+       "sent_per_second": 18042
+      },
+      {
+       "port_id": 63,
+       "received_per_second": 18410,
+       "sent_per_second": 368
+      }
+     ]
+    }
+   ],
+   "events": [
+    {
+     "at": 1796126310,
+     "kind": "silent",
+     "device_id": 2,
+     "switch": "sw-hq-1",
+     "port": "",
+     "name": "",
+     "value": null
+    },
+    {
+     "at": 1796126340,
+     "kind": "answers",
+     "device_id": 2,
+     "switch": "sw-hq-1",
+     "port": "",
+     "name": "",
+     "value": null
+    }
+   ]
+  }
+ ]
+}

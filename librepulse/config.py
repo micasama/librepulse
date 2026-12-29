@@ -14,6 +14,8 @@ add one item each. Every key is optional.
     POE_MINUTES = 15                               at most one SNMP reading per this many minutes
     BROADCAST_STORM = 1000                         broadcast packets per second received by a port that make a storm
                                                    (loop); at least 100
+    LOOP_WATCH = yes                               while a loop lasts, read the broadcast of the ports it goes through every
+                                                   15 seconds by SNMP (through `lnms snmp:get`)
     UNUSED_DAYS = 30                               a port down for this long is listed as unused
 
 Where things are on the server (written by install.sh; the defaults below are those of a standard installation):
@@ -94,6 +96,7 @@ class EngineConfig:
     poe_minutes: int = 15
     unused_days: int = 30
     broadcast_storm: int = DEFAULT_THRESHOLD
+    loop_watch: bool = True
     paths: dict[str, str] = dataclasses.field(default_factory=lambda: dict(DEFAULT_PATHS))
     backup_days: int = 7
     restart_services: bool = True
@@ -213,7 +216,7 @@ def parse(text: str, log: AnomalyLog, source: str = 'configuration') -> EngineCo
                 bad(lineno, key, 'expected http://host:port')
                 continue
             conf.news_proxy = value
-        elif key in ('POE', 'RESTART_SERVICES', 'SYSTEM_LOGS', 'DESK_MAP', 'NEWS'):
+        elif key in ('POE', 'LOOP_WATCH', 'RESTART_SERVICES', 'SYSTEM_LOGS', 'DESK_MAP', 'NEWS'):
             b = _bool(value)
             if b is None:
                 bad(lineno, key, 'expected yes or no')

@@ -7,6 +7,8 @@ SHELL=/bin/sh
 * * * * *   @USER@ @BIN@ tasks --config @CONF_DIR@/librepulse.conf >> @LOG_DIR@/tasks.log 2>&1
 # security alerts and technology news: read once an hour, nothing the rest of the time
 * * * * *   @USER@ @BIN@ news --config @CONF_DIR@/librepulse.conf >> @LOG_DIR@/news.log 2>&1
+# while a loop lasts, its ports read every 15 seconds; stops at once when there is none
+* * * * *   @USER@ @BIN@ watch-loops --config @CONF_DIR@/librepulse.conf >> @LOG_DIR@/loops.log 2>&1
 # service restarts asked by an administrator, and nothing else (root)
 * * * * *   root @BIN@ restarts --config @CONF_DIR@/librepulse.conf 2>&1 | logger -t librepulse
 # "desk switches" map in LibreNMS, every Monday at 7:40

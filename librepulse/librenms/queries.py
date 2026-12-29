@@ -30,6 +30,7 @@ from .schema import TABLE_BY_NAME, SchemaReport, check, identifier
 PORT_DOWN_MESSAGE = 'ifOperStatus: up -> down'  # event of a real port outage (the port was up before)
 PORT_UP_MESSAGE = 'ifOperStatus: % -> up'
 DEVICE_DOWN_MESSAGE = 'status changed to Down'
+DEVICE_UP_MESSAGE = 'status changed to Up'
 MAC_MAX_AGE_DAYS = 7  # MAC table entries older than this are ignored
 MACS_PER_QUERY = 1000
 
@@ -465,11 +466,13 @@ class LibreNMS:
         }
 
     def broadcast_rates(self) -> dict[int, dict[str, Any]]:
-        """{port_id: {broadcast, multicast, discards, polled_at}}: packets received per second at the last poll, for the
-        ports whose switch counts its broadcast packets."""
+        """{port_id: {broadcast, broadcast_out, multicast, discards, polled_at}}: packets received (and sent, for
+        broadcast_out) per second at the last poll, for the ports whose switch counts its broadcast packets."""
         if not self.schema.feature_on('storms'):
             return {}
-        cols = self._columns('ports_statistics', ('ifInMulticastPkts_rate', 'ifInDiscards_rate'), 's')
+        cols = self._columns(
+            'ports_statistics', ('ifInMulticastPkts_rate', 'ifInDiscards_rate', 'ifOutBroadcastPkts_rate'), 's'
+        )
         rows = self.db.rows(
             f"SELECT s.port_id, s.ifInBroadcastPkts_rate, {cols}, {self._columns('ports', ['poll_time'], 'p')} "
             'FROM ports_statistics s JOIN ports p ON p.port_id = s.port_id '
@@ -478,6 +481,7 @@ class LibreNMS:
         return {
             r['port_id']: dict(
                 broadcast=r['ifInBroadcastPkts_rate'],
+                broadcast_out=r['ifOutBroadcastPkts_rate'],
                 multicast=r['ifInMulticastPkts_rate'],
                 discards=r['ifInDiscards_rate'],
                 polled_at=r['poll_time'],
@@ -682,6 +686,30 @@ class LibreNMS:
                 [int(window_seconds), PORT_UP_MESSAGE, *ids],
             )
         }
+
+    def loop_events(self, port_ids: Iterable[int], device_ids: Iterable[int], since: int) -> list[dict[str, Any]]:
+        """What the event log says of these ports and switches from `since` (Unix time) on, oldest first: [{at, kind,
+        device_id, port_id}], kind: port_up, port_down, switch_down, switch_up (port_id is None for the last two)."""
+        ports, devices = [str(int(i)) for i in port_ids], [int(i) for i in device_ids]
+        if not devices or not self.schema.feature_on('port_outages'):
+            return []
+        kinds = (('port_down', '%' + PORT_DOWN_MESSAGE + '%'), ('port_up', '%' + PORT_UP_MESSAGE + '%'))
+        kinds += (('switch_down', '%' + DEVICE_DOWN_MESSAGE + '%'), ('switch_up', '%' + DEVICE_UP_MESSAGE + '%'))
+        out = []
+        for kind, message in kinds:
+            ident, ids = ('reference', ports) if kind.startswith('port') else ('device_id', devices)
+            if not ids:
+                continue
+            rows = self.db.rows(
+                'SELECT device_id, reference, UNIX_TIMESTAMP(datetime) AS t FROM eventlog '
+                f'WHERE device_id IN ({placeholders(devices)}) AND datetime >= FROM_UNIXTIME(%s) AND message LIKE %s '
+                f'AND {ident} IN ({placeholders(ids)}) ORDER BY datetime DESC LIMIT 40',
+                [*devices, int(since), message, *ids],
+            )
+            for r in rows:
+                port = int(r['reference']) if ident == 'reference' else None
+                out.append(dict(at=unix(r['t']), kind=kind, device_id=r['device_id'], port_id=port))
+        return sorted(out, key=lambda e: (e['at'], e['kind']))
 
     def open_device_outages(self) -> dict[int, int]:
         """{device_id: Unix time the current outage began} for devices down now (device_outages, else the event log)."""

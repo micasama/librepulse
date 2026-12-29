@@ -288,6 +288,20 @@
        }
       ],
       "description": "link on which the storm is measured, when no port of the switch at its origin stands out"
+     },
+     "ring": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "since 1.8.0: switches of a loop between switches, in order; port is then the end of the cable to unplug first. null: the loop is behind one port or one switch"
      }
     },
     "required": [

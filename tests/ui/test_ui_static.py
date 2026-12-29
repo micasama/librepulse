@@ -65,6 +65,8 @@ DEVICE_TYPES = [
 ]
 with open(os.path.join(ROOT, 'contract', 'schemas', 'loops.schema.json'), encoding='utf-8') as f:
     LOOP = json.load(f)['properties']['loops']['items']['properties']
+with open(os.path.join(ROOT, 'contract', 'schemas', 'loop-details.schema.json'), encoding='utf-8') as f:
+    LOOP_CUTS = json.load(f)['properties']['items']['items']['properties']['cut_reason']['anyOf'][0]['enum']
 LOOP_ROLES = LOOP['stranger']['anyOf'][0]['properties']['role']['enum']
 with open(os.path.join(ROOT, 'contract', 'schemas', 'equipment.schema.json'), encoding='utf-8') as f:
     MACHINE = json.load(f)['properties']['equipment']['items']['properties']
@@ -366,7 +368,20 @@ DYNAMIC_KEYS = {
     'home.tile': ['slow_10', 'slow_100', 'loops', 'loops_possible'],
     # loops (contract: loops.json)
     'loops.level': LOOP['level']['enum'],
-    'loops.title': ['probable', 'possible', 'probable_switch', 'possible_switch'],
+    'loops.title': [f'{level}{place}' for level in ('probable', 'possible') for place in ('', '_switch', '_ring')],
+    # page of a loop (contract: loop-details.json, loop-live.json)
+    'loop_page.event': [
+        *('reached', 'cpu', 'topology', 'stranger', 'silent', 'answers'),
+        *('port_up', 'port_down', 'switch_up', 'switch_down'),
+        *(f'{kind}{place}' for kind in ('started', 'ended', 'calm', 'again') for place in ('', '_switch')),
+    ],
+    'loop_page.why': LOOP_CUTS,
+    'loop_page.proof': [f'deduced_ring_{why}' for why in LOOP_CUTS],
+    'loop_page.role': ['source', 'link', 'ring', 'cut'],
+    'loop_page.learn': [f'{k}{end}' for k in ('cable', 'turn', 'choke') for end in ('', '_text')],
+    'loop_page.word': [
+        f'{k}{end}' for k in ('switch', 'port', 'broadcast', 'storm', 'spanning_tree') for end in ('', '_text')
+    ],
     'loops.todo': ['unplug', 'watch'],
     'loops.stranger': LOOP_ROLES,
     'home.loops.role': LOOP_ROLES,
