@@ -13,6 +13,10 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
 
 ![Home in the light theme](docs/captures/accueil-clair.png)
 
+| Network health: the report and the method, point by point | Following a loop live, down to the port |
+|---|---|
+| ![Network health](docs/captures/sante.png) | ![Following a loop](docs/captures/suivi-boucle.png) |
+
 | Switch faceplate | TV mode |
 |---|---|
 | ![Faceplate](docs/captures/facade.png) | ![TV mode](docs/captures/mode-tv.png) |
@@ -53,6 +57,10 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
 |---|---|
 | ![Dashboards of each account](docs/captures/tableaux.png) | ![Ignored alert](docs/captures/alerte-ignoree.png) |
 
+| Programs watched on a server | Choosing what to watch |
+|---|---|
+| ![Watched programs](docs/captures/programmes.png) | ![Choosing what to watch](docs/captures/programmes-choix.png) |
+
 *(screenshots taken on fictitious data, French interface)*
 
 ## Features
@@ -62,6 +70,8 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
   resized with the mouse.
 - **A home page per LibreNMS account**: everyone arranges their own, with several dashboards, private or shared, and finds it on
   every computer.
+- **Network health**: a report made again by itself at each collection, written for any IT person. The weather of the network, then for
+  each point: what is seen, why it matters and the method step by step. LibrePulse advises, it changes nothing on the switches.
 - **Faceplate** of every switch, stacks included, whatever the brand: built from the model and the port names, as close as
   possible to the real one for HPE, Aruba, Extreme, Cisco, Netgear, Dell, Juniper, Ubiquiti and Allied Telesis. It shows
   the state, speed, PoE and VLAN of each port, and the aggregated ports.
@@ -71,7 +81,7 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
   the spanning tree and the MAC tables agree. An aggregate is a single line, with its number of cables. Under each
   switch, how many access points and cameras it carries.
 - **Firewalls** grouped by pair, with their high availability (proven, deduced, off or unknown) and their box, front and
-  rear: Stormshield, Fortinet, Palo Alto, Sophos, Netgate, Deciso.
+  rear: Stormshield, Fortinet, Palo Alto, Sophos, Netgate, Deciso; the other models from the NetBox catalogue, shipped with LibrePulse.
 - **UPSs** followed by LibreNMS, whatever the brand: one drawing each, with the mains, the bypass, the load of each phase, the
   battery and its runtime. A value LibreNMS does not read is a dash.
 - **Equipment**: all that LibreNMS follows and all that the switches see, on one page, with a search and filters (state, brand,
@@ -80,10 +90,13 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
   processors, memory and volumes of each machine. Each port leads to the one of the switch: cables drawn, sheet on click. Name,
   location, brand and model can be written by hand when SNMP does not give them. A server and its management card (iDRAC, iLO…)
   become one when their serial number is the same.
+- **Programs of the servers**: Windows services, processes and software to watch, chosen in the list read by SNMP, without any agent.
+  A stopped program is reported on the sheet of the server and on the home page.
 - **Alerts and ports to ignore**: a known fault is ignored with a compulsory comment, kept with its author and date; it comes back
   if it gets worse. A port that goes down normally can be ignored too: its errors and a loop are still reported.
 - **Switches not followed**: a port that leads to a switch missing from LibreNMS is reported, with how to add it.
-- **Loops and broadcast storms**: a red band names the port to unplug, from the counters LibreNMS already reads.
+- **Loops and broadcast storms**: a red band names the port to unplug, from the counters LibreNMS already reads. One click
+  follows it live: where to go, what to do, the path from switch to switch, and the page tells whether the right cable was unplugged.
 - **Security alerts**: CERT-FR (ANSSI), the known exploited vulnerabilities of CISA and critical CVEs, the brands found on the
   network first; search, sort and filters. Nothing about the network is sent out.
 - **Search** for a device by name, IP or MAC address.

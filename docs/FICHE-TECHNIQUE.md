@@ -1,6 +1,6 @@
 # Fiche technique
 
-LibrePulse 3.2.1 en une page. Installation : [notice courte](NOTICE.md) ou [guide](GUIDE.md).
+LibrePulse 3.3.0 en une page. Installation : [notice courte](NOTICE.md) ou [guide](GUIDE.md).
 
 | | |
 |---|---|

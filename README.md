@@ -13,6 +13,10 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
 
 ![Accueil en thème clair](docs/captures/accueil-clair.png)
 
+| Santé du réseau : le bilan et la méthode, point par point | Suivre une boucle en direct, jusqu'au port |
+|---|---|
+| ![Santé du réseau](docs/captures/sante.png) | ![Suivi d'une boucle](docs/captures/suivi-boucle.png) |
+
 | Façade d'un switch | Mode TV |
 |---|---|
 | ![Façade](docs/captures/facade.png) | ![Mode TV](docs/captures/mode-tv.png) |
@@ -53,6 +57,10 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
 |---|---|
 | ![Tableaux de bord par utilisateur](docs/captures/tableaux.png) | ![Alerte ignorée](docs/captures/alerte-ignoree.png) |
 
+| Programmes surveillés d'un serveur | Choisir quoi surveiller |
+|---|---|
+| ![Programmes surveillés](docs/captures/programmes.png) | ![Choisir quoi surveiller](docs/captures/programmes-choix.png) |
+
 *(captures réalisées sur des données fictives)*
 
 ## Fonctions
@@ -62,6 +70,8 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
   ports concernés. Tout se déplace et se redimensionne à la souris.
 - **Un accueil par compte LibreNMS** : chacun arrange le sien, avec plusieurs tableaux de bord, privés ou partagés, et le retrouve
   sur tous ses postes.
+- **Santé du réseau** : un bilan refait tout seul à chaque collecte, écrit pour tout informaticien. La météo du réseau, puis pour chaque
+  point : ce que l'on voit, pourquoi c'est gênant et la méthode pas à pas. LibrePulse conseille, il ne change rien sur les switchs.
 - **Façade** de chaque switch, piles comprises, quelle que soit la marque : elle est construite à partir du modèle et des
   noms de ports, au plus près du vrai switch pour HPE, Aruba, Extreme, Cisco, Netgear, Dell, Juniper, Ubiquiti et Allied
   Telesis. Elle montre l'état, la vitesse, le PoE et le VLAN de chaque port, et les ports agrégés.
@@ -72,7 +82,8 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
   n'est tracée que si le spanning tree et les tables MAC sont d'accord. Une agrégation est un seul trait, avec son nombre
   de câbles. Sous chaque switch, le nombre de bornes Wi-Fi et de caméras.
 - **Pare-feux** regroupés par paire, avec leur haute disponibilité (prouvée, déduite, coupée ou inconnue) et leur boîtier,
-  avant et arrière : Stormshield, Fortinet, Palo Alto, Sophos, Netgate, Deciso.
+  avant et arrière : Stormshield, Fortinet, Palo Alto, Sophos, Netgate, Deciso ; les autres modèles d'après le catalogue NetBox, livré avec
+  LibrePulse.
 - **Onduleurs** suivis par LibreNMS, quelle que soit la marque : un schéma chacun, avec le secteur, le bypass, la charge par
   phase, la batterie et son autonomie. Une valeur que LibreNMS ne relève pas est un tiret.
 - **Équipements** : tout ce que LibreNMS suit et tout ce que les switchs voient, sur une page, avec une recherche et des filtres
@@ -87,7 +98,7 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
   elle revient si elle s'aggrave. Un port qui coupe normalement s'ignore aussi : ses erreurs et une boucle restent signalées.
 - **Switchs non suivis** : un port qui mène à un switch absent de LibreNMS est signalé, avec la façon de l'ajouter.
 - **Boucles et tempêtes de broadcast** : un bandeau rouge nomme le port à débrancher, avec les compteurs que LibreNMS relève
-  déjà.
+  déjà. Un clic ouvre le suivi en direct : où aller, quoi faire, le chemin de switch en switch, et la page dit si le bon câble est débranché.
 - **Alertes de sécurité** : CERT-FR (ANSSI), failles déjà exploitées de la CISA et CVE critiques, les marques trouvées sur le
   réseau d'abord ; recherche, tri et filtres. Rien du réseau n'est envoyé.
 - **Recherche** d'un appareil par son nom, son IP ou son adresse MAC.

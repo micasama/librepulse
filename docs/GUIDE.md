@@ -232,6 +232,8 @@ et s'efface seule deux à trois heures après la réparation.
 
 ![Alerte boucle](captures/boucle.png)
 
+![Suivre une boucle en direct : où aller, quoi faire, le chemin et la courbe](captures/suivi-boucle.png)
+
 ![Port en boucle, entouré sur la façade](captures/boucle-facade.png)
 
 **Switchs de bureau** : un petit switch repéré derrière une prise peut être confirmé ou rejeté (faux positif) par un
@@ -277,6 +279,8 @@ Le **décor** se choisit dans le menu du bouton Paramètres :
 
 ### Santé du réseau
 
+![Santé du réseau : la météo, puis les points à corriger](captures/sante.png)
+
 Le bilan est prêt dès la première collecte et se refait à chaque passage, sans rien lancer. Un clic sur un point l'ouvre : une image de tous les jours pour
 comprendre (« En clair »), ce que l'on voit, pourquoi c'est gênant, les étapes avec leur difficulté, et quand il est réglé. En haut, la météo du
 réseau résume le tout et dit par quoi commencer ; en bas, un petit lexique explique les mots du réseau. Pas besoin d'être spécialiste.
@@ -295,6 +299,8 @@ réseau résume le tout et dit par quoi commencer ; en bas, un petit lexique exp
 - **LibrePulse ne change rien** : les commandes des switchs ne font que lire. Une étape qui modifie un réglage porte une étiquette orange.
 - « Ignorer » demande un commentaire, comme pour un équipement ; le point revient s'il s'aggrave ou touche un autre switch ou port.
 - « Exporter en PDF » imprime tout le bilan, étapes comprises.
+
+![Santé du réseau, switch par switch](captures/sante-switchs.png)
 
 ### Ignorer une alerte ou un port
 
@@ -563,8 +569,8 @@ La configuration, les données, les tableaux de bord, les sauvegardes et le comp
 ouvert se recharge tout seul (sauf pendant une saisie ou le Mode TV en plein écran). Seul un onglet ouvert avant la 3.1.1 est à
 recharger une fois (F5).
 
-**Revenir à la version précédente** : relancer `sudo ./install.sh` depuis le dossier de l'ancienne archive. Essayé de la 3.2.0 vers
-la 3.1.1 ; ce que l'ancienne version ne connaît pas (tableaux de bord par utilisateur par exemple) n'y est plus affiché.
+**Revenir à la version précédente** : relancer `sudo ./install.sh` depuis le dossier de l'ancienne archive. Essayé de la 3.3.0 vers
+la 3.2.1 ; ce que l'ancienne version ne connaît pas (la santé du réseau par exemple) n'y est plus affiché.
 
 ### Désinstaller
 

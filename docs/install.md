@@ -35,6 +35,9 @@ LibreNMS with the anonymised database of a real network:
 Tried again with 3.2.0 on Debian 12 and 13 and Ubuntu 22.04, 24.04, 25.10 (MySQL) and 26.04, LibreNMS 24.3 to 26.12, both web servers,
 both ways: new installations, updates from 3.0.4 and 3.1.1, and the way back to 3.1.1.
 
+Tried again with 3.3.0: LibreNMS 24.10.1 on Debian 12 (Apache, plugin, new installation) and Ubuntu 24.04 (Apache, update from 3.2.1),
+LibreNMS 26.12.2 on Debian 13 (nginx, plugin, update from 3.2.1), and the way back to 3.2.1 on the last two.
+
 Tried with 3.0.4 only: LibreNMS 24.2.0 (Ubuntu 22.04, PHP 8.1, nginx 1.18) and 25.6.0 (Ubuntu 24.04, PHP 8.3, nginx).
 
 LibreNMS asks for PHP 8.4 since 26.11. Two features depend on its version: optical levels need the `transceivers` table
@@ -77,7 +80,7 @@ sudo ./install.sh --check             # also: do the data of the page come from 
 
 It waits for a running collection, five minutes at most. A failure leaves the earlier version in place. Nothing is to be cleared
 in the browsers: the page has new file addresses at each installation, and an open tab reloads by itself (since 3.1.1). To go
-back, run `install.sh` from the folder of the earlier version (tried from 3.2.0 to 3.1.1).
+back, run `install.sh` from the folder of the earlier version (tried from 3.3.0 to 3.2.1).
 
 ## As a LibreNMS plugin
 
