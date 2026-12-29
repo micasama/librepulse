@@ -11,7 +11,7 @@ kept as the non-regression reference for the rewrite.
 | `scenario_campus.py` | second network: Extreme, Aruba CX and one switch of each other brand, with the faceplate each must have |
 | `scenario_loop.py` | the reference network with a broadcast storm behind an unmanaged switch |
 | `SCENARIO.md` | every case of the dataset, and the 2.10.1 behaviours it brought out |
-| `fake_lnms.py` | stands in for `lnms snmp:walk` / `lnms config:get` |
+| `fake_lnms.py` | stands in for `lnms snmp:walk` / `lnms config:get` (settings to answer: json in `BENCH_LIBRENMS_CONFIG`, for the health report) |
 | `clock/sitecustomize.py` | freezes the wall clock of the program under test |
 | `run_legacy.py` | runs the 2.x collector on the bench and writes its normalised outputs |
 | `compare.py` | compares two result folders, JSON path by JSON path |

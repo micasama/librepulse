@@ -3,9 +3,10 @@
 // micasama - GPL-3.0-or-later
 
 import { html, render } from '../core/html.js';
-import { t, code } from '../core/i18n.js';
+import { t, code, language } from '../core/i18n.js';
 import { load, loadOptional } from '../core/data.js';
 import { loadLoops, loopLink, loopTodo, loopWord, loopsToSee } from '../core/loops.js';
+import { loadHealth } from '../core/network-health.js';
 import { ageBanner } from '../core/age.js';
 import { loadUps } from '../core/ups.js';
 import { loadEquipment } from '../core/equipment.js';
@@ -217,6 +218,14 @@ function modeBar(bar) {
   bar.classList.add('visible');
 }
 
+// Once, when the first report is there: it is made alone after the installation, nobody would know.
+function healthNote(health) {
+  if (!health || pref('health_note_seen')) return '';
+  const parts = Object.entries(health.groups).filter(([, list]) => list.length).map(([group, list]) => t(`home.health_note.${group}`, { count: list.length }));
+  return html`<div class="board-note checkup-note">${icon('pulse', 17)}<span><b>${t('home.health_note.title')}</b> ${parts.length ? new Intl.ListFormat(language(), { type: 'conjunction' }).format(parts) : t('home.health_note.good')}.</span>
+    <a class="button" href="${link(['health'])}">${t('home.health_note.see')}</a><button type="button" class="button ghost" data-health-later>${t('home.health_note.later')}</button></div>`;
+}
+
 export async function show(main, route) {
   const network = await load('switches');
   const shown = perimeter(boardEntities(), network);   // entities of the dashboard on screen (3.2)
@@ -224,8 +233,8 @@ export async function show(main, route) {
   const asked = route.query.get('show') || '';
   let open = asked === 'unused' ? 'free' : isTile(asked) ? asked : '';   // « unused »: name of the finding
   let chosen = chosenTiles(pref('home_tiles'));
-  const [schema, traffic, links, firewalls, loops, ups, equipment, points] = await Promise.all([loadOptional('schema'), loadOptional('traffic').then(shown.traffic), loadOptional('links').then(shown.links),
-    loadOptional('firewalls'), loadLoops().then(shown.loops), loadUps(), loadEquipment(), loadPoints()]);
+  const [schema, traffic, links, firewalls, loops, ups, equipment, points, health] = await Promise.all([loadOptional('schema'), loadOptional('traffic').then(shown.traffic), loadOptional('links').then(shown.links),
+    loadOptional('firewalls'), loadLoops().then(shown.loops), loadUps(), loadEquipment(), loadPoints(), loadHealth(network)]);
   doc = { ...doc, access_points: pointTotals(doc.access_points, points, shown.limited ? new Set(doc.switches.map((s) => s.device_id)) : null) };
   keepLoops(loops);
   const loadEndpoints = () => loadOptional('endpoints').then(shown.endpoints);
@@ -250,7 +259,7 @@ export async function show(main, route) {
   const filterPills = () => Object.entries(filterCounts()).map(([id, count]) => filterPill(id, count));
   const remember = () => replaceQuery({ show: open, q: query, filter: [...filters].join(',') });
   const blocks = {
-    tiles: html`<div class="group-row"><div class="tiles" id="tiles">${tiles(doc, { endpoints, firewalls, loops, ups }, chosen, open)}</div>${organiseTile()}${addTileButton()}</div>
+    tiles: html`<div class="group-row"><div class="tiles" id="tiles">${tiles(doc, { endpoints, firewalls, health, loops, ups }, chosen, open)}</div>${organiseTile()}${addTileButton()}</div>
       <div class="tile-detail${open ? ' open' : ''}" id="tile-detail"><div id="tile-detail-in">${detail(doc, { endpoints, loops, ups, equipment }, open, entityOrder)}</div></div>`,
     entities: html`<div id="search-more">${searchMore(query)}</div><div class="group-row"><div id="entities">${entityCards(doc, query, filters, opened)}</div>${organiseTile()}</div>`,
     dashboard: html`<div class="group-row"><div class="widgets" id="widgets"></div>${organiseTile()}</div>`,
@@ -276,7 +285,7 @@ export async function show(main, route) {
         <button type="button" class="button" data-action="export-all" title="${t('home.button_help.export')}">${icon('download', 15)}<span class="label">${t('home.export')}</span></button>
       </span>
     </div>
-    ${boardNote()}
+    ${boardNote()}${healthNote(health)}
     <div class="blocks${boardLocked() ? ' locked' : ''}" id="blocks">${blockOrder().map((id, index) => html`<section class="block" data-block="${id}">${groupHead(id, index, ...heads[id])}${blocks[id]}</section>`)}</div>`);
   const leaveBoards = handleBoards(main, network);
   const { drawTodo, leave: leaveWidgets } = mountDashboard(main, { limited: shown.limited, traffic, links, loops, ups, equipment, switches: doc.switches, entities: doc.entities }, entityOrder);
@@ -299,7 +308,7 @@ export async function show(main, route) {
 
   const drawTiles = () => {
     main.querySelector('[data-block="tiles"] .group-head small').textContent = tilesCount(shownTiles(chosen, loops));
-    render(main.querySelector('#tiles'), tiles(doc, { endpoints, firewalls, loops, ups }, chosen, open));
+    render(main.querySelector('#tiles'), tiles(doc, { endpoints, firewalls, health, loops, ups }, chosen, open));
     main.querySelectorAll('#tiles .appear').forEach((x) => x.classList.remove('appear'));   // they arrive once, with the page
     const box = main.querySelector('#tile-detail');
     if (open) render(main.querySelector('#tile-detail-in'), detail(doc, { endpoints, loops, ups, equipment }, open, entityOrder));
@@ -351,7 +360,7 @@ export async function show(main, route) {
       window.location.hash = link(['equipment'], { kind: kindOf(type) });
       return;
     }
-    const page = { access_points: 'access-points', [FIREWALL_TILE]: 'firewalls' }[id];
+    const page = { access_points: 'access-points', [FIREWALL_TILE]: 'firewalls', network_health: 'health' }[id];
     if (page) {
       window.location.hash = link([page]);
       return;
@@ -405,6 +414,11 @@ export async function show(main, route) {
   };
 
   main.addEventListener('click', (event) => {
+    if (event.target.closest('[data-health-later]')) {
+      setPref('health_note_seen', true);
+      main.querySelector('.checkup-note').remove();
+      return;
+    }
     const remove = event.target.closest('[data-remove]');
     if (remove) {
       event.stopPropagation();

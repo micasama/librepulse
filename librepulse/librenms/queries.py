@@ -28,6 +28,8 @@ from .errors import SchemaError
 from .schema import TABLE_BY_NAME, SchemaReport, check, identifier
 
 PORT_DOWN_MESSAGE = 'ifOperStatus: up -> down'  # event of a real port outage (the port was up before)
+TOPOLOGY_MESSAGE = 'STP topology changed'
+SPEED_MESSAGE = 'ifSpeed:'
 PORT_UP_MESSAGE = 'ifOperStatus: % -> up'
 DEVICE_DOWN_MESSAGE = 'status changed to Down'
 DEVICE_UP_MESSAGE = 'status changed to Up'
@@ -438,6 +440,65 @@ class LibreNMS:
                 'SELECT device_id, SUM(topChanges) AS n FROM stp GROUP BY device_id ORDER BY device_id'
             )
         }
+
+    def spanning_tree_roots(self) -> list[dict[str, Any]]:
+        """[{device_id, bridgeAddress, designatedRoot, priority}], one row per spanning tree instance."""
+        if not self._has('stp', 'designatedRoot', 'priority'):
+            return []
+        return self.db.rows(
+            'SELECT device_id, bridgeAddress, designatedRoot, priority FROM stp ORDER BY device_id, bridgeAddress'
+        )
+
+    def topology_change_days(self, days: int) -> dict[int, dict[int, tuple[int, int]]]:
+        """{device_id: {days ago: (changes, those before 6 a.m.)}}, 0 for today. LibreNMS writes at most one line per poll,
+        whatever the number of changes since the one before."""
+        if not self._has('eventlog', 'type'):
+            return {}
+        out: dict[int, dict[int, tuple[int, int]]] = {}
+        for r in self.db.rows(
+            'SELECT device_id, DATEDIFF(NOW(), datetime) AS day, COUNT(*) AS n, SUM(HOUR(datetime) < 6) AS night '
+            "FROM eventlog WHERE type = 'stp' AND message LIKE %s AND datetime >= CURDATE() - INTERVAL %s DAY "
+            'GROUP BY device_id, day ORDER BY device_id, day',
+            [TOPOLOGY_MESSAGE + '%', int(days)],
+        ):
+            if r['device_id']:
+                out.setdefault(r['device_id'], {})[int(r['day'])] = (int(r['n']), int(r['night'] or 0))
+        return out
+
+    def ports_with_speed_change(self, port_ids: Iterable[Any], days: int) -> set[int]:
+        """Those of these ports whose speed changed in the last `days` days."""
+        ids = _ids(port_ids)
+        if not ids or not self._has('eventlog', 'type'):
+            return set()
+        rows = self.db.column(
+            'SELECT DISTINCT reference FROM eventlog WHERE datetime > NOW() - INTERVAL %s DAY '
+            f"AND type = 'interface' AND message LIKE %s AND reference IN ({placeholders(ids)})",
+            [int(days), SPEED_MESSAGE + '%', *(str(i) for i in ids)],
+        )
+        return {int(r) for r in rows if str(r).isdigit()}
+
+    def events_since(self) -> int | None:
+        """Unix time of the oldest line of the event log; None when it cannot say what changed."""
+        if not self._has('eventlog', 'type'):
+            return None
+        oldest = self.db.scalar('SELECT UNIX_TIMESTAMP(MIN(datetime)) FROM eventlog')
+        return unix(oldest) if oldest else None
+
+    def syslog_last(self) -> int | None:
+        """Unix time of the last syslog message received, 0 when there is none; None when it cannot be read."""
+        if not self.schema.feature_on('syslog'):
+            return None
+        return unix(self.db.scalar('SELECT UNIX_TIMESTAMP(MAX(timestamp)) FROM syslog') or 0)
+
+    def ping_only_network_devices(self) -> list[dict[str, Any]]:
+        """Network devices LibreNMS only pings, without SNMP: [{device_id, name}]."""
+        if not self._has('devices', 'os'):
+            return []
+        ignore = ' AND `ignore` = 0' if self._has('devices', 'ignore') else ''
+        return self.db.rows(
+            "SELECT device_id, COALESCE(NULLIF(sysName, ''), hostname) AS name FROM devices "
+            f"WHERE type = 'network' AND os = 'ping' AND disabled = 0{ignore} ORDER BY device_id"
+        )
 
     def spanning_trees(self) -> dict[int, dict[str, Any]]:
         """{device_id: {changes, root}}: topology changes since the switch started and address of the root, of the instance

@@ -37,6 +37,7 @@ DOCUMENTS_NOT_COMPARED = {
     'ups.json',
     'equipment.json',
     'brands.json',
+    'network-health.json',
     'program-settings.json',
 }  # not in 2.10.1
 DROPPED = {'contract_version', 'document', 'generated_at', 'if_index', 'broadcast_in_per_second'}

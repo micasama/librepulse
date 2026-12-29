@@ -73,7 +73,57 @@ with open(os.path.join(ROOT, 'contract', 'schemas', 'equipment.schema.json'), en
 RELAYS = ['neighbour', 'announced', 'optical', 'copper_module', 'described', 'seen', 'count']
 PROGRAM = MACHINE['programs']['properties']['items']['items']['properties']
 NEWS_SOURCES = ['certfr', 'cisa', 'cve', 'lmi']
+with open(os.path.join(ROOT, 'contract', 'schemas', 'network-health.schema.json'), encoding='utf-8') as f:
+    HEALTH = json.load(f)['properties']['checks']['items']['properties']
+HEALTH_CODES = HEALTH['code']['enum']
+with open(os.path.join(UI, 'core', 'network-health.js'), encoding='utf-8') as f:
+    HEALTH_STEPS = {
+        c: int(n) for c, n in re.findall(r'(\w+): (\d)[,\s]', f.read().split('ORDER = {')[1].split('};')[0])
+    }
+HEALTH_AREAS = [a for a in HEALTH['area']['enum'] if a != 'network']
+HEALTH_BY_SWITCH = [*HEALTH_CODES[:10], 'no_neighbours', 'no_mac_table', 'no_stp']
+HEALTH_GROUPS = [g for g in HEALTH['group']['enum'] if g]
+HEALTH_WORDS = [
+    'switch',
+    'port',
+    'mac',
+    'ip',
+    'vlan',
+    'loop',
+    'stp',
+    'root',
+    'lldp',
+    'snmp',
+    'community',
+    'duplex',
+    'syslog',
+    'edge',
+]
 DYNAMIC_KEYS = {
+    'health.check': [
+        *(f'{c}.{x}' for c in HEALTH_CODES for x in ('title', 'detail', 'plain', 'seen', 'why', 'done', 'ok')),
+        *(f'{c}.step{n + 1}' for c, steps in HEALTH_STEPS.items() for n in range(steps)),
+        *(f'{c}.unknown' for c in ('loop', 'stp_changes', 'stuck_slow', 'stp_root', 'no_neighbours', 'no_mac_table')),
+        *(f'{c}.unknown' for c in ('no_stp', 'late_readings', 'no_syslog')),
+    ],
+    'health.cell': HEALTH_BY_SWITCH,
+    'health.first': [*HEALTH_BY_SWITCH, 'nothing', 'unread', 'stp_seen'],
+    'health.value': ['port_errors', 'port_outages', 'half_duplex', 'since', 'read'],
+    'health.changes': ['switch', 'librenms'],
+    'health.col': ['switch', 'health', 'first', *HEALTH_AREAS],
+    'health.count': [*HEALTH_GROUPS, 'ok'],
+    'health.count_note': [*HEALTH_GROUPS, 'ok'],
+    'health.group': [*HEALTH_GROUPS, 'ok'],
+    'health.group_note': HEALTH_GROUPS,
+    'health.state': [*HEALTH_GROUPS, 'silent', 'ok', 'partly', 'unread'],
+    'health.effort': ['hands', 'librenms', 'switch'],
+    'health.effort_note': ['hands', 'librenms', 'switch'],
+    'health.run': ['librenms', 'switch'],
+    'health.weather': ['sun', 'fair', 'rain', 'storm'],
+    'health.weather_text': ['sun', 'fair', 'rain', 'storm'],
+    'health.words': [f'{w}.{x}' for w in HEALTH_WORDS for x in ('name', 'text')],
+    'health.tab': ['network', 'switches'],
+    'home.health_note': HEALTH_GROUPS,
     'home.todo': ['program', 'program_memory', 'software'],
     'equipment.programs.kind': PROGRAM['kind']['enum'],
     'equipment.programs.state': PROGRAM['state']['enum'],
@@ -370,6 +420,7 @@ DYNAMIC_KEYS = {
         'access_points',
         'desk_switch',
         'lost_neighbours',
+        'network_health',
     ],
     'home.device_tiles': DEVICE_TYPES,
     'home.tile': ['slow_10', 'slow_100', 'loops', 'loops_possible'],
@@ -701,6 +752,11 @@ class Markup(unittest.TestCase):
             name = os.path.basename(path)
             if name not in helpers:
                 self.assertIn(f"'./views/{name}'", app)
+
+
+class Health(unittest.TestCase):
+    def test_every_check_of_the_engine_has_its_steps(self):
+        self.assertEqual(sorted(HEALTH_STEPS), sorted(HEALTH_CODES))
 
 
 class Texts(unittest.TestCase):

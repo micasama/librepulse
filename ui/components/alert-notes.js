@@ -112,7 +112,8 @@ document.addEventListener('click', (event) => {
   const note = event.target.closest('[data-alert-note]');
   if (ignore) {
     const m = alertDevice(ignore.dataset.alertIgnore);
-    if (m && m.reasons.length) openDialog(m, m.reasons, ignore.dataset.code);
+    // alone: a point of the health report, ignored one at a time
+    if (m && m.reasons.length) openDialog(m, m.alone ? m.reasons.filter((r) => r.code === ignore.dataset.code) : m.reasons, ignore.dataset.code);
   } else if (note) {
     if (anchor === note && pinned) closeBubble();
     else {

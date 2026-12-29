@@ -20,3 +20,7 @@ tr.total td { font-weight: 700; background: #e2e8f0; }
 .ports td:nth-child(10), .ports td:nth-child(11) { max-width: 170px; word-break: break-word; }
 .note { color: #475569; font-size: 8.5px; margin-top: 8px; }
 .none { color: #16a34a; font-weight: 600; }
+.checkup-point { margin: 0 0 9px; padding: 5px 9px; border: 1px solid #cbd5e1; border-left: 4px solid #1d4ed8; border-radius: 4px; }
+.checkup-point.fix { border-left-color: #b91c1c; } .checkup-point.improve { border-left-color: #a16207; }
+.checkup-point h3 { margin: 0; font-size: 11px; break-after: avoid; } .checkup-point p { margin: 3px 0; } .checkup-point .where { color: #475569; }
+.checkup-point ol { margin: 3px 0; padding-left: 16px; } .checkup-point code { font: 8.5px ui-monospace, Consolas, monospace; }

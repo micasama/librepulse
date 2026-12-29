@@ -29,6 +29,7 @@ from .analysis import faceplate as F
 from .analysis import firewalls as W
 from .analysis import loop_path as LP
 from .analysis import loops as L
+from .analysis import network_health as H
 from .analysis import networks as N
 from .analysis import ports as P
 from .analysis import printers as R
@@ -46,7 +47,7 @@ from .librenms import LibreNMS, LibreNMSError, open_librenms
 from .librenms import settings as db_settings
 from .librenms.queries import MAC_MAX_AGE_DAYS
 from .outputs.documents import Writer
-from .sources import catalogue, inputs
+from .sources import catalogue, inputs, librenms_config
 from .sources import memory as M
 from .sources import programs as reader
 from .sources.brands import logos
@@ -63,6 +64,7 @@ PROGRAM_LISTS_EVERY = 86400
 PROGRAM_LISTS_PER_RUN = 6  # the servers are not all asked for their list by the same run
 PROGRAM_READERS = 4
 OUTAGE_DAYS = 30  # outages counted on the sheet of a server
+SETTINGS_SECONDS = 86400  # settings of LibreNMS read again (health report)
 GATEWAY_NETWORKS = 2  # an address of a network device that answers in several networks is a gateway
 
 
@@ -338,6 +340,13 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
         ),
     )
 
+    opt.progress('health of the network')
+    health, health_memory = _network_health(
+        lnms, mem.load(M.HEALTH), librenms_dir, now, switches, loops, arp, equipment, behind, bool(ouis)
+    )
+    writer.write('network_health', 'network-health.json', health)
+
+    mem.save(M.HEALTH, health_memory)
     mem.save(M.ARP, arp)
     mem.save(M.DNS_CACHE, dns.cache)
     mem.save(M.ACTIVITY, {k: e for k, e in activity.items() if e[2] > now - ACTIVITY_MEMORY_DAYS * 86400})
@@ -345,6 +354,58 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
     mem.save(M.NEIGHBOURS, {str(k): v for k, v in sorted(neighbour_counts.items())})
     mem.save(M.TRAFFIC, dict(points=traffic))
     mem.save(M.LOOPS, loops_memory)
+
+
+def _network_health(
+    lnms: LibreNMS,
+    memory: dict[str, Any],
+    librenms_dir: str,
+    now: int,
+    switches: list,
+    loops: dict[str, Any],
+    arp: dict,
+    equipment: list,
+    behind: list,
+    vendors: bool,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """(body of the `network_health` document, memory of the next run). The settings of LibreNMS are read once a day."""
+    settings = memory.get('settings') or {}
+    if not 0 <= now - settings.get('read_at', 0) < SETTINGS_SECONDS:
+        settings = dict(read_at=now, values=librenms_config.read(librenms_dir))
+    bridges, mac_tables = lnms.spanning_tree_roots(), lnms.fdb_last_update()
+    slow = [p['port_id'] for sw in switches for p in sw['ports'] if p['slow_speed_mbps'] == H.STUCK_MBPS]
+    seen = [d for sw in switches for p in sw['ports'] for d in p['devices']] + behind
+    evidence = H.Evidence(
+        topology=lnms.topology_change_days(H.TOPOLOGY_DAYS),
+        bridges=bridges,
+        speed_changed=lnms.ports_with_speed_change(slow, H.SPEED_DAYS),
+        events_since=lnms.events_since(),
+        settings=settings['values'],
+        has_data={
+            'discovery-protocols': any(
+                n['protocol'] != P.DEDUCED for sw in switches for p in sw['ports'] for n in p['neighbours']
+            ),
+            'fdb-table': bool(mac_tables),
+            'arp-table': bool(arp),
+            'vlans': bool(lnms.vlan_names()) or any(p['vlans'] for sw in switches for p in sw['ports']),
+            'stp': bool(bridges),
+            'sensors': any(
+                c['category'] not in ('processor', 'memory')
+                for sw in switches
+                for c in sw['faceplate']['health']['components']
+            ),
+            'printer-supplies': any(m['consumables'] for m in equipment),
+        },
+        mac_tables=mac_tables if lnms.schema.has('ports_fdb', 'updated_at') else None,
+        syslog_at=lnms.syslog_last(),
+        polling=lnms.polling_summary(),
+        down_since=lnms.open_device_outages(),
+        ping_only=lnms.ping_only_network_devices(),
+        vendors=vendors,
+        printers=len({d['mac'] for d in seen if d['type'] == 'printer'}),
+    )
+    body, errors = H.report(switches, loops, evidence, memory.get('errors') or {}, now)
+    return body, dict(errors=errors, settings=settings)
 
 
 def _reading_ages(lnms: LibreNMS, switch_rows: list[dict[str, Any]], now: int, log: AnomalyLog) -> None:

@@ -421,7 +421,7 @@ class Browser(unittest.TestCase):
                     )
                     self.assertNotRegex(
                         text,
-                        r'\b(home|switch|port|status|settings|codes|errors|nav|firewalls|ups|equipment|chassis|loops|loop_page|alerts)\.[a-z_]+\b',
+                        r'\b(home|switch|port|status|settings|codes|errors|nav|firewalls|ups|equipment|chassis|loops|loop_page|alerts|health)\.[a-z_]+\b',
                         'untranslated key',
                     )
                     self.assertEqual(page.problems, [])
@@ -1794,6 +1794,63 @@ class Browser(unittest.TestCase):
                     self.assertNotIn('rgba', background)
                     dark = [sum(int(n) for n in re.findall(r'\d+', c)[:3]) < 380 for c in (text, background)]
                     self.assertEqual(dark, [theme == 'light', theme == 'dark'])
+        page.context.close()
+
+    def test_network_health(self):
+        """« Santé du réseau »: the note of the home page once, both tabs, a point ignored with its comment, the report on paper."""
+        page = self.page('fr-FR')
+        with open(os.path.join(EXAMPLES, 'switches.json'), encoding='utf-8') as f:
+            network = json.load(f)
+        network['switches'].append(dict(network['switches'][0], device_id=1, name='core-1', os='comware'))
+        page.route(re.compile(r'/data/switches\.json'), lambda route: route.fulfill(json=network))
+        self.visit(page, '#/')
+        self.assertIn('Le premier bilan du réseau est prêt', page.inner_text('.checkup-note'))
+        page.click('[data-tile="network_health"]')
+        page.wait_for_selector('.checkup-counts')
+        with open(os.path.join(EXAMPLES, 'network-health.json'), encoding='utf-8') as f:
+            groups = [c['group'] for c in json.load(f)['checks']]
+        shown = [int(n) for n in page.locator('.checkup-counts b').all_inner_texts()[:3]]
+        self.assertEqual(shown, [groups.count(g) for g in ('fix', 'improve', 'missing')])
+        self.assertEqual(page.locator('.checkup-item.open').count(), 1)  # the first one, to show what is behind a line
+        self.assertIn('Quelques averses', page.inner_text('.checkup-sky'))
+        page.click('[data-first]')
+        expect(page.locator('.checkup-item.open')).to_have_count(1)  # already open: it stays so
+        self.assertEqual(page.locator('.checkup-words dt').count(), 14)
+        page.click('[data-check="stp_changes"] .checkup-line')
+        text = page.inner_text('[data-check="stp_changes"]')
+        self.assertIn('204 fois par jour', text)
+        for said in ('display stp tc', 'le GPS des switchs', 'Avec prudence', 'PuTTY'):
+            self.assertIn(said, text)
+        self.assertEqual(page.locator('.checkup-days rect').count(), 14)
+        page.click('[data-check="half_duplex"] [data-alert-ignore]')
+        self.assertEqual(page.locator('.alert-dialog .alert-choice').count(), 1)
+        page.fill('.alert-dialog textarea', 'old badge readers')
+        page.click('.alert-dialog [type="submit"]')
+        expect(page.locator('[data-check="half_duplex"]')).to_have_count(0)
+        self.assertIn('1 point ignoré', page.inner_text('.checkup-ignored'))
+        self.assertIn('open=', page.url)
+        page.click('[data-tab="switches"]')
+        self.assertEqual(page.locator('.checkup-table tbody tr').count(), 2)
+        self.assertNotIn('half-duplex', page.inner_text('.checkup-table'))
+        page.click('[data-print]')
+        frame = page.frame_locator('#export-frame')
+        expect(frame.locator('.checkup-point')).to_have_count(sum(shown) - 1)
+        self.visit(page, '#/')
+        self.assertEqual(page.locator('.checkup-note').count(), 0)  # said once
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_network_health_not_ready(self):
+        """No report yet (older engine, first run still going): the pages say so, nothing breaks."""
+        page = self.page('fr-FR')
+        page.route(re.compile(r'/data/network-health\.json'), lambda route: route.fulfill(status=404))
+        page.goto(self.server.url + '#/')
+        page.wait_for_selector('[data-tile-id="network_health"]')
+        self.assertEqual(page.locator('.checkup-note').count(), 0)
+        self.assertIn('–', page.inner_text('[data-tile-id="network_health"]'))
+        page.goto(self.server.url + '#/health')
+        page.wait_for_selector('.empty')
+        self.assertIn('prochaine collecte', page.inner_text('main'))
         page.context.close()
 
     def test_ignored_ports(self):
@@ -3876,7 +3933,7 @@ class Browser(unittest.TestCase):
         page.click('[data-board-menu]')
         expect(page.locator('.board-line em').last).to_have_text('par user2')
         page.locator('.board-line', has_text='onerror').click()
-        page.wait_for_selector('.board-note')
+        page.wait_for_selector('.board-note:not(.checkup-note)')
         self.assertEqual(self.tile_ids(page), ['health', 'free'])
         for tool in ('.organise-tile', '.dashboard-add', '.widget-tools'):
             expect(page.locator(tool).first).to_be_hidden()
@@ -3887,7 +3944,7 @@ class Browser(unittest.TestCase):
         page.wait_for_timeout(1200)
         self.assertEqual(json.dumps(self.server.accounts), before)
         page.click('[data-board-copy]')
-        expect(page.locator('.board-note')).to_have_count(0)
+        expect(page.locator('.board-note:not(.checkup-note)')).to_have_count(0)
         self.assertEqual(self.tile_ids(page), ['health', 'free'])
         self.saved(lambda a: len(a['boards']) == 2)
         self.assertFalse(list(mine['boards'].values())[-1]['shared'])
@@ -4668,6 +4725,11 @@ class Browser(unittest.TestCase):
         page.click('[data-act="change"]')
         page.click('[data-act="refuse"]')
         expect(page.locator('.fw-faces svg')).to_have_count(0)
+        # once the server has it, the page writes its own settings again: not before, or ours below would be lost
+        for _ in range(50):
+            if 'firewall_models' not in page.evaluate("localStorage.getItem('librepulse.preferences.v1') || ''"):
+                break
+            page.wait_for_timeout(100)
         page.evaluate(
             "() => { const k = 'librepulse.preferences.v1'; const p = JSON.parse(localStorage.getItem(k) || '{}');"
             "p.device_catalogue = false; p.firewall_models = {}; localStorage.setItem(k, JSON.stringify(p)); }"

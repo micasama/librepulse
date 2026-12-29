@@ -175,6 +175,7 @@ moteur (toutes les 5 minutes).
 | Façade d'un switch | clic sur un switch : santé (CPU, mémoire, températures, alimentations ; messages identiques regroupés), compteurs à zéro repliés dans « Rien à signaler », ports à surveiller nommés, chacun avec « Ignorer » (ses coupures ne sont plus signalées nulle part, erreurs et boucles si ; « Signaler à nouveau » pour revenir ; le choix d'un administrateur vaut pour tout le monde), boutons « Repérer », bornes Wi-Fi comptées à part des liaisons, façade de chaque membre de la pile (ajustée à la largeur de l'écran), tableau des ports filtrable à colonnes fixes, export CSV ; état d'un port : *actif* (vert), *inactif* (rouge, tombé depuis moins de 30 jours), *libre* (cyan, sans lien depuis 30 jours ou plus, ou au moins depuis le redémarrage du switch), *désactivé* (gris) ; un **contour rose** entoure les ports d'une agrégation (LACP, Bridge-Aggregation, Trk, Port-channel) ; survoler l'un d'eux allume les autres de la même agrégation ; la liste « Agrégations » dit combien de câbles sont actifs. Contour en pointillé : port inactif. « Probable » : port inactif qui a la même description, que LibreNMS ne confirme pas (sur HPE Comware, il ne donne que les câbles actifs). « Déduit » : LibreNMS ne donne pas les ports, LibrePulse les a retrouvés. Une pastille grise et « pile : membre 2 » marquent un câble de pile, qui n'est ni une liaison ni une agrégation ; un switch injoignable affiche un bandeau rouge « Hors ligne depuis … » et ses données du dernier relevé estompées |
 | Fiche d'un port | clic sur un port. En haut, **Sur le câble** : ce qui est relié à la prise (poste, téléphone, borne, switch) ; puis **Derrière** : ce qui passe à travers (clients Wi-Fi d'une borne, PC derrière un téléphone, appareils derrière un switch). « Présent » veut dire vu au dernier relevé des adresses MAC, dont l'heure est écrite ; les appareils des 7 derniers jours qui n'y sont plus sont repliés, avec leur date. Chaque appareil a son nom (DNS inverse, puis nom annoncé en LLDP), son type et, s'il n'est pas sûr, son **niveau de preuve**. Ensuite : état, trafic, erreurs, PoE, VLAN, ce qu'il faut vérifier sur place, commandes à copier selon la marque ; bouton **Surveiller** pour mettre le port dans le widget « Ports surveillés » |
 | **Carte** | liaisons entre équipements réseau, couleur selon la vitesse ; survoler un switch garde nets ses voisins et les liste ; molette pour zoomer. LLDP/CDP, spanning tree, tables MAC et ARP sont croisés : une liaison que personne n'annonce est tracée en pointillé (« déduite ») seulement si le spanning tree et les tables MAC sont d'accord ; s'ils ne le sont pas, elle est signalée, pas tracée. Une agrégation est un seul trait épais, avec son nombre de câbles (×2) ; la bulle donne chaque câble |
+| **Santé du réseau** (vignette de l'accueil, lien en bas de page) | bilan refait tout seul : ce qu'il faut corriger, améliorer, et ce que LibreNMS ne lit pas ; voir [plus bas](#santé-du-réseau) |
 | **Pare-feux** (bouton rouge en haut) | chaque boîtier une seule fois, regroupé par paire, haute disponibilité (prouvée, déduite, coupée ou inconnue), avant et arrière du boîtier ; un administrateur confirme le modèle |
 | **Bornes Wi-Fi** | onglet de « Équipements » : le contrôleur Wi-Fi s'il est suivi, puis les bornes, leur état, le switch et le port où chacune est branchée |
 | **VLAN** | liste des VLAN, filtre avec ou sans poste actif ; pour un VLAN, ses ports d'accès, de voix et ses liaisons sur tous les switchs |
@@ -273,6 +274,27 @@ Le **décor** se choisit dans le menu du bouton Paramètres :
 | Équipements | Fiche d'un équipement | Modifier |
 |---|---|---|
 | ![Équipements](captures/equipements.png) | ![Fiche d'un équipement](captures/fiche-equipement.png) | ![Modifier](captures/modifier.png) |
+
+### Santé du réseau
+
+Le bilan est prêt dès la première collecte et se refait à chaque passage, sans rien lancer. Un clic sur un point l'ouvre : une image de tous les jours pour
+comprendre (« En clair »), ce que l'on voit, pourquoi c'est gênant, les étapes avec leur difficulté, et quand il est réglé. En haut, la météo du
+réseau résume le tout et dit par quoi commencer ; en bas, un petit lexique explique les mots du réseau. Pas besoin d'être spécialiste.
+
+| Groupe | Ce qu'il contient |
+|---|---|
+| **À corriger** | boucle, switch injoignable, pièce en panne, spanning tree qui change sans arrêt, ports qui perdent des paquets |
+| **À améliorer** | switchs vus mais pas suivis, ports qui se coupent sans arrêt, ports bloqués à 10 Mb/s, half-duplex, racine du spanning tree choisie au hasard |
+| **Données qui manquent** | modules coupés dans LibreNMS, switchs sans LLDP, sans table MAC ou sans spanning tree, lectures en retard, journaux absents, lieux vides |
+| **En ordre** | les contrôles sans problème, et ceux qu'il a été impossible de faire |
+
+- L'onglet **Par switch** donne l'état de chaque switch, le plus mal en point en premier, et par quoi commencer. « Pas lu » veut dire que LibreNMS n'a
+  pas la donnée : ce n'est ni bon ni mauvais.
+- Un port à 10 Mb/s n'est signalé que s'il n'a jamais changé de vitesse en 30 jours : un PC en veille descend à 10 Mb/s, c'est normal.
+- LibreNMS ne dit pas d'où viennent les changements du spanning tree. Le bilan donne la commande de lecture à lancer, switch après switch.
+- **LibrePulse ne change rien** : les commandes des switchs ne font que lire. Une étape qui modifie un réglage porte une étiquette orange.
+- « Ignorer » demande un commentaire, comme pour un équipement ; le point revient s'il s'aggrave ou touche un autre switch ou port.
+- « Exporter en PDF » imprime tout le bilan, étapes comprises.
 
 ### Ignorer une alerte ou un port
 

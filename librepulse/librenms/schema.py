@@ -57,6 +57,7 @@ FEATURES = [
     Feature('guests', 'Virtual machines of each host', informative=True),
     Feature('host_activity', 'Open sessions and processes of the servers', informative=True),
     Feature('consumables', 'Toners and paper of the printers', informative=True),
+    Feature('syslog', 'Messages of the devices received by LibreNMS (syslog)', informative=True),
     Feature('locations', 'Location of the devices'),
     Feature('vendors', 'Manufacturer of each MAC address (OUI table)'),
     Feature('wifi_controllers', 'Wi-Fi controllers known to LibreNMS'),
@@ -207,10 +208,11 @@ TABLES = [
     Table(
         'stp',
         'stp_bridges',
-        dict(device_id=R, bridgeAddress=R, topChanges=OPT, designatedRoot=OPT),
+        dict(device_id=R, bridgeAddress=R, topChanges=OPT, designatedRoot=OPT, priority=OPT),
         dict(
             topChanges='the topology changes of the spanning tree are not counted',
-            designatedRoot='the switch to start from when the spanning tree keeps changing is not known',
+            designatedRoot='the root of the spanning tree is not known, the switch to start from when it keeps changing',
+            priority='nothing says whether the root of the spanning tree was chosen',
         ),
     ),
     Table(
@@ -225,7 +227,13 @@ TABLES = [
         ),
     ),
     Table('ports_stack', 'aggregates', dict(device_id=R, high_port_id=R, low_port_id=R)),
-    Table('eventlog', 'port_outages', dict(device_id=R, reference=R, message=R, datetime=R)),
+    Table(
+        'eventlog',
+        'port_outages',
+        dict(device_id=R, reference=R, message=R, datetime=R, type=OPT),
+        dict(type='the changes of the spanning tree and of the port speeds are left out of the health report'),
+    ),
+    Table('syslog', 'syslog', dict(timestamp=R)),
     Table('device_outages', 'device_outages', dict(device_id=R, going_down=R, up_again=R)),
     Table(
         'processors',

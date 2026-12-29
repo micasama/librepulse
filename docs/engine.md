@@ -28,6 +28,7 @@ librepulse/
     firewalls      firewalls: every box once, pairs, high availability
     loops          loops and broadcast storms: the port to unplug, usual broadcast of each port
     loop_path      way of a loop from switch to switch up to its port, or ring of switches and cable to unplug; its story
+    network_health report on the whole network: what to fix, to improve, and what LibreNMS does not read
     spanning_tree  a tree that keeps changing day and night, and its root
     relays         ports that lead to a switch or a device LibreNMS does not follow
     printers       toners, drums and paper trays of a printer
@@ -113,7 +114,7 @@ DNS server per network (optional JSON file `dns-settings.json`, written by the i
 Private to the engine, in `--state`, may change at any version: ARP history (30 days), last time each port was up
 (60 days after the port disappears), where each access point hangs from (90 days), reverse DNS cache, number of
 LLDP/CDP neighbours per switch, last SNMP readings, traffic history (7 days), usual broadcast of
-each port, topology changes and loops of the last day, since when each watched program runs or is stopped. A damaged file is recorded
+each port, topology changes and loops of the last day, since when each watched program runs or is stopped, since when each port has errors, a few settings of LibreNMS (read once a day). A damaged file is recorded
 (`memory.unreadable`) and the engine starts again from an empty memory.
 
 ## Proof of a device type

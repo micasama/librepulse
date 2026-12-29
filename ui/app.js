@@ -40,6 +40,7 @@ const VIEWS = {
   vlans: () => import('./views/vlans.js'),
   networks: () => import('./views/networks.js'),
   traffic: () => import('./views/traffic.js'),
+  health: () => import('./views/health.js'),
   alerts: () => import('./views/alerts.js'),
   status: () => import('./views/status.js'),
   server: () => import('./views/server.js'),
@@ -183,6 +184,7 @@ function footer(version, level = 'muted', release = null) {
   return html`<div>© micasama · <b>${t('app.name')}</b> ${version ? html`<span class="version">${version}</span>` : ''}${release ? html` <a class="update" href="${release.url}" target="_blank" rel="noopener noreferrer" title="${t('footer.update_help')}">${icon('download', 12)}${t('footer.update', { version: release.version })}</a>` : ''} · ${t('footer.from')} ${librenms} · ${madeWith()}</div>
     <nav><a href="${new URL('docs/index.html', UI_URL).href}">${icon('code', 14)}${t('footer.source')}</a>
       <a href="${new URL('docs/guide.html', UI_URL).href}">${icon('book', 14)}${t('footer.guide')}</a>
+      <a href="${link(['health'])}" data-nav="health">${icon('pulse', 14)}${t('nav.health')}</a>
       <a href="${link(['alerts'])}" data-nav="alerts">${icon('shield', 14)}${t('nav.alerts')}</a>
       <a href="${link(['server'])}" data-nav="server">${icon('server', 14)}${t('nav.server')}</a>
       <a href="${link(['status'])}" class="status-link" id="status-link" data-nav="status" data-state="${level}" title="${t('header.info')}"><i class="state-dot"></i>${t('nav.status')}</a></nav>`;

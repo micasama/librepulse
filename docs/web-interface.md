@@ -32,7 +32,7 @@ ui/
   app.js           preferences, language, header and footer, views by address, new runs of the engine
   core/            html (escaping), i18n, format, age (readings of LibreNMS too old to be counted), data (documents, version check, new runs), router, prefs,
                    settings (attributes of the page), api (corrections), csv, icons, appearance (title, logo,
-                   background and entity icons chosen in « Paramètres »), loops (what is said of a loop), loop-follow (way, story and close readings of a loop put together), choices (ports and alerts ignored, single power supply wanted, desk switches confirmed), alerts (takes the ignored alerts out of what every view reports),
+                   background and entity icons chosen in « Paramètres »), loops (what is said of a loop), loop-follow (way, story and close readings of a loop put together), network-health (health report, without what was ignored; state of each switch), choices (ports and alerts ignored, single power supply wanted, desk switches confirmed), alerts (takes the ignored alerts out of what every view reports),
                    inventory (every equipment, followed or seen), written (values written by hand), account and perimeter (dashboards, entities shown), radio, map-* (places and lines of the map), xlsx and download, news (which alerts, in which order), brands (logos: chosen, else those of LibreNMS), os-icons, motion (smooth dragging and resizing)
   components/
     header, header-buttons, back-to-top, toast, bubble (follows the mouse over the ports of a drawing), export (Excel, CSV, PDF)
@@ -51,6 +51,7 @@ ui/
     equipment-finder search, filters and list of the equipment, over `core/inventory.js`
     device-dialog    « Modifier »: name, type, location, brand and model written by hand
     alert-notes      « Ignorer » an alert of an equipment: dialog with its compulsory comment, blue « i » that shows it
+    health-steps, health-print   steps and commands of each point of the health report, and its printed form
     programs, programs-dialog   programs watched on a server: their state, the choice of what to watch
     settings-dialog  the « Paramètres » dialog and its thirteen tabs; maintenance (LibreNMS commands), server-logs, news-settings,
                      tv-settings, catalogue-settings
@@ -65,9 +66,9 @@ ui/
                      hexagons, tv-wall, tv-classic with tv-alerts), tv-radio, tv-news
   views/           one module per page: home (+ home-*: tiles, details behind a tile, « À traiter maintenant », widgets), switch
                    (+ port-sheet), loop, search, map, equipment (tabs, with ups + ups-list and access-points), firewalls, alerts, vlans,
-                   networks, traffic, status, server, tv, settings; findings (notable ports, shared)
+                   networks, traffic, health, status, server, tv, settings; findings (notable ports, shared)
   i18n/            fr.json, en.json
-  css/             base, home, faceplate, port-sheet, map, firewalls, ups, equipment, equipment-home, machine-links, alert-notes, systems, boards, brand, chart, lists, loops, news, tv, tv-layouts, tv-classic, settings, decor
+  css/             base, home, faceplate, port-sheet, map, firewalls, ups, equipment, equipment-home, machine-links, alert-notes, systems, boards, brand, chart, lists, loops, health, news, tv, tv-layouts, tv-classic, settings, decor
 ```
 
 ## Pages
@@ -79,6 +80,7 @@ ui/
 | `#/loop/<id>` | where to go, way of the loop up to its port, story, chart; `loop-live.json` read again every 5 s; « Rapport PDF » prints the page | loops, loop_details, loop_live, `devices/<id>.json` |
 | `#/search?q=` | switches, connected devices (name, IP, MAC in any format, vendor), port descriptions | switches, endpoints |
 | `#/map` | links between network devices, firewalls (one node per pair) | links, firewalls |
+| `#/health?tab=switches&open=<codes>` | health report of the network: points to fix, to improve, missing data, each with its steps; table by switch; PDF | network_health, switches |
 | `#/firewalls?view=boxes` | firewalls of every brand: one card per pair, both boxes drawn, switches behind them; table of the boxes, CSV export | firewalls |
 | `#/firewalls/<box id>` | front and rear of a box, model and modules to confirm (choice kept in `firewall_models`), interfaces, links | firewalls |
 | `#/equipment` (`?q=`, `state`, `brand`, `entity`, `find`), `?kind=` (`physical`, `storage`, `system`, `ups`, `wifi`, `printer`, `other`, or a device type of the contract), `?kind=system&os=<family>`, `#/equipment/<device_id>` | overview and search; one page per kind of equipment; one page per machine: drawing, system, virtual machines, volumes, disks, network cards, the switch ports; those only pinged | equipment, brands, ups, access_points, endpoints |
