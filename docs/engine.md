@@ -27,6 +27,7 @@ librepulse/
     cabling        links between switches: LLDP/CDP, spanning tree, MAC and ARP tables crossed
     firewalls      firewalls: every box once, pairs, high availability
     loops          loops and broadcast storms: the port to unplug, usual broadcast of each port
+    spanning_tree  a tree that keeps changing day and night, and its root
     relays         ports that lead to a switch or a device LibreNMS does not follow
     printers       toners, drums and paper trays of a printer
     equipment      servers, storage, printers, Wi-Fi controllers, other devices: parts read from the sensors, a server joined to its card by serial number
@@ -94,7 +95,7 @@ One `KEY = VALUE` per line, every key optional (details in `librepulse/config.py
 | `POE`, `POE_MINUTES` | read PoE and combo media by SNMP, at most every N minutes | yes, 15 |
 | `PROGRAMS` | read the services, processes and software of the servers by SNMP: the list once a day (6 servers per run), what is watched at each run | yes |
 | `DESK_MAP` | draws the "desk switches" map in LibreNMS every Monday | no |
-| `BROADCAST_STORM` | broadcast packets per second received by a port from which a storm is suspected (100 at least) | 1000 |
+| `BROADCAST_STORM` | broadcast packets per second received by a port from which a storm is suspected (100 at least); 30 % of it is enough for a quiet port, at 20 times its usual rate | 1000 |
 | `NEWS`, `NEWS_PROXY` | security alerts and news read from the Internet (`no`: never); proxy of these readings | yes, none |
 | `UNUSED_DAYS` | a port down this long is listed as unused | 30 |
 

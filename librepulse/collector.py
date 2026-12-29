@@ -32,6 +32,7 @@ from .analysis import networks as N
 from .analysis import ports as P
 from .analysis import printers as R
 from .analysis import programs as G
+from .analysis import spanning_tree as ST
 from .analysis import systems as S
 from .analysis import topology as T
 from .analysis import ups as U
@@ -468,11 +469,29 @@ def _switches(
 def _loops(lnms: LibreNMS, conf, switches: list, memory: dict[str, Any], now: int) -> tuple[dict, dict]:
     """(body of the `loops` document, memory of the next run); the faceplates receive the broadcast of their ports."""
     packets = lnms.broadcast_rates()
-    readings = L.Readings(packets, lnms.topology_changes(), lnms.forward_transitions())
+    blocked = [
+        p['port_id']
+        for sw in switches
+        for p in sw['ports']
+        if p['stp_state'] == 'blocking' and p['oper_status'] == 'up' and p['medium'] == 'rj45'
+    ]
+    readings = L.Readings(
+        packets,
+        lnms.topology_changes(),
+        lnms.forward_transitions(),
+        lnms.discovery_times(),
+        lnms.ports_up_at(blocked, L.STP_FRESH_SECONDS),
+    )
+    trees = {dev: dict(tree, root=C.bridge_address(tree['root']) or '') for dev, tree in lnms.spanning_trees().items()}
+    owners = {C.bridge_address(r['bridgeAddress']): r['device_id'] for r in lnms.bridge_addresses()}
+    changing, hours = ST.watch(switches, trees, owners, memory.get('changes') or {}, now)
     body, memory = L.detect(switches, readings, memory, conf.broadcast_storm, now)
+    body['spanning_tree'] = changing
+    memory['changes'] = hours
     for sw in switches:
+        rates = L.received_by(packets, sw['ports'], now)
         for p in sw['ports']:
-            p['broadcast_in_per_second'] = L.received(packets.get(p['port_id']), p, now)
+            p['broadcast_in_per_second'] = rates[p['port_id']]
     storms = [x for x in body['loops'] if x['reason'] == 'storm' and x['state'] == 'active' and x['port_id']]
     if storms:
         _strangers(lnms, storms)
@@ -726,6 +745,12 @@ def _relays(switches: list[dict[str, Any]], behind: list[dict[str, Any]]) -> Non
     for sw in switches:
         for p in sw['ports']:
             p['relay'] = relay(p, p['devices'] or by_port.get(p['port_id'], []))
+            if p['relay'] and p['relay']['neighbour']:
+                p['desk_switch'] = None  # it announces itself: nothing to suspect any more, one line is enough
+        known = {p['port_id'] for p in sw['ports'] if p['relay'] and p['relay']['neighbour']}
+        sw['summary']['findings'] = [
+            f for f in sw['summary']['findings'] if f['kind'] != 'desk_switch' or f['port_id'] not in known
+        ]
         sw['summary']['findings'] += [finding(p, P.connected_to(p)) for p in sw['ports'] if p['relay']]
 
 

@@ -259,7 +259,7 @@ class Equivalence(unittest.TestCase):
                 f"SELECT sensor_descr, sensor_current FROM sensors WHERE device_id={d} AND sensor_class='dbm'"
             )
             self.assertEqual(table(old), table([list(r.values()) for r in self.lnms.optical_levels(d)]), d)
-            old = legacy_sql(f'SELECT port_id, vendor, model FROM transceivers WHERE device_id={d}')
+            old = legacy_sql(f'SELECT port_id, vendor, model, type, cable FROM transceivers WHERE device_id={d}')
             self.assertEqual(table(old), table([list(r.values()) for r in self.lnms.transceivers(d)]), d)
         old = legacy_sql('SELECT device_id, port_id, vlan, untagged FROM ports_vlans')
         self.assertEqual(table(old), table([list(r.values()) for r in self.lnms.port_vlans()]))
@@ -284,6 +284,16 @@ class Equivalence(unittest.TestCase):
             self.assertEqual(table(old), table([[str(p), v['last']] for p, v in new.items()]), d)
             seen += len(new)
         self.assertTrue(seen)
+
+    def test_ports_up_at(self):
+        old = legacy_sql(
+            'SELECT reference, UNIX_TIMESTAMP(MAX(datetime)) FROM eventlog WHERE datetime > NOW() - INTERVAL 2 DAY '
+            "AND message LIKE 'ifOperStatus: % -> up' GROUP BY reference"
+        )
+        self.assertTrue(old)
+        ports = [int(r[0]) for r in old]
+        self.assertEqual(table(old), table(self.lnms.ports_up_at(ports, 2 * 86400).items()))
+        self.assertEqual(self.lnms.ports_up_at([], 2 * 86400), {})
 
     def test_device_outages(self):
         old = legacy_sql(

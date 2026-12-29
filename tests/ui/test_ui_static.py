@@ -68,6 +68,7 @@ with open(os.path.join(ROOT, 'contract', 'schemas', 'loops.schema.json'), encodi
 LOOP_ROLES = LOOP['stranger']['anyOf'][0]['properties']['role']['enum']
 with open(os.path.join(ROOT, 'contract', 'schemas', 'equipment.schema.json'), encoding='utf-8') as f:
     MACHINE = json.load(f)['properties']['equipment']['items']['properties']
+RELAYS = ['neighbour', 'announced', 'optical', 'copper_module', 'described', 'seen', 'count']
 PROGRAM = MACHINE['programs']['properties']['items']['items']['properties']
 NEWS_SOURCES = ['certfr', 'cisa', 'cve', 'lmi']
 DYNAMIC_KEYS = {
@@ -99,8 +100,8 @@ DYNAMIC_KEYS = {
     'settings.news.error': ['unreachable', 'refused', 'http', 'too_large', 'format', 'address'],
     'aggregates': ['deduced', 'deduced_help', 'probable', 'probable_help', 'unknown', 'unknown_help'],
     'who.behind': ['ap', 'desk', 'host', 'link', 'none', 'one', 'phone', 'several', 'relay'],
-    'who.relay': ['announced', 'optical', 'described', 'seen', 'count'],
-    'findings.relay': ['announced', 'optical', 'described', 'seen', 'count'],
+    'who.relay': RELAYS,
+    'findings.relay': RELAYS,
     'firewalls.stat': ['alerts', 'alone', 'boxes', 'pairs', 'to_confirm', 'unfollowed'],
     'firewalls.col': [
         'address',
@@ -739,6 +740,24 @@ class Texts(unittest.TestCase):
         for name, text in sources():
             for group in re.findall(r"\bcode\('([a-z_]+)'", text):
                 self.assertIn(group, groups, f'{name}: codes.{group}')
+
+
+class TreeCommands(unittest.TestCase):
+    def test_every_family_can_follow_a_change(self):
+        """Every family of the command reference has its lines to go back to the source of a spanning tree change,
+        and none of them changes anything on the switch."""
+        with open(os.path.join(ROOT, 'ui', 'components', 'commands.js'), encoding='utf-8') as f:
+            text = f.read()
+        families = set(
+            re.findall(r'^  (\w+): \{$', text[text.index('const FAMILIES') : text.index('const SHEET_LINES')], re.M)
+        )
+        start = text.index('const TREE_LINES')
+        lines = text[start : text.index('\n};', start)]
+        self.assertGreater(len(families), 10)
+        self.assertEqual(set(re.findall(r'^  (\w+): ', lines, re.M)), families)
+        commands = re.findall(r"\), '([^']+)'|[A-Z]+, '([^']+)'", lines)
+        for command in (a or b for a, b in commands):
+            self.assertRegex(command, r'^(show|display) ')
 
 
 if __name__ == '__main__':

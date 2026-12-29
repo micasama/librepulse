@@ -56,13 +56,22 @@ def _points(v: Any) -> bool:
 
 
 def _loops(d: dict[str, Any]) -> dict[str, dict]:
-    parts = {k: d[k] if isinstance(d.get(k), dict) else {} for k in ('usual', 'topology', 'transitions', 'incidents')}
+    parts = {
+        k: d[k] if isinstance(d.get(k), dict) else {}
+        for k in ('usual', 'topology', 'transitions', 'changes', 'incidents')
+    }
     keep: dict[str, Callable[[Any], bool]] = dict(
         usual=lambda v: _numbers(v, 3),
         topology=lambda v: (
             isinstance(v, dict) and _points(v.get('points')) and (v.get('usual') is None or _numbers(v['usual'], 3))
         ),
         transitions=_points,
+        changes=lambda v: (
+            isinstance(v, dict)
+            and all(isinstance(v.get(k), int) for k in ('at', 'total'))
+            and isinstance(v.get('hours'), dict)
+            and all(h.isdigit() and isinstance(n, int) for h, n in v['hours'].items())
+        ),
         incidents=lambda v: isinstance(v, dict) and set(v) >= INCIDENT_KEYS and isinstance(v['seen'], (int, float)),
     )
     return {name: {k: v for k, v in part.items() if keep[name](v)} for name, part in parts.items()}

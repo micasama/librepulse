@@ -388,6 +388,65 @@
      "usual_broadcast_per_second"
     ]
    }
+  },
+  "spanning_tree": {
+   "type": "array",
+   "description": "since 1.8.0: spanning trees that keep changing, day and night; empty when none does, or when less than 20 of the last 24 hours were read",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "changes_24h": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "topology changes received by a switch in 24 hours, median of the switches of the tree; many switches count one change several times"
+     },
+     "hours_read": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 24
+     },
+     "hours_moving": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 24,
+      "description": "hours, of those read, with at least 5 changes"
+     },
+     "switches": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "switches of the tree"
+     },
+     "root_device_id": {
+      "anyOf": [
+       {
+        "$ref": "common.schema.json#/$defs/device_id"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "root of the tree, where to start looking; null when LibreNMS does not follow it"
+     },
+     "root": {
+      "type": "string",
+      "description": "its name, '' when it is not followed"
+     },
+     "root_address": {
+      "type": "string",
+      "description": "its spanning tree address, 12 hexadecimal digits, '' when unknown"
+     }
+    },
+    "required": [
+     "changes_24h",
+     "hours_read",
+     "hours_moving",
+     "switches",
+     "root_device_id",
+     "root",
+     "root_address"
+    ]
+   }
   }
  },
  "required": [

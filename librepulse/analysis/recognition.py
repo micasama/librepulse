@@ -583,3 +583,36 @@ def announced_type(text: str) -> str:
         if rx.search(text or ''):
             return t
     return ''
+
+
+# what a switch says of itself in LLDP or CDP. Not every network device: a radio link or a router is not to be added as one.
+SWITCH_TEXT = re.compile(
+    r'\bswitch\b|comware|procurve|arubaos-cx|catalyst|\bios \(tm\) c(29|35|36|37)\d\d|\bws-c\d{4}|\bnx-os\b|extremexos|edgeswitch'
+    r'|\bicx ?\d{4}|powerconnect|\b(ex|qfx)\d{4}|juniper networks.* ethernet switch',
+    re.I,
+)
+NOT_SWITCH = re.compile(r'\brouter\b|\bfirewall\b|\bvswitch\b|virtual switch|vmware|ap/sw', re.I)
+# the name a switch has when nobody gave it one
+FACTORY_NAME = re.compile(
+    r'(hpe|hp|h3c|switch|cisco|netgear|quidway|huawei|dell|juniper|amnesiac|console|localhost|default'
+    r'|(hp )?procurve( switch)?( \S+)?|(hpe?|aruba)-\d{4}\S*)$',
+    re.I,
+)
+
+
+def says_switch(text: str) -> bool:
+    """What a neighbour announces is the description of a switch."""
+    return bool(SWITCH_TEXT.search(text or '')) and not NOT_SWITCH.search(text) and not announced_type(text)
+
+
+def switch_model(text: str) -> str:
+    """The line of an announced description that names the model: the first with « switch » and a number, else the first."""
+    lines = [x.strip() for x in (text or '').splitlines() if x.strip()]
+    named = (x for x in lines if re.search(r'\bswitch\b', x, re.I) and re.search(r'\d', x))
+    return next(named, lines[0] if lines else '')
+
+
+def is_factory_name(name: str, model: str = '') -> bool:
+    """A name nobody chose: the brand, « Switch », or the model itself."""
+    name = (name or '').strip()
+    return bool(FACTORY_NAME.match(name)) or (len(name) > 3 and name.lower() == (model or '').strip().lower())

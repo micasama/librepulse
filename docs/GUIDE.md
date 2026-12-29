@@ -207,6 +207,12 @@ indice à vérifier sur place, limité par ce que LibreNMS relève : l'alerte ar
 général), les switchs doivent compter le broadcast, et une boucle entre deux relevés passe inaperçue. Pendant la première
 heure, LibrePulse ne connaît pas encore le niveau habituel des ports.
 
+**Le réseau se réorganise sans arrêt** : le spanning tree protège les switchs contre les boucles. Quand il change sans arrêt,
+la nuit comme le jour, la vignette « Boucles » passe
+en orange et en tête de l'accueil. Son détail nomme le switch racine et donne les commandes de lecture à copier, marque par
+marque, pour remonter de switch en switch jusqu'à la source. Rien n'est à régler : l'alerte paraît après 20 heures de relevés,
+et s'efface seule deux à trois heures après la réparation.
+
 ![Alerte boucle](captures/boucle.png)
 
 ![Port en boucle, entouré sur la façade](captures/boucle-facade.png)
@@ -435,7 +441,7 @@ redémarrer. Les principales clés :
 | `END_DEVICE_NEIGHBOURS` | début des noms LLDP/CDP d'appareils qui ne sont pas des équipements réseau |
 | `POE`, `POE_MINUTES` | lecture de l'état PoE par LibreNMS, et son intervalle |
 | `PROGRAMS` | lecture des services, processus et logiciels des serveurs par LibreNMS (`no` : rien n'est lu ni surveillé) |
-| `BROADCAST_STORM` | broadcast reçu par un port, en paquets par seconde, à partir duquel une boucle est suspectée (1000 par défaut) ; à relever si un réseau très chargé déclenche l'alerte à tort |
+| `BROADCAST_STORM` | broadcast reçu par un port, en paquets par seconde, à partir duquel une boucle est suspectée (1000 par défaut) ; un port d'ordinaire calme est signalé dès 30 % de cette valeur (300), s'il reçoit au moins 20 fois son habitude ; à relever si un réseau très chargé déclenche l'alerte à tort |
 | `UNUSED_DAYS` | nombre de jours après lequel un port éteint est compté inutilisé |
 | `RESTART_SERVICES` | autorise les administrateurs à relancer un service arrêté depuis la page |
 | `SYSTEM_LOGS` | autorise les administrateurs à lire la fin des logs du système depuis la page (`no` : seulement ceux de LibreNMS et de LibrePulse) |

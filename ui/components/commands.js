@@ -660,6 +660,56 @@ export function family(device) {
   return device.family === 'procurve' ? 'procurve' : '';
 }
 
+// Where the changes of the spanning tree come from, per family. What « received » and « detected » look like is in the note.
+// Some brands only give a number of changes, not the port: the log then shows the port that goes down and up.
+const RECEIVED = L('Regardez le port au plus grand nombre reçu : il mène vers la cause', 'Look at the port with the highest number received: it leads to the cause');
+const FLAPS = L('Journal (ports qui tombent et reviennent)', 'Log (ports that go down and up)');
+const NO_PORT = L("Le port n'est pas donné : cherchez dans le journal celui qui tombe et revient à la même heure", 'The port is not given: look in the log for the one that goes down and up at the same time');
+const COUNT = L('Nombre de changements et heure du dernier', 'Number of changes and time of the last one');
+const FASTPATH_TREE = [[COUNT, 'show spanning-tree', NO_PORT], [FLAPS, 'show logging buffered']];
+const TREE_LINES = {
+  extreme: [
+    [L('Domaines spanning tree du switch', 'Spanning tree domains of the switch'), 'show stpd'],
+    [L('Dernier changement : nombre, heure et port', 'Last change: number, time and port'), 'show stpd s0', L('« last received on Port » : continuer derrière ce port ; « initiated locally on Port » : parti de ce port. s0 = domaine par défaut', '« last received on Port »: go on behind this port; « initiated locally on Port »: started on this port. s0 = default domain')],
+    [FLAPS, 'show log'],
+  ],
+  voss: [[COUNT, 'show spanning-tree mstp statistics', NO_PORT], [FLAPS, 'show logging file tail']],
+  boss: [[COUNT, 'show spanning-tree mstp statistics', L('En mode RSTP : show spanning-tree rstp statistics', 'In RSTP mode: show spanning-tree rstp statistics')], [FLAPS, 'show logging sort-reverse']],
+  netgear: FASTPATH_TREE,
+  ubiquiti: FASTPATH_TREE,
+  dell: [[COUNT, 'show spanning-tree', NO_PORT], [FLAPS, 'show logging']],
+  dellos10: [[COUNT, 'show spanning-tree active', NO_PORT], [FLAPS, 'show logging log-file']],
+  allied: [[L('État du spanning tree', 'State of the spanning tree'), 'show spanning-tree', NO_PORT], [FLAPS, 'show log tail']],
+  ruckus: [[L('Détail par port (RSTP)', 'Detail per port (RSTP)'), 'show 802-1w detail', L('En spanning tree classique : show span detail', 'In classic spanning tree: show span detail')], [FLAPS, 'show logging']],
+  huawei: [[L('Derniers changements', 'Last changes'), 'display stp topology-change'], [L('Changements reçus par port', 'Changes received per port'), 'display stp tc-bpdu statistics', RECEIVED], [FLAPS, 'display logbuffer']],
+  comware: [
+    [L('Changements reçus par port', 'Changes received per port'), 'display stp tc', RECEIVED],
+    [L('Journal des changements', 'Log of the changes'), 'display logbuffer reverse | include TC', L('« notified » : reçu par ce port, continuer derrière lui ; « detected » : parti de ce port', '« notified »: received by this port, go on behind it; « detected »: started on this port')],
+  ],
+  aoscx: [
+    [L('Journal des changements', 'Log of the changes'), 'show logging -r -c mstp', L('« received on port » : continuer derrière ce port ; « generated on port » : parti de ce port', '« received on port »: go on behind this port; « generated on port »: started on this port')],
+    [L('Changements reçus par port', 'Changes received per port'), 'show spanning-tree', L('Colonne TCN-Rx', 'Column TCN-Rx')],
+  ],
+  procurve: [
+    [L('Derniers changements reçus', 'Last changes received'), 'show spanning-tree topo-change-history received', L('Port, adresse et heure ; selon modèle et version', 'Port, address and time; depending on model and version')],
+    [FLAPS, 'show logging -r'],
+  ],
+  cisco: [
+    [L('Dernier changement : nombre, heure et port', 'Last change: number, time and port'), 'show spanning-tree detail | include ieee|occurr|from|is exec', L('« from » : port par lequel il est arrivé', '« from »: port it came by')],
+    [FLAPS, 'show logging'],
+  ],
+  juniper: [
+    [L('Dernier changement : nombre, heure et port', 'Last change: number, time and port'), 'show spanning-tree bridge', L('« Topology change initiator » et « last recvd. from »', '« Topology change initiator » and « last recvd. from »')],
+    [FLAPS, 'show log messages | last 50'],
+  ],
+};
+
+export const familyName = (name) => say(FAMILIES[name].name);
+
+export function treeCommands(name) {
+  return TREE_LINES[name].map((l) => line(l));
+}
+
 const fill = (command, port, vlan) => command.replaceAll('{p}', port || '<port>').replaceAll('{v}', String(vlan || 30));
 
 function line([label, command, note], port, vlan) {

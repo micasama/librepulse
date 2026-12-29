@@ -7,7 +7,7 @@ import { html, render } from '../core/html.js';
 import { t, code } from '../core/i18n.js';
 import { duration, number } from '../core/format.js';
 import { link } from '../core/router.js';
-import { broadcast, loopLink, loopsToSee, loopWord } from '../core/loops.js';
+import { broadcast, loopLink, loopsToSee, loopWord, restlessTrees } from '../core/loops.js';
 import { machineLink, machineName, programsToWatch } from '../core/equipment.js';
 import { isIgnored } from '../core/choices.js';
 import { chip } from '../components/ui.js';
@@ -35,6 +35,10 @@ export function problems(switches, loops = null, equipment = null) {
     .map(({ x, sw }) => ({ level: x.level === 'probable' ? 'critical' : 'warning', rank: x.level === 'probable' ? -1 : 3, weight: x.broadcast_per_second || 0, sw,
       text: [loopWord(x), x.port_id ? t('loops.port', { port: x.port }) : '', x.broadcast_per_second ? broadcast(x.broadcast_per_second) : ''].filter(Boolean).join(' · '),
       more: x.connected_to || x.description, href: loopLink(x) }));
+  // the root is where to start looking: the box under the « Boucles » tile says how
+  const trees = restlessTrees(loops).map((x) => ({ x, sw: switches.find((s) => s.device_id === x.root_device_id) })).filter(({ sw }) => sw)
+    .map(({ x, sw }) => ({ level: 'warning', rank: 3, weight: 0, sw, text: `${t('loops.tree.title')} · ${t('loops.tree.count', { count: number(x.changes_24h) })}`,
+      more: t('loops.tree.night'), href: link(['switch', sw.device_id]) }));
   const rows = switches.flatMap((sw) => {
     const at = (port) => link(['switch', sw.device_id], port ? { port } : {});
     if (!sw.reachable) {
@@ -56,7 +60,7 @@ export function problems(switches, loops = null, equipment = null) {
     });
     return found;
   });
-  return [...looped, ...programs, ...rows].sort((a, b) => a.rank - b.rank || b.weight - a.weight || a.sw.name.localeCompare(b.sw.name, undefined, { numeric: true }));
+  return [...looped, ...trees, ...programs, ...rows].sort((a, b) => a.rank - b.rank || b.weight - a.weight || a.sw.name.localeCompare(b.sw.name, undefined, { numeric: true }));
 }
 
 export function fillTodo(article, w, ctx) {

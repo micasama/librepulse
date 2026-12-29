@@ -28,6 +28,7 @@ from .errors import SchemaError
 from .schema import TABLE_BY_NAME, SchemaReport, check, identifier
 
 PORT_DOWN_MESSAGE = 'ifOperStatus: up -> down'  # event of a real port outage (the port was up before)
+PORT_UP_MESSAGE = 'ifOperStatus: % -> up'
 DEVICE_DOWN_MESSAGE = 'status changed to Down'
 MAC_MAX_AGE_DAYS = 7  # MAC table entries older than this are ignored
 MACS_PER_QUERY = 1000
@@ -85,6 +86,7 @@ LINK_COLUMNS = (
     'remote_hostname',
     'remote_port',
     'remote_platform',
+    'remote_version',
     'remote_device_id',
     'remote_port_id',
 )
@@ -436,6 +438,20 @@ class LibreNMS:
             )
         }
 
+    def spanning_trees(self) -> dict[int, dict[str, Any]]:
+        """{device_id: {changes, root}}: topology changes since the switch started and address of the root, of the instance
+        that changes the most (a switch with one tree per VLAN counts the same change in each of them)."""
+        if not self._has('stp', 'topChanges'):
+            return {}
+        out: dict[int, dict[str, Any]] = {}
+        for r in self.db.rows(
+            f"SELECT device_id, topChanges, {self._columns('stp', ['designatedRoot'])} FROM stp ORDER BY device_id"
+        ):
+            changes = int(r['topChanges'] or 0)
+            if r['device_id'] not in out or changes > out[r['device_id']]['changes']:
+                out[r['device_id']] = dict(changes=changes, root=r['designatedRoot'] or '')
+        return out
+
     def forward_transitions(self) -> dict[int, int]:
         """{port_id: times the port went to forwarding since the switch started}, read by LibreNMS at each discovery."""
         if not self._has('ports_stp', 'forwardTransitions'):
@@ -492,11 +508,11 @@ class LibreNMS:
         return members
 
     def transceivers(self, device_id: int) -> list[dict[str, Any]]:
-        """Optical modules: [{port_id, vendor, model}]."""
+        """Modules of the cages: [{port_id, vendor, model, type, cable}]; `cable` says « Copper » for a copper one."""
         if not self.schema.feature_on('optics'):
             return []
         return self.db.rows(
-            f"SELECT port_id, {self._columns('transceivers', ['vendor', 'model'])} FROM transceivers "
+            f"SELECT port_id, {self._columns('transceivers', ['vendor', 'model', 'type', 'cable'])} FROM transceivers "
             'WHERE device_id = %s ORDER BY port_id',
             [int(device_id)],
         )
@@ -651,6 +667,21 @@ class LibreNMS:
             if ref.isdigit():  # eventlog.reference holds the port_id for port events
                 out[int(ref)] = dict(count=int(r['n']), last=unix(r['last']))
         return out
+
+    def ports_up_at(self, port_ids: Iterable[int], window_seconds: int) -> dict[int, int]:
+        """{port_id: Unix time it last came up} among `port_ids`, within the last `window_seconds` (event log)."""
+        ids = [str(int(p)) for p in port_ids]
+        if not ids or not self.schema.feature_on('port_outages'):
+            return {}
+        return {
+            int(r['reference']): unix(r['t'])
+            for r in self.db.rows(
+                'SELECT reference, UNIX_TIMESTAMP(MAX(datetime)) AS t FROM eventlog '
+                'WHERE datetime > NOW() - INTERVAL %s SECOND AND message LIKE %s '
+                f'AND reference IN ({placeholders(ids)}) GROUP BY reference ORDER BY reference',
+                [int(window_seconds), PORT_UP_MESSAGE, *ids],
+            )
+        }
 
     def open_device_outages(self) -> dict[int, int]:
         """{device_id: Unix time the current outage began} for devices down now (device_outages, else the event log)."""

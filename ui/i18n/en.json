@@ -263,6 +263,10 @@
    "ups": {
     "one": "UPS",
     "other": "UPSs"
+   },
+   "tree_changes": {
+    "one": "reorganisation signal in 24 h",
+    "other": "reorganisation signals in 24 h"
    }
   },
   "detail": {
@@ -533,7 +537,8 @@
    "slow_optical": "Optical port: 100 Mb/s SFP module or forced setting?",
    "slow_100": "Cable or socket: 2 pairs out of 4 (old cable, patching, damaged socket); test with another cord",
    "slow_other": "Cable, socket or network card: test with another cord and another port",
-   "outage_access_point": "Wi-Fi access point {name}: no Wi-Fi around it during the outage"
+   "outage_access_point": "Wi-Fi access point {name}: no Wi-Fi around it during the outage",
+   "outage_copper_module": "SFP port with a copper module: usually a link or a server"
   },
   "errors": {
    "strong": {
@@ -976,7 +981,27 @@
    "other": "{count} topology changes in 1 h"
   },
   "seen_on": "storm measured on {switch}, port {port}",
-  "reading_lost": "the switch no longer answers, last known values"
+  "reading_lost": "the switch no longer answers, last known values",
+  "tree": {
+   "title": "The network keeps reorganising itself",
+   "count": "{count} signals in 24 h",
+   "night": "night and day",
+   "what": "The spanning tree protects switches against loops. When a port goes down or comes back, it warns every switch, and they must learn again where each device is. That is normal from time to time, not day and night.",
+   "rhythm": "Here, the switches receive these signals {moving} hours out of {read}, at night too. The cause is probably a faulty device, a damaged cable or a switch that restarts, rather than a computer being switched on.",
+   "effect": {
+    "one": "The network may slow down at times.",
+    "other": "The network may slow down at times, on {count} switches."
+   },
+   "how": "Find the cause, step by step",
+   "start": "Connect to the central switch of the spanning tree (its « root »):",
+   "start_unknown": "Connect to the most central switch of your network.",
+   "follow": "Type the commands given below for its brand. They help to find the port the signals come by.",
+   "next": "Look for what is plugged into that port: open the switch in LibrePulse and click the port. If it is another switch, do the same on that one.",
+   "source": "You are there when the port no longer leads to a switch, or leads to a switch you cannot open.",
+   "fix": "Check the cable, the power supply and the device there. If you can unplug it for a few minutes without disturbing anyone and the signals stop, that is the one.",
+   "read_only": "These commands only show information: you cannot break the settings of a switch with them.",
+   "no_commands": "LibrePulse has no commands for the brand of these switches: look for « topology change » in their documentation."
+  }
  },
  "findings": {
   "kind": "Kind",
@@ -1025,7 +1050,9 @@
    "optical": "several devices behind an optical port",
    "described": "a link according to the port description, with no neighbour announced",
    "seen": "several devices behind this port",
-   "count": "too many addresses for a single device"
+   "count": "too many addresses for a single device",
+   "neighbour": "switch to add to LibreNMS",
+   "copper_module": "several devices behind an SFP port (copper module)"
   }
  },
  "switch": {
@@ -1351,7 +1378,8 @@
   "watch_help_on": "This port is in the « Watched ports » widget; click to remove it",
   "mac_seen": "{present} at the last reading · {count} in 7 days",
   "macs": "MAC addresses",
-  "neighbour": "Neighbour"
+  "neighbour": "Neighbour",
+  "copper_module": "copper module"
  },
  "advice": {
   "title": "To check on site",
@@ -2681,7 +2709,8 @@
    "optical": "optical port",
    "high_speed": "10 Gb/s or more",
    "flagged": "description keyword",
-   "access_point": "Wi-Fi access point"
+   "access_point": "Wi-Fi access point",
+   "copper_module": "SFP port with a copper module"
   },
   "desk_switch_level": {
    "very_likely": "almost certain",
@@ -3712,7 +3741,19 @@
    "seen": {
     "one": "{count} address seen on this port in 7 days, one of them a switch's, and no neighbour announced (LLDP, CDP)",
     "other": "{count} addresses seen on this port in 7 days, one of them a switch's, and no neighbour announced (LLDP, CDP)"
-   }
+   },
+   "neighbour": "a switch announces itself on this port, LibreNMS does not follow it",
+   "copper_module": {
+    "one": "{count} address seen on this SFP port (copper module) in 7 days, and no neighbour announced (LLDP, CDP)",
+    "other": "{count} addresses seen on this SFP port (copper module) in 7 days, and no neighbour announced (LLDP, CDP)"
+   },
+   "to_add": "Switch to add to LibreNMS",
+   "no_address": "IP address unknown",
+   "factory_name": "It still has its factory name (« {name} »): nobody has probably ever set it up.",
+   "how_add": "How to add it?",
+   "its_address": "IP address",
+   "rename": "Give it a telling name (its place, for example): you will find it faster on the map and in the alerts.",
+   "snmp": "SNMP is the setting that lets LibreNMS read the state of the switch; the « community » is its read password."
   }
  },
  "alerts": {
