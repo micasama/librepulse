@@ -81,7 +81,7 @@ function detail(vlan, switches, entities) {
   const iconOf = (id) => entityIconName(entities.find((e) => e.id === id) || { id });
   return html`${order.map((entity) => {
       const list = byEntity.get(entity).sort((a, b) => b.entry.access_ports.length - a.entry.access_ports.length);
-      return html`<section class="card vlan-entity"><div class="vlan-entity-title">${entityIcon(iconOf(entity), 18)}<h2>${entity}</h2>
+      return html`<section class="card vlan-entity"><div class="vlan-entity-title">${entityIcon(iconOf(entity), 18)}<h2>${entities.find((e) => e.id === entity)?.name || entity || t('home.other_entity')}</h2>
           <small>${t('vlans.entity_switches', { count: list.length })}</small></div>
         ${list.map(({ sw, entry }) => html`<div class="vlan-switch rising"><div><a href="${link(['switch', sw.device_id])}">${sw.name}</a>
             <small>${t('vlans.switch_access', { count: entry.access_ports.length })} · ${t('vlans.switch_trunks', { count: entry.trunk_ports.length })}</small></div>

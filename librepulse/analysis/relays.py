@@ -4,7 +4,8 @@ converter or a radio link stands between. Without this, the first device seen be
 Reasons, the first that fits:
   announced  at least 3 devices announce themselves (LLDP, CDP) on the same port: what is between does not speak LLDP
   optical    an optical port with at least 5 addresses of 2 brands or more, or at least 3 computers, phones, cameras... (whatever
-             the brand: none of them has a fibre)
+             the brand: none of them has a fibre). Not when LibreNMS follows one physical server there, with no switch nor
+             end devices beside it: the other addresses are its virtual machines
   described  the description of the port says it is a link (« interco », « uplink »...), with at least 3 addresses
   seen       at least 3 addresses, one of them being the one of a switch LibreNMS does not follow
   count      more than 30 addresses on a copper port, that are not the clients of an access point
@@ -32,6 +33,7 @@ END_DEVICES = frozenset(
     ('workstation', 'laptop', 'phone', 'printer', 'camera', 'payment_terminal', 'access_control', 'audio_video')
     + ('building_automation', 'office_equipment', 'mini_pc', 'iot')
 )
+HOSTS = ('server', 'virtual_host')
 LINK_DESCRIPTION = re.compile(r'interco|liaison|uplink|\btrk|\btrunk|\bswitch', re.I)
 HOST_DESCRIPTION = re.compile(r'(?<![a-z])(esxi?(?![a-z])|hyper-?v(?![a-z])|proxmox|hypervis[eo]u?r|vmnic)', re.I)
 WIFI_DESCRIPTION = re.compile(r'borne|wi-?fi', re.I)
@@ -53,8 +55,10 @@ def _reason(port: dict[str, Any], devices: list[dict[str, Any]]) -> str:
         return ''
     if port['medium'] != 'rj45':
         brands = {d['vendor'].split(' ')[0].lower() for d in devices if d['vendor']}
-        ends = machines([d['mac'] for d in devices if d['type'] in END_DEVICES])
-        if (count >= MIN_OPTICAL_MACS and len(brands) > 1) or ends >= MIN_BEHIND:
+        ends = machines([d['mac'] for d in devices if d['type'] in END_DEVICES and not is_vm_mac(d['mac'])])
+        hosts = [d['mac'] for d in devices if d['type'] in HOSTS and d['proof']['source'] == 'librenms']
+        one_host = machines([m for m in hosts if not is_vm_mac(m)]) == 1 and not unfollowed_switches(devices)
+        if (count >= MIN_OPTICAL_MACS and len(brands) > 1 and not one_host) or ends >= MIN_BEHIND:
             return 'optical'
     if any(d['type'] == 'firewall' for d in devices):
         return ''  # the addresses are its own

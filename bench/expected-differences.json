@@ -88,6 +88,8 @@
   {"correction": "1.7.0", "file": "devices/7.json", "path": "^\\$\\.ports\\[\\d+\\]\\.relay$",
    "why": "key added in contract 1.7.0 (3.2): port that leads to a switch or a device LibreNMS does not follow"},
   {"correction": 7, "file": "endpoints.json", "path": "^\\$\\.items\\[\\d+\\]$",
-   "check": "behind_shared_port", "why": "devices behind a port with more than 30 of them are counted too"}
+   "check": "behind_shared_port", "why": "devices behind a port with more than 30 of them are counted too"},
+  {"correction": 8, "file": "devices/1.json", "path": "^\\$\\.ports\\[1\\]\\.optical_dbm$",
+   "why": "core GE1/0/2 is a copper port: 2.10.1 gave it the light level of XGE1/0/25"}
  ]
 }

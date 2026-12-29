@@ -287,6 +287,7 @@ def access_points(
     *,
     down_since: dict[int, int],
     outages: dict[int, int],
+    addresses: dict[int, str],
     ip_to_mac: dict[str, str],
     lldp_places: dict[str, dict],
     seen_places: dict[str, dict],
@@ -298,15 +299,22 @@ def access_points(
 ) -> tuple[list, dict, dict]:
     """(items, new memory, summary) for the access points LibreNMS pings.
 
-    rows: LibreNMS.ping_access_points(); ip_to_mac: ARP memory; lldp_places: {bare MAC: place} of end devices announcing
-    their MAC in LLDP (place: device_id, switch, port_id, port, name, others); seen_places: {bare MAC or IP: place}
-    from the MAC tables of this run; memory: {ip: place + last_seen} of earlier runs (an access point switched off
-    quickly vanishes from the MAC tables); port_poe: {(device_id, port_id): PoE state}."""
+    rows: LibreNMS.ping_access_points(); addresses: LibreNMS.management_addresses(); ip_to_mac: ARP memory;
+    lldp_places: {bare MAC: place} of end devices announcing their MAC in LLDP (place: device_id, switch, port_id, port,
+    name, others); seen_places: {bare MAC or IP: place} from the MAC tables of this run; memory: {ip: place + last_seen}
+    of earlier runs (an access point switched off quickly vanishes from the MAC tables); port_poe: {(device_id, port_id):
+    PoE state}."""
     memory = dict(memory)
     items = []
     for r in rows:
-        host = r['hostname'] or ''
-        name = next((x for x in (r.get('display'), r.get('sysName')) if x and '{{' not in x and x != host), '')
+        followed_as = r['hostname'] or ''
+        host = addresses.get(r['device_id']) or followed_as
+        name = next(
+            (x for x in (r.get('display'), r.get('sysName')) if x and '{{' not in x and x not in (host, followed_as)),
+            '',
+        )
+        if not name and not ipv4(followed_as):
+            name = followed_as  # added to LibreNMS by its DNS name
         mac = ip_to_mac.get(host, '')
         lldp = lldp_places.get(mac) if mac else None
         place = lldp or (seen_places.get(mac) if mac else None) or seen_places.get(host)

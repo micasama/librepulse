@@ -279,7 +279,7 @@ export async function show(main, route) {
     ${boardNote()}
     <div class="blocks${boardLocked() ? ' locked' : ''}" id="blocks">${blockOrder().map((id, index) => html`<section class="block" data-block="${id}">${groupHead(id, index, ...heads[id])}${blocks[id]}</section>`)}</div>`);
   const leaveBoards = handleBoards(main, network);
-  const drawTodo = mountDashboard(main, { limited: shown.limited, traffic, links, loops, ups, equipment, switches: doc.switches, entities: doc.entities }, entityOrder);
+  const { drawTodo, leave: leaveWidgets } = mountDashboard(main, { limited: shown.limited, traffic, links, loops, ups, equipment, switches: doc.switches, entities: doc.entities }, entityOrder);
   if (firstDraw) countUp(main);
   applyWidths(main);
   firstDraw = false;
@@ -624,6 +624,7 @@ export async function show(main, route) {
   makeSortable(main);
   return () => {
     leaveBoards();
+    leaveWidgets();
     document.removeEventListener('keydown', escape);
     if (parseHash().parts.length) {   // another page: the mode ends (a new run draws the home page again and keeps it)
       mode = '';

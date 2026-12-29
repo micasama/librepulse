@@ -20,6 +20,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from .ports import medium_from_name
 from .recognition import RANDOM_VENDOR, is_vm_mac
 
 MAX_MACS = 60
@@ -38,7 +39,8 @@ RETAIL_SWITCH_VENDORS = re.compile(
     r'tp-link|netgear|d-link|tenda|zyxel|edimax|trendnet|mercusys|cudy|level ?one|digitus|planet tech|netis', re.I
 )
 EXCLUDED_DESCRIPTIONS = re.compile(r'interco|liaison|uplink|borne|wifi|wi-fi|trk|lien ', re.I)
-EXCLUDED_NAMES = re.compile(r'^(Bridge-Aggregation|Trk|Ten-Gigabit|Vlan|lo)', re.I)
+EXCLUDED_NAMES = re.compile(r'^(Bridge-Aggregation|Trk|Vlan|lo)', re.I)
+FAST_MEDIA = ('sfp+', 'sfp28', 'sfp56', 'qsfp', 'qsfp28')  # 10 Gb/s and more, whatever the brand calls its ports
 END_DEVICE_NAMES = re.compile(r'^(mitel|axis|snc-|sep)', re.I)
 MAC_TEXT = re.compile(r'^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$', re.I)
 
@@ -73,6 +75,8 @@ def suspect(
     access_point: a known access point is on the port, announced or not, so the other addresses are its Wi-Fi clients;
     present: those of the addresses seen by the last reading of the table, all at once (None: LibreNMS gives no date)."""
     if access_point or EXCLUDED_NAMES.match(port_name or '') or any(n.get('device_id') for n in neighbours):
+        return None
+    if medium_from_name(port_name or '') in FAST_MEDIA:
         return None
     if not MIN_MACS <= len(macs) <= MAX_MACS or EXCLUDED_DESCRIPTIONS.search(alias or ''):
         return None

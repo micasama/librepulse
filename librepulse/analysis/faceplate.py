@@ -139,6 +139,9 @@ class SwitchData:
     ports: list = dataclasses.field(default_factory=list)  # LibreNMS.ports()
     links: list = dataclasses.field(default_factory=list)  # LibreNMS.links()
     neighbour_names: dict = dataclasses.field(default_factory=dict)  # {device_id: sysName}
+    neighbour_ports: dict = dataclasses.field(
+        default_factory=dict
+    )  # {port_id: ifName} of the other ends LibreNMS knows
     mac_counts: dict = dataclasses.field(default_factory=dict)  # {port_id: distinct MACs, 7 days}
     fdb: list = dataclasses.field(default_factory=list)  # LibreNMS.fdb_entries() of ports with few MACs
     vlans: list = dataclasses.field(default_factory=list)  # LibreNMS.port_vlans(device)
@@ -178,11 +181,14 @@ class Network:
 def _neighbours(
     links: list[dict[str, Any]],
     names: dict[int, str],
+    port_names: dict[int, str],
     end_devices: re.Pattern,
     is_access_point: Callable[[dict[str, Any]], bool],
 ) -> dict[int, list]:
     """{port_id: LLDP/CDP neighbours}. An access point is never a network neighbour: its cable is not a link between
-    switches."""
+    switches. A neighbour writes its port its own way (« GigabitEthernet1/0/1 » by CDP, « Gi1/0/1 » by LLDP, or the
+    description of the port): the name LibreNMS gives that port is taken instead, and a neighbour that announces itself by
+    two protocols counts once."""
     out: dict[int, list] = {}
     for link in links:
         rid = link.get('remote_device_id') or None
@@ -199,8 +205,22 @@ def _neighbours(
         )
         n['access_point'] = is_access_point(link)
         n['network'] = not n['access_point'] and P.is_network_neighbour(n, end_devices)
-        out.setdefault(link['local_port_id'], []).append(n)
+        if not n['access_point']:
+            n['port'] = port_names.get(link.get('remote_port_id')) or n['port']
+        here = out.setdefault(link['local_port_id'], [])
+        if not rid or not any((x['device_id'], x['port']) == (rid, n['port']) for x in here):
+            here.append(n)
     return out
+
+
+def names_port(text: str | None, *names: str) -> bool:
+    """One of these port names is written in the text, whole: « Te1/0/1 » is not in « Te1/0/10 Rx Power », nor « 1 » in
+    « Port 12 » or in « lane 1 »."""
+    return any(
+        re.search(rf'(?<![\w/.-])(?<!lane )(?<!channel ){re.escape(n)}(?![\w-]|[/.:]\d)', text or '', re.I)
+        for n in names
+        if n
+    )
 
 
 def _bundles(ports: list[dict[str, Any]], dev_id: int) -> list[list[int]]:
@@ -260,7 +280,9 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
             return bare_mac(link['remote_port']) in ap_macs_on_port.get(link['local_port_id'], ())
         return announced_type(link.get('remote_platform') or '') == 'access_point'
 
-    neighbours = _neighbours(sw.links, sw.neighbour_names, conf.end_device_neighbours, is_access_point)
+    neighbours = _neighbours(
+        sw.links, sw.neighbour_names, sw.neighbour_ports, conf.end_device_neighbours, is_access_point
+    )
     ctx = dataclasses.replace(net.recognition, lldp=lldp_text)
     fdb_by_port: dict[int, list] = {}
     for r in sw.fdb:
@@ -344,9 +366,7 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
             access_points=[],  # topology.attach_access_points(), once every switch is read
             stp_state=sw.stp.get(pid),
             aggregate=None,
-            optical_dbm=next(
-                (o['value'] for o in sw.optical if name in (o['descr'] or '') or short in (o['descr'] or '')), None
-            ),
+            optical_dbm=next((o['value'] for o in sw.optical if names_port(o['descr'], name, short)), None),
             transceiver=next(
                 (
                     ' '.join(x for x in (t.get('vendor'), t.get('model')) if x)

@@ -88,7 +88,8 @@ export async function showNewsBand(home) {
   const before = loop || header;
   const moved = before.nextElementSibling !== band;
   if (moved) before.after(band);
-  if (!resize) {
+  if (moved || !resize) {   // the header is a new one after a change of language
+    if (resize) resize.disconnect();
     resize = new ResizeObserver(() => {
       if (!band) return;
       band.style.top = `${header.getBoundingClientRect().height}px`;

@@ -1501,109 +1501,148 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
 <p>Numérotation : <code>majeure.mineure.correctif</code>. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 <code>librepulse/__init__.py</code> (la page le lit dans les données ; le contrat de données a son propre numéro).</p>
 <h2 id="h-à-venir-33">À venir (3.3)</h2>
-<p><strong>Nouveau</strong>
-- <strong>Façades des modèles inconnus, d'après le catalogue NetBox</strong> : un pare-feu (Check Point, SonicWall, WatchGuard, Cisco, Juniper…), une borne
+<p><strong>Nouveau</strong></p>
+<ul>
+<li><strong>Façades des modèles inconnus, d'après le catalogue NetBox</strong> : un pare-feu (Check Point, SonicWall, WatchGuard, Cisco, Juniper…), une borne
   Wi-Fi ou un autre équipement dont LibrePulse n'a pas de façade est dessiné avec le nombre et le type de ses ports. Leur place est
-  indicative, c'est écrit sous le dessin. Les façades de LibrePulse, les ports relevés par LibreNMS et vos choix passent toujours avant : aucune façade actuelle ne change.
-- <strong>Paramètres › Façades › Catalogue des façades</strong> : le couper, le mettre à jour depuis une adresse, ou importer un fichier sur un serveur
-  sans Internet. Le catalogue (5 195 modèles) est livré avec LibrePulse ; données de la communauté NetBox, licence CC0, sans les photos.
-- <strong>Programmes surveillés sur les serveurs</strong> : services Windows, processus et logiciels installés, lus en SNMP par LibreNMS, sans agent. Sur
+  indicative, c'est écrit sous le dessin. Les façades de LibrePulse, les ports relevés par LibreNMS et vos choix passent toujours avant : aucune façade actuelle ne change.</li>
+<li><strong>Paramètres › Façades › Catalogue des façades</strong> : le couper, le mettre à jour depuis une adresse, ou importer un fichier sur un serveur
+  sans Internet. Le catalogue (5 195 modèles) est livré avec LibrePulse ; données de la communauté NetBox, licence CC0, sans les photos.</li>
+<li><strong>Programmes surveillés sur les serveurs</strong> : services Windows, processus et logiciels installés, lus en SNMP par LibreNMS, sans agent. Sur
   la fiche d'un serveur, « Choisir quoi surveiller » montre ce qui y tourne ; un administrateur coche ce qui doit toujours être là, avec un
   seuil de mémoire facultatif pour un processus, et peut le demander aussi sur les autres machines. Un programme arrêté depuis
   10 minutes (réglable) est signalé sur la fiche, la page « Équipements » et « À traiter maintenant », avec le bouton « Ignorer ».
-  Linux : processus et logiciels seulement, après une ligne à ajouter à <code>snmpd.conf</code>. <code>PROGRAMS = no</code> dans les réglages coupe ces lectures.
-- Contrat de données 1.8.0 : <code>catalogue</code> dans <code>firewalls.json</code>, <code>equipment.json</code> et <code>server.json</code> ; <code>device_catalogue</code> dans <code>settings.json</code> ;
-  <code>programs</code> et ses alertes dans <code>equipment.json</code>, documents <code>programs/&lt;id&gt;.json</code> et <code>program-settings.json</code>.</p>
+  Linux : processus et logiciels seulement, après une ligne à ajouter à <code>snmpd.conf</code>. <code>PROGRAMS = no</code> dans les réglages coupe ces lectures.</li>
+<li>Contrat de données 1.8.0 : <code>catalogue</code> dans <code>firewalls.json</code>, <code>equipment.json</code> et <code>server.json</code> ; <code>device_catalogue</code> dans <code>settings.json</code> ;
+  <code>programs</code> et ses alertes dans <code>equipment.json</code>, documents <code>programs/&lt;id&gt;.json</code> et <code>program-settings.json</code>.</li>
+</ul>
+<p><strong>Corrections</strong> (relecture complète du code)</p>
+<ul>
+<li><strong>Voisins</strong> : le port d'un voisin suivi porte le nom que LibreNMS lui connaît, au lieu de l'identifiant ou de l'adresse MAC annoncés par
+  certaines marques. Quelques liaisons de la carte qui manquaient pour cette raison apparaissent.</li>
+<li><strong>« Switch non suivi »</strong> n'est plus annoncé sur un port optique relié à un serveur suivi (hôte de machines virtuelles, par exemple).</li>
+<li><strong>Équipements</strong> : les équipements suivis par nom DNS sont reconnus aussi par leur adresse ; les noms des bornes Wi-Fi sont retrouvés de la même façon.</li>
+<li><strong>Arista, imprimantes, machines virtuelles</strong> : modules optiques d'Arista mieux classés, niveaux d'encre inconnus laissés de côté au lieu
+  d'être montrés comme vides, cartes réseau des machines virtuelles Nutanix et Microsoft (SCVMM) reconnues.</li>
+<li><strong>Mini-switchs</strong> : un port à 10 Gb/s ou plus n'est plus soupçonné, quelle que soit la marque.</li>
+<li><strong>Accueil</strong> : « coupé depuis » donne la date quand la coupure n'est pas du jour ; les widgets ne laissent plus rien tourner en quittant la page ;
+  le bandeau d'actualités garde la bonne place après un déplacement.</li>
+<li><strong>VLAN</strong> : le nom de l'entité est écrit à la place de son code.</li>
+<li><strong>Pare-feux</strong> : après un choix de modèle enregistré pour tout le monde, le navigateur voit de nouveau les choix des autres administrateurs ;
+  FortiGate reconnu aussi sous les écritures « FGT » et « FortiWiFi ».</li>
+<li><strong>Impression</strong> : le bandeau d'actualités ne sort plus sur le papier.</li>
+<li><strong>Guide</strong> (page « Documentation ») : les listes s'affichent en listes, elles étaient collées en un seul paragraphe.</li>
+</ul>
 <h2 id="h-321-28122026">3.2.1 — 28/12/2026</h2>
-<p><strong>Nouveau</strong>
-- <strong>Ignorer une alerte d'un équipement, avec un commentaire obligatoire</strong> : bouton « Ignorer » à côté de chaque alerte des serveurs, stockages,
+<p><strong>Nouveau</strong></p>
+<ul>
+<li><strong>Ignorer une alerte d'un équipement, avec un commentaire obligatoire</strong> : bouton « Ignorer » à côté de chaque alerte des serveurs, stockages,
   onduleurs, bornes Wi-Fi, imprimantes et autres équipements suivis (widgets « Santé », page « Équipements », fiches). Un « i » bleu montre le
   commentaire, son auteur et sa date ; « Modifier » et « Signaler à nouveau » au clic. L'alerte revient d'elle-même si elle s'aggrave, si elle
-  touche un autre élément ou à la coupure suivante. La pièce en défaut reste en couleur sur le dessin. Le choix d'un administrateur vaut pour tout le monde.
-- <strong>Ignorer un port à surveiller</strong> : bouton « Ignorer » pour chaque port signalé (page du switch, fiche du port, détail de la vignette
+  touche un autre élément ou à la coupure suivante. La pièce en défaut reste en couleur sur le dessin. Le choix d'un administrateur vaut pour tout le monde.</li>
+<li><strong>Ignorer un port à surveiller</strong> : bouton « Ignorer » pour chaque port signalé (page du switch, fiche du port, détail de la vignette
   « Ports qui coupent »), et « Tout ignorer » pour les ports d'un switch. Ses coupures ne sont plus signalées nulle part, Mode TV compris ;
-  ses erreurs et une boucle le restent. « Signaler à nouveau » pour revenir. Le choix d'un administrateur vaut pour tout le monde.
-- Un clic sur « N ports à surveiller », sur la vignette d'un switch, ouvre le switch avec ces ports allumés sur la façade.</p>
-<p><strong>Corrections</strong>
-- <strong>Pages en erreur après une mise à jour, en plugin LibreNMS</strong> (« does not provide an export named… », bouton « Équipements » absent) :
+  ses erreurs et une boucle le restent. « Signaler à nouveau » pour revenir. Le choix d'un administrateur vaut pour tout le monde.</li>
+<li>Un clic sur « N ports à surveiller », sur la vignette d'un switch, ouvre le switch avec ces ports allumés sur la façade.</li>
+</ul>
+<p><strong>Corrections</strong></p>
+<ul>
+<li><strong>Pages en erreur après une mise à jour, en plugin LibreNMS</strong> (« does not provide an export named… », bouton « Équipements » absent) :
   le navigateur gardait d'anciens fichiers et les mélangeait avec ceux de la nouvelle version. Les fichiers de la page ont maintenant une
-  adresse nouvelle à chaque installation (une copie, sans lien : Composer et les mises à jour de LibreNMS n'y butent pas). Rien n'est à vider ni à recharger de force sur les postes.
-- <strong>Onglet resté ouvert pendant une mise à jour</strong> : une page qui ne se charge plus recharge LibrePulse toute seule, une fois.
-- <strong>Boucle visible sur la vignette du switch</strong> : l'accueil écrit « Boucle possible » (orange) ou « Boucle probable » (rouge) et le port en
-  cause sur la vignette du switch, qui s'ouvre sur ce port. Le site le dit aussi, et le filtre « Avec alertes » en tient compte.
-- Un port décrit comme celui d'un hôte de machines virtuelles (ESXi, Hyper-V, Proxmox) n'est plus annoncé comme menant à un switch non suivi.
-- <strong>Câble débranché entre deux ports d'un même switch</strong> : « relié au même switch » disparaît à la collecte qui suit, dès qu'un des deux ports est
-  inactif, sans attendre la découverte de LibreNMS (toutes les 6 heures).
-- <strong>En-tête de la page d'un switch sur une seule bande</strong> en Full HD, avec les boutons du switch à droite.
-- <strong>Listes déroulantes lisibles</strong> : une fois ouvertes sous Windows, certaines montraient un texte clair sur fond blanc (choix du switch dans
-  « Maintenance LibreNMS »). Fond plein et bordure plus nette, en sombre et en clair.</p>
+  adresse nouvelle à chaque installation (une copie, sans lien : Composer et les mises à jour de LibreNMS n'y butent pas). Rien n'est à vider ni à recharger de force sur les postes.</li>
+<li><strong>Onglet resté ouvert pendant une mise à jour</strong> : une page qui ne se charge plus recharge LibrePulse toute seule, une fois.</li>
+<li><strong>Boucle visible sur la vignette du switch</strong> : l'accueil écrit « Boucle possible » (orange) ou « Boucle probable » (rouge) et le port en
+  cause sur la vignette du switch, qui s'ouvre sur ce port. Le site le dit aussi, et le filtre « Avec alertes » en tient compte.</li>
+<li>Un port décrit comme celui d'un hôte de machines virtuelles (ESXi, Hyper-V, Proxmox) n'est plus annoncé comme menant à un switch non suivi.</li>
+<li><strong>Câble débranché entre deux ports d'un même switch</strong> : « relié au même switch » disparaît à la collecte qui suit, dès qu'un des deux ports est
+  inactif, sans attendre la découverte de LibreNMS (toutes les 6 heures).</li>
+<li><strong>En-tête de la page d'un switch sur une seule bande</strong> en Full HD, avec les boutons du switch à droite.</li>
+<li><strong>Listes déroulantes lisibles</strong> : une fois ouvertes sous Windows, certaines montraient un texte clair sur fond blanc (choix du switch dans
+  « Maintenance LibreNMS »). Fond plein et bordure plus nette, en sombre et en clair.</li>
+</ul>
 <h2 id="h-320-28122026">3.2.0 — 28/12/2026</h2>
-<p><strong>À savoir avant de mettre à jour</strong>
-- Mise à jour depuis la 3.0.x ou la 3.1.x : relancer <code>install.sh</code> depuis la nouvelle archive. Réglages, données et façon d'afficher la
-  page (à côté de LibreNMS ou plugin) sont gardés. Mêmes versions minimum que la 3.1.
-- Une page restée ouverte depuis une version d'avant la 3.1.1 est à recharger une fois (F5).</p>
-<p><strong>Tableaux de bord par utilisateur</strong>
-- <strong>Un accueil par compte LibreNMS</strong> : vignettes, widgets, ordre, sites affichés, thème, décor, langue et ports surveillés
+<p><strong>À savoir avant de mettre à jour</strong></p>
+<ul>
+<li>Mise à jour depuis la 3.0.x ou la 3.1.x : relancer <code>install.sh</code> depuis la nouvelle archive. Réglages, données et façon d'afficher la
+  page (à côté de LibreNMS ou plugin) sont gardés. Mêmes versions minimum que la 3.1.</li>
+<li>Une page restée ouverte depuis une version d'avant la 3.1.1 est à recharger une fois (F5).</li>
+</ul>
+<p><strong>Tableaux de bord par utilisateur</strong></p>
+<ul>
+<li><strong>Un accueil par compte LibreNMS</strong> : vignettes, widgets, ordre, sites affichés, thème, décor, langue et ports surveillés
   suivent la personne sur tous ses postes. Ce que l'un change ne touche pas l'accueil des autres, même entre
-  administrateurs.
-- <strong>Plusieurs tableaux par compte</strong>, avec le nouveau bouton à côté de la recherche. Un tableau est privé ou partagé : les autres
-  regardent et copient un tableau partagé, sans le modifier.
-- <strong>À la première connexion</strong>, l'accueil du navigateur devient le premier tableau du compte. Si plusieurs personnes utilisaient
-  le même navigateur, la première connectée le reprend, les autres partent de l'accueil commun.
-- Le titre, le logo et le Mode TV restent communs. Les tableaux sont dans la sauvegarde quotidienne.</p>
-<p><strong>Équipements</strong>
-- <strong>Tout le réseau sur une page</strong> : la vue d'ensemble a une vignette par sorte d'équipement, rangées en quatre familles
+  administrateurs.</li>
+<li><strong>Plusieurs tableaux par compte</strong>, avec le nouveau bouton à côté de la recherche. Un tableau est privé ou partagé : les autres
+  regardent et copient un tableau partagé, sans le modifier.</li>
+<li><strong>À la première connexion</strong>, l'accueil du navigateur devient le premier tableau du compte. Si plusieurs personnes utilisaient
+  le même navigateur, la première connectée le reprend, les autres partent de l'accueil commun.</li>
+<li>Le titre, le logo et le Mode TV restent communs. Les tableaux sont dans la sauvegarde quotidienne.</li>
+</ul>
+<p><strong>Équipements</strong></p>
+<ul>
+<li><strong>Tout le réseau sur une page</strong> : la vue d'ensemble a une vignette par sorte d'équipement, rangées en quatre familles
   (serveurs et infrastructure, postes et impression, bâtiment et sécurité, réseau), et ce qui est à regarder en premier. Y sont tous
   les appareils que LibreNMS suit, y compris ceux qui n'apparaissaient nulle part (routeurs, box, sites distants en ping), et tous
-  ceux que les switchs voient. Un appareil présent des deux côtés n'est compté qu'une fois.
-- <strong>Recherche</strong> par nom, lieu, adresse IP, MAC, marque, modèle, switch, port ou description, sans se soucier des accents, avec des
-  filtres (état, marque, entité, sorte d'équipement). La recherche reste dans l'adresse de la page et s'exporte en CSV.
-- <strong>Nom, lieu, marque et modèle à la main</strong> : le bouton « Modifier » (administrateurs) complète ou corrige ce que SNMP ne donne pas,
+  ceux que les switchs voient. Un appareil présent des deux côtés n'est compté qu'une fois.</li>
+<li><strong>Recherche</strong> par nom, lieu, adresse IP, MAC, marque, modèle, switch, port ou description, sans se soucier des accents, avec des
+  filtres (état, marque, entité, sorte d'équipement). La recherche reste dans l'adresse de la page et s'exporte en CSV.</li>
+<li><strong>Nom, lieu, marque et modèle à la main</strong> : le bouton « Modifier » (administrateurs) complète ou corrige ce que SNMP ne donne pas,
   pour tout appareil : serveur, stockage, onduleur, borne Wi-Fi, imprimante, pare-feu (nom et lieu), switch, et tout ce que les switchs
   voient. Le changement se voit aussitôt sur tous les postes et se retrouve dans la recherche. Un champ vide reprend la valeur de
-  LibreNMS, qui n'est jamais modifié.
-- <strong>Imprimantes</strong> : celles que LibreNMS suit montrent leurs toners et leur papier ; les autres sont en liste avec leur port.
-- <strong>Façades</strong> pour les serveurs et stockages Dell, HPE, Lenovo, IBM, Cisco, Fujitsu, Huawei, Supermicro, Oracle, NetApp, Pure Storage,
+  LibreNMS, qui n'est jamais modifié.</li>
+<li><strong>Imprimantes</strong> : celles que LibreNMS suit montrent leurs toners et leur papier ; les autres sont en liste avec leur port.</li>
+<li><strong>Façades</strong> pour les serveurs et stockages Dell, HPE, Lenovo, IBM, Cisco, Fujitsu, Huawei, Supermicro, Oracle, NetApp, Pure Storage,
   Synology, QNAP, Netgear, Buffalo, Asustor et d'autres, en rack, en tour, en lame ou de bureau. Un modèle qui n'est pas dans le catalogue a
   un boîtier dessiné d'après ce que LibreNMS relève (disques, alimentations, ventilateurs, ports), et la page le dit. Les
-  imprimantes ont un dessin selon leur famille, avec leurs bacs et leurs toners, et les routeurs un boîtier avec leurs ports.
-- <strong>Ports et liaisons</strong> : la fiche d'un serveur, d'un stockage ou d'un autre équipement dessine ses câbles jusqu'aux ports des switchs.
+  imprimantes ont un dessin selon leur famille, avec leurs bacs et leurs toners, et les routeurs un boîtier avec leurs ports.</li>
+<li><strong>Ports et liaisons</strong> : la fiche d'un serveur, d'un stockage ou d'un autre équipement dessine ses câbles jusqu'aux ports des switchs.
   Un clic sur un port de la façade arrière ou sur un câble ouvre une fiche à droite : port du switch, débits, erreurs et VLAN des
-  deux côtés, machines virtuelles vues par ce port. Un trait en pointillés signale d'autres appareils sur le même port du switch.
-- <strong>Vignettes de l'accueil</strong> : celles des appareils (serveurs, imprimantes, caméras…) ouvrent leur page dans Équipements.
-- Les boutons « Onduleurs » et « Bornes Wi-Fi » quittent l'accueil ; leurs anciennes adresses ouvrent le bon onglet.
-- <strong>Avant et arrière plus vrais</strong> pour les Dell PowerEdge 1U, PowerStore et Data Domain, les Synology de bureau et les QNAP 1U à
+  deux côtés, machines virtuelles vues par ce port. Un trait en pointillés signale d'autres appareils sur le même port du switch.</li>
+<li><strong>Vignettes de l'accueil</strong> : celles des appareils (serveurs, imprimantes, caméras…) ouvrent leur page dans Équipements.</li>
+<li>Les boutons « Onduleurs » et « Bornes Wi-Fi » quittent l'accueil ; leurs anciennes adresses ouvrent le bon onglet.</li>
+<li><strong>Avant et arrière plus vrais</strong> pour les Dell PowerEdge 1U, PowerStore et Data Domain, les Synology de bureau et les QNAP 1U à
   quatre baies : disques à leur place, alimentations, ports réseau allumés ou éteints, et l'intérieur du serveur sur sa fiche.
   Un voyant rouge est un défaut signalé par LibreNMS. L'emplacement des cartes et le nombre de baies vides sont indicatifs.
-  Les autres modèles gardent le schéma d'avant.
-- <strong>VM et systèmes</strong> : icône et version du système, processeur, mémoire, débit, swap, coupures en 30 jours, port du switch,
+  Les autres modèles gardent le schéma d'avant.</li>
+<li><strong>VM et systèmes</strong> : icône et version du système, processeur, mémoire, débit, swap, coupures en 30 jours, port du switch,
   sessions et processus, étendues d'un serveur DHCP Windows ; les machines virtuelles d'un hôte (VMware, Proxmox, libvirt,
-  XCP-ng) sur la fiche de cet hôte. Ce que LibreNMS ne relève pas n'est pas affiché. Filtre par système.
-- <strong>Logos des marques</strong> : ceux que le LibreNMS de l'installation possède déjà. Pour une marque qu'il n'a pas, ou pour changer un
-  logo : Paramètres › Apparence › Logos des marques.</p>
-<p><strong>Ports</strong>
-- <strong>Port qui mène à un switch non suivi</strong> : un port optique ou très chargé, sans voisin annoncé, n'est plus présenté comme un
+  XCP-ng) sur la fiche de cet hôte. Ce que LibreNMS ne relève pas n'est pas affiché. Filtre par système.</li>
+<li><strong>Logos des marques</strong> : ceux que le LibreNMS de l'installation possède déjà. Pour une marque qu'il n'a pas, ou pour changer un
+  logo : Paramètres › Apparence › Logos des marques.</li>
+</ul>
+<p><strong>Ports</strong></p>
+<ul>
+<li><strong>Port qui mène à un switch non suivi</strong> : un port optique ou très chargé, sans voisin annoncé, n'est plus présenté comme un
   téléphone ou un poste. Sa fiche dit qu'un switch ou un appareil intermédiaire est probable, nomme celui qui est vu derrière et explique
-  comment l'ajouter dans LibreNMS. La fiche d'un onduleur le dit aussi. L'accueil donne la liste de ces ports.
-- <strong>Noms de ports de plus de marques</strong> : TP-Link, FS, SONiC (Edgecore, Dell), Moxa, Extreme VOSS, 3Com, Siemens, Supermicro, Ruijie et ports
-  2,5 Gbit/s. Les ports sont mieux comptés et mieux placés sur la façade ; ports console et RS-232 n'y sont plus.</p>
-<p><strong>Marques</strong>
-- Vérifié sur 1 603 relevés publiés par LibreNMS (toutes marques confondues) : aucune erreur de lecture. Marques mieux reconnues pour les
-  switchs, serveurs, stockages, onduleurs (ABB, Eltek, Generex, Ubiquiti, Delta) et imprimantes.</p>
-<p><strong>Corrections</strong>
-- <strong>Fausses alertes en moins</strong> : bac d'alimentation manuelle vide d'une imprimante, emplacement inutilisé d'un serveur, ventilateur sans mesure,
-  volumes internes d'une imprimante ou d'une borne.
-- <strong>Un appareil aux relevés inattendus</strong> est laissé de côté et signalé dans « État », sans priver la page du reste.
-- « Collecter maintenant » gardait en mémoire le trafic des ports surveillés par les réglages communs seulement ; ceux de chaque compte y sont.
-- Une demande au serveur qui échoue est dite « en échec » : elle pouvait rester « en cours ».
-- Corriger un appareil : le type reconnu automatiquement reste proposé. Changer seulement le nom d'un appareil non identifié en faisait un
-  ordinateur.</p>
-<p><strong>Données</strong>
-- Contrat de données 1.7.0 : document <code>brands.json</code>, nouvelles clés facultatives et nouvelles sortes dans <code>equipment.json</code>, <code>relay</code> sur les ports,
-  <code>followed</code>, <code>brand</code> et <code>location</code> dans <code>corrections.json</code>.</p>
-<p><strong>Interface</strong>
-- <strong>Lien de retour plus visible</strong> : « Tous les switchs », « Tous les onduleurs », « Pare-feux »… en pastille bleue avec sa flèche,
-  en haut de chaque page ; la même sur les pages « Code source » et « Guide ».</p>
+  comment l'ajouter dans LibreNMS. La fiche d'un onduleur le dit aussi. L'accueil donne la liste de ces ports.</li>
+<li><strong>Noms de ports de plus de marques</strong> : TP-Link, FS, SONiC (Edgecore, Dell), Moxa, Extreme VOSS, 3Com, Siemens, Supermicro, Ruijie et ports
+  2,5 Gbit/s. Les ports sont mieux comptés et mieux placés sur la façade ; ports console et RS-232 n'y sont plus.</li>
+</ul>
+<p><strong>Marques</strong></p>
+<ul>
+<li>Vérifié sur 1 603 relevés publiés par LibreNMS (toutes marques confondues) : aucune erreur de lecture. Marques mieux reconnues pour les
+  switchs, serveurs, stockages, onduleurs (ABB, Eltek, Generex, Ubiquiti, Delta) et imprimantes.</li>
+</ul>
+<p><strong>Corrections</strong></p>
+<ul>
+<li><strong>Fausses alertes en moins</strong> : bac d'alimentation manuelle vide d'une imprimante, emplacement inutilisé d'un serveur, ventilateur sans mesure,
+  volumes internes d'une imprimante ou d'une borne.</li>
+<li><strong>Un appareil aux relevés inattendus</strong> est laissé de côté et signalé dans « État », sans priver la page du reste.</li>
+<li>« Collecter maintenant » gardait en mémoire le trafic des ports surveillés par les réglages communs seulement ; ceux de chaque compte y sont.</li>
+<li>Une demande au serveur qui échoue est dite « en échec » : elle pouvait rester « en cours ».</li>
+<li>Corriger un appareil : le type reconnu automatiquement reste proposé. Changer seulement le nom d'un appareil non identifié en faisait un
+  ordinateur.</li>
+</ul>
+<p><strong>Données</strong></p>
+<ul>
+<li>Contrat de données 1.7.0 : document <code>brands.json</code>, nouvelles clés facultatives et nouvelles sortes dans <code>equipment.json</code>, <code>relay</code> sur les ports,
+  <code>followed</code>, <code>brand</code> et <code>location</code> dans <code>corrections.json</code>.</li>
+</ul>
+<p><strong>Interface</strong></p>
+<ul>
+<li><strong>Lien de retour plus visible</strong> : « Tous les switchs », « Tous les onduleurs », « Pare-feux »… en pastille bleue avec sa flèche,
+  en haut de chaque page ; la même sur les pages « Code source » et « Guide ».</li>
+</ul>
 <h2 id="h-311-27122026">3.1.1 — 27/12/2026</h2>
 <ul>
 <li><strong>Onglet resté ouvert pendant une mise à jour</strong> : il gardait l'ancienne page, avec de nouvelles données, et les nouveautés
@@ -1614,277 +1653,317 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
 <li><code>install.sh --check</code> dit si les données de la page viennent de la version installée.</li>
 </ul>
 <h2 id="h-310-27122026">3.1.0 — 27/12/2026</h2>
-<p><strong>À savoir avant de mettre à jour</strong>
-- Mise à jour depuis la 3.0.x : relancer <code>install.sh</code> depuis la nouvelle archive. Réglages, données et façon d'afficher la
-  page (à côté de LibreNMS ou plugin) sont gardés. Mêmes versions minimum que la 3.0.4.
-- <strong>Le serveur lit maintenant Internet toutes les heures</strong> pour les alertes de sécurité et les actualités : <code>cert.cyber.gouv.fr</code>,
+<p><strong>À savoir avant de mettre à jour</strong></p>
+<ul>
+<li>Mise à jour depuis la 3.0.x : relancer <code>install.sh</code> depuis la nouvelle archive. Réglages, données et façon d'afficher la
+  page (à côté de LibreNMS ou plugin) sont gardés. Mêmes versions minimum que la 3.0.4.</li>
+<li><strong>Le serveur lit maintenant Internet toutes les heures</strong> pour les alertes de sécurité et les actualités : <code>cert.cyber.gouv.fr</code>,
   <code>raw.githubusercontent.com</code>, <code>services.nvd.nist.gov</code>, <code>www.lemondeinformatique.fr</code>, et toutes les six heures
   <code>api.github.com</code> (nouvelle version de LibrePulse), en direct ou par un proxy. Rien du réseau n'est envoyé, le tri se fait sur le serveur. <code>NEWS = no</code> dans <code>librepulse.conf</code> l'arrête ; sans Internet, tout le
-  reste fonctionne.
-- La règle de sécurité de la page (CSP) change pour la radio du Mode TV : <code>install.sh</code> met à jour celle de nginx ou d'Apache.</p>
-<p><strong>Boucles réseau</strong>
-- <strong>Boucles réseau et tempêtes de broadcast</strong> : LibrePulse trouve le port par lequel la tempête entre, avec les compteurs
+  reste fonctionne.</li>
+<li>La règle de sécurité de la page (CSP) change pour la radio du Mode TV : <code>install.sh</code> met à jour celle de nginx ou d'Apache.</li>
+</ul>
+<p><strong>Boucles réseau</strong></p>
+<ul>
+<li><strong>Boucles réseau et tempêtes de broadcast</strong> : LibrePulse trouve le port par lequel la tempête entre, avec les compteurs
   que LibreNMS relève déjà. Un bandeau rouge « Alerte boucle » défile en haut de toutes les pages et du mode TV : port à
   débrancher, depuis quand, broadcast par seconde et niveau habituel ; « Voir le port », « Masquer 1 h ». Vignette
   « Boucles » (en tête toute seule pendant une tempête), ligne dans « À traiter maintenant », port entouré sur la façade,
   broadcast reçu dans la fiche du port. Une liaison qui ne fait que transporter la tempête n'est jamais accusée. Seuil
-  réglable : <code>BROADCAST_STORM</code> (1000 paquets par seconde).</p>
-<p><strong>Onduleurs</strong>
-- <strong>Page « Onduleurs »</strong> : un schéma par onduleur suivi par LibreNMS, quelle que soit la marque. Entrée et sortie phase par
+  réglable : <code>BROADCAST_STORM</code> (1000 paquets par seconde).</li>
+</ul>
+<p><strong>Onduleurs</strong></p>
+<ul>
+<li><strong>Page « Onduleurs »</strong> : un schéma par onduleur suivi par LibreNMS, quelle que soit la marque. Entrée et sortie phase par
   phase (tension, courant, puissance, charge), bypass, source de la sortie, batterie en dix barres avec autonomie, température
   et tension, alarmes, dernier test, date de remplacement, prises et sondes. Une fiche par onduleur, avec la prise réseau, le
-  switch et le VLAN où sa carte est branchée. Une valeur que LibreNMS ne relève pas est un tiret, jamais un zéro.
-- <strong>Vignette « Onduleurs »</strong> : les onduleurs suivis d'abord, avec leur état et un lien vers leur fiche, puis ceux que les
-  switchs voient sur le réseau sans que LibreNMS les suive. La fiche d'un port mène aussi à celle de l'onduleur branché dessus.
-- <strong>Widget « Santé des onduleurs »</strong> : les onduleurs de votre choix en un coup d'œil. « Réduire » n'en garde qu'une ligne
-  chacun : état, batterie, autonomie.</p>
-<p><strong>Équipements</strong>
-- <strong>Page « Équipements »</strong> : les serveurs, stockages et contrôleurs Wi-Fi suivis par LibreNMS, quelle que soit la marque. Un
+  switch et le VLAN où sa carte est branchée. Une valeur que LibreNMS ne relève pas est un tiret, jamais un zéro.</li>
+<li><strong>Vignette « Onduleurs »</strong> : les onduleurs suivis d'abord, avec leur état et un lien vers leur fiche, puis ceux que les
+  switchs voient sur le réseau sans que LibreNMS les suive. La fiche d'un port mène aussi à celle de l'onduleur branché dessus.</li>
+<li><strong>Widget « Santé des onduleurs »</strong> : les onduleurs de votre choix en un coup d'œil. « Réduire » n'en garde qu'une ligne
+  chacun : état, batterie, autonomie.</li>
+</ul>
+<p><strong>Équipements</strong></p>
+<ul>
+<li><strong>Page « Équipements »</strong> : les serveurs, stockages et contrôleurs Wi-Fi suivis par LibreNMS, quelle que soit la marque. Un
   schéma par machine : disques, grappes RAID, ventilateurs, processeurs, barrettes, alimentations, puis processeur, mémoire et
   volumes. Un serveur et sa carte de gestion (iDRAC, iLO…) sont réunis quand leur numéro de série est le même. Une fiche par
   machine, avec ses sondes et le port de switch où elle est branchée. Une valeur que LibreNMS ne relève pas n'est pas affichée,
-  jamais remplacée par un zéro. Une machine seulement testée par ping est listée à part.
-- La fiche d'un port et les vignettes « Serveurs », « Stockage » et « Contrôleurs Wi-Fi » mènent à cette page.
-- <strong>Widget « Santé des équipements »</strong> : les machines de votre choix, une ligne chacune, à déplier pour voir les chiffres.</p>
-<p><strong>Mise à jour disponible</strong>
-- Quand une version plus récente de LibrePulse est publiée, le bas de page l'indique à côté du numéro de version ; un clic
+  jamais remplacée par un zéro. Une machine seulement testée par ping est listée à part.</li>
+<li>La fiche d'un port et les vignettes « Serveurs », « Stockage » et « Contrôleurs Wi-Fi » mènent à cette page.</li>
+<li><strong>Widget « Santé des équipements »</strong> : les machines de votre choix, une ligne chacune, à déplier pour voir les chiffres.</li>
+</ul>
+<p><strong>Mise à jour disponible</strong></p>
+<ul>
+<li>Quand une version plus récente de LibrePulse est publiée, le bas de page l'indique à côté du numéro de version ; un clic
   ouvre la page de cette version. Lu toutes les six heures par le serveur ; rien n'est installé tout seul. Tant que les
-  versions de LibrePulse ne sont pas publiques sur GitHub, rien ne s'affiche.</p>
-<p><strong>Alertes de sécurité et actualités</strong>
-- <strong>Alertes de sécurité</strong> : CERT-FR (ANSSI), failles déjà exploitées de la CISA et CVE critiques, les marques trouvées sur le
+  versions de LibrePulse ne sont pas publiques sur GitHub, rien ne s'affiche.</li>
+</ul>
+<p><strong>Alertes de sécurité et actualités</strong></p>
+<ul>
+<li><strong>Alertes de sécurité</strong> : CERT-FR (ANSSI), failles déjà exploitées de la CISA et CVE critiques, les marques trouvées sur le
   réseau d'abord. Bandeau bleu défilant sur l'accueil (il devient rouge pendant une boucle), page « Alertes de sécurité » avec
   les versions touchées et celles lues ici, « Marquer traitée », produits à suivre. « Marque vue ici » ne veut pas dire
   « vulnérable » : la version reste à vérifier. Recherche (nom, marque, CVE, version touchée), tri par date, nom ou criticité,
   filtres par criticité, date et marque ; l'adresse de la page garde les choix. Survoler une marque montre ses alertes, un
-  clic les garde. Chaque type d'alerte a sa couleur, son dessin et le nom de l'organisme.
-- <strong>Actualités au Mode TV</strong> : bandeau de chaîne d'information, failles et actualités tech à tour de rôle ; il disparaît pendant
-  une panne. Réglages communs dans Paramètres › Alertes et actualités.</p>
-<p><strong>Mode TV</strong>
-- <strong>Mode TV, Carte vivante</strong> : les entités sont des hexagones, aux couleurs et avec l'icône de leur carte d'accueil. Chacune
+  clic les garde. Chaque type d'alerte a sa couleur, son dessin et le nom de l'organisme.</li>
+<li><strong>Actualités au Mode TV</strong> : bandeau de chaîne d'information, failles et actualités tech à tour de rôle ; il disparaît pendant
+  une panne. Réglages communs dans Paramètres › Alertes et actualités.</li>
+</ul>
+<p><strong>Mode TV</strong></p>
+<ul>
+<li><strong>Mode TV, Carte vivante</strong> : les entités sont des hexagones, aux couleurs et avec l'icône de leur carte d'accueil. Chacune
   s'ouvre à tour de rôle, celles qui ont un problème d'abord, avec un petit hexagone par switch : nom, état, ports actifs.
   Quand une entité tombe en panne, elle s'ouvre tout de suite. Une entité de plus de 30 switchs
   environ s'affiche en plusieurs pages, les problèmes sur la première (30, 45 ou 60 au choix). Au-delà de 30 entités, la carte garde ses
-  cercles reliés.
-- <strong>Quatre niveaux d'effets</strong> (Paramètres › Mode TV, quand la Carte vivante est choisie) : Aucun, Calme, Dynamique, Spectaculaire. Le niveau baisse tout seul si
-  l'écran n'est pas assez puissant. Temps par entité et entités ouvertes au choix.
-- <strong>Radio au Mode TV</strong>, désactivée par défaut : six stations de Radio France, d'autres à ajouter à la main ou par l'annuaire
+  cercles reliés.</li>
+<li><strong>Quatre niveaux d'effets</strong> (Paramètres › Mode TV, quand la Carte vivante est choisie) : Aucun, Calme, Dynamique, Spectaculaire. Le niveau baisse tout seul si
+  l'écran n'est pas assez puissant. Temps par entité et entités ouvertes au choix.</li>
+<li><strong>Radio au Mode TV</strong>, désactivée par défaut : six stations de Radio France, d'autres à ajouter à la main ou par l'annuaire
   libre radio-browser.info, source modifiable et testable, source de secours, volume, horaires, coupure pendant une panne.
   Le navigateur lit la station directement chez la radio : la règle de sécurité de la page (CSP) autorise maintenant le son
-  en <code>https:</code> et cet annuaire, rien d'autre. Relancer <code>install.sh</code> met à jour celle de nginx ou d'Apache.
-- <strong>Boutons « Plein écran » et « Quitter le mode TV »</strong> plus grands et plus visibles, dans le panneau de gauche au lieu d'être
-  collés à son bord. « Plein écran » disparaît quand l'écran l'est déjà.</p>
-<p><strong>Pages</strong>
-- <strong>Caméras sur la carte des liaisons</strong> : un badge violet avec leur nombre sous chaque switch qui en porte, à côté de celui des
+  en <code>https:</code> et cet annuaire, rien d'autre. Relancer <code>install.sh</code> met à jour celle de nginx ou d'Apache.</li>
+<li><strong>Boutons « Plein écran » et « Quitter le mode TV »</strong> plus grands et plus visibles, dans le panneau de gauche au lieu d'être
+  collés à son bord. « Plein écran » disparaît quand l'écran l'est déjà.</li>
+</ul>
+<p><strong>Pages</strong></p>
+<ul>
+<li><strong>Caméras sur la carte des liaisons</strong> : un badge violet avec leur nombre sous chaque switch qui en porte, à côté de celui des
   bornes Wi-Fi ; total au-dessus de la carte, légende, et nombre dans l'encart du switch pointé. Badge plein : caméras branchées
-  sur le switch. Badge en pointillé : caméras vues derrière un port qui mène à d'autres équipements, prise exacte inconnue.
-- <strong>Filtres « Avec alertes » et « Injoignables »</strong> à côté du titre « Switchs », avec une icône et le nombre de switchs.
-- <strong>Bouton « Réseaux et DNS »</strong> : le même nom que la page qu'il ouvre.
-- <strong>Recherche de l'accueil</strong> : loupe dans une pastille aux couleurs du logo, barre plus haute, texte d'aide qui n'est plus coupé.
-- <strong>Page d'un switch</strong> : la liste des ports s'affiche en entier, sans ascenseur à elle. Les titres des colonnes restent
-  visibles sous l'en-tête quand la page défile (écrans d'au moins 1480 pixels de large).
-- <strong>Façade</strong> : l'étiquette du port pointé ou sélectionné passe en jaune, comme le port, et les autres étiquettes s'estompent.
-- <strong>Fiche d'intervention</strong> : le logo est en tête de la fiche, le logo personnalisé s'il y en a un, sinon celui de LibrePulse.
-- <strong>Ajouter un widget</strong> : le menu indique les widgets déjà en place, et combien de fois ; ils peuvent toujours être ajoutés.
-- <strong>« À traiter maintenant »</strong> : plus de bouton « Réduire », la liste est toujours affichée en entier.
-- <strong>Commandes utiles</strong> : le titre, la croix et la recherche restent en place, seule la liste défile, avec un ascenseur
-  arrondi ; croix bien visible ; un clic à côté ferme la fenêtre ; la touche Entrée dans la recherche ne la ferme plus.
-- <strong>Bouton « Haut de page »</strong> en bas à droite de toutes les pages, sauf le mode TV, dès que la page a défilé.
-- <strong>Ascenseurs</strong> aux couleurs de LibrePulse (dégradé bleu vers cyan, arrondis), dans toutes les pages, tableaux et fenêtres.
-  Sous Firefox, qui ne permet pas le dégradé : fins et bleus.
-- <strong>Décor</strong> dans le menu du bouton Paramètres : hiver, printemps, été ou automne sur toutes les pages (guirlande, logo habillé,
+  sur le switch. Badge en pointillé : caméras vues derrière un port qui mène à d'autres équipements, prise exacte inconnue.</li>
+<li><strong>Filtres « Avec alertes » et « Injoignables »</strong> à côté du titre « Switchs », avec une icône et le nombre de switchs.</li>
+<li><strong>Bouton « Réseaux et DNS »</strong> : le même nom que la page qu'il ouvre.</li>
+<li><strong>Recherche de l'accueil</strong> : loupe dans une pastille aux couleurs du logo, barre plus haute, texte d'aide qui n'est plus coupé.</li>
+<li><strong>Page d'un switch</strong> : la liste des ports s'affiche en entier, sans ascenseur à elle. Les titres des colonnes restent
+  visibles sous l'en-tête quand la page défile (écrans d'au moins 1480 pixels de large).</li>
+<li><strong>Façade</strong> : l'étiquette du port pointé ou sélectionné passe en jaune, comme le port, et les autres étiquettes s'estompent.</li>
+<li><strong>Fiche d'intervention</strong> : le logo est en tête de la fiche, le logo personnalisé s'il y en a un, sinon celui de LibrePulse.</li>
+<li><strong>Ajouter un widget</strong> : le menu indique les widgets déjà en place, et combien de fois ; ils peuvent toujours être ajoutés.</li>
+<li><strong>« À traiter maintenant »</strong> : plus de bouton « Réduire », la liste est toujours affichée en entier.</li>
+<li><strong>Commandes utiles</strong> : le titre, la croix et la recherche restent en place, seule la liste défile, avec un ascenseur
+  arrondi ; croix bien visible ; un clic à côté ferme la fenêtre ; la touche Entrée dans la recherche ne la ferme plus.</li>
+<li><strong>Bouton « Haut de page »</strong> en bas à droite de toutes les pages, sauf le mode TV, dès que la page a défilé.</li>
+<li><strong>Ascenseurs</strong> aux couleurs de LibrePulse (dégradé bleu vers cyan, arrondis), dans toutes les pages, tableaux et fenêtres.
+  Sous Firefox, qui ne permet pas le dégradé : fins et bleus.</li>
+<li><strong>Décor</strong> dans le menu du bouton Paramètres : hiver, printemps, été ou automne sur toutes les pages (guirlande, logo habillé,
   neige, fleurs, sable ou feuilles sur les cartes). « Aucun » par défaut, choix gardé par chaque navigateur. Rien au Mode TV ni
-  à l'impression, rien pendant une alerte boucle ; tout reste immobile si le système demande moins de mouvements.
-- <strong>Menu Paramètres</strong> : « Mettre à jour maintenant » devient « Relire les données LibreNMS », en bas du menu.</p>
-<p><strong>Serveur</strong>
-- <strong>Logs du serveur</strong> dans Paramètres › Maintenance LibreNMS, pour les administrateurs : un menu déroulant choisit le log
+  à l'impression, rien pendant une alerte boucle ; tout reste immobile si le système demande moins de mouvements.</li>
+<li><strong>Menu Paramètres</strong> : « Mettre à jour maintenant » devient « Relire les données LibreNMS », en bas du menu.</li>
+</ul>
+<p><strong>Serveur</strong></p>
+<ul>
+<li><strong>Logs du serveur</strong> dans Paramètres › Maintenance LibreNMS, pour les administrateurs : un menu déroulant choisit le log
   (LibreNMS, LibrePulse, ou système : serveur web, PHP, base de données, cron, erreurs du système), avec niveau, recherche,
   suivi en direct, copie et téléchargement. Lecture seule, liste fermée, mots de passe et communautés SNMP masqués. Les logs
-  du système sont lus par la tâche root de LibrePulse et arrivent dans la minute ; <code>SYSTEM_LOGS = no</code> les désactive.</p>
-<p><strong>Compatibilité</strong>
-- <strong>MySQL 8.0 et 8.4</strong> essayés, mêmes données que sous MariaDB. L'installation échouait quand LibreNMS joint MySQL par
-  l'adresse 127.0.0.1 (<code>DB_HOST</code>) : la connexion passe désormais en chiffré, sans paquet de plus.
-- <strong>Debian 12 et 13</strong> essayés, avec nginx, avec Apache et en plugin.
-- <strong>Ubuntu 26.04</strong> essayé, avec PHP 8.5, Python 3.14 et MariaDB 11.8. LibreNMS essayé de la 24.3 à la 26.12.2.
-- <strong>Firefox</strong> essayé sur toutes les pages. Section « Compatibilité » dans le README : systèmes, versions, navigateurs, marques.</p>
-<p><strong>Corrections de la relecture finale</strong>
-- Quand LibreNMS ne relève plus les switchs ou leurs tables MAC, la page le dit (bandeau, date du dernier relevé) et les
-  vignettes d'appareils affichent « – » : elles affichaient 0 sous « Données à jour ».
-- Alerte ouverte depuis le bandeau : elle pouvait perdre sa surbrillance quand une marque s'affichait sous la souris.
-- Carte vivante : le tour des entités recommençait au début à chaque nouveau relevé ; il reprend où il en était.
-- Réglages de la radio : une adresse en cours de saisie n'est plus perdue quand la fenêtre se redessine.
-- Firefox : les ascenseurs restaient gris.
-- Page « État de LibrePulse » : la version de la base de données était écrite à côté du nom LibreNMS.</p>
+  du système sont lus par la tâche root de LibrePulse et arrivent dans la minute ; <code>SYSTEM_LOGS = no</code> les désactive.</li>
+</ul>
+<p><strong>Compatibilité</strong></p>
+<ul>
+<li><strong>MySQL 8.0 et 8.4</strong> essayés, mêmes données que sous MariaDB. L'installation échouait quand LibreNMS joint MySQL par
+  l'adresse 127.0.0.1 (<code>DB_HOST</code>) : la connexion passe désormais en chiffré, sans paquet de plus.</li>
+<li><strong>Debian 12 et 13</strong> essayés, avec nginx, avec Apache et en plugin.</li>
+<li><strong>Ubuntu 26.04</strong> essayé, avec PHP 8.5, Python 3.14 et MariaDB 11.8. LibreNMS essayé de la 24.3 à la 26.12.2.</li>
+<li><strong>Firefox</strong> essayé sur toutes les pages. Section « Compatibilité » dans le README : systèmes, versions, navigateurs, marques.</li>
+</ul>
+<p><strong>Corrections de la relecture finale</strong></p>
+<ul>
+<li>Quand LibreNMS ne relève plus les switchs ou leurs tables MAC, la page le dit (bandeau, date du dernier relevé) et les
+  vignettes d'appareils affichent « – » : elles affichaient 0 sous « Données à jour ».</li>
+<li>Alerte ouverte depuis le bandeau : elle pouvait perdre sa surbrillance quand une marque s'affichait sous la souris.</li>
+<li>Carte vivante : le tour des entités recommençait au début à chaque nouveau relevé ; il reprend où il en était.</li>
+<li>Réglages de la radio : une adresse en cours de saisie n'est plus perdue quand la fenêtre se redessine.</li>
+<li>Firefox : les ascenseurs restaient gris.</li>
+<li>Page « État de LibrePulse » : la version de la base de données était écrite à côté du nom LibreNMS.</li>
+</ul>
 <h2 id="h-304-22122026">3.0.4 — 22/12/2026</h2>
-<p><strong>À savoir avant de mettre à jour</strong>
-- LibrePulse ne fait plus que <strong>lire</strong> la base de LibreNMS par défaut. La carte « Switchs de bureau » dessinée dans
-  LibreNMS s'active avec <code>install.sh --desk-map</code>. Une installation 3.0.3, où elle était toujours active, la garde.
-- <strong>Accès limité</strong> : la page montre tout le réseau, elle ne s'ouvre donc plus qu'aux administrateurs de LibreNMS et aux
+<p><strong>À savoir avant de mettre à jour</strong></p>
+<ul>
+<li>LibrePulse ne fait plus que <strong>lire</strong> la base de LibreNMS par défaut. La carte « Switchs de bureau » dessinée dans
+  LibreNMS s'active avec <code>install.sh --desk-map</code>. Une installation 3.0.3, où elle était toujours active, la garde.</li>
+<li><strong>Accès limité</strong> : la page montre tout le réseau, elle ne s'ouvre donc plus qu'aux administrateurs de LibreNMS et aux
   comptes en lecture globale (<code>global-read</code>). Un compte limité à quelques appareils est refusé ; le compte d'un écran TV
-  doit avoir ce rôle.
-- Versions minimum : LibreNMS 24.2 et PHP 8.1 (24.10 et PHP 8.2 en plugin), MariaDB 10.6.</p>
-<p><strong>Installation</strong>
-- <strong><code>install.sh --precheck</code></strong> dit si le serveur est prêt, sans rien modifier : versions, serveur web, droits, place,
-  base de LibreNMS. Les mêmes contrôles passent avant toute installation.
-- <strong>Retour arrière complet</strong> : si une étape échoue ou si l'installation est interrompue, fichiers, compte de base,
-  serveur web, plugin et tâches sont remis comme avant, et l'installateur rend toujours la main.
-- L'installateur n'écrit plus lui-même (root) dans le dossier des journaux, qui appartient à l'utilisateur de LibreNMS,
-  reprend les journaux créés par root jusqu'à la 3.0.3, et refuse un nom de base de données inhabituel.
-- La première collecte affiche son avancement et laisse le PoE et la plupart des noms DNS aux passages suivants.
-- <strong>La page s'ouvre avec toutes les versions de LibreNMS depuis la 24.2</strong> : à côté de LibreNMS, elle répondait comme
+  doit avoir ce rôle.</li>
+<li>Versions minimum : LibreNMS 24.2 et PHP 8.1 (24.10 et PHP 8.2 en plugin), MariaDB 10.6.</li>
+</ul>
+<p><strong>Installation</strong></p>
+<ul>
+<li><strong><code>install.sh --precheck</code></strong> dit si le serveur est prêt, sans rien modifier : versions, serveur web, droits, place,
+  base de LibreNMS. Les mêmes contrôles passent avant toute installation.</li>
+<li><strong>Retour arrière complet</strong> : si une étape échoue ou si l'installation est interrompue, fichiers, compte de base,
+  serveur web, plugin et tâches sont remis comme avant, et l'installateur rend toujours la main.</li>
+<li>L'installateur n'écrit plus lui-même (root) dans le dossier des journaux, qui appartient à l'utilisateur de LibreNMS,
+  reprend les journaux créés par root jusqu'à la 3.0.3, et refuse un nom de base de données inhabituel.</li>
+<li>La première collecte affiche son avancement et laisse le PoE et la plupart des noms DNS aux passages suivants.</li>
+<li><strong>La page s'ouvre avec toutes les versions de LibreNMS depuis la 24.2</strong> : à côté de LibreNMS, elle répondait comme
   si personne n'était connecté sur les versions essayées avant la 26.12. Le plugin s'installe aussi sur les versions
-  antérieures (réglage de Composer refusé), et demande le second facteur quand LibreNMS l'exige.
-- Notice courte pour installer le plugin sur un LibreNMS en service (<code>docs/NOTICE.md</code>), et fiche technique d'une page
-  (<code>docs/FICHE-TECHNIQUE.md</code>).</p>
-<p><strong>Liaisons et carte</strong>
-- LLDP/CDP, spanning tree, tables MAC et ARP sont <strong>croisés</strong>. Une liaison que personne n'annonce est tracée en
-  pointillé, « déduite », seulement si le spanning tree et les tables MAC sont d'accord ; sinon elle est signalée.
-- Les ports d'une agrégation sont reconnus dans LibreNMS (<code>ports_stack</code> était lu à l'envers).
-- Les switchs ne se chevauchent plus. Au survol, le switch et ses voisins restent nets, le reste s'estompe, et un
-  panneau liste les voisins.
-- <strong>Bornes Wi-Fi</strong> : pastille cyan (ambre si une borne est hors ligne) sur la carte, l'accueil, la façade et le tableau
-  des ports. Elles ne sont plus comptées comme des liaisons.
-- Appareils nommés par le DNS inverse d'abord (adresse trouvée par ARP), puis par LLDP, sinon par leur adresse MAC et
-  leur constructeur.</p>
-<p><strong>Équipements</strong>
-- <strong>Façade automatique pour toute marque</strong>, à partir du modèle et des noms de ports ; plus proche du vrai switch pour
+  antérieures (réglage de Composer refusé), et demande le second facteur quand LibreNMS l'exige.</li>
+<li>Notice courte pour installer le plugin sur un LibreNMS en service (<code>docs/NOTICE.md</code>), et fiche technique d'une page
+  (<code>docs/FICHE-TECHNIQUE.md</code>).</li>
+</ul>
+<p><strong>Liaisons et carte</strong></p>
+<ul>
+<li>LLDP/CDP, spanning tree, tables MAC et ARP sont <strong>croisés</strong>. Une liaison que personne n'annonce est tracée en
+  pointillé, « déduite », seulement si le spanning tree et les tables MAC sont d'accord ; sinon elle est signalée.</li>
+<li>Les ports d'une agrégation sont reconnus dans LibreNMS (<code>ports_stack</code> était lu à l'envers).</li>
+<li>Les switchs ne se chevauchent plus. Au survol, le switch et ses voisins restent nets, le reste s'estompe, et un
+  panneau liste les voisins.</li>
+<li><strong>Bornes Wi-Fi</strong> : pastille cyan (ambre si une borne est hors ligne) sur la carte, l'accueil, la façade et le tableau
+  des ports. Elles ne sont plus comptées comme des liaisons.</li>
+<li>Appareils nommés par le DNS inverse d'abord (adresse trouvée par ARP), puis par LLDP, sinon par leur adresse MAC et
+  leur constructeur.</li>
+</ul>
+<p><strong>Équipements</strong></p>
+<ul>
+<li><strong>Façade automatique pour toute marque</strong>, à partir du modèle et des noms de ports ; plus proche du vrai switch pour
   Aruba (dont CX), Extreme, Cisco, Netgear, Dell, Juniper, Ubiquiti et Allied Telesis. Un rapport des modèles non
-  reconnus, sans nom ni adresse, se télécharge dans Paramètres › Façades.
-- Commandes de port pour Extreme VOSS et ERS, Dell N-Series et OS10, Ubiquiti EdgeSwitch et Allied Telesis.
-- <strong>Pare-feux</strong> : page dédiée (bouton en haut de la page), chaque boîtier une seule fois, regroupé par paire, avec
+  reconnus, sans nom ni adresse, se télécharge dans Paramètres › Façades.</li>
+<li>Commandes de port pour Extreme VOSS et ERS, Dell N-Series et OS10, Ubiquiti EdgeSwitch et Allied Telesis.</li>
+<li><strong>Pare-feux</strong> : page dédiée (bouton en haut de la page), chaque boîtier une seule fois, regroupé par paire, avec
   l'avant et l'arrière et un modèle à confirmer ; haute disponibilité indiquée ; présents sur la carte. Boîtiers
-  dessinés : Stormshield, Fortinet, Palo Alto, Sophos, Netgate (pfSense) et Deciso (OPNsense).</p>
-<p><strong>Interface</strong>
-- <strong>Accueil</strong> : la recherche s'élargit quand on l'utilise ; une tuile « Organiser » termine chaque groupe et remplace le
+  dessinés : Stormshield, Fortinet, Palo Alto, Sophos, Netgate (pfSense) et Deciso (OPNsense).</li>
+</ul>
+<p><strong>Interface</strong></p>
+<ul>
+<li><strong>Accueil</strong> : la recherche s'élargit quand on l'utilise ; une tuile « Organiser » termine chaque groupe et remplace le
   bouton de la barre ; tous les widgets se redimensionnent par leur coin (souris ou clavier) ; le « Top 5 des liens
-  chargés » tient sans ascenseur ; « Rafraîchir les MAC » est dans Paramètres.
-- <strong>« À traiter maintenant »</strong> : nouveau widget du tableau de bord. Un problème par ligne (switch, cause, entité), le
+  chargés » tient sans ascenseur ; « Rafraîchir les MAC » est dans Paramètres.</li>
+<li><strong>« À traiter maintenant »</strong> : nouveau widget du tableau de bord. Un problème par ligne (switch, cause, entité), le
   plus grave d'abord ; la pastille donne leur nombre et « Réduire » le ramène à une ligne. Les listes montrent toutes leurs lignes, sans ascenseur tant que l'écran le permet. Tous les
-  groupes ont la même largeur et les mêmes écarts, et une entité seule garde une largeur de carte normale.
-- <strong>Accueil plus rapide à lire</strong> : les entités tiennent sur une ligne, celle qui a un problème d'abord (sauf ordre
+  groupes ont la même largeur et les mêmes écarts, et une entité seule garde une largeur de carte normale.</li>
+<li><strong>Accueil plus rapide à lire</strong> : les entités tiennent sur une ligne, celle qui a un problème d'abord (sauf ordre
   choisi à la main) et dit lequel en toutes lettres ; chaque vignette a un titre et un détail courts, grise à zéro. Sur
   « Volume de données », un pic isolé n'écrase plus la courbe : il est noté « hors échelle ». Le tracé du logo apparaît
-  très léger, derrière toutes les pages, sauf au Mode TV ou si un fond est choisi dans « Paramètres ».
-- <strong>Trois groupes titrés</strong> sur l'accueil : « Vue d'ensemble », « Switchs » et « Tableau de bord », avec ce que chacun
-  contient.
-- <strong>Déplacements souples</strong> : une vignette, une entité, un switch ou un widget suit la souris (ou le doigt, pour un widget),
+  très léger, derrière toutes les pages, sauf au Mode TV ou si un fond est choisi dans « Paramètres ».</li>
+<li><strong>Trois groupes titrés</strong> sur l'accueil : « Vue d'ensemble », « Switchs » et « Tableau de bord », avec ce que chacun
+  contient.</li>
+<li><strong>Déplacements souples</strong> : une vignette, une entité, un switch ou un widget suit la souris (ou le doigt, pour un widget),
   les autres glissent pour lui faire place et un cadre pointillé montre où il se posera ; Échap annule. La taille d'un
-  widget suit aussi la souris.
-- <strong>« Organiser » ne déplace plus rien</strong> : chaque vignette, entité et widget garde sa place avant, pendant et après ;
-  « Ajouter une vignette » prend la place de la tuile « Organiser ».
-- <strong>Page d'un switch</strong> : compteurs à zéro repliés dans « Rien à signaler », messages de santé identiques regroupés,
-  boutons « Repérer » au-dessus de la façade, légende dessous.
-- <strong>Façade</strong> : pastilles rondes au bord de chaque port, toutes dans le même style (borne Wi-Fi, PoE, liaison, switch de
-  bureau, port désactivé) ; le numéro et la couleur du port restent visibles.
-- <strong>Façade</strong> : les noms des voisins et des bornes ne se chevauchent plus, quel que soit leur nombre. Au
-  survol d'un nom, son port s'illumine (et l'inverse).
-- <strong>Vignettes d'appareils</strong> : des téléphones qui annoncent tous le nom de leur modèle (« Mitel 6920w ») sont comptés un
-  par un. Si la liste des constructeurs est vide dans LibreNMS, la page et l'installateur le disent, avec la commande.
-- <strong>Appareils comptés en entier</strong> : ceux qui sont derrière un port très fréquenté (switch non supervisé, autre site,
+  widget suit aussi la souris.</li>
+<li><strong>« Organiser » ne déplace plus rien</strong> : chaque vignette, entité et widget garde sa place avant, pendant et après ;
+  « Ajouter une vignette » prend la place de la tuile « Organiser ».</li>
+<li><strong>Page d'un switch</strong> : compteurs à zéro repliés dans « Rien à signaler », messages de santé identiques regroupés,
+  boutons « Repérer » au-dessus de la façade, légende dessous.</li>
+<li><strong>Façade</strong> : pastilles rondes au bord de chaque port, toutes dans le même style (borne Wi-Fi, PoE, liaison, switch de
+  bureau, port désactivé) ; le numéro et la couleur du port restent visibles.</li>
+<li><strong>Façade</strong> : les noms des voisins et des bornes ne se chevauchent plus, quel que soit leur nombre. Au
+  survol d'un nom, son port s'illumine (et l'inverse).</li>
+<li><strong>Vignettes d'appareils</strong> : des téléphones qui annoncent tous le nom de leur modèle (« Mitel 6920w ») sont comptés un
+  par un. Si la liste des constructeurs est vide dans LibreNMS, la page et l'installateur le disent, avec la commande.</li>
+<li><strong>Appareils comptés en entier</strong> : ceux qui sont derrière un port très fréquenté (switch non supervisé, autre site,
   borne chargée : plus de 30 appareils) manquaient dans les vignettes et la recherche. Ils y sont, une seule fois,
-  avec la mention « N appareils derrière ce port ». La seconde adresse d'une borne n'est plus prise pour un client Wi-Fi.
-- <strong>« Rafraîchir les MAC » marche avec toutes les versions de LibreNMS</strong> : avant la 25.12, la commande utilisée n'existe
-  pas ; LibrePulse lance alors l'ancienne (<code>discovery.php</code>).
-- Un fichier abîmé (corrections, historique du trafic) ou des réglages enregistrés avec les accents de Windows
-  n'arrêtent plus la collecte. Un port retiré de LibreNMS n'est plus compté.
-- <strong>Conventions de nommage</strong> : une forme de nom avec une espace, un accent ou un autre signe (« mitel #### ») se valide
-  aussi ; elle était refusée (« Valeur invalide »).
-- Bas de page : « Fait avec ❤ et Claude ».
-- Un espace sépare le bouton « Exporter (CSV) » de ce qui est dessous (Bornes Wi-Fi, recherche).
-- <strong>VLAN</strong> portés seulement par un agrégat listés ; <strong>Réseaux et DNS</strong> : chaque adresse comptée, même quand un appareil
-  en a plusieurs ; une liste coupée à l'écran dit combien de lignes elle contient en tout.
-- <strong>Pare-feux</strong> : bulle au survol de chaque port (interface, état, vitesse), ou la raison quand rien n'est connu.
-- <strong>Agrégations de ports</strong> (LACP, Bridge-Aggregation, Trk, Port-channel) : contour rose autour des ports agrégés, avec
+  avec la mention « N appareils derrière ce port ». La seconde adresse d'une borne n'est plus prise pour un client Wi-Fi.</li>
+<li><strong>« Rafraîchir les MAC » marche avec toutes les versions de LibreNMS</strong> : avant la 25.12, la commande utilisée n'existe
+  pas ; LibrePulse lance alors l'ancienne (<code>discovery.php</code>).</li>
+<li>Un fichier abîmé (corrections, historique du trafic) ou des réglages enregistrés avec les accents de Windows
+  n'arrêtent plus la collecte. Un port retiré de LibreNMS n'est plus compté.</li>
+<li><strong>Conventions de nommage</strong> : une forme de nom avec une espace, un accent ou un autre signe (« mitel #### ») se valide
+  aussi ; elle était refusée (« Valeur invalide »).</li>
+<li>Bas de page : « Fait avec ❤ et Claude ».</li>
+<li>Un espace sépare le bouton « Exporter (CSV) » de ce qui est dessous (Bornes Wi-Fi, recherche).</li>
+<li><strong>VLAN</strong> portés seulement par un agrégat listés ; <strong>Réseaux et DNS</strong> : chaque adresse comptée, même quand un appareil
+  en a plusieurs ; une liste coupée à l'écran dit combien de lignes elle contient en tout.</li>
+<li><strong>Pare-feux</strong> : bulle au survol de chaque port (interface, état, vitesse), ou la raison quand rien n'est connu.</li>
+<li><strong>Agrégations de ports</strong> (LACP, Bridge-Aggregation, Trk, Port-channel) : contour rose autour des ports agrégés, avec
   sa légende ; survoler un port allume les autres de la même agrégation. Bouton « Agrégations » pour les repérer, ligne dans la fiche du port, liste sur la page du switch avec les
   câbles actifs et inactifs, un seul trait « ×2 » sur la carte. Le spanning tree d'un port agrégé est celui de
-  l'agrégation. Ce que LibreNMS ne dit pas est marqué « déduit » ou « probable ».
-- <strong>Câbles de pile</strong> : un câble entre deux membres d'une pile est écrit « pile : membre 2 » (et plus le nom du switch
-  lui-même), avec sa pastille grise ; il n'est plus compté dans les liaisons réseau.
-- <strong>Ports</strong> : colonne « État » en entier, adresse MAC mise en forme, ports libres écrits en plages.
-- <strong>VLAN</strong> : noms sans <code>***</code>, filtres et tri, VLAN sans poste actif estompés. <strong>Réseaux et DNS</strong> : part des noms en
-  barre neutre, serveur par défaut écrit « par défaut ».
-- <strong>Switchs de bureau</strong> : un administrateur confirme ou rejette (faux positif), le choix est gardé partout.
-- <strong>Mode TV</strong> : le logo s'affiche aussi en plugin LibreNMS ; cinq affichages au choix dans
+  l'agrégation. Ce que LibreNMS ne dit pas est marqué « déduit » ou « probable ».</li>
+<li><strong>Câbles de pile</strong> : un câble entre deux membres d'une pile est écrit « pile : membre 2 » (et plus le nom du switch
+  lui-même), avec sa pastille grise ; il n'est plus compté dans les liaisons réseau.</li>
+<li><strong>Ports</strong> : colonne « État » en entier, adresse MAC mise en forme, ports libres écrits en plages.</li>
+<li><strong>VLAN</strong> : noms sans <code>***</code>, filtres et tri, VLAN sans poste actif estompés. <strong>Réseaux et DNS</strong> : part des noms en
+  barre neutre, serveur par défaut écrit « par défaut ».</li>
+<li><strong>Switchs de bureau</strong> : un administrateur confirme ou rejette (faux positif), le choix est gardé partout.</li>
+<li><strong>Mode TV</strong> : le logo s'affiche aussi en plugin LibreNMS ; cinq affichages au choix dans
   Paramètres › Mode TV (Sobre, Salle de contrôle, Carte vivante, Mur de sites, Classique) ; <code>#/tv?layout=…</code> fixe celui d'un écran. Lors d'une grosse panne, les switchs hors ligne qui ne tiennent pas
-  à l'écran sont comptés (« … +12 »).
-- <strong>Mode TV « Classique »</strong> : l'affichage de la 2.10 est de retour, avec ses compteurs, tous les switchs par entité, le
+  à l'écran sont comptés (« … +12 »).</li>
+<li><strong>Mode TV « Classique »</strong> : l'affichage de la 2.10 est de retour, avec ses compteurs, tous les switchs par entité, le
   bandeau des coupures et la fenêtre d'alerte. En plus : avec beaucoup d'entités, elles passent sur plusieurs rangées ; un
   switch en alerte est dit en haut de l'écran ; une nouvelle coupure d'un port alerte même si le total sur 24 h n'a pas
-  changé.
-- <strong>Maintenance LibreNMS</strong> (Paramètres, administrateurs) : tester, réinterroger ou redécouvrir un switch, mettre à jour la
+  changé.</li>
+<li><strong>Maintenance LibreNMS</strong> (Paramètres, administrateurs) : tester, réinterroger ou redécouvrir un switch, mettre à jour la
   liste des constructeurs, vérifier l'installation de LibreNMS. Chaque bouton dit ce qu'il fait et quand s'en servir ; un
-  terminal en lecture seule montre la commande, son résultat et ce qu'il veut dire.
-- Petits écrans et tablettes : plus de débordement sur l'accueil et Réseaux et DNS.
-- Un switch <strong>ignoré</strong> est écrit « 1 ignoré » au Mode TV, au lieu de « tous répondent ».
-- <strong>Trafic</strong> : un compteur reparti de zéro (switch redémarré) ne dessine plus un pic impossible ; un débit très au-dessus
-  de la vitesse du port est écarté. Les dates du graphique ne se chevauchent plus.
-- <strong>Petits écrans</strong> : les pages « Serveur » et « État de LibrePulse » tiennent dans la largeur d'un téléphone.
-- <strong>Fenêtre Paramètres</strong> : même taille, même place et même menu dans toutes les sections ; seule la page de droite défile.
-- <strong>Fiche d'un port</strong> : elle commence par ce qui est <strong>sur le câble</strong>, puis ce qui est <strong>derrière</strong> (clients d'une borne, PC
+  terminal en lecture seule montre la commande, son résultat et ce qu'il veut dire.</li>
+<li>Petits écrans et tablettes : plus de débordement sur l'accueil et Réseaux et DNS.</li>
+<li>Un switch <strong>ignoré</strong> est écrit « 1 ignoré » au Mode TV, au lieu de « tous répondent ».</li>
+<li><strong>Trafic</strong> : un compteur reparti de zéro (switch redémarré) ne dessine plus un pic impossible ; un débit très au-dessus
+  de la vitesse du port est écarté. Les dates du graphique ne se chevauchent plus.</li>
+<li><strong>Petits écrans</strong> : les pages « Serveur » et « État de LibrePulse » tiennent dans la largeur d'un téléphone.</li>
+<li><strong>Fenêtre Paramètres</strong> : même taille, même place et même menu dans toutes les sections ; seule la page de droite défile.</li>
+<li><strong>Fiche d'un port</strong> : elle commence par ce qui est <strong>sur le câble</strong>, puis ce qui est <strong>derrière</strong> (clients d'une borne, PC
   derrière un téléphone, appareils derrière un switch), chacun une seule fois. Seuls les appareils vus au dernier relevé
-  des adresses MAC sont dits présents ; ceux des 7 derniers jours sont repliés, avec leur date.
-- Une borne Wi-Fi suivie par LibreNMS mais muette en LLDP n'est plus prise pour un switch de bureau.
-- <strong>Bouton Paramètres</strong> : son nom et deux engrenages qui tournent ; survolé ou menu ouvert, il passe au violet avec un grand
-  engrenage derrière. <strong>« Retour vers LibreNMS »</strong> : au survol, le logo de LibreNMS remplit le fond du bouton.
-- Paramètres › Sécurité HTTPS dit que LibreNMS n'est pas servi en HTTPS, au lieu de parler d'un fichier introuvable.</p>
+  des adresses MAC sont dits présents ; ceux des 7 derniers jours sont repliés, avec leur date.</li>
+<li>Une borne Wi-Fi suivie par LibreNMS mais muette en LLDP n'est plus prise pour un switch de bureau.</li>
+<li><strong>Bouton Paramètres</strong> : son nom et deux engrenages qui tournent ; survolé ou menu ouvert, il passe au violet avec un grand
+  engrenage derrière. <strong>« Retour vers LibreNMS »</strong> : au survol, le logo de LibreNMS remplit le fond du bouton.</li>
+<li>Paramètres › Sécurité HTTPS dit que LibreNMS n'est pas servi en HTTPS, au lieu de parler d'un fichier introuvable.</li>
+</ul>
 <p><strong>Données</strong> : contrat 1.2.0 (ajouts seulement), nouveaux documents <code>firewalls</code> et <code>maintenance</code>. Durée de collecte
 inchangée (environ 8 s pour 94 switchs), avec tous les appareils comptés.</p>
 <h2 id="h-303-19122026">3.0.3 — 19/12/2026</h2>
-<p><strong>Corrections</strong>
-- Pages « Code source » et « Guide » : bouton <strong>« ← Retour à LibrePulse »</strong> en haut (et en bas) qui mène à la page,
+<p><strong>Corrections</strong></p>
+<ul>
+<li>Pages « Code source » et « Guide » : bouton <strong>« ← Retour à LibrePulse »</strong> en haut (et en bas) qui mène à la page,
   y compris en plugin LibreNMS ; l'adresse du dossier des fichiers de l'interface (<code>/plugins/librepulse/</code>) renvoie vers
-  la page au lieu d'un « 403 Forbidden ».
-- <strong>Ports libres après un redémarrage</strong> : un switch redémarré remet à zéro le « dernier changement » de ses ports ;
-  un port tombé depuis le redémarrage est maintenant reconnu « libre depuis au moins le redémarrage ».
-- <strong>Switch injoignable</strong> : bandeau rouge « Hors ligne depuis … » sur sa page, façade et vignettes estompées, santé
-  « inconnue » ; sur l'accueil, carte grisée avec un badge HORS LIGNE.</p>
-<p><strong>Interface</strong>
-- En-tête rangé : pastille d'état compacte (détail au survol), Mode TV, menu ⚙ (mettre à jour, Paramètres, thème,
+  la page au lieu d'un « 403 Forbidden ».</li>
+<li><strong>Ports libres après un redémarrage</strong> : un switch redémarré remet à zéro le « dernier changement » de ses ports ;
+  un port tombé depuis le redémarrage est maintenant reconnu « libre depuis au moins le redémarrage ».</li>
+<li><strong>Switch injoignable</strong> : bandeau rouge « Hors ligne depuis … » sur sa page, façade et vignettes estompées, santé
+  « inconnue » ; sur l'accueil, carte grisée avec un badge HORS LIGNE.</li>
+</ul>
+<p><strong>Interface</strong></p>
+<ul>
+<li>En-tête rangé : pastille d'état compacte (détail au survol), Mode TV, menu ⚙ (mettre à jour, Paramètres, thème,
   langue) et Retour vers LibreNMS ; le bouton ⓘ disparaît, « État de LibrePulse » en bas de page porte la couleur
-  de l'état.
-- Tableau des ports : colonnes de largeur fixe, plus de texte coupé sur deux lignes. Pastilles : <em>inactif</em> en rouge,
-  <em>libre</em> en cyan avec sa durée, <em>désactivé</em> en gris.
-- Façades larges (piles de 48 ports + QSFP) : moins de vide avant les ports rapides, ajustées à la largeur de l'écran.
-- « Ajouter une vignette » : fenêtre par catégories (Ports, Switchs, Wi-Fi, Appareils) avec recherche.
-- <strong>Mode TV</strong> : seulement en ligne / hors ligne ; tuiles de tous les sites, zone « Hors ligne » toujours visible,
+  de l'état.</li>
+<li>Tableau des ports : colonnes de largeur fixe, plus de texte coupé sur deux lignes. Pastilles : <em>inactif</em> en rouge,
+  <em>libre</em> en cyan avec sa durée, <em>désactivé</em> en gris.</li>
+<li>Façades larges (piles de 48 ports + QSFP) : moins de vide avant les ports rapides, ajustées à la largeur de l'écran.</li>
+<li>« Ajouter une vignette » : fenêtre par catégories (Ports, Switchs, Wi-Fi, Appareils) avec recherche.</li>
+<li><strong>Mode TV</strong> : seulement en ligne / hors ligne ; tuiles de tous les sites, zone « Hors ligne » toujours visible,
   détail d'un site qui défile ; bandeau rouge et roulement en pause sur le site d'un switch qui vient de tomber ;
-  « Données figées » quand la collecte ne passe plus.
-- Tableau de bord : nouveaux widgets <strong>« Top 5 des liens chargés »</strong> et <strong>« Ports surveillés »</strong> (bouton « Surveiller »
+  « Données figées » quand la collecte ne passe plus.</li>
+<li>Tableau de bord : nouveaux widgets <strong>« Top 5 des liens chargés »</strong> et <strong>« Ports surveillés »</strong> (bouton « Surveiller »
   dans la fiche d'un port) ; « Volume de données » se règle sur tout le réseau, une entité, un switch, un lien ou un
-  port surveillé.
-- Réseaux et DNS : <strong>« Tester tous les réseaux »</strong> avec un récapitulatif ; filtre, tri et choix d'affichage gardés.</p>
+  port surveillé.</li>
+<li>Réseaux et DNS : <strong>« Tester tous les réseaux »</strong> avec un récapitulatif ; filtre, tri et choix d'affichage gardés.</li>
+</ul>
 <p><strong>Données</strong> : contrat 1.1.0 (ajouts seulement) : le collecteur garde 24 h de trafic par switch et par port de
 liaison ou surveillé ; les schémas acceptent toute version 1.x.</p>
 <h2 id="h-302-19122026">3.0.2 — 19/12/2026</h2>
-<p><strong>Corrections</strong>
-- Un voisin connu de LibreNMS mais non suivi par LibrePulse (une borne Wi-Fi, par exemple) n'est plus un lien qui
+<p><strong>Corrections</strong></p>
+<ul>
+<li>Un voisin connu de LibreNMS mais non suivi par LibrePulse (une borne Wi-Fi, par exemple) n'est plus un lien qui
   menait à l'erreur « Document introuvable ». Une adresse vers un équipement non suivi (<code>#/switch/&lt;n°&gt;</code>) affiche un
-  message clair ; la carte des liaisons et la page « État de LibrePulse » ne lient plus que les switchs suivis.
-- <strong>La collecte démarre bien après l'installation</strong> : les journaux <code>collect.log</code> et <code>tasks.log</code> étaient créés au nom
+  message clair ; la carte des liaisons et la page « État de LibrePulse » ne lient plus que les switchs suivis.</li>
+<li><strong>La collecte démarre bien après l'installation</strong> : les journaux <code>collect.log</code> et <code>tasks.log</code> étaient créés au nom
   de root par la première collecte d'<code>install.sh</code>, si bien que les tâches planifiées (utilisateur de LibreNMS) ne
-  tournaient jamais. Ils sont créés au nom de l'utilisateur de LibreNMS, et <code>--check</code> vérifie qu'il peut y écrire.
-- <code>install.sh --check</code> suit la redirection vers HTTPS (plus de faux « 401 attendu » quand le serveur répond 301),
-  sans passer par un éventuel proxy, et affiche l'adresse réellement testée.
-- Passe sur les liens morts et les erreurs : aucune erreur dans la console du navigateur sur tous les écrans
-  (français, anglais, thème clair et sombre), aucun avertissement PHP.</p>
-<p><strong>Interface</strong>
-- <strong>Logo LibrePulse par défaut</strong> dans l'en-tête et comme icône d'onglet ; un autre logo se choisit toujours dans
-  Paramètres › Apparence (« Revenir au logo LibrePulse » pour l'enlever).
-- <strong>Bouton « Retour vers LibreNMS »</strong> en haut à droite, avec le logo du serveur LibreNMS lui-même. Il s'adapte à
+  tournaient jamais. Ils sont créés au nom de l'utilisateur de LibreNMS, et <code>--check</code> vérifie qu'il peut y écrire.</li>
+<li><code>install.sh --check</code> suit la redirection vers HTTPS (plus de faux « 401 attendu » quand le serveur répond 301),
+  sans passer par un éventuel proxy, et affiche l'adresse réellement testée.</li>
+<li>Passe sur les liens morts et les erreurs : aucune erreur dans la console du navigateur sur tous les écrans
+  (français, anglais, thème clair et sombre), aucun avertissement PHP.</li>
+</ul>
+<p><strong>Interface</strong></p>
+<ul>
+<li><strong>Logo LibrePulse par défaut</strong> dans l'en-tête et comme icône d'onglet ; un autre logo se choisit toujours dans
+  Paramètres › Apparence (« Revenir au logo LibrePulse » pour l'enlever).</li>
+<li><strong>Bouton « Retour vers LibreNMS »</strong> en haut à droite, avec le logo du serveur LibreNMS lui-même. Il s'adapte à
   chaque installation : adresse lue dans <code>APP_URL</code> de LibreNMS (LibreNMS dans un sous-dossier compris) ou donnée par
   LibreNMS en plugin, logo personnalisé de LibreNMS (<code>title_image</code>) repris s'il y en a un. Paramètres › Apparence
   permet de donner une autre adresse (elle sert aussi aux liens vers LibreNMS et à ses graphes) et de choisir le logo
-  du bouton : automatique, officiel, une image choisie, ou aucun.
-- <strong>Bouton Mode TV</strong> en petite TV animée : sobre au repos, halo, lueur et pouls aux couleurs du logo au survol
-  (animation coupée si le système demande moins de mouvements).
-- <strong>Écran Mode TV</strong> plus sobre : logo à côté du titre, cartes nettes avec un liseré à la couleur de l'état, filet sous
-  l'en-tête, durée lisible (« depuis 18 j 1 h »), date en minuscules ; les alertes battent toutes au même rythme.
-- <strong>Paramètres</strong> : menu à gauche en trois groupes (Affichage, Données, Serveur), réglages en cartes titrées, menu
-  au-dessus sur petit écran, navigation au clavier.
-- Thème clair plus lisible : pastilles, noms en cyan, boutons sarcelle et icônes plus foncés.
-- Vignettes : le texte ne passe plus sous la flèche, nombres avec séparateur de milliers (31 920).
-- Champs de Réseaux et DNS arrondis, assortis au thème.
-- Petit écran : en-tête compact, barre de boutons sur une ligne qui défile, façade ajustée à la largeur, ports d'un
-  VLAN sur une ligne qui défile.</p>
+  du bouton : automatique, officiel, une image choisie, ou aucun.</li>
+<li><strong>Bouton Mode TV</strong> en petite TV animée : sobre au repos, halo, lueur et pouls aux couleurs du logo au survol
+  (animation coupée si le système demande moins de mouvements).</li>
+<li><strong>Écran Mode TV</strong> plus sobre : logo à côté du titre, cartes nettes avec un liseré à la couleur de l'état, filet sous
+  l'en-tête, durée lisible (« depuis 18 j 1 h »), date en minuscules ; les alertes battent toutes au même rythme.</li>
+<li><strong>Paramètres</strong> : menu à gauche en trois groupes (Affichage, Données, Serveur), réglages en cartes titrées, menu
+  au-dessus sur petit écran, navigation au clavier.</li>
+<li>Thème clair plus lisible : pastilles, noms en cyan, boutons sarcelle et icônes plus foncés.</li>
+<li>Vignettes : le texte ne passe plus sous la flèche, nombres avec séparateur de milliers (31 920).</li>
+<li>Champs de Réseaux et DNS arrondis, assortis au thème.</li>
+<li>Petit écran : en-tête compact, barre de boutons sur une ligne qui défile, façade ajustée à la largeur, ports d'un
+  VLAN sur une ligne qui défile.</li>
+</ul>
 <p><strong>Documentation</strong> : capture du thème clair dans le README, captures et guide à jour.</p>
 <h2 id="h-301-18122026">3.0.1 — 18/12/2026</h2>
 <ul>
