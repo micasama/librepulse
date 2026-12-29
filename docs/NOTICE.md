@@ -8,8 +8,8 @@ pas arrêté. Résumé en une page : [fiche technique](FICHE-TECHNIQUE.md). Le d
 - Il **lit** la base de LibreNMS toutes les 5 minutes, avec un compte qui n'a que le droit de lecture.
 - Il ne se connecte à aucun équipement et ne change la configuration d'aucun équipement. Les commandes affichées dans la
   fiche d'un port sont à copier à la main.
-- Lectures sur le réseau : l'état PoE, demandé par LibreNMS lui-même en SNMP (`POE = no` dans les réglages la
-  coupe), et le DNS inverse des adresses vues.
+- Lectures sur le réseau : l'état PoE (`POE = no` dans les réglages la coupe), et les services, processus et logiciels des
+  serveurs (`PROGRAMS = no`), demandés par LibreNMS lui-même en SNMP ; et le DNS inverse des adresses vues.
 - Sur demande d'un administrateur seulement, **Paramètres › Maintenance LibreNMS** fait tester, réinterroger ou redécouvrir
   un switch par LibreNMS, comme en ligne de commande.
 - Le catalogue des façades est livré avec LibrePulse. Il n'est téléchargé que si un administrateur clique sur « Mettre à jour ».

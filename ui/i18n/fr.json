@@ -818,7 +818,10 @@
     "other": "{count} points à traiter"
    },
    "none": "rien à traiter",
-   "foot": "du plus grave au moins grave · clic : le switch ou le port"
+   "foot": "du plus grave au moins grave · clic : le switch, le port ou le serveur",
+   "program": "{name} arrêté depuis {duration}",
+   "program_memory": "{name} : mémoire haute depuis {duration}",
+   "software": "{name} absent depuis {duration}"
   },
   "entity_summary_help": {
    "one": "{count} switch · {percent} % des ports actifs",
@@ -2775,7 +2778,8 @@
    "invalid": "Demande invalide",
    "maintenance": "Commande LibreNMS",
    "catalogue_update": "Catalogue des façades mis à jour",
-   "catalogue_import": "Catalogue des façades importé"
+   "catalogue_import": "Catalogue des façades importé",
+   "programs_read": "Programmes d'un serveur"
   },
   "request_state": {
    "pending": "en attente",
@@ -4092,6 +4096,18 @@
    "paper": {
     "one": "{count} bac sans papier",
     "other": "{count} bacs sans papier"
+   },
+   "program": {
+    "one": "{count} programme arrêté",
+    "other": "{count} programmes arrêtés"
+   },
+   "program_memory": {
+    "one": "{count} programme en mémoire haute",
+    "other": "{count} programmes en mémoire haute"
+   },
+   "software": {
+    "one": "{count} logiciel absent",
+    "other": "{count} logiciels absents"
    }
   },
   "reason_names": "{reason} : {names}",
@@ -4418,6 +4434,99 @@
    "guests": "Machines virtuelles vues par ce port",
    "others": "Autres appareils sur ce port",
    "virtual": "Machine virtuelle : ce port est celui de la machine qui l'héberge."
+  },
+  "programs": {
+   "title": "Programmes surveillés",
+   "choose": "Choisir quoi surveiller",
+   "watched": {
+    "one": "{count} surveillé",
+    "other": "{count} surveillés"
+   },
+   "wrong": {
+    "one": "{count} en défaut",
+    "other": "{count} en défaut"
+   },
+   "in_order": "{count} sur {total} en ordre",
+   "kind": {
+    "service": "Service Windows",
+    "process": "Processus",
+    "software": "Logiciel installé"
+   },
+   "state": {
+    "running": "En marche",
+    "present": "Présent",
+    "waiting": "Ne tourne pas",
+    "stopped": "Arrêté",
+    "memory": "Mémoire haute",
+    "missing": "Absent",
+    "unknown": "Pas lu"
+   },
+   "since": {
+    "running": "aucun arrêt vu depuis {duration}",
+    "present": "présent depuis {duration}",
+    "waiting": "absent depuis {duration}",
+    "stopped": "arrêté depuis {duration}",
+    "memory": "au-dessus depuis {duration}",
+    "missing": "absent depuis {duration}"
+   },
+   "count": {
+    "one": "{count} en marche",
+    "other": "{count} en marche"
+   },
+   "limit": "seuil {size}",
+   "version": "version {version}",
+   "first_reading": "première lecture à la prochaine collecte",
+   "not_read": "pas lu au dernier relevé",
+   "paused": "en pause",
+   "none": "Cette machine ne donne pas la liste de ses programmes.",
+   "hidden_linux": "Elle répond à LibreNMS, mais son service SNMP cache cette partie (réglage d'origine de Debian et Ubuntu). À ajouter dans /etc/snmp/snmpd.conf, puis redémarrer snmpd :",
+   "hidden_windows": "Elle répond à LibreNMS, mais son service SNMP ne donne pas cette partie. Vérifier que le service SNMP de Windows est bien celui qui répond.",
+   "silent": "Elle n'a pas répondu à cette question en SNMP. Vérifier que LibreNMS arrive encore à la relever.",
+   "nothing": "Rien n'est surveillé sur cette machine. Choisissez les services, les processus et les logiciels qui doivent toujours être là.",
+   "foot": "Services et processus relus à chaque collecte, logiciels une fois par jour. « Aucun arrêt vu » compte depuis le jour où la surveillance a commencé.",
+   "dialog_title": "Que surveiller sur {name} ?",
+   "tab": {
+    "service": "Services",
+    "process": "Processus",
+    "software": "Logiciels installés",
+    "chosen": "Choisis"
+   },
+   "search": "Chercher, ou écrire le nom exact d'un programme arrêté pour l'ajouter",
+   "add": {
+    "service": "Surveiller le service « {name} »",
+    "process": "Surveiller le processus « {name} »",
+    "software": "Surveiller le logiciel « {name} »"
+   },
+   "more": {
+    "one": "{count} autre programme : précisez la recherche.",
+    "other": "{count} autres programmes : précisez la recherche."
+   },
+   "none_chosen": "Rien de choisi pour l'instant.",
+   "not_found": "Aucun programme de ce nom.",
+   "empty_list": "Cette liste n'a pas encore été lue, ou la machine ne la donne pas.",
+   "not_listed": "absent de la liste lue",
+   "limit_label": "seuil mémoire",
+   "limit_help": "Prévenir quand {name} dépasse cette mémoire",
+   "rule_minutes": "Prévenir quand le programme est arrêté depuis",
+   "rule_where": "Surveiller les mêmes programmes sur d'autres machines",
+   "only_here": "{name} seulement",
+   "where_seen": {
+    "one": "partout où ils existent ({count} autre machine lue)",
+    "other": "partout où ils existent ({count} autres machines lues)"
+   },
+   "read_at": "Liste lue le {time}",
+   "never_read": "Liste jamais lue",
+   "reread": "Relire maintenant",
+   "waiting": "Demande envoyée : le serveur relit la liste d'ici une minute.",
+   "reread_done": "Liste relue.",
+   "reread_hidden": "La machine répond, mais cache la liste de ses programmes.",
+   "reread_failed": "La machine n'a pas donné sa liste.",
+   "too_many": "{count} programmes au plus par machine.",
+   "saved": "Enregistré : première lecture dans une ou deux minutes.",
+   "saved_elsewhere": {
+    "one": "Enregistré, ici et sur {count} autre machine.",
+    "other": "Enregistré, ici et sur {count} autres machines."
+   }
   }
  },
  "age": {

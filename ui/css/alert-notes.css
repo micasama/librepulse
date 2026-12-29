@@ -1,6 +1,6 @@
 /* alert-notes.css - alerts of an equipment ignored with a comment: button, blue « i », its bubble, the dialog.
    micasama - GPL-3.0-or-later */
-.eq-alert { display: inline-flex; align-items: center; gap: 5px; }
+.eq-alert { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; max-width: 100%; }
 .eq-alert .detail-button { margin-left: 0; }
 
 /* the « i »: a small speech bubble */

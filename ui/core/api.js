@@ -151,8 +151,14 @@ export function setNews({ sources, feeds, products, proxy }) {
   return ok ? send({ action: 'set_news', sources, feeds, products, proxy }) : Promise.reject(new ApiError('invalid'));
 }
 
+// Programs to watch: { device_id: { minutes, items: [{ kind, name, memory_limit_mb }] } }, these machines only; no item: nothing.
+export const PROGRAM_MINUTES = [5, 10, 15, 30, 60];
+export function setPrograms(machines) {
+  return send({ action: 'set_programs', machines });
+}
+
 // A request done by the server within a minute; resolves to its id (followed in the server document).
-export const REQUESTS = ['collect', 'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart', 'catalogue_update', 'catalogue_import'];
+export const REQUESTS = ['collect', 'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart', 'catalogue_update', 'catalogue_import', 'programs_read'];
 
 export async function request(action, args = {}) {
   if (!REQUESTS.includes(action)) throw new ApiError('invalid');

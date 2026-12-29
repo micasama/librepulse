@@ -67,6 +67,8 @@ stopped fans with and without a minimum, duplicate sensor rows, optic module sen
 
 PoE on sw-hq-stack (delivering, searching, fault, disabled) and sw-hq-1; "No Such Object" on sw-site-1 (forgotten);
 timeout on sw-annex-1 (previous reading kept). MAU on sw-hq-1: port 21 fibre, 22 copper (MIB name), 24 fibre.
+Programs: srv-files (Windows) gives its services, processes and software, one service watched there is stopped, java.exe is over its
+memory limit and a software is missing; srv-1 hides its list; the other servers do not answer.
 
 ## Behaviours of 2.10.1 worth knowing (recorded as they are)
 
