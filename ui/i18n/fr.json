@@ -265,8 +265,8 @@
     "other": "onduleurs"
    },
    "tree_changes": {
-    "one": "changement de spanning tree en 24 h",
-    "other": "changements de spanning tree en 24 h"
+    "one": "signal de réorganisation en 24 h",
+    "other": "signaux de réorganisation en 24 h"
    }
   },
   "detail": {
@@ -980,22 +980,24 @@
   "seen_on": "tempête mesurée sur {switch}, port {port}",
   "reading_lost": "le switch ne répond plus, dernières valeurs connues",
   "tree": {
-   "title": "Le spanning tree bouge trop",
-   "count": "{count} changements reçus en 24 h",
-   "rhythm": "Les switchs reçoivent des changements pendant {moving} des {read} dernières heures relevées : la nuit aussi. Ce ne sont donc sans doute pas des postes que l'on allume, mais un appareil en défaut, un câble abîmé ou un switch qui redémarre. Un même changement peut être compté plusieurs fois.",
+   "title": "Le réseau se réorganise sans arrêt",
+   "count": "{count} signaux en 24 h",
+   "night": "la nuit comme le jour",
+   "what": "Le spanning tree protège les switchs contre les boucles. Quand un port tombe ou revient, il prévient tous les switchs, qui doivent réapprendre où se trouve chaque appareil. C'est normal de temps en temps, pas jour et nuit.",
+   "rhythm": "Ici, les switchs reçoivent ces signaux {moving} heures sur {read}, la nuit aussi. La cause est sans doute un appareil en défaut, un câble abîmé ou un switch qui redémarre, plutôt qu'un PC que l'on allume.",
    "effect": {
-    "one": "À chaque changement, le switch oublie ses adresses MAC et envoie tout partout, le temps de les réapprendre.",
-    "other": "À chaque changement, les {count} switchs oublient leurs adresses MAC et envoient tout partout, le temps de les réapprendre."
+    "one": "Le réseau peut ralentir par moments.",
+    "other": "Le réseau peut ralentir par moments, sur {count} switchs."
    },
-   "how": "Comment trouver la source ?",
-   "start": "Commencez par le switch racine :",
-   "start_unknown": "Commencez par le switch au centre du réseau (la racine du spanning tree n'est pas suivie par LibreNMS).",
-   "follow": "Avec les commandes ci-dessous, repérez le port qui reçoit les changements, puis passez au switch branché derrière ce port. Recommencez de switch en switch.",
-   "source": "La source est le port qui déclenche le changement au lieu de le recevoir, ou celui qui mène à un switch que vous ne pouvez pas ouvrir.",
-   "fix": "Sur ce port, vérifiez l'appareil branché, son câble et son alimentation.",
-   "read_only": "Ces commandes lisent seulement, elles ne changent rien sur les switchs.",
-   "no_commands": "LibrePulse n'a pas de commandes pour la marque de ces switchs : cherchez « topology change » dans leur documentation.",
-   "night": "la nuit comme le jour"
+   "how": "Trouver la cause, étape par étape",
+   "start": "Connectez-vous au switch central du spanning tree (sa « racine ») :",
+   "start_unknown": "Connectez-vous au switch le plus central de votre réseau.",
+   "follow": "Tapez les commandes données plus bas pour sa marque. Elles aident à trouver le port par lequel arrivent les signaux.",
+   "next": "Cherchez ce qui est branché sur ce port : ouvrez le switch dans LibrePulse et cliquez sur le port. Si c'est un autre switch, recommencez sur celui-là.",
+   "source": "Vous y êtes quand le port ne mène plus à un switch, ou mène à un switch que vous ne pouvez pas ouvrir.",
+   "fix": "Vérifiez là le câble, l'alimentation et l'appareil. Si vous pouvez le débrancher quelques minutes sans gêner personne et que les signaux cessent, c'est lui.",
+   "read_only": "Ces commandes affichent seulement des informations : vous ne risquez pas de dérégler un switch.",
+   "no_commands": "LibrePulse n'a pas de commandes pour la marque de ces switchs : cherchez « topology change » dans leur documentation."
   }
  },
  "findings": {
@@ -3743,10 +3745,11 @@
    },
    "to_add": "Switch à ajouter dans LibreNMS",
    "no_address": "adresse IP inconnue",
-   "factory_name": "Il porte encore son nom d'usine (« {name} ») : il n'a sans doute jamais été configuré.",
+   "factory_name": "Il porte encore son nom d'usine (« {name} ») : personne ne l'a sans doute jamais réglé.",
    "how_add": "Comment l'ajouter ?",
    "its_address": "adresse IP",
-   "rename": "Donnez-lui un nom : la carte et les alertes seront plus claires."
+   "rename": "Donnez-lui un nom parlant (le lieu, par exemple) : vous le retrouverez plus vite sur la carte et dans les alertes.",
+   "snmp": "SNMP est le réglage qui laisse LibreNMS lire l'état du switch ; la « communauté » est son mot de passe de lecture."
   }
  },
  "alerts": {

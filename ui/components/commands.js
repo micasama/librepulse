@@ -662,9 +662,9 @@ export function family(device) {
 
 // Where the changes of the spanning tree come from, per family. What « received » and « detected » look like is in the note.
 // Some brands only give a number of changes, not the port: the log then shows the port that goes down and up.
-const RECEIVED = L('Compteurs par port : celui qui reçoit le plus mène à la source', 'Counters per port: the one that receives the most leads to the source');
+const RECEIVED = L('Regardez le port au plus grand nombre reçu : il mène vers la cause', 'Look at the port with the highest number received: it leads to the cause');
 const FLAPS = L('Journal (ports qui tombent et reviennent)', 'Log (ports that go down and up)');
-const NO_PORT = L('Sans le port : chercher dans le journal celui qui tombe et revient au même moment', 'Without the port: look in the log for the one that goes down and up at the same time');
+const NO_PORT = L("Le port n'est pas donné : cherchez dans le journal celui qui tombe et revient à la même heure", 'The port is not given: look in the log for the one that goes down and up at the same time');
 const COUNT = L('Nombre de changements et heure du dernier', 'Number of changes and time of the last one');
 const FASTPATH_TREE = [[COUNT, 'show spanning-tree', NO_PORT], [FLAPS, 'show logging buffered']];
 const TREE_LINES = {

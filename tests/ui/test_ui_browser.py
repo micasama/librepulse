@@ -1450,11 +1450,11 @@ class Browser(unittest.TestCase):
         self.visit(page, '#/')
         self.assertEqual(page.locator('.lp-loop-band').count(), 0)  # never the red band
         tile = page.locator('#tiles [data-tile-id="loops"]')
-        self.assertIn('612', tile.inner_text())
+        expect(tile).to_contain_text('612')  # the number counts up on the first display
         tile.click()
         page.wait_for_selector('#tile-detail.open')
         box = page.locator('.tree-alert')
-        for words in ('Le spanning tree bouge trop', '612 changements reçus en 24 h', 'la nuit aussi'):
+        for words in ('Le réseau se réorganise sans arrêt', '612 signaux en 24 h', 'la nuit aussi'):
             self.assertIn(words, box.inner_text())
         box.locator('summary').first.click()
         self.assertIn('racine', box.inner_text())

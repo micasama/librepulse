@@ -19,7 +19,7 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **« Boucle retenue par le spanning tree »** n'est plus annoncé pour un poste allumé après la dernière découverte de LibreNMS.
 - **Compteurs qui sautent** sur plusieurs ports d'un switch à la fois : ces relevés impossibles ne déclenchent plus d'alerte.
 
-- **« Le spanning tree bouge trop »** : une alerte orange paraît quand la topologie change sans arrêt, la nuit comme le jour (au moins 20 changements
+- **« Le réseau se réorganise sans arrêt »** (spanning tree) : une alerte orange paraît quand la topologie change sans arrêt, la nuit comme le jour (au moins 20 changements
   reçus par heure sur les 24 dernières heures). Les postes allumés le matin ne la déclenchent pas, et rien n'est à régler : LibrePulse l'apprend en une journée
   de relevés. Elle nomme le switch racine et donne, marque par marque, les commandes de lecture à copier pour remonter à la source.
 
