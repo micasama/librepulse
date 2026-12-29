@@ -285,7 +285,8 @@ du switch écrit « Boucle probable » (rouge) ou « Boucle possible » (orange)
 indice à vérifier sur place, limité par ce que LibreNMS relève : l'alerte arrive au relevé suivant (5 minutes en
 général), les switchs doivent compter le broadcast, et une boucle entre deux relevés passe inaperçue. Pendant la première
 heure, LibrePulse ne connaît pas encore le niveau habituel des ports.</p>
-<p><strong>Le spanning tree bouge trop</strong> : quand la topologie change sans arrêt, la nuit comme le jour, la vignette « Boucles » passe
+<p><strong>Le réseau se réorganise sans arrêt</strong> : le spanning tree protège les switchs contre les boucles. Quand il change sans arrêt,
+la nuit comme le jour, la vignette « Boucles » passe
 en orange et en tête de l'accueil. Son détail nomme le switch racine et donne les commandes de lecture à copier, marque par
 marque, pour remonter de switch en switch jusqu'à la source. Rien n'est à régler : l'alerte paraît après 20 heures de relevés,
 et s'efface seule deux à trois heures après la réparation.</p>
@@ -1474,7 +1475,7 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
 <p><strong>Compteurs qui sautent</strong> sur plusieurs ports d'un switch à la fois : ces relevés impossibles ne déclenchent plus d'alerte.</p>
 </li>
 <li>
-<p><strong>« Le spanning tree bouge trop »</strong> : une alerte orange paraît quand la topologie change sans arrêt, la nuit comme le jour (au moins 20 changements
+<p><strong>« Le réseau se réorganise sans arrêt »</strong> (spanning tree) : une alerte orange paraît quand la topologie change sans arrêt, la nuit comme le jour (au moins 20 changements
   reçus par heure sur les 24 dernières heures). Les postes allumés le matin ne la déclenchent pas, et rien n'est à régler : LibrePulse l'apprend en une journée
   de relevés. Elle nomme le switch racine et donne, marque par marque, les commandes de lecture à copier pour remonter à la source.</p>
 </li>

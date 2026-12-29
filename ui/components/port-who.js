@@ -126,7 +126,7 @@ function toAdd(doc, p) {
   return html`<div class="who-relay"><b>${t('who.relay.to_add')}</b> ${facts([known ? known.ip : t('who.relay.no_address'), known && known.mac])}
       ${n.factory_name ? html`<div class="muted-small">${t('who.relay.factory_name', { name: n.name })}</div>` : ''}</div>
     <details class="who-how"><summary>${t('who.relay.how_add')}</summary><ol>
-      <li>${t('who.relay.add', { ip: known ? known.ip : t('who.relay.its_address') })} ${add ? html`<a href="${add}" target="_blank" rel="noopener">${t('who.relay.add_link')} ↗</a>` : ''}<code>lnms device:add --v2c -c ${t('who.relay.community')} ${known ? known.ip : `<${t('who.relay.its_address')}>`}</code></li>
+      <li>${t('who.relay.add', { ip: known ? known.ip : t('who.relay.its_address') })} ${add ? html`<a href="${add}" target="_blank" rel="noopener">${t('who.relay.add_link')} ↗</a>` : ''}<code>lnms device:add --v2c -c ${t('who.relay.community')} ${known ? known.ip : `<${t('who.relay.its_address')}>`}</code><div class="muted-small">${t('who.relay.snmp')}</div></li>
       ${n.factory_name ? html`<li>${t('who.relay.rename')}</li>` : ''}</ol></details>
     <div class="verdict-line">${deskButtons(doc.device.device_id, p, p.short_name || p.name)}</div>`;
 }

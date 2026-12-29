@@ -265,8 +265,8 @@
     "other": "UPSs"
    },
    "tree_changes": {
-    "one": "spanning tree change in 24 h",
-    "other": "spanning tree changes in 24 h"
+    "one": "reorganisation signal in 24 h",
+    "other": "reorganisation signals in 24 h"
    }
   },
   "detail": {
@@ -983,22 +983,24 @@
   "seen_on": "storm measured on {switch}, port {port}",
   "reading_lost": "the switch no longer answers, last known values",
   "tree": {
-   "title": "The spanning tree changes too often",
-   "count": "{count} changes received in 24 h",
-   "rhythm": "The switches receive changes in {moving} of the last {read} hours read: at night too. So these are probably not computers being switched on, but a faulty device, a damaged cable or a switch that restarts. One change may be counted several times.",
+   "title": "The network keeps reorganising itself",
+   "count": "{count} signals in 24 h",
+   "rhythm": "Here, the switches receive these signals {moving} hours out of {read}, at night too. The cause is probably a faulty device, a damaged cable or a switch that restarts, rather than a computer being switched on.",
    "effect": {
-    "one": "At each change, the switch forgets its MAC addresses and sends everything everywhere until it has learnt them again.",
-    "other": "At each change, the {count} switches forget their MAC addresses and send everything everywhere until they have learnt them again."
+    "one": "The network may slow down at times.",
+    "other": "The network may slow down at times, on {count} switches."
    },
-   "how": "How to find the source?",
-   "start": "Start with the root switch:",
-   "start_unknown": "Start with the switch at the centre of the network (LibreNMS does not follow the root of the spanning tree).",
-   "follow": "With the commands below, find the port that receives the changes, then go to the switch plugged behind it. Do the same from switch to switch.",
-   "source": "The source is the port that starts the change instead of receiving it, or the one that leads to a switch you cannot open.",
-   "fix": "On that port, check the device, its cable and its power supply.",
-   "read_only": "These commands only read, they change nothing on the switches.",
+   "how": "Find the cause, step by step",
+   "start": "Connect to the central switch of the spanning tree (its « root »):",
+   "start_unknown": "Connect to the most central switch of your network.",
+   "follow": "Type the commands given below for its brand. They help to find the port the signals come by.",
+   "source": "You are there when the port no longer leads to a switch, or leads to a switch you cannot open.",
+   "fix": "Check the cable, the power supply and the device there. If you can unplug it for a few minutes without disturbing anyone and the signals stop, that is the one.",
+   "read_only": "These commands only show information: you cannot break the settings of a switch with them.",
    "no_commands": "LibrePulse has no commands for the brand of these switches: look for « topology change » in their documentation.",
-   "night": "night and day"
+   "night": "night and day",
+   "what": "The spanning tree protects switches against loops. When a port goes down or comes back, it warns every switch, and they must learn again where each device is. That is normal from time to time, not day and night.",
+   "next": "Look for what is plugged into that port: open the switch in LibrePulse and click the port. If it is another switch, do the same on that one."
   },
   "follow": "Follow the loop"
  },
@@ -3941,10 +3943,11 @@
    },
    "to_add": "Switch to add to LibreNMS",
    "no_address": "IP address unknown",
-   "factory_name": "It still has its factory name (« {name} »): it was probably never configured.",
+   "factory_name": "It still has its factory name (« {name} »): nobody has probably ever set it up.",
    "how_add": "How to add it?",
    "its_address": "IP address",
-   "rename": "Give it a name: the map and the alerts will be clearer."
+   "rename": "Give it a telling name (its place, for example): you will find it faster on the map and in the alerts.",
+   "snmp": "SNMP is the setting that lets LibreNMS read the state of the switch; the « community » is its read password."
   }
  },
  "alerts": {
