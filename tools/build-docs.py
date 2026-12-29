@@ -45,6 +45,9 @@ def md(path, links):
         text = f.read()
     for pattern, target in links:
         text = re.sub(pattern, target, text)
+    # GitHub starts a list right under a line of text, python-markdown wants an empty line before it
+    text = re.sub(r'^(?![-*|>#\s]|\d+\.|```)(.*\S.*)\n(?=- )', r'\1\n\n', text, flags=re.M)
+    text = re.sub(r'^(\*\*.*)\n(?=- )', r'\1\n\n', text, flags=re.M)
     return markdown.markdown(
         text,
         extensions=['tables', 'fenced_code', 'toc', 'sane_lists'],

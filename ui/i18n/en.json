@@ -106,7 +106,7 @@
    "slow_10": "Ports up negotiated at 10 Mb/s: damaged cable or socket, failed negotiation, or very old device. A marker, not an alert.",
    "slow_100": "Gigabit-capable ports negotiated at 100 Mb/s: often a cable that only carries 2 pairs out of 4. Ports that are 10/100 by design are not listed.",
    "lost_neighbours": "At the last discovery, LibreNMS read no LLDP/CDP neighbour for these switches although it knew some at the previous pass: most often the SNMP read timed out (busy switch, many ports). Their links are missing from the map until the next discovery (6 h). If it happens again, raise the SNMP timeout of the switch in LibreNMS (Device settings › SNMP). Run it now: sudo -u librenms /opt/librenms/lnms device:discover <switch> -m discovery-protocols (before LibreNMS 25.12: /opt/librenms/discovery.php -h <switch> -m discovery-protocols)",
-   "device": "Devices seen by the switches in the last 7 days (MAC and ARP tables read by LibreNMS, name from DNS), once each, on their access port. Under each name, the proof level of the type: certain (LibreNMS, LLDP, name, naming pattern), high (vendor that only makes this type), probable (vendor with several trades). « Modify » corrects the type or the name (administrators); the correction always wins.",
+   "device": "Devices seen by the switches in the last 7 days (MAC and ARP tables read by LibreNMS, name from DNS), once each, on their access port, or on the port that leads to them when an unmonitored device stands in between. Under each name, the proof level of the type: certain (LibreNMS, LLDP, name, naming pattern), high (vendor that only makes this type), probable (vendor with several trades). « Modify » corrects the type or the name (administrators); the correction always wins.",
    "click_row": "Click a row to open the faceplate.",
    "ups": "UPSs that LibreNMS follows, with their battery, then those the switches see on the network but LibreNMS does not follow. “Add to LibreNMS” opens the page of LibreNMS that adds a device; “Edit” fixes the type or the name (administrators)."
   },
@@ -736,7 +736,7 @@
    },
    "detail_24h": "history kept 24 h for a switch, a link or a port",
    "target": {
-    "label": "Perimeter",
+    "label": "Scope",
     "help": "Choose what the widget measures: the whole network, an entity, a switch, a link or a watched port",
     "network": "Whole network",
     "entity": "Entity",

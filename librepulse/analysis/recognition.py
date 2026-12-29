@@ -435,6 +435,8 @@ VM_PREFIXES = (
     '00163e',
     '001c42',
     'bc2411',
+    '001dd8',  # Microsoft System Center (SCVMM)
+    '506b8d',  # Nutanix AHV
     '506b8d',
 )
 # devices.type of LibreNMS -> device type

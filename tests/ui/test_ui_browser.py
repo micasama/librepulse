@@ -4497,6 +4497,9 @@ class Browser(unittest.TestCase):
               const { socketKinds } = await import('./components/chassis.js');
               const faults = [];
               const ids = new Set();
+              for (const text of ['FGT_60F', 'FortiGate-60F', 'FG-60F', 'FWF_60F']) {
+                if (!M.modelNamed('fortinet', text)?.name.includes('60F')) faults.push(`${text}: not recognised`);
+              }
               for (const brand of ['stormshield', 'fortinet', 'paloalto', 'sophos', 'pfsense', 'opnsense']) {
                 const models = M.modelsOf(brand);
                 if (!models.length) faults.push(`${brand}: no model`);

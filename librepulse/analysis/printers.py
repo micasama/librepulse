@@ -37,9 +37,9 @@ def consumables(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     out = []
     for r in rows:
         percent = r.get('supply_current')
-        if percent is None:
+        if percent is None or int(percent) < 0:  # Printer-MIB: -1 any, -2 unknown, -3 something is left
             continue
-        percent = max(0, min(100, int(percent)))
+        percent = min(100, int(percent))
         name = re.sub(r'\s+', ' ', r.get('supply_descr') or '').strip()
         # a waste box says « wasteToner », and a drum is often of the type « other »: the description speaks when the type does not
         kind = _find(KINDS, r.get('supply_type') or '', name) or 'other'

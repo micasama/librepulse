@@ -36,7 +36,7 @@ class DbSettings:
 def read_key_values(path: str) -> dict[str, str]:
     """KEY=VALUE lines of a dotenv-style file; comments and blank lines ignored, surrounding quotes removed."""
     values = {}
-    with open(path, encoding='utf-8') as f:
+    with open(path, encoding='utf-8', errors='replace') as f:  # an accent in a comment never stops the engine
         for line in f:
             line = line.strip()
             if not line or line.startswith('#') or '=' not in line:

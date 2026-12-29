@@ -143,6 +143,7 @@ def find(catalogue: Catalogue | None, brand: str, text: str, ports: int = 0) -> 
     models = [m for maker in makers for m in catalogue.makers.get(maker, ())]
     # versions at the end: « CBS220-48T-4X V03 », « DGS-3000-28X Rev. B1 »
     text = re.sub(r'\s+(V\d\d|Rev\.? ?\w+)$', '', text.strip(), flags=re.I)
+    text = re.sub(r'^FGT[ _-]?(?=\d)', 'FG-', text)  # FortiGate, as the box writes it: « FGT_30E »
     for test in (_by_part, _by_name, _by_beginning):
         found = test(models, text)
         if found:

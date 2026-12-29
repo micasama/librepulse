@@ -26,8 +26,8 @@ NAMES = {
     'aix': ('aix', 'AIX'),
 }  # fmt: skip
 HYPERVISORS = {  # MAC addresses each hypervisor gives to its virtual machines
-    '00:50:56': 'vmware', '00:0c:29': 'vmware', '00:05:69': 'vmware', '00:15:5d': 'hyperv', '52:54:00': 'kvm', 'bc:24:11': 'kvm',
-    '00:16:3e': 'xen', '08:00:27': 'virtualbox',
+    '00:50:56': 'vmware', '00:0c:29': 'vmware', '00:05:69': 'vmware', '00:15:5d': 'hyperv', '00:1d:d8': 'hyperv', '52:54:00': 'kvm',
+    'bc:24:11': 'kvm', '00:16:3e': 'xen', '08:00:27': 'virtualbox',
 }  # fmt: skip
 HARDWARE_WORDS = (
     ('vmware', r'vmware'), ('hyperv', r'hyper-?v'), ('kvm', r'\b(kvm|qemu|bochs)\b'), ('xen', r'\bxen\b'),

@@ -651,6 +651,12 @@ class Markup(unittest.TestCase):
         for path in glob.glob(os.path.join(UI, 'css', '*.css')):
             self.assertIn(f'href="css/{os.path.basename(path)}"', page)
 
+    def test_every_stylesheet_closes_its_blocks(self):
+        for path in glob.glob(os.path.join(UI, 'css', '*.css')):
+            with open(path, encoding='utf-8') as f:
+                rules = re.sub(r'/\*.*?\*/', '', f.read(), flags=re.S)
+            self.assertEqual(rules.count('{'), rules.count('}'), os.path.basename(path))
+
     def test_every_view_module_is_routed(self):
         with open(os.path.join(UI, 'app.js'), encoding='utf-8') as f:
             app = f.read()
