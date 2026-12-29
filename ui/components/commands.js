@@ -710,6 +710,14 @@ export function treeCommands(name) {
   return TREE_LINES[name].map((l) => line(l));
 }
 
+// « Santé du réseau »: one command that only reads, for its first step.
+const LOOK = { stp: /spanning|\bstp\b/, log: /logbuffer|logging|show log/, lldp: /lldp/ };
+export function lookCommand(name, kind, port) {
+  const found = FAMILIES[name].sections[0][1].find(([label, command]) => (kind === 'port' ? label[0].startsWith("Détail d'un port") : LOOK[kind].test(command)));
+  return found ? fill(found[1], port) : '';
+}
+export const treeCommand = (name) => TREE_LINES[name][name === 'aoscx' ? 1 : 0][1];
+
 const fill = (command, port, vlan) => command.replaceAll('{p}', port || '<port>').replaceAll('{v}', String(vlan || 30));
 
 function line([label, command, note], port, vlan) {

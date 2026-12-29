@@ -1,0 +1,441 @@
+{
+ "checks": [
+  {
+   "area": "links",
+   "code": "loop",
+   "group": null,
+   "places": [],
+   "places_total": 0,
+   "state": "unknown",
+   "values": {}
+  },
+  {
+   "area": "readings",
+   "code": "unreachable",
+   "group": "fix",
+   "places": [
+    {
+     "description": "",
+     "detail": "",
+     "device_id": 5,
+     "port": "",
+     "port_id": null,
+     "since": 1795953600,
+     "switch": "sw-site-2",
+     "value": null
+    }
+   ],
+   "places_total": 1,
+   "state": "found",
+   "values": {}
+  },
+  {
+   "area": "hardware",
+   "code": "hardware",
+   "group": "fix",
+   "places": [
+    {
+     "description": "",
+     "detail": "Power Supply 1",
+     "device_id": 1,
+     "port": "",
+     "port_id": null,
+     "since": null,
+     "switch": "core-1",
+     "value": null
+    },
+    {
+     "description": "",
+     "detail": "Hotspot 1",
+     "device_id": 1,
+     "port": "",
+     "port_id": null,
+     "since": null,
+     "switch": "core-1",
+     "value": 80
+    },
+    {
+     "description": "",
+     "detail": "Fan 1",
+     "device_id": 3,
+     "port": "",
+     "port_id": null,
+     "since": null,
+     "switch": "sw-hq-1",
+     "value": 0
+    }
+   ],
+   "places_total": 3,
+   "state": "found",
+   "values": {}
+  },
+  {
+   "area": "stp",
+   "code": "stp_changes",
+   "group": "fix",
+   "places": [
+    {
+     "device_id": 1,
+     "switch": "core-1",
+     "port_id": null,
+     "port": "",
+     "description": "",
+     "detail": "",
+     "since": null,
+     "value": 204
+    }
+   ],
+   "places_total": 1,
+   "state": "found",
+   "values": {
+    "per_day": 204,
+    "switches": 7,
+    "root": true,
+    "at_night": true
+   }
+  },
+  {
+   "area": "ports",
+   "code": "port_errors",
+   "group": "fix",
+   "places": [
+    {
+     "description": "",
+     "detail": "",
+     "device_id": 1,
+     "port": "GE1/0/9",
+     "port_id": 9,
+     "since": 1796126400,
+     "switch": "core-1",
+     "value": 14.0
+    },
+    {
+     "description": "sw-dc-1",
+     "detail": "sw-dc-1 (1/1/49)",
+     "device_id": 1,
+     "port": "XGE1/0/26",
+     "port_id": 26,
+     "since": 1796126400,
+     "switch": "core-1",
+     "value": 4.0
+    }
+   ],
+   "places_total": 2,
+   "state": "found",
+   "values": {}
+  },
+  {
+   "area": "links",
+   "code": "unfollowed",
+   "group": "improve",
+   "places": [
+    {
+     "description": "unmanaged switch room 12",
+     "detail": "mini-switch",
+     "device_id": 3,
+     "port": "7",
+     "port_id": 226,
+     "since": null,
+     "switch": "sw-hq-1",
+     "value": null
+    }
+   ],
+   "places_total": 1,
+   "state": "found",
+   "values": {}
+  },
+  {
+   "area": "ports",
+   "code": "port_outages",
+   "group": "improve",
+   "places": [
+    {
+     "description": "meeting room",
+     "detail": "desktop-a040",
+     "device_id": 2,
+     "port": "GE2/0/10",
+     "port_id": 124,
+     "since": null,
+     "switch": "sw-hq-stack",
+     "value": 12
+    }
+   ],
+   "places_total": 1,
+   "state": "found",
+   "values": {}
+  },
+  {
+   "area": "ports",
+   "code": "stuck_slow",
+   "group": "improve",
+   "places": [
+    {
+     "device_id": 2,
+     "switch": "sw-hq-1",
+     "port_id": 70,
+     "port": "8",
+     "description": "badge reader",
+     "detail": "",
+     "since": null,
+     "value": null
+    }
+   ],
+   "places_total": 1,
+   "state": "found",
+   "values": {
+    "days": 30,
+    "asleep": 28
+   }
+  },
+  {
+   "area": "ports",
+   "code": "half_duplex",
+   "group": "improve",
+   "places": [
+    {
+     "description": "<b>office</b> \"quoted\"",
+     "detail": "",
+     "device_id": 1,
+     "port": "GE1/0/7",
+     "port_id": 7,
+     "since": null,
+     "switch": "core-1",
+     "value": 10
+    },
+    {
+     "description": "",
+     "detail": "",
+     "device_id": 4,
+     "port": "FE0/10",
+     "port_id": 257,
+     "since": null,
+     "switch": "sw-site-1",
+     "value": 10
+    }
+   ],
+   "places_total": 2,
+   "state": "found",
+   "values": {}
+  },
+  {
+   "area": "stp",
+   "code": "stp_root",
+   "group": null,
+   "places": [],
+   "places_total": 0,
+   "state": "unknown",
+   "values": {}
+  },
+  {
+   "area": "network",
+   "code": "module_discovery_protocols",
+   "group": null,
+   "places": [],
+   "places_total": 0,
+   "state": "ok",
+   "values": {}
+  },
+  {
+   "area": "network",
+   "code": "module_fdb_table",
+   "group": null,
+   "places": [],
+   "places_total": 0,
+   "state": "ok",
+   "values": {}
+  },
+  {
+   "area": "network",
+   "code": "module_arp_table",
+   "group": null,
+   "places": [],
+   "places_total": 0,
+   "state": "ok",
+   "values": {}
+  },
+  {
+   "area": "network",
+   "code": "module_vlans",
+   "group": null,
+   "places": [],
+   "places_total": 0,
+   "state": "ok",
+   "values": {}
+  },
+  {
+   "area": "network",
+   "code": "module_stp",
+   "group": null,
+   "places": [],
+   "places_total": 0,
+   "state": "ok",
+   "values": {}
+  },
+  {
+   "area": "network",
+   "code": "module_sensors",
+   "group": null,
+   "places": [],
+   "places_total": 0,
+   "state": "ok",
+   "values": {}
+  },
+  {
+   "area": "network",
+   "code": "module_printer_supplies",
+   "group": null,
+   "places": [],
+   "places_total": 0,
+   "state": "ok",
+   "values": {}
+  },
+  {
+   "area": "links",
+   "code": "no_neighbours",
+   "group": "missing",
+   "places": [
+    {
+     "description": "",
+     "detail": "",
+     "device_id": 7,
+     "port": "",
+     "port_id": null,
+     "since": null,
+     "switch": "sw-annex-1",
+     "value": null
+    }
+   ],
+   "places_total": 1,
+   "state": "found",
+   "values": {}
+  },
+  {
+   "area": "readings",
+   "code": "no_mac_table",
+   "group": null,
+   "places": [],
+   "places_total": 0,
+   "state": "ok",
+   "values": {}
+  },
+  {
+   "area": "stp",
+   "code": "no_stp",
+   "group": null,
+   "places": [],
+   "places_total": 0,
+   "state": "unknown",
+   "values": {}
+  },
+  {
+   "area": "network",
+   "code": "late_readings",
+   "group": null,
+   "places": [],
+   "places_total": 0,
+   "state": "ok",
+   "values": {}
+  },
+  {
+   "area": "network",
+   "code": "no_vendors",
+   "group": null,
+   "places": [],
+   "places_total": 0,
+   "state": "ok",
+   "values": {}
+  },
+  {
+   "area": "network",
+   "code": "no_syslog",
+   "group": null,
+   "places": [],
+   "places_total": 0,
+   "state": "unknown",
+   "values": {}
+  },
+  {
+   "area": "network",
+   "code": "ping_only",
+   "group": "missing",
+   "places": [
+    {
+     "description": "",
+     "detail": "",
+     "device_id": 8,
+     "port": "",
+     "port_id": null,
+     "since": null,
+     "switch": "sw-ping-only",
+     "value": null
+    }
+   ],
+   "places_total": 1,
+   "state": "found",
+   "values": {}
+  },
+  {
+   "area": "network",
+   "code": "no_location",
+   "group": "missing",
+   "places": [
+    {
+     "description": "",
+     "detail": "",
+     "device_id": 7,
+     "port": "",
+     "port_id": null,
+     "since": null,
+     "switch": "sw-annex-1",
+     "value": null
+    },
+    {
+     "description": "",
+     "detail": "",
+     "device_id": 5,
+     "port": "",
+     "port_id": null,
+     "since": null,
+     "switch": "sw-site-2",
+     "value": null
+    }
+   ],
+   "places_total": 2,
+   "state": "found",
+   "values": {}
+  }
+ ],
+ "contract_version": "1.8.0",
+ "document": "network_health",
+ "generated_at": 1796126400,
+ "topology_history": {
+  "device_id": 1,
+  "switch": "core-1",
+  "days": [
+   196,
+   204,
+   211,
+   198,
+   207,
+   214,
+   209,
+   202,
+   188,
+   195,
+   206,
+   212,
+   203,
+   208
+  ],
+  "seen": [
+   {
+    "device_id": 1,
+    "per_day": 204
+   },
+   {
+    "device_id": 2,
+    "per_day": 203
+   }
+  ]
+ }
+}

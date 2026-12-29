@@ -232,7 +232,8 @@ function report(T, V, title, organisation, days, withPorts) {
     <p class="note">${t('export.note')}</p>`;
 }
 
-function printReport(body, title) {
+// Also used by the health report of the network.
+export function printReport(body, title) {
   let frame = document.getElementById('export-frame');
   if (frame) frame.remove();
   frame = document.createElement('iframe');

@@ -111,8 +111,11 @@ class Equivalence(unittest.TestCase):
 
     def test_schema_ok_and_no_anomaly_but_librenms_version(self):
         self.assertEqual(self.lnms.schema.status, 'ok')
-        self.assertEqual([a.code for a in self.log], ['schema.feature_off'])  # bench has no migrations table
-        self.assertEqual(next(iter(self.log)).severity.value, 'info')
+        self.assertEqual({a.code for a in self.log}, {'schema.feature_off'})
+        self.assertEqual(
+            [a.subject for a in self.log], ['librenms_version', 'syslog']
+        )  # tables the bench does not have
+        self.assertEqual({a.severity.value for a in self.log}, {'info'})
 
     def test_switches(self):
         for reachable in (False, True):
@@ -284,6 +287,34 @@ class Equivalence(unittest.TestCase):
             self.assertEqual(table(old), table([[str(p), v['last']] for p, v in new.items()]), d)
             seen += len(new)
         self.assertTrue(seen)
+
+    def test_health_report(self):
+        """Spanning tree events by day, speeds that changed, last syslog message (table of LibreNMS made for the test)."""
+        dev, pid = self.switches[0], 70
+        rows = [
+            (1, 'stp', 'STP topology changed after: 5m', ''),
+            (1, 'stp', 'STP root changed', ''),
+            (20, 'stp', 'STP topology changed', ''),
+        ]
+        rows += [
+            (2, 'interface', 'ifSpeed: 1 Gbps -> 10 Mbps', pid),
+            (40, 'interface', 'ifSpeed: 1 Gbps -> 10 Mbps', pid + 1),
+        ]
+        before = self.lnms.topology_change_days(14).get(dev, {}).get(1, (0, 0))[0]
+        self.addCleanup(legacy_sql, 'DELETE FROM eventlog WHERE severity = 1')
+        for days, kind, message, ref in rows:
+            legacy_sql(
+                'INSERT INTO eventlog (device_id, datetime, message, type, reference, severity) VALUES '
+                f"({dev}, NOW() - INTERVAL {days} DAY, '{message}', '{kind}', '{ref}', 1)"
+            )
+        found = self.lnms.topology_change_days(14)[dev]
+        self.assertEqual(found[1][0], before + 1)
+        self.assertNotIn(20, found)
+        self.assertEqual(self.lnms.ports_with_speed_change([pid, pid + 1, pid + 2], 30), {pid})
+        self.assertEqual(self.lnms.ports_with_speed_change([], 30), set())
+        self.assertTrue(self.lnms.events_since())
+        self.assertIsNone(self.lnms.syslog_last())  # no such table on the bench
+        self.assertTrue(all({'device_id', 'name'} == set(r) for r in self.lnms.ping_only_network_devices()))
 
     def test_ports_up_at(self):
         old = legacy_sql(

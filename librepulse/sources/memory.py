@@ -9,6 +9,7 @@
     traffic.json        {points: [...]}                         7 days of totals
     programs.json       {device_id: {"kind|name": {ok, gone, high}}}   since when each watched program runs, is missing...
     loops.json          {usual: {port_id: [rate, readings, at]}, topology, transitions, incidents}   broadcast storms
+    health.json         {errors: {port_id: [since, last seen]}, settings: {read_at, values}}   health report
 
 A missing file is an empty memory. A damaged file is recorded as an anomaly and the engine starts again from an empty
 memory rather than stopping: memory only improves results, it never decides them.
@@ -25,7 +26,7 @@ from typing import Any
 
 from ..anomalies import AnomalyLog
 
-ARP, ACTIVITY, AP_PLACES, DNS_CACHE, NEIGHBOURS, SNMP, TRAFFIC, LOOPS, PROGRAMS = (
+ARP, ACTIVITY, AP_PLACES, DNS_CACHE, NEIGHBOURS, SNMP, TRAFFIC, LOOPS, HEALTH, PROGRAMS = (
     'arp.json',
     'port-activity.json',
     'ap-places.json',
@@ -34,6 +35,7 @@ ARP, ACTIVITY, AP_PLACES, DNS_CACHE, NEIGHBOURS, SNMP, TRAFFIC, LOOPS, PROGRAMS 
     'snmp.json',
     'traffic.json',
     'loops.json',
+    'health.json',
     'programs.json',
 )
 
@@ -85,6 +87,18 @@ def _programs(d: dict[str, Any]) -> dict[str, dict]:
 
 
 # validators: keep the entries that have the expected shape
+def _health(d: dict[str, Any]) -> dict[str, dict]:
+    errors = d['errors'] if isinstance(d.get('errors'), dict) else {}
+    read = d['settings'] if isinstance(d.get('settings'), dict) else {}
+    good = isinstance(read.get('read_at'), int) and isinstance(read.get('values'), dict)
+    return dict(
+        errors={k: v for k, v in errors.items() if _numbers(v, 2)},
+        settings=dict(read_at=read['read_at'], values={k: v for k, v in read['values'].items() if isinstance(v, bool)})
+        if good
+        else {},
+    )
+
+
 CLEAN: dict[str, Callable[[Any], Any]] = {
     ARP: lambda d: {
         k: v
@@ -109,6 +123,7 @@ CLEAN: dict[str, Callable[[Any], Any]] = {
         if k in ('poe', 'combo') and isinstance(v, dict) and isinstance(v.get('switches'), dict)
     },
     LOOPS: _loops,
+    HEALTH: _health,
     PROGRAMS: _programs,
     TRAFFIC: lambda d: {
         'points': [p for p in _list(d.get('points')) if isinstance(p, dict) and isinstance(p.get('t'), int)]

@@ -22,6 +22,7 @@ run "engine: analysis (pure functions)" tests/engine/test_analysis.py
 run "engine: aggregated links" tests/engine/test_aggregates.py
 run "links between switches (4 sources crossed)" tests/engine/test_cabling.py
 run "loops and broadcast storms" tests/engine/test_loops.py
+run "health report of the network" tests/engine/test_network_health.py
 run "faceplates (models, port names)" tests/engine/test_chassis.py
 run "engine: firewalls (boxes, pairs)" tests/engine/test_firewalls.py
 run "engine: UPSs (every brand, battery, phases)" tests/engine/test_ups.py

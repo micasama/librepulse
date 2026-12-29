@@ -6,6 +6,14 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 ## À venir (3.3)
 
 **Nouveau**
+- **Santé du réseau** : un bilan des switchs et du réseau, refait tout seul à chaque collecte, dès l'installation. Il range ce qu'il trouve en
+  trois groupes, « À corriger », « À améliorer » et « Données qui manquent », et donne pour chaque point ce que l'on voit, pourquoi c'est
+  gênant, la méthode pour l'améliorer (avec la commande à copier) et quand il est réglé. Un second onglet donne l'état de chaque switch et par quoi
+  commencer. Une donnée absente s'affiche « pas lu », jamais « en ordre ». LibrePulse conseille, il ne change rien sur les switchs.
+- Le bilan est écrit pour tout informaticien, spécialiste du réseau ou non : météo du réseau, explication « En clair » de chaque point, difficulté,
+  façon de lancer une commande et petit lexique.
+- Le bilan a sa vignette sur l'accueil (à ajouter avec « Organiser » si vos vignettes sont déjà choisies), son lien en bas de page, un export PDF et un
+  bouton « Ignorer » par point, avec commentaire. Un message sur l'accueil annonce le premier bilan, une seule fois.
 - **Façades des modèles inconnus, d'après le catalogue NetBox** : un pare-feu (Check Point, SonicWall, WatchGuard, Cisco, Juniper…), une borne
   Wi-Fi ou un autre équipement dont LibrePulse n'a pas de façade est dessiné avec le nombre et le type de ses ports. Leur place est
   indicative, c'est écrit sous le dessin. Les façades de LibrePulse, les ports relevés par LibreNMS et vos choix passent toujours avant : aucune façade actuelle ne change.
@@ -17,7 +25,7 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   10 minutes (réglable) est signalé sur la fiche, la page « Équipements » et « À traiter maintenant », avec le bouton « Ignorer ».
   Linux : processus et logiciels seulement, après une ligne à ajouter à `snmpd.conf`. `PROGRAMS = no` dans les réglages coupe ces lectures.
 - Contrat de données 1.8.0 : `catalogue` dans `firewalls.json`, `equipment.json` et `server.json` ; `device_catalogue` dans `settings.json` ;
-  `programs` et ses alertes dans `equipment.json`, documents `programs/<id>.json` et `program-settings.json`.
+  `programs` et ses alertes dans `equipment.json`, documents `programs/<id>.json` et `program-settings.json` ; document `network-health.json`.
 
 **Boucles réseau** (réglages vérifiés sur 30 jours de mesures d'un vrai réseau)
 - **Port d'ordinaire calme** : l'alerte rouge part dès 300 paquets de broadcast par seconde s'il reçoit au moins 20 fois son habitude, au lieu
