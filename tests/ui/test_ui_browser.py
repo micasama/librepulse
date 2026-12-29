@@ -4456,6 +4456,8 @@ class Browser(unittest.TestCase):
         page.click('[data-act="change"]')
         page.click('[data-act="refuse"]')
         expect(page.locator('.fw-faces svg')).to_have_count(0)
+        # once the server has it, the page writes its own settings again: not before, or ours below would be lost
+        page.wait_for_function("!(localStorage.getItem('librepulse.preferences.v1') || '').includes('firewall_models')")
         page.evaluate(
             "() => { const k = 'librepulse.preferences.v1'; const p = JSON.parse(localStorage.getItem(k) || '{}');"
             "p.device_catalogue = false; p.firewall_models = {}; localStorage.setItem(k, JSON.stringify(p)); }"
