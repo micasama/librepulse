@@ -25,13 +25,20 @@ class Loop(scenario.Scenario):
             for r in self.db.rows['links']
             if r['local_device_id'] == self.core and r['remote_device_id'] == self.switch
         )
+        self.uplink = next(
+            r['local_port_id']
+            for r in self.db.rows['links']
+            if r['local_device_id'] == self.switch and r['remote_device_id'] == self.core
+        )
         for p in self.db.rows['ports']:
             if p['ifType'] == 'ethernetCsmacd' and p['device_id'] in (self.core, self.switch):
                 rate = {self.source: STORM, self.link_port: 17_900}.get(p['port_id'], 6)
+                sent = {self.source: 18_150, self.uplink: 17_950}.get(p['port_id'], 9)
                 self.db.add(
                     'ports_statistics',
                     port_id=p['port_id'],
                     ifInBroadcastPkts_rate=rate,
+                    ifOutBroadcastPkts_rate=sent,
                     ifInMulticastPkts_rate=rate // 20,
                     ifInDiscards_rate=0,
                 )
@@ -54,12 +61,7 @@ class Loop(scenario.Scenario):
                 **dict.fromkeys(('rootCost', 'maxAge', 'helloTime', 'holdTime', 'forwardDelay'), 0),
                 **dict.fromkeys(('bridgeMaxAge', 'bridgeHelloTime', 'bridgeForwardDelay'), 0),
             )
-        uplink = next(
-            r['local_port_id']
-            for r in self.db.rows['links']
-            if r['local_device_id'] == self.switch and r['remote_device_id'] == self.core
-        )
-        for port, age in ((uplink, 6 * 3600), (self.source, 60)):
+        for port, age in ((self.uplink, 6 * 3600), (self.source, 60)):
             self.db.add(
                 'ports_fdb',
                 port_id=port,

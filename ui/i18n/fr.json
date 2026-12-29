@@ -990,7 +990,9 @@
    "probable": "Boucle probable sur {switch}, port {port}",
    "possible": "Boucle possible sur {switch}, port {port}",
    "probable_switch": "Boucle probable sous {switch}, port à trouver",
-   "possible_switch": "Boucle possible sous {switch}, port à trouver"
+   "possible_switch": "Boucle possible sous {switch}, port à trouver",
+   "probable_ring": "Boucle probable entre {switches}",
+   "possible_ring": "Boucle possible entre {switches}"
   },
   "level": {
    "probable": "Boucle probable",
@@ -1003,7 +1005,8 @@
    "switch": "débrancher un par un les ports de {switch} jusqu'à ce que la tempête cesse",
    "own_cable": "retirer le câble qui relie le port {port} au port {other} du même switch",
    "held": "la boucle est contenue ; chercher le câble en double derrière ce port",
-   "flapping": "vérifier ce qui est branché sur le port {port} : son état change sans arrêt"
+   "flapping": "vérifier ce qui est branché sur le port {port} : son état change sans arrêt",
+   "ring": "débrancher le port {port} de {switch} : c'est un câble en trop entre ces switchs"
   },
   "stranger": {
    "gateway": "passerelle {name} vue derrière ce port",
@@ -1018,8 +1021,6 @@
   "tree": {
    "title": "Le réseau se réorganise sans arrêt",
    "count": "{count} signaux en 24 h",
-   "night": "la nuit comme le jour",
-   "what": "Le spanning tree protège les switchs contre les boucles. Quand un port tombe ou revient, il prévient tous les switchs, qui doivent réapprendre où se trouve chaque appareil. C'est normal de temps en temps, pas jour et nuit.",
    "rhythm": "Ici, les switchs reçoivent ces signaux {moving} heures sur {read}, la nuit aussi. La cause est sans doute un appareil en défaut, un câble abîmé ou un switch qui redémarre, plutôt qu'un PC que l'on allume.",
    "effect": {
     "one": "Le réseau peut ralentir par moments.",
@@ -1029,11 +1030,206 @@
    "start": "Connectez-vous au switch central du spanning tree (sa « racine ») :",
    "start_unknown": "Connectez-vous au switch le plus central de votre réseau.",
    "follow": "Tapez les commandes données plus bas pour sa marque. Elles aident à trouver le port par lequel arrivent les signaux.",
-   "next": "Cherchez ce qui est branché sur ce port : ouvrez le switch dans LibrePulse et cliquez sur le port. Si c'est un autre switch, recommencez sur celui-là.",
    "source": "Vous y êtes quand le port ne mène plus à un switch, ou mène à un switch que vous ne pouvez pas ouvrir.",
    "fix": "Vérifiez là le câble, l'alimentation et l'appareil. Si vous pouvez le débrancher quelques minutes sans gêner personne et que les signaux cessent, c'est lui.",
    "read_only": "Ces commandes affichent seulement des informations : vous ne risquez pas de dérégler un switch.",
-   "no_commands": "LibrePulse n'a pas de commandes pour la marque de ces switchs : cherchez « topology change » dans leur documentation."
+   "no_commands": "LibrePulse n'a pas de commandes pour la marque de ces switchs : cherchez « topology change » dans leur documentation.",
+   "night": "la nuit comme le jour",
+   "what": "Le spanning tree protège les switchs contre les boucles. Quand un port tombe ou revient, il prévient tous les switchs, qui doivent réapprendre où se trouve chaque appareil. C'est normal de temps en temps, pas jour et nuit.",
+   "next": "Cherchez ce qui est branché sur ce port : ouvrez le switch dans LibrePulse et cliquez sur le port. Si c'est un autre switch, recommencez sur celui-là."
+  },
+  "follow": "Suivre la boucle"
+ },
+ "loop_page": {
+  "title": "Suivi de la boucle",
+  "title_ring": {
+   "one": "Suivi de la boucle entre {count} switch",
+   "other": "Suivi de la boucle entre {count} switchs"
+  },
+  "gone": "Cette boucle n'est plus dans les relevés : une boucle terminée y reste 24 h.",
+  "again": "Une boucle est en cours :",
+  "go_here": "aller ici",
+  "between": "entre switchs",
+  "over": "Boucle terminée",
+  "cut": "Couper",
+  "where_off": "{place} : éteint à {time}",
+  "described": "description du port : « {text} »",
+  "cable_to": "le câble va vers {switch}, port {port}",
+  "why": {
+   "latest": "c'est le dernier allumé, juste avant la tempête",
+   "slowest": "c'est la liaison la moins rapide"
+  },
+  "received": "broadcast/s reçus",
+  "usual": "d'habitude",
+  "peak": "au plus fort",
+  "lasting": "de tempête, depuis {from}",
+  "lasted": "de tempête, de {from} à {to}",
+  "soon_live": "en moins d'une minute",
+  "soon": "au prochain relevé de LibreNMS",
+  "step": {
+   "unplug": "Débrancher le port {port} de {switch} : le débit doit retomber ici {soon}",
+   "go": "Aller au bout du câble : LibreNMS y voit {name}",
+   "end": "Aller au bout du câble",
+   "desk": "Aller au bout du câble : un petit switch non suivi y est sans doute branché",
+   "search": "Chercher un câble branché deux fois au même endroit, ou un téléphone relié par ses deux prises",
+   "one_by_one": "Débrancher un par un les ports de {switch} : quand c'est le bon, le débit retombe ici {soon}",
+   "ring_one": {
+    "one": "Débrancher ce câble : le débit doit retomber ici {soon}",
+    "other": "Débrancher un seul de ces {count} câbles : la boucle s'arrête, les switchs restent reliés, et le débit retombe ici {soon}"
+   },
+   "ring_first": "Commencer par le port {port} de {switch}",
+   "ring_stp": "Chercher ensuite pourquoi le spanning tree ne l'a pas bloqué",
+   "check": "Avant de rebrancher, vérifier les deux bouts du câble",
+   "back": "Rebrancher un câble à la fois en gardant cette page ouverte : si la boucle revient, elle le dit"
+  },
+  "live": {
+   "on": "En direct",
+   "off": "Au rythme de LibreNMS",
+   "watching": "Calme, encore surveillé",
+   "finished": "Suivi terminé",
+   "read": "Relevé il y a {age}",
+   "asked": {
+    "one": "{count} switch interrogé",
+    "other": "{count} switchs interrogés"
+   },
+   "answered": {
+    "one": "{answered} switch sur {count} répond",
+    "other": "{answered} switchs sur {count} répondent"
+   },
+   "last": "Dernier relevé à {time}",
+   "kept": "Le rapport reste ici 24 h",
+   "on_help": "Lecture seule, toutes les {seconds} s environ, tant que la boucle dure. Le reste du réseau suit le rythme de LibreNMS (5 min).",
+   "off_help": "Un relevé toutes les 5 min. La lecture rapprochée des switchs démarre dans la minute, sauf si elle est coupée dans la configuration (LOOP_WATCH).",
+   "possible_help": "Un relevé toutes les 5 min. Les switchs ne sont lus de plus près que pour une boucle probable.",
+   "watching_help": "Les ports restent lus pendant 10 minutes, le temps de rebrancher les câbles un par un.",
+   "finished_help": "LibreNMS continue sa surveillance normale."
+  },
+  "print": "Rapport PDF",
+  "map": "Carte",
+  "way": "Chemin de la boucle, jusqu'au port",
+  "way_help": "Les flèches montrent où va la tempête : on les remonte jusqu'au port rouge.",
+  "way_over": "Le chemin que suivait la tempête.",
+  "ring_way": "Chemin de la boucle entre les switchs",
+  "ring_help": "La boucle passe par des liaisons entre switchs : il y a un câble en trop, pas une prise à débrancher.",
+  "cut_first": "à couper en premier",
+  "cpu": "processeur {value} %",
+  "silent": "ne répond plus",
+  "receives": "subit",
+  "quiet": "calme",
+  "receives_on": "reçoit sur {port}",
+  "comes_in": "port {port} ← la tempête entre ici",
+  "port_off": "port {port} éteint",
+  "unplugged": "éteint",
+  "both_ends": "lu aux 2 bouts",
+  "one_end": "lu à un seul bout",
+  "behind_devices": "Vus derrière : {names}",
+  "desk_switch": "petit switch non suivi",
+  "unknown_device": "appareil inconnu",
+  "cable_behind": "le câble en trop est derrière",
+  "cable_somewhere": "derrière un des ports",
+  "to_check": "à vérifier",
+  "spread": "La tempête repart ensuite vers :",
+  "spread_over": "La tempête allait aussi vers :",
+  "not_there": "Inutile de chercher là-bas : ils ne font que la recevoir.",
+  "more": "et {count} autres",
+  "chart": "Broadcast reçu, depuis le début",
+  "chart_help": "Paquets par seconde. Un point toutes les 5 min, puis toutes les 15 s dès que les switchs sont lus de près.",
+  "no_reading": "Pas encore de relevé.",
+  "legend_port": "port {port}, la source",
+  "legend_links": {
+   "one": "la liaison entre switchs qui la transporte",
+   "other": "les {count} liaisons entre switchs qui la transportent"
+  },
+  "legend_ring": {
+   "one": "l'autre liaison de la boucle",
+   "other": "les {count} autres liaisons de la boucle"
+  },
+  "legend_cut": "{link}, à couper en premier",
+  "legend_limit": "seuil d'alerte, {rate}/s",
+  "story": "Tout ce qui se passe",
+  "story_help": "Les heures sans secondes sont à 5 min près, au rythme de LibreNMS, sauf celles des ports et des switchs qui s'allument ou s'éteignent.",
+  "no_event": "Rien à raconter pour le moment.",
+  "event": {
+   "started": "Début : {value} broadcast/s entrent par le port {port} de {switch}",
+   "started_switch": "Début : {value} broadcast/s viennent de {switch}",
+   "reached": {
+    "one": "La tempête atteint {name}",
+    "other": "La tempête atteint {count} switchs : {name}"
+   },
+   "cpu": "{switch} : processeur à {value} %",
+   "topology": {
+    "one": "{switch} : {count} changement de spanning tree en 1 h",
+    "other": "{switch} : {count} changements de spanning tree en 1 h"
+   },
+   "stranger": "L'adresse de {name} est vue derrière le port {port} de {switch} : la boucle renvoie ses paquets",
+   "ended": "Boucle terminée : plus de tempête sur le port {port} de {switch}",
+   "ended_switch": "Boucle terminée : plus de tempête sous {switch}",
+   "port_up": "{switch} : le port {port} s'allume",
+   "port_down": "{switch} : le port {port} s'éteint",
+   "switch_up": "{switch} répond de nouveau à LibreNMS",
+   "switch_down": "{switch} ne répond plus à LibreNMS",
+   "silent": "{switch} ne répond plus à la lecture en direct",
+   "answers": "{switch} répond de nouveau",
+   "calm": "La tempête cesse sur le port {port} de {switch}",
+   "calm_switch": "La tempête cesse sous {switch}",
+   "again": "La tempête revient sur le port {port} de {switch} : {value} broadcast/s",
+   "again_switch": "La tempête revient sous {switch} : {value} broadcast/s"
+  },
+  "ports": "Port par port",
+  "col": {
+   "port": "Switch et port",
+   "received": "Reçoit /s",
+   "sent": "Envoie /s",
+   "usual": "Habituel",
+   "role": "Rôle"
+  },
+  "role": {
+   "source": "source",
+   "link": "transport",
+   "ring": "dans la boucle",
+   "cut": "à couper",
+   "off": "éteint"
+  },
+  "proof": {
+   "title": "Ce qui est sûr, ce qui ne l'est pas",
+   "measured": "Mesuré",
+   "deduced": "Déduit",
+   "hidden": "Pas visible d'ici",
+   "measured_text": "Les débits de chaque port, les liaisons entre switchs suivis et les heures.",
+   "measured_ring": "Les débits de chaque liaison, dans les deux sens, et l'heure où chaque port s'est allumé.",
+   "deduced_text": "La tempête entre par ce port : les autres ports qui la reçoivent la tiennent d'un switch voisin.",
+   "deduced_switch": "La tempête vient de ce switch, d'après les liaisons qui la transportent. Aucun de ses ports ne ressort dans les relevés.",
+   "deduced_ring_latest": "Ces liaisons forment un anneau, donc une boucle. Le câble à couper est conseillé d'après son heure d'allumage.",
+   "deduced_ring_slowest": "Ces liaisons forment un anneau, donc une boucle. Aucune ne s'est allumée juste avant : le câble conseillé est le moins rapide.",
+   "hidden_text": "Quel câble est branché deux fois. LibrePulse mène jusqu'au port ; derrière, sur ce qui n'est pas suivi par LibreNMS, il faut aller voir.",
+   "hidden_ring": "Un switch non suivi par LibreNMS entre deux de ceux-ci n'apparaîtrait pas.",
+   "silent": "{names} : ne répond plus, ses ports sont lus depuis ses voisins. Un switch noyé par une tempête cesse souvent de répondre."
+  },
+  "times": "fois plus que d'habitude ({rate}/s)",
+  "learn": {
+   "title": "C'est quoi, une boucle ?",
+   "hint": "En 30 secondes, sans jargon",
+   "picture": "Deux switchs reliés par deux câbles : les messages tournent en rond",
+   "extra": "câble en trop",
+   "cable": "Un câble en trop fait un rond.",
+   "cable_text": "Souvent un câble rebranché au hasard sur la mauvaise prise.",
+   "turn": "Les messages tournent sans fin.",
+   "turn_text": "Chaque tour en crée de nouveaux : il y en a vite des milliers par seconde.",
+   "choke": "Les switchs s'étouffent.",
+   "choke_text": "Ils passent leur temps à recopier ces messages. Pour tout le monde, le réseau rame ou ne répond plus.",
+   "good": "La bonne nouvelle : débrancher le bon câble suffit, et cette page vous dit tout de suite si c'était lui."
+  },
+  "word": {
+   "switch": "Switch",
+   "switch_text": "La boîte où se branchent les câbles, comme une multiprise pour le réseau.",
+   "port": "Port",
+   "port_text": "Une prise du switch. Son numéro est écrit dessus, à côté de la prise.",
+   "broadcast": "Broadcast",
+   "broadcast_text": "Un message envoyé à tout le monde à la fois, comme une annonce au micro. Il y en a toujours un peu, c'est normal.",
+   "storm": "Tempête",
+   "storm_text": "Trop de broadcast d'un coup. C'est le signe d'une boucle.",
+   "spanning_tree": "Spanning tree",
+   "spanning_tree_text": "Le garde-fou des switchs : il bloque tout seul un câble en trop. Les petits switchs de bureau ne l'ont souvent pas."
   }
  },
  "findings": {
@@ -3563,7 +3759,8 @@
    "database": "Base de données",
    "cron": "Tâches planifiées (cron)",
    "system": "Erreurs du système",
-   "news": "Alertes et actualités"
+   "news": "Alertes et actualités",
+   "loops": "Suivi rapproché des boucles"
   },
   "what": {
    "librenms": "Ce que LibreNMS signale quand une page, une collecte ou une alerte se passe mal.",
@@ -3577,7 +3774,8 @@
    "database": "Les messages de MariaDB ou MySQL : démarrage, espace disque, tables abîmées.",
    "cron": "Les tâches planifiées lancées sur le serveur, dont l'interrogation des switchs.",
    "system": "Les avertissements et erreurs du système : disque, mémoire, services arrêtés.",
-   "news": "La lecture des alertes de sécurité et des actualités, toutes les heures. Vide quand tout va bien."
+   "news": "La lecture des alertes de sécurité et des actualités, toutes les heures. Vide quand tout va bien.",
+   "loops": "La lecture rapprochée des switchs pendant une boucle. Vide quand tout va bien."
   },
   "reading": "Lecture…",
   "not_read": "Non lu",

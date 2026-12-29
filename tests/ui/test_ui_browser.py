@@ -63,6 +63,10 @@ VIEWS = [
     '#/switch/2',
     '#/switch/2?port=63',
     '#/switch/2?port=86',
+    '#/loop/port%3A63%3A1796121720',
+    '#/loop/port%3A65%3A1796066400',
+    '#/loop/switch%3A9%3A1796125800',
+    '#/loop/gone',
     '#/search?q=pc',
     '#/search?q=' + 'img',
     '#/map',
@@ -171,6 +175,10 @@ def trapped_examples(folder):
     loop = docs['loops.json']['loops'][0]
     loop['description'] = loop['stranger']['name'] = TRAP
     loop['connected_to'] = TRAP2
+    way = docs['loop-details.json']['items'][0]
+    way['switches'][0]['switch'] = way['spread'][0]['switch'] = way['events'][2]['name'] = TRAP
+    way['switches'][1]['location'] = way['links'][0]['ends'][0]['port'] = TRAP2
+    docs['loop-live.json']['items'][0]['events'][0]['switch'] = TRAP
     news = docs['news.json']
     move = int(time.time()) - news['generated_at']  # the band forgets old alerts
     news['generated_at'] += move
@@ -413,7 +421,7 @@ class Browser(unittest.TestCase):
                     )
                     self.assertNotRegex(
                         text,
-                        r'\b(home|switch|port|status|settings|codes|errors|nav|firewalls|ups|equipment|chassis|loops|alerts|health)\.[a-z_]+\b',
+                        r'\b(home|switch|port|status|settings|codes|errors|nav|firewalls|ups|equipment|chassis|loops|loop_page|alerts|health)\.[a-z_]+\b',
                         'untranslated key',
                     )
                     self.assertEqual(page.problems, [])
@@ -1156,7 +1164,7 @@ class Browser(unittest.TestCase):
         # the same band goes from page to page: its text does not start again
         page.evaluate("document.querySelector('.lp-loop-band').dataset.same = '1'")
         band.locator('a').click()
-        page.wait_for_url('**#/switch/2?port=63')
+        page.wait_for_url('**#/loop/port%3A63%3A1796121720')
         expect(page.locator('.lp-loop-band[data-same]')).to_have_count(1)
         # TV mode: under its top line
         self.visit(page, '#/tv')
@@ -1502,6 +1510,107 @@ class Browser(unittest.TestCase):
         page.goto('about:blank')
         self.visit(page, '#/')
         self.assertEqual(page.locator('.sw-loop, .sw.looped').count(), 0)
+        page.context.close()
+
+    def loop_docs(self, page, change=lambda loop, way, live: None):
+        """The loop of the examples, as if it was going on now; change() may alter it. Returns the documents served."""
+        docs, now = {}, int(time.time())
+        for name in ('loops', 'loop-details', 'loop-live'):
+            with open(os.path.join(EXAMPLES, name + '.json'), encoding='utf-8') as f:
+                doc = json.load(f)
+            move = now - doc['generated_at']
+            text = re.sub(r'(": )(17\d{8})\b', lambda m, move=move: m[1] + str(int(m[2]) + move), json.dumps(doc))
+            docs[name] = json.loads(text)
+        change(docs['loops']['loops'][0], docs['loop-details']['items'][0], docs['loop-live']['items'][0])
+        page.route(
+            re.compile(r'/data/(loops|loop-details|loop-live)\.json'),
+            lambda route: route.fulfill(json=docs[re.search(r'data/([a-z-]+)\.json', route.request.url)[1]]),
+        )
+        return docs
+
+    def test_loop_followed_up_to_its_port(self):
+        """A click on the band opens the page of the loop (3.3): the way to the port, then the calm once it is unplugged."""
+        page = self.page('fr-FR')
+        docs = self.loop_docs(page)
+        self.visit(page, '#/')
+        page.click('.lp-loop-band .lp-loop-actions a')
+        page.wait_for_selector('.loop-page .loop-top')
+        self.assertIn('/loop/port', urllib.parse.unquote(page.url))
+        expect(page.locator('.loop-where')).to_have_text('sw-hq-1, port GE1/0/1')
+        expect(page.locator('.loop-facts')).to_contain_text('× 460')
+        expect(page.locator('#loop-state')).to_contain_text('En direct')
+        way = page.locator('.loop-way > li')
+        self.assertEqual(way.count(), 5)  # core, link, switch, port, what is behind it
+        self.assertIn('la tempête entre ici', way.nth(2).inner_text())
+        self.assertEqual(way.nth(2).locator('a.loop-port').get_attribute('href'), '#/switch/2?port=63')
+        expect(page.locator('.loop-spread')).to_contain_text('sw-annex-1')
+        self.assertEqual(page.locator('.loop-chart polyline').count(), 2)
+        self.assertIn('ne répond plus', page.inner_text('.loop-story'))
+        page.hover('.loop-chart svg')
+        expect(page.locator('.loop-tip')).to_contain_text('/s')
+        # the explanation for a reader who is no network specialist: closed once, it stays closed
+        expect(page.locator('.loop-learn .learn-body')).to_be_visible()
+        page.click('.loop-learn summary')
+        # someone unplugs the cable: the page says so by itself
+        now = int(time.time())
+        live = docs['loop-live']['items'][0]
+        ports = [
+            dict(port_id=63, received_per_second=0, sent_per_second=0),
+            dict(port_id=24, received_per_second=38, sent_per_second=3),
+        ]
+        live.update(state='calm', calm_since=now, read_at=now)
+        live['readings'].append(dict(at=now, ports=ports))
+        live['ports'][0]['status'] = 'down'
+        event = dict(at=now, kind='calm', device_id=2, switch='sw-hq-1', port='GE1/0/1', name='', value=None)
+        live['events'].append(event)
+        expect(page.locator('.loop-top.over')).to_have_count(1, timeout=8000)
+        expect(page.locator('.loop-where')).to_contain_text('éteint à')
+        self.assertIn('Calme, encore surveillé', page.inner_text('#loop-state'))
+        self.assertIn('La tempête cesse', page.locator('.loop-story li').first.inner_text())
+        expect(page.locator('.loop-learn .learn-body')).to_be_hidden()
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_loop_between_switches(self):
+        names = [(1, 'core-1'), (3, 'sw-dc-1'), (2, 'sw-hq-1')]
+
+        def ring(loop, way, live):
+            def end(i, port):
+                return dict(
+                    way['links'][0]['ends'][0],
+                    device_id=names[i % 3][0],
+                    port_id=port,
+                    port_ids=[port],
+                    port=f'P{port}',
+                )
+
+            links = [dict(speed_bps=1e9, ends=[end(i, 100 + i), end(i + 1, 200 + i)]) for i in range(3)]
+            model = way['switches'][0]
+            way.update(kind='ring', cut=1, cut_reason='latest', links=links, spread=[], spread_count=0, readings=[])
+            way['switches'] = [dict(model, device_id=d, switch=n) for d, n in names]
+            loop.update(ring=[n for _, n in names], device_id=3, switch='sw-dc-1', port_id=101, port='P101')
+            live.update(readings=[], state='stopped')
+
+        page = self.page('en-GB')
+        self.loop_docs(page, ring)
+        self.visit(page, '#/loop/port%3A63%3A1796121720')
+        expect(page.locator('.loop-where')).to_have_text('Unplug sw-dc-1, port P101')
+        self.assertIn('the cable goes to sw-hq-1, port P201', page.inner_text('.loop-top'))
+        self.assertEqual(page.locator('.loop-ring .ring-link').count(), 3)
+        self.assertEqual(page.locator('.loop-ring .ring-link.cut').count(), 1)
+        self.assertIn('unplug first', page.locator('.ring-link.cut').text_content())
+        self.assertIn('At the pace of LibreNMS', page.inner_text('#loop-state'))
+        self.assertIn('between core-1, sw-dc-1, and sw-hq-1', page.locator('.lp-loop-band').inner_text())
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_loop_page_on_a_phone(self):
+        page = self.page('fr-FR')
+        page.set_viewport_size({'width': 390, 'height': 800})
+        self.loop_docs(page)
+        self.visit(page, '#/loop/port%3A63%3A1796121720')
+        page.wait_for_selector('.loop-way')
+        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 390)
         page.context.close()
 
     def test_no_loop_document(self):

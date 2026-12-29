@@ -127,6 +127,7 @@ Going from one way to the other: `sudo ./install.sh --plugin` takes away the ngi
 
 Scheduled tasks: `collect` every 5 minutes, `tasks` every minute (requests of the page, daily backup, hourly
 certificate check, state of the services), `news` every minute (reads the Internet once an hour at most, never with `NEWS = no`),
+`watch-loops` every minute (stops at once when there is no loop),
 `restarts` every minute as root (service restarts and system logs asked from the page), and with `--desk-map` only, `desk-map` every
 Monday at 7:40.
 

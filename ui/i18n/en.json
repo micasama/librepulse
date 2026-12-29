@@ -990,7 +990,9 @@
    "probable": "Probable loop on {switch}, port {port}",
    "possible": "Possible loop on {switch}, port {port}",
    "probable_switch": "Probable loop under {switch}, port to be found",
-   "possible_switch": "Possible loop under {switch}, port to be found"
+   "possible_switch": "Possible loop under {switch}, port to be found",
+   "probable_ring": "Probable loop between {switches}",
+   "possible_ring": "Possible loop between {switches}"
   },
   "level": {
    "probable": "Probable loop",
@@ -1003,7 +1005,8 @@
    "switch": "unplug the ports of {switch} one by one until the storm stops",
    "own_cable": "remove the cable between port {port} and port {other} of the same switch",
    "held": "the loop is contained; look for the duplicate cable behind this port",
-   "flapping": "check what is plugged into port {port}: its state keeps changing"
+   "flapping": "check what is plugged into port {port}: its state keeps changing",
+   "ring": "unplug port {port} of {switch}: one cable too many between these switches"
   },
   "stranger": {
    "gateway": "gateway {name} seen behind this port",
@@ -1018,8 +1021,6 @@
   "tree": {
    "title": "The network keeps reorganising itself",
    "count": "{count} signals in 24 h",
-   "night": "night and day",
-   "what": "The spanning tree protects switches against loops. When a port goes down or comes back, it warns every switch, and they must learn again where each device is. That is normal from time to time, not day and night.",
    "rhythm": "Here, the switches receive these signals {moving} hours out of {read}, at night too. The cause is probably a faulty device, a damaged cable or a switch that restarts, rather than a computer being switched on.",
    "effect": {
     "one": "The network may slow down at times.",
@@ -1029,11 +1030,206 @@
    "start": "Connect to the central switch of the spanning tree (its « root »):",
    "start_unknown": "Connect to the most central switch of your network.",
    "follow": "Type the commands given below for its brand. They help to find the port the signals come by.",
-   "next": "Look for what is plugged into that port: open the switch in LibrePulse and click the port. If it is another switch, do the same on that one.",
    "source": "You are there when the port no longer leads to a switch, or leads to a switch you cannot open.",
    "fix": "Check the cable, the power supply and the device there. If you can unplug it for a few minutes without disturbing anyone and the signals stop, that is the one.",
    "read_only": "These commands only show information: you cannot break the settings of a switch with them.",
-   "no_commands": "LibrePulse has no commands for the brand of these switches: look for « topology change » in their documentation."
+   "no_commands": "LibrePulse has no commands for the brand of these switches: look for « topology change » in their documentation.",
+   "night": "night and day",
+   "what": "The spanning tree protects switches against loops. When a port goes down or comes back, it warns every switch, and they must learn again where each device is. That is normal from time to time, not day and night.",
+   "next": "Look for what is plugged into that port: open the switch in LibrePulse and click the port. If it is another switch, do the same on that one."
+  },
+  "follow": "Follow the loop"
+ },
+ "loop_page": {
+  "title": "Following the loop",
+  "title_ring": {
+   "one": "Following the loop between {count} switch",
+   "other": "Following the loop between {count} switches"
+  },
+  "gone": "This loop is no longer in the readings: a loop that is over stays there for 24 hours.",
+  "again": "A loop is going on:",
+  "go_here": "go here",
+  "between": "between switches",
+  "over": "Loop over",
+  "cut": "Unplug",
+  "where_off": "{place}: off since {time}",
+  "described": "port description: “{text}”",
+  "cable_to": "the cable goes to {switch}, port {port}",
+  "why": {
+   "latest": "it came up last, just before the storm",
+   "slowest": "it is the slowest link"
+  },
+  "received": "broadcast/s received",
+  "usual": "usually",
+  "peak": "at the highest",
+  "lasting": "of storm, since {from}",
+  "lasted": "of storm, from {from} to {to}",
+  "soon_live": "within a minute",
+  "soon": "at the next reading of LibreNMS",
+  "step": {
+   "unplug": "Unplug port {port} of {switch}: the rate must drop here {soon}",
+   "go": "Go to the other end of the cable: LibreNMS sees {name} there",
+   "end": "Go to the other end of the cable",
+   "desk": "Go to the other end of the cable: a small unmonitored switch is probably there",
+   "search": "Look for a cable plugged in twice at the same place, or a phone connected by both its sockets",
+   "one_by_one": "Unplug the ports of {switch} one by one: when it is the right one, the rate drops here {soon}",
+   "ring_one": {
+    "one": "Unplug this cable: the rate must drop here {soon}",
+    "other": "Unplug only one of these {count} cables: the loop stops, the switches stay connected, and the rate drops here {soon}"
+   },
+   "ring_first": "Start with port {port} of {switch}",
+   "ring_stp": "Then find out why the spanning tree did not block it",
+   "check": "Before plugging it back, check both ends of the cable",
+   "back": "Plug the cables back one at a time with this page open: if the loop comes back, it says so"
+  },
+  "live": {
+   "on": "Live",
+   "off": "At the pace of LibreNMS",
+   "watching": "Quiet, still watched",
+   "finished": "No longer followed",
+   "read": "Read {age} ago",
+   "asked": {
+    "one": "{count} switch read",
+    "other": "{count} switches read"
+   },
+   "answered": {
+    "one": "{answered} switch of {count} answers",
+    "other": "{answered} switches of {count} answer"
+   },
+   "last": "Last reading at {time}",
+   "kept": "The report stays here for 24 hours",
+   "on_help": "Read only, about every {seconds} s, as long as the loop lasts. The rest of the network follows the pace of LibreNMS (5 min).",
+   "off_help": "One reading every 5 min. The close readings of the switches start within a minute, unless they are turned off in the configuration (LOOP_WATCH).",
+   "possible_help": "One reading every 5 min. The switches are read more closely only for a probable loop.",
+   "watching_help": "The ports are still read for 10 minutes, the time to plug the cables back one by one.",
+   "finished_help": "LibreNMS goes on with its normal monitoring."
+  },
+  "print": "PDF report",
+  "map": "Map",
+  "way": "Way of the loop, up to the port",
+  "way_help": "The arrows show where the storm goes: follow them back to the red port.",
+  "way_over": "The way the storm took.",
+  "ring_way": "Way of the loop between the switches",
+  "ring_help": "The loop goes through links between switches: there is one cable too many, not a socket to unplug.",
+  "cut_first": "unplug first",
+  "cpu": "processor {value} %",
+  "silent": "no longer answers",
+  "receives": "receives it",
+  "quiet": "quiet",
+  "receives_on": "receives on {port}",
+  "comes_in": "port {port} ← the storm comes in here",
+  "port_off": "port {port} off",
+  "unplugged": "off",
+  "both_ends": "read at both ends",
+  "one_end": "read at one end only",
+  "behind_devices": "Seen behind: {names}",
+  "desk_switch": "small unmonitored switch",
+  "unknown_device": "unknown device",
+  "cable_behind": "the cable too many is behind",
+  "cable_somewhere": "behind one of the ports",
+  "to_check": "to check",
+  "spread": "The storm then goes on to:",
+  "spread_over": "The storm also went to:",
+  "not_there": "No need to look there: they only receive it.",
+  "more": "and {count} more",
+  "chart": "Broadcast received, since the beginning",
+  "chart_help": "Packets per second. One point every 5 min, then every 15 s once the switches are read closely.",
+  "no_reading": "No reading yet.",
+  "legend_port": "port {port}, the source",
+  "legend_links": {
+   "one": "the link between switches that carries it",
+   "other": "the {count} links between switches that carry it"
+  },
+  "legend_ring": {
+   "one": "the other link of the loop",
+   "other": "the {count} other links of the loop"
+  },
+  "legend_cut": "{link}, unplug first",
+  "legend_limit": "alert threshold, {rate}/s",
+  "story": "Everything that happens",
+  "story_help": "Times without seconds are accurate to 5 min, the pace of LibreNMS, except those of ports and switches going on or off.",
+  "no_event": "Nothing to tell yet.",
+  "event": {
+   "started": "Beginning: {value} broadcast/s come in by port {port} of {switch}",
+   "started_switch": "Beginning: {value} broadcast/s come from {switch}",
+   "reached": {
+    "one": "The storm reaches {name}",
+    "other": "The storm reaches {count} switches: {name}"
+   },
+   "cpu": "{switch}: processor at {value} %",
+   "topology": {
+    "one": "{switch}: {count} spanning tree change in 1 h",
+    "other": "{switch}: {count} spanning tree changes in 1 h"
+   },
+   "stranger": "The address of {name} is seen behind port {port} of {switch}: the loop sends its packets back",
+   "ended": "Loop over: no more storm on port {port} of {switch}",
+   "ended_switch": "Loop over: no more storm under {switch}",
+   "port_up": "{switch}: port {port} comes up",
+   "port_down": "{switch}: port {port} goes down",
+   "switch_up": "{switch} answers LibreNMS again",
+   "switch_down": "{switch} no longer answers LibreNMS",
+   "silent": "{switch} no longer answers the live reading",
+   "answers": "{switch} answers again",
+   "calm": "The storm stops on port {port} of {switch}",
+   "calm_switch": "The storm stops under {switch}",
+   "again": "The storm is back on port {port} of {switch}: {value} broadcast/s",
+   "again_switch": "The storm is back under {switch}: {value} broadcast/s"
+  },
+  "ports": "Port by port",
+  "col": {
+   "port": "Switch and port",
+   "received": "Receives /s",
+   "sent": "Sends /s",
+   "usual": "Usual",
+   "role": "Role"
+  },
+  "role": {
+   "source": "source",
+   "link": "carries it",
+   "ring": "in the loop",
+   "cut": "unplug",
+   "off": "off"
+  },
+  "proof": {
+   "title": "What is sure, what is not",
+   "measured": "Measured",
+   "deduced": "Deduced",
+   "hidden": "Not visible from here",
+   "measured_text": "The rates of each port, the links between monitored switches and the times.",
+   "measured_ring": "The rates of each link, in both directions, and the time each port came up.",
+   "deduced_text": "The storm comes in by this port: the other ports that receive it get it from a neighbouring switch.",
+   "deduced_switch": "The storm comes from this switch, according to the links that carry it. None of its ports stands out in the readings.",
+   "deduced_ring_latest": "These links form a ring, so a loop. The cable to unplug is suggested by the time it came up.",
+   "deduced_ring_slowest": "These links form a ring, so a loop. None came up just before: the cable suggested is the slowest one.",
+   "hidden_text": "Which cable is plugged in twice. LibrePulse leads to the port; behind it, on what LibreNMS does not monitor, someone has to go and look.",
+   "hidden_ring": "A switch LibreNMS does not monitor between two of these would not appear.",
+   "silent": "{names}: no longer answers, its ports are read from its neighbours. A switch flooded by a storm often stops answering."
+  },
+  "times": "times more than usual ({rate}/s)",
+  "learn": {
+   "title": "What is a loop?",
+   "hint": "In 30 seconds, no jargon",
+   "picture": "Two switches joined by two cables: the messages go round and round",
+   "extra": "one cable too many",
+   "cable": "One cable too many makes a circle.",
+   "cable_text": "Often a cable plugged back into the wrong socket.",
+   "turn": "The messages go round for ever.",
+   "turn_text": "Each lap makes new ones: soon there are thousands per second.",
+   "choke": "The switches choke.",
+   "choke_text": "They spend their time copying these messages. For everyone, the network is slow or stops answering.",
+   "good": "The good news: unplugging the right cable is enough, and this page tells you at once whether it was the one."
+  },
+  "word": {
+   "switch": "Switch",
+   "switch_text": "The box the cables plug into, like a power strip for the network.",
+   "port": "Port",
+   "port_text": "A socket of the switch. Its number is written next to it.",
+   "broadcast": "Broadcast",
+   "broadcast_text": "A message sent to everyone at once, like an announcement over a loudspeaker. There is always a little, that is normal.",
+   "storm": "Storm",
+   "storm_text": "Too much broadcast at once. It is the sign of a loop.",
+   "spanning_tree": "Spanning tree",
+   "spanning_tree_text": "The safety net of the switches: it blocks a cable too many by itself. Small desk switches often do not have it."
   }
  },
  "findings": {
@@ -3563,7 +3759,8 @@
    "database": "Database",
    "cron": "Scheduled tasks (cron)",
    "system": "System errors",
-   "news": "Alerts and news"
+   "news": "Alerts and news",
+   "loops": "Close readings of loops"
   },
   "what": {
    "librenms": "What LibreNMS reports when a page, a poll or an alert goes wrong.",
@@ -3577,7 +3774,8 @@
    "database": "Messages of MariaDB or MySQL: start, disk space, damaged tables.",
    "cron": "The scheduled tasks started on the server, including the polling of the switches.",
    "system": "Warnings and errors of the system: disk, memory, stopped services.",
-   "news": "The reading of the security alerts and news, every hour. Empty when all is well."
+   "news": "The reading of the security alerts and news, every hour. Empty when all is well.",
+   "loops": "The close readings of the switches while a loop lasts. Empty when all is well."
   },
   "reading": "Reading…",
   "not_read": "Not read",

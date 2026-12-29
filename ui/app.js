@@ -30,6 +30,7 @@ const RELOADED = 'librepulse.reloaded';   // time of the last automatic reload o
 const VIEWS = {
   '': () => import('./views/home.js'),
   switch: () => import('./views/switch.js'),
+  loop: () => import('./views/loop.js'),
   search: () => import('./views/search.js'),
   map: () => import('./views/map.js'),
   'access-points': () => import('./views/equipment.js'),

@@ -9,7 +9,8 @@ spanning tree (every poll), times each port went to forwarding (every discovery)
      of it is enough when that is QUIET_RATIO times its usual rate;
   2. a link to another switch, or a member of an aggregate, carries the storm: it is in transit, not the place to look;
   3. what is left is the place: level `probable`. A port far above its usual rate but under the threshold is `possible`;
-  4. when only links carry the storm, it is followed from switch to switch up to the one it comes from.
+  4. when only links carry the storm, it is followed from switch to switch up to the one it comes from; when they carry it
+     in both directions and come back to their starting point, the loop is between switches (`ring`, see loop_path.py).
 
 Apart from a storm: a port the spanning tree blocks although no switch is known behind it (level `held`: there is a second
 way behind it, the spanning tree holds the loop), and a port that keeps going to forwarding (`possible`).
@@ -24,6 +25,7 @@ from __future__ import annotations
 import dataclasses
 from typing import Any
 
+from . import loop_path as W
 from . import ports as P
 
 DEFAULT_THRESHOLD = 1000  # broadcast packets per second received by a port
@@ -186,10 +188,35 @@ def _source_switches(transit: list[dict[str, Any]]) -> list[tuple[int | None, di
     return list(found.values()) or [(None, t) for t in transit[:1]]
 
 
+def flows(packets: dict[int, dict[str, Any]], switches: list[dict[str, Any]], now: int) -> W.Rates:
+    """{port_id: broadcast (received, sent) per second now}, None for what is not read."""
+    out = {}
+    for sw in switches:
+        for pid, rate in received_by(packets, sw['ports'], now).items():
+            out[pid] = (rate, packets[pid].get('broadcast_out') if rate is not None else None)
+    return out
+
+
+def _ring(net: list[dict[str, Any]], transit: list[dict[str, Any]], incidents: dict[str, Any], limit: float, now: int):
+    """(key, link to unplug first, switches) of a loop between switches, None when there is none."""
+    links = W.ring(net, W.carried(transit[0]['broadcast_per_second'], limit))
+    if not links:
+        return None
+    devices = W.ring_devices(links)
+    key = 'ring:' + '-'.join(map(str, sorted(devices)))
+    since = (incidents.get(key) or {}).get('since') or now
+    return key, links[W.cut(links, since)[0]], devices
+
+
 def detect(
-    switches: list[dict[str, Any]], readings: Readings, memory: dict[str, Any], threshold: int, now: int
+    switches: list[dict[str, Any]],
+    readings: Readings,
+    memory: dict[str, Any],
+    threshold: int,
+    now: int,
+    links: list[dict[str, Any]] | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """(body of the `loops` document, memory for the next run)."""
+    """(body of the `loops` document, memory for the next run). links: those of the `links` document."""
     usual, topology, transitions = (dict(memory.get(k) or {}) for k in ('usual', 'topology', 'transitions'))
     incidents = dict(memory.get('incidents') or {})
     found: dict[str, dict[str, Any]] = {}
@@ -265,7 +292,25 @@ def detect(
                 add(f'port:{pid}', _place(sw, p), 'possible', 'flapping', **facts)
 
     transit.sort(key=lambda t: -t['broadcast_per_second'])
-    if transit and not any(x['reason'] == 'storm' for x in found.values()):
+    rates = flows(readings.packets, switches, now)
+    net = W.network(switches, links or [], rates, {int(k): usual_of(v) for k, v in usual.items()})
+    only_links = transit and not any(x['reason'] == 'storm' for x in found.values())
+    turning = _ring(net, transit, incidents, QUIET_SHARE * threshold, now) if only_links else None
+    if turning:
+        key, link, devices = turning
+        ends = [(d, e) for d, e in link['ends'].items() if e]
+        dev, end = max(ends, key=lambda x: (x[1]['received'] or 0, -x[0]))
+        port = next(p for p in by_id[dev]['ports'] if p['port_id'] == end['port_id'])
+        add(
+            key,
+            _place(by_id[dev], port),
+            'possible' if end['usual'] is None else 'probable',
+            'storm',
+            broadcast_per_second=end['received'],
+            usual_broadcast_per_second=end['usual'],
+            ring=[by_id[d]['summary']['name'] for d in devices],
+        )
+    elif only_links:
         for origin, t in _source_switches(transit):
             place = _place(by_id[origin]) if origin else {k: t[k] for k in PLACE}
             # a busy link of a large network is not a storm: without its usual rate, only a possibility
@@ -316,6 +361,7 @@ FACTS = dict(
     mac_count=None,
     seen_on=None,
     stranger=None,
+    ring=None,
 )
 
 
@@ -349,7 +395,7 @@ def _follow(
             continue
         if old['ended_at'] is None:
             if old['device_id'] in unread and now - old['seen'] <= LOST_SECONDS:
-                out.append(dict({k: v for k, v in old.items() if k != 'seen'}, reading_lost=True))
+                out.append(dict(FACTS, **{k: v for k, v in old.items() if k != 'seen'} | dict(reading_lost=True)))
                 continue
             old = incidents[key] = dict(old, ended_at=now, state='ended', reading_lost=False)
         # over, and not worth a line: only possible, or seen from afar and now found on a port
@@ -357,7 +403,7 @@ def _follow(
         if now - old['ended_at'] > ENDED_SECONDS or old['level'] != 'probable' or located:
             del incidents[key]
         else:
-            out.append({k: v for k, v in old.items() if k != 'seen'})
+            out.append(dict(FACTS, **{k: v for k, v in old.items() if k != 'seen'}))
     out.sort(
         key=lambda x: (
             x['state'] != 'active',
@@ -367,6 +413,33 @@ def _follow(
             x['port_id'] or 0,
         )
     )
+    return out
+
+
+def tell(
+    body: dict[str, Any], switches: list[dict[str, Any]], links: list[dict[str, Any]], packets: dict[int, dict[str, Any]],
+    memory: dict[str, Any], now: int,
+) -> list[dict[str, Any]]:  # fmt: skip
+    """The way and the story of each storm of `body` (items of the `loop_details` document); `memory` is updated: the
+    usual rates are read there, the items stay there as long as their loop is listed."""
+    old = memory.get('details') or {}
+    by_id = {sw['summary']['device_id']: sw for sw in switches}
+    rates = flows(packets, switches, now)
+    usual = {int(k): usual_of(v) for k, v in memory['usual'].items()}
+    net = W.network(switches, links, rates, usual)
+    silent = {
+        d for d, sw in by_id.items()
+        if not sw['summary']['reachable'] or all(rates[p['port_id']][0] is None for p in sw['ports'] if p['port_id'] in rates)
+    }  # fmt: skip
+    out = []
+    for x in body['loops']:
+        if x['reason'] != 'storm' or x['device_id'] not in by_id:
+            continue
+        readable = x['state'] == 'active' and not x['reading_lost']
+        fresh = W.describe(by_id, net, x, QUIET_SHARE * body['threshold_per_second'], silent) if readable else None
+        if fresh or x['id'] in old:
+            out.append(W.follow(old.get(x['id']), x, fresh, rates, now))
+    memory['details'] = {i['id']: i for i in out}
     return out
 
 

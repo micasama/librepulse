@@ -34,7 +34,9 @@ sudo ./install.sh --precheck            # ajouter --plugin pour la version plugi
 ```
 
 Le logiciel lit la base de LibreNMS toutes les 5 minutes, au rythme de ses relevés : il ne parle à aucun switch. Seul
-LibreNMS le fait : pour l'état PoE et les programmes des serveurs (`lnms snmp:walk`, lecture seule, réglages `POE` et `PROGRAMS`), et quand un administrateur le demande
+LibreNMS le fait : pour l'état PoE et les programmes des serveurs (`lnms snmp:walk`, lecture seule, réglages `POE` et
+`PROGRAMS`), pendant une boucle pour quelques ports (`lnms snmp:get`, lecture seule, réglage `LOOP_WATCH`), et quand un
+administrateur le demande
 (« Rafraîchir les MAC », [Maintenance LibreNMS](#maintenance-librenms)).
 
 ## Installer
@@ -207,6 +209,20 @@ du switch écrit « Boucle probable » (rouge) ou « Boucle possible » (orange)
 indice à vérifier sur place, limité par ce que LibreNMS relève : l'alerte arrive au relevé suivant (5 minutes en
 général), les switchs doivent compter le broadcast, et une boucle entre deux relevés passe inaperçue. Pendant la première
 heure, LibrePulse ne connaît pas encore le niveau habituel des ports.
+
+**Suivre une boucle en direct** : cliquez sur « Suivre la boucle » dans le bandeau rouge, ou sur la boucle dans la vignette « Boucles ».
+La page dit d'abord où aller et quoi faire, en trois étapes, puis explique ce qu'est une boucle avec des mots simples et un petit
+lexique. Elle montre ensuite :
+
+- **le chemin de la boucle**, de switch en switch jusqu'au port, avec ce qui passe sur chaque liaison. Si la boucle est entre
+  plusieurs switchs, leur anneau est dessiné, avec le câble à couper en premier (le dernier allumé juste avant, sinon le moins rapide) ;
+- **la courbe** du broadcast et **le journal** de tout ce qui s'est passé : port allumé, switchs atteints, processeur qui sature… ;
+- **ce qui est mesuré, ce qui est déduit, et ce qui ne se voit pas d'ici** : derrière un petit switch que LibreNMS ne suit pas, il faut aller voir.
+
+Pendant une boucle probable, les ports du chemin (8 switchs au plus) sont lus toutes les 15 secondes environ, en lecture seule, par
+LibreNMS lui-même : quand le bon câble est débranché, la page le dit en moins d'une minute. Les ports restent lus 10 minutes de plus,
+le temps de rebrancher les câbles un par un. Au-delà de deux heures de boucle, une lecture par minute. `LOOP_WATCH = no` coupe cette
+lecture : la page suit alors LibreNMS, toutes les 5 minutes. « Rapport PDF » imprime la page ; une boucle terminée reste consultable 24 h.
 
 **Le réseau se réorganise sans arrêt** : le spanning tree protège les switchs contre les boucles. Quand il change sans arrêt,
 la nuit comme le jour, la vignette « Boucles » passe
@@ -464,6 +480,7 @@ redémarrer. Les principales clés :
 | `POE`, `POE_MINUTES` | lecture de l'état PoE par LibreNMS, et son intervalle |
 | `PROGRAMS` | lecture des services, processus et logiciels des serveurs par LibreNMS (`no` : rien n'est lu ni surveillé) |
 | `BROADCAST_STORM` | broadcast reçu par un port, en paquets par seconde, à partir duquel une boucle est suspectée (1000 par défaut) ; un port d'ordinaire calme est signalé dès 30 % de cette valeur (300), s'il reçoit au moins 20 fois son habitude ; à relever si un réseau très chargé déclenche l'alerte à tort |
+| `LOOP_WATCH` | pendant une boucle probable, lire en SNMP toutes les 15 secondes les ports par où elle passe (`yes` par défaut) |
 | `UNUSED_DAYS` | nombre de jours après lequel un port éteint est compté inutilisé |
 | `RESTART_SERVICES` | autorise les administrateurs à relancer un service arrêté depuis la page |
 | `SYSTEM_LOGS` | autorise les administrateurs à lire la fin des logs du système depuis la page (`no` : seulement ceux de LibreNMS et de LibrePulse) |

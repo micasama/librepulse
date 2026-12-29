@@ -30,6 +30,11 @@ command line win over the settings.
         Every minute, as the LibreNMS user: once an hour, reads the public security alerts and technology news, then
         writes the `news` document (librepulse/server/news.py). Exit status: 0 done, 4 another run in progress.
 
+    watch-loops --config FILE
+        Every minute, as the LibreNMS user: while a loop lasts, reads the broadcast of the ports it goes through every 15
+        seconds (SNMP through `lnms snmp:get`) and writes the `loop_live` document (librepulse/server/loop_watch.py).
+        Exit status: 0 done or no loop, 3 LibreNMS cannot be read, 4 another run in progress.
+
     restarts --config FILE
         Every minute, as root: service restarts asked by an administrator, and nothing else
         (librepulse/server/restarts.py). Exit status: 0 done, 4 another run in progress.
@@ -198,6 +203,12 @@ def news(args) -> int:
     return server_news.run(server_news.Context(conf=settings_of(args)))
 
 
+def watch_loops(args) -> int:
+    from .server import loop_watch
+
+    return loop_watch.run(loop_watch.Context(conf=settings_of(args)))
+
+
 def import_settings(args) -> int:
     from .server import settings_import
 
@@ -264,6 +275,8 @@ def main(argv=None) -> int:
     t.add_argument('--config', required=True, help='settings file')
     t = sub.add_parser('news', help='every minute, LibreNMS user: security alerts and technology news, once an hour')
     t.add_argument('--config', required=True, help='settings file')
+    t = sub.add_parser('watch-loops', help='every minute, LibreNMS user: follows a loop closely while it lasts')
+    t.add_argument('--config', required=True, help='settings file')
     t = sub.add_parser('restarts', help='every minute, root: service restarts asked by an administrator')
     t.add_argument('--config', required=True, help='settings file')
     t = sub.add_parser('import-settings', help='load the settings exported from version 2.10 (tools/export-2.10.py)')
@@ -277,6 +290,7 @@ def main(argv=None) -> int:
         'desk-map': desk_map,
         'tasks': tasks,
         'news': news,
+        'watch-loops': watch_loops,
         'restarts': restarts,
     }
     return commands[args.command](args)

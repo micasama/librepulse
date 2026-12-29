@@ -9,7 +9,7 @@ import { html, render } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
 import { number } from '../core/format.js';
-import { broadcast, loadLoops, loopLink, loopSigns, loopTitle, loopTodo, probableLoops, startedAt } from '../core/loops.js';
+import { broadcast, followed, followLink, loadLoops, loopSigns, loopTitle, loopTodo, probableLoops, startedAt } from '../core/loops.js';
 
 const HIDDEN_KEY = 'librepulse.loops_hidden.v1';
 const HIDE_MS = 3600 * 1000;
@@ -119,7 +119,7 @@ export async function showLoopBand() {
   }
   const content = html`<div class="lp-loop-label"><span class="dot"></span>${icon('refresh', 18)}${t('loops.band')}</div>
     <div class="lp-loop-track"><div class="lp-loop-run"><div class="lp-loop-text">${loops.map(message)}</div></div></div>
-    <div class="lp-loop-actions"><a href="${loopLink(loops[0])}">${t(loops[0].port_id ? 'loops.see_port' : 'loops.see_switch')} →</a><button type="button">${t('loops.hide')}</button></div>`;
+    <div class="lp-loop-actions"><a href="${followLink(loops[0])}">${t(followed(loops[0]) ? 'loops.follow' : loops[0].port_id ? 'loops.see_port' : 'loops.see_switch')} →</a><button type="button">${t('loops.hide')}</button></div>`;
   if (!band) {
     band = document.createElement('div');
     band.className = 'lp-loop-band';

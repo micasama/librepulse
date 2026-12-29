@@ -7,7 +7,7 @@ import { html, render } from '../core/html.js';
 import { t, code } from '../core/i18n.js';
 import { bitRate, speed, number, percent, dateTime, duration } from '../core/format.js';
 import { link } from '../core/router.js';
-import { broadcast, loopSigns, loopTodo, loopWord, startedAt } from '../core/loops.js';
+import { broadcast, followed, followLink, loopSigns, loopTodo, loopWord, startedAt } from '../core/loops.js';
 import { librenmsPort, librenmsDevice, librenmsGraph } from '../core/settings.js';
 import { setDevice, DEVICE_TYPES, ApiError } from '../core/api.js';
 import { chip, normaliseMac, verdictButtons, deskButtons, ignorePortsButton } from '../components/ui.js';
@@ -81,7 +81,7 @@ function outageBox(deviceId, p) {
 // Loop on this port (3.1): since when, the other signs and what to do.
 function loopBox(x) {
   const facts = [x.since ? `${t('loops.since')} ${startedAt(x.since)}` : '', x.broadcast_per_second ? `${broadcast(x.broadcast_per_second)} ${t('loops.incoming')}` : '', ...loopSigns(x)];
-  return html`<div class="alert-box${x.level === 'held' ? ' quiet' : ' loop-box'}"><b>${loopWord(x)}</b>${facts.filter(Boolean).map((f) => ` · ${f}`)}<br>${t('loops.to_do')} ${loopTodo(x)}</div>`;
+  return html`<div class="alert-box${x.level === 'held' ? ' quiet' : ' loop-box'}"><b>${loopWord(x)}</b>${facts.filter(Boolean).map((f) => ` · ${f}`)}<br>${t('loops.to_do')} ${loopTodo(x)}${followed(x) ? html`<br><a class="text-link" href="${followLink(x)}">${t('loops.follow')} →</a>` : ''}</div>`;
 }
 
 function broadcastFacts(p, threshold) {

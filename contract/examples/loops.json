@@ -34,7 +34,8 @@
     "name": "core-1",
     "role": "gateway"
    },
-   "seen_on": null
+   "seen_on": null,
+   "ring": null
   },
   {
    "id": "switch:9:1796125800",
@@ -67,7 +68,8 @@
     "switch": "sw-hq-1",
     "port_id": 86,
     "port": "GE1/0/24"
-   }
+   },
+   "ring": null
   },
   {
    "id": "port:64",
@@ -95,7 +97,8 @@
    "desk_switch": false,
    "mac_count": null,
    "stranger": null,
-   "seen_on": null
+   "seen_on": null,
+   "ring": null
   },
   {
    "id": "port:65:1796066400",
@@ -123,7 +126,8 @@
    "desk_switch": false,
    "mac_count": 4,
    "stranger": null,
-   "seen_on": null
+   "seen_on": null,
+   "ring": null
   }
  ],
  "transit": [

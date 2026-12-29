@@ -1,0 +1,393 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/loop-details.schema.json",
+ "title": "Way and story of each storm (since 1.8.0)",
+ "description": "For each storm of the `loops` document: the switches and links it goes through, its measurements and what happened.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "type": "string",
+   "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+  },
+  "document": {
+   "const": "loop_details"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "items": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "id of the loop in the `loops` document"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "port",
+       "ring"
+      ],
+      "description": "port: the loop is behind one port or one switch; ring: between switches"
+     },
+     "switches": {
+      "type": "array",
+      "description": "port: from the core to the switch the storm comes in by; ring: in the order of the ring",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "device_id": {
+         "$ref": "common.schema.json#/$defs/device_id"
+        },
+        "switch": {
+         "type": "string"
+        },
+        "location": {
+         "type": "string"
+        },
+        "answers": {
+         "type": "boolean"
+        },
+        "cpu_percent": {
+         "anyOf": [
+          {
+           "type": "number",
+           "minimum": 0
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "device_id",
+        "switch",
+        "location",
+        "answers",
+        "cpu_percent"
+       ]
+      }
+     },
+     "links": {
+      "type": "array",
+      "description": "links[i] goes from switches[i] to the next one; in a ring the last one comes back to the first switch",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "ends": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "device_id": {
+            "$ref": "common.schema.json#/$defs/device_id"
+           },
+           "port_id": {
+            "anyOf": [
+             {
+              "$ref": "common.schema.json#/$defs/port_id"
+             },
+             {
+              "type": "null"
+             }
+            ],
+            "description": "null: LibreNMS does not know the port of this end"
+           },
+           "port_ids": {
+            "type": "array",
+            "description": "the members of an aggregate, else the port",
+            "items": {
+             "$ref": "common.schema.json#/$defs/port_id"
+            }
+           },
+           "port": {
+            "type": "string",
+            "description": "name of the port or of the aggregate"
+           },
+           "received_per_second": {
+            "anyOf": [
+             {
+              "type": "number",
+              "minimum": 0
+             },
+             {
+              "type": "null"
+             }
+            ],
+            "description": "broadcast packets received per second at the last poll"
+           },
+           "sent_per_second": {
+            "anyOf": [
+             {
+              "type": "number",
+              "minimum": 0
+             },
+             {
+              "type": "null"
+             }
+            ],
+            "description": "broadcast packets sent per second"
+           },
+           "usual_per_second": {
+            "anyOf": [
+             {
+              "type": "number",
+              "minimum": 0
+             },
+             {
+              "type": "null"
+             }
+            ],
+            "description": "usual rate received"
+           },
+           "up_since": {
+            "anyOf": [
+             {
+              "$ref": "common.schema.json#/$defs/unix_time"
+             },
+             {
+              "type": "null"
+             }
+            ],
+            "description": "last time the link came up"
+           }
+          },
+          "required": [
+           "device_id",
+           "port_id",
+           "port_ids",
+           "port",
+           "received_per_second",
+           "sent_per_second",
+           "usual_per_second",
+           "up_since"
+          ]
+         },
+         "minItems": 2,
+         "maxItems": 2
+        },
+        "speed_bps": {
+         "anyOf": [
+          {
+           "type": "number",
+           "minimum": 0
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "ends",
+        "speed_bps"
+       ]
+      }
+     },
+     "cut": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "ring: index in links of the cable to unplug first"
+     },
+     "cut_reason": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "latest",
+         "slowest"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "latest: it came up last, shortly before the storm; slowest: none did, this is the slowest link"
+     },
+     "spread": {
+      "type": "array",
+      "description": "other switches the storm reaches, 30 at most, the most affected first",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "device_id": {
+         "$ref": "common.schema.json#/$defs/device_id"
+        },
+        "switch": {
+         "type": "string"
+        },
+        "broadcast_per_second": {
+         "anyOf": [
+          {
+           "type": "number",
+           "minimum": 0
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "device_id",
+        "switch",
+        "broadcast_per_second"
+       ]
+      }
+     },
+     "spread_count": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "readings": {
+      "type": "array",
+      "description": "since the beginning, one per run, 288 at most",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "at": {
+         "$ref": "common.schema.json#/$defs/unix_time"
+        },
+        "ports": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "port_id": {
+            "$ref": "common.schema.json#/$defs/port_id"
+           },
+           "received_per_second": {
+            "anyOf": [
+             {
+              "type": "number",
+              "minimum": 0
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "sent_per_second": {
+            "anyOf": [
+             {
+              "type": "number",
+              "minimum": 0
+             },
+             {
+              "type": "null"
+             }
+            ]
+           }
+          },
+          "required": [
+           "port_id",
+           "received_per_second",
+           "sent_per_second"
+          ]
+         }
+        }
+       },
+       "required": [
+        "at",
+        "ports"
+       ]
+      }
+     },
+     "events": {
+      "type": "array",
+      "description": "oldest first; reached, cpu and topology carry the time of the run that saw them",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "at": {
+         "$ref": "common.schema.json#/$defs/unix_time"
+        },
+        "kind": {
+         "type": "string",
+         "description": "one of: started, reached, cpu, topology, stranger, ended, port_up, port_down, switch_up, switch_down (new kinds may come: skip those you do not know)"
+        },
+        "device_id": {
+         "anyOf": [
+          {
+           "$ref": "common.schema.json#/$defs/device_id"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "switch": {
+         "type": "string"
+        },
+        "port": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string",
+         "description": "switches reached, or equipment whose address came from there"
+        },
+        "value": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "number the event speaks of"
+        }
+       },
+       "required": [
+        "at",
+        "kind",
+        "device_id",
+        "switch",
+        "port",
+        "name",
+        "value"
+       ]
+      }
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "switches",
+     "links",
+     "cut",
+     "cut_reason",
+     "spread",
+     "spread_count",
+     "readings",
+     "events"
+    ]
+   }
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "items"
+ ]
+}

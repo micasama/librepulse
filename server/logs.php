@@ -22,6 +22,7 @@ const LOG_FILES = [                 // name => [folder setting, file]
     'collect' => ['LOG_DIR', 'collect.log'],
     'tasks' => ['LOG_DIR', 'tasks.log'],
     'news' => ['LOG_DIR', 'news.log'],
+    'loops' => ['LOG_DIR', 'loops.log'],
     'desk_map' => ['LOG_DIR', 'desk-map.log'],
     'install' => ['LOG_DIR', 'install.log'],
 ];

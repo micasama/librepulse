@@ -8,7 +8,8 @@
     snmp.json           {poe: {read_at, switches: {device_id: {ifIndex: state}}}, combo: {...: 'fiber' | 'copper'}}
     traffic.json        {points: [...]}                         7 days of totals
     programs.json       {device_id: {"kind|name": {ok, gone, high}}}   since when each watched program runs, is missing...
-    loops.json          {usual: {port_id: [rate, readings, at]}, topology, transitions, incidents}   broadcast storms
+    loops.json          {usual: {port_id: [rate, readings, at]}, topology, transitions, incidents,
+                        changes, details}                        broadcast storms
     health.json         {errors: {port_id: [since, last seen]}, settings: {read_at, values}}   health report
 
 A missing file is an empty memory. A damaged file is recorded as an anomaly and the engine starts again from an empty
@@ -43,6 +44,8 @@ ARP, ACTIVITY, AP_PLACES, DNS_CACHE, NEIGHBOURS, SNMP, TRAFFIC, LOOPS, HEALTH, P
 # what a loop remembered from an earlier run must have to be shown again
 INCIDENT_KEYS = {'id', 'device_id', 'switch', 'port_id', 'level', 'reason', 'since', 'seen', 'ended_at'}
 INCIDENT_KEYS |= {'broadcast_per_second', 'peak_broadcast_per_second'}
+# and its way and story (analysis/loop_path.py)
+DETAIL_KEYS = {'id', 'kind', 'switches', 'links', 'cut', 'cut_reason', 'spread', 'spread_count', 'readings', 'events'}
 
 
 def _numbers(v: Any, n: int) -> bool:
@@ -60,7 +63,7 @@ def _points(v: Any) -> bool:
 def _loops(d: dict[str, Any]) -> dict[str, dict]:
     parts = {
         k: d[k] if isinstance(d.get(k), dict) else {}
-        for k in ('usual', 'topology', 'transitions', 'changes', 'incidents')
+        for k in ('usual', 'topology', 'transitions', 'changes', 'incidents', 'details')
     }
     keep: dict[str, Callable[[Any], bool]] = dict(
         usual=lambda v: _numbers(v, 3),
@@ -74,6 +77,7 @@ def _loops(d: dict[str, Any]) -> dict[str, dict]:
             and isinstance(v.get('hours'), dict)
             and all(h.isdigit() and isinstance(n, int) for h, n in v['hours'].items())
         ),
+        details=lambda v: isinstance(v, dict) and set(v) >= DETAIL_KEYS,
         incidents=lambda v: isinstance(v, dict) and set(v) >= INCIDENT_KEYS and isinstance(v['seen'], (int, float)),
     )
     return {name: {k: v for k, v in part.items() if keep[name](v)} for name, part in parts.items()}

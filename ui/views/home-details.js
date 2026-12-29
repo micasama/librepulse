@@ -11,7 +11,7 @@ import { pref } from '../core/prefs.js';
 import { icon, tileIcon } from '../core/icons.js';
 import { chip, deviceBadge, deviceName, proofLevel, unit, verdictButtons, deskButtons, ignorePortsButton } from '../components/ui.js';
 import { outageToWatch, outageWatchCount, OUTAGE_THRESHOLDS } from '../components/faceplate.js';
-import { broadcast, loopLink, loopNotes, loopTodo, loopsToSee, restlessTrees, startedAt } from '../core/loops.js';
+import { broadcast, followLink, loopLink, loopNotes, loopTodo, loopsToSee, restlessTrees, startedAt } from '../core/loops.js';
 import { treeAlert } from '../components/tree-alert.js';
 import { collect, suspicion } from './findings.js';
 import { isIgnored, powerWanted, wantedSwitches, wantedModels, slowVerdict, deskSwitches, ignoredPorts, isPortIgnored } from '../core/choices.js';
@@ -87,7 +87,7 @@ function loopRow(x) {
   const flaps = x.forward_transitions_24h ? t('home.loops.transitions', { count: x.forward_transitions_24h }) : '';
   const notes = loopNotes(x);
   const time = ended ? t('home.loops.over', { from: startedAt(x.since), to: startedAt(x.ended_at) }) : x.since ? `${t('loops.since')} ${startedAt(x.since)}` : '';
-  return row(loopLink(x), level, html`<td><a href="${loopLink(x)}"><b>${x.switch}</b></a><small class="sub">${x.port_id ? `${t('loops.port', { port: x.port })}${x.description ? ` · ${x.description}` : ''}` : t('home.loops.port_unknown')}</small></td>
+  return row(followLink(x), level, html`<td><a href="${followLink(x)}"><b>${x.switch}</b></a><small class="sub">${x.port_id ? `${t('loops.port', { port: x.port })}${x.description ? ` · ${x.description}` : ''}` : t('home.loops.port_unknown')}</small></td>
     <td>${x.connected_to || (x.desk_switch ? t('home.loops.desk') : '—')}${x.mac_count ? html`<small class="sub">${t('home.loops.macs', { count: x.mac_count })}</small>` : ''}</td>
     <td class="num nowrap">${x.broadcast_per_second ? chip(level, broadcast(x.broadcast_per_second)) : '—'}${x.usual_broadcast_per_second !== null ? html`<small class="sub">${t('loops.usual', { rate: number(x.usual_broadcast_per_second, 0) })}</small>` : ''}</td>
     <td>${x.topology_changes_1h ? t('loops.topology', { count: x.topology_changes_1h }) : '—'}${flaps ? html`<small class="sub">${flaps}</small>` : ''}</td>

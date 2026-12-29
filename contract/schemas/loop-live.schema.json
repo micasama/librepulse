@@ -1,0 +1,260 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/loop-live.schema.json",
+ "title": "Close readings of a loop while it lasts (since 1.8.0)",
+ "description": "Written by `watch-loops`, every 15 seconds while a probable storm lasts; absent or old when there is none.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "type": "string",
+   "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+  },
+  "document": {
+   "const": "loop_live"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "items": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "id of the loop in the `loops` document"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "running",
+       "calm",
+       "stopped"
+      ],
+      "description": "calm: nothing left on the ports, still read for 10 minutes; stopped: no longer read"
+     },
+     "started_at": {
+      "$ref": "common.schema.json#/$defs/unix_time"
+     },
+     "read_at": {
+      "anyOf": [
+       {
+        "$ref": "common.schema.json#/$defs/unix_time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "last reading"
+     },
+     "every_seconds": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "calm_since": {
+      "anyOf": [
+       {
+        "$ref": "common.schema.json#/$defs/unix_time"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "quiet": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "readings in a row without the storm"
+     },
+     "switches": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "device_id": {
+         "$ref": "common.schema.json#/$defs/device_id"
+        },
+        "answers": {
+         "type": "boolean"
+        },
+        "answered_at": {
+         "anyOf": [
+          {
+           "$ref": "common.schema.json#/$defs/unix_time"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "device_id",
+        "answers",
+        "answered_at"
+       ]
+      }
+     },
+     "ports": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "port_id": {
+         "$ref": "common.schema.json#/$defs/port_id"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "up",
+          "down",
+          ""
+         ]
+        }
+       },
+       "required": [
+        "port_id",
+        "status"
+       ]
+      }
+     },
+     "readings": {
+      "type": "array",
+      "description": "480 at most",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "at": {
+         "$ref": "common.schema.json#/$defs/unix_time"
+        },
+        "ports": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "port_id": {
+            "$ref": "common.schema.json#/$defs/port_id"
+           },
+           "received_per_second": {
+            "anyOf": [
+             {
+              "type": "number",
+              "minimum": 0
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "sent_per_second": {
+            "anyOf": [
+             {
+              "type": "number",
+              "minimum": 0
+             },
+             {
+              "type": "null"
+             }
+            ]
+           }
+          },
+          "required": [
+           "port_id",
+           "received_per_second",
+           "sent_per_second"
+          ]
+         }
+        }
+       },
+       "required": [
+        "at",
+        "ports"
+       ]
+      }
+     },
+     "events": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "at": {
+         "$ref": "common.schema.json#/$defs/unix_time"
+        },
+        "kind": {
+         "type": "string",
+         "description": "one of: silent, answers, calm, again, port_up, port_down (new kinds may come: skip those you do not know)"
+        },
+        "device_id": {
+         "anyOf": [
+          {
+           "$ref": "common.schema.json#/$defs/device_id"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "switch": {
+         "type": "string"
+        },
+        "port": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string",
+         "description": "unused"
+        },
+        "value": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "number the event speaks of"
+        }
+       },
+       "required": [
+        "at",
+        "kind",
+        "device_id",
+        "switch",
+        "port",
+        "name",
+        "value"
+       ]
+      }
+     }
+    },
+    "required": [
+     "id",
+     "state",
+     "started_at",
+     "read_at",
+     "every_seconds",
+     "calm_since",
+     "quiet",
+     "switches",
+     "ports",
+     "readings",
+     "events"
+    ]
+   }
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "items"
+ ]
+}
