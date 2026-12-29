@@ -269,16 +269,16 @@ class SpanningTree(unittest.TestCase):
         return found
 
     def test_changes_day_and_night(self):
-        (found,) = self.replay(lambda s: s % 180 == 0)
+        (found,) = self.replay(lambda s: s % 120 == 0)
         self.assertEqual((found['root'], found['root_device_id'], found['switches']), ('sw-1', 1, 3))
-        self.assertEqual((found['changes_24h'], found['every_seconds'], found['hours_moving']), (480, 180, 24))
+        self.assertEqual((found['changes_24h'], found['hours_moving']), (720, 24))
 
     def test_working_hours_only(self):
         self.assertEqual(self.replay(lambda s: 7 * 3600 <= s < 19 * 3600), [])  # one a minute, but not at night
         self.assertEqual(self.replay(lambda s: s % 1200 == 0), [])  # 3 an hour: not worth a line
 
     def test_not_before_a_whole_night_was_read(self):
-        self.assertEqual(self.replay(lambda s: s % 180 == 0, hours=19), [])
+        self.assertEqual(self.replay(lambda s: s % 120 == 0, hours=19), [])
 
     def test_repaired(self):
         this = NOW // 3600
@@ -288,11 +288,11 @@ class SpanningTree(unittest.TestCase):
 
     def test_one_switch_does_not_decide_for_the_tree(self):
         restarted = lambda total, at: total % 700  # noqa: E731
-        (found,) = self.replay(lambda s: s % 180 == 0, totals={2: restarted})
-        self.assertEqual(found['changes_24h'], 480)
+        (found,) = self.replay(lambda s: s % 120 == 0, totals={2: restarted})
+        self.assertEqual(found['changes_24h'], 720)
         self.assertEqual(self.replay(lambda s: False, totals={2: lambda t, at: at // 60}), [])
-        (found,) = self.replay(lambda s: s % 180 == 0, reachable=lambda dev, at: dev != 3)
-        self.assertEqual(found['changes_24h'], 480)
+        (found,) = self.replay(lambda s: s % 120 == 0, reachable=lambda dev, at: dev != 3)
+        self.assertEqual(found['changes_24h'], 720)
 
     def test_memory_is_kept_by_its_validator(self):
         entry = ST.count(ST.count(None, 5, NOW), 9, NOW + POLL)

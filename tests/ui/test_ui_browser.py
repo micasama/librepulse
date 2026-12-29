@@ -1454,7 +1454,7 @@ class Browser(unittest.TestCase):
         tile.click()
         page.wait_for_selector('#tile-detail.open')
         box = page.locator('.tree-alert')
-        for words in ('Le spanning tree bouge trop', '612 changements en 24 h', 'la nuit aussi'):
+        for words in ('Le spanning tree bouge trop', '612 changements reçus en 24 h', 'la nuit aussi'):
             self.assertIn(words, box.inner_text())
         box.locator('summary').first.click()
         self.assertIn('racine', box.inner_text())

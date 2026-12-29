@@ -5,7 +5,7 @@
 
 import { html } from '../core/html.js';
 import { t } from '../core/i18n.js';
-import { duration, number } from '../core/format.js';
+import { number } from '../core/format.js';
 import { DEVICE_TYPES } from '../core/api.js';
 import { deskText } from '../components/ui.js';
 import { tile as pastelTile } from '../components/tiles.js';
@@ -122,7 +122,7 @@ function make(id, doc, { endpoints, firewalls, loops, ups }, open, fixed) {
       const probable = probableLoops(loops);
       const [tree] = restlessTrees(loops);
       if (tree && !list.length) {
-        return tile(id, tree.changes_24h, t('home.tile.tree_changes', { count: tree.changes_24h }), options({ note: t('loops.tree.every', { every: duration(tree.every_seconds) }), level: 'warning', clickable: true }));
+        return tile(id, tree.changes_24h, t('home.tile.tree_changes', { count: tree.changes_24h }), options({ note: t('loops.tree.night'), level: 'warning', clickable: true }));
       }
       const seen = probable.length ? probable : list;
       const text = t(`home.tile.${probable.length ? 'loops' : 'loops_possible'}`, { count: seen.length });

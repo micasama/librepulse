@@ -399,12 +399,7 @@
      "changes_24h": {
       "type": "integer",
       "minimum": 0,
-      "description": "topology changes in 24 hours, median of the switches of the tree"
-     },
-     "every_seconds": {
-      "type": "integer",
-      "minimum": 0,
-      "description": "average time between two changes"
+      "description": "topology changes received by a switch in 24 hours, median of the switches of the tree; many switches count one change several times"
      },
      "hours_read": {
       "type": "integer",
@@ -415,7 +410,7 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 24,
-      "description": "hours, of those read, with at least 3 changes"
+      "description": "hours, of those read, with at least 5 changes"
      },
      "switches": {
       "type": "integer",
@@ -444,7 +439,6 @@
     },
     "required": [
      "changes_24h",
-     "every_seconds",
      "hours_read",
      "hours_moving",
      "switches",

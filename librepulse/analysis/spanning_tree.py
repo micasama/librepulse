@@ -4,10 +4,11 @@ At each change every switch forgets its MAC table and floods the network until i
 is one change (when its port is not an « edge » port), so a network changes during the day; a network that changes as much at
 night has a faulty device or a switch that restarts, not users.
 
-LibreNMS counts the changes of each switch, and all the switches of a tree count the same ones: the median of a tree is its
-number of changes, whatever a switch that restarted or did not answer says. By hour, over 24 hours, so that nothing has to be
-known of the opening hours or of the time zone. LibreNMS does not say by which port a change comes in: only the switches do,
-and the page gives the commands to read it, starting at the root of the tree.
+LibreNMS has the counter of each switch. All the switches of a tree see the same changes, but many of them count one change
+several times (once per message received, 2 to 5 on a real network): the number says how restless the tree is, never how many
+events there were. The median of a tree is taken, whatever a switch that restarted or did not answer says. By hour, over 24
+hours, so that nothing has to be known of the opening hours or of the time zone. LibreNMS does not say by which port a change
+comes in: only the switches do, and the page gives the commands to read it, starting at the root of the tree.
 
 Pure functions: no database, no clock, no file.
 
@@ -22,8 +23,8 @@ from typing import Any
 HOUR = 3600
 HOURS = 24
 MIN_HOURS = 20  # hours read out of the last 24 before anything is said: a night has to be in them
-MIN_PER_HOUR = 10  # on average
-MOVING = 3  # an hour with that many changes is an hour that moves
+MIN_PER_HOUR = 20  # on average, repeats included
+MOVING = 5  # an hour with that many changes is an hour that moves
 MOVING_SHARE = 0.9  # of the hours read
 LATEST_HOURS = 2  # nothing for that long: repaired
 MAX_GAP = 3900  # longer between two readings: nobody knows in which hour the changes were
@@ -51,7 +52,7 @@ def _by_hour(entries: list[dict[str, Any]], now: int) -> dict[int, float]:
 
 
 def restless(hours: dict[int, float], now: int) -> dict[str, Any] | None:
-    """{changes_24h, every_seconds, hours_read, hours_moving} when the tree keeps changing, day and night."""
+    """{changes_24h, hours_read, hours_moving} when the tree keeps changing, day and night."""
     if len(hours) < MIN_HOURS:
         return None
     moving = [h for h, n in hours.items() if n >= MOVING]
@@ -62,7 +63,6 @@ def restless(hours: dict[int, float], now: int) -> dict[str, Any] | None:
         return None
     return dict(
         changes_24h=round(changes * HOURS / len(hours)),
-        every_seconds=round(len(hours) * HOUR / changes),
         hours_read=len(hours),
         hours_moving=len(moving),
     )

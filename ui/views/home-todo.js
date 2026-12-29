@@ -33,7 +33,7 @@ export function problems(switches, loops = null) {
   // the root is where to start looking: the box under the « Boucles » tile says how
   const trees = restlessTrees(loops).map((x) => ({ x, sw: switches.find((s) => s.device_id === x.root_device_id) })).filter(({ sw }) => sw)
     .map(({ x, sw }) => ({ level: 'warning', rank: 3, weight: 0, sw, text: `${t('loops.tree.title')} · ${t('loops.tree.count', { count: number(x.changes_24h) })}`,
-      more: t('loops.tree.every', { every: duration(x.every_seconds) }), href: link(['switch', sw.device_id]) }));
+      more: t('loops.tree.night'), href: link(['switch', sw.device_id]) }));
   const rows = switches.flatMap((sw) => {
     const at = (port) => link(['switch', sw.device_id], port ? { port } : {});
     if (!sw.reachable) {

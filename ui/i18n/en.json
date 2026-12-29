@@ -981,9 +981,8 @@
   "reading_lost": "the switch no longer answers, last known values",
   "tree": {
    "title": "The spanning tree changes too often",
-   "count": "{count} changes in 24 h",
-   "every": "one every {every}",
-   "rhythm": "About one change every {every}, in {moving} of the last {read} hours read: at night too. So these are not computers being switched on, but a faulty device or a switch that restarts.",
+   "count": "{count} changes received in 24 h",
+   "rhythm": "The switches receive changes in {moving} of the last {read} hours read: at night too. So these are probably not computers being switched on, but a faulty device, a damaged cable or a switch that restarts. One change may be counted several times.",
    "effect": {
     "one": "At each change, the switch forgets its MAC addresses and sends everything everywhere until it has learnt them again.",
     "other": "At each change, the {count} switches forget their MAC addresses and send everything everywhere until they have learnt them again."
@@ -995,7 +994,8 @@
    "source": "The source is the port that starts the change instead of receiving it, or the one that leads to a switch you cannot open.",
    "fix": "On that port, check the device, its cable and its power supply.",
    "read_only": "These commands only read, they change nothing on the switches.",
-   "no_commands": "LibrePulse has no commands for the brand of these switches: look for « topology change » in their documentation."
+   "no_commands": "LibrePulse has no commands for the brand of these switches: look for « topology change » in their documentation.",
+   "night": "night and day"
   }
  },
  "findings": {

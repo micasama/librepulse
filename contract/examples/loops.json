@@ -143,7 +143,6 @@
  "spanning_tree": [
   {
    "changes_24h": 612,
-   "every_seconds": 141,
    "hours_read": 24,
    "hours_moving": 24,
    "switches": 3,

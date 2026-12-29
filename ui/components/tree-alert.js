@@ -5,7 +5,7 @@
 
 import { html } from '../core/html.js';
 import { t } from '../core/i18n.js';
-import { duration, number } from '../core/format.js';
+import { number } from '../core/format.js';
 import { link } from '../core/router.js';
 import { chip } from './ui.js';
 import { family, familyName, treeCommands } from './commands.js';
@@ -20,7 +20,7 @@ export function treeAlert(x, switches) {
   const root = switches.find((s) => s.device_id === x.root_device_id);
   const names = families(switches, root);
   return html`<section class="alert-box tree-alert"><b>${t('loops.tree.title')}</b> ${chip('warning', t('loops.tree.count', { count: number(x.changes_24h) }))}
-    <p>${t('loops.tree.rhythm', { every: duration(x.every_seconds), moving: x.hours_moving, read: x.hours_read })} ${t('loops.tree.effect', { count: x.switches })}</p>
+    <p>${t('loops.tree.rhythm', { moving: x.hours_moving, read: x.hours_read })} ${t('loops.tree.effect', { count: x.switches })}</p>
     <details class="who-how"><summary>${t('loops.tree.how')}</summary><ol>
       <li>${root ? html`${t('loops.tree.start')} <a href="${link(['switch', root.device_id])}"><b>${root.name}</b></a>.` : t('loops.tree.start_unknown')}</li>
       <li>${t('loops.tree.follow')}</li><li>${t('loops.tree.source')}</li><li>${t('loops.tree.fix')}</li></ol>

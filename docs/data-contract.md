@@ -199,8 +199,8 @@ lists the links that carry it, never its source. `reading_lost`: the switch stop
 for an hour. `usual_*` is the average of about 7 days, `null` during the first hour. `ports_counted` at 0 means that no
 switch counts the broadcast: silence then proves nothing. `stranger` depends on the MAC tables, read at each discovery
 (6 hours by default): it is often missing at the beginning of a loop.
-`spanning_tree` (`librepulse/analysis/spanning_tree.py`): a tree that changes at least 10 times an hour on average, in 9 hours out of 10,
-over the last 24 full hours; the median of its switches is counted, since they all see the same changes. Empty until 20 of these hours were
+`spanning_tree` (`librepulse/analysis/spanning_tree.py`): a tree that changes at least 20 times an hour on average, in 9 hours out of 10,
+over the last 24 full hours; the median of its switches is counted, since they all see the same changes (many count one change several times). Empty until 20 of these hours were
 read. LibreNMS does not say by which port a change comes in: the interface gives the commands that do, starting at the root.
 
 ## Changes from 2.10.1

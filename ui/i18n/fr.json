@@ -981,9 +981,8 @@
   "reading_lost": "le switch ne répond plus, dernières valeurs connues",
   "tree": {
    "title": "Le spanning tree bouge trop",
-   "count": "{count} changements en 24 h",
-   "every": "un toutes les {every}",
-   "rhythm": "Un changement toutes les {every} environ, pendant {moving} des {read} dernières heures relevées : la nuit aussi. Ce ne sont donc pas des postes que l'on allume, mais un appareil en défaut ou un switch qui redémarre.",
+   "count": "{count} changements reçus en 24 h",
+   "rhythm": "Les switchs reçoivent des changements pendant {moving} des {read} dernières heures relevées : la nuit aussi. Ce ne sont donc sans doute pas des postes que l'on allume, mais un appareil en défaut, un câble abîmé ou un switch qui redémarre. Un même changement peut être compté plusieurs fois.",
    "effect": {
     "one": "À chaque changement, le switch oublie ses adresses MAC et envoie tout partout, le temps de les réapprendre.",
     "other": "À chaque changement, les {count} switchs oublient leurs adresses MAC et envoient tout partout, le temps de les réapprendre."
@@ -995,7 +994,8 @@
    "source": "La source est le port qui déclenche le changement au lieu de le recevoir, ou celui qui mène à un switch que vous ne pouvez pas ouvrir.",
    "fix": "Sur ce port, vérifiez l'appareil branché, son câble et son alimentation.",
    "read_only": "Ces commandes lisent seulement, elles ne changent rien sur les switchs.",
-   "no_commands": "LibrePulse n'a pas de commandes pour la marque de ces switchs : cherchez « topology change » dans leur documentation."
+   "no_commands": "LibrePulse n'a pas de commandes pour la marque de ces switchs : cherchez « topology change » dans leur documentation.",
+   "night": "la nuit comme le jour"
   }
  },
  "findings": {
