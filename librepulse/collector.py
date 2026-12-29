@@ -256,8 +256,9 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
     )
     writer.write('access_points', 'access-points.json', dict(items=ap_items))
     T.attach_access_points(switches, ap_items)
-    links = T.link_map(switches, wiring)
-    loops, details, loops_memory = _loops(lnms, conf, switches, links['links'], mem.load(M.LOOPS), now)
+    # drawn a first time for the way of the loops only: the map itself comes last, once the switches are sorted
+    links = T.link_map(switches, wiring)['links']
+    loops, details, loops_memory = _loops(lnms, conf, switches, links, mem.load(M.LOOPS), now)
     writer.write('loops', 'loops.json', loops)
     writer.write('loop_details', 'loop-details.json', dict(items=details))
     for sw in switches:
@@ -294,7 +295,7 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
     writer.write('equipment', 'equipment.json', dict(equipment=equipment))
     brands = {x['brand'] for x in ups + equipment} | inputs.brands(os.path.join(opt.data_dir, 'corrections.json'))
     writer.write('brands', 'brands.json', dict(brands=logos(librenms_dir, brands)))
-    writer.write('links', 'links.json', links)
+    writer.write('links', 'links.json', T.link_map(switches, wiring))
 
     traffic = T.traffic_history(
         mem.load(M.TRAFFIC).get('points', []),

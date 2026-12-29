@@ -31,8 +31,9 @@ BENCH = os.path.join(ROOT, 'bench')
 DOCUMENTS = {
     'meta', 'schema', 'anomalies', 'switches', 'faceplate', 'links', 'access_points', 'endpoints', 'vlans', 'networks',
     'traffic', 'corrections', 'firewalls', 'loops', 'ups', 'equipment', 'brands', 'programs', 'program_settings',
+    'loop_details',
 }  # fmt: skip
-NAMES = {'access_points': 'access-points', 'program_settings': 'program-settings'}
+NAMES = {'access_points': 'access-points', 'loop_details': 'loop-details', 'program_settings': 'program-settings'}
 
 
 def run(*args):
@@ -275,6 +276,9 @@ class Bench(unittest.TestCase):
         self.assertEqual((loop['broadcast_per_second'], loop['usual_broadcast_per_second']), (18_400, 40))
         self.assertEqual((loop['topology_changes_1h'], loop['stranger']), (14, dict(name='core-1', role='gateway')))
         self.assertEqual([(t['switch'], t['to']) for t in docs['loops.json']['transit']], [('core-1', 'sw-hq-1')])
+        (way,) = docs['loop-details.json']['items']
+        self.assertEqual((way['id'], way['kind']), (loop['id'], 'port'))
+        self.assertEqual(way['switches'][-1]['device_id'], loop['device_id'])
         port = next(p for p in docs[f'devices/{loop["device_id"]}.json']['ports'] if p['port_id'] == loop['port_id'])
         self.assertEqual(port['broadcast_in_per_second'], 18_400)
 

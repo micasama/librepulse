@@ -33,6 +33,7 @@ DOCUMENTS_NOT_COMPARED = {
     'corrections.json',
     'firewalls.json',
     'loops.json',
+    'loop-details.json',
     'ups.json',
     'equipment.json',
     'brands.json',
