@@ -437,7 +437,6 @@ VM_PREFIXES = (
     'bc2411',
     '001dd8',  # Microsoft System Center (SCVMM)
     '506b8d',  # Nutanix AHV
-    '506b8d',
 )
 # devices.type of LibreNMS -> device type
 LIBRENMS_TYPES = {

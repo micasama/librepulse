@@ -3,7 +3,7 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
-## À venir (3.3)
+## 3.3.0 — 29/12/2026
 
 **Nouveau**
 - **Santé du réseau** : un bilan des switchs et du réseau, refait tout seul à chaque collecte, dès l'installation. Il range ce qu'il trouve en
@@ -63,6 +63,10 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   FortiGate reconnu aussi sous les écritures « FGT » et « FortiWiFi ».
 - **Impression** : le bandeau d'actualités ne sort plus sur le papier.
 - **Guide** (page « Documentation ») : les listes s'affichent en listes, elles étaient collées en un seul paragraphe.
+- **Carte** : la recherche garde l'appareil trouvé en évidence quand la carte se redessine (nouvelles données, autre filtre).
+- **Fiche d'un serveur** : elle s'ouvre même si le fichier des programmes à surveiller est illisible.
+- **Suivi d'une boucle** : les heures de la courbe ne se répètent plus et la dernière n'est plus coupée.
+- **Accueil** : les huit vignettes de départ tiennent sur une ligne ; « 1 erreur/s » s'écrit au singulier.
 
 ## 3.2.1 — 28/12/2026
 

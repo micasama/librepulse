@@ -53,7 +53,7 @@ body.mode-org .tile-add:is(:hover, :focus-visible) { background: rgba(79, 140, 2
 .muted-text { color: var(--muted); }
 
 /* tiles (« vignettes »): one bright pastel each, gradient of that colour, big tilted picture as a watermark */
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 18px; align-items: stretch; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 14px; margin-bottom: 18px; align-items: stretch; }
 .tile { --p: #a5b4fc; --c: var(--p); position: relative; overflow: hidden; border-radius: 16px; padding: 16px 18px; min-height: 96px;
   display: flex; flex-direction: column; justify-content: center;
   background: radial-gradient(140% 120% at 100% 100%, color-mix(in srgb, var(--c) 30%, transparent), transparent 62%),

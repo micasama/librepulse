@@ -828,7 +828,10 @@
   "free_never": "never seen up:",
   "todo": {
    "unreachable_since": "unreachable for {ago}",
-   "errors": "{port}: {rate} errors/s",
+   "errors": {
+    "one": "{port}: {rate} error/s",
+    "other": "{port}: {rate} errors/s"
+   },
    "outages": {
     "one": "{port}: {count} outage in 24 h",
     "other": "{port}: {count} outages in 24 h"
@@ -1241,8 +1244,14 @@
     "one": "{count} outage, last {last}",
     "other": "{count} outages, last {last}"
    },
-   "errors": "{rate} errors/s · {ratio} of packets",
-   "stale_errors": "{rate} errors/s frozen since the port went down ({since})",
+   "errors": {
+    "one": "{rate} error/s · {ratio} of packets",
+    "other": "{rate} errors/s · {ratio} of packets"
+   },
+   "stale_errors": {
+    "one": "{rate} error/s frozen since the port went down ({since})",
+    "other": "{rate} errors/s frozen since the port went down ({since})"
+   },
    "unused": {
     "one": "down for {count} day",
     "other": "down for {count} days"
@@ -5011,7 +5020,10 @@
    "stp_seen": "{count} a day"
   },
   "value": {
-   "port_errors": "{value} errors/s",
+   "port_errors": {
+    "one": "{value} error/s",
+    "other": "{value} errors/s"
+   },
    "port_outages": "{value} outages in 24 h",
    "half_duplex": "{value} Mb/s",
    "since": "since {date}",

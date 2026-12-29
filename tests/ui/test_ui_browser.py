@@ -4966,6 +4966,17 @@ class Browser(unittest.TestCase):
         self.assertEqual(result, dict(problems=[], kept=dict(x=12, y=34)))
         page.context.close()
 
+    def test_map_search_stays_after_a_redraw(self):
+        """The devices found by the search stay lit when the map is drawn again (device moved, box ticked)."""
+        page = self.page('en-GB')
+        self.visit(page, '#/map')
+        page.locator('#map-search').fill('sw-hq-1')
+        expect(page.locator('.map-node.found')).to_have_count(1)
+        self.assertGreater(page.locator('.map-node.pale').count(), 0)
+        page.locator('#map-external').click()
+        expect(page.locator('.map-node.found')).to_have_count(1)
+        page.context.close()
+
     def test_map_neighbours_and_proofs(self):
         """Pointing at a switch keeps its neighbours sharp and lists them; a deduced link says what proves it, and a
         link nothing confirms is counted, not drawn."""

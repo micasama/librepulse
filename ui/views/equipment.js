@@ -8,7 +8,7 @@
 
 import { html, render } from '../core/html.js';
 import { t } from '../core/i18n.js';
-import { load, loadOptional } from '../core/data.js';
+import { load, loadOptional, DataError } from '../core/data.js';
 import { link } from '../core/router.js';
 import { bitRate, dateTime, duration, number, speed, time } from '../core/format.js';
 import { icon, tileIcon } from '../core/icons.js';
@@ -150,7 +150,7 @@ function page(m, endpoints, settings) {
 async function showOne(main, asked, list, endpoints) {
   const one = list.find((m) => m.members.some((x) => String(x.device_id) === asked));   // the card leads to its server
   const back = { href: link(['equipment'], one ? { kind: tabsOf(one)[0] } : {}), text: t('equipment.back') };
-  const settings = one && one.programs ? await loadOptional('program_settings') : null;
+  const settings = one && one.programs ? await loadOptional('program_settings').catch((error) => { if (!(error instanceof DataError)) throw error; return null; }) : null;
   setHeader(one ? { title: machineName(one), subtitle: [machineModel(one), one.members[0].address, one.members[0].polled_at ? t('ups.read_at', { time: time(one.members[0].polled_at) }) : ''].filter(Boolean).join(' · '), back }
     : { title: t('nav.equipment'), subtitle: '', back });
   render(main, one ? html`${page(one, endpoints, settings)}${rackDefs}` : html`<section class="card">${empty(t('equipment.gone'))}<a class="button ghost" href="${back.href}">${back.text}</a></section>`);

@@ -828,7 +828,10 @@
   "free_never": "jamais vus actifs :",
   "todo": {
    "unreachable_since": "injoignable depuis {ago}",
-   "errors": "{port} : {rate} erreurs/s",
+   "errors": {
+    "one": "{port} : {rate} erreur/s",
+    "other": "{port} : {rate} erreurs/s"
+   },
    "outages": {
     "one": "{port} : {count} coupure en 24 h",
     "other": "{port} : {count} coupures en 24 h"
@@ -1241,8 +1244,14 @@
     "one": "{count} coupure, dernière le {last}",
     "other": "{count} coupures, dernière le {last}"
    },
-   "errors": "{rate} erreurs/s · {ratio} des paquets",
-   "stale_errors": "{rate} erreurs/s figées depuis l'extinction du port ({since})",
+   "errors": {
+    "one": "{rate} erreur/s · {ratio} des paquets",
+    "other": "{rate} erreurs/s · {ratio} des paquets"
+   },
+   "stale_errors": {
+    "one": "{rate} erreur/s figée depuis l'extinction du port ({since})",
+    "other": "{rate} erreurs/s figées depuis l'extinction du port ({since})"
+   },
    "unused": {
     "one": "éteint depuis {count} jour",
     "other": "éteint depuis {count} jours"
@@ -5011,7 +5020,10 @@
    "stp_seen": "{count} par jour"
   },
   "value": {
-   "port_errors": "{value} erreurs/s",
+   "port_errors": {
+    "one": "{value} erreur/s",
+    "other": "{value} erreurs/s"
+   },
    "port_outages": "{value} coupures en 24 h",
    "half_duplex": "{value} Mb/s",
    "since": "depuis {date}",

@@ -29,10 +29,10 @@ function findingDetail(f) {
       return t('findings.detail.outages', { count: f.outages_24h, last: dateTime(f.last_outage_at) })
         + (f.watch ? ` · ${code('watch', f.watch.reason)}` : '');
     case 'errors':
-      return t('findings.detail.errors', { rate: number(f.errors_per_second, 1), ratio: percent(f.error_ratio_percent, 2) })
+      return t('findings.detail.errors', { count: f.errors_per_second, rate: number(f.errors_per_second, 1), ratio: percent(f.error_ratio_percent, 2) })
         + (f.speed_bps ? ` · ${speed(f.speed_bps)} ${f.duplex ? code('duplex', f.duplex) : ''}` : '');
     case 'stale_errors':
-      return t('findings.detail.stale_errors', { rate: number(f.errors_per_second, 1), since: relative(f.status_changed_at) });
+      return t('findings.detail.stale_errors', { count: f.errors_per_second, rate: number(f.errors_per_second, 1), since: relative(f.status_changed_at) });
     case 'unused':
       return f.never_up ? t('findings.detail.never_up') : t('findings.detail.unused', { count: f.idle_days });
     case 'desk_switch':
