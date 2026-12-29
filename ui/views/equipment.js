@@ -32,6 +32,7 @@ import { boxDrawing, hasBox, isAccessPoint, isListed, printerDrawing } from '../
 import { bindLinks, cables, linesOf } from '../components/machine-links.js';
 import { rackDefs } from '../components/rack-parts.js';
 import { dhcpScopes, guestList, meters, osDetail, osName, systemCard, systemFacts, virtualTag } from '../components/system-card.js';
+import { bindPrograms, programsPart } from '../components/programs.js';
 import { show as showUps } from './ups.js';
 import { show as showAccessPoints } from './access-points.js';
 
@@ -135,25 +136,27 @@ function members(m, endpoints) {
 // « Windows Server 2022 · 21H2 · build 20348 », its meters and its facts
 const systemPart = (m, endpoints) => (m.os && m.detailed ? html`<div class="eq-system"><header>${osIcon(m.os.family, 30)}<div class="os-id"><b>${osName(m.os)}</b><small>${osDetail(m.os)}</small></div>${virtualTag(m.os)}</header>${meters(m)}${systemFacts(m, placeOf(m.members[0], endpoints))}</div>` : '');
 
-function page(m, endpoints) {
+function page(m, endpoints, settings) {
   const drawn = drawingOf(m);
   const lines = linesOf(m, endpoints);
   return html`<section class="card ups-card eq-card eq-alone level-${levelOf(m.alert)}">${head(m, true)}${old(m)}${m.detailed ? '' : html`<p class="note">${t(drawn ? 'equipment.ping_drawn' : 'equipment.ping_help')}</p>`}
     ${drawing(m, true)}${drawn ? html`<p class="note rk-note">${t(isGenerated(m) ? 'equipment.made_note' : 'equipment.indicative')}</p>` : ''}${lines.some((l) => l.place) ? cables(m, lines) : ''}${opens(m) ? html`<div class="rk-views eq-inside${m.reachable ? '' : ' away'}"><figure>${inside(m)}<figcaption>${t('equipment.side.inside')}</figcaption></figure></div>` : ''}${drawn && !m.os ? gauges(m, true) : ''}
-    ${systemPart(m, endpoints)}${dhcpScopes(m, true)}${guestList(m)}
+    ${systemPart(m, endpoints)}${programsPart(m, settings)}${dhcpScopes(m, true)}${guestList(m)}
     ${m.volumes.length ? html`<h3 class="eq-title">${t('equipment.volumes')}</h3>${volumes(m)}` : ''}
     ${diskTable(m)}${portTable(m)}${facts(m)}${lines.some((l) => l.place) ? '' : members(m, endpoints)}
     ${m.serial || m.cpu_model ? html`<p class="ups-facts eq-foot">${[m.cpu_model, m.serial && t('equipment.serial', { serial: m.serial })].filter(Boolean).join(' · ')}</p>` : ''}</section>`;
 }
 
-function showOne(main, asked, list, endpoints) {
+async function showOne(main, asked, list, endpoints) {
   const one = list.find((m) => m.members.some((x) => String(x.device_id) === asked));   // the card leads to its server
   const back = { href: link(['equipment'], one ? { kind: tabsOf(one)[0] } : {}), text: t('equipment.back') };
+  const settings = one && one.programs ? await loadOptional('program_settings') : null;
   setHeader(one ? { title: machineName(one), subtitle: [machineModel(one), one.members[0].address, one.members[0].polled_at ? t('ups.read_at', { time: time(one.members[0].polled_at) }) : ''].filter(Boolean).join(' · '), back }
     : { title: t('nav.equipment'), subtitle: '', back });
-  render(main, one ? html`${page(one, endpoints)}${rackDefs}` : html`<section class="card">${empty(t('equipment.gone'))}<a class="button ghost" href="${back.href}">${back.text}</a></section>`);
+  render(main, one ? html`${page(one, endpoints, settings)}${rackDefs}` : html`<section class="card">${empty(t('equipment.gone'))}<a class="button ghost" href="${back.href}">${back.text}</a></section>`);
   applyWidths(main);
   bindFollowed(main, () => one);
+  if (one) bindPrograms(main, one, list);
   return one ? bindLinks(main, () => one, endpoints) : undefined;
 }
 

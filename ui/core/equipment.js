@@ -11,8 +11,11 @@ import { offline, withChoices } from './alerts.js';
 // Keys of the contract 1.6.0, absent from the document of an older engine.
 const SINCE_1_6 = { os: null, memory_pools: [], ports: [], outages_30d: null, dhcp: [], guests: [], sessions: null, processes: null, consumables: [] };
 
-// When the machine or its management card stopped answering: another outage is another alert.
+const PROGRAM_STATES = { program: 'stopped', program_memory: 'memory', software: 'missing' };
+export const programFaulty = (i) => Object.values(PROGRAM_STATES).includes(i.state);
+// When the machine, its management card or a program stopped: another outage is another alert.
 const since = (m, r) => {
+  if (PROGRAM_STATES[r.code]) return Math.max(0, ...(m.programs ? m.programs.items : []).filter((i) => i.state === PROGRAM_STATES[r.code]).map((i) => i.since)) || null;
   const down = m.members.filter((x) => !x.reachable && (r.code === 'offline') === (x.device_id === m.device_id)).map((x) => x.down_since);
   return r.code.endsWith('offline') && down.length ? Math.max(...down) || null : null;
 };
@@ -22,7 +25,7 @@ export async function loadEquipment() {
   try {
     const doc = await loadOptional('equipment');
     if (!doc || !Array.isArray(doc.equipment)) return null;
-    return { ...doc, equipment: doc.equipment.map((m) => withChoices({ ...SINCE_1_6, ...m, reasons: m.reasons.map((r) => ({ ...r, since: since(m, r) })) }, describe)) };
+    return { ...doc, equipment: doc.equipment.map((m) => withChoices({ ...SINCE_1_6, programs: null, ...m, reasons: m.reasons.map((r) => ({ ...r, since: since(m, r) })) }, describe)) };
   } catch (error) {
     if (!(error instanceof DataError)) throw error;
     return null;
@@ -57,7 +60,7 @@ export function machineHealth(m) {
   return { level: levelOf(m.alert), text: t(`equipment.health.${m.detailed || m.alert !== 'unknown' ? m.alert : 'ping'}`) };
 }
 
-const REASONS = ['offline', 'card_offline', 'disk', 'array', 'supply', 'fan', 'module', 'processor', 'sectors', 'endurance', 'temperature', 'volume', 'licences', 'toner', 'paper', 'state'];
+const REASONS = ['offline', 'card_offline', 'disk', 'array', 'supply', 'fan', 'module', 'processor', 'sectors', 'endurance', 'temperature', 'volume', 'licences', 'toner', 'paper', 'state', 'program', 'program_memory', 'software'];
 // « 1 disque en défaut : Disk 3 »
 export function reasonText(reason) {
   if (!REASONS.includes(reason.code)) return reason.code;
@@ -65,6 +68,8 @@ export function reasonText(reason) {
   if (reason.code.endsWith('offline') || !reason.names.length) return text;
   return t('equipment.reason_names', { reason: text, names: `${reason.names.join(', ')}${reason.count > reason.names.length ? '…' : ''}` });
 }
+// The watched programs to be looked at, those of an ignored alert left out: [{ code, item }].
+export const programsToWatch = (m) => m.reasons.filter((r) => PROGRAM_STATES[r.code]).flatMap((r) => (m.programs ? m.programs.items : []).filter((i) => i.state === PROGRAM_STATES[r.code]).map((item) => ({ code: r.code, item })));
 export const otherReasons = (m) => m.reasons.filter((r) => r.code !== 'offline');
 export const toWatch = (m) => m.reasons.length > 0;
 

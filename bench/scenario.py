@@ -1221,6 +1221,41 @@ class Scenario:
         for word, value in (('noAddInUse', 169), ('noAddFree', 71), ('noPendingOffers', 0)):
             index = f'{word}.10.98.20.0'
             self.sensor(srv, 'count', f'IP Addresses {word}', value, sensor_type='windows', sensor_index=index)
+        self._programs(srv)
+
+    def _programs(self, srv):
+        """SNMP tables of the programs: a Windows server; srv-1 hides them, as Debian does; the others do not answer."""
+        run, memory, installed = ('1.3.6.1.2.1.25.' + x for x in ('4.2.1.2', '5.1.1.2', '6.3.1.2'))
+        found = (
+            ('4', 'System', 136),
+            ('512', 'spoolsv.exe', 18_432),
+            ('2040', 'java.exe', 3_145_728),
+            ('2044', 'java.exe', 4_194_304),
+        )
+        self.walk(srv, run, [(f'.{run}.{i}', name) for i, name, _ in found])
+        self.walk(srv, memory, [(f'.{memory}.{i}', kb) for i, _, kb in found])
+        self.walk(
+            srv, installed, [(f'.{installed}.1', '7-Zip 22.01 (x64)'), (f'.{installed}.2', 'Suite bureautique 5.1')]
+        )
+        services = '1.3.6.1.4.1.77.1.2.3.1.3'
+        rows = [
+            (f'.{services}.{len(name.encode())}.' + '.'.join(str(b) for b in name.encode()), state)
+            for name, state in (
+                ("Spouleur d'impression", 1),
+                ('Serveur DHCP', 1),
+                ('Client DHCP', 1),
+                ('Client DNS', 1),
+                ('Horloge Windows', 1),
+                ('Journal des événements', 1),
+                ('Pare-feu', 1),
+                ('Planificateur de tâches', 1),
+                ('Mise à jour', 4),
+            )
+        ]
+        self.walk(srv, services, rows)
+        for oid in (run, installed):
+            self.snmp.setdefault('12', {})[oid] = 'srv-1:\nSNMP command failed!\nEmpty Output'
+        self.watched = srv
 
     # ---------------------------------------------------------------- files
     def config(self):
@@ -1250,6 +1285,29 @@ class Scenario:
     def manual(self):
         """Manual corrections made in the page (Settings): a device type and name, and a validated naming pattern."""
         return dict(appareils={colons(mac('15', 1)): dict(t='imprimante', n='lab-printer')}, motifs={'lab-##': 'poste'})
+
+    def program_settings(self):
+        """What an administrator chose to watch; the backup service was already missing at the last reading."""
+        items = [
+            dict(kind=kind, name=name, memory_limit_mb=limit)
+            for kind, name, limit in (
+                ('service', "Spouleur d'impression", None),
+                ('service', 'Agent de sauvegarde', None),
+                ('process', 'java.exe', 6144),
+                ('software', '7-Zip (x64)', None),
+                ('software', 'Antivirus', None),
+            )
+        ]
+        return {str(self.watched): dict(minutes=10, items=items)}
+
+    def programs_memory(self):
+        return {
+            str(self.watched): {
+                "service|Spouleur d'impression": dict(ok=NOW_TS - 12 * 86400),
+                'service|Agent de sauvegarde': dict(gone=NOW_TS - 840),
+                'process|java.exe': dict(ok=NOW_TS - 12 * 86400, high=NOW_TS - 7800),
+            }
+        }
 
     def state_files(self):
         """Collector memory as left by previous runs (etat/)."""

@@ -68,8 +68,15 @@ with open(os.path.join(ROOT, 'contract', 'schemas', 'loops.schema.json'), encodi
 LOOP_ROLES = LOOP['stranger']['anyOf'][0]['properties']['role']['enum']
 with open(os.path.join(ROOT, 'contract', 'schemas', 'equipment.schema.json'), encoding='utf-8') as f:
     MACHINE = json.load(f)['properties']['equipment']['items']['properties']
+PROGRAM = MACHINE['programs']['properties']['items']['items']['properties']
 NEWS_SOURCES = ['certfr', 'cisa', 'cve', 'lmi']
 DYNAMIC_KEYS = {
+    'home.todo': ['program', 'program_memory', 'software'],
+    'equipment.programs.kind': PROGRAM['kind']['enum'],
+    'equipment.programs.state': PROGRAM['state']['enum'],
+    'equipment.programs.since': [x for x in PROGRAM['state']['enum'] if x != 'unknown'],
+    'equipment.programs.tab': [*PROGRAM['kind']['enum'], 'chosen'],
+    'equipment.programs.add': PROGRAM['kind']['enum'],
     'device': ['shown_name', 'location', 'brand', 'model'],
     'boards.dialog': ['private', 'private_help', 'shared', 'shared_help'],
     'decor': ['none', 'winter', 'spring', 'summer', 'autumn'],

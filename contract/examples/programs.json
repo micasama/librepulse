@@ -1,0 +1,58 @@
+{
+ "contract_version": "1.8.0",
+ "document": "programs",
+ "generated_at": 1796126400,
+ "device_id": 72,
+ "state": "ok",
+ "asked_at": 1796104800,
+ "read_at": 1796104800,
+ "services": [
+  {
+   "name": "Print Spooler",
+   "running": true
+  },
+  {
+   "name": "DHCP Server",
+   "running": true
+  },
+  {
+   "name": "DNS Server",
+   "running": true
+  },
+  {
+   "name": "Task Scheduler",
+   "running": true
+  },
+  {
+   "name": "Windows Time",
+   "running": true
+  }
+ ],
+ "processes": [
+  {
+   "name": "java.exe",
+   "count": 2,
+   "memory_bytes": 2147483648
+  },
+  {
+   "name": "spoolsv.exe",
+   "count": 1,
+   "memory_bytes": 39845888
+  },
+  {
+   "name": "sqlservr.exe",
+   "count": 1,
+   "memory_bytes": 4402341478
+  }
+ ],
+ "software": [
+  {
+   "name": "Antivirus",
+   "version": "12.4"
+  },
+  {
+   "name": "7-Zip (x64)",
+   "version": "22.01"
+  }
+ ]
+}

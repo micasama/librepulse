@@ -11,6 +11,7 @@ import { osIcon } from '../core/os-icons.js';
 import { gaugeLevel, known, machineHealth, machineLink, machineName, otherReasons, reasonText, size } from '../core/equipment.js';
 import { alertChips, stateChip } from './alert-notes.js';
 import { volumeGauge } from './equipment-drawing.js';
+import { programsBrief } from './programs.js';
 
 const SCOPES = 6;    // DHCP scopes and volumes on the card; all of them are on the page of the machine
 const VOLUMES = 4;
@@ -82,6 +83,6 @@ export function systemCard(m, place) {
   return html`<section class="card os-card level-${health.level}"><header>${osIcon(os.family, 30)}<div class="os-id"><h2><a href="${machineLink(m)}">${machineName(m)}</a></h2><b>${m.os ? osName(os) : t('equipment.os.unknown_system')}</b><small>${osDetail(os)}</small></div>
       <div class="os-tags">${stateChip(m, health, 'offline')}${virtualTag(m.os)}</div></header>
     ${otherReasons(m).length || m.ignored.length ? html`<p class="os-reasons">${alertChips(m, otherReasons(m), reasonText)}</p>` : ''}
-    <div class="${m.reachable ? '' : 'os-away'}">${meters(m)}${systemFacts(m, place)}
+    <div class="${m.reachable ? '' : 'os-away'}">${meters(m)}${systemFacts(m, place)}${programsBrief(m)}
       ${m.volumes.length ? html`<h3 class="os-sub">${t('equipment.volumes')}</h3><div class="eq-gauges">${[...m.volumes].sort((a, b) => b.percent - a.percent).slice(0, VOLUMES).map(volumeGauge)}</div>` : ''}${dhcpScopes(m)}</div></section>`;
 }
