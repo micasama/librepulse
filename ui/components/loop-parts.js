@@ -131,13 +131,16 @@ export function stormChart(m, threshold) {
   const offset = new Date(t0 * 1000).getTimezoneOffset() * 60;
   const ticks = [];
   for (let at = Math.ceil((t0 - offset) / step) * step + offset; at <= t1; at += step) ticks.push(at);
+  const label = (at) => clock(at, step < 60);
+  const named = ticks.filter((at, i) => !i || label(at) !== label(ticks[i - 1]));   // the days before today are written without seconds
+  const edge = label(t1).length > 8 ? 38 : 24;
   const path = (s) => (s.points.length === 1 ? html`<circle class="${s.main ? 'main' : 'other'}" cx="${x(s.points[0].t)}" cy="${y(s.points[0].value)}" r="4"/>`
     : html`<polyline class="${s.main ? 'main' : 'other'}" points="${s.points.map((p) => `${x(p.t).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ')}"/>`);
   const main = m.series.filter((s) => s.main);
   const others = m.series.filter((s) => !s.main);
   return html`<div class="loop-chart"><svg viewBox="0 0 ${C.w} ${C.h}" role="img" aria-label="${t('loop_page.chart')}">
     ${[0, 0.25, 0.5, 0.75, 1].map((k) => html`<line class="grid" x1="${C.left}" x2="${C.w - C.right}" y1="${y(top * k)}" y2="${y(top * k)}"/><text x="${C.left - 8}" y="${y(top * k) + 4}" text-anchor="end">${number(top * k)}</text>`)}
-    ${ticks.map((at) => html`<text x="${Math.min(C.w - 24, x(at))}" y="${C.h - 7}" text-anchor="middle">${clock(at, step < 60)}</text>`)}
+    ${named.map((at) => html`<text x="${Math.min(C.w - edge, x(at))}" y="${C.h - 7}" text-anchor="middle">${label(at)}</text>`)}
     <line class="limit" x1="${C.left}" x2="${C.w - C.right}" y1="${y(threshold)}" y2="${y(threshold)}"/>
     ${others.map(path)}${main.map(path)}<line class="cursor" y1="${C.top}" y2="${C.h - C.bottom}" x1="-9" x2="-9"/></svg><div class="loop-tip" hidden></div></div>
     <ul class="loop-legend">${main.map((s) => html`<li><i class="main"></i>${m.ring ? t('loop_page.legend_cut', { link: s.name }) : t('loop_page.legend_port', { port: s.name })}</li>`)}

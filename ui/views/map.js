@@ -126,6 +126,18 @@ export async function show(main) {
   };
   const applyView = () => view.setAttribute('transform', `translate(${state.view.x},${state.view.y}) scale(${state.view.k})`);
   let shown = [];   // lines on the map: one per link, one for all the cables of an aggregate
+  // the devices that match the search, the others pale; done again after each drawing
+  const highlight = () => {
+    const box = main.querySelector('#map-search');
+    const q = box.value.trim().toLowerCase();
+    box.parentElement.classList.toggle('filled', q !== '');
+    svg.querySelectorAll('.map-node').forEach((g) => {
+      const n = nodeOf(g.dataset.node);
+      const found = Boolean(q) && [n.name, n.model, n.entity].join(' ').toLowerCase().includes(q);
+      g.classList.toggle('found', found);
+      g.classList.toggle('pale', Boolean(q) && !found);
+    });
+  };
   const draw = () => {
     const { N, L } = visible();
     const pairs = {};
@@ -157,6 +169,7 @@ export async function show(main) {
         ${badges(n.access_points, camerasOf(n), w)}</g>`;
     });
     render(view, html`<g>${areas}</g><g>${lines}</g><g>${pills}</g><g>${boxes}</g>`);
+    highlight();
     const whole = shown.filter((l) => l.a.aggregate || l.b.aggregate).length;
     const cut = L.filter((l) => l.oper_status !== 'up').length;
     const loaded = L.filter((l) => l.oper_status === 'up' && ((l.utilisation_percent || 0) >= 70 || l.has_errors)).length;
@@ -337,16 +350,7 @@ export async function show(main) {
     state.onlyDown = event.target.checked;
     draw();
   });
-  main.querySelector('#map-search').addEventListener('input', (event) => {
-    const q = event.target.value.trim().toLowerCase();
-    event.target.parentElement.classList.toggle('filled', q !== '');
-    svg.querySelectorAll('.map-node').forEach((g) => {
-      const n = nodeOf(g.dataset.node);
-      const found = Boolean(q) && [n.name, n.model, n.entity].join(' ').toLowerCase().includes(q);
-      g.classList.toggle('found', found);
-      g.classList.toggle('pale', Boolean(q) && !found);
-    });
-  });
+  main.querySelector('#map-search').addEventListener('input', highlight);
   const resize = () => fit();
   window.addEventListener('resize', resize);
   draw();

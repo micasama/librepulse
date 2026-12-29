@@ -53,7 +53,7 @@ export function problems(switches, loops = null, equipment = null) {
       if (f.kind === 'errors') {
         const level = errorLevel(f) === 'critical' ? 'critical' : 'warning';
         const rate = number(f.errors_per_second, f.errors_per_second < 10 ? 2 : 0);
-        found.push({ level, rank: level === 'critical' ? 2 : 3, weight: f.errors_per_second, sw, text: t('home.todo.errors', { port: f.port, rate }), more, href: at(f.port_id) });
+        found.push({ level, rank: level === 'critical' ? 2 : 3, weight: f.errors_per_second, sw, text: t('home.todo.errors', { count: f.errors_per_second, port: f.port, rate }), more, href: at(f.port_id) });
       } else if (f.kind === 'outages' && outageToWatch(f)) {
         found.push({ level: 'warning', rank: 4, weight: f.outages_24h, sw, text: t('home.todo.outages', { port: f.port, count: f.outages_24h }), more, href: at(f.port_id) });
       }

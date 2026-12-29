@@ -67,7 +67,7 @@ export function where(check, health) {
 
 // What the last column of the places says: a rate, a date...
 export function placeValue(check, p) {
-  if (p.value !== null && hasKey(`health.value.${check.code}`)) return t(`health.value.${check.code}`, { value: number(p.value, 1) });
+  if (p.value !== null && hasKey(`health.value.${check.code}`)) return t(`health.value.${check.code}`, { count: p.value, value: number(p.value, 1) });
   if (p.since && check.code !== 'loop') return t(check.code === 'unreachable' ? 'health.value.since' : 'health.value.read', { ago: relative(p.since), date: dateTime(p.since) });
   return '';
 }

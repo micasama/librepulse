@@ -106,7 +106,7 @@ How it is put in place, the LibreNMS way:
 
 The session, the rights and the answers are those of `api.php` (`server/core.php` is shared): global read
 accounts read, LibreNMS administrators change. Limits of the LibreNMS web server apply: with nginx, a logo and a background
-picture over 1 MiB together need `client_max_body_size` raised in the LibreNMS server block.
+picture over 1 MiB together, or a faceplate catalogue over 700 KB imported by hand (the one shipped is 106 KB), need `client_max_body_size` raised in the LibreNMS server block.
 
 Going from one way to the other: `sudo ./install.sh --plugin` takes away the nginx or Apache setting of LibrePulse;
 `sudo ./install.sh --web nginx` (or `apache`) removes the plugin (`lnms plugin:remove`).
