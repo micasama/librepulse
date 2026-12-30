@@ -104,6 +104,10 @@ LibreNMS, une à la fois, avec leur résultat à l'écran :
 La même page montre, en lecture seule, la fin des logs du serveur (liste fermée, secrets masqués). Ceux du système sont lus
 par la tâche root, à la demande ; `SYSTEM_LOGS = no` les désactive.
 
+**Paramètres › Mise à jour** laisse une demande que la même tâche root exécute (`librepulse/server/update.py`) : dernière version
+publiée sur GitHub (adresse fixe), empreinte SHA-256 vérifiée, fichiers simples seulement, puis `install.sh` de cette version
+(`--precheck`, installation, `--check`). La version d'avant est gardée dans `ROOT_DIR/update/previous`. `SELF_UPDATE = no` coupe tout.
+
 ## Sur le serveur
 
 | Quoi | Où |

@@ -107,6 +107,7 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
   radio en option.
 - **Conventions de nommage** : une forme de nom validée (`pc-####`, `mitel ####`) donne leur type à tous les appareils
   qui la suivent.
+- **Mise à jour en un clic** : une nouvelle version s'installe depuis la page, avec retour possible à celle d'avant (administrateurs).
 - **Maintenance LibreNMS** : tester, réinterroger ou redécouvrir un switch, mettre à jour la liste des constructeurs,
   vérifier l'installation et lire les logs du serveur, depuis la page (administrateurs).
 - **Export** Excel, CSV ou PDF.

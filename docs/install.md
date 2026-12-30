@@ -131,7 +131,7 @@ Going from one way to the other: `sudo ./install.sh --plugin` takes away the ngi
 Scheduled tasks: `collect` every 5 minutes, `tasks` every minute (requests of the page, daily backup, hourly
 certificate check, state of the services), `news` every minute (reads the Internet once an hour at most, never with `NEWS = no`),
 `watch-loops` every minute (stops at once when there is no loop),
-`restarts` every minute as root (service restarts and system logs asked from the page), and with `--desk-map` only, `desk-map` every
+`restarts` every minute as root (service restarts, system logs and updates of LibrePulse asked from the page), and with `--desk-map` only, `desk-map` every
 Monday at 7:40.
 
 ## What changes in LibreNMS
@@ -176,7 +176,9 @@ the page needs a LibreNMS session (second factor included, when LibreNMS asks fo
   LibreNMS user, one at a time. None changes the configuration of a device. Also the end of the server logs, a closed list:
   those of the system (web server, PHP, database, cron, journal) are read by the root task when one is asked, and kept an
   hour in `ROOT_DIR/logs/`, readable by the LibreNMS group only. Recognised passwords, tokens and SNMP communities are
-  hidden. `SYSTEM_LOGS = no` turns the system logs off.
+  hidden. `SYSTEM_LOGS = no` turns the system logs off. Also the update of LibrePulse (« Paramètres > Mise à jour »): the root
+  task installs the last version published on GitHub, from an address written in the software, once its SHA-256 is the
+  published one; never a file or an address given by the page. `SELF_UPDATE = no` turns it off.
 - Any other signed-in user (limited to some devices): refused, since the page shows the whole network.
 
 ## Settings of version 2.10

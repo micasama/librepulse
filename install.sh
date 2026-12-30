@@ -42,6 +42,7 @@ FAILED_LOG=/var/log/librepulse-install-failed.log
 BIN=/usr/local/bin/librepulse
 CRON=/etc/cron.d/librepulse
 LOGROTATE=/etc/logrotate.d/librepulse
+OPTIONS=install-options
 RUN_USER=librenms
 DB_USER=librepulse
 PARTS="librepulse ui server librenms-plugin contract config tools docs README.md LICENCE CHANGELOG.md install.sh uninstall.sh"
@@ -620,6 +621,8 @@ case "$WEB" in
   none) remove_plugin "nowhere"; remove_beside ;;
   plugin) remove_beside ;;
 esac
+# how it was installed, for the updates asked from the page (librepulse/server/update.py): one word per line
+{ printf '%s\n' --librenms "$L" --web "$WEB" --lang "$MAP_LANG"; [ $DB_ACCOUNT -eq 1 ] || echo --no-db-account; } > "$VAR/root/$OPTIONS"
 echo
 echo "Installed. Page: <address of LibreNMS>/librepulse/ (LibreNMS administrators and global read accounts; administrators can change things)."
 echo "Check at any time: sudo $PREFIX/install.sh --check"

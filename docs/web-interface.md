@@ -53,7 +53,7 @@ ui/
     alert-notes      « Ignorer » an alert of an equipment: dialog with its compulsory comment, blue « i » that shows it
     health-steps, health-print   steps and commands of each point of the health report, and its printed form
     programs, programs-dialog   programs watched on a server: their state, the choice of what to watch
-    settings-dialog  the « Paramètres » dialog and its thirteen tabs; maintenance (LibreNMS commands), server-logs, news-settings,
+    settings-dialog  the « Paramètres » dialog and its fourteen tabs; maintenance (LibreNMS commands), update (new version of LibrePulse), server-logs, news-settings,
                      tv-settings, catalogue-settings
     loop-band        red scrolling band « Alerte boucle »; `<body>` has the class `has-loop` and the document gets the event
                      `librepulse:loop` while it is shown
@@ -182,11 +182,12 @@ it); a foreign `Origin` is refused. Body at most 256 KiB, `{"action": ..., ...}`
 | `backup` / `delete_backup` `{file}` / `ssl_check` | admin | queues a backup, its deletion, a certificate check |
 | `maintenance` `{command, device_id}` | admin | queues one LibreNMS command of a closed list: `ping`, `poll`, `discover` (with a switch), `fetch_ouis`, `validate`; its output lands in the `maintenance` document while it runs |
 | `restart` `{unit}` | admin | queues a service restart (only when `RESTART_SERVICES = yes`, only listed units, never cron) |
+| `update` `{what}` | admin | `what`: `state` (only reads), `check` (last published version), `install`, `back` (former version), done by root (`librepulse restarts`, `librepulse/server/update.py`) within a minute; no address nor version is taken from the request. Answer: `{enabled, request, update}`, `update` being `ROOT_DIR/update.json`: `latest`, `checked_at`, `check_error`, `previous`, `run` (`state`, `step`, `code`, `values`, `version_from`, `version_to`, `output`). `403` when `SELF_UPDATE = no` |
 | `log` `{log, lines}` | admin | the last 200, 500 or 1000 lines of one log of a closed list: `librenms`, `daily`, `collect`, `tasks`, `news`, `loops`, `desk_map`, `install`, read at once; `web`, `php`, `database`, `cron`, `system`, read by root (`librepulse restarts`) within a minute (a `system_log` request is left when the copy is older than 55 s). Answer: `{state, source, read_at, pending, lines}`, `state` being `ok`, `absent`, `unreadable`, `waiting` or `off` (`SYSTEM_LOGS = no`) |
 
 `type` is a device type of the contract (`""` keeps the recognised type). Documents are changed under a lock and
 renamed in place. Queued actions are files of `REQUESTS_DIR`, at most 50 waiting, the same request waiting once:
-`librepulse tasks` (user librenms, every minute) runs all of them except `system_log` and `restart`, which only
+`librepulse tasks` (user librenms, every minute) runs all of them except `system_log`, `update` and `restart`, which only
 `librepulse restarts` (root, every minute) runs after checking the unit again, that it is loaded, and that it was
 not restarted in the last 10 minutes. Results land in the `server` document. Answers: `200 {"ok": true, ...}`,
 `400` invalid, `401` no session, `403` refused, `404`, `405`, `429` too many waiting requests.

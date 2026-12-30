@@ -111,6 +111,7 @@ VIEWS = [
     '#/settings/tv',
     '#/settings',
     '#/settings/maintenance',
+    '#/settings/update',
     '#/switch/999',
     '#/nowhere',
 ]
@@ -237,6 +238,7 @@ class Server:
         self.posts = []
         self.logs, self.log_answers = [], {}
         self.admin = True
+        self.update, self.update_enabled = None, True  # answers of « Paramètres > Mise à jour »
         self.user, self.accounts = 1, None  # {user id: account} once the server keeps the dashboards (3.2)
         self.account_status = 200
         self.data_query = False  # documents asked as data?document=<path>, as the LibreNMS plugin does
@@ -290,6 +292,8 @@ class Server:
                         ok=True, log=body['log'], source='', read_at=int(time.time()), pending=False, lines=[]
                     )
                     answer |= dict(state='ok') | server.log_answers.get(body['log'], {})
+                elif body.get('action') == 'update' and body['what'] == 'state':  # the same
+                    answer = dict(ok=True, enabled=server.update_enabled, request='', update=server.update)
                 else:
                     server.posts.append((self.path, dict(self.headers), body))
                     answer = dict(ok=True, request='20261213-120000-0123abcd')
@@ -1229,7 +1233,7 @@ class Browser(unittest.TestCase):
         self.visit(page, '#/')
         update = page.locator('#footer a.update')
         expect(update).to_have_text('Version 99.0.0 disponible')
-        self.assertTrue(update.get_attribute('href').startswith('https://github.com/micasama/'))
+        self.assertEqual(update.get_attribute('href'), '#/settings/update')  # an administrator: the button
         newer = '''async ([there, here]) => {
             const { newerRelease } = await import('./core/news.js');
             return newerRelease({ release: { version: there, url: '' } }, here) !== null; }'''
@@ -2682,7 +2686,7 @@ class Browser(unittest.TestCase):
         page.click('header [data-action="settings"]')
         dialog = page.locator('dialog.settings-dialog')
         dialog.wait_for()
-        self.assertEqual(dialog.locator('.settings-tabs button').count(), 13)
+        self.assertEqual(dialog.locator('.settings-tabs button').count(), 14)
         # 3.0.2: three groups, the page grouped in titled cards, arrows move between the tabs
         self.assertEqual(dialog.locator('.settings-group').count(), 3)
         expect(dialog.locator('#settings-page > .settings-card > h4')).to_have_count(5)
@@ -3644,6 +3648,70 @@ class Browser(unittest.TestCase):
         finally:
             with open(path, 'w', encoding='utf-8') as f:
                 f.write(before)
+
+    def test_update_from_the_page(self):
+        news = os.path.join(self.data, 'news.json')
+        with open(news, encoding='utf-8') as f:
+            before_news = json.load(f)
+
+        def step(name):
+            return dict(run, state='running', step=name, code='', finished_at=None, output='$ ' + TRAP)
+
+        run = dict(
+            id='20261213-120000-0123abcd', what='install', user=TRAP, version_from='3.3.1', version_to='99.0.0',
+            requested_at=1, started_at=1, finished_at=int(time.time()), state='done', step='verify', code='installed',
+            values={}, output='', truncated=False,
+        )  # fmt: skip
+        try:
+            page = self.page('fr-FR')
+            self.visit(page, '#/')
+            page.click('#footer a.update')
+            box = page.locator('#settings-page')
+            expect(box.locator('.update-versions .new')).to_contain_text('99.0.0')
+            before = len(self.server.posts)
+            button = box.locator('[data-update="install"]')
+            button.click()
+            self.assertEqual(len(self.server.posts), before, 'nothing before the confirmation')
+            button.click()
+            expect(box).to_contain_text('commence dans la minute')
+            self.assertEqual(self.server.posts[-1][2], {'action': 'update', 'what': 'install'})
+            expect(box.locator('[data-update]:not([disabled])')).to_have_count(0)
+            self.server.update = dict(run=step('install'), previous='')
+            expect(box.locator('.check-line.ok')).to_have_count(2, timeout=8000)
+            expect(box.locator('.check-line.info')).to_contain_text('Installation')
+            box.locator('.update-output summary').click()
+            expect(box.locator('pre')).to_contain_text(TRAP)
+            self.server.update = dict(run=step('verify'), previous='3.3.1')
+            expect(box.locator('.check-line.ok')).to_have_count(3, timeout=8000)
+            expect(box.locator('.update-output')).to_have_attribute('open', '')
+            self.server.update = dict(run=run, previous='3.3.1')
+            expect(box).to_contain_text('Version 99.0.0 installée et contrôlée', timeout=8000)
+            expect(box.locator('[data-update="back"]')).to_be_enabled()
+            failed = dict(run, state='failed', code='space', values=dict(free='120', needed='200'))
+            self.server.update = dict(run=failed, previous='')
+            self.visit(page, '#/settings/update')
+            expect(box).to_contain_text('120 Mo libres, il en faut 200')
+            expect(box).to_contain_text('La version 3.3.1 est toujours en place')
+            expect(box.locator('[data-update="back"]')).to_have_count(0)
+            write(news, dict(before_news, release=None))
+            for code, button in (('interrupted', 'install'), ('installed', 'check')):  # half installed: again
+                self.server.update = dict(run=dict(run, state='failed', code=code), previous='3.3.1')
+                self.visit(page, '#/')
+                page.reload()  # the news are read again
+                self.visit(page, '#/settings/update')
+                expect(box.locator(f'[data-update="{button}"]')).to_be_enabled()
+                expect(box.locator('[data-update]')).to_have_count(2)
+            write(news, before_news)
+            self.server.update_enabled = False
+            self.visit(page, '#/settings/update')
+            expect(box).to_contain_text('SELF_UPDATE = no')
+            expect(box.locator('[data-update]:not([disabled])')).to_have_count(0)
+            self.assertIsNone(page.evaluate('window.__xss'))
+            self.assertEqual(page.problems, [])
+            page.context.close()
+        finally:
+            write(news, before_news)
+            self.server.update, self.server.update_enabled = None, True
 
     def test_server_logs(self):
         self.server.log_answers = {

@@ -50,6 +50,7 @@
  "footer": {
   "update": "Version {version} disponible",
   "update_help": "Une version plus récente de LibrePulse est publiée : voir ce qui change et la télécharger",
+  "update_admin": "Une version plus récente de LibrePulse est publiée : l'installer depuis Paramètres",
   "data": "Données du {date} ({ago})",
   "contract": "contrat de données {version}",
   "no_data": "Pas encore de données : le moteur de collecte n'a pas écrit ses documents.",
@@ -2456,6 +2457,7 @@
    "shared": "Enregistrement",
    "backup": "Sauvegarde",
    "tv": "Mode TV",
+   "update": "Mise à jour",
    "maintenance": "Maintenance LibreNMS",
    "news": "Alertes et actualités"
   },
@@ -2849,6 +2851,7 @@
    "https": "Certificat du serveur",
    "shared": "Réglages communs",
    "backup": "Sauvegardes du serveur",
+   "update": "Mise à jour",
    "maintenance": "À savoir"
   }
  },
@@ -3809,6 +3812,85 @@
   "problem": {
    "refused": "Lecture refusée. Se reconnecter à LibreNMS avec un compte administrateur.",
    "failed": "Le serveur n'a pas répondu. Nouvel essai dans quelques secondes si « Suivre en direct » est coché."
+  }
+ },
+ "update": {
+  "admin": "La mise à jour est réservée aux administrateurs LibreNMS.",
+  "title": "Votre version",
+  "available": "Une nouvelle version est prête",
+  "installed": "Installée",
+  "published": "Disponible",
+  "news": "Lire les nouveautés",
+  "last": "Dernière mise à jour",
+  "keep": "Garder la main",
+  "leave": "Vous pouvez fermer cette page : la mise à jour continue sur le serveur.",
+  "in_progress": "Mise à jour vers la version {version} en cours",
+  "going_back": "Retour à la version {version} en cours",
+  "soon": "C'est demandé : le serveur commence dans la minute.",
+  "late": "Toujours en attente. Les tâches de LibrePulse ne passent peut-être plus : voir la page Serveur.",
+  "off": "La mise à jour depuis la page est désactivée sur ce serveur (SELF_UPDATE = no dans librepulse.conf).",
+  "details": "Voir le détail technique",
+  "output": "Journal de l'installation",
+  "by": "Le {date}, par {user}",
+  "unchanged": "Le serveur est comme avant",
+  "still": "La version {version} est toujours en place, avec vos réglages et vos données.",
+  "install": {
+   "title": "Mettre à jour LibrePulse",
+   "what": "Vos réglages, vos données et votre historique sont gardés. LibreNMS n'est pas mis à jour. Si une étape échoue, le serveur est remis comme avant.",
+   "button": "Mettre à jour"
+  },
+  "check": {
+   "title": "Chercher une nouvelle version",
+   "what": "Demande à GitHub le numéro de la dernière version publiée. Rien n'est installé.",
+   "button": "Chercher"
+  },
+  "back": {
+   "title": "Revenir à la version {version}",
+   "what": "Quelque chose ne va pas ? La version d'avant est gardée sur le serveur. Vos réglages et vos données restent.",
+   "button": "Revenir"
+  },
+  "search": {
+   "none": "Vous avez la dernière version (vérifié le {date}).",
+   "never": "LibrePulse cherche les nouvelles versions tout seul quand le serveur a accès à Internet.",
+   "no_release": "Aucune version publiée n'a été trouvée sur GitHub.",
+   "unreachable": "GitHub ne répond pas. Le serveur doit pouvoir joindre api.github.com, directement ou par le proxy réglé dans « Alertes et actualités »."
+  },
+  "step": {
+   "download": "Téléchargement",
+   "precheck": "Vérification du serveur",
+   "install": "Installation",
+   "verify": "Contrôle final"
+  },
+  "step_now": {
+   "download": "LibrePulse récupère la nouvelle version sur GitHub.",
+   "precheck": "Versions, place libre et base de données.",
+   "install": "Quelques minutes. La page peut ne plus répondre un court instant.",
+   "verify": "LibrePulse vérifie que tout fonctionne."
+  },
+  "step_done": {
+   "download": "Le fichier reçu est complet et c'est bien celui publié.",
+   "precheck": "Tout convient.",
+   "install": "La nouvelle version est en place.",
+   "verify": "Tout fonctionne."
+  },
+  "result": {
+   "installed": "Version {to} installée et contrôlée",
+   "check_findings": "Version {to} installée, mais le contrôle final a trouvé un point à regarder : voir le détail technique",
+   "up_to_date": "La version {from} est déjà la dernière",
+   "no_release": "Aucune version publiée n'a été trouvée sur GitHub",
+   "unreachable": "Le téléchargement n'a pas abouti. Le serveur doit pouvoir joindre api.github.com, github.com et release-assets.githubusercontent.com",
+   "checksum": "Le fichier reçu n'est pas celui publié : il n'a pas été installé. Réessayez plus tard",
+   "archive": "Le fichier publié n'a pas la forme attendue : il n'a pas été installé",
+   "space": "Il manque de la place sur le disque : {free} Mo libres, il en faut {needed}. Libérez de la place, puis réessayez",
+   "librenms_old": "LibreNMS {version} est trop ancien : la version {to} demande LibreNMS {needed} ou plus récent",
+   "php_old": "PHP {version} est trop ancien : la version {to} demande PHP {needed} ou plus récent",
+   "python_old": "Python {version} est trop ancien : la version {to} demande Python {needed} ou plus récent",
+   "not_ready": "Ce serveur n'est pas prêt pour la version {to} : les lignes [x] du détail technique disent pourquoi",
+   "restored": "Une étape de l'installation a échoué : tout a été remis comme avant",
+   "by_hand": "L'installation a échoué et tout n'a pas pu être remis comme avant. Lancez sudo ./install.sh sur le serveur ; le détail technique dit ce qui reste à faire",
+   "no_previous": "La version d'avant n'est plus sur le serveur",
+   "interrupted": "La mise à jour a été interrompue, par exemple par un redémarrage du serveur. Relancez-la",
+   "error": "Une erreur imprévue a arrêté la mise à jour : voir les logs du système, dans « Maintenance LibreNMS »"
   }
  },
  "maintenance": {

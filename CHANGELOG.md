@@ -3,6 +3,15 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
+## 3.3.1 — en préparation
+
+**Nouveau**
+- **Mise à jour en un clic** : la pastille « Version … disponible » ouvre **Paramètres › Mise à jour**. Un administrateur clique, confirme, et le
+  serveur télécharge la version publiée sur GitHub, vérifie son empreinte, contrôle qu'il est prêt, l'installe et vérifie le résultat. Les
+  étapes s'affichent une à une. Si l'une échoue, tout est remis comme avant et la page dit pourquoi. La version d'avant reste gardée :
+  le bouton **Revenir** la remet en place. `SELF_UPDATE = no` dans `librepulse.conf` désactive ce bouton.
+  Cette version-ci s'installe encore à la main ; le bouton sert à partir de la suivante.
+
 ## 3.3.0 — 29/12/2026
 
 **Nouveau**

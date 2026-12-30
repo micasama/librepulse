@@ -55,7 +55,8 @@ ACTIONS = (
     'catalogue_update', 'catalogue_import', 'programs_read',
 )  # fmt: skip
 ROOT_ACTIONS = ('restart',)
-SYSTEM_LOG = 'system_log'  # also done by root; not shown among the requests: repeated while a log is on screen
+# also done by root; not shown among the requests: repeated while a log is on screen; the updates have their own page
+UNLISTED = ('system_log', 'update')
 CATALOGUE = 'device-catalogue.json'  # where the catalogue in use comes from
 CATALOGUE_UPLOAD = re.compile(r'catalogue-[0-9a-f]{64}\.gz')
 HISTORY, DNS_TESTS, CERTIFICATE, DESK_MAP = (
@@ -109,7 +110,7 @@ def run(ctx: Context) -> int:
             _write_maintenance(ctx, runs)
         done = 0
         for req in files.pending_requests(ctx.paths['REQUESTS_DIR']):
-            if req['action'] in (*ROOT_ACTIONS, SYSTEM_LOG):
+            if req['action'] in ROOT_ACTIONS + UNLISTED:
                 continue  # restarts.py, as root
             if done >= MAX_PER_RUN:
                 break
@@ -618,7 +619,7 @@ def write_server_document(ctx: Context, history: list[dict[str, Any]]) -> None:
             message='',
         )
         for r in files.pending_requests(p['REQUESTS_DIR'])
-        if r['action'] != SYSTEM_LOG
+        if r['action'] not in UNLISTED
     ]
     requests = sorted(pending + history + restarts, key=lambda e: (e.get('requested_at') or 0, e['id']), reverse=True)
     tests = _dns_tests(ctx)

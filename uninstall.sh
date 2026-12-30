@@ -64,7 +64,7 @@ for f in /etc/apache2/conf-available/librepulse.conf /etc/httpd/conf.d/librepuls
   ok "Apache: $f removed"
 done
 
-rm -rf "$PREFIX"
+rm -rf "$PREFIX" "$VAR/root/update" "$VAR/root/update.json" "$VAR/root/install-options"
 ok "software $PREFIX removed"
 
 if [ $PURGE -eq 1 ]; then
