@@ -15,6 +15,7 @@ const DEFAULTS = {
   refresh_seconds: 60,       // how often the interface checks for a new run
   open_entities: [],         // entity cards opened on the home page (closed by default, as in 2.10.1)
   home_tiles: ['switches', 'unreachable', 'ports', 'errors', 'outages', 'free', 'health', 'network_health'],   // tiles of the home page, in order
+  hidden_tiles: [],          // tiles that come by themselves, taken away by the reader (home-tiles.js: REMOVABLE)
   home_blocks: ['tiles', 'entities', 'dashboard'],   // groups of the home page, in order (« Organiser »)
   entity_order: [],          // entities placed by hand (« Organiser »), the others follow in their own order
   switch_order: [],          // switches placed by hand (device ids), the others follow
@@ -82,7 +83,7 @@ const OWN = ['language', 'theme', 'decor', 'open_entities', 'dns_closed', 'dns_l
 export const SHARED_KEYS = Object.keys(DEFAULTS).filter((k) => !OWN.includes(k));
 
 // Personal: kept by each dashboard of the account, or by the account itself.
-export const BOARD_KEYS = ['home_tiles', 'home_blocks', 'entity_order', 'switch_order', 'widgets'];
+export const BOARD_KEYS = ['home_tiles', 'hidden_tiles', 'home_blocks', 'entity_order', 'switch_order', 'widgets'];
 export const ACCOUNT_KEYS = ['language', 'theme', 'decor', 'open_entities', 'watched_ports', 'watched_names'];
 const PERSONAL = [...BOARD_KEYS, ...ACCOUNT_KEYS];
 const LOOK = ['language', 'theme', 'decor'];   // also remembered by the browser: right from the first drawing

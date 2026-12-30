@@ -371,7 +371,7 @@
    },
    "tree_changes": {
     "name": "Network reorganisations",
-    "desc": "Alert when the network keeps reorganising itself (spanning tree), night and day, with the steps to find the cause; shows by itself while it lasts"
+    "desc": "Alert when the network keeps reorganising itself (spanning tree), night and day, with the steps to find the cause; shows by itself while it lasts, unless you remove it"
    },
    "errors": {
     "name": "Ports with errors",

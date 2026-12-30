@@ -292,7 +292,11 @@ class Api(unittest.TestCase):
 
     def test_each_account_has_its_own_dashboards(self):
         """A reader keeps his own; nobody can name another account; a reload gives back what was saved."""
-        values = {'home_tiles': ['switches'], 'widgets': [{'id': 'w1', 'type': 'todo'}]}
+        values = {
+            'home_tiles': ['switches'],
+            'hidden_tiles': ['tree_changes'],
+            'widgets': [{'id': 'w1', 'type': 'todo'}],
+        }
         board = {'create': True, 'name': 'Site 1', 'entities': ['HQ'], 'values': values}
         self.assertEqual(self.change(boards={self.A: board}, prefs={'theme': 'dark'}, user_id=1)[0], 200)
         self.assertEqual(os.listdir(self.dirs['users']).count('1.json'), 0)

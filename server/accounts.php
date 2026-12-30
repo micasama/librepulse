@@ -18,7 +18,7 @@ namespace LibrePulse;
 const MAX_BOARDS = 20;
 const MAX_ACCOUNT = 524288;        // 512 KiB
 // Preferences kept by a board and by the account (ui/core/prefs.js, which checks their values again): name => type
-const BOARD_VALUES = ['home_tiles' => 'list', 'home_blocks' => 'list', 'entity_order' => 'list', 'switch_order' => 'list', 'widgets' => 'list'];
+const BOARD_VALUES = ['home_tiles' => 'list', 'hidden_tiles' => 'list', 'home_blocks' => 'list', 'entity_order' => 'list', 'switch_order' => 'list', 'widgets' => 'list'];
 const ACCOUNT_PREFS = ['language' => 'text', 'theme' => 'text', 'decor' => 'text', 'open_entities' => 'list', 'watched_ports' => 'list', 'watched_names' => 'object'];
 const BOARD_ID = '/^b[0-9a-f]{8}\z/';
 

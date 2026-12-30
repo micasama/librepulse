@@ -230,7 +230,8 @@ la nuit comme le jour, la vignette orange « Réorganisations du réseau » para
 en tête de l'accueil avec le nombre de signaux. Ce n'est pas une boucle : la vignette « Boucles »
 ne compte que les boucles. Au clic, la vignette « Réorganisations du réseau » nomme le switch racine et donne les commandes de lecture à copier, marque par
 marque, pour remonter de switch en switch jusqu'à la source. Rien n'est à régler : l'alerte paraît après 20 heures de relevés,
-et s'efface seule deux à trois heures après la réparation.
+et s'efface seule deux à trois heures après la réparation. Pour ne plus voir la vignette, retirez-la avec « Organiser » (×) :
+elle ne revient que si vous l'ajoutez de nouveau. L'alerte reste dans « À traiter maintenant ».
 
 ![Alerte boucle](captures/boucle.png)
 
