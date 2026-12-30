@@ -56,7 +56,7 @@ def evidence(**changes):
             dict(device_id=1, bridgeAddress=ROOT_MAC, designatedRoot='1000' + ROOT_MAC, priority=4096),
             dict(device_id=2, bridgeAddress=LEAF_MAC, designatedRoot='1000' + ROOT_MAC, priority=32768),
         ],
-        speed_changed=set(),
+        speed_changed={},
         events_since=NOW - 40 * 86400,
         settings=ALL_ON,
         has_data={m: True for m in H.MODULES},
@@ -113,7 +113,7 @@ class Report(unittest.TestCase):
 
     def test_ports_asleep_are_not_stuck(self):
         slow = [port(3, slow_speed_mbps=10), port(4, slow_speed_mbps=10), port(5, slow_speed_mbps=100)]
-        stuck = checks(network(*slow), evidence(speed_changed={3}))[0]['stuck_slow']
+        stuck = checks(network(*slow), evidence(speed_changed={3: NOW - 5 * 86400}))[0]['stuck_slow']
         self.assertEqual([p['port_id'] for p in stuck['places']], [4])
         self.assertEqual((stuck['group'], stuck['values']), ('improve', dict(days=30, asleep=1)))
         young = checks(network(*slow), evidence(events_since=NOW - 3 * 86400))[0]['stuck_slow']
@@ -146,10 +146,10 @@ class Report(unittest.TestCase):
         finding = dict(kind='errors', port_id=3, errors_per_second=14.0, connected_to='PC')
         sws = network(port(3), findings=[finding])
         first, _, kept = checks(sws)
-        self.assertEqual((first['port_errors']['places'][0]['since'], kept), (NOW, {'3': [NOW, NOW]}))
-        later, _, kept = checks(sws, memory={'3': [NOW - 6 * 86400, NOW - 300], '9': [0, NOW - 2 * 86400]})
+        self.assertEqual((first['port_errors']['places'][0]['since'], kept['errors']), (NOW, {'3': [NOW, NOW]}))
+        later, _, kept = checks(sws, memory=dict(errors={'3': [NOW - 6 * 86400, NOW - 300], '9': [0, NOW - 2 * 86400]}))
         self.assertEqual(later['port_errors']['places'][0]['since'], NOW - 6 * 86400)
-        self.assertEqual(kept, {'3': [NOW - 6 * 86400, NOW]})
+        self.assertEqual(kept['errors'], {'3': [NOW - 6 * 86400, NOW]})
 
     def test_hardware_and_unreachable(self):
         issues = [
@@ -222,8 +222,8 @@ class Sources(unittest.TestCase):
                 {'errors': {'1': [1]}, 'settings': {'read_at': 'x', 'values': {}}},
             ):
                 mem.save(memory.HEALTH, wrong)
-                self.assertEqual(mem.load(memory.HEALTH), dict(errors={}, settings={}))
-            good = dict(errors={'1': [1, 2]}, settings=dict(read_at=5, values={'enable_syslog': True}))
+                self.assertEqual(mem.load(memory.HEALTH), dict(errors={}, slow={}, settings={}))
+            good = dict(errors={'1': [1, 2]}, slow={'4': 7}, settings=dict(read_at=5, values={'enable_syslog': True}))
             mem.save(memory.HEALTH, good)
             self.assertEqual(mem.load(memory.HEALTH), good)
 

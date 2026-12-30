@@ -132,7 +132,7 @@ def main():
         f.write(engine_config(sc.config()))
     dump(os.path.join(data, 'corrections.json'), corrections(sc.manual()))
     if hasattr(sc, 'watched'):
-        head = dict(contract_version='1.8.0', document='program_settings', generated_at=scenario.NOW_TS)
+        head = dict(contract_version='1.9.0', document='program_settings', generated_at=scenario.NOW_TS)
         dump(os.path.join(data, 'program-settings.json'), head | dict(machines=sc.program_settings()))
     for name, content in memory(sc).items():
         dump(os.path.join(state, name), content)

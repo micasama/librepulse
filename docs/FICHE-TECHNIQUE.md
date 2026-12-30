@@ -47,8 +47,10 @@ accès de plus à celui qui le regarde.
 - **Croisement des sources** : LLDP/CDP, spanning tree, tables MAC et ARP. Une liaison que personne n'annonce n'est tracée
   que si le spanning tree et les tables MAC sont d'accord.
 - **Boucles et tempêtes de broadcast** : déduites des compteurs de broadcast que LibreNMS relève sur chaque port. Alerte au
-  relevé suivant (5 minutes en général), seuil `BROADCAST_STORM` ; un switch qui ne compte pas le broadcast n'est pas couvert.
+  relevé suivant (5 minutes en général), seuil réglable ; un switch qui ne compte pas le broadcast n'est pas couvert.
   Page de suivi : chemin jusqu'au port ou anneau entre switchs, journal, courbe ; ports du chemin relus toutes les 15 secondes.
+- **Seuils d'alerte** : onze seuils réglables par un administrateur (Paramètres › Seuils d'alerte), communs à tous. LibrePulse garde 7 jours de
+  mesures pour montrer combien d'alertes chaque réglage aurait données ; la limite propre à un appareil reste prioritaire.
 - **Agrégations de ports** : lues dans `ports_stack` de LibreNMS. Sur HPE Comware, LibreNMS n'y met que les câbles actifs :
   un port inactif de même description est montré comme « probable ». Sans cette table, les ports sont déduits (même
   description ou mêmes VLAN, débits qui s'additionnent exactement) et marqués « déduit ».

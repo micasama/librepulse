@@ -276,7 +276,7 @@
    "network_health": {
     "one": "point to fix",
     "other": "points to fix"
-    },
+   },
    "tree_changes": {
     "one": "reorganisation signal",
     "other": "reorganisation signals"
@@ -2465,7 +2465,8 @@
    "backup": "Backup",
    "tv": "TV mode",
    "maintenance": "LibreNMS maintenance",
-   "news": "Alerts and news"
+   "news": "Alerts and news",
+   "thresholds": "Alert thresholds"
   },
   "to_fix": {
    "one": "{count} point to fix",
@@ -2838,6 +2839,204 @@
     "older": "older than the one that comes with LibrePulse",
     "unreadable": "the file received cannot be read",
     "unknown": "error on the server, see the Server page"
+   }
+  },
+  "thresholds": {
+   "advised": "recommended",
+   "intro_title": "A threshold is like a smoke detector.",
+   "intro": "Too sensitive, it goes off for a burnt toast. Not enough, it sleeps through the fire. Pick a ready-made setting, or move the sliders one by one.",
+   "intro_reader": "Too sensitive, it goes off for a burnt toast. Not enough, it sleeps through the fire. Here are the current settings; an administrator can change them.",
+   "not_read": "The first collection has not run yet. This page will fill in by itself within a few minutes.",
+   "preset": {
+    "calm": "Calm",
+    "recommended": "Normal",
+    "vigilant": "Vigilant"
+   },
+   "preset_note": {
+    "calm": "Only what is urgent.",
+    "recommended": "The right balance for most networks.",
+    "vigilant": "Even small signs, at the risk of false alarms."
+   },
+   "total": {
+    "one": "{count} alert",
+    "other": "{count} alerts"
+   },
+   "over": "over {days}",
+   "days": {
+    "one": "{count} day",
+    "other": "{count} days"
+   },
+   "week": "over the last 7 days",
+   "since": {
+    "one": "since the first day",
+    "other": "over the first {count} days"
+   },
+   "reds": {
+    "one": "{count} red",
+    "other": "{count} red"
+   },
+   "oranges": "{count} orange",
+   "more": "That is {count} more than with the saved setting.",
+   "less": "That is {count} fewer than with the saved setting.",
+   "as_saved": "This is what the saved setting gives.",
+   "filling": "LibrePulse started measuring recently: the preview fills in by itself, a little more each day.",
+   "key": "Each dot is the worst measurement of a port or a device over 7 days. In the coloured part of the slider, it triggers an alert.",
+   "alerts_in": {
+    "one": "alert in {days}",
+    "other": "alerts in {days}"
+   },
+   "orange": "orange",
+   "red": "red",
+   "reset_one": "Back to the recommended value",
+   "reset_all": "Back to the recommended values",
+   "changed": {
+    "one": "{count} threshold changed.",
+    "other": "{count} thresholds changed."
+   },
+   "when": "For everybody, from the next collection (5 minutes at most).",
+   "unchanged": "Nothing to save. The thresholds are the same for everybody.",
+   "admin": "The thresholds are the same for everybody. Only an administrator can change them.",
+   "saved": "Thresholds saved. The next collection will use them.",
+   "nothing": "{name}: nothing to measure here for now. The slider will appear by itself as soon as there is something.",
+   "mood": {
+    "advised": "Recommended value:",
+    "between": "In between:",
+    "sensitive": "Very sensitive:",
+    "quiet": "Very calm:"
+   },
+   "unit": {
+    "percent": "{value}%",
+    "celsius": "{value} °C"
+   },
+   "theme": {
+    "loops": "Loops",
+    "spanning_tree": "Spanning tree",
+    "slow_ports": "Ports at 10 Mb/s",
+    "unusual": "Unusual traffic",
+    "ups": "UPS",
+    "equipment": "Equipment",
+    "programs": "Programs"
+   },
+   "about": {
+    "loops": "One cable plugged in twice, and messages go round in circles until they choke the network.",
+    "spanning_tree": "The guard that prevents loops. If it never settles, something is disturbing it.",
+    "slow_ports": "The speed of thirty years ago. Often a damaged cable, sometimes just a sleeping PC.",
+    "unusual": "LibrePulse learns the rhythm of each port in about an hour, then notices what stands out.",
+    "ups": "The batteries that take over when the power goes out.",
+    "equipment": "Servers, storage, switches and printers.",
+    "programs": "The services and software you chose to watch on your servers."
+   },
+   "empty": {
+    "loops": "LibreNMS has not measured the messages received by your ports yet. These sliders will appear by themselves.",
+    "spanning_tree": "No switch reports its spanning tree signals yet. This slider will appear by itself.",
+    "slow_ports": "No port to watch for now. This slider will appear by itself.",
+    "unusual": "LibrePulse is still learning the rhythm of your ports. This slider will appear by itself.",
+    "ups": "No UPS followed by LibreNMS for now. These sliders will appear by themselves as soon as there is one.",
+    "equipment": "No equipment to measure for now. These sliders will appear by themselves.",
+    "programs": "No program watched for now. Choose one on the page of a server, and its slider will appear here."
+   },
+   "title": {
+    "broadcast_storm": "Storm on a port",
+    "port_flapping": "Flapping port",
+    "stp_changes": "Network that keeps reorganising",
+    "slow_port_days": "Port stuck at low speed",
+    "unusual_broadcast": "Port much chattier than usual",
+    "ups_load": "Overloaded UPS",
+    "ups_battery": "Battery running down",
+    "volume": "Disk almost full",
+    "switch_temperature": "Switch too hot",
+    "toner": "Printer low on ink",
+    "program_stopped": "Program stopped"
+   },
+   "value": {
+    "broadcast_storm": {
+     "one": "{value} message per second",
+     "other": "{value} messages per second"
+    },
+    "port_flapping": {
+     "one": "{value} time",
+     "other": "{value} times"
+    },
+    "stp_changes": {
+     "one": "{value} signal per hour",
+     "other": "{value} signals per hour"
+    },
+    "slow_port_days": {
+     "one": "{value} day",
+     "other": "{value} days"
+    },
+    "unusual_broadcast": {
+     "one": "{value} time",
+     "other": "{value} times"
+    },
+    "ups_load": "{value}%",
+    "ups_battery": "{value}%",
+    "volume": "{value}%",
+    "switch_temperature": "{value} °C",
+    "toner": "{value}%",
+    "program_stopped": {
+     "one": "{value} minute",
+     "other": "{value} minutes"
+    }
+   },
+   "say": {
+    "broadcast_storm": "Report when a port receives {value} sent to everybody (“broadcast”).",
+    "port_flapping": "Report when a port goes up and down {value} in 24 hours.",
+    "stp_changes": "Report when the switches receive {value} on average, day and night.",
+    "slow_port_days": "Report when a port stays at 10 Mb/s for {value} in a row, without ever speeding up.",
+    "unusual_broadcast": "Report when a port receives {value} more broadcast than usual.",
+    "ups_load": "Report when a UPS is loaded at {value} or more.",
+    "ups_battery": "Orange under {value} of battery, red under {critical}.",
+    "volume": "Orange at {value} full, red at {critical}.",
+    "switch_temperature": "Orange at {value}, red at {critical}.",
+    "toner": "Report when {value} of ink or toner is left.",
+    "program_stopped": "Report when a watched program has been stopped for {value}."
+   },
+   "sensitive": {
+    "broadcast_storm": "a very busy link between two switches may be enough, without any loop.",
+    "port_flapping": "a laptop that is often unplugged may be enough.",
+    "stp_changes": "PCs switched on in the morning may be enough.",
+    "slow_port_days": "a PC switched off during the holidays will be taken for a damaged cable.",
+    "unusual_broadcast": "a slightly noisy backup or update may be enough.",
+    "ups_load": "a well filled UPS, in no danger, will be reported.",
+    "ups_battery": "a short power cut will be enough.",
+    "volume": "many disks live very well at this level.",
+    "switch_temperature": "a slightly warm cabinet in summer will be enough.",
+    "toner": "you will store cartridges long in advance.",
+    "program_stopped": "a simple restart of the server will be enough."
+   },
+   "why": {
+    "broadcast_storm": "a real loop quickly goes past this level, a busy link stays under it.",
+    "port_flapping": "at this pace, it is no longer somebody unplugging a cable.",
+    "stp_changes": "a quiet network sees a few per day, not per hour.",
+    "slow_port_days": "a sleeping PC also drops to 10 Mb/s, but it wakes up before that.",
+    "unusual_broadcast": "enough to spot a device running wild, without an alert at each peak.",
+    "ups_load": "there is room left to start one more device.",
+    "ups_battery": "orange leaves time to react, red says to shut down cleanly.",
+    "volume": "there is time left to tidy up calmly.",
+    "switch_temperature": "a healthy switch runs well under it.",
+    "toner": "the time to order a cartridge and receive it.",
+    "program_stopped": "a server has time to restart without disturbing you."
+   },
+   "quiet": {
+    "broadcast_storm": "a small loop behind a single port could go unnoticed.",
+    "port_flapping": "a cable slowly failing will be seen late.",
+    "stp_changes": "the network may already slow down at times with nothing shown.",
+    "slow_port_days": "a damaged cable may bother somebody for two months before it is reported.",
+    "unusual_broadcast": "only a huge surge will be reported.",
+    "ups_load": "with one more device, the UPS may cut out.",
+    "ups_battery": "little time will be left to shut the servers down cleanly.",
+    "volume": "one big file too many, and the server stops.",
+    "switch_temperature": "the switch may shut itself down for protection.",
+    "toner": "the blank page may come before the cartridge.",
+    "program_stopped": "your colleagues will call you before LibrePulse does."
+   },
+   "note": {
+    "broadcast_storm": "A port that is usually very quiet is reported earlier, from {value}.",
+    "unusual_broadcast": "Under 200 messages per second, LibrePulse says nothing: too little to be a nuisance.",
+    "ups_load": "When LibreNMS knows the limit of the UPS itself, that limit is used.",
+    "switch_temperature": "When LibreNMS knows a sensible limit for this switch, that limit is used.",
+    "program_stopped": "A delay chosen on the page of a server still comes first for that server."
    }
   }
  },
@@ -4816,7 +5015,8 @@
    "saved_elsewhere": {
     "one": "Saved, here and on {count} other machine.",
     "other": "Saved, here and on {count} other machines."
-   }
+   },
+   "common_minutes": "common setting ({minutes})"
   }
  },
  "age": {

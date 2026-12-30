@@ -21,6 +21,7 @@ from collections import Counter
 from typing import Any
 
 from . import ports as P
+from . import thresholds as TH
 from .cabling import bridge_address
 
 DAY = 86400
@@ -59,7 +60,7 @@ class Evidence:
 
     topology: dict[int, dict[int, tuple[int, int]]]  # {device_id: {days ago: (changes, those before 6 a.m.)}}
     bridges: list[dict[str, Any]]  # rows of the spanning tree: device_id, bridgeAddress, designatedRoot, priority
-    speed_changed: set[int]  # ports whose speed changed in the last SPEED_DAYS
+    speed_changed: dict[int, int]  # {port_id: last change of its speed in the event log}
     events_since: int | None  # oldest line of the event log
     settings: dict[str, bool]  # settings of LibreNMS (sources/librenms_config.py)
     has_data: dict[str, bool]  # {discovery module: LibreNMS has data of it}
@@ -70,6 +71,7 @@ class Evidence:
     ping_only: list[dict[str, Any]]  # network devices followed by ping: device_id, name
     vendors: bool  # LibreNMS knows the manufacturers of the MAC addresses
     printers: int  # printers seen on the network
+    slow_days: int = SPEED_DAYS  # a port at 10 Mb/s for that long is reported
 
 
 def place(sw: dict[str, Any] | None, p: dict[str, Any] | None = None, /, **more: Any) -> dict[str, Any]:
@@ -203,13 +205,37 @@ def _unfollowed(switches: list) -> dict:
     return _check('unfollowed', 'links', found, 'improve')
 
 
-def _ports(switches: list, ev: Evidence, now: int) -> list[dict]:
+def slow_since(slow: list, ev: Evidence, memory: dict[str, int], now: int) -> dict[str, int]:
+    """{port_id: since when it is known to be at 10 Mb/s}. LibreNMS forgets its event log after a month, LibrePulse remembers."""
+    start = min(ev.events_since or now, now)
+    out = {}
+    for _, p in slow:
+        pid = p['port_id']
+        out[str(pid)] = ev.speed_changed.get(pid) or min(memory.get(str(pid), now), start)
+    return out
+
+
+def _stuck(p: dict[str, Any], ev: Evidence, since: dict[str, int], now: int) -> int:
+    """Number of days from which the port is reported. No change in the event log, once it is long enough, is worth SPEED_DAYS."""
+    days = (now - since[str(p['port_id'])]) // DAY
+    return days if p['port_id'] in ev.speed_changed else max(days, SPEED_DAYS)
+
+
+def _ports(
+    switches: list, ev: Evidence, memory: dict[str, int], now: int, measures: TH.Measures
+) -> tuple[list[dict], dict[str, int]]:
     live = [(sw, p) for sw in switches if _up(sw) for p in sw['ports'] if p['oper_status'] == 'up']
     depth = (now - ev.events_since) // DAY if ev.events_since else 0
     slow = [(sw, p) for sw, p in live if p['slow_speed_mbps'] == STUCK_MBPS]
     # a computer asleep or switched off keeps its port at 10 Mb/s: its speed goes back up when it wakes
-    stuck = [place(sw, p, detail=P.connected_to(p)) for sw, p in slow if p['port_id'] not in ev.speed_changed]
+    since = slow_since(slow, ev, memory, now)
+    days = {p['port_id']: _stuck(p, ev, since, now) for _, p in slow}
+    stuck = [place(sw, p, detail=P.connected_to(p)) for sw, p in slow if days[p['port_id']] >= ev.slow_days]
     enough = depth >= SPEED_MIN_DAYS or not slow
+    if depth >= SPEED_MIN_DAYS:
+        measures.available.add('slow_port_days')
+        for sw, p in slow:
+            measures.add('slow_port_days', p['port_id'], days[p['port_id']], (sw['summary']['name'], p['short_name']))
     half = [
         place(sw, p, detail=P.connected_to(p), value=round((p['speed_bps'] or 0) / 1e6))
         for sw, p in live
@@ -230,10 +256,13 @@ def _ports(switches: list, ev: Evidence, now: int) -> list[dict]:
             'ports',
             stuck if enough else None,
             'improve',
-            dict(days=min(depth, SPEED_DAYS), asleep=len(slow) - len(stuck)),
+            dict(
+                days=min(max(depth, max(days.values(), default=0) if ev.slow_days > SPEED_DAYS else 0), ev.slow_days),
+                asleep=len(slow) - len(stuck),
+            ),
         ),
         _check('half_duplex', 'ports', half, 'improve'),
-    ]
+    ], since
 
 
 def _root(by_id: dict[int, Any], ev: Evidence) -> dict:
@@ -308,13 +337,19 @@ def _missing(switches: list, ev: Evidence, now: int) -> list[dict]:
 
 
 def report(
-    switches: list[dict[str, Any]], loops: dict[str, Any], ev: Evidence, memory: dict[str, list[int]], now: int
-) -> tuple[dict[str, Any], dict[str, list[int]]]:
-    """(body of the `network_health` document, errors to remember: {port_id: [since, last seen]}). The checks come in the
-    order in which to deal with them."""
+    switches: list[dict[str, Any]],
+    loops: dict[str, Any],
+    ev: Evidence,
+    memory: dict[str, dict],
+    now: int,
+    measures: TH.Measures | None = None,
+) -> tuple[dict[str, Any], dict[str, dict]]:
+    """(body of the `network_health` document, memory {errors: {port_id: [since, last seen]}, slow: {port_id: since}}).
+    The checks come in the order in which to deal with them."""
     by_id = {sw['summary']['device_id']: sw for sw in switches}
     topology, history = _topology(switches, by_id, ev)
-    errors, memory = _errors(switches, memory, now)
+    errors, faults = _errors(switches, memory.get('errors') or {}, now)
+    ports, slow = _ports(switches, ev, memory.get('slow') or {}, now, measures or TH.Measures())
     away, hardware = _hardware(switches, ev)
     checks = [
         _loops(by_id, loops),
@@ -323,8 +358,8 @@ def report(
         topology,
         errors,
         _unfollowed(switches),
-        *_ports(switches, ev, now),
+        *ports,
         _root(by_id, ev),
         *_missing(switches, ev, now),
     ]
-    return dict(checks=checks, topology_history=history), memory
+    return dict(checks=checks, topology_history=history), dict(errors=faults, slow=slow)

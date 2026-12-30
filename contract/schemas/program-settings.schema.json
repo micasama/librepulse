@@ -33,8 +33,10 @@
        10,
        15,
        30,
-       60
-      ]
+       60,
+       null
+      ],
+      "description": "null: the common delay, threshold `program_stopped`"
      },
      "items": {
       "type": "array",

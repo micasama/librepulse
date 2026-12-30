@@ -36,6 +36,7 @@ from .analysis import printers as R
 from .analysis import programs as G
 from .analysis import spanning_tree as ST
 from .analysis import systems as S
+from .analysis import thresholds as TH
 from .analysis import topology as T
 from .analysis import ups as U
 from .analysis import vlans as V
@@ -181,6 +182,9 @@ def _one_by_one(devices: Iterable[dict[str, Any]], read: Callable, log: AnomalyL
 
 def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer, now: int, librenms_dir: str) -> None:
     mem = M.Memory(opt.state_dir, log)
+    base = TH.RECOMMENDED | dict(broadcast_storm=(conf.broadcast_storm,))
+    limits = inputs.thresholds(os.path.join(opt.data_dir, 'threshold-settings.json'), base, log)
+    measures = TH.Measures()
     manual, patterns = inputs.corrections(os.path.join(opt.data_dir, 'corrections.json'), log)
     dns_servers, dns_networks = inputs.dns_settings(opt.dns_settings_file, log)
     dns = ReverseDns(
@@ -221,10 +225,11 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
         previous_neighbours={int(k): v for k, v in mem.load(M.NEIGHBOURS).items() if k.isdigit()},
         deduced=wiring.neighbours(),
         aggregate_of=wiring.aggregate_of,
+        temperature=limits['switch_temperature'],
         now=now,
     )
     switches, neighbour_counts, lldp = _switches(
-        lnms, net, log, [r['device_id'] for r in switch_rows], poe, combo, opt.progress
+        lnms, net, log, [r['device_id'] for r in switch_rows], poe, combo, measures, opt.progress
     )
 
     behind, random_addresses = _behind_shared_ports(lnms, net, switches, lldp)
@@ -260,7 +265,7 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
     T.attach_access_points(switches, ap_items)
     # drawn a first time for the way of the loops only: the map itself comes last, once the switches are sorted
     links = T.link_map(switches, wiring)['links']
-    loops, details, loops_memory = _loops(lnms, conf, switches, links, mem.load(M.LOOPS), now)
+    loops, details, loops_memory = _loops(lnms, limits, switches, links, mem.load(M.LOOPS), measures, now)
     writer.write('loops', 'loops.json', loops)
     writer.write('loop_details', 'loop-details.json', dict(items=details))
     for sw in switches:
@@ -285,14 +290,14 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
     for box in (box for pair in firewalls for box in pair['members']):
         box['catalogue'] = catalogue.find(known, box['brand'], box['model'], len(box['interfaces']))
     writer.write('firewalls', 'firewalls.json', dict(firewalls=firewalls))
-    ups = _ups(lnms, log)
+    ups = _ups(lnms, limits, measures, log)
     drawn = [sw['summary']['device_id'] for sw in switches] + [u['device_id'] for u in ups]
-    equipment = _equipment(lnms, drawn, log)
+    equipment = _equipment(lnms, drawn, limits, measures, log)
     for m in equipment:  # servers, storage and printers have their own drawings
         unknown = m['kind'] in ('other', 'wifi_controller')
         m['catalogue'] = catalogue.find(known, m['brand'], m['model'], len(m['ports'])) if unknown else None
     if conf.programs:
-        _programs(conf, opt, mem, log, writer, equipment, now, librenms_dir)
+        _programs(limits['program_stopped'][0], opt, mem, log, writer, equipment, measures, now, librenms_dir)
     writer.write('ups', 'ups.json', dict(ups=ups))
     writer.write('equipment', 'equipment.json', dict(equipment=equipment))
     brands = {x['brand'] for x in ups + equipment} | inputs.brands(os.path.join(opt.data_dir, 'corrections.json'))
@@ -342,10 +347,25 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
 
     opt.progress('health of the network')
     health, health_memory = _network_health(
-        lnms, mem.load(M.HEALTH), librenms_dir, now, switches, loops, arp, equipment, behind, bool(ouis)
+        lnms,
+        mem.load(M.HEALTH),
+        librenms_dir,
+        now,
+        switches,
+        loops,
+        arp,
+        equipment,
+        behind,
+        bool(ouis),
+        limits['slow_port_days'][0],
+        measures,
     )
     writer.write('network_health', 'network-health.json', health)
 
+    seen = TH.remember(mem.load(M.THRESHOLDS), measures, now)
+    writer.write('thresholds', 'thresholds.json', TH.document(seen, measures, base, limits))
+
+    mem.save(M.THRESHOLDS, seen)
     mem.save(M.HEALTH, health_memory)
     mem.save(M.ARP, arp)
     mem.save(M.DNS_CACHE, dns.cache)
@@ -367,6 +387,8 @@ def _network_health(
     equipment: list,
     behind: list,
     vendors: bool,
+    slow_days: int,
+    measures: TH.Measures,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """(body of the `network_health` document, memory of the next run). The settings of LibreNMS are read once a day."""
     settings = memory.get('settings') or {}
@@ -378,7 +400,7 @@ def _network_health(
     evidence = H.Evidence(
         topology=lnms.topology_change_days(H.TOPOLOGY_DAYS),
         bridges=bridges,
-        speed_changed=lnms.ports_with_speed_change(slow, H.SPEED_DAYS),
+        speed_changed=lnms.ports_with_speed_change(slow, max(slow_days, H.SPEED_DAYS)),
         events_since=lnms.events_since(),
         settings=settings['values'],
         has_data={
@@ -403,9 +425,10 @@ def _network_health(
         ping_only=lnms.ping_only_network_devices(),
         vendors=vendors,
         printers=len({d['mac'] for d in seen if d['type'] == 'printer'}),
+        slow_days=slow_days,
     )
-    body, errors = H.report(switches, loops, evidence, memory.get('errors') or {}, now)
-    return body, dict(errors=errors, settings=settings)
+    body, kept = H.report(switches, loops, evidence, memory, now, measures)
+    return body, dict(kept, settings=settings)
 
 
 def _reading_ages(lnms: LibreNMS, switch_rows: list[dict[str, Any]], now: int, log: AnomalyLog) -> None:
@@ -490,7 +513,14 @@ def _wiring(lnms: LibreNMS, switch_ids: list[int], ip_to_mac: dict[str, str]) ->
 
 
 def _switches(
-    lnms: LibreNMS, net: F.Network, log: AnomalyLog, switch_ids: list[int], poe: dict, combo: dict, progress: Callable
+    lnms: LibreNMS,
+    net: F.Network,
+    log: AnomalyLog,
+    switch_ids: list[int],
+    poe: dict,
+    combo: dict,
+    measures: TH.Measures,
+    progress: Callable,
 ) -> tuple[list[dict[str, Any]], dict[int, int], tuple[dict, dict]]:
     """Reads and analyses each switch: ([{summary, faceplate, ports, membership}], {device_id: neighbour count},
     what the end devices of the network announce in LLDP: ({MAC: text}, {MAC: name}))."""
@@ -516,6 +546,11 @@ def _switches(
             continue
         ((body, summary, extra),) = analysed
         neighbour_counts[dev] = extra['neighbour_count']
+        if extra['judged_temperature']:
+            measures.available.add('switch_temperature')
+            if summary['reachable']:
+                value, probe = extra['judged_temperature']
+                measures.add('switch_temperature', dev, value, (summary['name'], probe))
         switches.append(
             dict(
                 summary=summary,
@@ -532,7 +567,7 @@ def _switches(
 
 
 def _loops(
-    lnms: LibreNMS, conf, switches: list, links: list, memory: dict[str, Any], now: int
+    lnms: LibreNMS, limits: dict, switches: list, links: list, memory: dict[str, Any], measures: TH.Measures, now: int
 ) -> tuple[dict, list, dict]:
     """(body of the `loops` document, items of `loop_details`, memory of the next run); the faceplates receive the broadcast
     of their ports."""
@@ -552,9 +587,21 @@ def _loops(
     )
     trees = {dev: dict(tree, root=C.bridge_address(tree['root']) or '') for dev, tree in lnms.spanning_trees().items()}
     owners = {C.bridge_address(r['bridgeAddress']): r['device_id'] for r in lnms.bridge_addresses()}
-    changing, hours = ST.watch(switches, trees, owners, memory.get('changes') or {}, now)
+    changing, hours = ST.watch(
+        switches, trees, owners, memory.get('changes') or {}, now, limits['stp_changes'][0], measures
+    )
     told = memory.get('details') or {}
-    body, memory = L.detect(switches, readings, memory, conf.broadcast_storm, now, links)
+    body, memory = L.detect(
+        switches,
+        readings,
+        memory,
+        limits['broadcast_storm'][0],
+        now,
+        links,
+        jump_ratio=limits['unusual_broadcast'][0],
+        flapping=limits['port_flapping'][0],
+        measures=measures,
+    )
     memory['details'] = told
     body['spanning_tree'] = changing
     memory['changes'] = hours
@@ -636,7 +683,7 @@ def _firewalls(lnms: LibreNMS, switches: list, net: F.Network) -> list[dict[str,
     return W.firewalls(sources, ctx, net.ouis, net.dns_name)
 
 
-def _ups(lnms: LibreNMS, log: AnomalyLog) -> list[dict[str, Any]]:
+def _ups(lnms: LibreNMS, limits: dict, measures: TH.Measures, log: AnomalyLog) -> list[dict[str, Any]]:
     devices = lnms.power_devices()
     if not devices:
         return []
@@ -649,13 +696,18 @@ def _ups(lnms: LibreNMS, log: AnomalyLog) -> list[dict[str, Any]]:
             addresses.get(d['device_id'], ''),
             lnms.location(d.get('location_id')),
             down.get(d['device_id']),
+            limits['ups_load'][0],
+            limits['ups_battery'],
+            measures,
         )
 
     found = _one_by_one(devices, read, log)
     return sorted((u for u in found if u), key=lambda u: (u['name'].lower(), u['device_id']))
 
 
-def _equipment(lnms: LibreNMS, elsewhere: list[int], log: AnomalyLog) -> list[dict[str, Any]]:
+def _equipment(
+    lnms: LibreNMS, elsewhere: list[int], limits: dict, measures: TH.Measures, log: AnomalyLog
+) -> list[dict[str, Any]]:
     """Every device LibreNMS follows but those that have their own document: the firewalls and `elsewhere` (switches, UPSs). Of the
     « wireless » devices, most are access points followed by ping: they are in access-points.json."""
     devices = [
@@ -694,21 +746,41 @@ def _equipment(lnms: LibreNMS, elsewhere: list[int], log: AnomalyLog) -> list[di
                 outages_30d=outages.get(dev, 0) if counted else None,
                 dhcp=S.dhcp(sensors),
                 guests=S.guests(lnms.guests(dev)),
-                consumables=R.consumables(lnms.printer_supplies(dev)) if d['type'] == 'printer' else [],
+                consumables=R.consumables(lnms.printer_supplies(dev), limits['toner'][0])
+                if d['type'] == 'printer'
+                else [],
                 **activity.get(dev, dict(sessions=None, processes=None)),
             ),
         )
 
-    return Q.machines(_one_by_one(devices, read, log))
+    found = Q.machines(_one_by_one(devices, read, log), limits['volume'])
+    for m in found:
+        toners = [(c['percent'], c['name']) for c in m['consumables'] if c['kind'] == 'toner']
+        volumes = [(v['percent'], v['name']) for v in m['volumes']]
+        for name, read_there, worst in (('volume', volumes, max), ('toner', toners, min)):
+            if read_there:
+                measures.available.add(name)
+                if m['reachable']:
+                    value, detail = worst(read_there)
+                    measures.add(name, m['device_id'], value, (m['name'], detail))
+    return found
 
 
 def _programs(
-    conf, opt: Options, mem: M.Memory, log: AnomalyLog, writer: Writer, equipment: list, now: int, librenms_dir: str
+    minutes: int,
+    opt: Options,
+    mem: M.Memory,
+    log: AnomalyLog,
+    writer: Writer,
+    equipment: list,
+    measures: TH.Measures,
+    now: int,
+    librenms_dir: str,
 ) -> None:
     """The programs watched on the servers (m['programs']), and the list of a few machines read again when a day old."""
     machines = {m['device_id']: m for m in equipment if G.eligible(m)}
     reader.remove_stale(opt.data_dir, set(machines))
-    chosen = inputs.programs(os.path.join(opt.data_dir, 'program-settings.json'), log)
+    chosen = inputs.programs(os.path.join(opt.data_dir, 'program-settings.json'), log, minutes)
     chosen = {dev: c for dev, c in chosen.items() if dev in machines}
     past = mem.load(M.PROGRAMS)
     lists = {dev: reader.load(opt.data_dir, dev) for dev in machines}
@@ -746,12 +818,16 @@ def _programs(
             if not m['reachable']:
                 was, read = G.silent(was), {}
             items, memory[str(dev)] = G.judge(chosen[dev], read, was, now)
+            if chosen[dev]['common']:
+                measures.available.add('program_stopped')
+                for name, stopped in G.stopped_minutes(items, now):
+                    measures.add('program_stopped', f'{dev}|{name}', stopped, (m['name'], name))
         Q.add_programs(
             m,
             dict(
                 list=known.get('state', 'never'),
                 list_read_at=known.get('read_at') or None,
-                minutes=chosen[dev]['minutes'] if dev in chosen else G.DEFAULT_MINUTES,
+                minutes=chosen[dev]['minutes'] if dev in chosen else minutes,
                 items=items,
             ),
             G.reasons(items),

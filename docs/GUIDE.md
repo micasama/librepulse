@@ -317,6 +317,38 @@ navigateur. LibreNMS n'en sait rien : ses propres alertes (mail, etc.) continuen
 
 ![Alerte ignorée, avec son commentaire](captures/alerte-ignoree.png)
 
+### Régler les seuils d'alerte
+
+**Paramètres › Seuils d'alerte** : à partir de quand LibrePulse doit prévenir. Un seuil trop sensible sonne pour rien, un seuil trop calme laisse
+passer un vrai problème.
+
+- **Trois réglages tout prêts** : Calme (seulement ce qui presse), Normal (conseillé) et Vigilant (même les petits signes).
+- **Ou un curseur par seuil.** Chaque point au-dessus d'un curseur est la pire mesure d'un port ou d'un appareil sur 7 jours. Dans la zone
+  colorée, elle déclenche une alerte. Passer la souris sur un point dit de quel appareil il s'agit et quand.
+- **L'aperçu** compte les alertes que ce réglage aurait données sur 7 jours, avant d'enregistrer. Après l'installation ou la mise à jour, il se
+  remplit tout seul en une semaine.
+- **Enregistrer** l'applique à tout le monde, au relevé suivant (5 minutes au plus). Seuls les administrateurs le peuvent ; les autres
+  comptes voient les réglages.
+
+| Seuil | Calme | Conseillé | Vigilant |
+|---|---|---|---|
+| Tempête sur un port (messages « broadcast » par seconde) | 1 500 | 1 000 | 500 |
+| Port qui clignote (coupures en 24 heures) | 300 | 100 | 50 |
+| Réseau qui se réorganise (signaux du spanning tree par heure) | 40 | 20 | 10 |
+| Port resté à 10 Mb/s | 60 jours | 30 jours | 14 jours |
+| Port plus bavard que d'habitude | 40 fois | 20 fois | 10 fois |
+| Charge d'un onduleur | 90 % | 80 % | 70 % |
+| Batterie d'un onduleur (orange, rouge) | 30 %, 10 % | 50 %, 15 % | 70 %, 25 % |
+| Disque presque plein (orange, rouge) | 95 %, 98 % | 90 %, 97 % | 80 %, 95 % |
+| Température d'un switch (orange, rouge) | 70 °C, 80 °C | 65 °C, 75 °C | 60 °C, 70 °C |
+| Encre ou toner restant | 5 % | 10 % | 20 % |
+| Programme arrêté | 30 minutes | 10 minutes | 5 minutes |
+
+Une limite propre à un appareil passe avant le curseur : celle que LibreNMS connaît pour un onduleur ou un switch, ou le délai choisi sur la
+fiche d'un serveur.
+
+![Seuils d'alerte](captures/seuils.png)
+
 ### Surveiller les programmes d'un serveur
 
 Sur la fiche d'un serveur, **Programmes surveillés › Choisir quoi surveiller** (administrateurs) montre ses services Windows, ses processus
@@ -325,7 +357,7 @@ et ses logiciels installés, lus par LibreNMS en SNMP, sans agent à installer. 
 | | Service Windows | Processus | Logiciel installé |
 |---|---|---|---|
 | **Relu** | à chaque collecte (5 minutes) | à chaque collecte | une fois par jour |
-| **Signalé** | arrêté depuis 10 minutes (5 à 60 au choix) | arrêté depuis 10 minutes, ou au-dessus du seuil de mémoire choisi | absent |
+| **Signalé** | arrêté depuis 10 minutes (réglage commun des seuils d'alerte, ou 5 à 60 pour ce serveur) | arrêté depuis 10 minutes, ou au-dessus du seuil de mémoire choisi | absent |
 
 - L'alerte apparaît sur la fiche et la page « Équipements », et dans « À traiter maintenant ». « Ignorer » marche comme pour les autres alertes ;
   un nouvel arrêt est de nouveau signalé.
@@ -486,7 +518,7 @@ redémarrer. Les principales clés :
 | `END_DEVICE_NEIGHBOURS` | début des noms LLDP/CDP d'appareils qui ne sont pas des équipements réseau |
 | `POE`, `POE_MINUTES` | lecture de l'état PoE par LibreNMS, et son intervalle |
 | `PROGRAMS` | lecture des services, processus et logiciels des serveurs par LibreNMS (`no` : rien n'est lu ni surveillé) |
-| `BROADCAST_STORM` | broadcast reçu par un port, en paquets par seconde, à partir duquel une boucle est suspectée (1000 par défaut) ; un port d'ordinaire calme est signalé dès 30 % de cette valeur (300), s'il reçoit au moins 20 fois son habitude ; à relever si un réseau très chargé déclenche l'alerte à tort |
+| `BROADCAST_STORM` | broadcast reçu par un port, en paquets par seconde, à partir duquel une boucle est suspectée (1000 par défaut) ; un port d'ordinaire calme est signalé dès 30 % de cette valeur (300), s'il reçoit au moins 20 fois son habitude ; plus simple : Paramètres › Seuils d'alerte, qui passe avant cette clé |
 | `LOOP_WATCH` | pendant une boucle probable, lire en SNMP toutes les 15 secondes les ports par où elle passe (`yes` par défaut) |
 | `UNUSED_DAYS` | nombre de jours après lequel un port éteint est compté inutilisé |
 | `RESTART_SERVICES` | autorise les administrateurs à relancer un service arrêté depuis la page |

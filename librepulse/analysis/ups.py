@@ -15,6 +15,8 @@ import re
 from collections.abc import Iterable
 from typing import Any
 
+from . import thresholds as TH
+
 SENSOR_CLASSES = (
     'charge', 'count', 'current', 'delay', 'frequency', 'humidity', 'load', 'power', 'runtime', 'state', 'temperature',
     'voltage',
@@ -27,7 +29,10 @@ UNITS = {
     'load': 'load_percent',
 }
 SIDES = ('input', 'bypass', 'output')
-LOAD_LIMIT = 80  # % of a phase, when LibreNMS has no limit
+LOAD_LIMIT = 80  # % of a phase, when LibreNMS has no limit of its own for this UPS
+BATTERY = (50, 15)  # % left: warning, critical, in the same case
+# LibreNMS gives these limits to every UPS: they say nothing of this one, the thresholds of LibrePulse take their place
+COMMON_LOAD, COMMON_WARNING, COMMON_LOW = (None, 0, 80), (None, 0, 50), (None, 0, 15)
 PLAUSIBLE_BATTERY = 10  # V: no UPS has a battery under 12 V, a lower reading is wrong (often a missing factor of ten)
 MAX_STATES, MAX_PROBES, MAX_OUTLETS = 20, 12, 24
 
@@ -337,12 +342,14 @@ def _phases(values: dict[tuple[str, int], dict[str, Any]]) -> list[dict[str, Any
                 phase['voltage_low'] = _round(_float(row.get('sensor_limit_low')))
                 phase['voltage_high'] = _round(_float(row.get('sensor_limit')))
             elif measure == 'load':
-                phase['load_limit'] = _round(_float(row.get('sensor_limit'))) or LOAD_LIMIT
+                phase['load_limit'] = _round(_float(row.get('sensor_limit')))
         out.append(phase)
     return out
 
 
-def _battery(rows: dict[str, dict[str, Any]], state: str, polled_at: int | None) -> dict[str, Any]:
+def _battery(
+    rows: dict[str, dict[str, Any]], state: str, polled_at: int | None, levels: tuple[int, int]
+) -> dict[str, Any]:
     def value(measure: str) -> float | None:
         return _round(_float(rows[measure]['sensor_current'])) if measure in rows else None
 
@@ -365,11 +372,15 @@ def _battery(rows: dict[str, dict[str, Any]], state: str, polled_at: int | None)
         v = value(measure)
         return int(v) if v is not None and v >= 0 else None
 
+    def level(key: str, common: tuple, chosen: int) -> float | None:
+        own = limit('percent', key)
+        return None if value('percent') is None else chosen if own in common else own
+
     replaced, volts = date('replaced'), value('voltage')
     return dict(
         percent=value('percent'),
-        percent_low=limit('percent', 'sensor_limit_low'),
-        percent_warn=limit('percent', 'sensor_limit_low_warn'),
+        percent_low=level('sensor_limit_low', COMMON_LOW, levels[1]),
+        percent_warn=level('sensor_limit_low_warn', COMMON_WARNING, levels[0]),
         state=state,
         runtime_minutes=minutes('runtime'),
         on_battery_minutes=minutes('on_battery'),
@@ -398,7 +409,7 @@ def reasons(ups: dict[str, Any]) -> list[dict[str, str]]:
             out.append(dict(code=code, level=level))
 
     percent, temperature = b['percent'], b['temperature_c']
-    low = percent is not None and percent <= (b['percent_low'] or 15)
+    low = percent is not None and percent <= b['percent_low']
     add('output_off', 'critical', ups['source'] == 'off')
     add('on_battery', 'critical', ups['source'] == 'battery')
     add('battery_low', 'critical', b['state'] in ('low', 'depleted') or low)
@@ -412,7 +423,7 @@ def reasons(ups: dict[str, Any]) -> list[dict[str, str]]:
     add('alarms', 'warning', ups['alarms'])
     add('battery_replace', 'warning', b['state'] == 'replace' or b['bad_packs'])
     add('test_failed', 'warning', ups['test'] in ('failed', 'warning'))
-    add('charge', 'warning', percent is not None and not low and percent < (b['percent_warn'] or 50))
+    add('charge', 'warning', percent is not None and not low and percent < b['percent_warn'])
     if temperature is not None:
         high, cold = b['temperature_high'], b['temperature_low']
         add('temperature', 'warning', (high and temperature > high) or (cold is not None and temperature < cold))
@@ -426,6 +437,9 @@ def ups_of(
     address: str = '',
     location: str = '',
     down_since: int | None = None,
+    load_limit: int = LOAD_LIMIT,
+    battery_levels: tuple[int, int] = BATTERY,
+    measures: TH.Measures | None = None,
 ) -> dict[str, Any] | None:
     """One entry of the `ups` document, or None: LibreNMS also types as « power » the outlet strips, transfer switches and
     rectifiers, which have no battery of their own."""
@@ -482,13 +496,20 @@ def ups_of(
         input=_phases(sides['input']),
         bypass=_phases(sides['bypass']),
         output=_phases(sides['output']),
-        battery=_battery(battery, states['battery'], polled_at),
+        battery=_battery(battery, states['battery'], polled_at, battery_levels),
         alarms=alarms,
         test=states['test'],
         outlets=states['outlets'],
         probes=probes[:MAX_PROBES],
         states=states['states'],
     )
+    own_load = {_round(_float(r.get('sensor_limit'))) for (kind, _), r in sides['output'].items() if kind == 'load'}
+    for side in SIDES:
+        for phase in ups[side]:
+            if phase['load_percent'] is not None and phase['load_limit'] in COMMON_LOAD:
+                phase['load_limit'] = load_limit
+    if measures:
+        _measure(ups, measures, own_load <= set(COMMON_LOAD), battery.get('percent') or {})
     found_reasons = reasons(ups)
     ups['reasons'] = found_reasons
     ups['health'] = (
@@ -501,6 +522,24 @@ def ups_of(
         else 'ok'
     )
     return ups
+
+
+def _measure(ups: dict[str, Any], measures: TH.Measures, common_load: bool, charge: dict[str, Any]) -> None:
+    """What the thresholds of LibrePulse judge on this UPS: nothing where LibreNMS has its own limit."""
+    loads = [p['load_percent'] for p in ups['output'] if p['load_percent'] is not None]
+    percent, where = ups['battery']['percent'], (ups['name'], '')
+    common_battery = (
+        _round(_float(charge.get('sensor_limit_low'))) in COMMON_LOW
+        and _round(_float(charge.get('sensor_limit_low_warn'))) in COMMON_WARNING
+    )
+    if loads and common_load:
+        measures.available.add('ups_load')
+        if ups['reachable']:
+            measures.add('ups_load', ups['device_id'], max(loads), where)
+    if percent is not None and common_battery:
+        measures.available.add('ups_battery')
+        if ups['reachable']:
+            measures.add('ups_battery', ups['device_id'], percent, where)
 
 
 def device_name(device: dict[str, Any]) -> str:

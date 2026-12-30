@@ -20,6 +20,8 @@ from __future__ import annotations
 from statistics import median
 from typing import Any
 
+from . import thresholds as TH
+
 HOUR = 3600
 HOURS = 24
 MIN_HOURS = 20  # hours read out of the last 24 before anything is said: a night has to be in them
@@ -52,12 +54,12 @@ def _by_hour(entries: list[dict[str, Any]], now: int) -> dict[int, float]:
 
 
 def restless(hours: dict[int, float], now: int) -> dict[str, Any] | None:
-    """{changes_24h, hours_read, hours_moving} when the tree keeps changing, day and night."""
+    """{changes_24h, hours_read, hours_moving, per_hour} when the tree changes day and night, however little."""
     if len(hours) < MIN_HOURS:
         return None
     moving = [h for h, n in hours.items() if n >= MOVING]
     changes = sum(hours.values())
-    if changes < MIN_PER_HOUR * len(hours) or len(moving) < MOVING_SHARE * len(hours):
+    if len(moving) < MOVING_SHARE * len(hours):
         return None
     if max(moving) < now // HOUR - LATEST_HOURS:
         return None
@@ -65,6 +67,7 @@ def restless(hours: dict[int, float], now: int) -> dict[str, Any] | None:
         changes_24h=round(changes * HOURS / len(hours)),
         hours_read=len(hours),
         hours_moving=len(moving),
+        per_hour=changes / len(hours),
     )
 
 
@@ -74,6 +77,8 @@ def watch(
     owners: dict[str, int],
     memory: dict[str, Any],
     now: int,
+    per_hour: int = MIN_PER_HOUR,
+    measures: TH.Measures | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """(the trees that keep changing, the one with the most switches first, memory for the next run).
 
@@ -91,8 +96,14 @@ def watch(
         by_root.setdefault(tree['root'], []).append(dev)
     out = []
     for root, devices in by_root.items():
-        found = restless(_by_hour([kept[str(d)] for d in devices], now), now)
-        if found:
+        hours = _by_hour([kept[str(d)] for d in devices], now)
+        found = restless(hours, now)
+        if measures and len(hours) >= MIN_HOURS:
+            measures.available.add('stp_changes')
+        rate = found.pop('per_hour') if found else 0
+        if measures and found:
+            measures.add('stp_changes', root, rate, (names.get(owners.get(root), root), ''))
+        if found and rate >= per_hour:
             start = owners.get(root)
             start = start if start in names else None
             out.append(

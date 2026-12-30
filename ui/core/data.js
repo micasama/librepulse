@@ -37,6 +37,8 @@ export const DOCUMENTS = {
   news: 'news.json',
   news_settings: 'news-settings.json',
   program_settings: 'program-settings.json',
+  thresholds: 'thresholds.json',
+  threshold_settings: 'threshold-settings.json',
 };
 
 export class DataError extends Error {

@@ -465,17 +465,17 @@ class LibreNMS:
                 out.setdefault(r['device_id'], {})[int(r['day'])] = (int(r['n']), int(r['night'] or 0))
         return out
 
-    def ports_with_speed_change(self, port_ids: Iterable[Any], days: int) -> set[int]:
-        """Those of these ports whose speed changed in the last `days` days."""
+    def ports_with_speed_change(self, port_ids: Iterable[Any], days: int) -> dict[int, int]:
+        """{port_id: Unix time of the last change} of those of these ports whose speed changed in the last `days` days."""
         ids = _ids(port_ids)
         if not ids or not self._has('eventlog', 'type'):
-            return set()
-        rows = self.db.column(
-            'SELECT DISTINCT reference FROM eventlog WHERE datetime > NOW() - INTERVAL %s DAY '
-            f"AND type = 'interface' AND message LIKE %s AND reference IN ({placeholders(ids)})",
+            return {}
+        rows = self.db.rows(
+            'SELECT reference, UNIX_TIMESTAMP(MAX(datetime)) AS changed FROM eventlog WHERE datetime > NOW() - INTERVAL %s DAY '
+            f"AND type = 'interface' AND message LIKE %s AND reference IN ({placeholders(ids)}) GROUP BY reference",
             [int(days), SPEED_MESSAGE + '%', *(str(i) for i in ids)],
         )
-        return {int(r) for r in rows if str(r).isdigit()}
+        return {int(r['reference']): unix(r['changed']) for r in rows if str(r['reference']).isdigit()}
 
     def events_since(self) -> int | None:
         """Unix time of the oldest line of the event log; None when it cannot say what changed."""

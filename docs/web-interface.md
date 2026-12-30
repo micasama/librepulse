@@ -53,7 +53,7 @@ ui/
     alert-notes      « Ignorer » an alert of an equipment: dialog with its compulsory comment, blue « i » that shows it
     health-steps, health-print   steps and commands of each point of the health report, and its printed form
     programs, programs-dialog   programs watched on a server: their state, the choice of what to watch
-    settings-dialog  the « Paramètres » dialog and its thirteen tabs; maintenance (LibreNMS commands), server-logs, news-settings,
+    settings-dialog  the « Paramètres » dialog and its tabs; threshold-settings (sliders of the alert thresholds); maintenance (LibreNMS commands), server-logs, news-settings,
                      tv-settings, catalogue-settings
     loop-band        red scrolling band « Alerte boucle »; `<body>` has the class `has-loop` and the document gets the event
                      `librepulse:loop` while it is shown
@@ -174,6 +174,7 @@ it); a foreign `Origin` is refused. Body at most 256 KiB, `{"action": ..., ...}`
 | `set_dns` `{servers: [{ip, name, replicas}], networks: {cidr: server ip}}` | admin | writes `dns-settings.json` |
 | `set_news` `{sources, feeds, products, proxy}` | admin | writes `news-settings.json`; feeds in `https`, proxy without password |
 | `set_programs` `{machines: {device_id: {minutes, items: [{kind, name, memory_limit_mb}]}}}` | admin | writes `program-settings.json`, these machines only; no item removes the machine; 50 programs per machine at most |
+| `set_thresholds` `{values: {id: [value] or [warning, critical]}}` | admin | replaces `threshold-settings.json`; whole numbers within the range of each threshold; one left out goes back to `base` |
 | `programs_read` `{device_id}` | admin | queues a new reading of the services, processes and software of a server |
 | `set_settings` `{values: {...}}` / `remove_settings` | admin | writes the common settings `settings.json` (the previous one is kept as `settings.json.previous`); unknown names are left out and listed in `ignored`; body up to 3 MiB (logo and background pictures) |
 | `dns_test` `{network}` / `dns_check` | admin | queues a reverse DNS test of a network / of the servers |

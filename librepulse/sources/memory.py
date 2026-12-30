@@ -10,7 +10,8 @@
     programs.json       {device_id: {"kind|name": {ok, gone, high}}}   since when each watched program runs, is missing...
     loops.json          {usual: {port_id: [rate, readings, at]}, topology, transitions, incidents,
                         changes, details}                        broadcast storms
-    health.json         {errors: {port_id: [since, last seen]}, settings: {read_at, values}}   health report
+    health.json         {errors: {port_id: [since, last seen]}, slow: {port_id: since}, settings: {read_at, values}}
+    thresholds.json     {since, places: {threshold: {place: {name, detail, days: {day: [value, reading, at]}}}}}   7 days
 
 A missing file is an empty memory. A damaged file is recorded as an anomaly and the engine starts again from an empty
 memory rather than stopping: memory only improves results, it never decides them.
@@ -27,7 +28,7 @@ from typing import Any
 
 from ..anomalies import AnomalyLog
 
-ARP, ACTIVITY, AP_PLACES, DNS_CACHE, NEIGHBOURS, SNMP, TRAFFIC, LOOPS, HEALTH, PROGRAMS = (
+ARP, ACTIVITY, AP_PLACES, DNS_CACHE, NEIGHBOURS, SNMP, TRAFFIC, LOOPS, HEALTH, PROGRAMS, THRESHOLDS = (
     'arp.json',
     'port-activity.json',
     'ap-places.json',
@@ -38,6 +39,7 @@ ARP, ACTIVITY, AP_PLACES, DNS_CACHE, NEIGHBOURS, SNMP, TRAFFIC, LOOPS, HEALTH, P
     'loops.json',
     'health.json',
     'programs.json',
+    'thresholds.json',
 )
 
 
@@ -94,12 +96,30 @@ def _programs(d: dict[str, Any]) -> dict[str, dict]:
 def _health(d: dict[str, Any]) -> dict[str, dict]:
     errors = d['errors'] if isinstance(d.get('errors'), dict) else {}
     read = d['settings'] if isinstance(d.get('settings'), dict) else {}
+    slow = d['slow'] if isinstance(d.get('slow'), dict) else {}
     good = isinstance(read.get('read_at'), int) and isinstance(read.get('values'), dict)
     return dict(
         errors={k: v for k, v in errors.items() if _numbers(v, 2)},
+        slow={k: v for k, v in slow.items() if isinstance(v, int)},
         settings=dict(read_at=read['read_at'], values={k: v for k, v in read['values'].items() if isinstance(v, bool)})
         if good
         else {},
+    )
+
+
+def _thresholds(d: dict[str, Any]) -> dict[str, Any]:
+    def day(v: Any) -> bool:
+        numbers = isinstance(v, list) and len(v) == 3 and all(isinstance(v[i], (int, float)) for i in (0, 2))
+        return numbers and (v[1] is None or isinstance(v[1], (int, float)))
+
+    def place(v: Any) -> bool:
+        texts = isinstance(v, dict) and isinstance(v.get('name'), str) and isinstance(v.get('detail'), str)
+        return texts and isinstance(v.get('days'), dict) and all(day(x) for x in v['days'].values())
+
+    places = d['places'] if isinstance(d.get('places'), dict) else {}
+    return dict(
+        since=d['since'] if isinstance(d.get('since'), int) else None,
+        places={k: {n: p for n, p in v.items() if place(p)} for k, v in places.items() if isinstance(v, dict)},
     )
 
 
@@ -129,6 +149,7 @@ CLEAN: dict[str, Callable[[Any], Any]] = {
     LOOPS: _loops,
     HEALTH: _health,
     PROGRAMS: _programs,
+    THRESHOLDS: _thresholds,
     TRAFFIC: lambda d: {
         'points': [p for p in _list(d.get('points')) if isinstance(p, dict) and isinstance(p.get('t'), int)]
     },
