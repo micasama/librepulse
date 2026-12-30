@@ -4101,6 +4101,16 @@ class Browser(unittest.TestCase):
             self.assertEqual(page.problems, [])
             page.context.close()
 
+    def settled_scroll(self, page):
+        """Where the page stops: the button hides before the smooth scroll has reached the top."""
+        here = page.evaluate('window.scrollY')
+        for _ in range(50):
+            page.wait_for_timeout(100)
+            before, here = here, page.evaluate('window.scrollY')
+            if before == here:
+                break
+        return here
+
     def test_ports_without_scroll_bar_and_back_to_top(self):
         # 3.1: the table of the ports has no scroll bar of its own, every page has a button back to its top
         path = os.path.join(self.data, 'devices', '2.json')
@@ -4133,7 +4143,7 @@ class Browser(unittest.TestCase):
         self.assertLessEqual(box['y'] + box['height'], page.locator('#footer').bounding_box()['y'])
         button.click()
         expect(button).to_be_hidden()
-        self.assertEqual(page.evaluate('window.scrollY'), 0)
+        self.assertEqual(self.settled_scroll(page), 0)
         self.visit(page, '#/tv')
         expect(button).to_be_hidden()
         self.assertEqual(page.problems, [])
@@ -4142,7 +4152,7 @@ class Browser(unittest.TestCase):
         page.evaluate('window.scrollTo(0, 3000)')
         page.locator('.to-top').click()
         expect(page.locator('.to-top')).to_be_hidden()
-        self.assertEqual(page.evaluate('window.scrollY'), 0)
+        self.assertEqual(self.settled_scroll(page), 0)
         page.context.close()
 
     def test_reading_librenms_again_is_last_in_the_menu(self):
