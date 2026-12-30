@@ -18,12 +18,12 @@ import { collect, findingsCsv } from './findings.js';
 import { detail as detailCard, freeDays, freeFindings, firmwares, countDevices } from './home-details.js';
 
 // Catalogue in the order of 2.10.1; device tiles are « device_<type> » (types of the data contract).
-const BASE_TILES = ['switches', 'unreachable', 'ports', 'loops', 'errors', 'outages', 'free', 'health', 'firmware', 'slow_10', 'slow_100',
+const BASE_TILES = ['switches', 'unreachable', 'ports', 'loops', 'tree_changes', 'errors', 'outages', 'free', 'health', 'firmware', 'slow_10', 'slow_100',
   'access_points', 'desk_switch', 'lost_neighbours', 'network_health'];
 export const CATALOGUE = [...BASE_TILES, ...DEVICE_TYPES.map((type) => `device_${type}`)];
 export const DEFAULT_TILES = ['switches', 'unreachable', 'ports', 'errors', 'outages', 'free', 'health', 'network_health'];
 const MAX_TILES = 24;
-const BASE_PICTURES = { switches: 'switch', unreachable: 'error', ports: 'ports', loops: 'loop', errors: 'error', outages: 'outage', free: 'free', health: 'health',
+const BASE_PICTURES = { switches: 'switch', unreachable: 'error', ports: 'ports', loops: 'loop', tree_changes: 'tree', errors: 'error', outages: 'outage', free: 'free', health: 'health',
   firmware: 'chip', slow_10: 'slow', slow_100: 'slow', access_points: 'wifi', desk_switch: 'desk', lost_neighbours: 'link', network_health: 'pulse' };
 const DEVICE_PICTURES = {
   workstation: 'computer', laptop: 'laptop', phone: 'phone', printer: 'printer', camera: 'camera', access_point: 'wifi', server: 'server',
@@ -34,8 +34,12 @@ const DEVICE_PICTURES = {
 
 export const deviceTypeOf = (id) => (id.startsWith('device_') ? id.slice(7) : '');
 export const isTile = (id) => CATALOGUE.includes(id);
-// The « Boucles » tile comes first by itself while a storm goes on or the spanning tree keeps changing, even when it was not chosen.
-export const shownTiles = (chosen, loops) => ((loopsToSee(loops).some((x) => x.since) || restlessTrees(loops).length) && !chosen.includes('loops') ? ['loops', ...chosen] : chosen);
+// Two tiles come first by themselves, even when they were not chosen: « Boucles » while a storm goes on, « Réorganisations du
+// réseau » while the spanning tree keeps changing. One never speaks for the other: signals are not loops.
+export function shownTiles(chosen, loops) {
+  const alone = [loopsToSee(loops).some((x) => x.since) ? 'loops' : '', restlessTrees(loops).length ? 'tree_changes' : ''];
+  return [...alone.filter((id) => id && !chosen.includes(id)), ...chosen];
+}
 export const picture = (id) => BASE_PICTURES[id] || DEVICE_PICTURES[deviceTypeOf(id)] || 'switch';
 
 // Tiles chosen in this browser, in their order (2.10.1: at most 24, unknown ones dropped).
@@ -120,15 +124,16 @@ function make(id, doc, { endpoints, firewalls, health, loops, ups }, open, fixed
     case 'loops': {
       const list = loopsToSee(loops);
       const probable = probableLoops(loops);
-      const [tree] = restlessTrees(loops);
-      if (tree && !list.length) {
-        return tile(id, tree.changes_24h, t('home.tile.tree_changes', { count: tree.changes_24h }), options({ note: t('loops.tree.night'), level: 'warning', clickable: true }));
-      }
       const seen = probable.length ? probable : list;
       const text = t(`home.tile.${probable.length ? 'loops' : 'loops_possible'}`, { count: seen.length });
       const note = !loops ? t('home.tile.note.loops_unknown') : !loops.ports_counted && !list.length ? t('home.tile.note.loops_uncounted')
         : seen.length === 1 ? loopTitle(seen[0], true) : seen.length ? t('home.tile.note.on_switches', { count: new Set(seen.map((x) => x.device_id)).size }) : nothing();
-      return tile(id, seen.length, text, options({ note, level: probable.length ? 'alert' : list.length ? 'warning' : '', clickable: Boolean(loops && loops.loops.length + loops.transit.length + restlessTrees(loops).length) }));
+      return tile(id, seen.length, text, options({ note, level: probable.length ? 'alert' : list.length ? 'warning' : '', clickable: Boolean(loops && loops.loops.length + loops.transit.length) }));
+    }
+    case 'tree_changes': {
+      const [tree] = restlessTrees(loops);
+      if (!tree) return tile(id, 0, t('home.tile.tree_calm'), options({ note: loops ? nothing() : t('home.tile.note.loops_unknown') }));
+      return tile(id, tree.changes_24h, t('home.tile.tree_changes', { count: tree.changes_24h }), options({ note: t('home.tile.note.tree_changes'), level: 'warning', clickable: true }));
     }
     case 'errors': {
       const n = sum((s) => kindCount(s, 'errors'));

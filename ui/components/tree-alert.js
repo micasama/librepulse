@@ -1,4 +1,4 @@
-// tree-alert.js - « Le réseau se réorganise sans arrêt » (3.3), under the « Boucles » tile: how often, day and night, and how to
+// tree-alert.js - « Le réseau se réorganise sans arrêt » (3.3), under the « Réorganisations du réseau » tile: how often, day and night, and how to
 // go back to the device that causes it. LibreNMS counts the changes of a switch, not the port they come by: the switches
 // say it, so the box gives the commands to paste, one switch after the other. They only read, the page sends nothing.
 // micasama - GPL-3.0-or-later

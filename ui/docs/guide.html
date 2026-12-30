@@ -306,8 +306,9 @@ LibreNMS lui-même : quand le bon câble est débranché, la page le dit en moin
 le temps de rebrancher les câbles un par un. Au-delà de deux heures de boucle, une lecture par minute. <code>LOOP_WATCH = no</code> coupe cette
 lecture : la page suit alors LibreNMS, toutes les 5 minutes. « Rapport PDF » imprime la page ; une boucle terminée reste consultable 24 h.</p>
 <p><strong>Le réseau se réorganise sans arrêt</strong> : le spanning tree protège les switchs contre les boucles. Quand il change sans arrêt,
-la nuit comme le jour, la vignette « Boucles » passe
-en orange et en tête de l'accueil. Son détail nomme le switch racine et donne les commandes de lecture à copier, marque par
+la nuit comme le jour, la vignette orange « Réorganisations du réseau » paraît
+en tête de l'accueil avec le nombre de signaux. Ce n'est pas une boucle : la vignette « Boucles »
+ne compte que les boucles. Au clic, la vignette « Réorganisations du réseau » nomme le switch racine et donne les commandes de lecture à copier, marque par
 marque, pour remonter de switch en switch jusqu'à la source. Rien n'est à régler : l'alerte paraît après 20 heures de relevés,
 et s'efface seule deux à trois heures après la réparation.</p>
 <p><img alt="Alerte boucle" src="captures/boucle.png"></p>
@@ -1590,6 +1591,8 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
   équipements, programmes…) : ce qui est regardé dans LibreNMS, le seuil, le délai et les limites. Le lien « Comment c'est détecté ? » l'ouvre
   au bon endroit depuis le détail des vignettes et « Santé du réseau ».</li>
 <li><strong>Bilan du réseau</strong> : le message de l'accueil revient chaque semaine, le lundi à partir de 6 h, au lieu d'une seule fois par navigateur.</li>
+<li><strong>Vignette « Boucles »</strong> : elle ne compte de nouveau que les boucles. Les signaux du spanning tree, qui prenaient sa place, ont leur propre
+  vignette, « Réorganisations du réseau » : elle paraît toute seule tant que l'alerte dure, avec les étapes pour trouver la cause.</li>
 </ul>
 <h2 id="h-330-29122026">3.3.0 — 29/12/2026</h2>
 <p><strong>Nouveau</strong></p>

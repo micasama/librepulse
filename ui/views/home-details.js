@@ -102,7 +102,7 @@ function transitRow(x) {
     <td>${chip('muted', t('home.loops.transit'))}</td><td class="lead">${t('home.loops.transit_lead')}</td>`);
 }
 
-function loopsBody(doc, switches) {
+function loopsBody(doc) {
   const seen = loopsToSee(doc);
   const list = doc ? doc.loops : [];
   const held = list.filter((x) => x.state === 'active' && x.level === 'held');
@@ -116,8 +116,14 @@ function loopsBody(doc, switches) {
   return {
     count: seen.length,
     body: html`${summaryLine(chips, doc ? t('home.loops.legend', { rate: broadcast(doc.threshold_per_second) }) : '')}
-      ${doc && !doc.ports_counted ? html`<p class="note">${t('home.loops.uncounted')}</p>` : ''}${restlessTrees(doc).map((x) => treeAlert(x, switches))}${rows.length ? table(head, rows.slice(0, 200), rows.length) : ''}`,
+      ${doc && !doc.ports_counted ? html`<p class="note">${t('home.loops.uncounted')}</p>` : ''}${rows.length ? table(head, rows.slice(0, 200), rows.length) : ''}`,
   };
+}
+
+// Signals of the spanning tree: apart from the loops, since they are not one.
+function treeBody(doc, switches) {
+  const trees = restlessTrees(doc);
+  return { count: trees.length ? number(trees[0].changes_24h) : 0, body: trees.length ? html`${trees.map((x) => treeAlert(x, switches))}` : summaryLine(chip('ok', t('home.nothing')), '') };
 }
 
 // ---- errors
@@ -485,7 +491,7 @@ function thresholds(open) {
 }
 
 // Section of docs/DETECTION.md about a tile; the others list, they do not judge.
-const DETECTION = { loops: 'boucles', errors: 'erreurs', outages: 'coupures-de-ports', unreachable: 'switch-injoignable', health: 'matériel-des-switchs',
+const DETECTION = { loops: 'boucles', tree_changes: 'spanning-tree', errors: 'erreurs', outages: 'coupures-de-ports', unreachable: 'switch-injoignable', health: 'matériel-des-switchs',
   desk_switch: 'switchs-non-suivis', slow_10: 'ports-lents-ou-chargés', slow_100: 'ports-lents-ou-chargés' };
 
 // { title, picture, help, body, count } of a detail; deviceTile: { type, name } for a tile of connected devices.
@@ -495,7 +501,8 @@ export function detail(doc, endpoints, open, { picture, deviceTile, exportable, 
   const followed = deviceTile && deviceTile.type === 'ups' ? upsBody(ups, endpoints) : null;
   if (followed) part = followed;
   else if (deviceTile) part = devicesBody(doc, endpoints, deviceTile.type, deviceTile.name, entityOrder);
-  else if (open === 'loops') part = loopsBody(loops, doc.switches);
+  else if (open === 'loops') part = loopsBody(loops);
+  else if (open === 'tree_changes') part = treeBody(loops, doc.switches);
   else if (open === 'errors') part = errorsBody(doc);
   else if (open === 'outages') part = outagesBody(doc);
   else if (open === 'free') part = freeBody(doc, entityOrder);
@@ -513,6 +520,6 @@ export function detail(doc, endpoints, open, { picture, deviceTile, exportable, 
   return html`<div class="detail-card">
     <div class="detail-title">${tileIcon(picture, 18)}<h2>${title}</h2><small>${part.count}</small>${thresholds(open)}
       ${exportable ? html`<button type="button" class="button small push" data-action="export">${icon('download', 14)}${t('common.export_csv')}</button>` : ''}</div>
-    <div class="detail-help">${help}${followed ? '' : html` ${t('home.help.click_row')}`}${section ? html` ${howDetected(section)}` : ''}</div>
+    <div class="detail-help">${help}${followed || open === 'tree_changes' ? '' : html` ${t('home.help.click_row')}`}${section ? html` ${howDetected(section)}` : ''}</div>
     ${machines ? html`<p class="eq-followed"><a class="ups-open" href="${machines.href}">${machines.text} →</a></p>` : ''}${part.body}</div>`;
 }
