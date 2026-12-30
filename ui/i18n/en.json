@@ -23,6 +23,7 @@
   "health": "Network health"
  },
  "common": {
+  "how_detected": "How is it detected? (in French)",
   "unknown": "unknown",
   "loading": "Loading…",
   "close": "Close",
@@ -97,6 +98,7 @@
   "help": {
    "unreachable": "LibreNMS can no longer poll them (ping or SNMP). « Ignore » takes the alert away for a test or out-of-service switch (setting of this browser).",
    "loops": "Finds a loop from what the switches report: broadcast storm coming in through a port, spanning tree topology changes, gateway seen on the wrong side. The port on top is the one the storm comes in through: that is the one to unplug. Links between switches carry it but are not its source.",
+   "tree_changes": "When a port goes down or comes back, the switches warn each other: these are the signals. One event can give several of them. This is not a loop.",
    "health": "Sensors read by LibreNMS: power supplies, fans, temperatures (vendor limits), processor and memory. A failed power supply or fan is a critical alert.",
    "outages": "Changes to « down » read by LibreNMS over 24 h. Each row says why it is flagged and whether the port is still down.",
    "errors": "Ports up whose error counters are growing (damaged frames received or sent). The share of packets gives the severity; the « Lead » column gives the most likely cause. Ports that are down are no longer counted: LibreNMS keeps a frozen value there.",
@@ -233,6 +235,7 @@
     "ports": "{up} of {total}",
     "loops_unknown": "not read yet",
     "loops_uncounted": "broadcast not counted",
+    "tree_changes": "in 24 h, night and day",
     "outages": {
      "one": "{count} outage / 24 h",
      "other": "{count} outages / 24 h"
@@ -277,13 +280,15 @@
     "other": "points to fix"
     },
    "tree_changes": {
-    "one": "reorganisation signal in 24 h",
-    "other": "reorganisation signals in 24 h"
-   }
+    "one": "reorganisation signal",
+    "other": "reorganisation signals"
+   },
+   "tree_calm": "reorganisation alert"
   },
   "detail": {
    "unreachable": "Unreachable switches",
    "loops": "Loops",
+   "tree_changes": "Network reorganisations",
    "errors": "Ports with errors",
    "outages": "Port outages over 24 h",
    "free": "Free ports",
@@ -363,6 +368,10 @@
    "loops": {
     "name": "Loops",
     "desc": "Network loops and broadcast storms: the port to unplug; comes first by itself during a loop"
+   },
+   "tree_changes": {
+    "name": "Network reorganisations",
+    "desc": "Alert when the network keeps reorganising itself (spanning tree), night and day, with the steps to find the cause; shows by itself while it lasts"
    },
    "errors": {
     "name": "Ports with errors",
@@ -921,7 +930,10 @@
    "uncounted": "LibreNMS has no broadcast counter for these switches: a storm cannot be seen."
   },
   "health_note": {
-   "title": "The first report on the network is ready.",
+   "title": {
+    "first": "The first report on the network is ready.",
+    "weekly": "This week's report on the network is ready."
+   },
    "fix": {
     "one": "{count} point to fix",
     "other": "{count} points to fix"
@@ -936,7 +948,8 @@
    },
    "good": "Everything is in order",
    "see": "See the report",
-   "later": "Later"
+   "later": "Later",
+   "later_help": "The message comes back on Monday morning"
   }
  },
  "boards": {

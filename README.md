@@ -187,6 +187,7 @@ Le pas à pas, avec le contrôle de l'archive et le retour en arrière, est dans
 - [Notice courte](docs/NOTICE.md) : installer le plugin sur un LibreNMS en service, vérifier, retirer.
 - [Fiche technique](docs/FICHE-TECHNIQUE.md) : versions, droits, flux réseau, équipements, fichiers, en une page.
 - [Guide](docs/GUIDE.md) : installation pas à pas, utilisation, réglages, dépannage (en français).
+- [Comment LibrePulse détecte](docs/DETECTION.md) : pour chaque alerte, ce qui est regardé, le seuil, le délai et les limites.
 - Documentation technique (en anglais) : [installation](docs/install.md), [moteur](docs/engine.md),
   [contrat de données](docs/data-contract.md), [interface](docs/web-interface.md).
 

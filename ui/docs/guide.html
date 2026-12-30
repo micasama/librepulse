@@ -18,6 +18,7 @@
 <p>Installer sur un LibreNMS déjà en service : la <a href="#notice">notice courte</a> suffit.
 Ce guide couvre le reste : installation, reprise des réglages de la 2.10, utilisation de la page, configuration,
 sauvegardes et dépannage.
+<a href="detection.html">Comment LibrePulse détecte</a> explique chaque alerte : ce qui est regardé, le seuil, le délai, les limites.
 La <a href="#fiche">fiche technique</a> résume versions, droits, flux réseau et fichiers en une page.
 La référence technique (en anglais) est dans <a href="#installation">install.md</a>, <a href="https://github.com/micasama/librepulse/blob/main/docs/engine.md">engine.md</a>,
 <a href="https://github.com/micasama/librepulse/blob/main/docs/data-contract.md">data-contract.md</a> et <a href="https://github.com/micasama/librepulse/blob/main/docs/web-interface.md">web-interface.md</a>.</p>
@@ -305,8 +306,9 @@ LibreNMS lui-même : quand le bon câble est débranché, la page le dit en moin
 le temps de rebrancher les câbles un par un. Au-delà de deux heures de boucle, une lecture par minute. <code>LOOP_WATCH = no</code> coupe cette
 lecture : la page suit alors LibreNMS, toutes les 5 minutes. « Rapport PDF » imprime la page ; une boucle terminée reste consultable 24 h.</p>
 <p><strong>Le réseau se réorganise sans arrêt</strong> : le spanning tree protège les switchs contre les boucles. Quand il change sans arrêt,
-la nuit comme le jour, la vignette « Boucles » passe
-en orange et en tête de l'accueil. Son détail nomme le switch racine et donne les commandes de lecture à copier, marque par
+la nuit comme le jour, la vignette orange « Réorganisations du réseau » paraît
+en tête de l'accueil avec le nombre de signaux. Ce n'est pas une boucle : la vignette « Boucles »
+ne compte que les boucles. Au clic, la vignette « Réorganisations du réseau » nomme le switch racine et donne les commandes de lecture à copier, marque par
 marque, pour remonter de switch en switch jusqu'à la source. Rien n'est à régler : l'alerte paraît après 20 heures de relevés,
 et s'efface seule deux à trois heures après la réparation.</p>
 <p><img alt="Alerte boucle" src="captures/boucle.png"></p>
@@ -417,6 +419,9 @@ réseau résume le tout et dit par quoi commencer ; en bas, un petit lexique exp
 <li><strong>LibrePulse ne change rien</strong> : les commandes des switchs ne font que lire. Une étape qui modifie un réglage porte une étiquette orange.</li>
 <li>« Ignorer » demande un commentaire, comme pour un équipement ; le point revient s'il s'aggrave ou touche un autre switch ou port.</li>
 <li>« Exporter en PDF » imprime tout le bilan, étapes comprises.</li>
+<li>Un message sur l'accueil annonce le premier bilan, puis revient chaque semaine, le lundi à partir de 6 h (ou à la première visite de la semaine).
+  Ouvrir le bilan ou cliquer sur « Plus tard » le retire jusqu'au lundi suivant, dans ce navigateur.</li>
+<li>« Comment c'est détecté ? », sous chaque point, donne <a href="detection.html">le seuil, le délai et les limites</a> de ce contrôle.</li>
 </ul>
 <p><img alt="Santé du réseau, switch par switch" src="captures/sante-switchs.png"></p>
 <h3 id="g-ignorer-une-alerte-ou-un-port">Ignorer une alerte ou un port</h3>
@@ -1614,6 +1619,12 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
   étapes s'affichent une à une. Si l'une échoue, tout est remis comme avant et la page dit pourquoi. La version d'avant reste gardée :
   le bouton <strong>Revenir</strong> la remet en place. <code>SELF_UPDATE = no</code> dans <code>librepulse.conf</code> désactive ce bouton.
   Cette version-ci s'installe encore à la main ; le bouton sert à partir de la suivante.</li>
+<li><strong>Comment LibrePulse détecte</strong> : une page explique chaque alerte en langage simple (boucles, spanning tree, erreurs, coupures, onduleurs,
+  équipements, programmes…) : ce qui est regardé dans LibreNMS, le seuil, le délai et les limites. Le lien « Comment c'est détecté ? » l'ouvre
+  au bon endroit depuis le détail des vignettes et « Santé du réseau ».</li>
+<li><strong>Bilan du réseau</strong> : le message de l'accueil revient chaque semaine, le lundi à partir de 6 h, au lieu d'une seule fois par navigateur.</li>
+<li><strong>Vignette « Boucles »</strong> : elle ne compte de nouveau que les boucles. Les signaux du spanning tree, qui prenaient sa place, ont leur propre
+  vignette, « Réorganisations du réseau » : elle paraît toute seule tant que l'alerte dure, avec les étapes pour trouver la cause.</li>
 </ul>
 <h2 id="h-330-29122026">3.3.0 — 29/12/2026</h2>
 <p><strong>Nouveau</strong></p>
@@ -2672,7 +2683,7 @@ français, page en français et en anglais.</p>
 reprises par Rapports Réseau.</p></section></main>
 </div>
 <footer>© 2026 micasama · LibrePulse 3.3.0 · licence GPL-3.0-or-later ·
-<a href="index.html">Code source</a> · <a href="guide.html">Guide</a> · <a class="back-to-page" href="../">← Retour à LibrePulse</a></footer>
+<a href="index.html">Code source</a> · <a href="guide.html">Guide</a> · <a href="detection.html">Détection</a> · <a class="back-to-page" href="../">← Retour à LibrePulse</a></footer>
 <a class="to-top" href="#" title="Haut de page" aria-label="Haut de page">↑</a>
 </body>
 </html>

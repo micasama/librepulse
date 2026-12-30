@@ -3,6 +3,7 @@
 Installer sur un LibreNMS déjà en service : la [notice courte](NOTICE.md) suffit.
 Ce guide couvre le reste : installation, reprise des réglages de la 2.10, utilisation de la page, configuration,
 sauvegardes et dépannage.
+[Comment LibrePulse détecte](DETECTION.md) explique chaque alerte : ce qui est regardé, le seuil, le délai, les limites.
 La [fiche technique](FICHE-TECHNIQUE.md) résume versions, droits, flux réseau et fichiers en une page.
 La référence technique (en anglais) est dans [install.md](install.md), [engine.md](engine.md),
 [data-contract.md](data-contract.md) et [web-interface.md](web-interface.md).
@@ -225,8 +226,9 @@ le temps de rebrancher les câbles un par un. Au-delà de deux heures de boucle,
 lecture : la page suit alors LibreNMS, toutes les 5 minutes. « Rapport PDF » imprime la page ; une boucle terminée reste consultable 24 h.
 
 **Le réseau se réorganise sans arrêt** : le spanning tree protège les switchs contre les boucles. Quand il change sans arrêt,
-la nuit comme le jour, la vignette « Boucles » passe
-en orange et en tête de l'accueil. Son détail nomme le switch racine et donne les commandes de lecture à copier, marque par
+la nuit comme le jour, la vignette orange « Réorganisations du réseau » paraît
+en tête de l'accueil avec le nombre de signaux. Ce n'est pas une boucle : la vignette « Boucles »
+ne compte que les boucles. Au clic, la vignette « Réorganisations du réseau » nomme le switch racine et donne les commandes de lecture à copier, marque par
 marque, pour remonter de switch en switch jusqu'à la source. Rien n'est à régler : l'alerte paraît après 20 heures de relevés,
 et s'efface seule deux à trois heures après la réparation.
 
@@ -299,6 +301,9 @@ réseau résume le tout et dit par quoi commencer ; en bas, un petit lexique exp
 - **LibrePulse ne change rien** : les commandes des switchs ne font que lire. Une étape qui modifie un réglage porte une étiquette orange.
 - « Ignorer » demande un commentaire, comme pour un équipement ; le point revient s'il s'aggrave ou touche un autre switch ou port.
 - « Exporter en PDF » imprime tout le bilan, étapes comprises.
+- Un message sur l'accueil annonce le premier bilan, puis revient chaque semaine, le lundi à partir de 6 h (ou à la première visite de la semaine).
+  Ouvrir le bilan ou cliquer sur « Plus tard » le retire jusqu'au lundi suivant, dans ce navigateur.
+- « Comment c'est détecté ? », sous chaque point, donne [le seuil, le délai et les limites](DETECTION.md) de ce contrôle.
 
 ![Santé du réseau, switch par switch](captures/sante-switchs.png)
 

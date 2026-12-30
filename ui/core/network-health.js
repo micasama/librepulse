@@ -7,6 +7,7 @@ import { t } from './i18n.js';
 import { number } from './format.js';
 import { loadOptional, DataError } from './data.js';
 import { withChoices } from './alerts.js';
+import { pref, setPref } from './prefs.js';
 import { deskVerdict, isIgnored, isPortIgnored, slowVerdict } from './choices.js';
 
 export const NETWORK = 0;   // « device » of the checks ignored with a comment: LibreNMS starts at 1
@@ -76,6 +77,23 @@ export async function loadHealth(switchesDoc) {
     if (!(error instanceof DataError)) throw error;
     return null;
   }
+}
+
+// ---- note of the home page: once the first report is ready, then every week from Monday at NOTE_HOUR, in the time of the browser
+
+const NOTE_HOUR = 6;
+function noteWeek() {
+  const day = new Date();
+  day.setHours(day.getHours() - NOTE_HOUR);   // before that hour, Monday still belongs to the week before
+  day.setDate(day.getDate() - ((day.getDay() + 6) % 7));
+  return [day.getFullYear(), day.getMonth() + 1, day.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+}
+// '' when it was read or put off this week, else first | weekly
+export const noteDue = () => (pref('health_note_week') === noteWeek() ? '' : pref('health_note_seen') ? 'weekly' : 'first');
+export function noteRead() {
+  if (!noteDue()) return;
+  setPref('health_note_seen', true);
+  setPref('health_note_week', noteWeek());
 }
 
 // ---- table by switch

@@ -364,5 +364,43 @@ class Contract(unittest.TestCase):
             self.assertFalse(errors, f'{n}: ' + '; '.join(f'{list(e.path)}: {e.message}' for e in errors[:5]))
 
 
+class TestDetectionPage(unittest.TestCase):
+    """docs/DETECTION.md says the thresholds in words: one that changes in the code must change there."""
+
+    def test_thresholds(self):
+        from librepulse.analysis import equipment, health, loops, network_health, printers, programs, spanning_tree, ups
+
+        with open(os.path.join(ROOT, 'docs', 'DETECTION.md'), encoding='utf-8') as f:
+            text = ' '.join(f.read().split())
+        quiet = round(loops.QUIET_SHARE * loops.DEFAULT_THRESHOLD)
+        for said in (
+            f'{loops.DEFAULT_THRESHOLD:,} paquets par seconde ou plus, et au moins {loops.USUAL_RATIO} fois'.replace(
+                ',', ' ', 1
+            ),
+            f'{quiet} paquets par seconde ou plus, et au moins {loops.QUIET_RATIO} fois',
+            f'{loops.JUMP_FLOOR} paquets par seconde ou plus, et au moins {loops.JUMP_RATIO} fois',
+            f'remis en service {loops.FLAPPING_PER_DAY} fois en 24 heures',
+            f'au moins {spanning_tree.MIN_PER_HOUR} changements par heure en moyenne, et au moins '
+            f'{spanning_tree.MOVING} changements dans {round(spanning_tree.MOVING_SHARE * 10)} heures sur 10',
+            f'{spanning_tree.MIN_HOURS} heures de relevés',
+            f'{network_health.TOPOLOGY_SOME} par jour, « à améliorer » ; {network_health.TOPOLOGY_MANY} par jour, « à corriger »',
+            f'ports à {network_health.OUTAGES_PER_DAY} coupures ou plus',
+            f'au moins {network_health.SPEED_MIN_DAYS} jours de journal',
+            f'jamais changé de vitesse en {network_health.SPEED_DAYS} jours',
+            f'priorité d\'usine, {network_health.DEFAULT_PRIORITY}',
+            f"si elle est d'au moins {health.PLAUSIBLE_TEMPERATURE_LIMIT} °C, sinon {health.DEFAULT_TEMPERATURE[1]} °C",
+            f'jamais sous {health.DEFAULT_TEMPERATURE[0]} °C',
+            '| Processeur | {} % | {} % |'.format(*health.CPU_THRESHOLDS),
+            '| Mémoire | {} % | {} % |'.format(*health.MEMORY_THRESHOLDS),
+            f'une phase à {ups.LOAD_LIMIT} % ou plus',
+            f'| {equipment.VOLUME_WARNING} % | orange, rouge à {equipment.VOLUME_CRITICAL} % |',
+            f"{equipment.ENDURANCE_LOW} % d'écritures restantes",
+            f'| Toner | {printers.LOW} % ou moins',
+            f'absent depuis {programs.DEFAULT_MINUTES} minutes ({programs.MINUTES[0]} à {programs.MINUTES[-1]} au choix)',
+        ):
+            with self.subTest(said=said):
+                self.assertIn(said, text)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -13,6 +13,7 @@ micasama - GPL-3.0-or-later
 
 import base64
 import contextlib
+import datetime
 import functools
 import gzip
 import http.server
@@ -1460,7 +1461,7 @@ class Browser(unittest.TestCase):
         page.context.close()
 
     def test_spanning_tree_that_keeps_changing(self):
-        """The tile comes by itself without any loop, and its detail says how to go back to the source (3.3)."""
+        """Its own tile comes by itself, never the one of the loops, and its detail says how to go back to the source (3.3)."""
         with open(os.path.join(EXAMPLES, 'loops.json'), encoding='utf-8') as f:
             doc = {**json.load(f), 'loops': [], 'transit': []}
         with open(os.path.join(EXAMPLES, 'switches.json'), encoding='utf-8') as f:
@@ -1472,7 +1473,8 @@ class Browser(unittest.TestCase):
         page.route(re.compile(r'/data/switches\.json'), lambda route: route.fulfill(json=switches))
         self.visit(page, '#/')
         self.assertEqual(page.locator('.lp-loop-band').count(), 0)  # never the red band
-        tile = page.locator('#tiles [data-tile-id="loops"]')
+        self.assertEqual(page.locator('#tiles [data-tile-id="loops"]').count(), 0)  # signals are not a loop
+        tile = page.locator('#tiles [data-tile-id="tree_changes"]')
         expect(tile).to_contain_text('612')  # the number counts up on the first display
         tile.click()
         page.wait_for_selector('#tile-detail.open')
@@ -1482,6 +1484,17 @@ class Browser(unittest.TestCase):
         box.locator('summary').first.click()
         for words in ('sa « racine »', 'core-1', 'HPE Comware', 'display stp tc'):
             self.assertIn(words, box.inner_text())
+        # « Boucles » chosen: it counts the loops only, 0 here
+        page.evaluate(
+            "() => { const k = 'librepulse.preferences.v1'; const p = JSON.parse(localStorage.getItem(k) || '{}');"
+            " p.home_tiles = ['switches', 'loops', 'ports']; localStorage.setItem(k, JSON.stringify(p)); }"
+        )
+        page.reload()
+        loops = page.locator('#tiles [data-tile-id="loops"]')
+        expect(loops).to_have_class(re.compile(r'\bcalm\b'))
+        self.assertIn('boucle possible', loops.inner_text())
+        self.assertIn('rien à signaler', loops.inner_text())
+        expect(page.locator('#tiles [data-tile-id="tree_changes"]')).to_contain_text('612')
         self.assertEqual(page.problems, [])
         page.context.close()
 
@@ -1631,6 +1644,7 @@ class Browser(unittest.TestCase):
                 page.wait_for_timeout(200)
                 self.assertEqual(page.locator('.lp-loop-band').count(), 0)
                 self.assertEqual(page.locator('#tiles [data-tile-id="loops"]').count(), 0)
+                self.assertEqual(page.locator('#tiles [data-tile-id="tree_changes"]').count(), 0)
                 page.goto('about:blank')
         finally:
             write(path, doc)
@@ -1842,6 +1856,65 @@ class Browser(unittest.TestCase):
         self.visit(page, '#/')
         self.assertEqual(page.locator('.checkup-note').count(), 0)  # said once
         self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_network_health_note_weekly(self):
+        """The note of the home page comes back every Monday from 6 a.m., browser time, once a week."""
+        page = self.page('fr-FR')
+        note = page.locator('.checkup-note')
+
+        def at(moment):
+            page.clock.set_fixed_time(moment)
+            page.goto('about:blank')
+            self.visit(page, '#/')
+
+        at(datetime.datetime(2026, 12, 30, 10))  # Wednesday
+        expect(note).to_contain_text('Le premier bilan du réseau est prêt')
+        page.click('[data-health-later]')
+        expect(note).to_have_count(0)
+        for moment in ((2027, 1, 3, 23), (2027, 1, 4, 5)):  # Sunday evening, Monday before 6 a.m.
+            at(datetime.datetime(*moment))
+            expect(note).to_have_count(0)
+        at(datetime.datetime(2027, 1, 4, 7))
+        expect(note).to_contain_text('Le bilan du réseau de la semaine est prêt')
+        page.click('.checkup-note a')
+        page.wait_for_selector('.checkup-counts')
+        at(datetime.datetime(2027, 1, 6, 9))
+        expect(note).to_have_count(0)  # the report was opened on Monday
+        at(datetime.datetime(2027, 1, 14, 9))  # nobody came on Monday: Thursday
+        expect(note).to_have_count(1)
+        page.context.close()
+
+    def test_how_detected(self):
+        """« Comment c'est détecté ? » opens the page of the documentation at a section that exists."""
+        with open(os.path.join(UI, 'docs', 'detection.html'), encoding='utf-8') as f:
+            ids = set(re.findall(r'id="([^"]+)"', f.read()))
+        page = self.page('fr-FR')
+        seen = set()
+        for tile in (
+            'loops',
+            'errors',
+            'outages',
+            'unreachable',
+            'health',
+            'desk_switch',
+            'slow_10',
+            'slow_100',
+            'device_ups',
+        ):
+            self.visit(page, f'#/?show={tile}')
+            seen.add(page.locator('#tile-detail .how-detected').get_attribute('href'))
+        self.visit(
+            page,
+            '#/health?open='
+            + 'loop,unreachable,hardware,stp_changes,port_errors,unfollowed,port_outages,stuck_slow,half_duplex,stp_root,no_mac_table',
+        )
+        seen |= set(page.eval_on_selector_all('.how-detected', 'all => all.map((a) => a.getAttribute("href"))'))
+        self.assertGreater(len(seen), 8)
+        for href in seen:
+            self.assertIn(urllib.parse.unquote(urllib.parse.urlsplit(href).fragment), ids)
+        page.goto(next(iter(seen)))
+        expect(page.locator('header h1')).to_have_text('Comment LibrePulse détecte')
         page.context.close()
 
     def test_network_health_not_ready(self):
@@ -4156,6 +4229,16 @@ class Browser(unittest.TestCase):
             self.assertEqual(page.problems, [])
             page.context.close()
 
+    def settled_scroll(self, page):
+        """Where the page stops: the button hides before the smooth scroll has reached the top."""
+        here = page.evaluate('window.scrollY')
+        for _ in range(50):
+            page.wait_for_timeout(100)
+            before, here = here, page.evaluate('window.scrollY')
+            if before == here:
+                break
+        return here
+
     def test_ports_without_scroll_bar_and_back_to_top(self):
         # 3.1: the table of the ports has no scroll bar of its own, every page has a button back to its top
         path = os.path.join(self.data, 'devices', '2.json')
@@ -4188,7 +4271,7 @@ class Browser(unittest.TestCase):
         self.assertLessEqual(box['y'] + box['height'], page.locator('#footer').bounding_box()['y'])
         button.click()
         expect(button).to_be_hidden()
-        self.assertEqual(page.evaluate('window.scrollY'), 0)
+        self.assertEqual(self.settled_scroll(page), 0)
         self.visit(page, '#/tv')
         expect(button).to_be_hidden()
         self.assertEqual(page.problems, [])
@@ -4197,7 +4280,7 @@ class Browser(unittest.TestCase):
         page.evaluate('window.scrollTo(0, 3000)')
         page.locator('.to-top').click()
         expect(page.locator('.to-top')).to_be_hidden()
-        self.assertEqual(page.evaluate('window.scrollY'), 0)
+        self.assertEqual(self.settled_scroll(page), 0)
         page.context.close()
 
     def test_reading_librenms_again_is_last_in_the_menu(self):
