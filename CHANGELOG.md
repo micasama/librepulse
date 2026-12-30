@@ -3,6 +3,11 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
+## 3.3.1 — en préparation
+
+- **Vignette « Boucles »** : elle ne compte de nouveau que les boucles. Les signaux du spanning tree, qui prenaient sa place, ont leur propre
+  vignette, « Réorganisations du réseau » : elle paraît toute seule tant que l'alerte dure, avec les étapes pour trouver la cause.
+
 ## 3.3.0 — 29/12/2026
 
 **Nouveau**
@@ -41,7 +46,6 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **« Le réseau se réorganise sans arrêt »** (spanning tree) : une alerte orange paraît quand la topologie change sans arrêt, la nuit comme le jour (au moins 20 changements
   reçus par heure sur les 24 dernières heures). Les postes allumés le matin ne la déclenchent pas, et rien n'est à régler : LibrePulse l'apprend en une journée
   de relevés. Elle nomme le switch racine et donne, marque par marque, les commandes de lecture à copier pour remonter à la source.
-  Ces signaux ont leur propre vignette sur l'accueil, « Réorganisations du réseau » ; la vignette « Boucles » ne compte que les boucles.
 
 **Switchs non suivis**
 - **« Switch à ajouter »** : un switch qui s'annonce (LLDP, CDP) sans être dans LibreNMS est signalé avec son port, son modèle et son adresse
