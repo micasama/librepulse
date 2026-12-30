@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+<title>Comment LibrePulse détecte - LibrePulse</title>
+<!-- written by tools/build-docs.py from the Markdown files: do not edit by hand -->
+<link rel="stylesheet" href="docs.css">
+<script src="back.js" defer></script>
+</head>
+<body>
+<div class="topbar"><a class="back-to-page" href="../">← Retour à LibrePulse</a></div>
+<header><div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 12h.01M10 12h.01M14 12h.01M18 12h.01"/></svg></div><div><h1>Comment LibrePulse détecte</h1><p>Ce qui est regardé, à partir de quand, en combien de temps · version 3.3.0</p></div></header>
+<div class="layout">
+<nav><a class="n2" href="#d-comment-librepulse-détecte">Comment LibrePulse détecte</a><a class="n2" href="#d-en-une-page">En une page</a><a class="n2" href="#d-doù-viennent-les-données">D&#x27;où viennent les données</a><a class="n2" href="#d-boucles">Boucles</a><a class="n2" href="#d-spanning-tree">Spanning tree</a><a class="n2" href="#d-erreurs">Erreurs</a><a class="n2" href="#d-coupures-de-ports">Coupures de ports</a><a class="n2" href="#d-ports-lents-ou-chargés">Ports lents ou chargés</a><a class="n2" href="#d-switch-injoignable">Switch injoignable</a><a class="n2" href="#d-matériel-des-switchs">Matériel des switchs</a><a class="n2" href="#d-switchs-non-suivis">Switchs non suivis</a><a class="n2" href="#d-onduleurs">Onduleurs</a><a class="n2" href="#d-équipements">Équipements</a><a class="n2" href="#d-programmes">Programmes</a><a class="n2" href="#d-alertes-de-sécurité">Alertes de sécurité</a><a class="n2" href="#d-données-qui-manquent">Données qui manquent</a><a class="n2" href="#d-serveur">Serveur</a><a class="n2" href="#d-régler-un-seuil">Régler un seuil</a></nav>
+<main><section id="detection"><h1 id="d-comment-librepulse-détecte">Comment LibrePulse détecte</h1>
+<p>Pour chaque alerte : ce qui est regardé dans LibreNMS, à partir de quand cela devient une alerte, en combien de temps elle
+paraît, et ce qu'elle ne peut pas voir. Pas besoin d'être spécialiste du réseau.</p>
+<p><strong>Sommaire</strong> : <a href="#d-en-une-page">En une page</a> · <a href="#d-doù-viennent-les-données">D'où viennent les données</a> · <a href="#d-boucles">Boucles</a> ·
+<a href="#d-spanning-tree">Spanning tree</a> · <a href="#d-erreurs">Erreurs</a> · <a href="#d-coupures-de-ports">Coupures de ports</a> · <a href="#d-ports-lents-ou-chargés">Ports lents ou chargés</a> ·
+<a href="#d-switch-injoignable">Switch injoignable</a> · <a href="#d-matériel-des-switchs">Matériel des switchs</a> · <a href="#d-switchs-non-suivis">Switchs non suivis</a> ·
+<a href="#d-onduleurs">Onduleurs</a> · <a href="#d-équipements">Équipements</a> · <a href="#d-programmes">Programmes</a> · <a href="#d-alertes-de-sécurité">Alertes de sécurité</a> ·
+<a href="#d-données-qui-manquent">Données qui manquent</a> · <a href="#d-serveur">Serveur</a> · <a href="#d-régler-un-seuil">Régler un seuil</a></p>
+<h2 id="d-en-une-page">En une page</h2>
+<p>Valeurs d'origine, avant tout réglage de votre part dans <a href="#d-régler-un-seuil">Paramètres › Seuils d'alerte</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Alerte</th>
+<th>Se déclenche quand</th>
+<th>Délai habituel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#d-boucles">Boucle probable</a></td>
+<td>un port reçoit 1 000 paquets de broadcast par seconde ou plus (dès 300 sur un port d'ordinaire calme)</td>
+<td>5 à 10 minutes</td>
+</tr>
+<tr>
+<td><a href="#d-spanning-tree">Le réseau se réorganise sans arrêt</a></td>
+<td>au moins 20 changements par heure en moyenne, la nuit comme le jour</td>
+<td>20 heures de relevés</td>
+</tr>
+<tr>
+<td><a href="#d-erreurs">Port en erreur</a></td>
+<td>le port, allumé, a perdu ou abîmé des paquets depuis le relevé d'avant</td>
+<td>5 à 10 minutes</td>
+</tr>
+<tr>
+<td><a href="#d-coupures-de-ports">Port qui coupe</a></td>
+<td>10 coupures en 24 heures, ou dès la première sur une liaison</td>
+<td>5 à 10 minutes</td>
+</tr>
+<tr>
+<td><a href="#d-ports-lents-ou-chargés">Port bloqué à 10 Mb/s</a></td>
+<td>jamais plus vite en 30 jours</td>
+<td>7 jours de journal</td>
+</tr>
+<tr>
+<td><a href="#d-switch-injoignable">Switch injoignable</a></td>
+<td>LibreNMS n'obtient plus de réponse</td>
+<td>5 à 10 minutes</td>
+</tr>
+<tr>
+<td><a href="#d-matériel-des-switchs">Pièce en panne</a></td>
+<td>le switch signale une alimentation ou un ventilateur en défaut, ou une température trop haute</td>
+<td>5 à 10 minutes</td>
+</tr>
+<tr>
+<td><a href="#d-onduleurs">Onduleur</a></td>
+<td>sur batterie, sortie coupée, batterie faible ou en défaut, charge à 80 % ou plus…</td>
+<td>5 à 10 minutes</td>
+</tr>
+<tr>
+<td><a href="#d-équipements">Équipement</a></td>
+<td>disque en défaut, volume rempli à 90 %, toner à 10 %…</td>
+<td>5 à 10 minutes</td>
+</tr>
+<tr>
+<td><a href="#d-programmes">Programme arrêté</a></td>
+<td>absent depuis 10 minutes</td>
+<td>10 à 15 minutes</td>
+</tr>
+</tbody>
+</table>
+<h2 id="d-doù-viennent-les-données">D'où viennent les données</h2>
+<p>LibreNMS interroge les appareils. LibrePulse lit ce que LibreNMS a noté, et en tire des alertes. Il n'invente rien : ce que
+LibreNMS ne lit pas, LibrePulse ne peut pas le voir.</p>
+<table>
+<thead>
+<tr>
+<th>Quoi</th>
+<th>Quand</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Compteurs, états, capteurs (le <em>relevé</em>, « poller »)</td>
+<td>par LibreNMS, toutes les 5 minutes</td>
+</tr>
+<tr>
+<td>Voisins, adresses MAC, spanning tree des ports (la <em>découverte</em>)</td>
+<td>par LibreNMS, toutes les 6 heures</td>
+</tr>
+<tr>
+<td>Calcul des alertes</td>
+<td>par LibrePulse, toutes les 5 minutes</td>
+</tr>
+</tbody>
+</table>
+<p>Les deux passages de 5 minutes se suivent sans s'attendre : une panne paraît donc en 5 à 10 minutes. Si votre LibreNMS relève
+moins souvent, comptez son rythme à la place.</p>
+<p>Trois règles valent partout :</p>
+<ul>
+<li><strong>Une donnée absente n'est jamais « en ordre ».</strong> Elle s'affiche « pas lu ».</li>
+<li><strong>Un appareil qui ne répond plus n'est pas jugé</strong> sur ses anciennes valeurs : il est seulement signalé injoignable.</li>
+<li><strong>Une alerte est un indice, à vérifier sur place.</strong> LibrePulse ne change rien sur les switchs.</li>
+</ul>
+<p>Vos alertes LibreNMS (mails, etc.) sont à part : elles ont leurs propres règles et ne changent pas.</p>
+<h2 id="d-boucles">Boucles</h2>
+<p><strong>En clair</strong> : un câble ramène au réseau ce qui vient d'en partir. Les messages adressés à tout le monde (le <em>broadcast</em>)
+tournent alors sans fin, de plus en plus nombreux. C'est ce nombre qui trahit la boucle.</p>
+<p><strong>Ce qui est regardé</strong> : le nombre de paquets de broadcast que chaque port reçoit par seconde, comparé à l'habitude de ce port
+sur 7 jours environ.</p>
+<table>
+<thead>
+<tr>
+<th>Niveau</th>
+<th>Se déclenche quand</th>
+<th>Ce que vous voyez</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Probable</strong></td>
+<td>1 000 paquets par seconde ou plus, et au moins 3 fois l'habitude du port</td>
+<td>bandeau rouge sur toutes les pages</td>
+</tr>
+<tr>
+<td><strong>Probable</strong>, port calme</td>
+<td>300 paquets par seconde ou plus, et au moins 20 fois l'habitude</td>
+<td>bandeau rouge</td>
+</tr>
+<tr>
+<td><strong>Possible</strong></td>
+<td>200 paquets par seconde ou plus, et au moins 20 fois l'habitude</td>
+<td>orange, sans bandeau</td>
+</tr>
+<tr>
+<td><strong>Possible</strong></td>
+<td>un port est relié à un autre port du même switch (hors câbles de pile), ou il s'est remis en service 100 fois en 24 heures</td>
+<td>orange, sans bandeau</td>
+</tr>
+<tr>
+<td><strong>Retenue</strong></td>
+<td>le spanning tree bloque une prise en cuivre allumée, sans switch connu derrière</td>
+<td>une ligne dans le détail de la vignette « Boucles »</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Quel port est nommé</strong> : celui par où la tempête entre. Les liaisons entre switchs la transportent, elles ne sont pas nommées
+comme source. Si seules des liaisons la portent, LibrePulse remonte de switch en switch, ou dessine l'anneau de switchs.</p>
+<p><strong>Délai</strong> : 5 à 10 minutes. Une fois la boucle probable trouvée, ses ports sont relus toutes les 15 secondes : quand le bon câble
+est débranché, la page le dit en moins d'une minute. La boucle terminée reste visible 24 heures.</p>
+<p><strong>Limites</strong> :</p>
+<ul>
+<li>le switch doit compter le broadcast, et LibreNMS le lire ;</li>
+<li>une boucle qui commence et finit entre deux relevés passe inaperçue ;</li>
+<li>l'habitude d'un port est connue après une heure environ. Avant, seul le seuil de 1 000 compte, et une liaison entre
+  switchs n'est alors signalée que comme « possible » ;</li>
+<li>derrière un petit switch que LibreNMS ne suit pas, la page donne le port d'arrivée, pas le câble fautif ;</li>
+<li>un envoi massif de broadcast par un appareil en panne ressemble à une boucle. Le port à débrancher est le même ;</li>
+<li>l'état du spanning tree vient de la découverte : une boucle « retenue » peut mettre 6 heures à paraître ou à disparaître.</li>
+</ul>
+<p><strong>Réglage</strong> : Paramètres › Seuils d'alerte, « Tempête sur un port » (1 000 à l'origine ; les seuils de 300 et de la fin d'alerte suivent),
+« Port qui clignote » et « Port bien plus bavard que d'habitude ». <code>LOOP_WATCH</code> pour la lecture toutes les 15 secondes.</p>
+<h2 id="d-spanning-tree">Spanning tree</h2>
+<p><strong>En clair</strong> : le <em>spanning tree</em> est le GPS des switchs. Il choisit les chemins et ferme ceux qui tourneraient en rond.
+Quand il recalcule sans arrêt, les switchs oublient où sont les appareils, et le réseau ralentit par à-coups.</p>
+<p><strong>Ce qui est regardé</strong> : le compteur de changements de chaque switch. Deux contrôles se complètent.</p>
+<table>
+<thead>
+<tr>
+<th>Contrôle</th>
+<th>Se déclenche quand</th>
+<th>S'efface quand</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>« Le réseau se réorganise sans arrêt »</strong> (accueil)</td>
+<td>sur 24 heures, au moins 20 changements par heure en moyenne, et au moins 5 changements dans 9 heures sur 10</td>
+<td>2 à 3 heures sans agitation</td>
+</tr>
+<tr>
+<td><strong>« Le réseau recalcule ses chemins »</strong> (Santé du réseau)</td>
+<td>en moyenne sur les 2 derniers jours entiers : 20 par jour, « à améliorer » ; 100 par jour, « à corriger »</td>
+<td>moins de 20 par jour pendant 2 jours</td>
+</tr>
+</tbody>
+</table>
+<p>Le premier demande que cela bouge aussi la nuit. Des PC qu'on allume le matin ne le déclenchent donc pas.</p>
+<p><strong>Pourquoi les deux nombres sont différents</strong> : le premier compte tous les signaux, et un seul évènement en donne souvent
+plusieurs. Le second compte les lignes du journal de LibreNMS, qui en écrit une au plus toutes les 5 minutes. Aucun des deux
+n'est le nombre exact de pannes : ils disent si le réseau est calme ou agité.</p>
+<p><strong>Délai</strong> : 20 heures de relevés pour le premier, pour être sûr d'avoir vu une nuit.</p>
+<p><strong>Limites</strong> : LibreNMS ne dit pas de quel port vient le changement. La page donne donc les commandes de lecture à lancer, en
+partant du switch racine. Un switch dont LibreNMS ne lit pas le spanning tree n'est pas compté.</p>
+<p><strong>La racine choisie au hasard</strong> : le bilan le signale quand le switch racine a gardé la priorité d'usine, 32768.</p>
+<h2 id="d-erreurs">Erreurs</h2>
+<p><strong>En clair</strong> : comme une conversation avec de la friture, il faut répéter. Souvent un câble ou une prise abîmés.</p>
+<p><strong>Ce qui est regardé</strong> : les paquets en erreur, reçus et envoyés, entre les deux derniers relevés de LibreNMS.</p>
+<p><strong>Seuil</strong> : la première erreur suffit. La couleur dit la gravité :</p>
+<table>
+<thead>
+<tr>
+<th>Gravité</th>
+<th>Part des paquets en erreur</th>
+<th>Si cette part n'est pas connue</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Forte (rouge)</td>
+<td>1 % ou plus</td>
+<td>100 erreurs par seconde ou plus</td>
+</tr>
+<tr>
+<td>Moyenne (orange)</td>
+<td>0,05 % ou plus</td>
+<td>5 erreurs par seconde ou plus</td>
+</tr>
+<tr>
+<td>Faible</td>
+<td>en dessous</td>
+<td>en dessous</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Délai</strong> : 5 à 10 minutes, pour paraître comme pour disparaître. Des erreurs qui reviennent dans les 24 heures sont considérées
+comme la même panne : le bilan garde la date du début.</p>
+<p><strong>Limites</strong> : quelques erreurs isolées entre deux relevés donnent une alerte faible qui disparaît au suivant. Un port éteint n'est pas
+compté, car LibreNMS y garde sa dernière valeur ; elle est montrée à part. Le compteur ne donne pas la cause, la « piste »
+proposée est une déduction.</p>
+<h2 id="d-coupures-de-ports">Coupures de ports</h2>
+<p><strong>En clair</strong> : le lien tombe, puis revient. Un PC qu'on éteint le soir ne fait qu'une ou deux coupures.</p>
+<p><strong>Ce qui est regardé</strong> : les passages de « allumé » à « éteint » dans le journal de LibreNMS, sur les dernières 24 heures.</p>
+<table>
+<thead>
+<tr>
+<th>Port</th>
+<th>Signalé à partir de</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Liaison vers un switch ou une borne Wi-Fi, port optique ou 10 Gb/s, port dont la description contient un mot surveillé (« serveur », « uplink »…)</td>
+<td>la première coupure</td>
+</tr>
+<tr>
+<td>Toute autre prise</td>
+<td>10 coupures (5, 10 ou 20 au choix)</td>
+</tr>
+</tbody>
+</table>
+<p>Le bilan « Santé du réseau » ne retient que les ports à 10 coupures ou plus, quel que soit ce choix.</p>
+<p><strong>Délai</strong> : 5 à 10 minutes. L'alerte s'efface quand les coupures ont plus de 24 heures.</p>
+<p><strong>Limites</strong> : une coupure plus courte que l'écart entre deux relevés peut passer inaperçue. Un port sur lequel vous avez choisi
+« Ignorer » n'est plus signalé pour ses coupures, mais ses erreurs et une boucle le restent.</p>
+<h2 id="d-ports-lents-ou-chargés">Ports lents ou chargés</h2>
+<p><strong>En clair</strong> : un câble réseau est une route à plusieurs voies. Quand un fil est coupé, tout le monde roule au pas.</p>
+<table>
+<thead>
+<tr>
+<th>Contrôle</th>
+<th>Se déclenche quand</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Marque à 10 Mb/s</strong> (façade, vignette)</td>
+<td>un port allumé est à 10 Mb/s</td>
+</tr>
+<tr>
+<td><strong>Marque à 100 Mb/s</strong> (façade, vignette)</td>
+<td>un port capable de 1 Gb/s est à 100 Mb/s</td>
+</tr>
+<tr>
+<td><strong>« Reste à 10 Mb/s »</strong> (Santé du réseau)</td>
+<td>un port à 10 Mb/s n'a jamais changé de vitesse en 30 jours</td>
+</tr>
+<tr>
+<td><strong>« Parle à tour de rôle »</strong> (Santé du réseau)</td>
+<td>un port allumé est en half-duplex : il parle ou écoute, jamais les deux</td>
+</tr>
+<tr>
+<td><strong>Port ou liaison chargés</strong> (couleur sur la façade et la carte)</td>
+<td>le trafic atteint 70 % de la vitesse du port, au dernier relevé</td>
+</tr>
+</tbody>
+</table>
+<p>Un PC en veille descend à 10 Mb/s puis remonte : c'est normal, et c'est pourquoi le bilan regarde 30 jours en arrière.</p>
+<p><strong>Délai</strong> : pour « Reste à 10 Mb/s », il faut au moins 7 jours de journal dans LibreNMS. Avant, le bilan répond « impossible à vérifier ».</p>
+<p><strong>Limites</strong> : certains appareils (badgeuse, automate, vieille imprimante) ne vont pas plus vite. « C'est normal », sur la fiche du port,
+retire l'alerte.</p>
+<h2 id="d-switch-injoignable">Switch injoignable</h2>
+<p><strong>En clair</strong> : LibreNMS prend des nouvelles de chaque switch, comme on passe un coup de fil. Celui-ci ne décroche plus.</p>
+<p><strong>Ce qui est regardé</strong> : l'état que LibreNMS donne au switch, d'après le ping et le SNMP. LibrePulse le reprend tel quel, sans seuil en plus.</p>
+<p><strong>Délai</strong> : 5 à 10 minutes. <strong>Limites</strong> : muet ne veut pas dire en panne. Le switch peut marcher et être seulement coupé de LibreNMS
+(liaison, adresse, identifiants SNMP). Il en va de même pour une borne Wi-Fi « hors ligne ».</p>
+<h2 id="d-matériel-des-switchs">Matériel des switchs</h2>
+<p><strong>En clair</strong> : le voyant allumé au tableau de bord. Le switch roule encore, mieux vaut ouvrir le capot.</p>
+<table>
+<thead>
+<tr>
+<th>Ce qui est regardé</th>
+<th>Orange</th>
+<th>Rouge</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Alimentation, ventilateur</td>
+<td>le switch le signale en avertissement</td>
+<td>le switch le signale en panne</td>
+</tr>
+<tr>
+<td>Température</td>
+<td>10 °C avant la limite, jamais sous 65 °C</td>
+<td>la limite de LibreNMS si elle est d'au moins 55 °C, sinon 75 °C</td>
+</tr>
+<tr>
+<td>Processeur</td>
+<td>85 %</td>
+<td>98 %</td>
+</tr>
+<tr>
+<td>Mémoire</td>
+<td>90 %</td>
+<td>98 %</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Quand LibreNMS donne lui-même un seuil d'avertissement crédible pour la température, c'est lui qui sert.</li>
+<li>Une alimentation éteinte ou débranchée n'est qu'un rappel (bleu) : le switch tourne sur l'autre.</li>
+<li>Un processeur ou une mémoire saturés ne comptent pas comme une pièce en panne dans le bilan « Santé du réseau ».</li>
+<li>Pare-feux : mêmes règles, sauf la mémoire, qui n'est jamais une alerte (LibreNMS y compte le cache).</li>
+</ul>
+<p><strong>Délai</strong> : 5 à 10 minutes. <strong>Limites</strong> : tout vient des capteurs du switch. Certains modèles n'en ont pas, ou ne les donnent pas à LibreNMS.
+Tensions et courants sont affichés sans alerte, leurs limites automatiques n'étant pas fiables.</p>
+<h2 id="d-switchs-non-suivis">Switchs non suivis</h2>
+<p><strong>En clair</strong> : une porte donne sur une pièce qui n'est pas sur le plan.</p>
+<p><strong>Ce qui est regardé</strong> : qui s'annonce sur chaque port (LLDP, CDP) et combien d'adresses MAC y sont vues.</p>
+<table>
+<thead>
+<tr>
+<th>Signalé</th>
+<th>Quand</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Switch à ajouter dans LibreNMS</strong></td>
+<td>un switch s'annonce sur le port, et LibreNMS ne le suit pas</td>
+</tr>
+<tr>
+<td><strong>Quelque chose entre les deux</strong></td>
+<td>3 appareils ou plus s'annoncent sur un même port ; plusieurs appareils derrière un port optique ; ou plus de 30 adresses derrière une prise en cuivre</td>
+</tr>
+<tr>
+<td><strong>Petit switch de bureau, très probable</strong></td>
+<td>l'adresse d'un petit switch du commerce, ou au moins 2 téléphones ou caméras</td>
+</tr>
+<tr>
+<td><strong>Petit switch de bureau, probable</strong></td>
+<td>5 adresses ou plus, ou 4 marques différentes</td>
+</tr>
+<tr>
+<td><strong>Petit switch de bureau, possible</strong></td>
+<td>3 ou 4 adresses, d'au moins 2 marques</td>
+</tr>
+</tbody>
+</table>
+<p>Les liaisons connues, les bornes Wi-Fi et les serveurs de machines virtuelles sont écartés : il est normal d'y voir beaucoup d'adresses.</p>
+<p><strong>Délai</strong> : la découverte de LibreNMS, 6 heures au plus. <strong>Limites</strong> : c'est une déduction. « Confirmer » ou « Faux positif », sur la fiche
+du port, tranche une fois pour toutes. Un petit switch avec un seul appareil allumé derrière ne se voit pas.</p>
+<h2 id="d-onduleurs">Onduleurs</h2>
+<p><strong>Ce qui est regardé</strong> : les capteurs que LibreNMS lit sur l'onduleur.</p>
+<table>
+<thead>
+<tr>
+<th>Alerte</th>
+<th>Se déclenche quand</th>
+<th>Gravité</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ne répond plus</td>
+<td>LibreNMS n'obtient plus de réponse</td>
+<td>rouge</td>
+</tr>
+<tr>
+<td>Sur batterie, sortie coupée</td>
+<td>l'onduleur le dit</td>
+<td>rouge</td>
+</tr>
+<tr>
+<td>Batterie faible</td>
+<td>l'onduleur le dit, ou charge à 15 % ou moins</td>
+<td>rouge</td>
+</tr>
+<tr>
+<td>Batterie en défaut</td>
+<td>l'onduleur le dit</td>
+<td>rouge</td>
+</tr>
+<tr>
+<td>Batterie pas pleine</td>
+<td>charge sous 50 %</td>
+<td>orange</td>
+</tr>
+<tr>
+<td>Charge trop haute</td>
+<td>une phase à 80 % ou plus</td>
+<td>orange</td>
+</tr>
+<tr>
+<td>Température</td>
+<td>hors des limites données par LibreNMS</td>
+<td>orange</td>
+</tr>
+<tr>
+<td>Bypass, alarmes, batterie à remplacer, dernier test en échec</td>
+<td>l'onduleur le dit</td>
+<td>orange</td>
+</tr>
+</tbody>
+</table>
+<p>Quand LibreNMS a ses propres limites pour cet onduleur (batterie, charge), elles passent avant les 15, 50 et 80 % ci-dessus.</p>
+<p><strong>Délai</strong> : 5 à 10 minutes. <strong>Limites</strong> : une coupure de courant plus courte que l'écart entre deux relevés peut passer inaperçue. Chaque marque
+ne donne pas les mêmes mesures : ce qui n'est pas lu n'est pas jugé. LibreNMS voit la batterie en entier, pas chaque bloc.</p>
+<h2 id="d-équipements">Équipements</h2>
+<p><strong>Ce qui est regardé</strong> : les capteurs et les volumes que LibreNMS lit sur les serveurs, baies de stockage, imprimantes et contrôleurs Wi-Fi.</p>
+<table>
+<thead>
+<tr>
+<th>Alerte</th>
+<th>Se déclenche quand</th>
+<th>Gravité</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ne répond plus</td>
+<td>LibreNMS n'obtient plus de réponse</td>
+<td>rouge (orange pour la seule carte de gestion)</td>
+</tr>
+<tr>
+<td>Disque, RAID, alimentation, ventilateur, mémoire, processeur en défaut</td>
+<td>la machine le signale</td>
+<td>celle donnée par la machine</td>
+</tr>
+<tr>
+<td>Volume presque plein</td>
+<td>90 %</td>
+<td>orange, rouge à 97 %</td>
+</tr>
+<tr>
+<td>SSD en fin de vie</td>
+<td>10 % d'écritures restantes ou moins</td>
+<td>orange</td>
+</tr>
+<tr>
+<td>Disque avec secteurs défectueux</td>
+<td>dès le premier</td>
+<td>orange</td>
+</tr>
+<tr>
+<td>Température trop haute</td>
+<td>au-dessus de la limite donnée par LibreNMS</td>
+<td>orange</td>
+</tr>
+<tr>
+<td>Toner</td>
+<td>10 % ou moins</td>
+<td>orange</td>
+</tr>
+<tr>
+<td>Papier</td>
+<td>bac vide (sauf le bac manuel)</td>
+<td>orange</td>
+</tr>
+<tr>
+<td>Licences de bornes Wi-Fi</td>
+<td>plus aucune de libre</td>
+<td>orange</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Délai</strong> : 5 à 10 minutes. <strong>Limites</strong> : sans limite de température dans LibreNMS, aucune alerte de température. Un processeur ou une mémoire très
+occupés sont affichés, jamais signalés. Le niveau des tambours et des bacs de récupération est montré sans alerte : les marques ne
+s'accordent pas sur ce que veut dire 0 %.</p>
+<h2 id="d-programmes">Programmes</h2>
+<p><strong>Ce qui est regardé</strong> : les services Windows et processus que vous avez cochés, relus toutes les 5 minutes, et les logiciels installés, relus
+une fois par jour.</p>
+<table>
+<thead>
+<tr>
+<th>Alerte</th>
+<th>Se déclenche quand</th>
+<th>Gravité</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Programme arrêté</td>
+<td>absent depuis 10 minutes (5 à 60 au choix)</td>
+<td>rouge</td>
+</tr>
+<tr>
+<td>Mémoire haute</td>
+<td>au-dessus du seuil que vous avez fixé, pendant le même délai</td>
+<td>orange</td>
+</tr>
+<tr>
+<td>Logiciel absent</td>
+<td>il n'est plus dans la liste du jour</td>
+<td>orange</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Limites</strong> : un programme redémarré entre deux passages ne se voit pas. Un programme bloqué mais toujours présent est vu comme en marche. Linux
+ne donne pas la liste de ses services, seulement ses processus. Une machine qui ne répond pas n'est pas jugée.</p>
+<h2 id="d-alertes-de-sécurité">Alertes de sécurité</h2>
+<p><strong>Ce qui est regardé</strong> : une fois par heure, les listes publiques du CERT-FR, de la CISA (failles déjà exploitées) et du NVD (CVE critiques).
+Celles d'une marque vue sur votre réseau passent devant.</p>
+<p><strong>Limites</strong> : « Marque vue ici » ne veut pas dire « vulnérable ». La version est à vérifier sur chaque appareil. Rien de votre réseau n'est envoyé.</p>
+<h2 id="d-données-qui-manquent">Données qui manquent</h2>
+<p>Le bilan « Santé du réseau » dit aussi ce que LibreNMS ne lit pas. Ce n'est pas une panne, mais une panne pourrait s'y cacher.</p>
+<table>
+<thead>
+<tr>
+<th>Signalé</th>
+<th>Quand</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Module coupé</td>
+<td>le module est coupé dans LibreNMS et il n'a aucune donnée de ce type</td>
+</tr>
+<tr>
+<td>Switch sans voisins</td>
+<td>il n'annonce ni ne voit personne (LLDP, CDP), alors que d'autres switchs le font</td>
+</tr>
+<tr>
+<td>Table MAC non lue</td>
+<td>rien depuis 2 jours</td>
+</tr>
+<tr>
+<td>Spanning tree non lu</td>
+<td>LibreNMS le lit sur d'autres switchs, pas sur celui-ci</td>
+</tr>
+<tr>
+<td>Lectures en retard</td>
+<td>relevé de plus de 15 minutes, ou découverte de plus de 26 heures</td>
+</tr>
+<tr>
+<td>Journaux absents</td>
+<td>la réception des journaux est activée, et rien n'arrive depuis 7 jours</td>
+</tr>
+</tbody>
+</table>
+<h2 id="d-serveur">Serveur</h2>
+<p>La page « Serveur » surveille LibreNMS et LibrePulse eux-mêmes.</p>
+<table>
+<thead>
+<tr>
+<th>Ce qui est regardé</th>
+<th>Orange</th>
+<th>Rouge</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dernière collecte de LibrePulse</td>
+<td>plus de 15 minutes</td>
+<td>plus d'une heure</td>
+</tr>
+<tr>
+<td>Disque du serveur</td>
+<td>90 %</td>
+<td>97 %</td>
+</tr>
+<tr>
+<td>Certificat HTTPS</td>
+<td>moins de 30 jours</td>
+<td>moins de 7 jours</td>
+</tr>
+<tr>
+<td>Dernière sauvegarde</td>
+<td>plus de 26 heures</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Limite</strong> : si le serveur lui-même est arrêté, plus personne ne prévient. Un autre outil doit surveiller le serveur LibreNMS.</p>
+<h2 id="d-régler-un-seuil">Régler un seuil</h2>
+<table>
+<thead>
+<tr>
+<th>Seuil</th>
+<th>Où le régler</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Boucles, spanning tree, ports à 10 Mb/s, débit inhabituel, onduleurs, disques, température des switchs, encre, programmes arrêtés</td>
+<td><a href="guide.html#g-régler-les-seuils-dalerte">Paramètres › Seuils d'alerte</a>, un curseur par seuil</td>
+</tr>
+<tr>
+<td>Coupures d'un port (5, 10 ou 20)</td>
+<td>accueil, vignette « Ports qui coupent », en haut du détail</td>
+</tr>
+<tr>
+<td>Port libre (30 ou 90 jours)</td>
+<td>accueil, vignette « Ports libres », en haut du détail</td>
+</tr>
+<tr>
+<td>Un serveur précis : délai et mémoire de ses programmes</td>
+<td>fiche du serveur, « Choisir quoi surveiller »</td>
+</tr>
+<tr>
+<td>Mots des ports surveillés : <code>WATCH_KEYWORDS</code></td>
+<td><code>/etc/librepulse/librepulse.conf</code>, voir <a href="guide.html#g-configuration">Configuration</a></td>
+</tr>
+<tr>
+<td>Un appareil précis : température, batterie et charge d'un onduleur</td>
+<td>dans LibreNMS, sur le capteur de l'appareil ; cette limite passe avant le curseur</td>
+</tr>
+</tbody>
+</table>
+<p>Les autres seuils sont fixes. Pour faire taire une seule alerte sans toucher au seuil, utiliser
+<a href="guide.html#g-ignorer-une-alerte-ou-un-port">« Ignorer »</a>.</p></section></main>
+</div>
+<footer>© 2026 micasama · LibrePulse 3.3.0 · licence GPL-3.0-or-later ·
+<a href="index.html">Code source</a> · <a href="guide.html">Guide</a> · <a href="detection.html">Détection</a> · <a class="back-to-page" href="../">← Retour à LibrePulse</a></footer>
+<a class="to-top" href="#" title="Haut de page" aria-label="Haut de page">↑</a>
+</body>
+</html>

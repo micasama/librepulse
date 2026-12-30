@@ -5,6 +5,7 @@ import { html } from '../core/html.js';
 import { slowVerdict, deskVerdict, setDeskVerdict, setPortsIgnored } from '../core/choices.js';
 import { t, code } from '../core/i18n.js';
 import { DataError } from '../core/data.js';
+import { UI_URL } from '../core/settings.js';
 import { deviceSymbol, icon, tileIcon } from '../core/icons.js';
 import { setHeader } from './header.js';
 
@@ -24,6 +25,12 @@ export function accessPointChip({ total, offline }, text = '') {
 export function cameraChip(count, { behind = false, text = '' } = {}) {
   const key = behind ? 'map.cameras_behind' : 'map.cameras';
   return html`<span class="chip chip-camera${behind ? ' behind' : ''}" title="${t(`${key}_help`)}">${icon('camera_small', 13)}${text || t(key, { count })}</span>`;
+}
+
+// « Comment c'est détecté ? » (3.3.1): what is read, the threshold, the delay and the limits of an alert, in docs/DETECTION.md
+// (ui/docs/detection.html). section: anchor of its title there.
+export function howDetected(section) {
+  return html`<a class="text-link how-detected" href="${new URL(`docs/detection.html#d-${section}`, UI_URL).href}">${t('common.how_detected')}</a>`;
 }
 
 export function loading() {

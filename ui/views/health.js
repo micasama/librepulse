@@ -8,18 +8,20 @@ import { load } from '../core/data.js';
 import { number } from '../core/format.js';
 import { link, replaceQuery } from '../core/router.js';
 import { icon } from '../core/icons.js';
-import { setPref } from '../core/prefs.js';
-import { chip, empty, makeSortable } from '../components/ui.js';
+import { chip, empty, howDetected, makeSortable } from '../components/ui.js';
 import { setHeader } from '../components/header.js';
 import { ignoreButton, noteBadge } from '../components/alert-notes.js';
 import { copy } from '../components/commands.js';
 import { printReport } from '../components/export.js';
-import { AREAS, GROUPS, LEVELS, ORDER, bySwitch, loadHealth, say, title, weather } from '../core/network-health.js';
+import { AREAS, GROUPS, LEVELS, ORDER, bySwitch, loadHealth, noteRead, say, title, weather } from '../core/network-health.js';
 import { changesOf, commandOf, effortOf, placeNote, stateOf, stepText, stepsOf, unknownTexts, where } from '../components/health-steps.js';
 import { healthReport } from '../components/health-print.js';
 
 const TABS = ['network', 'switches'];
 const WORDS = ['switch', 'port', 'mac', 'ip', 'vlan', 'loop', 'stp', 'root', 'lldp', 'snmp', 'community', 'duplex', 'syslog', 'edge'];
+// Section of docs/DETECTION.md about a check; all the others are data LibreNMS does not read.
+const DETECTION = { loop: 'boucles', unreachable: 'switch-injoignable', hardware: 'matériel-des-switchs', stp_changes: 'spanning-tree', stp_root: 'spanning-tree', port_errors: 'erreurs',
+  unfollowed: 'switchs-non-suivis', port_outages: 'coupures-de-ports', stuck_slow: 'ports-lents-ou-chargés', half_duplex: 'ports-lents-ou-chargés' };
 const ROWS = 200;   // places listed under a check
 function places(check) {
   const rows = check.places.filter((p) => p.switch);
@@ -55,7 +57,7 @@ function body(check, health, switches) {
   return html`<div class="checkup-body"><p class="checkup-plain">${icon('bulb', 22)}<span><b>${t('health.plain')}</b> ${say(check, 'plain')}</span></p><div><h3>${t('health.seen')}</h3>${tree ? html`<p>${t('health.days_on')} <b>${tree.switch}</b></p>${days(tree)}` : ''}
       <p>${say(check, 'seen')}${tree && check.values.at_night ? ` ${t('health.at_night')}` : ''}</p>${places(check)}
       <h3>${t(check.group === 'missing' ? 'health.empty' : 'health.why')}</h3><p>${say(check, 'why')}</p></div>
-    <div><h3>${t('health.how')}</h3><p class="checkup-effort effort-${effort}"><b>${t(`health.effort.${effort}`)}</b> ${t(`health.effort_note.${effort}`)}</p><ol>${stepsOf(check).map(stepLine)}</ol><p class="checkup-done"><b>${t('health.done')}</b> ${say(check, 'done')}</p></div></div>`;
+    <div><h3>${t('health.how')}</h3><p class="checkup-effort effort-${effort}"><b>${t(`health.effort.${effort}`)}</b> ${t(`health.effort_note.${effort}`)}</p><ol>${stepsOf(check).map(stepLine)}</ol><p class="checkup-done"><b>${t('health.done')}</b> ${say(check, 'done')}</p><p>${howDetected(DETECTION[check.code] || 'données-qui-manquent')}</p></div></div>`;
 }
 
 function item(check, health, switches, open) {
@@ -109,7 +111,7 @@ export async function show(main, route) {
     render(main, html`<section class="card">${empty(t('health.none'))}</section>`);
     return;
   }
-  setPref('health_note_seen', true);   // the note of the home page has done its work
+  noteRead();   // the note of the home page has done its work
   let tab = route.query.get('tab') === 'switches' ? 'switches' : 'network';
   const asked = route.query.get('open');
   const all = GROUPS.flatMap((g) => health.groups[g]);

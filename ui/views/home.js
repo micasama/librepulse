@@ -6,7 +6,7 @@ import { html, render } from '../core/html.js';
 import { t, code, language } from '../core/i18n.js';
 import { load, loadOptional } from '../core/data.js';
 import { loadLoops, loopLink, loopTodo, loopWord, loopsToSee } from '../core/loops.js';
-import { loadHealth } from '../core/network-health.js';
+import { loadHealth, noteDue, noteRead } from '../core/network-health.js';
 import { ageBanner } from '../core/age.js';
 import { loadUps } from '../core/ups.js';
 import { loadEquipment } from '../core/equipment.js';
@@ -218,12 +218,13 @@ function modeBar(bar) {
   bar.classList.add('visible');
 }
 
-// Once, when the first report is there: it is made alone after the installation, nobody would know.
+// When the first report is there (it is made alone after the installation, nobody would know), then every week.
 function healthNote(health) {
-  if (!health || pref('health_note_seen')) return '';
+  const due = health ? noteDue() : '';
+  if (!due) return '';
   const parts = Object.entries(health.groups).filter(([, list]) => list.length).map(([group, list]) => t(`home.health_note.${group}`, { count: list.length }));
-  return html`<div class="board-note checkup-note">${icon('pulse', 17)}<span><b>${t('home.health_note.title')}</b> ${parts.length ? new Intl.ListFormat(language(), { type: 'conjunction' }).format(parts) : t('home.health_note.good')}.</span>
-    <a class="button" href="${link(['health'])}">${t('home.health_note.see')}</a><button type="button" class="button ghost" data-health-later>${t('home.health_note.later')}</button></div>`;
+  return html`<div class="board-note checkup-note">${icon('pulse', 17)}<span><b>${t(`home.health_note.title.${due}`)}</b> ${parts.length ? new Intl.ListFormat(language(), { type: 'conjunction' }).format(parts) : t('home.health_note.good')}.</span>
+    <a class="button" href="${link(['health'])}">${t('home.health_note.see')}</a><button type="button" class="button ghost" data-health-later title="${t('home.health_note.later_help')}">${t('home.health_note.later')}</button></div>`;
 }
 
 export async function show(main, route) {
@@ -415,7 +416,7 @@ export async function show(main, route) {
 
   main.addEventListener('click', (event) => {
     if (event.target.closest('[data-health-later]')) {
-      setPref('health_note_seen', true);
+      noteRead();
       main.querySelector('.checkup-note').remove();
       return;
     }
