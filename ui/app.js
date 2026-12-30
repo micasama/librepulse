@@ -14,7 +14,7 @@ import { icon } from './core/icons.js';
 import { errorBox, loading } from './components/ui.js';
 import { openAccount, flushAccount } from './core/account.js';
 import { toast } from './components/toast.js';
-import { loadSession, canRequest, request, ApiError } from './core/api.js';
+import { loadSession, canRequest, canWrite, request, ApiError } from './core/api.js';
 import { backLabel, setHeader, setHeaderDefaults, dataState, dataCompact } from './components/header.js';
 import { librenmsBase, UI_URL } from './core/settings.js';
 import { openSettings } from './components/settings-dialog.js';
@@ -178,10 +178,17 @@ function madeWith() {
   return html`<span class="made">${before}<span class="love">❤\ufe0e</span>${after}</span>`;
 }
 
+// The pill next to the version: an administrator goes to the button that installs it, the others read what changes.
+function updateLink(release) {
+  const text = html`${icon('download', 12)}${t('footer.update', { version: release.version })}`;
+  return canWrite() ? html`<a class="update" href="${link(['settings', 'update'])}" title="${t('footer.update_admin')}">${text}</a>`
+    : html`<a class="update" href="${release.url}" target="_blank" rel="noopener noreferrer" title="${t('footer.update_help')}">${text}</a>`;
+}
+
 function footer(version, level = 'muted', release = null) {
   const base = librenmsBase();
   const librenms = base ? html`<a class="text-link" href="${base.href}">LibreNMS</a>` : html`<b>LibreNMS</b>`;
-  return html`<div>© micasama · <b>${t('app.name')}</b> ${version ? html`<span class="version">${version}</span>` : ''}${release ? html` <a class="update" href="${release.url}" target="_blank" rel="noopener noreferrer" title="${t('footer.update_help')}">${icon('download', 12)}${t('footer.update', { version: release.version })}</a>` : ''} · ${t('footer.from')} ${librenms} · ${madeWith()}</div>
+  return html`<div>© micasama · <b>${t('app.name')}</b> ${version ? html`<span class="version">${version}</span>` : ''}${release ? html` ${updateLink(release)}` : ''} · ${t('footer.from')} ${librenms} · ${madeWith()}</div>
     <nav><a href="${new URL('docs/index.html', UI_URL).href}">${icon('code', 14)}${t('footer.source')}</a>
       <a href="${new URL('docs/guide.html', UI_URL).href}">${icon('book', 14)}${t('footer.guide')}</a>
       <a href="${link(['health'])}" data-nav="health">${icon('pulse', 14)}${t('nav.health')}</a>

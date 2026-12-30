@@ -18,12 +18,12 @@
  *
  * Changes go to three places only: the dashboards of the user himself (accounts.php), the input documents of the data folder (corrections.json, dns-settings.json,
  * settings.json, news-settings.json, program-settings.json, threshold-settings.json), rewritten atomically under a lock, and the requests folder, one JSON file per request, done every
- * minute by `python3 -m librepulse tasks` (LibreNMS user) or `restarts` (root: service restarts and the end of a
- * system log, nothing else), which check them again.
+ * minute by `python3 -m librepulse tasks` (LibreNMS user) or `restarts` (root: service restarts, the end of a
+ * system log and the update of LibrePulse, nothing else), which check them again.
  *
  * Settings: the KEY = VALUE file /etc/librepulse/librepulse.conf, or the one named by the LIBREPULSE_CONFIG server
  * variable (fastcgi_param or SetEnv): LIBRENMS_DIR, DATA_DIR, USERS_DIR, REQUESTS_DIR, BACKUP_DIR, ROOT_DIR, LOG_DIR, UI_DIR,
- * RESTART_SERVICES, SYSTEM_LOGS.
+ * RESTART_SERVICES, SYSTEM_LOGS, SELF_UPDATE.
  *
  * micasama - GPL-3.0-or-later
  */
@@ -43,7 +43,7 @@ const DEVICE_TYPES = [
 ];
 const USER_ACTIONS = ['whoami', 'collect', 'set_account'];
 const ADMIN_ACTIONS = ['set_device', 'remove_device', 'set_followed', 'set_naming_pattern', 'remove_naming_pattern', 'set_dns', 'set_news', 'set_settings', 'remove_settings',
-    'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart', 'log',
+    'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart', 'log', 'update',
     'catalogue_update', 'catalogue_import', 'set_programs', 'programs_read', 'set_thresholds'];
 const QUEUED = ['collect', 'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart',
     'catalogue_update', 'catalogue_import', 'programs_read'];
@@ -136,12 +136,12 @@ function settings(string $file = DEFAULT_CONFIG): array
 {
     $s = ['LIBRENMS_DIR' => '/opt/librenms', 'DATA_DIR' => '/var/lib/librepulse/data', 'USERS_DIR' => '/var/lib/librepulse/users',
         'REQUESTS_DIR' => '/var/lib/librepulse/requests', 'BACKUP_DIR' => '/var/lib/librepulse/backups',
-        'UI_DIR' => dirname(__DIR__) . '/ui', 'RESTART_SERVICES' => 'yes', 'SYSTEM_LOGS' => 'yes',
+        'UI_DIR' => dirname(__DIR__) . '/ui', 'RESTART_SERVICES' => 'yes', 'SYSTEM_LOGS' => 'yes', 'SELF_UPDATE' => 'yes',
         'ROOT_DIR' => '/var/lib/librepulse/root', 'LOG_DIR' => '/var/log/librepulse'];
     $text = is_readable($file) ? (string)file_get_contents($file) : '';
     foreach (preg_split('/\R/', $text) as $line) {
         if (preg_match('/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/', $line, $m) && array_key_exists($m[1], $s) && $m[2] !== '') {
-            $s[$m[1]] = in_array($m[1], ['RESTART_SERVICES', 'SYSTEM_LOGS'], true) ? strtolower($m[2]) : rtrim($m[2], '/');
+            $s[$m[1]] = in_array($m[1], ['RESTART_SERVICES', 'SYSTEM_LOGS', 'SELF_UPDATE'], true) ? strtolower($m[2]) : rtrim($m[2], '/');
         }
     }
     return $s;
@@ -317,6 +317,9 @@ function api(array $s, array $user, array $server, callable $read): never
     }
     if ($action === 'log') {
         reply(200, server_log($s, $body, $user['name']));
+    }
+    if ($action === 'update') {
+        reply(200, update($s, $body, $user['name']));
     }
     reply(200, ['request' => queue($s, $action, queued_args($s, $body), $user['name'])]);
 }
@@ -713,6 +716,26 @@ function queue(array $s, string $action, array $args, string $user): string
         reply(500, ['error' => 'write']);
     }
     return $id;
+}
+
+/**
+ * « Paramètres > Mise à jour »: `what` = state (only reads), check, install or back, done by root within a minute
+ * (librepulse/server/update.py). Answer: enabled, request ('' for state), update (what root wrote, null before the first time).
+ */
+function update(array $s, array $body, string $user): array
+{
+    $what = $body['what'] ?? null;
+    if (!in_array($what, ['state', 'check', 'install', 'back'], true)) {
+        reply(400, ['error' => 'invalid']);
+    }
+    $enabled = in_array($s['SELF_UPDATE'], ['yes', 'true', '1', 'on'], true);
+    if (!$enabled && $what !== 'state') {
+        reply(403, ['error' => 'update_off']);
+    }
+    $request = $what === 'state' ? '' : queue($s, 'update', ['what' => $what], $user);
+    $file = $s['ROOT_DIR'] . '/update.json';
+    $doc = is_file($file) ? json_decode((string)@file_get_contents($file), true) : null;
+    return ['enabled' => $enabled, 'request' => $request, 'update' => is_array($doc) ? $doc : null];
 }
 
 function queued_args(array $s, array $body): array

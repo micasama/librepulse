@@ -51,6 +51,7 @@
  "footer": {
   "update": "Version {version} available",
   "update_help": "A newer version of LibrePulse is published: see what changes and download it",
+  "update_admin": "A newer version of LibrePulse is published: install it from Settings",
   "data": "Data of {date} ({ago})",
   "contract": "data contract {version}",
   "no_data": "No data yet: the collection engine has not written its documents.",
@@ -2469,6 +2470,7 @@
    "shared": "Saving",
    "backup": "Backup",
    "tv": "TV mode",
+   "update": "Update",
    "maintenance": "LibreNMS maintenance",
    "news": "Alerts and news",
    "thresholds": "Alert thresholds"
@@ -3061,6 +3063,7 @@
    "https": "Server certificate",
    "shared": "Common settings",
    "backup": "Server backups",
+   "update": "Update",
    "maintenance": "Good to know"
   }
  },
@@ -4021,6 +4024,85 @@
   "problem": {
    "refused": "Reading refused. Sign in to LibreNMS again with an administrator account.",
    "failed": "The server did not answer. Tried again in a few seconds if “Follow live” is ticked."
+  }
+ },
+ "update": {
+  "admin": "Updating is for LibreNMS administrators.",
+  "title": "Your version",
+  "available": "A new version is ready",
+  "installed": "Installed",
+  "published": "Available",
+  "news": "Read what is new",
+  "last": "Last update",
+  "keep": "Stay in control",
+  "leave": "You can close this page: the update goes on on the server.",
+  "in_progress": "Updating to version {version}",
+  "going_back": "Going back to version {version}",
+  "soon": "Asked: the server starts within a minute.",
+  "late": "Still waiting. The LibrePulse tasks may have stopped running: see the Server page.",
+  "off": "Updating from the page is turned off on this server (SELF_UPDATE = no in librepulse.conf).",
+  "details": "Show the technical details",
+  "output": "Installation log",
+  "by": "On {date}, by {user}",
+  "unchanged": "The server is as it was before",
+  "still": "Version {version} is still in place, with your settings and data.",
+  "install": {
+   "title": "Update LibrePulse",
+   "what": "Your settings, data and history are kept. LibreNMS is not updated. If a step fails, the server is put back as it was.",
+   "button": "Update"
+  },
+  "check": {
+   "title": "Look for a new version",
+   "what": "Asks GitHub for the number of the last published version. Nothing is installed.",
+   "button": "Look"
+  },
+  "back": {
+   "title": "Go back to version {version}",
+   "what": "Something wrong? The former version is kept on the server. Your settings and data stay.",
+   "button": "Go back"
+  },
+  "search": {
+   "none": "You have the latest version (checked on {date}).",
+   "never": "LibrePulse looks for new versions by itself when the server has access to the Internet.",
+   "no_release": "No published version was found on GitHub.",
+   "unreachable": "GitHub does not answer. The server must reach api.github.com, directly or through the proxy set in “Alerts and news”."
+  },
+  "step": {
+   "download": "Download",
+   "precheck": "Check of the server",
+   "install": "Installation",
+   "verify": "Final check"
+  },
+  "step_now": {
+   "download": "LibrePulse gets the new version from GitHub.",
+   "precheck": "Versions, free space and database.",
+   "install": "A few minutes. The page may stop answering for a short moment.",
+   "verify": "LibrePulse checks that everything works."
+  },
+  "step_done": {
+   "download": "The file is complete and is the published one.",
+   "precheck": "Everything is fine.",
+   "install": "The new version is in place.",
+   "verify": "Everything works."
+  },
+  "result": {
+   "installed": "Version {to} installed and checked",
+   "check_findings": "Version {to} installed, but the final check found something to look at: see the technical details",
+   "up_to_date": "Version {from} is already the latest",
+   "no_release": "No published version was found on GitHub",
+   "unreachable": "The download did not succeed. The server must reach api.github.com, github.com and release-assets.githubusercontent.com",
+   "checksum": "The file received is not the published one: it was not installed. Try again later",
+   "archive": "The published file does not have the expected form: it was not installed",
+   "space": "Not enough disk space: {free} MB free, {needed} MB needed. Free some space, then try again",
+   "librenms_old": "LibreNMS {version} is too old: version {to} needs LibreNMS {needed} or later",
+   "php_old": "PHP {version} is too old: version {to} needs PHP {needed} or later",
+   "python_old": "Python {version} is too old: version {to} needs Python {needed} or later",
+   "not_ready": "This server is not ready for version {to}: the [x] lines of the technical details say why",
+   "restored": "A step of the installation failed: everything was put back as it was",
+   "by_hand": "The installation failed and not everything could be put back. Run sudo ./install.sh on the server; the technical details say what is left to do",
+   "no_previous": "The former version is no longer on the server",
+   "interrupted": "The update was interrupted, for example by a restart of the server. Run it again",
+   "error": "An unexpected error stopped the update: see the system logs, in “LibreNMS maintenance”"
   }
  },
  "maintenance": {

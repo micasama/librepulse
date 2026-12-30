@@ -35,6 +35,7 @@ run "anonymised copy of a real network" tests/engine/test_snapshot.py
 run "server tasks (requests, status, backup)" tests/server/test_tasks.py
 run "security alerts and news (sources)" tests/server/test_news.py
 run "loop followed every 15 seconds" tests/server/test_loop_watch.py
+run "update asked from the page" tests/server/test_update.py
 run "installer (shell, templates)" tests/server/test_install.py
 if command -v php >/dev/null; then run "api.php (session, rights, validation)" tests/server/test_api.py
 else echo "  api.php                                        skipped (php missing)"; fi

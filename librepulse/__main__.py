@@ -36,8 +36,8 @@ command line win over the settings.
         Exit status: 0 done or no loop, 3 LibreNMS cannot be read, 4 another run in progress.
 
     restarts --config FILE
-        Every minute, as root: service restarts asked by an administrator, and nothing else
-        (librepulse/server/restarts.py). Exit status: 0 done, 4 another run in progress.
+        Every minute, as root: service restarts, system logs and update of LibrePulse asked by an administrator, and
+        nothing else (librepulse/server/restarts.py, update.py). Exit status: 0 done, 4 another run in progress.
 
     import-settings FILE --config FILE
         Loads the settings exported from version 2.10 by tools/export-2.10.py (install.sh --import). Exit status: 0 done,
@@ -227,11 +227,15 @@ def import_settings(args) -> int:
 
 def restarts(args) -> int:
     from .server import restarts as server_restarts
+    from .server import update as server_update
 
     if os.geteuid() != 0:
         print('restarts must run as root (it is the only command that does)', file=sys.stderr)
         return 1
-    return server_restarts.run(settings_of(args))
+    conf = settings_of(args)
+    code = server_restarts.run(conf)
+    server_update.run(server_update.Context(conf=conf))  # last: it may take minutes, under its own lock
+    return code
 
 
 def main(argv=None) -> int:

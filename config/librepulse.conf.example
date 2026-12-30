@@ -57,6 +57,9 @@ RESTART_SERVICES = yes
 # Administrators may read, from the interface, the end of the system logs: web server, PHP, database, cron, warnings of
 # the journal (a closed list, passwords hidden). Read by root when one is asked, removed after an hour.
 SYSTEM_LOGS = yes
+# Administrators may update LibrePulse from the interface: root downloads the version published on GitHub, checks it and
+# runs its install.sh. no: only by hand, with sudo ./install.sh
+SELF_UPDATE = yes
 # Draws the "desk switches" map in LibreNMS every Monday: the only thing LibrePulse can write there. Off by default;
 # sudo ./install.sh --desk-map turns it on and gives the database account the rights on these map tables.
 DESK_MAP = no

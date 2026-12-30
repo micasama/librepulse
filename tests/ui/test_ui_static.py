@@ -20,6 +20,7 @@ sys.dont_write_bytecode = True
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 from librepulse.analysis import systems  # noqa: E402
+from librepulse.server import update  # noqa: E402
 
 UI = os.path.join(ROOT, 'ui')
 SCHEMAS = os.path.join(ROOT, 'contract', 'schemas')
@@ -516,6 +517,7 @@ DYNAMIC_KEYS = {
         'devices',
         'dns',
         'maintenance',
+        'update',
         'check',
         'https',
         'shared',
@@ -530,6 +532,7 @@ DYNAMIC_KEYS = {
         'entities',
         'devices',
         'dns',
+        'update',
         'thresholds',
         'maintenance',
         'check',
@@ -537,6 +540,12 @@ DYNAMIC_KEYS = {
         'shared',
         'backup',
     ],
+    # « Mise à jour » (librepulse/server/update.py)
+    'update.step': list(update.STEPS),
+    'update.step_now': list(update.STEPS),
+    'update.step_done': list(update.STEPS),
+    'update.result': list(update.CODES),
+    'update.search': ['no_release', 'unreachable'],
     # « Maintenance LibreNMS »: the commands, their states and what their result means (contract: maintenance)
     'maintenance': [
         f'{command}.{text}'

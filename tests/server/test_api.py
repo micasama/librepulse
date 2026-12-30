@@ -219,6 +219,33 @@ class Api(unittest.TestCase):
             self.assertEqual((answer['state'], answer['pending'], len(answer['lines'])), ('ok', pending, 200))
             self.assertEqual(len(self.queued()), int(pending))
 
+    def test_update(self):
+        for what in ('state', 'install'):
+            self.assertEqual(self.api({'action': 'update', 'what': what}, 'reader')[0], 403)
+        for what in ('purge', None, ['install']):
+            self.assertEqual(self.api({'action': 'update', 'what': what})[0], 400)
+        path = os.path.join(self.dirs['root'], 'update.json')
+        self.assertEqual(self.api({'action': 'update', 'what': 'state'})[1]['update'], None)
+        self.assertEqual(self.queued(), [])
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(dict(previous='3.3.1'), f)
+        try:
+            answer = self.api({'action': 'update', 'what': 'install', 'url': 'https://example.org/x.tar.gz'})[1]
+            self.assertEqual((answer['enabled'], answer['update']), (True, {'previous': '3.3.1'}))
+            self.assertEqual([(r['id'], r['args']) for r in self.queued()], [(answer['request'], {'what': 'install'})])
+            with open(self.conf, encoding='utf-8') as f:
+                before = f.read()
+            with open(self.conf, 'a', encoding='utf-8') as f:
+                f.write('SELF_UPDATE = no\n')
+            try:
+                self.assertEqual(self.api({'action': 'update', 'what': 'install'})[0], 403)
+                self.assertFalse(self.api({'action': 'update', 'what': 'state'})[1]['enabled'])
+            finally:
+                with open(self.conf, 'w', encoding='utf-8') as f:
+                    f.write(before)
+        finally:
+            os.unlink(path)
+
     def test_no_path_out_of_the_data_folder(self):
         for path in (
             'data/../secret.json',

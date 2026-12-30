@@ -527,6 +527,7 @@ redémarrer. Les principales clés :
 | `UNUSED_DAYS` | nombre de jours après lequel un port éteint est compté inutilisé |
 | `RESTART_SERVICES` | autorise les administrateurs à relancer un service arrêté depuis la page |
 | `SYSTEM_LOGS` | autorise les administrateurs à lire la fin des logs du système depuis la page (`no` : seulement ceux de LibreNMS et de LibrePulse) |
+| `SELF_UPDATE` | autorise les administrateurs à mettre à jour LibrePulse depuis la page (`no` : seulement à la main) |
 | `CERTIFICATE_URL` | adresse HTTPS dont le certificat est contrôlé chaque heure (vide : celle de LibreNMS) |
 | `DESK_MAP` | `yes` : dessine la carte « Switchs de bureau » dans LibreNMS (`no` par défaut) ; à changer avec `install.sh --desk-map` ou `--no-desk-map`, qui règle aussi les droits et la tâche |
 | `NEWS`, `NEWS_PROXY` | lecture des alertes de sécurité et des actualités sur Internet (`no` : rien n'est lu) ; proxy, seulement s'il demande un mot de passe (sinon, le régler dans Paramètres) |
@@ -578,7 +579,28 @@ Si les chemins ont changé entre les deux serveurs, relisez la fin de `librepuls
 
 ## Mettre à jour, désinstaller
 
-### Mettre à jour
+### Mettre à jour depuis la page
+
+Quand une version plus récente est publiée, une pastille verte l'annonce en bas de page. Elle ouvre **Paramètres › Mise à jour**
+(administrateurs de LibreNMS) : cliquer sur **Mettre à jour**, puis confirmer. Rien à taper sur le serveur.
+
+![Mise à jour](captures/mise-a-jour.png)
+
+Le serveur commence dans la minute et fait quatre étapes, montrées une à une : télécharger, vérifier qu'il est prêt, installer,
+contrôler. Vous pouvez fermer la page, la mise à jour continue.
+
+- **Rien n'est perdu** : réglages, données et tableaux de bord sont gardés. Si une étape échoue, tout est remis comme avant et la
+  page dit pourquoi.
+- **Revenir** : la version d'avant reste gardée sur le serveur, le bouton **Revenir** la remet en place.
+- **Seule la version officielle s'installe** : l'archive vient toujours de la page des versions de LibrePulse sur GitHub, et n'est installée
+  que si son empreinte (SHA-256) est celle que GitHub publie. LibreNMS, lui, n'est pas mis à jour.
+- **Accès à Internet** : le serveur doit joindre `api.github.com`, `github.com` et `release-assets.githubusercontent.com`,
+  directement ou par le proxy réglé dans « Alertes et actualités ». Sinon, mettre à jour à la main, ci-dessous.
+- `SELF_UPDATE = no` dans `librepulse.conf` retire cette possibilité.
+
+Le bouton existe à partir de la 3.3.1 : pour y arriver depuis une version plus ancienne, une dernière mise à jour à la main suffit.
+
+### Mettre à jour à la main
 
 Les nouveautés de chaque version sont dans l'[historique](../CHANGELOG.md), qui commence par ce qu'il faut savoir avant de mettre à
 jour. Un instantané de la machine avant l'opération reste une bonne habitude.

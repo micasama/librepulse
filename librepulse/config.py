@@ -29,12 +29,13 @@ Where things are on the server (written by install.sh; the defaults below are th
     USERS_DIR = /var/lib/librepulse/users         dashboards of each LibreNMS user (api.php), one file per account
     REQUESTS_DIR = /var/lib/librepulse/requests   requests left by the interface (api.php), done by `tasks`
     ROOT_DIR = /var/lib/librepulse/root           written by root only: history of the service restarts,
-                                                   end of the system logs asked by an administrator
+                                                   end of the system logs asked by an administrator, updates
     BACKUP_DIR = /var/lib/librepulse/backups      daily backups
     BACKUP_DAYS = 7                                backups kept
     RESTART_SERVICES = yes                         administrators may restart a stopped service from the interface
     SYSTEM_LOGS = yes                              administrators may read the end of the system logs (web server, PHP,
                                                    database, cron, journal) from the interface
+    SELF_UPDATE = yes                              administrators may update LibrePulse from the interface
     DESK_MAP = no                                  draws the "desk switches" map in LibreNMS every Monday (the only
                                                    thing ever written there; install.sh --desk-map gives the rights)
     NEWS = yes                                     reads the public security alerts and technology news every hour
@@ -104,6 +105,7 @@ class EngineConfig:
     backup_days: int = 7
     restart_services: bool = True
     system_logs: bool = True
+    self_update: bool = True
     desk_map: bool = False
     news: bool = True
     news_proxy: str = ''
@@ -219,7 +221,16 @@ def parse(text: str, log: AnomalyLog, source: str = 'configuration') -> EngineCo
                 bad(lineno, key, 'expected http://host:port')
                 continue
             conf.news_proxy = value
-        elif key in ('POE', 'PROGRAMS', 'LOOP_WATCH', 'RESTART_SERVICES', 'SYSTEM_LOGS', 'DESK_MAP', 'NEWS'):
+        elif key in (
+            'POE',
+            'PROGRAMS',
+            'LOOP_WATCH',
+            'RESTART_SERVICES',
+            'SYSTEM_LOGS',
+            'SELF_UPDATE',
+            'DESK_MAP',
+            'NEWS',
+        ):
             b = _bool(value)
             if b is None:
                 bad(lineno, key, 'expected yes or no')

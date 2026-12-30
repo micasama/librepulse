@@ -9,7 +9,8 @@ checks it again and acts only when every rule holds:
 Every request (done or refused) is recorded in ROOT_DIR/restarts.json (root-owned folder, read by `tasks` for the
 interface) and in the system journal (logger -t librepulse).
 
-The same command reads the end of a system log when an administrator asked for it: see system_logs.py.
+The same command reads the end of a system log when an administrator asked for it (system_logs.py), then updates
+LibrePulse itself when asked (update.py).
 
 micasama - GPL-3.0-or-later
 """
