@@ -33,11 +33,11 @@ function valueAt(x, place) {
   return Math.min(x.maximum, Math.max(x.minimum, Math.round(v / step) * step));
 }
 
-// ---- what a value reports
+// ---- what a value reports, as the engine does: a battery is orange under its first value, not at it
 const passed = (x, measure, limit) => (x.below ? measure <= limit : measure >= limit);
 function levelOf(x, measure, value) {
   if (value.length === 2 && passed(x, measure, value[1])) return 'critical';
-  if (!passed(x, measure, value[0])) return '';
+  if (!passed(x, measure, value[0]) || (x.id === 'ups_battery' && measure === value[0])) return '';
   return value.length === 2 ? 'warning' : x.level;
 }
 const alerts = (x, value) => x.points.map((p) => ({ at: p.at, level: levelOf(x, p.value, value) })).filter((p) => p.level);

@@ -215,6 +215,7 @@ async function updateFrame() {
         : counts.error || meta.librenms.schema_status === 'degraded' ? 'warning' : 'ok';
     const version = meta ? meta.generator.version : '';
     program = program || version;
+    latest = version;
     render(box, footer(version, level, newerRelease(news, version)));
   } catch (error) {
     if (!(error instanceof DataError)) throw error;
@@ -287,10 +288,11 @@ async function draw({ keepScroll = false } = {}) {
 
 let stopWatching = null;
 let program = '';   // version that wrote the first data read by this tab
+let latest = '';    // and the last ones
 
 // LibrePulse was updated while this tab was open: it still runs the old page, without the new functions, over new data.
 // True when the page is loaded again. Not while someone types, has a window open, or shows the TV mode in full screen
-// (the browser would leave it): the next run asks again.
+// (the browser would leave it): the next run asks again, or « Paramètres » when it closes, since the update is asked there.
 function renewed(version) {
   if (!program || !version || version === program) return false;
   const active = document.activeElement;
@@ -348,6 +350,7 @@ async function start() {
 }
 
 window.addEventListener('hashchange', () => draw());
+document.addEventListener('close', (event) => { if (event.target.matches('.settings-dialog')) renewed(latest); }, true);   // does not bubble
 window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyTheme);
 document.addEventListener('librepulse:preferences', () => start());
 document.addEventListener('librepulse:account', (event) => event.detail.state === 'failed' && toast(t('boards.not_saved'), 'warning', 8000));

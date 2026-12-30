@@ -252,6 +252,7 @@ class Update(Folders):
         self.assertEqual(files.read_json(self.path())['previous'], '')
         self.answers = {'install': [(1, 'The lines above are to be done by hand\n')]}
         self.assertEqual(self.result(), ('failed', 'by_hand'))
+        self.assertEqual(files.read_json(self.path())['previous'], '3.3.1', 'perhaps the only whole copy left')
 
     def test_final_check(self):
         self.answers = {'--check': [(1, 'data: NO\n'), (0, 'fine\n')]}

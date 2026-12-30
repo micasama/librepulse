@@ -628,8 +628,8 @@ La configuration, les données, les tableaux de bord, les sauvegardes et le comp
 ouvert se recharge tout seul (sauf pendant une saisie ou le Mode TV en plein écran). Seul un onglet ouvert avant la 3.1.1 est à
 recharger une fois (F5).
 
-**Revenir à la version précédente** : relancer `sudo ./install.sh` depuis le dossier de l'ancienne archive. Essayé de la 3.3.0 vers
-la 3.2.1 ; ce que l'ancienne version ne connaît pas (la santé du réseau par exemple) n'y est plus affiché.
+**Revenir à la version précédente** : relancer `sudo ./install.sh` depuis le dossier de l'ancienne archive. Essayé de la 3.3.1 vers
+la 3.3.0 ; ce que l'ancienne version ne connaît pas (les seuils réglables par exemple) n'y est plus appliqué.
 
 ### Désinstaller
 

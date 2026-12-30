@@ -209,7 +209,7 @@ The document only holds codes, numbers and places; the explanations and the step
 out when LibreNMS is not set to receive the logs. LibreNMS writes at most one topology change per switch and per poll: the numbers per day are a minimum.
 
 **Thresholds** (`thresholds.json`) — table and preview of `librepulse/analysis/thresholds.py`. A place is reported when its `value` reaches the
-threshold (goes down to it when `below`), so that a reader counts the alerts of any setting. `reading` is what was measured when it is another
+threshold (goes down to it when `below`; the warning of `ups_battery` only under it), so that a reader counts the alerts of any setting. `reading` is what was measured when it is another
 number: a port usually quiet is reported from 30 % of the storm threshold. A place judged by a limit of its own is not there.
 
 **Programs** (`programs` of a machine) — what an administrator chose to watch, read at each run by `lnms snmp:walk` (`librepulse/sources/programs.py`).

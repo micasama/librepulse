@@ -3,7 +3,7 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
-## 3.3.1 — en préparation
+## 3.3.1 — 30/12/2026
 
 **Nouveau**
 - **Mise à jour en un clic** : la pastille « Version … disponible » ouvre **Paramètres › Mise à jour**. Un administrateur clique, confirme, et le
@@ -23,6 +23,9 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   Réservé aux administrateurs, commun à tous, appliqué au relevé suivant. Sans rien toucher, les alertes restent celles de la 3.3.0.
 - **Programmes surveillés** : le délai d'un serveur suit le réglage commun, sauf si vous en choisissez un autre pour lui. Les serveurs restés à
   10 minutes, la valeur d'origine, passent au réglage commun, lui aussi à 10 minutes.
+
+**Corrections**
+- Après une mise à jour, une page laissée sur « Paramètres » passe à la nouvelle version dès que la fenêtre est fermée.
 
 ## 3.3.0 — 29/12/2026
 

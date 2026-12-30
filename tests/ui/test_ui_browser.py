@@ -1028,6 +1028,27 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.problems, [])
         page.context.close()
 
+    def test_settings_left_open_during_an_update(self):
+        """The update is asked from « Paramètres »: the tab loads the new page as soon as this window is closed."""
+        meta = json.load(open(os.path.join(EXAMPLES, 'meta.json'), encoding='utf-8'))
+        meta['generator']['version'] = '3.3.1'
+        page = self.page('fr-FR')
+        page.route('**/data/meta.json*', lambda route: route.fulfill(json=meta))
+        page.clock.install()
+        self.visit(page, '#/settings/update')
+        page.wait_for_selector('.settings-dialog[open]')
+        page.evaluate('window.sameTab = true')
+        meta['generator']['version'] = '3.3.2'
+        meta['generated_at'] += 300
+        page.clock.run_for(61000)
+        expect(page.locator('#footer .version')).to_have_text('3.3.2')
+        self.assertTrue(page.evaluate('window.sameTab === true'))
+        with page.expect_event('load', timeout=5000):
+            page.click('.settings-dialog .dialog-close')
+        self.assertTrue(page.evaluate('window.sameTab === undefined'))
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
     def test_tv_buttons_inside_the_left_panel(self):
         page = self.tv_page()
         # the view asks for the full screen, granted late on a slow computer: it hides the button this test looks at
@@ -3294,6 +3315,16 @@ class Browser(unittest.TestCase):
         self.assertEqual([p['action'] for p in posts], ['set_thresholds', 'collect'])
         self.assertEqual(posts[0]['values'], {'broadcast_storm': [600], 'toner': [15]})
         expect(row.locator('.sl-count')).not_to_contain_text('+')
+
+        # as the engine: orange under the value, not at it (a battery at 88 %)
+        battery = box.locator('#sl-ups_battery-0')
+        battery.focus()
+        for _ in range(38):
+            battery.press('ArrowRight')
+        expect(battery).to_have_attribute('aria-valuetext', '88 %')
+        expect(box.locator('[data-id="ups_battery"] .sl-dot.warning')).to_have_count(2)
+        battery.press('ArrowRight')
+        expect(box.locator('[data-id="ups_battery"] .sl-dot.warning')).to_have_count(3)
 
         # a ready-made setting moves them all; the recommended one leaves nothing on the server
         box.locator('[data-preset="calm"]').click()
