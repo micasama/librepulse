@@ -124,6 +124,7 @@ DYNAMIC_KEYS = {
     'health.words': [f'{w}.{x}' for w in HEALTH_WORDS for x in ('name', 'text')],
     'health.tab': ['network', 'switches'],
     'home.health_note': HEALTH_GROUPS,
+    'home.health_note.title': ['first', 'weekly'],
     'home.todo': ['program', 'program_memory', 'software'],
     'equipment.programs.kind': PROGRAM['kind']['enum'],
     'equipment.programs.state': PROGRAM['state']['enum'],

@@ -32,6 +32,7 @@ section > h1 { font-size: 22px; }
 h2 { font-size: 19px; margin-top: 26px; }
 h3 { font-size: 15.5px; }
 a { color: var(--accent2); }
+@media (prefers-color-scheme: light) { main a { color: #1d4ed8; } }
 img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
 code { font: 13px ui-monospace, SFMono-Regular, Consolas, monospace; background: var(--code); padding: 1px 5px; border-radius: 5px; }
 pre { background: var(--code); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; overflow-x: auto; font: 12.8px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; }

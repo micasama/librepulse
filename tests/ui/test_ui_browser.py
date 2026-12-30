@@ -13,6 +13,7 @@ micasama - GPL-3.0-or-later
 
 import base64
 import contextlib
+import datetime
 import functools
 import gzip
 import http.server
@@ -1838,6 +1839,65 @@ class Browser(unittest.TestCase):
         self.visit(page, '#/')
         self.assertEqual(page.locator('.checkup-note').count(), 0)  # said once
         self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_network_health_note_weekly(self):
+        """The note of the home page comes back every Monday from 6 a.m., browser time, once a week."""
+        page = self.page('fr-FR')
+        note = page.locator('.checkup-note')
+
+        def at(moment):
+            page.clock.set_fixed_time(moment)
+            page.goto('about:blank')
+            self.visit(page, '#/')
+
+        at(datetime.datetime(2026, 12, 30, 10))  # Wednesday
+        expect(note).to_contain_text('Le premier bilan du réseau est prêt')
+        page.click('[data-health-later]')
+        expect(note).to_have_count(0)
+        for moment in ((2027, 1, 3, 23), (2027, 1, 4, 5)):  # Sunday evening, Monday before 6 a.m.
+            at(datetime.datetime(*moment))
+            expect(note).to_have_count(0)
+        at(datetime.datetime(2027, 1, 4, 7))
+        expect(note).to_contain_text('Le bilan du réseau de la semaine est prêt')
+        page.click('.checkup-note a')
+        page.wait_for_selector('.checkup-counts')
+        at(datetime.datetime(2027, 1, 6, 9))
+        expect(note).to_have_count(0)  # the report was opened on Monday
+        at(datetime.datetime(2027, 1, 14, 9))  # nobody came on Monday: Thursday
+        expect(note).to_have_count(1)
+        page.context.close()
+
+    def test_how_detected(self):
+        """« Comment c'est détecté ? » opens the page of the documentation at a section that exists."""
+        with open(os.path.join(UI, 'docs', 'detection.html'), encoding='utf-8') as f:
+            ids = set(re.findall(r'id="([^"]+)"', f.read()))
+        page = self.page('fr-FR')
+        seen = set()
+        for tile in (
+            'loops',
+            'errors',
+            'outages',
+            'unreachable',
+            'health',
+            'desk_switch',
+            'slow_10',
+            'slow_100',
+            'device_ups',
+        ):
+            self.visit(page, f'#/?show={tile}')
+            seen.add(page.locator('#tile-detail .how-detected').get_attribute('href'))
+        self.visit(
+            page,
+            '#/health?open='
+            + 'loop,unreachable,hardware,stp_changes,port_errors,unfollowed,port_outages,stuck_slow,half_duplex,stp_root,no_mac_table',
+        )
+        seen |= set(page.eval_on_selector_all('.how-detected', 'all => all.map((a) => a.getAttribute("href"))'))
+        self.assertGreater(len(seen), 8)
+        for href in seen:
+            self.assertIn(urllib.parse.unquote(urllib.parse.urlsplit(href).fragment), ids)
+        page.goto(next(iter(seen)))
+        expect(page.locator('header h1')).to_have_text('Comment LibrePulse détecte')
         page.context.close()
 
     def test_network_health_not_ready(self):

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""build-docs.py - LibrePulse - writes the « Code source » and « Guide » pages linked from the page footer
-(ui/docs/index.html, ui/docs/guide.html) from the Markdown files, as docs/construire.py did in 2.10.1.
+"""build-docs.py - LibrePulse - writes the « Code source », « Guide » and « Comment LibrePulse détecte » pages of the interface
+(ui/docs/index.html, guide.html, detection.html) from the Markdown files, as docs/construire.py did in 2.10.1.
 
-For maintainers, after a change of README.md, docs/GUIDE.md, docs/FICHE-TECHNIQUE.md, docs/NOTICE.md,
-docs/install.md or CHANGELOG.md:
+For maintainers, after a change of README.md, docs/GUIDE.md, docs/DETECTION.md, docs/FICHE-TECHNIQUE.md,
+docs/NOTICE.md, docs/install.md or CHANGELOG.md:
     python3 tools/build-docs.py        (Debian package python3-markdown; never needed on the server)
 The pages load nothing from the Internet and hold no inline script or style (same policy as the page, style in
 ui/docs/docs.css, one script ui/docs/back.js for « Retour à LibrePulse »). Screenshots: install.sh copies docs/captures/
@@ -101,7 +101,7 @@ def page(title, subtitle, sections, name):
 <main>{''.join(body)}</main>
 </div>
 <footer>© 2026 micasama · LibrePulse {VERSION} · licence GPL-3.0-or-later ·
-<a href="index.html">Code source</a> · <a href="guide.html">Guide</a> · {BACK}</footer>
+<a href="index.html">Code source</a> · <a href="guide.html">Guide</a> · <a href="detection.html">Détection</a> · {BACK}</footer>
 {TOP}
 </body>
 </html>
@@ -119,6 +119,8 @@ def repository(path):
 GUIDE_LINKS = [
     (r'\]\(GUIDE\.md\)', '](#guide)'),
     (r'\]\(GUIDE\.md#([^)]+)\)', r'](#g-\1)'),
+    (r'\]\(DETECTION\.md#([^)]+)\)', r'](detection.html#d-\1)'),
+    (r'\]\(DETECTION\.md\)', '](detection.html)'),
     (r'\]\(NOTICE\.md\)', '](#notice)'),
     (r'\]\(FICHE-TECHNIQUE\.md\)', '](#fiche)'),
     (r'\]\(install\.md#([^)]+)\)', r'](#installation-\1)'),
@@ -143,6 +145,13 @@ page(
         ('historique', (history, history_toc)),
     ],
     'guide.html',
+)
+# its own page: the interface opens it at the section of an alert (ui/components/ui.js, howDetected)
+page(
+    'Comment LibrePulse détecte',
+    f'Ce qui est regardé, à partir de quand, en combien de temps · version {VERSION}',
+    [('detection', anchors(md('docs/DETECTION.md', [(r'\]\(GUIDE\.md#([^)]+)\)', r'](guide.html#g-\1)')]), 'd'))],
+    'detection.html',
 )
 
 # role of each file: first comment line of the modules, docstring of the Python files, header of the scripts
@@ -190,6 +199,7 @@ README_LINKS = [
     (r'\]\(docs/captures/', '](captures/'),
     (r'\]\(docs/GUIDE\.md#([^)]+)\)', r'](guide.html#g-\1)'),
     (r'\]\(docs/GUIDE\.md\)', '](guide.html#guide)'),
+    (r'\]\(docs/DETECTION\.md\)', '](detection.html)'),
     (r'\]\(docs/NOTICE\.md\)', '](guide.html#notice)'),
     (r'\]\(docs/FICHE-TECHNIQUE\.md\)', '](guide.html#fiche)'),
     (r'\]\(docs/install\.md\)', '](guide.html#installation)'),

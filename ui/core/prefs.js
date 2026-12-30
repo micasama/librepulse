@@ -58,7 +58,8 @@ const DEFAULTS = {
   news_tv_seconds: 12,       // time of each title there
   news_filter: 'all',        // all | mine (only the brands seen here and the products followed)
   news_done: [],             // alerts marked as handled, « id@updated_at »: one that changes comes back
-  health_note_seen: false,   // the note « Le premier bilan du réseau est prêt » was read or put off
+  health_note_seen: false,   // the note « Le premier bilan du réseau est prêt » was read or put off once
+  health_note_week: '',      // Monday (YYYY-MM-DD) of the last week it was: it comes back every Monday
   title: '',                 // title of the header, TV mode, browser tab and PDF report ('' : name of the organisation)
   subtitle: '',              // description under the title, {n} = number of switches ('' : the default sentence)
   logo: '',                  // logo of the header (PNG data URL, '' : the default badge)
@@ -77,7 +78,7 @@ const DEFAULTS = {
 };
 
 // Kept by each browser, never part of the common settings.
-const OWN = ['language', 'theme', 'decor', 'open_entities', 'dns_closed', 'dns_last', 'health_note_seen'];
+const OWN = ['language', 'theme', 'decor', 'open_entities', 'dns_closed', 'dns_last', 'health_note_seen', 'health_note_week'];
 export const SHARED_KEYS = Object.keys(DEFAULTS).filter((k) => !OWN.includes(k));
 
 // Personal: kept by each dashboard of the account, or by the account itself.

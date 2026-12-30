@@ -3,6 +3,13 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
+## 3.3.1 — en préparation
+
+- **Comment LibrePulse détecte** : une page explique chaque alerte en langage simple (boucles, spanning tree, erreurs, coupures, onduleurs,
+  équipements, programmes…) : ce qui est regardé dans LibreNMS, le seuil, le délai et les limites. Le lien « Comment c'est détecté ? » l'ouvre
+  au bon endroit depuis le détail des vignettes et « Santé du réseau ».
+- **Bilan du réseau** : le message de l'accueil revient chaque semaine, le lundi à partir de 6 h, au lieu d'une seule fois par navigateur.
+
 ## 3.3.0 — 29/12/2026
 
 **Nouveau**
