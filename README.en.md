@@ -61,6 +61,10 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
 |---|---|
 | ![Watched programs](docs/captures/programmes.png) | ![Choosing what to watch](docs/captures/programmes-choix.png) |
 
+| Alert thresholds: one slider each | One-click update |
+|---|---|
+| ![Alert thresholds](docs/captures/seuils.png) | ![One-click update](docs/captures/mise-a-jour.png) |
+
 *(screenshots taken on fictitious data, French interface)*
 
 ## Features
@@ -92,6 +96,9 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
   become one when their serial number is the same.
 - **Programs of the servers**: Windows services, processes and software to watch, chosen in the list read by SNMP, without any agent.
   A stopped program is reported on the sheet of the server and on the home page.
+- **Alert thresholds you can move**: one slider per threshold, three ready-made settings (Calm, Normal, Vigilant) and the number of
+  alerts each setting would have given over 7 days.
+- **« How is it detected? »**: for each alert, what is read, the threshold, the delay and the limits, in plain words (page in French).
 - **Alerts and ports to ignore**: a known fault is ignored with a compulsory comment, kept with its author and date; it comes back
   if it gets worse. A port that goes down normally can be ignored too: its errors and a loop are still reported.
 - **Switches not followed**: a port that leads to a switch missing from LibreNMS is reported, with how to add it.
@@ -105,6 +112,7 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
   radio as options.
 - **Naming patterns**: a name shape once accepted (`pc-####`, `mitel ####`) gives their type to all the devices that
   follow it.
+- **One-click update**: a new version installs from the page, with a way back to the former one (administrators).
 - **LibreNMS maintenance**: test, poll or rediscover a switch, update the vendor list, validate the installation and read the
   server logs, from the page (administrators).
 - **Export** to Excel, CSV or PDF.

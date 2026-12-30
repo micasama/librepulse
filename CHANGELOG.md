@@ -3,7 +3,7 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
-## 3.3.1 — en préparation
+## 3.3.1 — 30/12/2026
 
 **Nouveau**
 - **Mise à jour en un clic** : la pastille « Version … disponible » ouvre **Paramètres › Mise à jour**. Un administrateur clique, confirme, et le

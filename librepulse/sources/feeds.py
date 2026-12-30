@@ -13,6 +13,7 @@ from __future__ import annotations
 import calendar
 import email.utils
 import html
+import http.client
 import ipaddress
 import json
 import re
@@ -116,7 +117,7 @@ class Reader:
                 if not target:
                     raise FeedError('refused' if err.code in (401, 403, 407, 429) else 'http', str(err.code)) from None
                 url = urljoin(url, target)
-            except (OSError, ValueError) as err:  # URLError, timeout, TLS, broken answer
+            except (OSError, ValueError, http.client.HTTPException) as err:  # URLError, timeout, TLS, broken answer
                 raise FeedError('unreachable', str(getattr(err, 'reason', err))[:160]) from None
         raise FeedError('http', 'too many redirections')
 

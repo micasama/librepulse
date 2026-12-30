@@ -61,6 +61,10 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
 |---|---|
 | ![Programmes surveillés](docs/captures/programmes.png) | ![Choisir quoi surveiller](docs/captures/programmes-choix.png) |
 
+| Seuils d'alerte : un curseur par seuil | Mise à jour en un clic |
+|---|---|
+| ![Seuils d'alerte](docs/captures/seuils.png) | ![Mise à jour](docs/captures/mise-a-jour.png) |
+
 *(captures réalisées sur des données fictives)*
 
 ## Fonctions
@@ -94,6 +98,9 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
   carte de gestion (iDRAC, iLO…) sont réunis quand leur numéro de série est le même.
 - **Programmes des serveurs** : services Windows, processus et logiciels à surveiller, choisis dans la liste lue en SNMP, sans agent.
   Un programme arrêté est signalé sur la fiche du serveur et sur l'accueil.
+- **Seuils d'alerte réglables** : un curseur par seuil, trois réglages tout prêts (Calme, Normal, Vigilant) et le nombre d'alertes que
+  chaque réglage aurait données sur 7 jours.
+- **« Comment c'est détecté ? »** : pour chaque alerte, ce qui est regardé, le seuil, le délai et les limites, en langage simple.
 - **Alertes et ports à ignorer** : une panne connue s'ignore avec un commentaire obligatoire, gardé avec son auteur et sa date ;
   elle revient si elle s'aggrave. Un port qui coupe normalement s'ignore aussi : ses erreurs et une boucle restent signalées.
 - **Switchs non suivis** : un port qui mène à un switch absent de LibreNMS est signalé, avec la façon de l'ajouter.

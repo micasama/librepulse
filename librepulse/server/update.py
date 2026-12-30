@@ -364,7 +364,10 @@ def _install(ctx: Context, doc: dict[str, Any], entry: dict[str, Any], what: str
         os.rename(f'{work}/previous', kept)  # there only once whole
     code, text = script(source, timeout=float('inf'))  # never killed: it would leave the server between two versions
     if code != 0:
-        raise Stop('restored' if PUT_BACK.search(text) else 'by_hand', f'install.sh: exit status {code}')
+        if PUT_BACK.search(text):
+            raise Stop('restored', f'install.sh: exit status {code}')
+        _keep(ctx)  # perhaps the only whole copy left of the version of before
+        raise Stop('by_hand', f'install.sh: exit status {code}')
     _keep(ctx)
     before[0] = entry['output'].rstrip('\n') + '\n'
 

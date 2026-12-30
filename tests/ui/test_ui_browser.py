@@ -3295,6 +3295,16 @@ class Browser(unittest.TestCase):
         self.assertEqual(posts[0]['values'], {'broadcast_storm': [600], 'toner': [15]})
         expect(row.locator('.sl-count')).not_to_contain_text('+')
 
+        # as the engine: orange under the value, not at it (a battery at 88 %)
+        battery = box.locator('#sl-ups_battery-0')
+        battery.focus()
+        for _ in range(38):
+            battery.press('ArrowRight')
+        expect(battery).to_have_attribute('aria-valuetext', '88 %')
+        expect(box.locator('[data-id="ups_battery"] .sl-dot.warning')).to_have_count(2)
+        battery.press('ArrowRight')
+        expect(box.locator('[data-id="ups_battery"] .sl-dot.warning')).to_have_count(3)
+
         # a ready-made setting moves them all; the recommended one leaves nothing on the server
         box.locator('[data-preset="calm"]').click()
         expect(box.locator('[data-preset="calm"]')).to_have_attribute('aria-pressed', 'true')
