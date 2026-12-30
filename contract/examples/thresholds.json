@@ -1,0 +1,625 @@
+{
+ "contract_version": "1.9.0",
+ "document": "thresholds",
+ "generated_at": 1796126400,
+ "measured_since": 1794398400,
+ "thresholds": [
+  {
+   "id": "broadcast_storm",
+   "theme": "loops",
+   "level": "critical",
+   "below": false,
+   "logarithmic": true,
+   "minimum": 200,
+   "maximum": 5000,
+   "step": 50,
+   "calm": [
+    1500
+   ],
+   "recommended": [
+    1000
+   ],
+   "vigilant": [
+    500
+   ],
+   "base": [
+    1000
+   ],
+   "used": [
+    1000
+   ],
+   "available": true,
+   "points": [
+    {
+     "value": 1840,
+     "reading": null,
+     "at": 1795953600,
+     "name": "sw-site-1",
+     "detail": "port 12"
+    },
+    {
+     "value": 720,
+     "reading": null,
+     "at": 1795694400,
+     "name": "core-1",
+     "detail": "port 48"
+    },
+    {
+     "value": 640,
+     "reading": null,
+     "at": 1795867200,
+     "name": "core-1",
+     "detail": "port 47"
+    },
+    {
+     "value": 560,
+     "reading": null,
+     "at": 1795608000,
+     "name": "sw-hq-2",
+     "detail": "port 49"
+    },
+    {
+     "value": 410,
+     "reading": 300,
+     "at": 1795780800,
+     "name": "sw-hq-1",
+     "detail": "port 49"
+    },
+    {
+     "value": 260,
+     "reading": null,
+     "at": 1795694400,
+     "name": "sw-hq-1",
+     "detail": "port 50"
+    }
+   ]
+  },
+  {
+   "id": "port_flapping",
+   "theme": "loops",
+   "level": "warning",
+   "below": false,
+   "logarithmic": true,
+   "minimum": 20,
+   "maximum": 1000,
+   "step": 10,
+   "calm": [
+    300
+   ],
+   "recommended": [
+    100
+   ],
+   "vigilant": [
+    50
+   ],
+   "base": [
+    100
+   ],
+   "used": [
+    100
+   ],
+   "available": true,
+   "points": [
+    {
+     "value": 212,
+     "reading": null,
+     "at": 1795780800,
+     "name": "sw-hq-1",
+     "detail": "port 7"
+    },
+    {
+     "value": 84,
+     "reading": null,
+     "at": 1796040000,
+     "name": "sw-site-2",
+     "detail": "port 3"
+    },
+    {
+     "value": 62,
+     "reading": null,
+     "at": 1795608000,
+     "name": "sw-hq-2",
+     "detail": "port 21"
+    },
+    {
+     "value": 41,
+     "reading": null,
+     "at": 1795867200,
+     "name": "sw-hq-1",
+     "detail": "port 9"
+    },
+    {
+     "value": 24,
+     "reading": null,
+     "at": 1795694400,
+     "name": "sw-site-1",
+     "detail": "port 2"
+    }
+   ]
+  },
+  {
+   "id": "stp_changes",
+   "theme": "spanning_tree",
+   "level": "warning",
+   "below": false,
+   "logarithmic": true,
+   "minimum": 5,
+   "maximum": 100,
+   "step": 1,
+   "calm": [
+    40
+   ],
+   "recommended": [
+    20
+   ],
+   "vigilant": [
+    10
+   ],
+   "base": [
+    20
+   ],
+   "used": [
+    20
+   ],
+   "available": true,
+   "points": [
+    {
+     "value": 14,
+     "reading": null,
+     "at": 1795780800,
+     "name": "sw-hq-1",
+     "detail": ""
+    },
+    {
+     "value": 12,
+     "reading": null,
+     "at": 1796040000,
+     "name": "sw-hq-2",
+     "detail": ""
+    },
+    {
+     "value": 8,
+     "reading": null,
+     "at": 1795867200,
+     "name": "core-1",
+     "detail": ""
+    }
+   ]
+  },
+  {
+   "id": "slow_port_days",
+   "theme": "slow_ports",
+   "level": "warning",
+   "below": false,
+   "logarithmic": false,
+   "minimum": 7,
+   "maximum": 60,
+   "step": 1,
+   "calm": [
+    60
+   ],
+   "recommended": [
+    30
+   ],
+   "vigilant": [
+    14
+   ],
+   "base": [
+    30
+   ],
+   "used": [
+    30
+   ],
+   "available": true,
+   "points": [
+    {
+     "value": 52,
+     "reading": null,
+     "at": 1795867200,
+     "name": "sw-hq-1",
+     "detail": "port 14"
+    },
+    {
+     "value": 44,
+     "reading": null,
+     "at": 1795694400,
+     "name": "sw-site-2",
+     "detail": "port 9"
+    },
+    {
+     "value": 33,
+     "reading": null,
+     "at": 1796040000,
+     "name": "sw-hq-2",
+     "detail": "port 30"
+    },
+    {
+     "value": 22,
+     "reading": null,
+     "at": 1795608000,
+     "name": "sw-hq-2",
+     "detail": "port 11"
+    },
+    {
+     "value": 19,
+     "reading": null,
+     "at": 1795780800,
+     "name": "sw-site-1",
+     "detail": "port 5"
+    },
+    {
+     "value": 9,
+     "reading": null,
+     "at": 1795780800,
+     "name": "sw-hq-1",
+     "detail": "port 40"
+    }
+   ]
+  },
+  {
+   "id": "unusual_broadcast",
+   "theme": "unusual",
+   "level": "warning",
+   "below": false,
+   "logarithmic": true,
+   "minimum": 5,
+   "maximum": 100,
+   "step": 1,
+   "calm": [
+    40
+   ],
+   "recommended": [
+    20
+   ],
+   "vigilant": [
+    10
+   ],
+   "base": [
+    20
+   ],
+   "used": [
+    20
+   ],
+   "available": true,
+   "points": [
+    {
+     "value": 46,
+     "reading": null,
+     "at": 1795953600,
+     "name": "sw-site-1",
+     "detail": "port 12"
+    },
+    {
+     "value": 24,
+     "reading": null,
+     "at": 1795780800,
+     "name": "sw-hq-2",
+     "detail": "port 18"
+    },
+    {
+     "value": 15,
+     "reading": null,
+     "at": 1796040000,
+     "name": "sw-hq-1",
+     "detail": "port 3"
+    },
+    {
+     "value": 7,
+     "reading": null,
+     "at": 1796124600,
+     "name": "sw-site-2",
+     "detail": "port 22"
+    }
+   ]
+  },
+  {
+   "id": "ups_load",
+   "theme": "ups",
+   "level": "warning",
+   "below": false,
+   "logarithmic": false,
+   "minimum": 50,
+   "maximum": 100,
+   "step": 1,
+   "calm": [
+    90
+   ],
+   "recommended": [
+    80
+   ],
+   "vigilant": [
+    70
+   ],
+   "base": [
+    80
+   ],
+   "used": [
+    80
+   ],
+   "available": true,
+   "points": [
+    {
+     "value": 83,
+     "reading": null,
+     "at": 1795780800,
+     "name": "ups-1",
+     "detail": ""
+    },
+    {
+     "value": 74,
+     "reading": null,
+     "at": 1796040000,
+     "name": "ups-2",
+     "detail": ""
+    },
+    {
+     "value": 61,
+     "reading": null,
+     "at": 1795694400,
+     "name": "ups-3",
+     "detail": ""
+    }
+   ]
+  },
+  {
+   "id": "ups_battery",
+   "theme": "ups",
+   "level": "both",
+   "below": true,
+   "logarithmic": false,
+   "minimum": 5,
+   "maximum": 95,
+   "step": 1,
+   "calm": [
+    30,
+    10
+   ],
+   "recommended": [
+    50,
+    15
+   ],
+   "vigilant": [
+    70,
+    25
+   ],
+   "base": [
+    50,
+    15
+   ],
+   "used": [
+    50,
+    15
+   ],
+   "available": true,
+   "points": [
+    {
+     "value": 44,
+     "reading": null,
+     "at": 1795867200,
+     "name": "ups-1",
+     "detail": ""
+    },
+    {
+     "value": 62,
+     "reading": null,
+     "at": 1795867200,
+     "name": "ups-2",
+     "detail": ""
+    },
+    {
+     "value": 88,
+     "reading": null,
+     "at": 1795694400,
+     "name": "ups-3",
+     "detail": ""
+    }
+   ]
+  },
+  {
+   "id": "volume",
+   "theme": "equipment",
+   "level": "both",
+   "below": false,
+   "logarithmic": false,
+   "minimum": 60,
+   "maximum": 100,
+   "step": 1,
+   "calm": [
+    95,
+    98
+   ],
+   "recommended": [
+    90,
+    97
+   ],
+   "vigilant": [
+    80,
+    95
+   ],
+   "base": [
+    90,
+    97
+   ],
+   "used": [
+    90,
+    97
+   ],
+   "available": true,
+   "points": [
+    {
+     "value": 98,
+     "reading": null,
+     "at": 1795694400,
+     "name": "srv-1",
+     "detail": "D:"
+    },
+    {
+     "value": 92,
+     "reading": null,
+     "at": 1795953600,
+     "name": "nas-1",
+     "detail": "volume 2"
+    },
+    {
+     "value": 86,
+     "reading": null,
+     "at": 1795780800,
+     "name": "srv-2",
+     "detail": "/var"
+    },
+    {
+     "value": 74,
+     "reading": null,
+     "at": 1795608000,
+     "name": "srv-3",
+     "detail": "/"
+    }
+   ]
+  },
+  {
+   "id": "switch_temperature",
+   "theme": "equipment",
+   "level": "both",
+   "below": false,
+   "logarithmic": false,
+   "minimum": 40,
+   "maximum": 90,
+   "step": 1,
+   "calm": [
+    70,
+    80
+   ],
+   "recommended": [
+    65,
+    75
+   ],
+   "vigilant": [
+    60,
+    70
+   ],
+   "base": [
+    65,
+    75
+   ],
+   "used": [
+    65,
+    75
+   ],
+   "available": true,
+   "points": [
+    {
+     "value": 67,
+     "reading": null,
+     "at": 1795867200,
+     "name": "sw-site-1",
+     "detail": ""
+    },
+    {
+     "value": 61,
+     "reading": null,
+     "at": 1795953600,
+     "name": "sw-hq-2",
+     "detail": ""
+    },
+    {
+     "value": 49,
+     "reading": null,
+     "at": 1795780800,
+     "name": "sw-hq-1",
+     "detail": ""
+    }
+   ]
+  },
+  {
+   "id": "toner",
+   "theme": "equipment",
+   "level": "warning",
+   "below": true,
+   "logarithmic": false,
+   "minimum": 1,
+   "maximum": 40,
+   "step": 1,
+   "calm": [
+    5
+   ],
+   "recommended": [
+    10
+   ],
+   "vigilant": [
+    20
+   ],
+   "base": [
+    10
+   ],
+   "used": [
+    15
+   ],
+   "available": true,
+   "points": [
+    {
+     "value": 7,
+     "reading": null,
+     "at": 1796040000,
+     "name": "printer-1",
+     "detail": "black"
+    },
+    {
+     "value": 14,
+     "reading": null,
+     "at": 1795780800,
+     "name": "printer-2",
+     "detail": "cyan"
+    },
+    {
+     "value": 27,
+     "reading": null,
+     "at": 1795694400,
+     "name": "printer-3",
+     "detail": "black"
+    }
+   ]
+  },
+  {
+   "id": "program_stopped",
+   "theme": "programs",
+   "level": "critical",
+   "below": false,
+   "logarithmic": false,
+   "minimum": 5,
+   "maximum": 60,
+   "step": 5,
+   "calm": [
+    30
+   ],
+   "recommended": [
+    10
+   ],
+   "vigilant": [
+    5
+   ],
+   "base": [
+    10
+   ],
+   "used": [
+    10
+   ],
+   "available": true,
+   "points": [
+    {
+     "value": 42,
+     "reading": null,
+     "at": 1795780800,
+     "name": "srv-1",
+     "detail": "nginx"
+    },
+    {
+     "value": 8,
+     "reading": null,
+     "at": 1795608000,
+     "name": "srv-2",
+     "detail": "backup"
+    }
+   ]
+  }
+ ]
+}

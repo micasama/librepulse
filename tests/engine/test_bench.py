@@ -31,7 +31,7 @@ BENCH = os.path.join(ROOT, 'bench')
 DOCUMENTS = {
     'meta', 'schema', 'anomalies', 'switches', 'faceplate', 'links', 'access_points', 'endpoints', 'vlans', 'networks',
     'traffic', 'corrections', 'firewalls', 'loops', 'ups', 'equipment', 'brands', 'programs', 'program_settings',
-    'loop_details', 'network_health',
+    'loop_details', 'network_health', 'thresholds',
 }  # fmt: skip
 NAMES = {
     'access_points': 'access-points',

@@ -1,0 +1,186 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/thresholds.schema.json",
+ "title": "Alert thresholds and what was measured",
+ "description": "The thresholds an administrator may move, with the worst value of each place over the last 7 days: what the interface needs to say how many alerts a value would have given. Since 1.9.0.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "type": "string",
+   "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+  },
+  "document": {
+   "const": "thresholds"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "measured_since": {
+   "$ref": "common.schema.json#/$defs/unix_time",
+   "description": "first run that measured: the preview is complete 7 days later"
+  },
+  "thresholds": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "enum": [
+       "broadcast_storm",
+       "port_flapping",
+       "stp_changes",
+       "slow_port_days",
+       "unusual_broadcast",
+       "ups_load",
+       "ups_battery",
+       "volume",
+       "switch_temperature",
+       "toner",
+       "program_stopped"
+      ]
+     },
+     "theme": {
+      "type": "string"
+     },
+     "level": {
+      "enum": [
+       "critical",
+       "warning",
+       "both"
+      ],
+      "description": "both: two values, warning then critical"
+     },
+     "below": {
+      "type": "boolean",
+      "description": "reported at this value or under it, not above"
+     },
+     "logarithmic": {
+      "type": "boolean",
+      "description": "scale of the slider"
+     },
+     "minimum": {
+      "type": "integer"
+     },
+     "maximum": {
+      "type": "integer"
+     },
+     "step": {
+      "type": "integer"
+     },
+     "calm": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "items": {
+       "type": "integer"
+      }
+     },
+     "recommended": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "items": {
+       "type": "integer"
+      }
+     },
+     "vigilant": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "items": {
+       "type": "integer"
+      }
+     },
+     "base": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "items": {
+       "type": "integer"
+      },
+      "description": "value when the interface chose nothing: recommended, or the one of the configuration file"
+     },
+     "used": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "items": {
+       "type": "integer"
+      },
+      "description": "value of this run"
+     },
+     "available": {
+      "type": "boolean",
+      "description": "false: nothing here is judged by this threshold"
+     },
+     "points": {
+      "type": "array",
+      "maxItems": 300,
+      "description": "the worst value of each place over the last 7 days, the worst place first",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "value": {
+         "type": "number",
+         "description": "the threshold from which this place is reported"
+        },
+        "reading": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "description": "what was read, when it is another number than `value`"
+        },
+        "at": {
+         "$ref": "common.schema.json#/$defs/unix_time"
+        },
+        "name": {
+         "type": "string",
+         "description": "switch or machine"
+        },
+        "detail": {
+         "type": "string",
+         "description": "port, volume, sensor, program"
+        }
+       },
+       "required": [
+        "value",
+        "reading",
+        "at",
+        "name",
+        "detail"
+       ]
+      }
+     }
+    },
+    "required": [
+     "id",
+     "theme",
+     "level",
+     "below",
+     "logarithmic",
+     "minimum",
+     "maximum",
+     "step",
+     "calm",
+     "recommended",
+     "vigilant",
+     "base",
+     "used",
+     "available",
+     "points"
+    ]
+   }
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "measured_since",
+  "thresholds"
+ ]
+}

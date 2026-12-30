@@ -1,6 +1,6 @@
 # Data contract
 
-Version 1.8.0 — micasama — GPL-3.0-or-later
+Version 1.9.0 — micasama — GPL-3.0-or-later
 
 The collection engine writes JSON documents; the web interface only reads them. This contract is the only thing the
 two sides share: the interface never reads LibreNMS, the engine never builds HTML. The LibreNMS plugin uses the same
@@ -67,6 +67,10 @@ New document `network_health`. In `ignored_alerts`, device 0 stands for the netw
 `spanning_tree` (`loops.json`); `copper_module` of a port and of a finding, also a reason of `relay` and `watch`; reason `neighbour` of `relay`, with
 `neighbour`: the switch that announces itself and that LibreNMS does not follow. Documents `loop_details` and `loop_live`; `ring` of a loop.
 
+Added in 1.9.0 (LibrePulse 3.3.1): documents `thresholds` and `threshold_settings`. `minutes` of `program_settings` may be null: the common delay
+(threshold `program_stopped`). Before 1.9.0 every machine was written with 10: read as null in an older document. `percent_low`, `percent_warn`
+and `load_limit` (`ups.json`) are the limits really used, the common ones of LibreNMS replaced by the thresholds.
+
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.
 
@@ -116,6 +120,8 @@ Paths are relative to the data folder the engine writes and the interface reads.
 | `maintenance` | `maintenance.json` | written by `librepulse tasks` while a command runs: last run of each LibreNMS command of « Paramètres > Maintenance LibreNMS », its output and what it means (`code`, `values`). Served to administrators only, missing until a command has run |
 | `programs` | `programs/<device_id>.json` | one server: its Windows services, processes and installed software, read through SNMP once a day or when asked. Served to administrators only |
 | `program_settings` | `program-settings.json` | **input**: the programs watched on each server, the memory a process may use, and how long one must be stopped to be reported, written by the interface |
+| `thresholds` | `thresholds.json` | the alert thresholds, their ready-made values, and the worst measurement of each port or device over the last 7 days |
+| `threshold_settings` | `threshold-settings.json` | **input**: the thresholds chosen in the interface, only those that differ from `base` |
 
 Each document is written to a temporary file then renamed: a reader never sees half a document.
 
@@ -201,6 +207,10 @@ the spanning tree of LibreNMS, and eight of its settings read once a day by `lnm
 The checks come in the order in which to deal with them. `state` is `unknown` when the data to answer is missing: a reader must not show it as fine.
 The document only holds codes, numbers and places; the explanations and the steps are texts of the interface (`health.check.<code>`). `no_syslog` is left
 out when LibreNMS is not set to receive the logs. LibreNMS writes at most one topology change per switch and per poll: the numbers per day are a minimum.
+
+**Thresholds** (`thresholds.json`) — table and preview of `librepulse/analysis/thresholds.py`. A place is reported when its `value` reaches the
+threshold (goes down to it when `below`), so that a reader counts the alerts of any setting. `reading` is what was measured when it is another
+number: a port usually quiet is reported from 30 % of the storm threshold. A place judged by a limit of its own is not there.
 
 **Programs** (`programs` of a machine) — what an administrator chose to watch, read at each run by `lnms snmp:walk` (`librepulse/sources/programs.py`).
 `state`: `running` (service, process), `present` (software), `waiting` (not there, for less than `minutes`), `stopped`, `missing`

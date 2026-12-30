@@ -176,6 +176,7 @@ class Network:
     deduced: dict  # {port_id: neighbours LLDP/CDP does not report}, topology.Wiring.neighbours()
     aggregate_of: dict  # {port_id: port_id of its aggregate}, LibreNMS.aggregate_members()
     now: int
+    temperature: tuple[int, int] = health.DEFAULT_TEMPERATURE  # °C: warning, too hot
 
 
 def _neighbours(
@@ -412,7 +413,7 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
 
     name = d.get('sysName') or d.get('hostname') or str(dev_id)
     location = sw.location if sw.location != PLACEHOLDER_LOCATION else ''
-    hl = health.device_health(sw.cpu, sw.memory, sw.sensors)
+    hl = health.device_health(sw.cpu, sw.memory, sw.sensors, net.temperature)
     body = dict(
         device=dict(
             device_id=dev_id,
@@ -481,7 +482,13 @@ def analyse(sw: SwitchData, net: Network) -> tuple[dict[str, Any], dict[str, Any
     return (
         body,
         summary,
-        dict(neighbour_count=count, membership=members_by_port, lldp=(lldp_text, lldp_names), trunks=trunks),
+        dict(
+            neighbour_count=count,
+            membership=members_by_port,
+            lldp=(lldp_text, lldp_names),
+            trunks=trunks,
+            judged_temperature=health.judged_temperature(sw.sensors),
+        ),
     )
 
 

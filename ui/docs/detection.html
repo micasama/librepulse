@@ -23,7 +23,7 @@ paraît, et ce qu'elle ne peut pas voir. Pas besoin d'être spécialiste du rés
 <a href="#d-onduleurs">Onduleurs</a> · <a href="#d-équipements">Équipements</a> · <a href="#d-programmes">Programmes</a> · <a href="#d-alertes-de-sécurité">Alertes de sécurité</a> ·
 <a href="#d-données-qui-manquent">Données qui manquent</a> · <a href="#d-serveur">Serveur</a> · <a href="#d-régler-un-seuil">Régler un seuil</a></p>
 <h2 id="d-en-une-page">En une page</h2>
-<p>Valeurs d'origine, avant tout réglage de votre part.</p>
+<p>Valeurs d'origine, avant tout réglage de votre part dans <a href="#d-régler-un-seuil">Paramètres › Seuils d'alerte</a>.</p>
 <table>
 <thead>
 <tr>
@@ -174,8 +174,8 @@ est débranché, la page le dit en moins d'une minute. La boucle terminée reste
 <li>un envoi massif de broadcast par un appareil en panne ressemble à une boucle. Le port à débrancher est le même ;</li>
 <li>l'état du spanning tree vient de la découverte : une boucle « retenue » peut mettre 6 heures à paraître ou à disparaître.</li>
 </ul>
-<p><strong>Réglage</strong> : <code>BROADCAST_STORM</code> (1 000 à l'origine ; les seuils de 300 et de la fin d'alerte suivent) et <code>LOOP_WATCH</code> pour la lecture
-toutes les 15 secondes.</p>
+<p><strong>Réglage</strong> : Paramètres › Seuils d'alerte, « Tempête sur un port » (1 000 à l'origine ; les seuils de 300 et de la fin d'alerte suivent),
+« Port qui clignote » et « Port bien plus bavard que d'habitude ». <code>LOOP_WATCH</code> pour la lecture toutes les 15 secondes.</p>
 <h2 id="d-spanning-tree">Spanning tree</h2>
 <p><strong>En clair</strong> : le <em>spanning tree</em> est le GPS des switchs. Il choisit les chemins et ferme ceux qui tourneraient en rond.
 Quand il recalcule sans arrêt, les switchs oublient où sont les appareils, et le réseau ralentit par à-coups.</p>
@@ -619,6 +619,10 @@ Celles d'une marque vue sur votre réseau passent devant.</p>
 </thead>
 <tbody>
 <tr>
+<td>Boucles, spanning tree, ports à 10 Mb/s, débit inhabituel, onduleurs, disques, température des switchs, encre, programmes arrêtés</td>
+<td><a href="guide.html#g-régler-les-seuils-dalerte">Paramètres › Seuils d'alerte</a>, un curseur par seuil</td>
+</tr>
+<tr>
 <td>Coupures d'un port (5, 10 ou 20)</td>
 <td>accueil, vignette « Ports qui coupent », en haut du détail</td>
 </tr>
@@ -627,16 +631,16 @@ Celles d'une marque vue sur votre réseau passent devant.</p>
 <td>accueil, vignette « Ports libres », en haut du détail</td>
 </tr>
 <tr>
-<td>Programmes : délai et mémoire</td>
+<td>Un serveur précis : délai et mémoire de ses programmes</td>
 <td>fiche du serveur, « Choisir quoi surveiller »</td>
 </tr>
 <tr>
-<td>Boucles : <code>BROADCAST_STORM</code> ; mots des ports surveillés : <code>WATCH_KEYWORDS</code></td>
+<td>Mots des ports surveillés : <code>WATCH_KEYWORDS</code></td>
 <td><code>/etc/librepulse/librepulse.conf</code>, voir <a href="guide.html#g-configuration">Configuration</a></td>
 </tr>
 <tr>
-<td>Température d'un équipement, batterie et charge d'un onduleur</td>
-<td>dans LibreNMS, sur le capteur de l'appareil</td>
+<td>Un appareil précis : température, batterie et charge d'un onduleur</td>
+<td>dans LibreNMS, sur le capteur de l'appareil ; cette limite passe avant le curseur</td>
 </tr>
 </tbody>
 </table>

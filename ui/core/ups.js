@@ -58,8 +58,8 @@ export const worst = (list) => (list.some((u) => u.reasons.some((r) => r.level =
 export const batteryLevel = (ups) => {
   const { percent, state } = ups.battery;
   if (percent === null || !ups.reachable) return 'muted';   // an old charge is not a state
-  if (state === 'low' || state === 'depleted' || percent < 15) return 'critical';
-  return percent < 50 ? 'warning' : 'ok';
+  if (state === 'low' || state === 'depleted' || percent <= ups.battery.percent_low) return 'critical';
+  return percent < ups.battery.percent_warn ? 'warning' : 'ok';
 };
 // The most loaded phase: the one that stops the UPS first.
 export function upsLoad(ups) {

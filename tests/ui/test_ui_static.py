@@ -99,7 +99,27 @@ HEALTH_WORDS = [
     'syslog',
     'edge',
 ]
+with open(os.path.join(ROOT, 'contract', 'schemas', 'thresholds.schema.json'), encoding='utf-8') as f:
+    CONTRACT_THRESHOLDS = json.load(f)['properties']['thresholds']['items']['properties']
+with open(os.path.join(ROOT, 'contract', 'examples', 'thresholds.json'), encoding='utf-8') as f:
+    THRESHOLD_THEMES = {x['theme'] for x in json.load(f)['thresholds']}
+with open(os.path.join(UI, 'i18n', 'en.json'), encoding='utf-8') as f:
+    THRESHOLD_TEXTS = json.load(f)['settings']['thresholds']
+THRESHOLDS = CONTRACT_THRESHOLDS['id']['enum']
 DYNAMIC_KEYS = {
+    'settings.thresholds': [
+        *(k for k, v in THRESHOLD_TEXTS.items() if isinstance(v, str) or 'other' in v),
+        *(f'{x}.{c}' for x in ('title', 'value', 'say', 'why', 'sensitive', 'quiet') for c in THRESHOLDS),
+        *(f'{x}.{c}' for x in ('theme', 'about', 'empty') for c in THRESHOLD_THEMES),
+        *(f'preset.{c}' for c in ('calm', 'recommended', 'vigilant')),
+        *(f'preset_note.{c}' for c in ('calm', 'recommended', 'vigilant')),
+        *(f'mood.{c}' for c in ('advised', 'between', 'sensitive', 'quiet')),
+        *(
+            f'note.{c}'
+            for c in ('broadcast_storm', 'unusual_broadcast', 'ups_load', 'switch_temperature', 'program_stopped')
+        ),
+        *(f'unit.{c}' for c in ('percent', 'celsius')),
+    ],
     'health.check': [
         *(f'{c}.{x}' for c in HEALTH_CODES for x in ('title', 'detail', 'plain', 'seen', 'why', 'done', 'ok')),
         *(f'{c}.step{n + 1}' for c, steps in HEALTH_STEPS.items() for n in range(steps)),
@@ -510,6 +530,7 @@ DYNAMIC_KEYS = {
         'entities',
         'devices',
         'dns',
+        'thresholds',
         'maintenance',
         'check',
         'https',

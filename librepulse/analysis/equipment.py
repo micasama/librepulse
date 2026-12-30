@@ -475,7 +475,7 @@ def reason(code: str, level: str, names: list[str]) -> dict[str, Any]:
     return dict(code=code, level=level, count=len(names), names=[n for n in names if n][:3])
 
 
-def reasons(m: dict[str, Any]) -> list[dict[str, Any]]:
+def reasons(m: dict[str, Any], volume: tuple[int, int] = (VOLUME_WARNING, VOLUME_CRITICAL)) -> list[dict[str, Any]]:
     """What is to be looked at, the most serious first: [{code, level, count, names}]. The readings of a device that does not
     answer are its last ones: they say nothing about now."""
     out = []
@@ -506,10 +506,10 @@ def reasons(m: dict[str, Any]) -> list[dict[str, Any]]:
             add('state', _worst(s['level'] for s in overall), [s['name'] for s in overall])
         add('state', 'warning', [s['name'] for s in m['states'] if not s['overall'] and s['level'] == 'critical'])
     if m['reachable']:
-        full = [v for v in m['volumes'] if v['percent'] >= VOLUME_WARNING]
+        full = [v for v in m['volumes'] if v['percent'] >= volume[0]]
         add(
             'volume',
-            'critical' if any(v['percent'] >= VOLUME_CRITICAL for v in full) else 'warning',
+            'critical' if any(v['percent'] >= volume[1] for v in full) else 'warning',
             [v['name'] for v in full],
         )
         for code in ('toner', 'paper'):
@@ -524,7 +524,9 @@ NO_SYSTEM: dict[str, Any] = dict(
 )  # fmt: skip
 
 
-def machine(kind: str, group: list[dict[str, Any]]) -> dict[str, Any]:
+def machine(
+    kind: str, group: list[dict[str, Any]], volume: tuple[int, int] = (VOLUME_WARNING, VOLUME_CRITICAL)
+) -> dict[str, Any]:
     """One entry of the `equipment` document from the devices of one box: [{device, member, parts, load, volumes, wifi, location,
     inner}] (inner: what analysis/systems.py reads), the system before its management card."""
     group = sorted(group, key=lambda x: (x['member']['role'] == 'card', x['device']['device_id']))
@@ -559,7 +561,7 @@ def machine(kind: str, group: list[dict[str, Any]]) -> dict[str, Any]:
         or m['cpu_percent'] is not None
         or m['memory_percent'] is not None
     )
-    m['reasons'] = reasons(m)
+    m['reasons'] = reasons(m, volume)
     m['programs'] = None
     return with_health(m)
 
@@ -583,7 +585,9 @@ FAMILIES = {  # type of LibreNMS -> kind
 }  # fmt: skip
 
 
-def machines(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def machines(
+    rows: list[dict[str, Any]], volume: tuple[int, int] = (VOLUME_WARNING, VOLUME_CRITICAL)
+) -> list[dict[str, Any]]:
     """Every machine, from the rows [{device, member, parts, load, volumes, wifi, location}]: a card joins the server that has its
     serial number. A « management » device that shows no hardware (KVM, console server) is one of the « other » devices."""
     groups: dict[Any, list[dict[str, Any]]] = {}
@@ -599,9 +603,9 @@ def machines(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     for (family, _), group in groups.items():
         cards = [x for x in group if x['member']['role'] == 'card']
         if len(group) == 2 and len(cards) == 1:
-            out.append(machine(family, group))
+            out.append(machine(family, group, volume))
         else:  # several systems with one serial number: a virtual machine that copies its host, or a clone; not one box
-            out += [machine(family, [x]) for x in group]
+            out += [machine(family, [x], volume) for x in group]
     return sorted(
         out,
         key=lambda m: (KINDS.index(m['kind']), m['name'].lower(), m['device_id']),

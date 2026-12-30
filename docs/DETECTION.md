@@ -11,7 +11,7 @@ paraît, et ce qu'elle ne peut pas voir. Pas besoin d'être spécialiste du rés
 
 ## En une page
 
-Valeurs d'origine, avant tout réglage de votre part.
+Valeurs d'origine, avant tout réglage de votre part dans [Paramètres › Seuils d'alerte](#régler-un-seuil).
 
 | Alerte | Se déclenche quand | Délai habituel |
 |---|---|---|
@@ -80,8 +80,8 @@ est débranché, la page le dit en moins d'une minute. La boucle terminée reste
 - un envoi massif de broadcast par un appareil en panne ressemble à une boucle. Le port à débrancher est le même ;
 - l'état du spanning tree vient de la découverte : une boucle « retenue » peut mettre 6 heures à paraître ou à disparaître.
 
-**Réglage** : `BROADCAST_STORM` (1 000 à l'origine ; les seuils de 300 et de la fin d'alerte suivent) et `LOOP_WATCH` pour la lecture
-toutes les 15 secondes.
+**Réglage** : Paramètres › Seuils d'alerte, « Tempête sur un port » (1 000 à l'origine ; les seuils de 300 et de la fin d'alerte suivent),
+« Port qui clignote » et « Port bien plus bavard que d'habitude ». `LOOP_WATCH` pour la lecture toutes les 15 secondes.
 
 ## Spanning tree
 
@@ -304,11 +304,12 @@ La page « Serveur » surveille LibreNMS et LibrePulse eux-mêmes.
 
 | Seuil | Où le régler |
 |---|---|
+| Boucles, spanning tree, ports à 10 Mb/s, débit inhabituel, onduleurs, disques, température des switchs, encre, programmes arrêtés | [Paramètres › Seuils d'alerte](GUIDE.md#régler-les-seuils-dalerte), un curseur par seuil |
 | Coupures d'un port (5, 10 ou 20) | accueil, vignette « Ports qui coupent », en haut du détail |
 | Port libre (30 ou 90 jours) | accueil, vignette « Ports libres », en haut du détail |
-| Programmes : délai et mémoire | fiche du serveur, « Choisir quoi surveiller » |
-| Boucles : `BROADCAST_STORM` ; mots des ports surveillés : `WATCH_KEYWORDS` | `/etc/librepulse/librepulse.conf`, voir [Configuration](GUIDE.md#configuration) |
-| Température d'un équipement, batterie et charge d'un onduleur | dans LibreNMS, sur le capteur de l'appareil |
+| Un serveur précis : délai et mémoire de ses programmes | fiche du serveur, « Choisir quoi surveiller » |
+| Mots des ports surveillés : `WATCH_KEYWORDS` | `/etc/librepulse/librepulse.conf`, voir [Configuration](GUIDE.md#configuration) |
+| Un appareil précis : température, batterie et charge d'un onduleur | dans LibreNMS, sur le capteur de l'appareil ; cette limite passe avant le curseur |
 
 Les autres seuils sont fixes. Pour faire taire une seule alerte sans toucher au seuil, utiliser
 [« Ignorer »](GUIDE.md#ignorer-une-alerte-ou-un-port).

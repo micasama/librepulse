@@ -112,6 +112,7 @@ VIEWS = [
     '#/settings/tv',
     '#/settings',
     '#/settings/maintenance',
+    '#/settings/thresholds',
     '#/switch/999',
     '#/nowhere',
 ]
@@ -2755,7 +2756,7 @@ class Browser(unittest.TestCase):
         page.click('header [data-action="settings"]')
         dialog = page.locator('dialog.settings-dialog')
         dialog.wait_for()
-        self.assertEqual(dialog.locator('.settings-tabs button').count(), 13)
+        self.assertEqual(dialog.locator('.settings-tabs button').count(), 14)
         # 3.0.2: three groups, the page grouped in titled cards, arrows move between the tabs
         self.assertEqual(dialog.locator('.settings-group').count(), 3)
         expect(dialog.locator('#settings-page > .settings-card > h4')).to_have_count(5)
@@ -3239,6 +3240,115 @@ class Browser(unittest.TestCase):
                     self.assertLessEqual(page.evaluate(gap), 20)  # centred, but for its slow slide
                 page.context.close()
 
+    def thresholds_page(self, locale='fr-FR', change=lambda doc: None):
+        """« Paramètres > Seuils d'alerte » with the values of the examples: ink at 15 %, the rest as recommended."""
+        page = self.page(locale)
+        with open(os.path.join(EXAMPLES, 'thresholds.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        change(doc)
+        page.route('**/data/thresholds.json', lambda route: route.fulfill(json=doc))
+        self.visit(page, '#/settings/thresholds')
+        page.wait_for_selector('.sl')
+        return page
+
+    def test_alert_thresholds(self):
+        page = self.thresholds_page()
+        box = page.locator('.sl')
+        total, save = box.locator('.sl-week b'), box.locator('[data-do="save"]')
+        expect(box.locator('.sl-row')).to_have_count(11)
+        expect(total).to_have_text('15 alertes sur les 7 derniers jours')
+        expect(save).to_be_disabled()
+        expect(box.locator('[data-preset][aria-pressed="true"]')).to_have_count(
+            0
+        )  # ink at 15 %: a setting of one's own
+
+        # one slider, by the keyboard: one step of the threshold at a time, and never past its other value
+        storm = box.locator('#sl-broadcast_storm-0')
+        storm.focus()
+        for _ in range(8):
+            storm.press('ArrowLeft')
+        row = box.locator('[data-id="broadcast_storm"]')
+        expect(row.locator('.sl-head p')).to_contain_text('600 messages par seconde')
+        expect(row.locator('.sl-count')).to_contain_text('+2')
+        expect(row.locator('.sl-dot.critical')).to_have_count(3)
+        expect(row.locator('.sl-note')).to_contain_text('dès 180')
+        disk = box.locator('#sl-volume-0')
+        disk.focus()
+        disk.press('End')
+        expect(box.locator('[data-id="volume"] .sl-head p')).to_have_text('Orange à 96 % de remplissage, rouge à 97 %.')
+        expect(box.locator('.sl-foot span')).to_contain_text('2 seuils modifiés.')
+        box.locator('[data-reset="volume"]').click()
+        expect(box.locator('.sl-foot span')).to_contain_text('1 seuil modifié.')
+
+        # what is sent: what differs from the usual values, then a collection
+        before = len(self.server.posts)
+        save.click()
+        expect(page.locator('#settings-message')).to_contain_text('Seuils enregistrés')
+        page.wait_for_function('() => document.querySelector(\'[data-do="save"]\').disabled')
+        page.wait_for_timeout(200)
+        posts = [body for _, _, body in self.server.posts[before:]]
+        self.assertEqual([p['action'] for p in posts], ['set_thresholds', 'collect'])
+        self.assertEqual(posts[0]['values'], {'broadcast_storm': [600], 'toner': [15]})
+        expect(row.locator('.sl-count')).not_to_contain_text('+')
+
+        # a ready-made setting moves them all; the recommended one leaves nothing on the server
+        box.locator('[data-preset="calm"]').click()
+        expect(box.locator('[data-preset="calm"]')).to_have_attribute('aria-pressed', 'true')
+        expect(box.locator('#sl-ups_battery-1')).to_have_attribute('aria-valuetext', '10 %')
+        box.locator('[data-do="advised"]').click()
+        save.click()
+        page.wait_for_function('() => document.querySelector(\'[data-do="save"]\').disabled')
+        page.wait_for_timeout(200)
+        self.assertEqual(self.server.posts[-2][2]['values'], {})
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_alert_thresholds_by_mouse(self):
+        page = self.thresholds_page('en-GB')
+        page.locator('[data-go="equipment"]').click()
+        page.wait_for_timeout(700)
+        handle = page.locator('#sl-volume-1')
+        handle.evaluate("e => e.scrollIntoView({ block: 'center', behavior: 'instant' })")
+        track = handle.bounding_box()
+        x = lambda v: track['x'] + 11 + (track['width'] - 22) * (v - 60) / 40  # noqa: E731 - from 60 to 100 %
+        y = track['y'] + track['height'] / 2
+        page.mouse.move(x(97), y)
+        page.mouse.down()
+        page.mouse.move(x(93), y, steps=4)
+        expect(page.locator('[data-id="volume"] .sl-head p')).to_have_text('Orange at 90% full, red at 93%.')
+        page.mouse.move(x(70), y, steps=4)
+        page.mouse.up()
+        expect(page.locator('[data-id="volume"] .sl-head p')).to_have_text('Orange at 90% full, red at 91%.')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_alert_thresholds_of_a_new_installation(self):
+        def fresh(doc):
+            doc['measured_since'] = doc['generated_at'] - 86400 - 3600
+            for x in doc['thresholds']:
+                x['points'] = [p for p in x['points'] if p['at'] >= doc['measured_since']]
+                x['available'] = x['theme'] not in ('ups', 'programs') and x['id'] != 'toner'
+                if not x['available']:
+                    x['points'] = []
+
+        page = self.thresholds_page(change=fresh)
+        expect(page.locator('.sl-week b')).to_contain_text('sur les 2 premiers jours')
+        expect(page.locator('.sl-days .gap')).to_have_count(5)
+        expect(page.locator('[data-theme-name="ups"] .sl-empty')).to_contain_text('Aucun onduleur')
+        expect(page.locator('[data-theme-name="equipment"] .sl-row')).to_have_count(2)
+        expect(page.locator('[data-theme-name="equipment"] .sl-empty')).to_contain_text('court d\'encre')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_alert_thresholds_without_the_right_to_change_them(self):
+        self.server.admin = False
+        self.addCleanup(setattr, self.server, 'admin', True)
+        page = self.thresholds_page()
+        expect(page.locator('.sl input:enabled, .sl-presets button:enabled')).to_have_count(0)
+        expect(page.locator('.sl [data-do], .sl [data-reset]')).to_have_count(0)
+        expect(page.locator('.sl-foot')).to_contain_text('Seul un administrateur')
+        page.context.close()
+
     def test_settings_on_a_phone(self):
         # 3.0.4: the style of a faceplate, « Retirer » and the type of a name form were cut or hidden
         page = self.page('fr-FR')
@@ -3246,8 +3356,20 @@ class Browser(unittest.TestCase):
         outside = """() => { const box = document.querySelector('dialog[open] .settings-page');
             const right = box.getBoundingClientRect().right + 1;
             return [...box.querySelectorAll('button, select, input, a, td')]
+                .filter(e => !e.closest('.sl-nav'))  // a row that slides
                 .filter(e => e.getBoundingClientRect().right > right).map(e => e.outerHTML.slice(0, 80)); }"""
-        for name in ('appearance', 'tv', 'faceplates', 'entities', 'devices', 'dns', 'maintenance', 'shared', 'backup'):
+        for name in (
+            'appearance',
+            'tv',
+            'faceplates',
+            'entities',
+            'devices',
+            'dns',
+            'thresholds',
+            'maintenance',
+            'shared',
+            'backup',
+        ):
             with self.subTest(settings=name):
                 self.visit(page, f'#/settings/{name}')
                 page.wait_for_selector('dialog[open] .settings-card')

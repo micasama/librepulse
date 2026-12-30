@@ -203,11 +203,12 @@ class Choices(unittest.TestCase):
             path = os.path.join(folder, 'program-settings.json')
             good = dict(kind='process', name='java.exe', memory_limit_mb=6144)
             for machines, expected in (
-                ({'7': dict(minutes=30, items=[good])}, {7: dict(minutes=30, items=[good])}),
-                ({'7': dict(minutes=1, items=[good, good, dict(kind='x', name='y'), 'z'])}, {7: dict(minutes=10, items=[good])}),
+                ({'7': dict(minutes=30, items=[good])}, {7: dict(minutes=30, common=False, items=[good])}),
+                ({'7': dict(minutes=1, items=[good, good, dict(kind='x', name='y'), 'z'])},
+                 {7: dict(minutes=10, common=True, items=[good])}),
                 ({'x': dict(minutes=10, items=[good]), '8': dict(items=[]), '9': 'text'}, {}),
                 ({'7': dict(minutes=5, items=[dict(kind='service', name='s', memory_limit_mb=5)])},
-                 {7: dict(minutes=5, items=[dict(kind='service', name='s', memory_limit_mb=None)])}),
+                 {7: dict(minutes=5, common=False, items=[dict(kind='service', name='s', memory_limit_mb=None)])}),
             ):  # fmt: skip
                 with open(path, 'w', encoding='utf-8') as f:
                     json.dump(dict(machines=machines), f)

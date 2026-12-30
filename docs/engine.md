@@ -28,6 +28,7 @@ librepulse/
     firewalls      firewalls: every box once, pairs, high availability
     loops          loops and broadcast storms: the port to unplug, usual broadcast of each port
     loop_path      way of a loop from switch to switch up to its port, or ring of switches and cable to unplug; its story
+    thresholds     alert thresholds that can be moved, and what they would have reported over 7 days
     network_health report on the whole network: what to fix, to improve, and what LibreNMS does not read
     spanning_tree  a tree that keeps changing day and night, and its root
     relays         ports that lead to a switch or a device LibreNMS does not follow

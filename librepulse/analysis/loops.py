@@ -27,6 +27,7 @@ from typing import Any
 
 from . import loop_path as W
 from . import ports as P
+from . import thresholds as TH
 
 DEFAULT_THRESHOLD = 1000  # broadcast packets per second received by a port
 FRESH_SECONDS = 900  # older readings say nothing of the present
@@ -138,6 +139,13 @@ def received_by(packets: dict[int, dict[str, Any]], ports: list[dict[str, Any]],
     return {k: None if v is not None and packets[k]['polled_at'] in jumped else v for k, v in rates.items()}
 
 
+def reported_from(rate: float, usual: float | None) -> float:
+    """Highest threshold from which is_storm() reports this rate, 0 when none does."""
+    busy = rate if usual is None or rate >= USUAL_RATIO * usual else 0
+    quiet = rate / QUIET_SHARE if usual is not None and rate >= QUIET_RATIO * usual else 0
+    return max(busy, quiet)
+
+
 def is_storm(rate: float | None, usual: float | None, limit: float) -> bool:
     if rate is None:
         return False
@@ -215,8 +223,15 @@ def detect(
     threshold: int,
     now: int,
     links: list[dict[str, Any]] | None = None,
+    *,
+    jump_ratio: int = JUMP_RATIO,
+    flapping: int = FLAPPING_PER_DAY,
+    measures: TH.Measures | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """(body of the `loops` document, memory for the next run). links: those of the `links` document."""
+    """(body of the `loops` document, memory for the next run). links: those of the `links` document; measures: receives
+    what the thresholds are compared with."""
+    measures = measures or TH.Measures()
+    carried: list[tuple[float, int, tuple[str, str], float]] = []  # by the links: only the busiest one can be the alert
     usual, topology, transitions = (dict(memory.get(k) or {}) for k in ('usual', 'topology', 'transitions'))
     incidents = dict(memory.get('incidents') or {})
     found: dict[str, dict[str, Any]] = {}
@@ -269,6 +284,16 @@ def detect(
                 desk_switch=bool(p['desk_switch']),
                 mac_count=p['mac_count'],
             )
+            where = (sw['summary']['name'], p['short_name'])
+            level = reported_from(rate, before) if rate else 0
+            if level and link is None:
+                measures.add('broadcast_storm', pid, level, where, rate)
+            elif level:
+                carried.append((level, pid, where, rate))
+            if link is None and before is not None and rate and rate >= JUMP_FLOOR and not storm:
+                measures.add('unusual_broadcast', pid, min(rate / before, 1000) if before else 1000, where, rate)
+            if link is None and p['oper_status'] == 'up' and flaps:
+                measures.add('port_flapping', pid, flaps, where)
             if link is not None:
                 if storm:
                     transit.append(
@@ -282,15 +307,23 @@ def detect(
                     )
             elif storm:
                 add(f'port:{pid}', _place(sw, p), 'probable', 'storm', **facts)
-            elif rate is not None and before is not None and rate >= max(JUMP_FLOOR, JUMP_RATIO * before):
+            elif rate is not None and before is not None and rate >= max(JUMP_FLOOR, jump_ratio * before):
                 add(f'port:{pid}', _place(sw, p), 'possible', 'jump', **facts)
             elif desk_socket and blocked_now(dev, p, readings, now):
                 add(f'port:{pid}', _place(sw, p), 'held', 'blocked', **facts)
             elif p['oper_status'] == 'up' and loops_to:
                 add(f'port:{pid}', _place(sw, p), 'possible', 'own_cable', **facts)
-            elif (flaps or 0) >= FLAPPING_PER_DAY:
+            elif (flaps or 0) >= flapping:
                 add(f'port:{pid}', _place(sw, p), 'possible', 'flapping', **facts)
 
+    if carried:  # a storm of one port goes through many links, and it is that port that is reported
+        level, pid, where, rate = max(carried)
+        if all(level > x[0] for x in measures.found['broadcast_storm'].values()):
+            measures.add('broadcast_storm', pid, level, where, rate)
+    if counted:
+        measures.available |= {'broadcast_storm', 'unusual_broadcast'}
+    if readings.transitions:
+        measures.available.add('port_flapping')
     transit.sort(key=lambda t: -t['broadcast_per_second'])
     rates = flows(readings.packets, switches, now)
     net = W.network(switches, links or [], rates, {int(k): usual_of(v) for k, v in usual.items()})

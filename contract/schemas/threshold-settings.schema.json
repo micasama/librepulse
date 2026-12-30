@@ -1,0 +1,142 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/threshold-settings.schema.json",
+ "title": "Alert thresholds chosen in the interface (input)",
+ "description": "Written by the interface (administrators, « Paramètres > Seuils d'alerte ») through api.php, read by the engine. A threshold that is not there keeps its `base` value of the `thresholds` document. Since 1.9.0.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "type": "string",
+   "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+  },
+  "document": {
+   "const": "threshold_settings"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "values": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "broadcast_storm": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 1,
+     "items": {
+      "type": "integer",
+      "minimum": 200,
+      "maximum": 5000
+     }
+    },
+    "port_flapping": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 1,
+     "items": {
+      "type": "integer",
+      "minimum": 20,
+      "maximum": 1000
+     }
+    },
+    "stp_changes": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 1,
+     "items": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 100
+     }
+    },
+    "slow_port_days": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 1,
+     "items": {
+      "type": "integer",
+      "minimum": 7,
+      "maximum": 60
+     }
+    },
+    "unusual_broadcast": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 1,
+     "items": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 100
+     }
+    },
+    "ups_load": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 1,
+     "items": {
+      "type": "integer",
+      "minimum": 50,
+      "maximum": 100
+     }
+    },
+    "ups_battery": {
+     "type": "array",
+     "minItems": 2,
+     "maxItems": 2,
+     "items": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 95
+     }
+    },
+    "volume": {
+     "type": "array",
+     "minItems": 2,
+     "maxItems": 2,
+     "items": {
+      "type": "integer",
+      "minimum": 60,
+      "maximum": 100
+     }
+    },
+    "switch_temperature": {
+     "type": "array",
+     "minItems": 2,
+     "maxItems": 2,
+     "items": {
+      "type": "integer",
+      "minimum": 40,
+      "maximum": 90
+     }
+    },
+    "toner": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 1,
+     "items": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 40
+     }
+    },
+    "program_stopped": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 1,
+     "items": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 60
+     }
+    }
+   }
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "values"
+ ]
+}
