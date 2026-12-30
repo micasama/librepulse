@@ -3,6 +3,11 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
+## 3.3.1 — en préparation
+
+- **Vignette « Boucles »** : elle ne compte de nouveau que les boucles. Les signaux du spanning tree, qui prenaient sa place, ont leur propre
+  vignette, « Réorganisations du réseau » : elle paraît toute seule tant que l'alerte dure, avec les étapes pour trouver la cause.
+
 ## 3.3.0 — 29/12/2026
 
 **Nouveau**

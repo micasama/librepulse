@@ -35,7 +35,7 @@ export function problems(switches, loops = null, equipment = null) {
     .map(({ x, sw }) => ({ level: x.level === 'probable' ? 'critical' : 'warning', rank: x.level === 'probable' ? -1 : 3, weight: x.broadcast_per_second || 0, sw,
       text: [loopWord(x), x.port_id ? t('loops.port', { port: x.port }) : '', x.broadcast_per_second ? broadcast(x.broadcast_per_second) : ''].filter(Boolean).join(' · '),
       more: x.connected_to || x.description, href: followLink(x) }));
-  // the root is where to start looking: the box under the « Boucles » tile says how
+  // the root is where to start looking: the box under the « Réorganisations du réseau » tile says how
   const trees = restlessTrees(loops).map((x) => ({ x, sw: switches.find((s) => s.device_id === x.root_device_id) })).filter(({ sw }) => sw)
     .map(({ x, sw }) => ({ level: 'warning', rank: 3, weight: 0, sw, text: `${t('loops.tree.title')} · ${t('loops.tree.count', { count: number(x.changes_24h) })}`,
       more: t('loops.tree.night'), href: link(['switch', sw.device_id]) }));
