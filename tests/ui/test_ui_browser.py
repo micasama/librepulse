@@ -1516,7 +1516,22 @@ class Browser(unittest.TestCase):
         expect(loops).to_have_class(re.compile(r'\bcalm\b'))
         self.assertIn('boucle possible', loops.inner_text())
         self.assertIn('rien à signaler', loops.inner_text())
-        expect(page.locator('#tiles [data-tile-id="tree_changes"]')).to_contain_text('612')
+        tile = page.locator('#tiles [data-tile-id="tree_changes"]')
+        expect(tile).to_contain_text('612')
+        # taken away, it stays away, even after a new visit or once it was chosen; the alert is still in the list
+        for chosen in (False, True):
+            page.click('[data-block="tiles"] [data-mode="org"]')
+            if chosen:
+                page.click('.tile-add')
+                page.click('[data-add="tree_changes"]')
+                page.click('dialog.tile-dialog .dialog-close')
+                expect(tile).to_have_count(1)
+            tile.locator('.tile-remove').click()
+            expect(tile).to_have_count(0)
+            page.reload()
+            expect(loops).to_have_count(1)
+            expect(tile).to_have_count(0)
+        expect(page.locator('.wl-todo')).to_contain_text('Le réseau se réorganise sans arrêt')
         self.assertEqual(page.problems, [])
         page.context.close()
 

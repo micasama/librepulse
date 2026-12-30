@@ -6,6 +6,7 @@
 import { html } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { number } from '../core/format.js';
+import { pref } from '../core/prefs.js';
 import { DEVICE_TYPES } from '../core/api.js';
 import { deskText } from '../components/ui.js';
 import { tile as pastelTile } from '../components/tiles.js';
@@ -36,9 +37,12 @@ export const deviceTypeOf = (id) => (id.startsWith('device_') ? id.slice(7) : ''
 export const isTile = (id) => CATALOGUE.includes(id);
 // Two tiles come first by themselves, even when they were not chosen: « Boucles » while a storm goes on, « Réorganisations du
 // réseau » while the spanning tree keeps changing. One never speaks for the other: signals are not loops.
+// The second can last for weeks: once taken away it stays away until it is added again (« À traiter maintenant » still says it).
+export const REMOVABLE = ['tree_changes'];
 export function shownTiles(chosen, loops) {
   const alone = [loopsToSee(loops).some((x) => x.since) ? 'loops' : '', restlessTrees(loops).length ? 'tree_changes' : ''];
-  return [...alone.filter((id) => id && !chosen.includes(id)), ...chosen];
+  const hidden = pref('hidden_tiles');
+  return [...alone.filter((id) => id && !chosen.includes(id) && !(REMOVABLE.includes(id) && hidden.includes(id))), ...chosen];
 }
 export const picture = (id) => BASE_PICTURES[id] || DEVICE_PICTURES[deviceTypeOf(id)] || 'switch';
 
@@ -196,7 +200,7 @@ function make(id, doc, { endpoints, firewalls, health, loops, ups }, open, fixed
 }
 
 export function tiles(doc, sources, chosen, open) {
-  return html`${shownTiles(chosen, sources.loops).map((id) => make(id, doc, sources, open, !chosen.includes(id)))}`;
+  return html`${shownTiles(chosen, sources.loops).map((id) => make(id, doc, sources, open, !chosen.includes(id) && !REMOVABLE.includes(id)))}`;
 }
 
 // what the « Ajouter une vignette » dialog shows of a tile

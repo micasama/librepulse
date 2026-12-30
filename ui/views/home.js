@@ -23,7 +23,7 @@ import { setHeader } from '../components/header.js';
 import { countUp } from '../components/tiles.js';
 import { outageToWatch, outageWatchCount } from '../components/faceplate.js';
 import { openExport } from '../components/export.js';
-import { tiles, detail, shownTiles, describeTile, CATALOGUE, chosenTiles, deviceTypeOf, isTile, needsEndpoints, FIREWALL_TILE, exportFindings } from './home-tiles.js';
+import { tiles, detail, shownTiles, REMOVABLE, describeTile, CATALOGUE, chosenTiles, deviceTypeOf, isTile, needsEndpoints, FIREWALL_TILE, exportFindings } from './home-tiles.js';
 import { openTileDialog } from '../components/tile-dialog.js';
 import { freeDays } from './home-details.js';
 import { isIgnored, unreachableAlert, toggleIgnored, setPowerWanted, setSlowVerdict } from '../core/choices.js';
@@ -210,7 +210,7 @@ function modeBar(bar) {
       <button type="button" class="mode-button" data-mode-action="go"${n ? '' : ' disabled'}>${t('home.mode.go')}</button>
       <button type="button" class="mode-button secondary" data-mode-action="done">${t('home.mode.cancel')}</button>`);
   } else {
-    const changed = ['home_blocks', 'home_tiles', 'entity_order', 'switch_order'].some(isChanged);
+    const changed = ['home_blocks', 'home_tiles', 'hidden_tiles', 'entity_order', 'switch_order'].some(isChanged);
     render(bar, html`<span class="mode-text">${t('home.mode.organise_text')}</span>
       <button type="button" class="mode-button secondary" data-mode-action="reset" title="${t('home.mode.reset_help')}"${changed ? '' : ' disabled'}>${t('home.mode.reset')}</button>
       <button type="button" class="mode-button" data-mode-action="done">${t('home.mode.done')}</button>`);
@@ -408,6 +408,7 @@ export async function show(main, route) {
     modeBar(bar);
   };
   const addTile = async (id) => {
+    if (pref('hidden_tiles').includes(id)) setPref('hidden_tiles', pref('hidden_tiles').filter((x) => x !== id));
     saveTiles([...chosen, id]);
     if (!endpoints && needsEndpoints([id])) endpoints = await loadEndpoints();
     glideTiles();
@@ -423,7 +424,9 @@ export async function show(main, route) {
     const remove = event.target.closest('[data-remove]');
     if (remove) {
       event.stopPropagation();
-      saveTiles(chosen.filter((id) => id !== remove.dataset.remove));
+      const gone = remove.dataset.remove;
+      if (REMOVABLE.includes(gone)) setPref('hidden_tiles', [...pref('hidden_tiles').filter((id) => id !== gone), gone]);
+      saveTiles(chosen.filter((id) => id !== gone));
       glideTiles();
       modeBar(bar);
       return;
@@ -608,7 +611,7 @@ export async function show(main, route) {
       picked.clear();
       markPicked();
     } else if (action === 'reset') {
-      ['home_blocks', 'home_tiles', 'entity_order', 'switch_order'].forEach(resetPref);
+      ['home_blocks', 'home_tiles', 'hidden_tiles', 'entity_order', 'switch_order'].forEach(resetPref);
       chosen = chosenTiles(pref('home_tiles'));
       placeBlocks(BLOCKS);
       glideTiles();

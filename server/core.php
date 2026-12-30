@@ -57,7 +57,7 @@ const SETTINGS = [
     'refresh_seconds' => 'int', 'tv_refresh_seconds' => 'int', 'free_days' => 'int', 'outage_threshold' => 'int',
     'logo_size' => 'int', 'background_dark' => 'int', 'background_blur' => 'int', 'logo_white' => 'bool',
     'title' => 'text', 'subtitle' => 'text', 'background_where' => 'text', 'logo' => 'image', 'background' => 'image',
-    'home_tiles' => 'list', 'home_blocks' => 'list', 'entity_order' => 'list', 'switch_order' => 'list',
+    'home_tiles' => 'list', 'hidden_tiles' => 'list', 'home_blocks' => 'list', 'entity_order' => 'list', 'switch_order' => 'list',
     'ignored_switches' => 'list', 'watched_ports' => 'list', 'single_power_switches' => 'list', 'single_power_models' => 'list', 'widgets' => 'list',
     'map_places' => 'object', 'slow_verdicts' => 'object', 'desk_verdicts' => 'object', 'ignored_ports' => 'object', 'ignored_alerts' => 'object', 'watched_names' => 'object', 'faceplate_styles' => 'object', 'entity_icons' => 'object',
     'brand_logos' => 'images', 'firewall_models' => 'object', 'device_catalogue' => 'bool', 'tv_layout' => 'text', 'librenms_url' => 'text', 'librenms_logo' => 'text', 'librenms_logo_image' => 'image',

@@ -371,7 +371,7 @@
    },
    "tree_changes": {
     "name": "Réorganisations du réseau",
-    "desc": "Alerte quand le réseau se réorganise sans arrêt (spanning tree), la nuit comme le jour, avec les étapes pour trouver la cause ; paraît toute seule tant que cela dure"
+    "desc": "Alerte quand le réseau se réorganise sans arrêt (spanning tree), la nuit comme le jour, avec les étapes pour trouver la cause ; paraît toute seule tant que cela dure, sauf si vous la retirez"
    },
    "errors": {
     "name": "Ports en erreur",
