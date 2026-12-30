@@ -305,8 +305,8 @@ LibreNMS lui-même : quand le bon câble est débranché, la page le dit en moin
 le temps de rebrancher les câbles un par un. Au-delà de deux heures de boucle, une lecture par minute. <code>LOOP_WATCH = no</code> coupe cette
 lecture : la page suit alors LibreNMS, toutes les 5 minutes. « Rapport PDF » imprime la page ; une boucle terminée reste consultable 24 h.</p>
 <p><strong>Le réseau se réorganise sans arrêt</strong> : le spanning tree protège les switchs contre les boucles. Quand il change sans arrêt,
-la nuit comme le jour, la vignette « Boucles » passe
-en orange et en tête de l'accueil. Son détail nomme le switch racine et donne les commandes de lecture à copier, marque par
+la nuit comme le jour, la vignette orange « Réorganisations du réseau » paraît
+en tête de l'accueil avec le nombre de signaux. Ce n'est pas une boucle : la vignette « Boucles », à part, ne compte que les boucles. Son détail nomme le switch racine et donne les commandes de lecture à copier, marque par
 marque, pour remonter de switch en switch jusqu'à la source. Rien n'est à régler : l'alerte paraît après 20 heures de relevés,
 et s'efface seule deux à trois heures après la réparation.</p>
 <p><img alt="Alerte boucle" src="captures/boucle.png"></p>
@@ -1620,7 +1620,8 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
 <li>
 <p><strong>« Le réseau se réorganise sans arrêt »</strong> (spanning tree) : une alerte orange paraît quand la topologie change sans arrêt, la nuit comme le jour (au moins 20 changements
   reçus par heure sur les 24 dernières heures). Les postes allumés le matin ne la déclenchent pas, et rien n'est à régler : LibrePulse l'apprend en une journée
-  de relevés. Elle nomme le switch racine et donne, marque par marque, les commandes de lecture à copier pour remonter à la source.</p>
+  de relevés. Elle nomme le switch racine et donne, marque par marque, les commandes de lecture à copier pour remonter à la source.
+  Ces signaux ont leur propre vignette sur l'accueil, « Réorganisations du réseau » ; la vignette « Boucles » ne compte que les boucles.</p>
 </li>
 </ul>
 <p><strong>Switchs non suivis</strong></p>
