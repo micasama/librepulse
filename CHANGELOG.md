@@ -24,6 +24,9 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **Programmes surveillés** : le délai d'un serveur suit le réglage commun, sauf si vous en choisissez un autre pour lui. Les serveurs restés à
   10 minutes, la valeur d'origine, passent au réglage commun, lui aussi à 10 minutes.
 
+**Corrections**
+- Après une mise à jour, une page laissée sur « Paramètres » passe à la nouvelle version dès que la fenêtre est fermée.
+
 ## 3.3.0 — 29/12/2026
 
 **Nouveau**
