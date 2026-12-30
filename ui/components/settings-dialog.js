@@ -1,4 +1,4 @@
-// settings-dialog.js - the « Paramètres » dialog of 2.10.1 and its ten tabs (in three groups since 3.0.2): appearance (title, description, logo,
+// settings-dialog.js - the « Paramètres » dialog of 2.10.1 and its tabs (in three groups since 3.0.2): appearance (title, description, logo,
 // background), refresh, faceplate style by model, icon by entity, naming conventions of the devices, networks and DNS,
 // check of the published files, HTTPS check, common settings saved on the server, backups.
 // Settings are kept in this browser (prefs.js); an administrator saves them on the server for every browser and the TV
@@ -24,12 +24,13 @@ import { maintenance } from './maintenance.js';
 import { update } from './update.js';
 import { catalogueSettings } from './catalogue-settings.js';
 import { newsSettings } from './news-settings.js';
+import { thresholdSettings } from './threshold-settings.js';
 import { effects, radio } from './tv-settings.js';
 
 // the menu of 3.0.2: the tabs in three groups (name of the tab, then its icon)
 const GROUPS = [
   ['display', [['appearance', 'tab_appearance'], ['refresh', 'tab_refresh'], ['tv', 'tab_tv'], ['news', 'shield'], ['faceplates', 'tab_faceplates']]],
-  ['data', [['entities', 'tab_entities'], ['devices', 'tab_devices'], ['dns', 'tab_dns']]],
+  ['data', [['entities', 'tab_entities'], ['devices', 'tab_devices'], ['dns', 'tab_dns'], ['thresholds', 'gauge']]],
   ['server', [['update', 'download'], ['maintenance', 'code'], ['check', 'tab_check'], ['https', 'tab_https'], ['shared', 'tab_shared'], ['backup', 'tab_backup']]],
 ];
 const GROUP_OF = Object.fromEntries(GROUPS.flatMap(([group, tabs]) => tabs.map(([name]) => [name, group])));
@@ -869,14 +870,14 @@ sudo install -o librenms -g librenms /tmp/restore/state/*.json /var/lib/librepul
   }));
 }
 
-const PAGES = { appearance, refresh, tv, news: (box) => newsSettings(box, { change, message, apiFailed }), faceplates, entities, devices, dns, update: (box) => update(box, { confirmed, apiFailed }), maintenance: (box) => maintenance(box, { confirmed, apiFailed }), check, https, shared, backup };
+const PAGES = { appearance, refresh, tv, news: (box) => newsSettings(box, { change, message, apiFailed }), faceplates, entities, devices, dns, update: (box) => update(box, { confirmed, apiFailed }), maintenance: (box) => maintenance(box, { confirmed, apiFailed }), check, https, shared, backup, thresholds: (box) => thresholdSettings(box, { message, apiFailed }) };
 
 // Groups a page into titled cards (3.0.2): every top-level « settings-label » opens a card named after it (« Title (where) »
 // gives the title and a smaller note), what comes before the first one goes into a card named after the tab. The pages keep
 // their plain markup and render it as before; this runs after each of their renders, moving the nodes (listeners stay).
 function cards(box) {
   const nodes = [...box.childNodes];
-  if (nodes.every((node) => node.nodeType !== Node.ELEMENT_NODE || node.classList.contains('settings-card'))) return;
+  if (nodes.every((node) => node.nodeType !== Node.ELEMENT_NODE || node.matches('.settings-card, .sl'))) return;   // .sl: « Seuils d'alerte », already in cards
   const out = [];
   let card = null;
   const open = (title) => {

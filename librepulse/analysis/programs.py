@@ -15,7 +15,7 @@ from typing import Any
 
 KINDS = ('service', 'process', 'software')
 MINUTES = (5, 10, 15, 30, 60)
-DEFAULT_MINUTES = 10
+DEFAULT_MINUTES = 10  # when neither the machine nor « Seuils d'alerte » says otherwise
 EARLY = 60  # s: a reading that comes a little early still counts
 NAME_MAX = 200
 NO_SYSTEM = ('vmware',)  # families whose programs are not those of a server one looks after
@@ -161,6 +161,15 @@ def judge(
                 row.update(state=absent if late else 'waiting', since=now_['gone'])
         out.append(row)
     return out, memory
+
+
+def stopped_minutes(items: Iterable[dict[str, Any]], now: int) -> list[tuple[str, int]]:
+    """[(name, minutes)] of the programs that do not run, reported or not yet."""
+    return [
+        (i['name'], (now - i['since'] + EARLY) // 60)
+        for i in items
+        if i['kind'] != 'software' and i['state'] in ('waiting', 'stopped') and i['since']
+    ]
 
 
 def silent(past: dict[str, Any]) -> dict[str, Any]:

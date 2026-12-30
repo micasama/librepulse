@@ -27,13 +27,18 @@ async function quietly(promise) {
 }
 const readSettings = async () => {
   forget('program_settings');
-  return ((await quietly(loadOptional('program_settings'))) || {}).machines || {};
+  const doc = await quietly(loadOptional('program_settings'));
+  const machines = (doc && doc.machines) || {};
+  // Before the contract 1.9.0, 10 minutes meant that nobody had chosen: the common threshold now.
+  if (doc && Number(doc.contract_version.split('.')[1]) < 9) Object.values(machines).forEach((x) => { if (x.minutes === 10) x.minutes = null; });
+  return machines;
 };
 
 export async function openPrograms(m, machines, readNow = false) {
-  const [first, all] = await Promise.all([quietly(loadPrograms(m.device_id, true)), readSettings()]);
+  const [first, all, thresholds] = await Promise.all([quietly(loadPrograms(m.device_id, true)), readSettings(), quietly(loadOptional('thresholds'))]);
+  const common = thresholds && thresholds.thresholds.find((x) => x.id === 'program_stopped');
   let doc = first;
-  const mine = all[m.device_id] || { minutes: m.programs.minutes, items: [] };
+  const mine = all[m.device_id] || { minutes: null, items: [] };
   const chosen = new Map(mine.items.map((i) => [key(i), { ...i }]));
   const states = new Map(m.programs.items.map((i) => [key(i), i.state]));
   const windows = m.os && m.os.family === 'windows';
@@ -90,7 +95,7 @@ export async function openPrograms(m, machines, readNow = false) {
     <div class="pg-tabs">${tabs.map((k) => html`<button type="button" data-tab="${k}">${t(`equipment.programs.tab.${k}`)} <i></i></button>`)}</div>
     <input type="search" class="pg-search" maxlength="200" autocomplete="off" spellcheck="false" placeholder="${t('equipment.programs.search')}" aria-label="${t('equipment.programs.search')}">
     <div class="pg-choices" id="pg-choices"></div>
-    <div class="pg-rules"><label><span>${t('equipment.programs.rule_minutes')}</span><select class="dialog-select" id="pg-minutes">${PROGRAM_MINUTES.map((n) => html`<option value="${n}"${n === minutes ? html` selected` : ''}>${t('time.minutes', { count: n })}</option>`)}</select></label>
+    <div class="pg-rules"><label><span>${t('equipment.programs.rule_minutes')}</span><select class="dialog-select" id="pg-minutes"><option value="">${t('equipment.programs.common_minutes', { minutes: t('time.minutes', { count: common ? common.used[0] : 10 }) })}</option>${PROGRAM_MINUTES.map((n) => html`<option value="${n}"${n === minutes ? html` selected` : ''}>${t('time.minutes', { count: n })}</option>`)}</select></label>
       ${alike.length ? html`<label><span>${t('equipment.programs.rule_where')}</span><select class="dialog-select" id="pg-where"><option value="">${t('equipment.programs.only_here', { name: machineName(m) })}</option><option value="all">${t('equipment.programs.where_seen', { count: alike.length })}</option></select></label>` : ''}</div>
     <div class="settings-message" id="pg-message" role="status"></div>
     <div class="dialog-foot"><small><span id="pg-read"></span> · <button type="button" class="pg-reread" id="pg-reread">${t('equipment.programs.reread')}</button></small>
@@ -204,7 +209,7 @@ export async function openPrograms(m, machines, readNow = false) {
       dialog.querySelector('#pg-choices').scrollTop = top;
       const again = [...dialog.querySelectorAll('[data-choice]')].find((x) => x.dataset.choice === choice);
       if (again) again.focus({ preventScroll: true });
-    } else if (target.id === 'pg-minutes') minutes = Number(target.value);
+    } else if (target.id === 'pg-minutes') minutes = Number(target.value) || null;
     else if (target.id === 'pg-where') everywhere = target.value === 'all';
   });
   dialog.querySelector('form').addEventListener('keydown', (event) => event.key === 'Enter' && event.target.matches('input') && event.preventDefault());

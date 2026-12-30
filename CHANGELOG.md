@@ -17,6 +17,12 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **Bilan du réseau** : le message de l'accueil revient chaque semaine, le lundi à partir de 6 h, au lieu d'une seule fois par navigateur.
 - **Vignette « Boucles »** : elle ne compte de nouveau que les boucles. Les signaux du spanning tree, qui prenaient sa place, ont leur propre
   vignette, « Réorganisations du réseau » : elle paraît toute seule tant que l'alerte dure, avec les étapes pour trouver la cause.
+- **Seuils d'alerte réglables** (Paramètres › Seuils d'alerte) : un curseur par seuil, pour les boucles, le spanning tree, les ports à 10 Mb/s, le
+  débit inhabituel, les onduleurs, les équipements et les programmes. Une phrase dit ce que fait chaque réglage, la valeur conseillée est
+  repérée, et la page montre combien d'alertes il aurait données sur 7 jours. Trois réglages tout prêts : Calme, Normal, Vigilant.
+  Réservé aux administrateurs, commun à tous, appliqué au relevé suivant. Sans rien toucher, les alertes restent celles de la 3.3.0.
+- **Programmes surveillés** : le délai d'un serveur suit le réglage commun, sauf si vous en choisissez un autre pour lui. Les serveurs restés à
+  10 minutes, la valeur d'origine, passent au réglage commun, lui aussi à 10 minutes.
 
 ## 3.3.0 — 29/12/2026
 

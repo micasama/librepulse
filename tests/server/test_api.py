@@ -26,6 +26,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, ROOT)
 
 from librepulse import CONTRACT_VERSION  # noqa: E402
+from librepulse.analysis import thresholds as TH  # noqa: E402
 from librepulse.anomalies import AnomalyLog  # noqa: E402
 from librepulse.sources import inputs  # noqa: E402
 
@@ -576,6 +577,59 @@ class Api(unittest.TestCase):
         with open(os.path.join(self.dirs['data'], 'news-settings.json'), encoding='utf-8') as f:
             self.assertEqual(json.load(f), doc, 'a refused request changes nothing')
 
+    def test_programs_nobody_timed(self):
+        """Before 1.9.0, 10 minutes were written for every machine: they follow the common threshold from now on."""
+        path = os.path.join(self.dirs['data'], 'program-settings.json')
+        items = [dict(kind='service', name='Print Spooler', memory_limit_mb=None)]
+        old = {'5': dict(minutes=10, items=items), '6': dict(minutes=30, items=items)}
+        for version, kept in (('1.8.0', None), ('1.9.0', 10)):
+            with open(path, 'w', encoding='utf-8') as f:
+                json.dump(dict(contract_version=version, document='program_settings', generated_at=1, machines=old), f)
+            body = {'action': 'set_programs', 'machines': {'7': dict(minutes=None, items=items)}}
+            self.assertEqual(self.api(body, 'admin')[0], 200)
+            with open(path, encoding='utf-8') as f:
+                machines = json.load(f)['machines']
+            self.assertEqual({k: m['minutes'] for k, m in machines.items()}, {'5': kept, '6': 30, '7': None})
+        os.unlink(path)
+
+    def test_alert_thresholds(self):
+        path = os.path.join(self.dirs['data'], 'threshold-settings.json')
+
+        def send(values, who='admin'):
+            return self.api({'action': 'set_thresholds', 'values': values}, who)[0]
+
+        self.assertEqual(send({'volume': [80, 95], 'toner': [20]}), 200)
+        with open(path, encoding='utf-8') as f:
+            doc = json.load(f)
+        self.assertEqual((doc['document'], doc['values']), ('threshold_settings', {'toner': [20], 'volume': [80, 95]}))
+        self.assertEqual(send({'toner': [5]}, 'reader'), 403)
+        # the same answer as the engine for each value, at both ends of each threshold
+        for x in TH.ALL:
+            two = len(x.recommended) == 2
+            low, high = [x.minimum, x.minimum + 1], [x.maximum - 1, x.maximum]
+            tried = [low, low[::-1], high, high[::-1], [x.minimum, x.minimum]] if two else [[x.minimum], [x.maximum]]
+            tried += [
+                [x.minimum - 1] * len(x.recommended),
+                [x.maximum + 1] * len(x.recommended),
+                [],
+                [50] * 3,
+                ['50'],
+                50,
+                None,
+            ]
+            for value in (*tried, [float(x.minimum) + 0.5], list(x.calm), list(x.recommended), list(x.vigilant)):
+                with self.subTest(threshold=x.id, value=value):
+                    self.assertEqual(send({x.id: value}), 200 if TH.valid(x.id, value) else 400)
+        self.assertEqual(send({}), 200)  # every one back to its usual value
+        with open(path, encoding='utf-8') as f:
+            before = f.read()
+        self.assertEqual(json.loads(before)['values'], {})
+        for wrong in ('x', None, {'unknown': [5]}, {'0': [5]}, [[5]]):
+            with self.subTest(wrong=wrong):
+                self.assertEqual(send(wrong), 400)
+        with open(path, encoding='utf-8') as f:
+            self.assertEqual(f.read(), before, 'a refused request changes nothing')
+
     def test_programs_to_watch(self):
         def saved():
             with open(os.path.join(self.dirs['data'], 'program-settings.json'), encoding='utf-8') as f:
@@ -590,7 +644,7 @@ class Api(unittest.TestCase):
         java = item('process', 'java.exe', 6144)
         self.assertEqual(send({'72': dict(minutes=10, items=[item(), java, item()])}), 200)
         doc = saved()
-        self.assertEqual((doc['document'], doc['contract_version']), ('program_settings', '1.8.0'))
+        self.assertEqual((doc['document'], doc['contract_version']), ('program_settings', '1.9.0'))
         self.assertEqual(doc['machines'], {'72': dict(minutes=10, items=[item(), java])})
         # one machine at a time: the others stay
         self.assertEqual(send({'9': dict(minutes=5, items=[item(name='Écoute')])}), 200)

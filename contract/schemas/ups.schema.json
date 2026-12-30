@@ -386,13 +386,14 @@
          "number",
          "null"
         ],
-        "description": "charge under which LibreNMS alerts"
+        "description": "charge from which the alert is critical: limit of LibreNMS for this UPS, else threshold `ups_battery`"
        },
        "percent_warn": {
         "type": [
          "number",
          "null"
-        ]
+        ],
+        "description": "the same, for a warning"
        },
        "state": {
         "type": "string",

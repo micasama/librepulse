@@ -31,7 +31,7 @@ def _find(table: tuple[tuple[str, str], ...], *texts: str) -> str:
     return next((name for text in texts for name, rx in table if re.search(rx, text, re.I)), '')
 
 
-def consumables(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def consumables(rows: list[dict[str, Any]], toner: int = LOW) -> list[dict[str, Any]]:
     """[{name, kind, colour, percent, level}], toners first. Only a toner is judged by its level, and a tray when it is empty
     (not the one fed by hand): for a drum or a waste box, the brands do not agree on what 0 % means."""
     out = []
@@ -45,7 +45,7 @@ def consumables(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         kind = _find(KINDS, r.get('supply_type') or '', name) or 'other'
         if kind == 'toner' and _find(KINDS, name) in ('waste', 'drum'):
             kind = _find(KINDS, name)
-        judged = {'toner': percent <= LOW, 'paper': percent == 0 and not HAND_FED.search(name)}.get(kind)
+        judged = {'toner': percent <= toner, 'paper': percent == 0 and not HAND_FED.search(name)}.get(kind)
         level = 'unknown' if judged is None else 'warning' if judged else 'ok'
         colour = _find(COLOURS, name) if kind in ('toner', 'drum') else ''
         out.append(dict(name=name, kind=kind, colour=colour, percent=percent, level=level))

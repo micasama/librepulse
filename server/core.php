@@ -17,7 +17,7 @@
  * in the LibrePulse namespace, so that nothing clashes with the global helpers of LibreNMS and Laravel.
  *
  * Changes go to three places only: the dashboards of the user himself (accounts.php), the input documents of the data folder (corrections.json, dns-settings.json,
- * settings.json, news-settings.json, program-settings.json), rewritten atomically under a lock, and the requests folder, one JSON file per request, done every
+ * settings.json, news-settings.json, program-settings.json, threshold-settings.json), rewritten atomically under a lock, and the requests folder, one JSON file per request, done every
  * minute by `python3 -m librepulse tasks` (LibreNMS user) or `restarts` (root: service restarts, the end of a
  * system log and the update of LibrePulse, nothing else), which check them again.
  *
@@ -34,7 +34,7 @@ namespace LibrePulse;
 require_once __DIR__ . '/logs.php';
 require_once __DIR__ . '/accounts.php';
 
-const CONTRACT_VERSION = '1.8.0';
+const CONTRACT_VERSION = '1.9.0';
 const DEVICE_TYPES = [
     'workstation', 'laptop', 'phone', 'printer', 'camera', 'access_point', 'server', 'storage', 'virtual_machine',
     'virtual_host', 'building_automation', 'payment_terminal', 'access_control', 'audio_video', 'firewall',
@@ -44,7 +44,7 @@ const DEVICE_TYPES = [
 const USER_ACTIONS = ['whoami', 'collect', 'set_account'];
 const ADMIN_ACTIONS = ['set_device', 'remove_device', 'set_followed', 'set_naming_pattern', 'remove_naming_pattern', 'set_dns', 'set_news', 'set_settings', 'remove_settings',
     'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart', 'log', 'update',
-    'catalogue_update', 'catalogue_import', 'set_programs', 'programs_read'];
+    'catalogue_update', 'catalogue_import', 'set_programs', 'programs_read', 'set_thresholds'];
 const QUEUED = ['collect', 'mac_refresh', 'dns_test', 'dns_check', 'backup', 'delete_backup', 'ssl_check', 'maintenance', 'restart',
     'catalogue_update', 'catalogue_import', 'programs_read'];
 // LibreNMS commands an administrator may run (librepulse/server/maintenance.py): name => takes a switch
@@ -75,7 +75,14 @@ const MAX_DEVICES = 20000;
 const CORRECTIONS = ['devices' => 'object', 'followed' => 'object', 'naming_patterns' => 'object'];
 // program-settings.json: programs watched on the servers (librepulse/sources/inputs.py)
 const PROGRAM_KINDS = ['service', 'process', 'software'];
-const PROGRAM_MINUTES = [5, 10, 15, 30, 60];
+const PROGRAM_MINUTES = [5, 10, 15, 30, 60, null];   // null: the common delay of « Seuils d'alerte »
+// threshold-settings.json: alert thresholds (librepulse/analysis/thresholds.py): lowest and highest value; how the second value
+// of those that have two (warning, critical) compares with the first one
+const THRESHOLDS = [
+    'broadcast_storm' => [200, 5000], 'port_flapping' => [20, 1000], 'stp_changes' => [5, 100], 'slow_port_days' => [7, 60],
+    'unusual_broadcast' => [5, 100], 'ups_load' => [50, 100], 'ups_battery' => [5, 95, 'below'], 'volume' => [60, 100, 'above'],
+    'switch_temperature' => [40, 90, 'above'], 'toner' => [1, 40], 'program_stopped' => [5, 60],
+];
 const MAX_MACHINES = 1000;
 const MAX_PROGRAMS = 50;
 const MAX_PATTERNS = 500;
@@ -302,6 +309,10 @@ function api(array $s, array $user, array $server, callable $read): never
     }
     if ($action === 'set_programs') {
         program_settings($s['DATA_DIR'], $body);
+        reply(200);
+    }
+    if ($action === 'set_thresholds') {
+        threshold_settings($s['DATA_DIR'], $body);
         reply(200);
     }
     if ($action === 'log') {
@@ -645,6 +656,14 @@ function program_settings(string $data, array $body): void
         $clean[(string)$id] = ['minutes' => $m['minutes'], 'items' => array_values($kept)];
     }
     update_document($data, 'program-settings.json', 'program_settings', ['machines' => 'object'], function (array $doc) use ($clean): array {
+        if (version_compare((string)($doc['contract_version'] ?? CONTRACT_VERSION), '1.9.0', '<')) {   // 10 was written for everybody: nobody chose it
+            foreach ($doc['machines'] as &$m) {
+                if (is_array($m) && ($m['minutes'] ?? null) === 10) {
+                    $m['minutes'] = null;
+                }
+            }
+            unset($m);
+        }
         $all = array_filter($clean + $doc['machines'], fn ($m) => is_array($m) && ($m['items'] ?? []) !== []);   // the keys are numbers: + keeps them
         if (count($all) > MAX_MACHINES) {
             reply(400, ['error' => 'invalid']);
@@ -652,6 +671,27 @@ function program_settings(string $data, array $body): void
         ksort($all);
         return ['machines' => $all];
     });
+}
+
+/** Alert thresholds: ['values' => ['volume' => [90, 97], ...]] replaces them all; one that is left out goes back to its usual value. */
+function threshold_settings(string $data, array $body): void
+{
+    $values = $body['values'] ?? null;
+    if (!is_array($values)) {
+        reply(400, ['error' => 'invalid']);
+    }
+    foreach ($values as $id => $v) {
+        [$low, $high, $second] = (THRESHOLDS[$id] ?? [0, 0]) + [2 => null];
+        $ok = $high > 0 && is_array($v) && array_is_list($v) && count($v) === ($second === null ? 1 : 2);
+        foreach ($ok ? $v : [] as $n) {
+            $ok = $ok && is_int($n) && $n >= $low && $n <= $high;
+        }
+        if (!$ok || ($second === 'above' && $v[1] <= $v[0]) || ($second === 'below' && $v[1] >= $v[0])) {
+            reply(400, ['error' => 'invalid']);
+        }
+    }
+    ksort($values);
+    update_document($data, 'threshold-settings.json', 'threshold_settings', ['values' => 'object'], fn (array $doc) => ['values' => $values]);
 }
 
 function queue(array $s, string $action, array $args, string $user): string

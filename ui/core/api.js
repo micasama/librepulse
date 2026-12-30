@@ -152,9 +152,15 @@ export function setNews({ sources, feeds, products, proxy }) {
 }
 
 // Programs to watch: { device_id: { minutes, items: [{ kind, name, memory_limit_mb }] } }, these machines only; no item: nothing.
+// minutes: null for the common threshold (« Paramètres > Seuils d'alerte »).
 export const PROGRAM_MINUTES = [5, 10, 15, 30, 60];
 export function setPrograms(machines) {
   return send({ action: 'set_programs', machines });
+}
+
+// Alert thresholds: { id: [value] or [warning, critical] }, only the ones that are not the default; replaced as a whole.
+export function setThresholds(values) {
+  return send({ action: 'set_thresholds', values });
 }
 
 // A request done by the server within a minute; resolves to its id (followed in the server document).

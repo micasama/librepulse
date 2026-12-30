@@ -278,7 +278,7 @@
    "network_health": {
     "one": "point à corriger",
     "other": "points à corriger"
-    },
+   },
    "tree_changes": {
     "one": "signal de réorganisation",
     "other": "signaux de réorganisation"
@@ -2472,7 +2472,8 @@
    "tv": "Mode TV",
    "update": "Mise à jour",
    "maintenance": "Maintenance LibreNMS",
-   "news": "Alertes et actualités"
+   "news": "Alertes et actualités",
+   "thresholds": "Seuils d'alerte"
   },
   "to_fix": {
    "one": "{count} point à corriger",
@@ -2845,6 +2846,204 @@
     "older": "plus ancien que celui livré avec LibrePulse",
     "unreadable": "fichier reçu illisible",
     "unknown": "erreur sur le serveur, voir la page Serveur"
+   }
+  },
+  "thresholds": {
+   "advised": "conseillé",
+   "intro_title": "Un seuil, c'est comme un détecteur de fumée.",
+   "intro": "Trop sensible, il sonne pour une tartine grillée. Pas assez, il dort pendant l'incendie. Choisissez un réglage tout prêt, ou déplacez les curseurs un par un.",
+   "intro_reader": "Trop sensible, il sonne pour une tartine grillée. Pas assez, il dort pendant l'incendie. Voici les réglages en place ; un administrateur peut les changer.",
+   "not_read": "Le premier relevé n'est pas encore fait. Cette page se remplira toute seule dans quelques minutes.",
+   "preset": {
+    "calm": "Calme",
+    "recommended": "Normal",
+    "vigilant": "Vigilant"
+   },
+   "preset_note": {
+    "calm": "Seulement ce qui presse.",
+    "recommended": "Le bon équilibre pour la plupart des réseaux.",
+    "vigilant": "Même les petits signes, quitte à sonner pour rien."
+   },
+   "total": {
+    "one": "{count} alerte",
+    "other": "{count} alertes"
+   },
+   "over": "sur {days}",
+   "days": {
+    "one": "{count} jour",
+    "other": "{count} jours"
+   },
+   "week": "sur les 7 derniers jours",
+   "since": {
+    "one": "depuis le premier jour",
+    "other": "sur les {count} premiers jours"
+   },
+   "reds": {
+    "one": "{count} rouge",
+    "other": "{count} rouges"
+   },
+   "oranges": "{count} orange",
+   "more": "C'est {count} de plus qu'avec le réglage enregistré.",
+   "less": "C'est {count} de moins qu'avec le réglage enregistré.",
+   "as_saved": "C'est le résultat du réglage enregistré.",
+   "filling": "LibrePulse mesure depuis peu : l'aperçu se complète tout seul, un peu plus chaque jour.",
+   "key": "Chaque point est la pire mesure d'un port ou d'un appareil sur 7 jours. Dans la zone colorée du curseur, elle déclenche une alerte.",
+   "alerts_in": {
+    "one": "alerte en {days}",
+    "other": "alertes en {days}"
+   },
+   "orange": "orange",
+   "red": "rouge",
+   "reset_one": "Remettre la valeur conseillée",
+   "reset_all": "Revenir aux valeurs conseillées",
+   "changed": {
+    "one": "{count} seuil modifié.",
+    "other": "{count} seuils modifiés."
+   },
+   "when": "Pour tout le monde, dès le prochain relevé (5 minutes au plus).",
+   "unchanged": "Rien à enregistrer. Les seuils sont les mêmes pour tout le monde.",
+   "admin": "Les seuils sont les mêmes pour tout le monde. Seul un administrateur peut les changer.",
+   "saved": "Seuils enregistrés. Le prochain relevé les utilisera.",
+   "nothing": "{name} : rien à mesurer ici pour l'instant. Le curseur apparaîtra tout seul dès qu'il y aura quelque chose.",
+   "mood": {
+    "advised": "Valeur conseillée :",
+    "between": "Entre les deux :",
+    "sensitive": "Très sensible :",
+    "quiet": "Très calme :"
+   },
+   "unit": {
+    "percent": "{value} %",
+    "celsius": "{value} °C"
+   },
+   "theme": {
+    "loops": "Boucles",
+    "spanning_tree": "Spanning tree",
+    "slow_ports": "Ports à 10 Mb/s",
+    "unusual": "Débit inhabituel",
+    "ups": "Onduleurs",
+    "equipment": "Équipements",
+    "programs": "Programmes"
+   },
+   "about": {
+    "loops": "Un câble branché deux fois, et les messages tournent en rond jusqu'à étouffer le réseau.",
+    "spanning_tree": "Le gardien qui empêche les boucles. S'il s'agite sans arrêt, quelque chose le dérange.",
+    "slow_ports": "La vitesse d'il y a trente ans. Souvent un câble abîmé, parfois juste un PC en veille.",
+    "unusual": "LibrePulse apprend le rythme de chaque port en une heure environ, puis remarque ce qui en sort.",
+    "ups": "Les batteries qui prennent le relais quand le courant s'arrête.",
+    "equipment": "Serveurs, stockage, switchs et imprimantes.",
+    "programs": "Les services et logiciels que vous avez choisi de surveiller sur vos serveurs."
+   },
+   "empty": {
+    "loops": "LibreNMS n'a pas encore mesuré les messages reçus par vos ports. Ces curseurs apparaîtront tout seuls.",
+    "spanning_tree": "Aucun switch ne donne encore les signaux de son spanning tree. Ce curseur apparaîtra tout seul.",
+    "slow_ports": "Aucun port à surveiller pour l'instant. Ce curseur apparaîtra tout seul.",
+    "unusual": "LibrePulse apprend encore le rythme de vos ports. Ce curseur apparaîtra tout seul.",
+    "ups": "Aucun onduleur suivi par LibreNMS pour l'instant. Ces curseurs apparaîtront tout seuls dès qu'il y en aura un.",
+    "equipment": "Aucun équipement à mesurer pour l'instant. Ces curseurs apparaîtront tout seuls.",
+    "programs": "Aucun programme surveillé pour l'instant. Choisissez-en un sur la page d'un serveur, et son curseur apparaîtra ici."
+   },
+   "title": {
+    "broadcast_storm": "Tempête sur un port",
+    "port_flapping": "Port qui clignote",
+    "stp_changes": "Réseau qui se réorganise sans arrêt",
+    "slow_port_days": "Port resté lent",
+    "unusual_broadcast": "Port bien plus bavard que d'habitude",
+    "ups_load": "Onduleur trop chargé",
+    "ups_battery": "Batterie qui se vide",
+    "volume": "Disque presque plein",
+    "switch_temperature": "Switch trop chaud",
+    "toner": "Imprimante bientôt à court d'encre",
+    "program_stopped": "Programme arrêté"
+   },
+   "value": {
+    "broadcast_storm": {
+     "one": "{value} message par seconde",
+     "other": "{value} messages par seconde"
+    },
+    "port_flapping": {
+     "one": "{value} fois",
+     "other": "{value} fois"
+    },
+    "stp_changes": {
+     "one": "{value} signal par heure",
+     "other": "{value} signaux par heure"
+    },
+    "slow_port_days": {
+     "one": "{value} jour",
+     "other": "{value} jours"
+    },
+    "unusual_broadcast": {
+     "one": "{value} fois",
+     "other": "{value} fois"
+    },
+    "ups_load": "{value} %",
+    "ups_battery": "{value} %",
+    "volume": "{value} %",
+    "switch_temperature": "{value} °C",
+    "toner": "{value} %",
+    "program_stopped": {
+     "one": "{value} minute",
+     "other": "{value} minutes"
+    }
+   },
+   "say": {
+    "broadcast_storm": "Prévenir quand un port reçoit {value} adressés à tout le monde (le « broadcast »).",
+    "port_flapping": "Prévenir quand un port s'allume et s'éteint {value} en 24 heures.",
+    "stp_changes": "Prévenir quand les switchs reçoivent {value} en moyenne, la nuit comme le jour.",
+    "slow_port_days": "Prévenir quand un port reste à 10 Mb/s {value} de suite, sans jamais accélérer.",
+    "unusual_broadcast": "Prévenir quand un port reçoit {value} plus de broadcast que d'habitude.",
+    "ups_load": "Prévenir quand un onduleur est chargé à {value} ou plus.",
+    "ups_battery": "Orange sous {value} de batterie, rouge sous {critical}.",
+    "volume": "Orange à {value} de remplissage, rouge à {critical}.",
+    "switch_temperature": "Orange à {value}, rouge à {critical}.",
+    "toner": "Prévenir quand il reste {value} d'encre ou de toner.",
+    "program_stopped": "Prévenir quand un programme surveillé est arrêté depuis {value}."
+   },
+   "sensitive": {
+    "broadcast_storm": "une liaison très chargée entre deux switchs peut suffire à sonner, sans aucune boucle.",
+    "port_flapping": "un PC portable que l'on débranche souvent peut suffire.",
+    "stp_changes": "les PC que l'on allume le matin peuvent suffire à sonner.",
+    "slow_port_days": "un PC éteint pendant les vacances sera pris pour un câble abîmé.",
+    "unusual_broadcast": "une sauvegarde ou une mise à jour un peu bruyante peut suffire.",
+    "ups_load": "un onduleur bien rempli, mais sans danger, sera signalé.",
+    "ups_battery": "une courte coupure de courant suffira à sonner.",
+    "volume": "beaucoup de disques vivent très bien à ce niveau.",
+    "switch_temperature": "un placard un peu chaud en été suffira à sonner.",
+    "toner": "vous stockerez des cartouches longtemps à l'avance.",
+    "program_stopped": "un simple redémarrage du serveur suffira à sonner."
+   },
+   "why": {
+    "broadcast_storm": "une vraie boucle dépasse vite ce niveau, une liaison chargée reste dessous.",
+    "port_flapping": "à ce rythme, ce n'est plus une personne qui débranche son câble.",
+    "stp_changes": "un réseau calme en compte quelques-uns par jour, pas par heure.",
+    "slow_port_days": "un PC en veille descend aussi à 10 Mb/s, mais il se réveille avant.",
+    "unusual_broadcast": "c'est assez pour repérer un appareil qui s'emballe, sans sonner à chaque pointe.",
+    "ups_load": "il reste de la marge pour démarrer un appareil de plus.",
+    "ups_battery": "l'orange laisse le temps de réagir, le rouge dit d'éteindre proprement.",
+    "volume": "il reste de quoi faire le ménage tranquillement.",
+    "switch_temperature": "un switch en bonne santé tourne bien en dessous.",
+    "toner": "le temps de commander une cartouche et de la recevoir.",
+    "program_stopped": "un serveur a le temps de redémarrer sans vous déranger."
+   },
+   "quiet": {
+    "broadcast_storm": "une petite boucle derrière un seul port pourrait passer inaperçue.",
+    "port_flapping": "un câble qui lâche doucement ne sera vu que tard.",
+    "stp_changes": "le réseau peut déjà ralentir par moments sans que rien ne s'affiche.",
+    "slow_port_days": "un câble abîmé peut gêner quelqu'un deux mois avant d'être signalé.",
+    "unusual_broadcast": "seul un emballement énorme sera signalé.",
+    "ups_load": "au moindre appareil ajouté, l'onduleur peut couper.",
+    "ups_battery": "il restera peu de temps pour éteindre les serveurs proprement.",
+    "volume": "un gros fichier de trop, et le serveur s'arrête.",
+    "switch_temperature": "le switch peut s'éteindre tout seul pour se protéger.",
+    "toner": "la page blanche risque d'arriver avant la cartouche.",
+    "program_stopped": "vos collègues vous appelleront avant LibrePulse."
+   },
+   "note": {
+    "broadcast_storm": "Un port d'habitude très calme est signalé plus tôt, dès {value}.",
+    "unusual_broadcast": "Sous 200 messages par seconde, LibrePulse ne dit rien : c'est trop peu pour gêner.",
+    "ups_load": "Quand LibreNMS connaît la limite propre à l'onduleur, c'est elle qui compte.",
+    "switch_temperature": "Quand LibreNMS connaît une limite sérieuse pour ce switch, c'est elle qui compte.",
+    "program_stopped": "Un délai choisi sur la page d'un serveur reste prioritaire pour ce serveur."
    }
   }
  },
@@ -4903,7 +5102,8 @@
    "saved_elsewhere": {
     "one": "Enregistré, ici et sur {count} autre machine.",
     "other": "Enregistré, ici et sur {count} autres machines."
-   }
+   },
+   "common_minutes": "réglage commun ({minutes})"
   }
  },
  "age": {

@@ -1,0 +1,10 @@
+{
+ "contract_version": "1.9.0",
+ "document": "threshold_settings",
+ "generated_at": 1796126400,
+ "values": {
+  "toner": [
+   15
+  ]
+ }
+}

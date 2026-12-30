@@ -13,7 +13,7 @@
 <div class="topbar"><a class="back-to-page" href="../">← Retour à LibrePulse</a></div>
 <header><div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 12h.01M10 12h.01M14 12h.01M18 12h.01"/></svg></div><div><h1>Guide</h1><p>Installation, utilisation, configuration, sécurité · version 3.3.0</p></div></header>
 <div class="layout">
-<nav><a class="n2" href="#g-guide-de-librepulse">Guide de LibrePulse</a><a class="n2" href="#g-avant-de-commencer">Avant de commencer</a><a class="n2" href="#g-installer">Installer</a><a class="n3" href="#g-ou-en-plugin-librenms">Ou en plugin LibreNMS</a><a class="n2" href="#g-vérifier">Vérifier</a><a class="n2" href="#g-reprendre-les-réglages-de-la-210">Reprendre les réglages de la 2.10</a><a class="n2" href="#g-utiliser-la-page">Utiliser la page</a><a class="n3" href="#g-santé-du-réseau">Santé du réseau</a><a class="n3" href="#g-ignorer-une-alerte-ou-un-port">Ignorer une alerte ou un port</a><a class="n3" href="#g-surveiller-les-programmes-dun-serveur">Surveiller les programmes d&#x27;un serveur</a><a class="n3" href="#g-tableaux-de-bord-par-utilisateur">Tableaux de bord par utilisateur</a><a class="n3" href="#g-mode-tv">Mode TV</a><a class="n3" href="#g-alertes-de-sécurité-et-actualités">Alertes de sécurité et actualités</a><a class="n2" href="#g-maintenance-librenms">Maintenance LibreNMS</a><a class="n2" href="#g-configuration">Configuration</a><a class="n2" href="#g-carte-switchs-de-bureau">Carte « Switchs de bureau »</a><a class="n2" href="#g-sauvegardes">Sauvegardes</a><a class="n2" href="#g-mettre-à-jour-désinstaller">Mettre à jour, désinstaller</a><a class="n3" href="#g-mettre-à-jour-depuis-la-page">Mettre à jour depuis la page</a><a class="n3" href="#g-mettre-à-jour-à-la-main">Mettre à jour à la main</a><a class="n3" href="#g-désinstaller">Désinstaller</a><a class="n2" href="#g-dépannage">Dépannage</a><a class="n2" href="#g-tests-et-contributions">Tests et contributions</a><a class="n2" href="#f-fiche-technique">Fiche technique</a><a class="n2" href="#f-compatibilité">Compatibilité</a><a class="n2" href="#f-qui-peut-faire-quoi">Qui peut faire quoi</a><a class="n2" href="#f-ce-quil-lit-ce-quil-écrit">Ce qu&#x27;il lit, ce qu&#x27;il écrit</a><a class="n2" href="#f-flux-réseau">Flux réseau</a><a class="n2" href="#f-équipements-reconnus">Équipements reconnus</a><a class="n2" href="#f-maintenance-librenms">Maintenance LibreNMS</a><a class="n2" href="#f-sur-le-serveur">Sur le serveur</a><a class="n2" href="#n-notice-librepulse-en-plugin-sur-un-librenms-en-service">Notice : LibrePulse en plugin sur un LibreNMS en service</a><a class="n2" href="#n-ce-que-librepulse-fait-et-ne-fait-pas">Ce que LibrePulse fait, et ne fait pas</a><a class="n2" href="#n-avant">Avant</a><a class="n2" href="#n-1-vérifier-sans-rien-installer">1. Vérifier sans rien installer</a><a class="n2" href="#n-2-installer">2. Installer</a><a class="n2" href="#n-3-contrôler">3. Contrôler</a><a class="n2" href="#n-4-donner-accès">4. Donner accès</a><a class="n2" href="#n-mettre-à-jour-une-version-déjà-installée">Mettre à jour une version déjà installée</a><a class="n2" href="#n-couper-ou-retirer">Couper ou retirer</a><a class="n2" href="#n-si-un-modèle-de-switch-est-mal-dessiné">Si un modèle de switch est mal dessiné</a><a class="n2" href="#installation-installation">Installation</a><a class="n2" href="#installation-minimum-versions">Minimum versions</a><a class="n2" href="#installation-install">Install</a><a class="n2" href="#installation-update">Update</a><a class="n2" href="#installation-as-a-librenms-plugin">As a LibreNMS plugin</a><a class="n2" href="#installation-where-things-go">Where things go</a><a class="n2" href="#installation-what-changes-in-librenms">What changes in LibreNMS</a><a class="n2" href="#installation-access">Access</a><a class="n2" href="#installation-settings-of-version-210">Settings of version 2.10</a><a class="n2" href="#installation-uninstall">Uninstall</a><a class="n2" href="#installation-lab">Lab</a><a class="n2" href="#h-historique-des-versions">Historique des versions</a><a class="n2" href="#h-331-en-préparation">3.3.1 — en préparation</a><a class="n2" href="#h-330-29122026">3.3.0 — 29/12/2026</a><a class="n2" href="#h-321-28122026">3.2.1 — 28/12/2026</a><a class="n2" href="#h-320-28122026">3.2.0 — 28/12/2026</a><a class="n2" href="#h-311-27122026">3.1.1 — 27/12/2026</a><a class="n2" href="#h-310-27122026">3.1.0 — 27/12/2026</a><a class="n2" href="#h-304-22122026">3.0.4 — 22/12/2026</a><a class="n2" href="#h-303-19122026">3.0.3 — 19/12/2026</a><a class="n2" href="#h-302-19122026">3.0.2 — 19/12/2026</a><a class="n2" href="#h-301-18122026">3.0.1 — 18/12/2026</a><a class="n2" href="#h-300-18122026">3.0.0 — 18/12/2026</a><a class="n2" href="#h-2101-13122026">2.10.1 — 13/12/2026</a><a class="n2" href="#h-2100-12122026">2.10.0 — 12/12/2026</a><a class="n2" href="#h-292-12122026">2.9.2 — 12/12/2026</a><a class="n2" href="#h-291-12122026">2.9.1 — 12/12/2026</a><a class="n2" href="#h-290-12122026">2.9.0 — 12/12/2026</a><a class="n2" href="#h-283-12122026">2.8.3 — 12/12/2026</a><a class="n2" href="#h-282-11122026">2.8.2 — 11/12/2026</a><a class="n2" href="#h-281-11122026">2.8.1 — 11/12/2026</a><a class="n2" href="#h-280-11122026">2.8.0 — 11/12/2026</a><a class="n2" href="#h-271-11122026">2.7.1 — 11/12/2026</a><a class="n2" href="#h-270-11122026">2.7.0 — 11/12/2026</a><a class="n2" href="#h-266-11122026">2.6.6 — 11/12/2026</a><a class="n2" href="#h-265-11122026">2.6.5 — 11/12/2026</a><a class="n2" href="#h-264-11122026">2.6.4 — 11/12/2026</a><a class="n2" href="#h-263-11122026">2.6.3 — 11/12/2026</a><a class="n2" href="#h-262-11122026">2.6.2 — 11/12/2026</a><a class="n2" href="#h-261-11122026">2.6.1 — 11/12/2026</a><a class="n2" href="#h-260-11122026">2.6.0 — 11/12/2026</a><a class="n2" href="#h-251-11122026">2.5.1 — 11/12/2026</a><a class="n2" href="#h-250-11122026">2.5.0 — 11/12/2026</a><a class="n2" href="#h-248-11122026">2.4.8 — 11/12/2026</a><a class="n2" href="#h-247-11122026">2.4.7 — 11/12/2026</a><a class="n2" href="#h-246-11122026">2.4.6 — 11/12/2026</a><a class="n2" href="#h-245-11122026">2.4.5 — 11/12/2026</a><a class="n2" href="#h-244-11122026">2.4.4 — 11/12/2026</a><a class="n2" href="#h-243-11122026">2.4.3 — 11/12/2026</a><a class="n2" href="#h-242-10122026">2.4.2 — 10/12/2026</a><a class="n2" href="#h-241-10122026">2.4.1 — 10/12/2026</a><a class="n2" href="#h-240-10122026">2.4.0 — 10/12/2026</a><a class="n2" href="#h-232-10122026">2.3.2 — 10/12/2026</a><a class="n2" href="#h-231-10122026">2.3.1 — 10/12/2026</a><a class="n2" href="#h-230-10122026">2.3.0 — 10/12/2026</a><a class="n2" href="#h-221-10122026">2.2.1 — 10/12/2026</a><a class="n2" href="#h-220-10122026">2.2.0 — 10/12/2026</a><a class="n2" href="#h-211-10122026">2.1.1 — 10/12/2026</a><a class="n2" href="#h-210-10122026">2.1.0 — 10/12/2026</a><a class="n2" href="#h-200-10122026">2.0.0 — 10/12/2026</a><a class="n2" href="#h-1x-décembre-2026-version-interne">1.x — décembre 2026 (version interne)</a></nav>
+<nav><a class="n2" href="#g-guide-de-librepulse">Guide de LibrePulse</a><a class="n2" href="#g-avant-de-commencer">Avant de commencer</a><a class="n2" href="#g-installer">Installer</a><a class="n3" href="#g-ou-en-plugin-librenms">Ou en plugin LibreNMS</a><a class="n2" href="#g-vérifier">Vérifier</a><a class="n2" href="#g-reprendre-les-réglages-de-la-210">Reprendre les réglages de la 2.10</a><a class="n2" href="#g-utiliser-la-page">Utiliser la page</a><a class="n3" href="#g-santé-du-réseau">Santé du réseau</a><a class="n3" href="#g-ignorer-une-alerte-ou-un-port">Ignorer une alerte ou un port</a><a class="n3" href="#g-régler-les-seuils-dalerte">Régler les seuils d&#x27;alerte</a><a class="n3" href="#g-surveiller-les-programmes-dun-serveur">Surveiller les programmes d&#x27;un serveur</a><a class="n3" href="#g-tableaux-de-bord-par-utilisateur">Tableaux de bord par utilisateur</a><a class="n3" href="#g-mode-tv">Mode TV</a><a class="n3" href="#g-alertes-de-sécurité-et-actualités">Alertes de sécurité et actualités</a><a class="n2" href="#g-maintenance-librenms">Maintenance LibreNMS</a><a class="n2" href="#g-configuration">Configuration</a><a class="n2" href="#g-carte-switchs-de-bureau">Carte « Switchs de bureau »</a><a class="n2" href="#g-sauvegardes">Sauvegardes</a><a class="n2" href="#g-mettre-à-jour-désinstaller">Mettre à jour, désinstaller</a><a class="n3" href="#g-mettre-à-jour-depuis-la-page">Mettre à jour depuis la page</a><a class="n3" href="#g-mettre-à-jour-à-la-main">Mettre à jour à la main</a><a class="n3" href="#g-désinstaller">Désinstaller</a><a class="n2" href="#g-dépannage">Dépannage</a><a class="n2" href="#g-tests-et-contributions">Tests et contributions</a><a class="n2" href="#f-fiche-technique">Fiche technique</a><a class="n2" href="#f-compatibilité">Compatibilité</a><a class="n2" href="#f-qui-peut-faire-quoi">Qui peut faire quoi</a><a class="n2" href="#f-ce-quil-lit-ce-quil-écrit">Ce qu&#x27;il lit, ce qu&#x27;il écrit</a><a class="n2" href="#f-flux-réseau">Flux réseau</a><a class="n2" href="#f-équipements-reconnus">Équipements reconnus</a><a class="n2" href="#f-maintenance-librenms">Maintenance LibreNMS</a><a class="n2" href="#f-sur-le-serveur">Sur le serveur</a><a class="n2" href="#n-notice-librepulse-en-plugin-sur-un-librenms-en-service">Notice : LibrePulse en plugin sur un LibreNMS en service</a><a class="n2" href="#n-ce-que-librepulse-fait-et-ne-fait-pas">Ce que LibrePulse fait, et ne fait pas</a><a class="n2" href="#n-avant">Avant</a><a class="n2" href="#n-1-vérifier-sans-rien-installer">1. Vérifier sans rien installer</a><a class="n2" href="#n-2-installer">2. Installer</a><a class="n2" href="#n-3-contrôler">3. Contrôler</a><a class="n2" href="#n-4-donner-accès">4. Donner accès</a><a class="n2" href="#n-mettre-à-jour-une-version-déjà-installée">Mettre à jour une version déjà installée</a><a class="n2" href="#n-couper-ou-retirer">Couper ou retirer</a><a class="n2" href="#n-si-un-modèle-de-switch-est-mal-dessiné">Si un modèle de switch est mal dessiné</a><a class="n2" href="#installation-installation">Installation</a><a class="n2" href="#installation-minimum-versions">Minimum versions</a><a class="n2" href="#installation-install">Install</a><a class="n2" href="#installation-update">Update</a><a class="n2" href="#installation-as-a-librenms-plugin">As a LibreNMS plugin</a><a class="n2" href="#installation-where-things-go">Where things go</a><a class="n2" href="#installation-what-changes-in-librenms">What changes in LibreNMS</a><a class="n2" href="#installation-access">Access</a><a class="n2" href="#installation-settings-of-version-210">Settings of version 2.10</a><a class="n2" href="#installation-uninstall">Uninstall</a><a class="n2" href="#installation-lab">Lab</a><a class="n2" href="#h-historique-des-versions">Historique des versions</a><a class="n2" href="#h-331-en-préparation">3.3.1 — en préparation</a><a class="n2" href="#h-330-29122026">3.3.0 — 29/12/2026</a><a class="n2" href="#h-321-28122026">3.2.1 — 28/12/2026</a><a class="n2" href="#h-320-28122026">3.2.0 — 28/12/2026</a><a class="n2" href="#h-311-27122026">3.1.1 — 27/12/2026</a><a class="n2" href="#h-310-27122026">3.1.0 — 27/12/2026</a><a class="n2" href="#h-304-22122026">3.0.4 — 22/12/2026</a><a class="n2" href="#h-303-19122026">3.0.3 — 19/12/2026</a><a class="n2" href="#h-302-19122026">3.0.2 — 19/12/2026</a><a class="n2" href="#h-301-18122026">3.0.1 — 18/12/2026</a><a class="n2" href="#h-300-18122026">3.0.0 — 18/12/2026</a><a class="n2" href="#h-2101-13122026">2.10.1 — 13/12/2026</a><a class="n2" href="#h-2100-12122026">2.10.0 — 12/12/2026</a><a class="n2" href="#h-292-12122026">2.9.2 — 12/12/2026</a><a class="n2" href="#h-291-12122026">2.9.1 — 12/12/2026</a><a class="n2" href="#h-290-12122026">2.9.0 — 12/12/2026</a><a class="n2" href="#h-283-12122026">2.8.3 — 12/12/2026</a><a class="n2" href="#h-282-11122026">2.8.2 — 11/12/2026</a><a class="n2" href="#h-281-11122026">2.8.1 — 11/12/2026</a><a class="n2" href="#h-280-11122026">2.8.0 — 11/12/2026</a><a class="n2" href="#h-271-11122026">2.7.1 — 11/12/2026</a><a class="n2" href="#h-270-11122026">2.7.0 — 11/12/2026</a><a class="n2" href="#h-266-11122026">2.6.6 — 11/12/2026</a><a class="n2" href="#h-265-11122026">2.6.5 — 11/12/2026</a><a class="n2" href="#h-264-11122026">2.6.4 — 11/12/2026</a><a class="n2" href="#h-263-11122026">2.6.3 — 11/12/2026</a><a class="n2" href="#h-262-11122026">2.6.2 — 11/12/2026</a><a class="n2" href="#h-261-11122026">2.6.1 — 11/12/2026</a><a class="n2" href="#h-260-11122026">2.6.0 — 11/12/2026</a><a class="n2" href="#h-251-11122026">2.5.1 — 11/12/2026</a><a class="n2" href="#h-250-11122026">2.5.0 — 11/12/2026</a><a class="n2" href="#h-248-11122026">2.4.8 — 11/12/2026</a><a class="n2" href="#h-247-11122026">2.4.7 — 11/12/2026</a><a class="n2" href="#h-246-11122026">2.4.6 — 11/12/2026</a><a class="n2" href="#h-245-11122026">2.4.5 — 11/12/2026</a><a class="n2" href="#h-244-11122026">2.4.4 — 11/12/2026</a><a class="n2" href="#h-243-11122026">2.4.3 — 11/12/2026</a><a class="n2" href="#h-242-10122026">2.4.2 — 10/12/2026</a><a class="n2" href="#h-241-10122026">2.4.1 — 10/12/2026</a><a class="n2" href="#h-240-10122026">2.4.0 — 10/12/2026</a><a class="n2" href="#h-232-10122026">2.3.2 — 10/12/2026</a><a class="n2" href="#h-231-10122026">2.3.1 — 10/12/2026</a><a class="n2" href="#h-230-10122026">2.3.0 — 10/12/2026</a><a class="n2" href="#h-221-10122026">2.2.1 — 10/12/2026</a><a class="n2" href="#h-220-10122026">2.2.0 — 10/12/2026</a><a class="n2" href="#h-211-10122026">2.1.1 — 10/12/2026</a><a class="n2" href="#h-210-10122026">2.1.0 — 10/12/2026</a><a class="n2" href="#h-200-10122026">2.0.0 — 10/12/2026</a><a class="n2" href="#h-1x-décembre-2026-version-interne">1.x — décembre 2026 (version interne)</a></nav>
 <main><section id="guide"><h1 id="g-guide-de-librepulse">Guide de LibrePulse</h1>
 <p>Installer sur un LibreNMS déjà en service : la <a href="#notice">notice courte</a> suffit.
 Ce guide couvre le reste : installation, reprise des réglages de la 2.10, utilisation de la page, configuration,
@@ -459,6 +459,99 @@ réseau résume le tout et dit par quoi commencer ; en bas, un petit lexique exp
 <p>Le choix d'un administrateur vaut pour tout le monde, Mode TV compris. Celui d'un compte en lecture globale ne vaut que dans son
 navigateur. LibreNMS n'en sait rien : ses propres alertes (mail, etc.) continuent.</p>
 <p><img alt="Alerte ignorée, avec son commentaire" src="captures/alerte-ignoree.png"></p>
+<h3 id="g-régler-les-seuils-dalerte">Régler les seuils d'alerte</h3>
+<p><strong>Paramètres › Seuils d'alerte</strong> : à partir de quand LibrePulse doit prévenir. Un seuil trop sensible sonne pour rien, un seuil trop calme laisse
+passer un vrai problème.</p>
+<ul>
+<li><strong>Trois réglages tout prêts</strong> : Calme (seulement ce qui presse), Normal (conseillé) et Vigilant (même les petits signes).</li>
+<li><strong>Ou un curseur par seuil.</strong> Chaque point au-dessus d'un curseur est la pire mesure d'un port ou d'un appareil sur 7 jours. Dans la zone
+  colorée, elle déclenche une alerte. Passer la souris sur un point dit de quel appareil il s'agit et quand.</li>
+<li><strong>L'aperçu</strong> compte les alertes que ce réglage aurait données sur 7 jours, avant d'enregistrer. Après l'installation ou la mise à jour, il se
+  remplit tout seul en une semaine.</li>
+<li><strong>Enregistrer</strong> l'applique à tout le monde, au relevé suivant (5 minutes au plus). Seuls les administrateurs le peuvent ; les autres
+  comptes voient les réglages.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Seuil</th>
+<th>Calme</th>
+<th>Conseillé</th>
+<th>Vigilant</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tempête sur un port (messages « broadcast » par seconde)</td>
+<td>1 500</td>
+<td>1 000</td>
+<td>500</td>
+</tr>
+<tr>
+<td>Port qui clignote (coupures en 24 heures)</td>
+<td>300</td>
+<td>100</td>
+<td>50</td>
+</tr>
+<tr>
+<td>Réseau qui se réorganise (signaux du spanning tree par heure)</td>
+<td>40</td>
+<td>20</td>
+<td>10</td>
+</tr>
+<tr>
+<td>Port resté à 10 Mb/s</td>
+<td>60 jours</td>
+<td>30 jours</td>
+<td>14 jours</td>
+</tr>
+<tr>
+<td>Port plus bavard que d'habitude</td>
+<td>40 fois</td>
+<td>20 fois</td>
+<td>10 fois</td>
+</tr>
+<tr>
+<td>Charge d'un onduleur</td>
+<td>90 %</td>
+<td>80 %</td>
+<td>70 %</td>
+</tr>
+<tr>
+<td>Batterie d'un onduleur (orange, rouge)</td>
+<td>30 %, 10 %</td>
+<td>50 %, 15 %</td>
+<td>70 %, 25 %</td>
+</tr>
+<tr>
+<td>Disque presque plein (orange, rouge)</td>
+<td>95 %, 98 %</td>
+<td>90 %, 97 %</td>
+<td>80 %, 95 %</td>
+</tr>
+<tr>
+<td>Température d'un switch (orange, rouge)</td>
+<td>70 °C, 80 °C</td>
+<td>65 °C, 75 °C</td>
+<td>60 °C, 70 °C</td>
+</tr>
+<tr>
+<td>Encre ou toner restant</td>
+<td>5 %</td>
+<td>10 %</td>
+<td>20 %</td>
+</tr>
+<tr>
+<td>Programme arrêté</td>
+<td>30 minutes</td>
+<td>10 minutes</td>
+<td>5 minutes</td>
+</tr>
+</tbody>
+</table>
+<p>Une limite propre à un appareil passe avant le curseur : celle que LibreNMS connaît pour un onduleur ou un switch, ou le délai choisi sur la
+fiche d'un serveur.</p>
+<p><img alt="Seuils d'alerte" src="captures/seuils.png"></p>
 <h3 id="g-surveiller-les-programmes-dun-serveur">Surveiller les programmes d'un serveur</h3>
 <p>Sur la fiche d'un serveur, <strong>Programmes surveillés › Choisir quoi surveiller</strong> (administrateurs) montre ses services Windows, ses processus
 et ses logiciels installés, lus par LibreNMS en SNMP, sans agent à installer. Cocher ce qui doit toujours être là, puis enregistrer.</p>
@@ -480,7 +573,7 @@ et ses logiciels installés, lus par LibreNMS en SNMP, sans agent à installer. 
 </tr>
 <tr>
 <td><strong>Signalé</strong></td>
-<td>arrêté depuis 10 minutes (5 à 60 au choix)</td>
+<td>arrêté depuis 10 minutes (réglage commun des seuils d'alerte, ou 5 à 60 pour ce serveur)</td>
 <td>arrêté depuis 10 minutes, ou au-dessus du seuil de mémoire choisi</td>
 <td>absent</td>
 </tr>
@@ -739,7 +832,7 @@ redémarrer. Les principales clés :</p>
 </tr>
 <tr>
 <td><code>BROADCAST_STORM</code></td>
-<td>broadcast reçu par un port, en paquets par seconde, à partir duquel une boucle est suspectée (1000 par défaut) ; un port d'ordinaire calme est signalé dès 30 % de cette valeur (300), s'il reçoit au moins 20 fois son habitude ; à relever si un réseau très chargé déclenche l'alerte à tort</td>
+<td>broadcast reçu par un port, en paquets par seconde, à partir duquel une boucle est suspectée (1000 par défaut) ; un port d'ordinaire calme est signalé dès 30 % de cette valeur (300), s'il reçoit au moins 20 fois son habitude ; plus simple : Paramètres › Seuils d'alerte, qui passe avant cette clé</td>
 </tr>
 <tr>
 <td><code>LOOP_WATCH</code></td>
@@ -1059,8 +1152,10 @@ accès de plus à celui qui le regarde.</p>
 <li><strong>Croisement des sources</strong> : LLDP/CDP, spanning tree, tables MAC et ARP. Une liaison que personne n'annonce n'est tracée
   que si le spanning tree et les tables MAC sont d'accord.</li>
 <li><strong>Boucles et tempêtes de broadcast</strong> : déduites des compteurs de broadcast que LibreNMS relève sur chaque port. Alerte au
-  relevé suivant (5 minutes en général), seuil <code>BROADCAST_STORM</code> ; un switch qui ne compte pas le broadcast n'est pas couvert.
+  relevé suivant (5 minutes en général), seuil réglable ; un switch qui ne compte pas le broadcast n'est pas couvert.
   Page de suivi : chemin jusqu'au port ou anneau entre switchs, journal, courbe ; ports du chemin relus toutes les 15 secondes.</li>
+<li><strong>Seuils d'alerte</strong> : onze seuils réglables par un administrateur (Paramètres › Seuils d'alerte), communs à tous. LibrePulse garde 7 jours de
+  mesures pour montrer combien d'alertes chaque réglage aurait données ; la limite propre à un appareil reste prioritaire.</li>
 <li><strong>Agrégations de ports</strong> : lues dans <code>ports_stack</code> de LibreNMS. Sur HPE Comware, LibreNMS n'y met que les câbles actifs :
   un port inactif de même description est montré comme « probable ». Sans cette table, les ports sont déduits (même
   description ou mêmes VLAN, débits qui s'additionnent exactement) et marqués « déduit ».</li>
@@ -1625,6 +1720,12 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
 <li><strong>Bilan du réseau</strong> : le message de l'accueil revient chaque semaine, le lundi à partir de 6 h, au lieu d'une seule fois par navigateur.</li>
 <li><strong>Vignette « Boucles »</strong> : elle ne compte de nouveau que les boucles. Les signaux du spanning tree, qui prenaient sa place, ont leur propre
   vignette, « Réorganisations du réseau » : elle paraît toute seule tant que l'alerte dure, avec les étapes pour trouver la cause.</li>
+<li><strong>Seuils d'alerte réglables</strong> (Paramètres › Seuils d'alerte) : un curseur par seuil, pour les boucles, le spanning tree, les ports à 10 Mb/s, le
+  débit inhabituel, les onduleurs, les équipements et les programmes. Une phrase dit ce que fait chaque réglage, la valeur conseillée est
+  repérée, et la page montre combien d'alertes il aurait données sur 7 jours. Trois réglages tout prêts : Calme, Normal, Vigilant.
+  Réservé aux administrateurs, commun à tous, appliqué au relevé suivant. Sans rien toucher, les alertes restent celles de la 3.3.0.</li>
+<li><strong>Programmes surveillés</strong> : le délai d'un serveur suit le réglage commun, sauf si vous en choisissez un autre pour lui. Les serveurs restés à
+  10 minutes, la valeur d'origine, passent au réglage commun, lui aussi à 10 minutes.</li>
 </ul>
 <h2 id="h-330-29122026">3.3.0 — 29/12/2026</h2>
 <p><strong>Nouveau</strong></p>

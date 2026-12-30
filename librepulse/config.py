@@ -99,7 +99,7 @@ class EngineConfig:
     poe_minutes: int = 15
     programs: bool = True
     unused_days: int = 30
-    broadcast_storm: int = DEFAULT_THRESHOLD
+    broadcast_storm: int = DEFAULT_THRESHOLD  # unless « Paramètres > Seuils d'alerte » says otherwise
     loop_watch: bool = True
     paths: dict[str, str] = dataclasses.field(default_factory=lambda: dict(DEFAULT_PATHS))
     backup_days: int = 7

@@ -62,9 +62,39 @@ def _component(cat: str, name: str, state: str, value: float | None, unit: str, 
     )
 
 
-def device_health(cpu: Iterable[float], memory: Iterable[float], sensors: Iterable[dict[str, Any]]) -> dict[str, Any]:
+def own_limit(sensor: dict[str, Any]) -> float | None:
+    """High limit of a temperature that LibreNMS knows, when it is plausible: it wins over the threshold of LibrePulse."""
+    high = _float(sensor.get('sensor_limit'))
+    return high if high is not None and high >= PLAUSIBLE_TEMPERATURE_LIMIT else None
+
+
+def own_warning(sensor: dict[str, Any], limit: float) -> float | None:
+    warn = _float(sensor.get('sensor_limit_warn'))
+    return warn if warn is not None and PLAUSIBLE_TEMPERATURE_LIMIT - 10 <= warn < limit else None
+
+
+def judged_temperature(sensors: Iterable[dict[str, Any]]) -> tuple[float, str] | None:
+    """(value, name) of the hottest sensor that the threshold of LibrePulse judges."""
+    found = [
+        (value, (s['sensor_descr'] or '').strip()[:60])
+        for s in sensors
+        if s['sensor_class'] == 'temperature'
+        and (value := _float(s['sensor_current'])) is not None
+        and not PORT_SENSOR.search((s['sensor_descr'] or '').strip()[:60])
+        and own_limit(s) is None
+        and own_warning(s, DEFAULT_TEMPERATURE[1]) is None
+    ]
+    return max(found, default=None)
+
+
+def device_health(
+    cpu: Iterable[float],
+    memory: Iterable[float],
+    sensors: Iterable[dict[str, Any]],
+    temperature: tuple[int, int] = DEFAULT_TEMPERATURE,
+) -> dict[str, Any]:
     """`health` of the faceplate document. cpu, memory: usage of each processor / system pool (%);
-    sensors: rows of LibreNMS.sensors()."""
+    sensors: rows of LibreNMS.sensors(); temperature: (warning, too hot) of those without a limit of their own."""
     cpu, memory = list(cpu), list(memory)
     health: dict[str, Any] = dict(
         cpu_percent=float(round(max(cpu))) if cpu else None,
@@ -89,11 +119,7 @@ def device_health(cpu: Iterable[float], memory: Iterable[float], sensors: Iterab
         if cls != 'state' and _float(current) is None:
             continue  # not read: a fan without a reading is not a stopped fan
         cat, v = category(cls, descr), _float(current) or 0.0
-        high, high_warn, low = (
-            _float(s.get('sensor_limit')),
-            _float(s.get('sensor_limit_warn')),
-            _float(s.get('sensor_limit_low')),
-        )
+        low = _float(s.get('sensor_limit_low'))
         if cls == 'state':
             generic = _float(s.get('state_generic_value'))
             generic = 3 if generic is None else int(generic)
@@ -110,13 +136,12 @@ def device_health(cpu: Iterable[float], memory: Iterable[float], sensors: Iterab
         state = 'ok'
         if cls == 'temperature':
             # LibreNMS limits are often computed at discovery (value of the moment plus a few degrees): false alerts.
-            # Only a plausible high limit counts; cold is never a failure. Without one: DEFAULT_TEMPERATURE.
-            limit = high if high is not None and high >= PLAUSIBLE_TEMPERATURE_LIMIT else DEFAULT_TEMPERATURE[1]
-            warn = (
-                high_warn
-                if high_warn is not None and PLAUSIBLE_TEMPERATURE_LIMIT - 10 <= high_warn < limit
-                else max(limit - 10, DEFAULT_TEMPERATURE[0])
-            )
+            # Only a plausible high limit counts; cold is never a failure. Without one: `temperature`.
+            own = own_limit(s)
+            limit = temperature[1] if own is None else own
+            warn = own_warning(s, limit)
+            if warn is None:
+                warn = temperature[0] if own is None else max(limit - 10, DEFAULT_TEMPERATURE[0])
             state = 'critical' if v >= limit else 'warning' if v >= warn else 'ok'
             if hottest is None or v > hottest[0]:
                 hottest = (v, limit)

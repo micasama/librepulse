@@ -310,8 +310,10 @@ class Equivalence(unittest.TestCase):
         found = self.lnms.topology_change_days(14)[dev]
         self.assertEqual(found[1][0], before + 1)
         self.assertNotIn(20, found)
-        self.assertEqual(self.lnms.ports_with_speed_change([pid, pid + 1, pid + 2], 30), {pid})
-        self.assertEqual(self.lnms.ports_with_speed_change([], 30), set())
+        changed = self.lnms.ports_with_speed_change([pid, pid + 1, pid + 2], 30)
+        self.assertEqual(set(changed), {pid})
+        self.assertEqual(changed[pid], scenario.NOW_TS - 2 * 86400)
+        self.assertEqual(self.lnms.ports_with_speed_change([], 30), {})
         self.assertTrue(self.lnms.events_since())
         self.assertIsNone(self.lnms.syslog_last())  # no such table on the bench
         self.assertTrue(all({'device_id', 'name'} == set(r) for r in self.lnms.ping_only_network_devices()))

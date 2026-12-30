@@ -13,6 +13,7 @@ import re
 from typing import Any
 
 from ..analysis import programs as P
+from ..analysis import thresholds as TH
 from ..analysis.networks import ipv4, network
 from ..analysis.recognition import DEVICE_TYPES, bare_mac, valid_shape
 from ..anomalies import AnomalyLog
@@ -110,8 +111,20 @@ def dns_settings(path: str | None, log: AnomalyLog) -> tuple[list[dict[str, Any]
 MAX_MACHINES, MAX_PROGRAMS = 1000, 50  # as server/core.php
 
 
-def programs(path: str, log: AnomalyLog) -> dict[int, dict[str, Any]]:
-    """{device_id: {minutes, items: [{kind, name, memory_limit_mb}]}} of the programs to watch (program-settings.json)."""
+def _older(data: dict, version: tuple[int, int]) -> bool:
+    m = re.match(r'(\d+)\.(\d+)\.', str(data.get('contract_version')))
+    return bool(m) and (int(m.group(1)), int(m.group(2))) < version
+
+
+def thresholds(path: str, base: dict[str, TH.Value], log: AnomalyLog) -> dict[str, TH.Value]:
+    """Alert thresholds: those chosen in « Paramètres > Seuils d'alerte » (threshold-settings.json), `base` for the others."""
+    chosen = _object(_object(_read(path, log, 'thresholds.unreadable')).get('values'))
+    return {**base, **{k: tuple(v) for k, v in chosen.items() if TH.valid(k, v)}}
+
+
+def programs(path: str, log: AnomalyLog, minutes: int = P.DEFAULT_MINUTES) -> dict[int, dict[str, Any]]:
+    """{device_id: {minutes, common, items: [{kind, name, memory_limit_mb}]}} of the programs to watch (program-settings.json).
+    minutes: for the machines that have no delay of their own. Before 1.9.0, a machine nobody had set was written with 10."""
     data = _object(_read(path, log, 'programs.unreadable'))
     out = {}
     for text, v in list(_object(data.get('machines')).items())[:MAX_MACHINES]:
@@ -126,8 +139,9 @@ def programs(path: str, log: AnomalyLog) -> dict[int, dict[str, Any]]:
             good = isinstance(limit, int) and not isinstance(limit, bool) and limit > 0 and i['kind'] == 'process'
             items.append(dict(kind=i['kind'], name=name[: P.NAME_MAX], memory_limit_mb=limit if good else None))
         if re.fullmatch(r'[0-9]{1,9}', str(text)) and items:
-            minutes = _object(v).get('minutes')
-            out[int(text)] = dict(minutes=minutes if minutes in P.MINUTES else P.DEFAULT_MINUTES, items=items)
+            own = _object(v).get('minutes')
+            common = own not in P.MINUTES or (own == P.DEFAULT_MINUTES and _older(data, (1, 9)))
+            out[int(text)] = dict(minutes=minutes if common else own, common=common, items=items)
     return out
 
 
