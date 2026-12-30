@@ -185,6 +185,7 @@ Step by step, with the check of the archive and the way back: [docs/install.md](
 - [Short notice](docs/NOTICE.md), in French: the plugin on a LibreNMS already in service.
 - [Data sheet](docs/FICHE-TECHNIQUE.md), in French: versions, rights, network flows, devices, files, on one page.
 - User guide, in French: [docs/GUIDE.md](docs/GUIDE.md). [Release notes](CHANGELOG.md), in French.
+- How each alert is detected (data read, threshold, delay, limits), in French: [docs/DETECTION.md](docs/DETECTION.md).
 
 ## Contributing
 

@@ -9,7 +9,7 @@ import { link } from '../core/router.js';
 import { number, compare, portRanges } from '../core/format.js';
 import { pref } from '../core/prefs.js';
 import { icon, tileIcon } from '../core/icons.js';
-import { chip, deviceBadge, deviceName, proofLevel, unit, verdictButtons, deskButtons, ignorePortsButton } from '../components/ui.js';
+import { chip, howDetected, deviceBadge, deviceName, proofLevel, unit, verdictButtons, deskButtons, ignorePortsButton } from '../components/ui.js';
 import { outageToWatch, outageWatchCount, OUTAGE_THRESHOLDS } from '../components/faceplate.js';
 import { broadcast, followLink, loopLink, loopNotes, loopTodo, loopsToSee, restlessTrees, startedAt } from '../core/loops.js';
 import { treeAlert } from '../components/tree-alert.js';
@@ -490,6 +490,10 @@ function thresholds(open) {
   return '';
 }
 
+// Section of docs/DETECTION.md about a tile; the others list, they do not judge.
+const DETECTION = { loops: 'boucles', tree_changes: 'spanning-tree', errors: 'erreurs', outages: 'coupures-de-ports', unreachable: 'switch-injoignable', health: 'matériel-des-switchs',
+  desk_switch: 'switchs-non-suivis', slow_10: 'ports-lents-ou-chargés', slow_100: 'ports-lents-ou-chargés' };
+
 // { title, picture, help, body, count } of a detail; deviceTile: { type, name } for a tile of connected devices.
 export function detail(doc, endpoints, open, { picture, deviceTile, exportable, entityOrder, loops, ups, equipment }) {
   if (!open) return '';
@@ -511,10 +515,11 @@ export function detail(doc, endpoints, open, { picture, deviceTile, exportable, 
   else return '';
   const title = deviceTile ? deviceTile.name : t(`home.detail.${open}`);
   const help = followed ? t('home.help.ups') : deviceTile ? t('home.help.device') : open === 'free' ? t('home.help.free', { days: freeDays() }) : t(`home.help.${open}`);
+  const section = followed ? 'onduleurs' : DETECTION[open];
   const machines = deviceTile ? followedLink(equipment, deviceTile.type) : null;
   return html`<div class="detail-card">
     <div class="detail-title">${tileIcon(picture, 18)}<h2>${title}</h2><small>${part.count}</small>${thresholds(open)}
       ${exportable ? html`<button type="button" class="button small push" data-action="export">${icon('download', 14)}${t('common.export_csv')}</button>` : ''}</div>
-    <div class="detail-help">${help}${followed || open === 'tree_changes' ? '' : html` ${t('home.help.click_row')}`}</div>
+    <div class="detail-help">${help}${followed || open === 'tree_changes' ? '' : html` ${t('home.help.click_row')}`}${section ? html` ${howDetected(section)}` : ''}</div>
     ${machines ? html`<p class="eq-followed"><a class="ups-open" href="${machines.href}">${machines.text} →</a></p>` : ''}${part.body}</div>`;
 }

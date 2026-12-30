@@ -5,6 +5,10 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 
 ## 3.3.1 — en préparation
 
+- **Comment LibrePulse détecte** : une page explique chaque alerte en langage simple (boucles, spanning tree, erreurs, coupures, onduleurs,
+  équipements, programmes…) : ce qui est regardé dans LibreNMS, le seuil, le délai et les limites. Le lien « Comment c'est détecté ? » l'ouvre
+  au bon endroit depuis le détail des vignettes et « Santé du réseau ».
+- **Bilan du réseau** : le message de l'accueil revient chaque semaine, le lundi à partir de 6 h, au lieu d'une seule fois par navigateur.
 - **Vignette « Boucles »** : elle ne compte de nouveau que les boucles. Les signaux du spanning tree, qui prenaient sa place, ont leur propre
   vignette, « Réorganisations du réseau » : elle paraît toute seule tant que l'alerte dure, avec les étapes pour trouver la cause.
 

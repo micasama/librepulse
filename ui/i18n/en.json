@@ -23,6 +23,7 @@
   "health": "Network health"
  },
  "common": {
+  "how_detected": "How is it detected? (in French)",
   "unknown": "unknown",
   "loading": "Loading…",
   "close": "Close",
@@ -928,7 +929,10 @@
    "uncounted": "LibreNMS has no broadcast counter for these switches: a storm cannot be seen."
   },
   "health_note": {
-   "title": "The first report on the network is ready.",
+   "title": {
+    "first": "The first report on the network is ready.",
+    "weekly": "This week's report on the network is ready."
+   },
    "fix": {
     "one": "{count} point to fix",
     "other": "{count} points to fix"
@@ -943,7 +947,8 @@
    },
    "good": "Everything is in order",
    "see": "See the report",
-   "later": "Later"
+   "later": "Later",
+   "later_help": "The message comes back on Monday morning"
   }
  },
  "boards": {

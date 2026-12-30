@@ -23,6 +23,7 @@
   "health": "Santé du réseau"
  },
  "common": {
+  "how_detected": "Comment c'est détecté ?",
   "unknown": "inconnu",
   "loading": "Chargement…",
   "close": "Fermer",
@@ -928,7 +929,10 @@
    "uncounted": "LibreNMS n'a aucun compteur de broadcast pour ces switchs : une tempête ne peut pas être vue."
   },
   "health_note": {
-   "title": "Le premier bilan du réseau est prêt.",
+   "title": {
+    "first": "Le premier bilan du réseau est prêt.",
+    "weekly": "Le bilan du réseau de la semaine est prêt."
+   },
    "fix": {
     "one": "{count} point à corriger",
     "other": "{count} points à corriger"
@@ -943,7 +947,8 @@
    },
    "good": "Tout est en ordre",
    "see": "Voir le bilan",
-   "later": "Plus tard"
+   "later": "Plus tard",
+   "later_help": "Le message revient lundi matin"
   }
  },
  "boards": {
