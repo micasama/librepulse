@@ -1186,6 +1186,18 @@ class Scenario:
         self.walk(printer, life, [(f'.{life}.1.1', 41260)])
         canon = ((101, 41260), (108, 9410), (122, 850), (123, 31000), (201, 15520), (301, 25740))
         self.walk(printer, pages, [(f'.{pages}.{n}', v) for n, v in canon])
+        # what it says of its parts: some of the belt is left (-3); the fixing assembly is to be replaced
+        left, said = '1.3.6.1.2.1.43.11.1.1.9', '1.3.6.1.2.1.43.18.1.1'
+        self.walk(
+            printer, left, [(f'.{left}.1.{i}', v) for i, v in ((0, 62), (1, 7), (2, 6), (5, 0), (6, 34), (7, -3))]
+        )
+        alerts = (
+            (4, 'marker(10)', 'input(8)'),
+            (5, 1, 2),
+            (7, 'other(1)', 'inputMediaSupplyEmpty(808)'),
+            (8, 'Replace the fixing assembly', 'Drawer 2 is empty'),
+        )
+        self.walk(printer, said, [(f'.{said}.{c}.1.{n}', v) for c, *row in alerts for n, v in enumerate(row, 1)])
         for i, (kind, descr, left) in enumerate(
             (
                 ('toner', 'Canon Black Toner', 62),
@@ -1193,6 +1205,9 @@ class Scenario:
                 ('wasteToner', 'Waste Toner Box', 6),
                 ('input', 'Drawer 1', 50),
                 ('input', 'Drawer 2', 0),
+                ('opc', 'Black Drum Unit', 0),
+                ('fuser', 'Fixing Assembly', 34),
+                ('transferUnit', 'Transfer Belt', 50),
             )
         ):
             db.add(

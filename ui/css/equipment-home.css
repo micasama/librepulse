@@ -106,3 +106,14 @@
 .ct .site td { font-weight: 700; padding-top: 16px; border: 0; }
 .ct .sub td { font-weight: 600; background: rgba(79, 140, 255, .09); }
 .ct tfoot td { font-weight: 700; font-size: 15px; border-top: 2px solid var(--accent); padding-top: 11px; }
+
+/* wear parts of the printers */
+.wear tbody { border-left: 4px solid transparent; }
+.wear .machine td { font-weight: 650; padding-top: 14px; border-top: 1px solid var(--border); } .wear .machine span { font-weight: 400; color: var(--muted); font-size: 12.5px; }
+.wear .machine span.remark { color: var(--critical); }
+.wear tr:not(.machine) td { border-top: 0; } .wear .good td { color: var(--muted); font-size: 12.5px; }
+.wear-critical { border-left-color: var(--critical) !important; background: rgba(248, 113, 113, .10); } .wear-warning { border-left-color: var(--warning) !important; background: rgba(251, 191, 36, .08); }
+.wear-kinds { max-width: 720px; } .ct .is-critical { color: var(--critical); font-weight: 700; } .ct .is-warning { color: var(--warning); font-weight: 700; } .ct .is-info { color: var(--info); }
+[data-theme="light"] :is(.ct .is-critical, .wear .machine span.remark, .fw-stat.critical b) { color: #b91c1c; } [data-theme="light"] .ct .is-warning { color: #a16207; }
+.fw-stat.critical b { color: var(--critical); }
+.pr-worn p { margin: 0 0 6px; padding: 7px 10px; border-left: 4px solid transparent; border-radius: 8px; } .pr-worn span:not(.chip) { color: var(--muted); }

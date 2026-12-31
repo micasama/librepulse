@@ -25,7 +25,7 @@ export async function loadEquipment() {
   try {
     const doc = await loadOptional('equipment');
     if (!doc || !Array.isArray(doc.equipment)) return null;
-    return { ...doc, equipment: doc.equipment.map((m) => withChoices({ ...SINCE_1_6, programs: null, pages: null, ...m, reasons: m.reasons.map((r) => ({ ...r, since: since(m, r) })) }, describe)) };
+    return { ...doc, equipment: doc.equipment.map((m) => withChoices({ ...SINCE_1_6, programs: null, pages: null, wear: null, ...m, reasons: m.reasons.map((r) => ({ ...r, since: since(m, r) })) }, describe)) };
   } catch (error) {
     if (!(error instanceof DataError)) throw error;
     return null;
@@ -60,7 +60,7 @@ export function machineHealth(m) {
   return { level: levelOf(m.alert), text: t(`equipment.health.${m.detailed || m.alert !== 'unknown' ? m.alert : 'ping'}`) };
 }
 
-const REASONS = ['offline', 'card_offline', 'disk', 'array', 'supply', 'fan', 'module', 'processor', 'sectors', 'endurance', 'temperature', 'volume', 'licences', 'toner', 'waste_toner', 'paper', 'state', 'program', 'program_memory', 'software'];
+const REASONS = ['offline', 'card_offline', 'disk', 'array', 'supply', 'fan', 'module', 'processor', 'sectors', 'endurance', 'temperature', 'volume', 'licences', 'toner', 'waste_toner', 'worn_part', 'paper', 'state', 'program', 'program_memory', 'software'];
 // « 1 disque en défaut : Disk 3 »
 export function reasonText(reason) {
   if (!REASONS.includes(reason.code)) return reason.code;

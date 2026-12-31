@@ -871,7 +871,7 @@ class LibreNMS:
         """Toners, drums and paper trays of a printer: rows of `printer_supplies`."""
         if not self.schema.feature_on('consumables'):
             return []
-        cols = self._columns('printer_supplies', ('supply_type', 'supply_descr', 'supply_current'))
+        cols = self._columns('printer_supplies', ('supply_type', 'supply_descr', 'supply_current', 'supply_index'))
         return self.db.rows(
             f'SELECT {cols} FROM printer_supplies WHERE device_id = %s ORDER BY supply_type, supply_descr, supply_id',
             [int(device_id)],

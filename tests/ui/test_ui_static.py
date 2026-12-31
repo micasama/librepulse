@@ -112,6 +112,13 @@ COPY_FIELDS = [
     *(k + end for k in ('mono', 'low', 'colour', 'total') for end in ('', '_start', '_end')),
 ]
 DYNAMIC_KEYS = {
+    'parts.kind': ['drum', 'fuser', 'transfer', 'developer', 'roller', 'kit', 'waste', 'other'],
+    'parts.state': ['fault', 'replace', 'soon', 'check', 'unknown', 'ok'],
+    'parts.count': ['critical', 'warning', 'info', 'ok'],
+    'parts.printers': ['critical', 'warning', 'info', 'ok'],
+    'parts.col': [
+        *('site', 'location', 'printer', 'model', 'serial', 'address', 'kind', 'part', 'state', 'left', 'message')
+    ],
     'copies.kind': ['mono', 'low', 'colour', 'total'],
     'copies.short': ['mono', 'low', 'colour'],
     'copies.price': ['mono', 'low', 'colour'],

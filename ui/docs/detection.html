@@ -495,6 +495,11 @@ ne donne pas les mêmes mesures : ce qui n'est pas lu n'est pas jugé. LibreNMS 
 <td>orange</td>
 </tr>
 <tr>
+<td>Pièce d'usure (tambour, four, courroie, rouleau…)</td>
+<td>l'imprimante demande de la remplacer ou la dit en panne, ou son niveau est descendu à 0 %</td>
+<td>orange</td>
+</tr>
+<tr>
 <td>Papier</td>
 <td>bac vide (sauf le bac manuel)</td>
 <td>orange</td>
@@ -507,11 +512,16 @@ ne donne pas les mêmes mesures : ce qui n'est pas lu n'est pas jugé. LibreNMS 
 </tbody>
 </table>
 <p><strong>Délai</strong> : 5 à 10 minutes. <strong>Limites</strong> : sans limite de température dans LibreNMS, aucune alerte de température. Un processeur ou une mémoire très
-occupés sont affichés, jamais signalés. Le niveau des tambours est montré sans alerte : les marques ne s'accordent pas sur ce que veut dire 0 %.</p>
+occupés sont affichés, jamais signalés.</p>
 <p><strong>Le bac de toner usagé</strong> recueille le toner tombé à côté de la feuille. Plein, il arrête l'imprimante. La plupart des imprimantes donnent la place
 qui reste, quelques-unes le remplissage. LibrePulse retient le sens dans lequel le chiffre bouge et affiche toujours la place libre. Quand il
 hésite, ou si l'imprimante répond 0 % depuis le premier jour, il montre le chiffre sans alerte. Au début, un bac presque vide d'une imprimante
 qui compte à l'envers peut être signalé à tort : « Ignorer » retire l'alerte.</p>
+<p><strong>Les pièces d'usure</strong> sont celles qui s'abîment avec les pages : tambours, four (unité de fusion), courroie de transfert, développeur, rouleaux, kit
+d'entretien. LibrePulse croise deux sources : les niveaux lus par LibreNMS, et les messages que l'imprimante affiche sur son écran, relus environ
+une fois par heure. Les marques ne s'accordent pas sur le sens des niveaux : pour l'une 0 % veut dire « à changer », pour une autre « toute neuve ».
+Un niveau très bas que rien n'explique est donc montré « à vérifier », sans alerte, jusqu'à ce que le chiffre bouge ou que l'imprimante en parle.
+<code>PAGE_COUNTERS = no</code> coupe la lecture des messages : il ne reste que les niveaux.</p>
 <h2 id="d-programmes">Programmes</h2>
 <p><strong>Ce qui est regardé</strong> : les services Windows et processus que vous avez cochés, relus toutes les 5 minutes, et les logiciels installés, relus
 une fois par jour.</p>

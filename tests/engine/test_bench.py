@@ -121,12 +121,27 @@ class Bench(unittest.TestCase):
             [
                 ('toner', 'black', 62, 'ok'),
                 ('toner', 'cyan', 7, 'warning'),
+                ('drum', 'black', 0, 'unknown'),
                 ('waste', '', 6, 'warning'),
                 ('paper', '', 50, 'ok'),
                 ('paper', '', 0, 'warning'),
+                ('other', '', 34, 'unknown'),
+                ('other', '', 50, 'unknown'),
             ],
         )
-        self.assertEqual([r['code'] for r in found['printer-1']['reasons']], ['toner', 'waste_toner', 'paper'])
+        self.assertEqual(
+            [r['code'] for r in found['printer-1']['reasons']], ['toner', 'waste_toner', 'paper', 'worn_part']
+        )
+        self.assertEqual(
+            [(p['kind'], p['left_percent'], p['state'], p['message']) for p in found['printer-1']['wear']['parts']],
+            [
+                ('fuser', 34, 'replace', 'Replace the fixing assembly'),
+                ('waste', 6, 'soon', ''),
+                ('drum', None, 'check', ''),
+                ('transfer', None, 'ok', ''),
+            ],
+        )
+        self.assertEqual([found[n]['wear'] for n in ('srv-1', 'prn-hall')], [None, None])
         self.assertEqual(
             set(found), {'srv-1', 'host-1', 'srv-ping', 'nas-1', 'wlc-1', 'srv-files', 'printer-1', *others}
         )

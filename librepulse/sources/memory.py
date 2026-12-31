@@ -29,7 +29,7 @@ from typing import Any
 
 from ..anomalies import AnomalyLog
 
-ARP, ACTIVITY, AP_PLACES, DNS_CACHE, NEIGHBOURS, SNMP, TRAFFIC, LOOPS, HEALTH, PROGRAMS, THRESHOLDS, WASTE = (
+ARP, ACTIVITY, AP_PLACES, DNS_CACHE, NEIGHBOURS, SNMP, TRAFFIC, LOOPS, HEALTH, PROGRAMS, THRESHOLDS, WASTE, PARTS = (
     'arp.json',
     'port-activity.json',
     'ap-places.json',
@@ -42,6 +42,7 @@ ARP, ACTIVITY, AP_PLACES, DNS_CACHE, NEIGHBOURS, SNMP, TRAFFIC, LOOPS, HEALTH, P
     'programs.json',
     'thresholds.json',
     'waste-boxes.json',
+    'printer-parts.json',
 )
 
 
@@ -136,6 +137,28 @@ def _waste(d: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _parts(d: dict[str, Any]) -> dict[str, Any]:
+    def alert(v: Any) -> bool:
+        return (
+            isinstance(v, dict)
+            and all(type(v.get(k)) is int for k in ('group', 'index', 'code'))
+            and isinstance(v.get('text'), str)
+        )
+
+    return {
+        k: dict(
+            read_at=v['read_at'],
+            levels={i: n for i, n in v['levels'].items() if type(n) is int},
+            alerts=[a for a in v['alerts'] if alert(a)],
+        )
+        for k, v in d.items()
+        if isinstance(v, dict)
+        and type(v.get('read_at')) is int
+        and isinstance(v.get('levels'), dict)
+        and isinstance(v.get('alerts'), list)
+    }
+
+
 CLEAN: dict[str, Callable[[Any], Any]] = {
     ARP: lambda d: {
         k: v
@@ -164,6 +187,7 @@ CLEAN: dict[str, Callable[[Any], Any]] = {
     PROGRAMS: _programs,
     THRESHOLDS: _thresholds,
     WASTE: _waste,
+    PARTS: _parts,
     TRAFFIC: lambda d: {
         'points': [p for p in _list(d.get('points')) if isinstance(p, dict) and isinstance(p.get('t'), int)]
     },

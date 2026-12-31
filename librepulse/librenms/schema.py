@@ -320,7 +320,12 @@ TABLES = [
         ),
     ),
     Table('hrSystem', 'host_activity', dict(device_id=R, hrSystemNumUsers=R, hrSystemProcesses=R)),
-    Table('printer_supplies', 'consumables', dict(device_id=R, supply_type=R, supply_descr=R, supply_current=R)),
+    Table(
+        'printer_supplies',
+        'consumables',
+        dict(device_id=R, supply_type=R, supply_descr=R, supply_current=R, supply_index=OPT),
+        dict(supply_index='an alert of a printer is tied to its part by its text only'),
+    ),
     Table('locations', 'locations', dict(id=R, location=R)),
     Table('vendor_ouis', 'vendors', dict(oui=R, vendor=R)),
     Table('access_points', 'wifi_controllers', dict(device_id=R)),

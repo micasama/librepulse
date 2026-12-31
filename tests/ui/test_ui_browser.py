@@ -90,6 +90,8 @@ VIEWS = [
     '#/equipment/72',
     '#/equipment/gone',
     '#/copies',
+    '#/parts',
+    '#/parts?show=watch&site=-',
     '#/copies?from=2026-11-01&to=2026-11-30&by=location',
     '#/equipment?kind=storage',
     '#/equipment?kind=system',
@@ -1987,6 +1989,52 @@ class Browser(unittest.TestCase):
             saved[-1], dict(mono=0.004, low=0.02, colour=0.04), 'an administrator saves them for everybody'
         )
         self.visit(page, '#/equipment/28')
+        self.assertIsNone(page.evaluate('window.__xss'))
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_wear_parts_of_the_printers(self):
+        """The printers with a part to replace come first and stand out; the report says what to buy."""
+        page = self.page('fr-FR')
+        with open(os.path.join(self.data, 'equipment.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        one = next(m for m in doc['equipment'] if m['device_id'] == 28)
+        drum = dict(name='Drum', kind='drum', colour='', left_percent=80, percent=80, state='ok', message='')
+        good = json.loads(json.dumps(one)) | dict(device_id=29, name='a-printer', reasons=[], health='ok')
+        good['wear'] = dict(read_at=None, parts=[drum])
+        good['members'][0] |= dict(device_id=29, name='a-printer')
+        trap = json.loads(json.dumps(good)) | dict(device_id=30, name='b-printer', wear=dict(read_at=None, parts=[]))
+        trap['members'][0] |= dict(device_id=30, name='b-printer')
+        one['wear']['parts'][0]['message'] = TRAP
+        doc['equipment'] += [good, trap]
+        page.route(re.compile(r'/data/equipment\.json'), lambda route: route.fulfill(json=doc))
+        self.visit(page, '#/equipment/28')
+        self.assertIn(TRAP, page.inner_text('.pr-worn .wear-critical'))
+        self.assertIn("1 pièce d'usure à changer : Fixing Assembly", page.inner_text('.ups-head'))
+        page.click('.pr-worn a')
+        printers = page.locator('.wear tbody')
+        expect(printers).to_have_count(2)
+        self.assertEqual(printers.first.get_attribute('class'), 'wear-critical')
+        self.assertIn('printer-1', printers.first.inner_text())
+        self.assertIn('À vérifier', printers.first.inner_text())
+        self.assertIn('Drum 80', printers.nth(1).inner_text())
+        self.assertEqual(page.locator('.fw-stat b').all_inner_texts(), ['1', '0', '0', '1'])
+        self.assertIn('1 imprimante sans information', page.inner_text('#parts-none'))
+        with page.expect_download() as got:
+            page.click('[data-export="csv"]')
+        with open(got.value.path(), encoding='utf-8-sig') as f:
+            self.assertIn('Fixing Assembly;À changer;34;', f.read())
+        with page.expect_download() as got:
+            page.click('[data-export="excel"]')
+        with zipfile.ZipFile(got.value.path()) as book:
+            self.assertIn('Fixing Assembly', book.read('xl/worksheets/sheet1.xml').decode())
+        page.select_option('#parts-show', 'watch')
+        expect(printers).to_have_count(1)
+        self.assertIn('show=watch', page.url)
+        page.click('[data-export="print"]')
+        paper = page.frame_locator('#export-frame').locator('.copies')
+        expect(paper.locator('.wear-critical')).to_have_count(1)
+        self.assertIn('Four (unité de fusion)', paper.inner_text())
         self.assertIsNone(page.evaluate('window.__xss'))
         self.assertEqual(page.problems, [])
         page.context.close()

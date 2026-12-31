@@ -4695,6 +4695,10 @@
    "software": {
     "one": "{count} logiciel absent",
     "other": "{count} logiciels absents"
+   },
+   "worn_part": {
+    "one": "{count} pièce d'usure à changer",
+    "other": "{count} pièces d'usure à changer"
    }
   },
   "reason_names": "{reason} : {names}",
@@ -5876,6 +5880,93 @@
    "prints": "Dont impressions",
    "amount": "Montant (€)",
    "remarks": "Remarques"
+  }
+ },
+ "parts": {
+  "title": "Pièces d'usure",
+  "about": "Tambours, fours, courroies, rouleaux : ce qui est à changer",
+  "all": "Toutes les imprimantes",
+  "file": "pieces-usure",
+  "subtitle": {
+   "one": "{count} imprimante suivie",
+   "other": "{count} imprimantes suivies"
+  },
+  "intro": "Les pièces qui s'abîment avec les pages, et les imprimantes à dépanner en premier.",
+  "part": "Pièce",
+  "state_title": "État",
+  "left": "Reste",
+  "message": "Ce que dit l'imprimante",
+  "says": "elle dit {value} %",
+  "offline": "ne répond plus : derniers chiffres connus",
+  "good": "En bon état : {list}",
+  "by_kind": "Par type de pièce",
+  "by_printer": "Par imprimante",
+  "show": "Afficher",
+  "show_all": "Toutes les pièces",
+  "show_watch": "Seulement à changer ou bientôt",
+  "kind": {
+   "drum": "Tambour",
+   "fuser": "Four (unité de fusion)",
+   "transfer": "Courroie de transfert",
+   "developer": "Développeur",
+   "roller": "Rouleau",
+   "kit": "Kit d'entretien",
+   "waste": "Bac de toner usagé",
+   "other": "Autre pièce"
+  },
+  "state": {
+   "fault": "En panne",
+   "replace": "À changer",
+   "soon": "Bientôt à changer",
+   "check": "À vérifier",
+   "unknown": "Non jugé",
+   "ok": "Bon état"
+  },
+  "count": {
+   "critical": "À changer",
+   "warning": "Bientôt",
+   "info": "À vérifier",
+   "ok": "Bon état"
+  },
+  "printers": {
+   "critical": {
+    "one": "imprimante avec une pièce à changer",
+    "other": "imprimantes avec une pièce à changer"
+   },
+   "warning": {
+    "one": "à prévoir bientôt",
+    "other": "à prévoir bientôt"
+   },
+   "info": {
+    "one": "à vérifier",
+    "other": "à vérifier"
+   },
+   "ok": {
+    "one": "sans souci",
+    "other": "sans souci"
+   }
+  },
+  "legend": "« À vérifier » : l'imprimante donne un chiffre très bas sans dire si la pièce est usée ou neuve, les marques ne comptent pas toutes dans le même sens. Son écran ou sa page web le dit. LibrePulse tranche seul quand le chiffre a bougé.",
+  "none": {
+   "one": "{count} imprimante sans information",
+   "other": "{count} imprimantes sans information"
+  },
+  "none_help": "Elles ne donnent aucune pièce d'usure en SNMP, ou sont suivies seulement par ping.",
+  "nothing": "Aucune pièce d'usure n'est connue.",
+  "nothing_help": "Il faut que LibreNMS suive les imprimantes en SNMP et lise leurs consommables.",
+  "all_good": "Rien à changer pour l'instant.",
+  "col": {
+   "site": "Site",
+   "location": "Lieu",
+   "printer": "Imprimante",
+   "model": "Modèle",
+   "serial": "Numéro de série",
+   "address": "Adresse",
+   "kind": "Type de pièce",
+   "part": "Nom de la pièce",
+   "state": "État",
+   "left": "Reste (%)",
+   "message": "Message de l'imprimante"
   }
  }
 }

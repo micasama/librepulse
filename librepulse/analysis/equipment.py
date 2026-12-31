@@ -564,6 +564,7 @@ def machine(
     m['reasons'] = reasons(m, volume)
     m['programs'] = None
     m['pages'] = None
+    m['wear'] = None
     return with_health(m)
 
 
@@ -575,6 +576,10 @@ def with_health(m: dict[str, Any]) -> dict[str, Any]:
 def add_programs(m: dict[str, Any], programs: dict[str, Any], found: Iterable[tuple[str, str, list[str]]]) -> None:
     """The watched programs of a machine (analysis/programs.py) and what they add to its reasons."""
     m['programs'] = programs
+    add_reasons(m, found)
+
+
+def add_reasons(m: dict[str, Any], found: Iterable[tuple[str, str, list[str]]]) -> None:
     m['reasons'] += [reason(code, level, names) for code, level, names in found]
     m['reasons'].sort(key=lambda r: SEVERITY.index(r['level']))
     with_health(m)

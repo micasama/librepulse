@@ -74,7 +74,7 @@ and `load_limit` (`ups.json`) are the limits really used, the common ones of Lib
 Added in 1.10.0 (LibrePulse 3.3.2): threshold `waste_toner`; `room_percent` of a consumable and reason `waste_toner` (`equipment.json`).
 
 Added in 1.11.0 (LibrePulse 3.3.2): document `page_counters`; `pages` of a machine (`equipment.json`); `copy_prices` in the values of
-`settings.json` (read by the page only).
+`settings.json` (read by the page only). `wear` and reason `worn_part` of a machine (`equipment.json`).
 
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.
@@ -205,6 +205,11 @@ prove a real machine. `ports[].slot` is the PCI bus: it groups the ports of one 
 `warning` from 10 % of room left (`room_percent`). The Printer-MIB gives the room left, some printers how full the box is: the engine
 remembers which way the number goes (`waste-boxes.json`). Until it is sure, or for a 0 that never moved, `room_percent` is null and the
 level `unknown`.
+
+**Wear parts** (`wear` of a printer) — the levels LibreNMS keeps, and what the printer says itself: the alerts of its screen (`prtAlertTable`)
+and the raw level of its supplies, read with the page counters and kept in `printer-parts.json`. The code of an alert is trusted first, then its
+text when the code says nothing. A level alone gives `replace` or `soon` only once it was seen going down; before that a very low one is `check`.
+Only `fault` and `replace` make the reason `worn_part`. `librepulse/analysis/printer_parts.py`.
 
 **Page counters** (`page-counters.json`, `pages` of a machine) — read about once an hour by `lnms snmp:walk`, at most 20 printers per run
 (`librepulse/sources/page_counters.py`). `total` is the counter of the Printer-MIB; `mono`, `low` and `colour` come from the tables of

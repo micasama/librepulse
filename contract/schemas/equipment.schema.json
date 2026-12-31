@@ -178,6 +178,7 @@
           "state",
           "toner",
           "waste_toner",
+          "worn_part",
           "paper",
           "program",
           "program_memory",
@@ -1336,6 +1337,110 @@
        "copies",
        "prints",
        "month"
+      ]
+     },
+     "wear": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "additionalProperties": false,
+      "description": "wear parts of a printer, the worst first, since 1.11.0; null: not a printer, or nothing known",
+      "properties": {
+       "read_at": {
+        "anyOf": [
+         {
+          "$ref": "common.schema.json#/$defs/unix_time"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "when the printer said it by itself; null: levels of LibreNMS only"
+       },
+       "parts": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "name": {
+           "type": "string",
+           "description": "as the printer names it; empty: known by its message only"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "drum",
+            "fuser",
+            "transfer",
+            "developer",
+            "roller",
+            "kit",
+            "waste",
+            "other"
+           ]
+          },
+          "colour": {
+           "type": "string",
+           "enum": [
+            "black",
+            "cyan",
+            "magenta",
+            "yellow",
+            ""
+           ]
+          },
+          "left_percent": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "minimum": 0,
+           "maximum": 100,
+           "description": "what is left of its life, or room in a waste box; null: it cannot be told"
+          },
+          "percent": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "minimum": 0,
+           "maximum": 100,
+           "description": "the figure of the printer; null: it gives none"
+          },
+          "state": {
+           "type": "string",
+           "enum": [
+            "fault",
+            "replace",
+            "soon",
+            "check",
+            "unknown",
+            "ok"
+           ],
+           "description": "check: a very low figure that nothing explains; unknown: no figure to judge"
+          },
+          "message": {
+           "type": "string",
+           "description": "what the printer says of it, in its own language; empty: nothing"
+          }
+         },
+         "required": [
+          "name",
+          "kind",
+          "colour",
+          "left_percent",
+          "percent",
+          "state",
+          "message"
+         ]
+        }
+       }
+      },
+      "required": [
+       "read_at",
+       "parts"
       ]
      }
     },

@@ -38,6 +38,7 @@ const VIEWS = {
   ups: () => import('./views/equipment.js'),
   equipment: () => import('./views/equipment.js'),
   copies: () => import('./views/copies.js'),
+  parts: () => import('./views/parts.js'),
   vlans: () => import('./views/vlans.js'),
   networks: () => import('./views/networks.js'),
   traffic: () => import('./views/traffic.js'),

@@ -405,6 +405,19 @@ Sous chaque nombre, le compteur du début et celui de la fin permettent de véri
 - **Imprimante remplacée** : un compteur qui recule, ou un autre numéro de série, commence un nouveau compte. Les pages des deux sont additionnées.
 - **Qui a imprimé** n'est pas connu : les compteurs sont ceux de la machine, pas des personnes.
 
+### Suivre les pièces d'usure des imprimantes
+
+**Équipements › Imprimantes › Pièces d'usure** réunit les tambours, fours, courroies, rouleaux, kits d'entretien et bacs de toner usagé.
+
+- **En rouge, en premier** : les imprimantes avec une pièce à changer ou en panne. Elles sont aussi « à surveiller » dans Équipements.
+- **En orange** : une pièce à prévoir bientôt (10 % ou moins).
+- **À vérifier** : l'imprimante donne un chiffre très bas sans dire si la pièce est usée ou neuve. Regarder son écran ou sa page web. LibrePulse
+  tranche seul quand le chiffre a bougé.
+- **Par type de pièce** : combien en commander. **Imprimer ou PDF**, **Excel** ou **CSV** sortent le rapport, pour tous les sites ou un seul.
+
+« Ce que dit l'imprimante » est le message affiché sur son écran, dans sa langue, relu environ une fois par heure. Toutes les marques ne donnent pas
+toutes leurs pièces : une imprimante sans information est listée en bas de la page.
+
 ### Tableaux de bord par utilisateur
 
 ![Mon tableau de bord](captures/tableaux.png)

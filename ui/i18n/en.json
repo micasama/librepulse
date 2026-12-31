@@ -4695,6 +4695,10 @@
    "software": {
     "one": "{count} software missing",
     "other": "{count} software missing"
+   },
+   "worn_part": {
+    "one": "{count} worn part to replace",
+    "other": "{count} worn parts to replace"
    }
   },
   "reason_names": "{reason}: {names}",
@@ -5876,6 +5880,93 @@
    "prints": "Of which prints",
    "amount": "Amount (€)",
    "remarks": "Remarks"
+  }
+ },
+ "parts": {
+  "title": "Wear parts",
+  "about": "Drums, fusers, belts, rollers: what is to be replaced",
+  "all": "All the printers",
+  "file": "wear-parts",
+  "subtitle": {
+   "one": "{count} printer followed",
+   "other": "{count} printers followed"
+  },
+  "intro": "The parts that wear out with the pages, and the printers to repair first.",
+  "part": "Part",
+  "state_title": "State",
+  "left": "Left",
+  "message": "What the printer says",
+  "says": "it says {value}%",
+  "offline": "does not answer any more: last known figures",
+  "good": "In good condition: {list}",
+  "by_kind": "By kind of part",
+  "by_printer": "By printer",
+  "show": "Show",
+  "show_all": "All the parts",
+  "show_watch": "Only to replace, or soon",
+  "kind": {
+   "drum": "Drum",
+   "fuser": "Fuser",
+   "transfer": "Transfer belt",
+   "developer": "Developer",
+   "roller": "Roller",
+   "kit": "Maintenance kit",
+   "waste": "Waste toner box",
+   "other": "Other part"
+  },
+  "state": {
+   "fault": "Faulty",
+   "replace": "To replace",
+   "soon": "To replace soon",
+   "check": "To check",
+   "unknown": "Not judged",
+   "ok": "Good"
+  },
+  "count": {
+   "critical": "To replace",
+   "warning": "Soon",
+   "info": "To check",
+   "ok": "Good"
+  },
+  "printers": {
+   "critical": {
+    "one": "printer with a part to replace",
+    "other": "printers with a part to replace"
+   },
+   "warning": {
+    "one": "to plan for soon",
+    "other": "to plan for soon"
+   },
+   "info": {
+    "one": "to check",
+    "other": "to check"
+   },
+   "ok": {
+    "one": "without trouble",
+    "other": "without trouble"
+   }
+  },
+  "legend": "“To check”: the printer gives a very low figure without saying whether the part is worn or new, as the brands do not all count the same way. Its screen or its web page tells. LibrePulse decides by itself once the figure has moved.",
+  "none": {
+   "one": "{count} printer without information",
+   "other": "{count} printers without information"
+  },
+  "none_help": "They give no wear part by SNMP, or are followed by ping only.",
+  "nothing": "No wear part is known.",
+  "nothing_help": "LibreNMS must follow the printers by SNMP and read their supplies.",
+  "all_good": "Nothing to replace for now.",
+  "col": {
+   "site": "Site",
+   "location": "Place",
+   "printer": "Printer",
+   "model": "Model",
+   "serial": "Serial number",
+   "address": "Address",
+   "kind": "Kind of part",
+   "part": "Name of the part",
+   "state": "State",
+   "left": "Left (%)",
+   "message": "Message of the printer"
   }
  }
 }
