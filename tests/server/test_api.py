@@ -648,7 +648,7 @@ class Api(unittest.TestCase):
         java = item('process', 'java.exe', 6144)
         self.assertEqual(send({'72': dict(minutes=10, items=[item(), java, item()])}), 200)
         doc = saved()
-        self.assertEqual((doc['document'], doc['contract_version']), ('program_settings', '1.10.0'))
+        self.assertEqual((doc['document'], doc['contract_version']), ('program_settings', '1.11.0'))
         self.assertEqual(doc['machines'], {'72': dict(minutes=10, items=[item(), java])})
         # one machine at a time: the others stay
         self.assertEqual(send({'9': dict(minutes=5, items=[item(name='Écoute')])}), 200)

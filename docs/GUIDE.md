@@ -35,8 +35,8 @@ sudo ./install.sh --precheck            # ajouter --plugin pour la version plugi
 ```
 
 Le logiciel lit la base de LibreNMS toutes les 5 minutes, au rythme de ses relevés : il ne parle à aucun switch. Seul
-LibreNMS le fait : pour l'état PoE et les programmes des serveurs (`lnms snmp:walk`, lecture seule, réglages `POE` et
-`PROGRAMS`), pendant une boucle pour quelques ports (`lnms snmp:get`, lecture seule, réglage `LOOP_WATCH`), et quand un
+LibreNMS le fait : pour l'état PoE, les programmes des serveurs et le compteur de pages des imprimantes (`lnms snmp:walk`, lecture
+seule, réglages `POE`, `PROGRAMS` et `PAGE_COUNTERS`), pendant une boucle pour quelques ports (`lnms snmp:get`, lecture seule, réglage `LOOP_WATCH`), et quand un
 administrateur le demande
 (« Rafraîchir les MAC », [Maintenance LibreNMS](#maintenance-librenms)).
 
@@ -379,6 +379,29 @@ et ses logiciels installés, lus par LibreNMS en SNMP, sans agent à installer. 
 
 ![Choisir quoi surveiller](captures/programmes-choix.png)
 
+### Refacturer les copies
+
+**Équipements › Imprimantes › Relevé des copies** compte les pages faites par chaque imprimante entre deux dates, site par site.
+
+1. Choisir la période : « Ce mois-ci », « Le mois dernier », « Cette année », ou deux dates.
+2. Écrire le prix d'une page en noir et blanc et en couleur. Le montant se calcule tout seul. Le prix choisi par un administrateur est gardé
+   pour tout le monde.
+3. Choisir un site pour ne sortir que le sien, puis **Imprimer ou PDF**, **Excel** ou **CSV**.
+
+Sous chaque nombre, le compteur du début et celui de la fin permettent de vérifier sur l'écran de l'imprimante.
+
+- **D'où viennent les chiffres** : des compteurs de l'imprimante elle-même, lus par LibreNMS en SNMP environ une fois par heure. LibrePulse garde
+  le dernier relevé de chaque jour pendant 400 jours, puis celui de la fin de chaque mois pendant trois ans.
+- **Rien avant l'installation** : une imprimante ne dit pas ce qu'elle avait compté le mois dernier. La mention « compté depuis le… » signale
+  une période commencée avant le premier relevé.
+- **Noir et couleur** : chaque marque les compte à sa façon. LibrePulse les montre seulement quand leur somme retombe sur le total ; sinon,
+  l'imprimante n'a que son total et aucun montant.
+- **Couleur faible** : des pages avec très peu de couleur, que certaines marques comptent à part. Laissé vide, son prix est celui de la couleur :
+  regarder le contrat de location.
+- **Le site** est celui du switch où l'imprimante est branchée. Si LibreNMS connaît le lieu des imprimantes, « Regrouper par » permet de l'utiliser.
+- **Imprimante remplacée** : un compteur qui recule, ou un autre numéro de série, commence un nouveau compte. Les pages des deux sont additionnées.
+- **Qui a imprimé** n'est pas connu : les compteurs sont ceux de la machine, pas des personnes.
+
 ### Tableaux de bord par utilisateur
 
 ![Mon tableau de bord](captures/tableaux.png)
@@ -524,6 +547,7 @@ redémarrer. Les principales clés :
 | `END_DEVICE_NEIGHBOURS` | début des noms LLDP/CDP d'appareils qui ne sont pas des équipements réseau |
 | `POE`, `POE_MINUTES` | lecture de l'état PoE par LibreNMS, et son intervalle |
 | `PROGRAMS` | lecture des services, processus et logiciels des serveurs par LibreNMS (`no` : rien n'est lu ni surveillé) |
+| `PAGE_COUNTERS` | lecture du compteur de pages des imprimantes par LibreNMS, environ une fois par heure (`no` : rien n'est lu, l'historique reste) |
 | `BROADCAST_STORM` | broadcast reçu par un port, en paquets par seconde, à partir duquel une boucle est suspectée (1000 par défaut) ; un port d'ordinaire calme est signalé dès 30 % de cette valeur (300), s'il reçoit au moins 20 fois son habitude ; plus simple : Paramètres › Seuils d'alerte, qui passe avant cette clé |
 | `LOOP_WATCH` | pendant une boucle probable, lire en SNMP toutes les 15 secondes les ports par où elle passe (`yes` par défaut) |
 | `UNUSED_DAYS` | nombre de jours après lequel un port éteint est compté inutilisé |

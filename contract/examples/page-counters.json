@@ -1,0 +1,101 @@
+{
+ "contract_version": "1.11.0",
+ "document": "page_counters",
+ "generated_at": 1796126400,
+ "printers": [
+  {
+   "device_id": 28,
+   "name": "printer-1",
+   "model": "Canon iR-ADV C3525",
+   "serial": "",
+   "location": "",
+   "asked_at": 1796125800,
+   "read_at": 1796125800,
+   "readings": {
+    "day": [
+     "2026-10-30",
+     "2026-11-30",
+     "2026-12-01"
+    ],
+    "total": [
+     40000,
+     41400,
+     41460
+    ],
+    "mono": [
+     9000,
+     9400,
+     9410
+    ],
+    "low": [
+     10000,
+     10900,
+     10950
+    ],
+    "colour": [
+     21000,
+     21100,
+     21100
+    ],
+    "copies": [
+     15000,
+     15500,
+     15520
+    ],
+    "prints": [
+     25000,
+     25900,
+     25940
+    ],
+    "restart": [
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "device_id": 91,
+   "name": "copier-old",
+   "model": "Example 200",
+   "serial": "EX-1",
+   "location": "Annex",
+   "asked_at": 1796125800,
+   "read_at": 1796125800,
+   "readings": {
+    "day": [
+     "2026-10-30",
+     "2026-11-20"
+    ],
+    "total": [
+     12000,
+     12850
+    ],
+    "mono": [
+     12000,
+     12850
+    ],
+    "low": [
+     null,
+     null
+    ],
+    "colour": [
+     0,
+     0
+    ],
+    "copies": [
+     3000,
+     3100
+    ],
+    "prints": [
+     9000,
+     9750
+    ],
+    "restart": [
+     0,
+     0
+    ]
+   }
+  }
+ ]
+}

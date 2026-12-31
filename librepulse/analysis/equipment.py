@@ -563,6 +563,7 @@ def machine(
     )
     m['reasons'] = reasons(m, volume)
     m['programs'] = None
+    m['pages'] = None
     return with_health(m)
 
 

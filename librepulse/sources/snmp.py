@@ -1,5 +1,6 @@
-"""snmp.py - the only SNMP readings of LibrePulse: PoE state of each port, medium in use on combo ports and, while a loop
-lasts, the broadcast counters of the few ports it goes through (server/loop_watch.py).
+"""snmp.py - the SNMP readings of the switches: PoE state of each port, medium in use on combo ports and, while a loop
+lasts, the broadcast counters of the few ports it goes through (server/loop_watch.py). Those of the servers are in
+programs.py, those of the printers in page_counters.py.
 
 LibreNMS does not record per-port PoE for every brand. The engine has LibreNMS read the standard tables with its own
 SNMP settings (version, credentials, port), which the engine never needs to know: `lnms snmp:walk`, read-only, at
@@ -131,8 +132,8 @@ class Snmp:
         w = self._run('snmp:get', device_id, asked, timeout)
         return parse_counters(w.text, indexes, oids) or None  # whatever w.status: the table has « OID » as title
 
-    def walk(self, device_id: int, oid: str) -> Walk:
-        return self._run('snmp:walk', device_id, [oid], TIMEOUT)
+    def walk(self, device_id: int, oid: str, timeout: float = TIMEOUT) -> Walk:
+        return self._run('snmp:walk', device_id, [oid], timeout)
 
     def _run(self, command: str, device_id: int, oids: list[str], timeout: float) -> Walk:
         try:

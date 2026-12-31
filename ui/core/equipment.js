@@ -25,7 +25,7 @@ export async function loadEquipment() {
   try {
     const doc = await loadOptional('equipment');
     if (!doc || !Array.isArray(doc.equipment)) return null;
-    return { ...doc, equipment: doc.equipment.map((m) => withChoices({ ...SINCE_1_6, programs: null, ...m, reasons: m.reasons.map((r) => ({ ...r, since: since(m, r) })) }, describe)) };
+    return { ...doc, equipment: doc.equipment.map((m) => withChoices({ ...SINCE_1_6, programs: null, pages: null, ...m, reasons: m.reasons.map((r) => ({ ...r, since: since(m, r) })) }, describe)) };
   } catch (error) {
     if (!(error instanceof DataError)) throw error;
     return null;

@@ -1,6 +1,6 @@
 # Data contract
 
-Version 1.10.0 — micasama — GPL-3.0-or-later
+Version 1.11.0 — micasama — GPL-3.0-or-later
 
 The collection engine writes JSON documents; the web interface only reads them. This contract is the only thing the
 two sides share: the interface never reads LibreNMS, the engine never builds HTML. The LibreNMS plugin uses the same
@@ -73,6 +73,9 @@ and `load_limit` (`ups.json`) are the limits really used, the common ones of Lib
 
 Added in 1.10.0 (LibrePulse 3.3.2): threshold `waste_toner`; `room_percent` of a consumable and reason `waste_toner` (`equipment.json`).
 
+Added in 1.11.0 (LibrePulse 3.3.2): document `page_counters`; `pages` of a machine (`equipment.json`); `copy_prices` in the values of
+`settings.json` (read by the page only).
+
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.
 
@@ -107,6 +110,7 @@ Paths are relative to the data folder the engine writes and the interface reads.
 | `network_health` | `network-health.json` | health report of the network: one check per question, what is found and where |
 | `ups` | `ups.json` | UPSs followed by LibreNMS, from their sensors: what feeds the output, phases of the input, bypass and output, battery as a whole, alarms, last test, outlets, probes, and `reasons`: what is to be looked at |
 | `equipment` | `equipment.json` | servers, storage and Wi-Fi controllers followed by LibreNMS: processor, memory, volumes, and from their sensors disks, arrays, power supplies, fans, memory modules, probes; `reasons`: what is to be looked at |
+| `page_counters` | `page-counters.json` | page counters of the printers, one reading a day. Also the memory of the engine: it reads this document again at each run |
 | `brands` | `brands.json` | brands named in `ups` and `equipment`, with the logo the LibreNMS of the site has for them (data address, empty when it has none) |
 | `access_points` | `access-points.json` | access points monitored by ping, with the switch port they hang from |
 | `endpoints` | `endpoints.json` | every device seen in the MAC tables in the last 7 days, once, at its nearest port. `port_devices`: that port leads to other equipment and shows this many devices, the exact socket is unknown |
@@ -201,6 +205,13 @@ prove a real machine. `ports[].slot` is the PCI bus: it groups the ports of one 
 `warning` from 10 % of room left (`room_percent`). The Printer-MIB gives the room left, some printers how full the box is: the engine
 remembers which way the number goes (`waste-boxes.json`). Until it is sure, or for a 0 that never moved, `room_percent` is null and the
 level `unknown`.
+
+**Page counters** (`page-counters.json`, `pages` of a machine) — read about once an hour by `lnms snmp:walk`, at most 20 printers per run
+(`librepulse/sources/page_counters.py`). `total` is the counter of the Printer-MIB; `mono`, `low` and `colour` come from the tables of
+each brand (`librepulse/analysis/page_counters.py`) and are given only when they add up to it: `null` otherwise. When all the toners of a printer
+are black, every page is black. `readings` has one list per field, to stay small: the item at one place of each list makes one reading. The
+pages of a period are the last reading of the period less the last one before it; the step to a reading with `restart` is not counted.
+A damaged document is renamed `page-counters-damaged-<time>.json`, never written over.
 
 **Catalogue** (`catalogue` of a firewall or of a machine) — a fallback, for the models the interface has no drawing for. `sockets` gives the ports
 in the order of the library, by runs of one kind (`rj45`, `sfp`, `sfp+`, `sfp28`, `qsfp`, `mgmt`); the library does not say where they

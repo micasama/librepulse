@@ -156,7 +156,8 @@
       "version": "12.4"
      }
     ]
-   }
+   },
+   "pages": null
   },
   {
    "device_id": 70,
@@ -604,7 +605,8 @@
    "processes": null,
    "consumables": [],
    "catalogue": null,
-   "programs": null
+   "programs": null,
+   "pages": null
   },
   {
    "device_id": 71,
@@ -1010,7 +1012,8 @@
    "processes": null,
    "consumables": [],
    "catalogue": null,
-   "programs": null
+   "programs": null,
+   "pages": null
   },
   {
    "device_id": 76,
@@ -1066,7 +1069,8 @@
    "processes": null,
    "consumables": [],
    "catalogue": null,
-   "programs": null
+   "programs": null,
+   "pages": null
   },
   {
    "device_id": 74,
@@ -1138,7 +1142,8 @@
    "processes": null,
    "consumables": [],
    "catalogue": null,
-   "programs": null
+   "programs": null,
+   "pages": null
   },
   {
    "device_id": 73,
@@ -1329,7 +1334,8 @@
    "processes": null,
    "consumables": [],
    "catalogue": null,
-   "programs": null
+   "programs": null,
+   "pages": null
   },
   {
    "arrays": [],
@@ -1451,7 +1457,25 @@
    "volumes": [],
    "wifi": null,
    "catalogue": null,
-   "programs": null
+   "programs": null,
+   "pages": {
+    "read_at": 1796125800,
+    "total": 41460,
+    "mono": 9410,
+    "low": 10950,
+    "colour": 21100,
+    "copies": 15520,
+    "prints": 25940,
+    "month": {
+     "total": 60,
+     "mono": 10,
+     "low": 50,
+     "colour": 0,
+     "copies": 20,
+     "prints": 40,
+     "since": null
+    }
+   }
   },
   {
    "device_id": 75,
@@ -1512,7 +1536,8 @@
    "processes": null,
    "consumables": [],
    "catalogue": null,
-   "programs": null
+   "programs": null,
+   "pages": null
   },
   {
    "arrays": [],
@@ -1568,7 +1593,8 @@
    "volumes": [],
    "wifi": null,
    "catalogue": null,
-   "programs": null
+   "programs": null,
+   "pages": null
   }
  ]
 }

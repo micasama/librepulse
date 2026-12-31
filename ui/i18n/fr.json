@@ -5763,5 +5763,112 @@
     "text": "Un port où il n'y a qu'un appareil, jamais un autre switch. L'allumer ne dérange personne."
    }
   }
+ },
+ "copies": {
+  "title": "Relevé des copies",
+  "counter": "Compteur de pages",
+  "back": "Imprimantes",
+  "about": "Combien de pages chaque imprimante a faites, et ce qu'elles coûtent",
+  "subtitle": {
+   "one": "{count} imprimante · un relevé gardé par jour",
+   "other": "{count} imprimantes · un relevé gardé par jour"
+  },
+  "intro": "Les pages faites par chaque imprimante entre deux dates, pour les refacturer.",
+  "kind": {
+   "mono": "Noir et blanc",
+   "low": "Couleur faible",
+   "colour": "Couleur",
+   "total": "Total"
+  },
+  "short": {
+   "mono": "N&B",
+   "low": "Couleur faible",
+   "colour": "Couleur"
+  },
+  "added_month": "+ {n} ce mois-ci",
+  "added_since": "+ {n} depuis le {day}",
+  "use": {
+   "copies": {
+    "one": "{n} copie",
+    "other": "{n} copies"
+   },
+   "prints": {
+    "one": "{n} impression",
+    "other": "{n} impressions"
+   }
+  },
+  "uses": "Depuis sa mise en service : {list}",
+  "read_at": "compteur lu le {date}",
+  "total_only": "cette imprimante ne donne que son total",
+  "usual": "Périodes toutes prêtes",
+  "usual_month": "Ce mois-ci",
+  "usual_last_month": "Le mois dernier",
+  "usual_year": "Cette année",
+  "from": "Du",
+  "to": "Au",
+  "site": "Site",
+  "by": "Regrouper par",
+  "by_site": "Site du réseau",
+  "by_location": "Lieu noté dans LibreNMS",
+  "all_sites": "Tous les sites",
+  "no_site": "Sans site connu",
+  "price": {
+   "mono": "Prix N&B (€)",
+   "low": "Prix couleur faible (€)",
+   "colour": "Prix couleur (€)"
+  },
+  "as_colour": "comme couleur",
+  "price_wrong": "Ce prix n'est pas compris. Écrivez le prix d'une page en euros, par exemple 0,004.",
+  "print": "Imprimer ou PDF",
+  "printer": "Imprimante",
+  "amount": "Montant",
+  "subtotal": "Sous-total {name}",
+  "legend": "Sous chaque nombre : le compteur au début et à la fin de la période. « – » : l'imprimante ne donne pas ce compteur.",
+  "low_help": "« Couleur faible » : des pages avec très peu de couleur, que certaines marques comptent à part et facturent moins cher. Sans prix, elles sont comptées au prix de la couleur.",
+  "since": "compté depuis le {day}, premier relevé",
+  "stale": "pas de réponse depuis le {day}",
+  "restarted": "compteur reparti de zéro ou imprimante remplacée : les pages d'avant et d'après sont additionnées",
+  "gone": "retirée de LibreNMS",
+  "none_here": "Aucun relevé sur cette période.",
+  "nothing": "Aucun compteur n'a encore été lu.",
+  "nothing_help": "LibrePulse interroge les imprimantes que LibreNMS suit en SNMP, quelques-unes à la fois, puis garde un relevé par jour. Les premiers chiffres arrivent dans l'heure qui suit l'installation. Une imprimante suivie seulement par ping ne donne pas son compteur.",
+  "missing": {
+   "one": "{count} imprimante sans compteur",
+   "other": "{count} imprimantes sans compteur"
+  },
+  "missing_help": "Elles n'ont pas encore répondu, ou sont suivies seulement par ping : leur SNMP est à activer, puis à renseigner dans LibreNMS.",
+  "period": "Du {from} au {to}",
+  "printers": {
+   "one": "{count} imprimante",
+   "other": "{count} imprimantes"
+  },
+  "printed_at": "Imprimé le {date}",
+  "by_librepulse": "Relevé par LibrePulse",
+  "price_list": "Prix par page : {list}.",
+  "signature": "Date et signature",
+  "charged": "Service refacturé",
+  "file": "releve-copies",
+  "col": {
+   "site": "Site",
+   "printer": "Imprimante",
+   "model": "Modèle",
+   "serial": "Numéro de série",
+   "mono_start": "N&B début",
+   "mono_end": "N&B fin",
+   "mono": "Pages N&B",
+   "low_start": "Couleur faible début",
+   "low_end": "Couleur faible fin",
+   "low": "Pages couleur faible",
+   "colour_start": "Couleur début",
+   "colour_end": "Couleur fin",
+   "colour": "Pages couleur",
+   "total_start": "Total début",
+   "total_end": "Total fin",
+   "total": "Pages au total",
+   "copies": "Dont copies",
+   "prints": "Dont impressions",
+   "amount": "Montant (€)",
+   "remarks": "Remarques"
+  }
  }
 }

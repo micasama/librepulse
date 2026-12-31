@@ -243,6 +243,12 @@ class LibreNMS:
         rows = self._followed(f'(type IS NULL OR type NOT IN ({placeholders(types)}))', types)
         return [r for r in rows if r['device_id'] not in set(ids)]
 
+    def printer_object_ids(self) -> dict[int, str]:
+        """{device_id: sysObjectID}, '' when it is not known, of the printers read by SNMP."""
+        cols = self._columns('devices', ('device_id', 'os', 'sysObjectID'))
+        rows = self.db.rows(f"SELECT {cols} FROM devices WHERE type = 'printer' AND disabled = 0")
+        return {r['device_id']: r['sysObjectID'] or '' for r in rows if r['os'] != 'ping'}
+
     def _followed(self, where: str, args: list[Any]) -> list[dict[str, Any]]:
         ignore = ' AND `ignore` = 0' if self._has('devices', 'ignore') else ''
         cols = self._columns('devices', DEVICE_COLUMNS)

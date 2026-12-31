@@ -12,7 +12,7 @@ The engine reads LibreNMS (read-only), works out what the data means, and writes
 librepulse/
   librenms/      the only access to the LibreNMS database: one read-only connection, named parameterised queries,
                  schema check
-  sources/       everything else read from outside: SNMP through `lnms` (PoE, combo ports, programs of the servers, ports of a loop), reverse DNS, public lists
+  sources/       everything else read from outside: SNMP through `lnms` (PoE, combo ports, programs of the servers, page counters of the printers, ports of a loop), reverse DNS, public lists
                  of security alerts and news (feeds), ports of the models without drawing (catalogue), the engine's memory between runs, the inputs written by the interface
   analysis/      pure functions only: data in, data out, no file, no connection, no clock (`now` is an argument)
     recognition    type of a connected device, proof level and proof

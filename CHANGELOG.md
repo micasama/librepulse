@@ -10,6 +10,11 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **Bac de toner usagé** : une alerte orange prévient quand le bac d'une imprimante est presque plein (10 % de place restante), avant qu'elle
   s'arrête. Le seuil se règle dans Paramètres › Seuils d'alerte. Certaines imprimantes comptent à l'envers : LibrePulse le comprend en voyant le
   chiffre bouger ; avant cela, une alerte peut être fausse et « Ignorer » la retire. Il faut que LibreNMS lise les consommables de l'imprimante (SNMP).
+- **Compteur de pages** : la fiche d'une imprimante montre ses pages en noir et blanc, en couleur et au total, avec celles du mois. Le noir et la
+  couleur sont lus sur les Toshiba, Canon, Konica Minolta, Sharp, Lexmark, Brother, HP et Xerox, et affichés seulement si leur somme retombe
+  sur le total ; les autres marques donnent leur total. `PAGE_COUNTERS = no` dans `librepulse.conf` coupe cette lecture.
+- **Relevé des copies** (Équipements › Imprimantes) : les pages faites entre deux dates, site par site, avec le prix d'une page. À imprimer, ou à
+  exporter en Excel ou en CSV, pour refacturer. LibrePulse garde un relevé par jour à partir de l'installation : il n'y a rien avant.
 
 ## 3.3.1 — 30/12/2026
 

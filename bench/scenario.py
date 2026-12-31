@@ -1175,8 +1175,17 @@ class Scenario:
         self.device('10.98.10.74', 'srv-ping', type='server', os='ping', hardware='')
         self.device('10.98.10.77', 'router-site', type='appliance', os='ping', hardware='')
         printer = self.device(
-            '10.98.10.76', 'printer-1', type='printer', os='canonprinter', hardware='Canon iR-ADV C3525'
+            '10.98.10.76',
+            'printer-1',
+            type='printer',
+            os='canonprinter',
+            hardware='Canon iR-ADV C3525',
+            sysObjectID='.1.3.6.1.4.1.1602.4.7',
         )
+        life, pages = '1.3.6.1.2.1.43.10.2.1.4', '1.3.6.1.4.1.1602.1.11.1.4.1.4'  # total; what Canon counts
+        self.walk(printer, life, [(f'.{life}.1.1', 41260)])
+        canon = ((101, 41260), (108, 9410), (122, 850), (123, 31000), (201, 15520), (301, 25740))
+        self.walk(printer, pages, [(f'.{pages}.{n}', v) for n, v in canon])
         for i, (kind, descr, left) in enumerate(
             (
                 ('toner', 'Canon Black Toner', 62),

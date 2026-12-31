@@ -1,9 +1,12 @@
-// printer-card.js - toners, drums and paper trays of a printer, as bars in the colour of the toner.
+// printer-card.js - toners, drums and paper trays of a printer, as bars in the colour of the toner; its page counters.
 // micasama - GPL-3.0-or-later
 
 import { html } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { known } from '../core/equipment.js';
+import { dayText } from '../core/copies.js';
+import { dateTime, number } from '../core/format.js';
+import { link } from '../core/router.js';
 
 // A waste box shows the room left in it, whichever way the printer counts; when that cannot be told, what the printer says.
 const roomOf = (c) => (c.kind === 'waste' ? c.room_percent ?? null : null);
@@ -14,4 +17,19 @@ export function supplies(m) {
   const group = (title, list) => (list.length ? html`<div class="pr-group"><h3>${title}</h3>${list.map((c) => html`<div class="pr-line level-${c.level}"><span title="${hint(c)}">${c.name || t(`equipment.printer.${c.kind}`)}</span><i class="pr-bar ${c.colour || c.kind}"><u data-w="${roomOf(c) ?? c.percent}"></u></i><b>${level(c)}</b></div>`)}</div>` : '');
   const of = (...kinds) => m.consumables.filter((c) => kinds.includes(c.kind));
   return m.consumables.length ? html`<div class="pr-supplies">${group(t('equipment.printer.toner'), of('toner'))}${group(t('equipment.printer.paper'), of('paper'))}${group(t('equipment.printer.parts'), of('drum', 'waste', 'other'))}</div>` : '';
+}
+
+// Its page counters, with the pages of this month. A brand that does not count black and colour apart gives its total only.
+const COUNTERS = [['mono', 'mono'], ['low', 'low'], ['colour', 'colour'], ['total', '']];
+
+export function pageCounter(m) {
+  const { pages } = m;
+  if (!pages) return '';
+  const added = (k) => (!pages.month || pages.month[k] === null ? '' : t(pages.month.since ? 'copies.added_since' : 'copies.added_month', { count: pages.month[k], n: number(pages.month[k]), day: pages.month.since ? dayText(pages.month.since) : '' }));
+  const tiles = COUNTERS.filter(([k]) => pages[k] !== null);
+  const uses = ['copies', 'prints'].filter((k) => pages[k] !== null).map((k) => t(`copies.use.${k}`, { count: pages[k], n: number(pages[k]) }));
+  return html`<section class="cp"><h3 class="eq-title">${t('copies.counter')}</h3>
+    <div class="cp-tiles">${tiles.map(([k, dot]) => html`<div class="cp-tile" data-count="${k}"><span>${dot ? html`<i class="cp-dot ${dot}"></i>` : ''}${t(`copies.kind.${k}`)}</span><b>${number(pages[k])}</b><small>${added(k)}</small></div>`)}</div>
+    <p class="cp-uses">${uses.length ? html`${t('copies.uses', { list: uses.join(', ') })} · ` : ''}${t('copies.read_at', { date: dateTime(pages.read_at) })}${pages.mono === null ? html` · ${t('copies.total_only')}` : ''}</p>
+    <a class="button ghost small" href="${link(['copies'])}">${t('copies.title')} →</a></section>`;
 }

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import concurrent.futures as cf
 import dataclasses
+import datetime
 import fcntl
 import os
 import time
@@ -31,6 +32,7 @@ from .analysis import loop_path as LP
 from .analysis import loops as L
 from .analysis import network_health as H
 from .analysis import networks as N
+from .analysis import page_counters as PC
 from .analysis import ports as P
 from .analysis import printers as R
 from .analysis import programs as G
@@ -50,6 +52,7 @@ from .librenms.queries import MAC_MAX_AGE_DAYS
 from .outputs.documents import Writer
 from .sources import catalogue, inputs, librenms_config
 from .sources import memory as M
+from .sources import page_counters as page_reader
 from .sources import programs as reader
 from .sources.brands import logos
 from .sources.dns import ReverseDns
@@ -65,6 +68,9 @@ PROGRESS_STEPS = 5
 PROGRAM_LISTS_EVERY = 86400
 PROGRAM_LISTS_PER_RUN = 6  # the servers are not all asked for their list by the same run
 PROGRAM_READERS = 4
+PAGES_EVERY = 3300  # a printer says its page counters about once an hour
+PAGES_PER_RUN = 20
+PAGE_READERS = 4
 OUTAGE_DAYS = 30  # outages counted on the sheet of a server
 SETTINGS_SECONDS = 86400  # settings of LibreNMS read again (health report)
 GATEWAY_NETWORKS = 2  # an address of a network device that answers in several networks is a gateway
@@ -299,6 +305,8 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
         m['catalogue'] = catalogue.find(known, m['brand'], m['model'], len(m['ports'])) if unknown else None
     if conf.programs:
         _programs(limits['program_stopped'][0], opt, mem, log, writer, equipment, measures, now, librenms_dir)
+    if conf.page_counters:
+        _page_counters(lnms, opt, log, writer, equipment, now, librenms_dir)
     writer.write('ups', 'ups.json', dict(ups=ups))
     writer.write('equipment', 'equipment.json', dict(equipment=equipment))
     brands = {x['brand'] for x in ups + equipment} | inputs.brands(os.path.join(opt.data_dir, 'corrections.json'))
@@ -846,6 +854,55 @@ def _programs(
             G.reasons(items),
         )
     mem.save(M.PROGRAMS, memory)
+
+
+def _page_counters(
+    lnms: LibreNMS, opt: Options, log: AnomalyLog, writer: Writer, equipment: list, now: int, librenms_dir: str
+) -> None:
+    """The page counters of the printers (m['pages']): a few printers asked at each run, one reading a day kept."""
+    try:
+        known = page_reader.load(opt.data_dir, now, log)
+    except page_reader.Unreadable as err:
+        log.error(
+            'page_counters.unreadable',
+            f'{page_reader.FILE}: {err}; the printers are not read this time',
+            source='page_counters',
+            subject=page_reader.FILE,
+        )
+        return
+    today = datetime.date.fromtimestamp(now).isoformat()
+    ids = lnms.printer_object_ids()
+    machines = {m['device_id']: m for m in equipment if m['kind'] == 'printer' and m['device_id'] in ids}
+    snmp = Snmp(librenms_dir, log)
+
+    def asked_at(dev: int) -> int:
+        return known[dev]['asked_at'] if dev in known else 0
+
+    def ask(dev: int) -> tuple[int, PC.Counts | None]:
+        return dev, page_reader.read(snmp, dev, ids[dev], PC.black_only(machines[dev]['consumables']))
+
+    due = [d for d, m in machines.items() if m['reachable'] and not 0 <= now - asked_at(d) < PAGES_EVERY]
+    if due and not opt.quick and snmp.available():
+        due.sort(key=lambda d: (asked_at(d), d))
+        with cf.ThreadPoolExecutor(PAGE_READERS) as ex:
+            for dev, found in ex.map(ask, due[:PAGES_PER_RUN]):
+                m, was = machines[dev], known.get(dev)
+                p = known[dev] = was or dict(device_id=dev, serial='', read_at=0, days=[])
+                another = bool(p['serial'] and m['serial'] and p['serial'] != m['serial'])
+                p['asked_at'] = now
+                if found and PC.add_reading(p['days'], today, found, another):
+                    p['read_at'] = now
+                    p['serial'] = m['serial'] or p['serial']
+    for dev, p in known.items():
+        if dev in machines:
+            m = machines[dev]
+            model = ' '.join(x for x in (m['brand'], m['model']) if x)
+            p.update(name=m['name'], model=model, location=m['location'] or '')
+            m['pages'] = PC.summary(p, today)
+        p['days'] = PC.pruned(p['days'], today)
+    # a printer taken out of LibreNMS stays as long as its readings: its last months may still have to be charged
+    kept = [p for d, p in sorted(known.items()) if d in machines or (p['days'] and PC.recent(p['days'], today))]
+    writer.write('page_counters', page_reader.FILE, page_reader.body(kept))
 
 
 def _read_switch(lnms: LibreNMS, dev: int, activity: dict, followed: set[int]) -> F.SwitchData | None:

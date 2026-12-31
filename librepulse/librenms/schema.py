@@ -91,6 +91,7 @@ TABLES = [
             status_reason=OPT,
             location_id=OPT,
             sysDescr=OPT,
+            sysObjectID=OPT,
             ip=OPT,
         ),
         dict(
@@ -107,6 +108,7 @@ TABLES = [
             status_reason='no reason given for unreachable devices',
             location_id='no location',
             sysDescr='brands are guessed from the model only',
+            sysObjectID='black and colour pages of the printers are not counted apart',
             ip='the management address of a device is known only when its hostname is an address',
         ),
     ),

@@ -48,6 +48,7 @@ const DEFAULTS = {
   watched_names: {},         // their names (« deviceId|portId »: switch · port)
   device_catalogue: true,    // the NetBox catalogue draws the models without drawing
   firewall_models: {},       // model of a firewall confirmed on its drawing (box id: { model, modules, at })
+  copy_prices: {},           // price of one page, for the report of the copies: { mono, low, colour }
   dns_last: {},              // last choices of the DNS tests (servers, networks, options), « Réseaux et DNS »
   free_days: 30,             // a port is « free » after 30 or 90 days down (home page and switch page)
   outage_threshold: 10,      // a desk port is to watch from 5, 10 or 20 outages in 24 h (links and flagged ports from the first)

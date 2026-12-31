@@ -38,6 +38,10 @@ POE_MINUTES = 15
 # Windows services, processes and installed software read through LibreNMS itself (lnms snmp:walk), read-only: the list of each
 # server once a day, and the programs chosen on its page at each collection. no: nothing is read.
 PROGRAMS = yes
+# ---------------------------------------------------------------- page counters of the printers
+# Black, colour and total pages of each printer, read through LibreNMS itself (lnms snmp:walk), read-only, about once an hour. One
+# reading a day is kept, to count the pages made between two dates. no: nothing is read; what was kept stays.
+PAGE_COUNTERS = yes
 
 # ---------------------------------------------------------------- ports
 # A port down for this many days is listed as unused.

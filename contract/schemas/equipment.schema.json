@@ -1198,6 +1198,145 @@
        "minutes",
        "items"
       ]
+     },
+     "pages": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "additionalProperties": false,
+      "description": "page counters of a printer, since 1.11.0; null: not a printer, not read yet, no counter, or PAGE_COUNTERS = no",
+      "properties": {
+       "read_at": {
+        "$ref": "common.schema.json#/$defs/unix_time"
+       },
+       "total": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "mono": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "minimum": 0,
+        "description": "black and white; null: the printer does not count it, or its counters do not add up to the total"
+       },
+       "low": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "minimum": 0,
+        "description": "light colour, counted apart by some brands; null: not counted apart"
+       },
+       "colour": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "minimum": 0
+       },
+       "copies": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "minimum": 0,
+        "description": "made from the glass or the feeder"
+       },
+       "prints": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "minimum": 0,
+        "description": "sent by computers"
+       },
+       "month": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "additionalProperties": false,
+        "description": "pages made since the first day of the month",
+        "properties": {
+         "total": {
+          "type": [
+           "integer",
+           "null"
+          ],
+          "minimum": 0
+         },
+         "mono": {
+          "type": [
+           "integer",
+           "null"
+          ],
+          "minimum": 0,
+          "description": "black and white; null: the printer does not count it, or its counters do not add up to the total"
+         },
+         "low": {
+          "type": [
+           "integer",
+           "null"
+          ],
+          "minimum": 0,
+          "description": "light colour, counted apart by some brands; null: not counted apart"
+         },
+         "colour": {
+          "type": [
+           "integer",
+           "null"
+          ],
+          "minimum": 0
+         },
+         "copies": {
+          "type": [
+           "integer",
+           "null"
+          ],
+          "minimum": 0,
+          "description": "made from the glass or the feeder"
+         },
+         "prints": {
+          "type": [
+           "integer",
+           "null"
+          ],
+          "minimum": 0,
+          "description": "sent by computers"
+         },
+         "since": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "format": "date",
+          "description": "counted from this reading only, when the first one is later than the start of the month"
+         }
+        },
+        "required": [
+         "total",
+         "mono",
+         "low",
+         "colour",
+         "copies",
+         "prints",
+         "since"
+        ]
+       }
+      },
+      "required": [
+       "read_at",
+       "total",
+       "mono",
+       "low",
+       "colour",
+       "copies",
+       "prints",
+       "month"
+      ]
      }
     },
     "required": [

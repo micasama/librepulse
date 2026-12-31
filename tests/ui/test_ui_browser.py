@@ -89,6 +89,8 @@ VIEWS = [
     '#/equipment/73',
     '#/equipment/72',
     '#/equipment/gone',
+    '#/copies',
+    '#/copies?from=2026-11-01&to=2026-11-30&by=location',
     '#/equipment?kind=storage',
     '#/equipment?kind=system',
     '#/equipment?kind=wifi',
@@ -174,6 +176,9 @@ def trapped_examples(folder):
     watched[0]['name'] = watched[3]['version'] = docs['programs.json']['services'][1]['name'] = TRAP
     watched[1]['name'] = docs['programs.json']['software'][0]['version'] = TRAP2
     docs['program-settings.json']['machines']['72']['items'][0]['name'] = TRAP
+    old_printer = docs['page-counters.json']['printers'][1]
+    old_printer['name'] = old_printer['location'] = TRAP
+    old_printer['model'] = old_printer['serial'] = TRAP2
     docs['networks.json']['networks'][0]['example_name'] = TRAP
     loop = docs['loops.json']['loops'][0]
     loop['description'] = loop['stranger']['name'] = TRAP
@@ -1892,6 +1897,68 @@ class Browser(unittest.TestCase):
         expect(frame.locator('.checkup-point')).to_have_count(sum(shown) - 1)
         self.visit(page, '#/')
         self.assertEqual(page.locator('.checkup-note').count(), 0)  # said once
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_report_of_the_copies(self):
+        """The counters of a printer, then its pages between two dates: prices, site, files and paper."""
+        page = self.page('fr-FR')
+        self.server.posts.clear()
+        self.visit(page, '#/equipment/28')
+
+        def plain(text):
+            return re.sub(r'\s+', ' ', text)
+
+        self.assertEqual(plain(page.inner_text('[data-count="low"]')), 'Couleur faible 10 950 + 50 ce mois-ci')
+        self.assertEqual(plain(page.inner_text('[data-count="total"] b')), '41 460')
+        page.click('.cp a.button')
+        rows = page.locator('.ct .machine')
+        expect(rows).to_have_count(1)  # the printer taken out of LibreNMS made nothing this month
+        self.assertEqual(page.input_value('#copies-from'), '2026-12-01')
+        self.assertNotIn('Montant', page.inner_text('.ct'))
+        page.click('[data-period="last_month"]')
+        expect(rows).to_have_count(2)
+        self.assertIn('from=2026-11-01&to=2026-11-30', page.url)
+        first = rows.filter(has_text='printer-1')
+        self.assertIn('400 9 000 → 9 400', plain(first.inner_text()))
+        page.fill('#copies-price-mono', '0,004 €')
+        page.press('#copies-price-mono', 'Tab')
+        self.assertIn('Montant', page.inner_text('.ct'))
+        self.assertTrue(first.inner_text().strip().endswith('–'), 'no price for the colour: no amount')
+        page.fill('#copies-price-colour', '0,04')
+        page.press('#copies-price-colour', 'Tab')
+        self.assertIn('41,60 €', plain(first.inner_text()))  # 400 at 0.004; 900 light and 100 colour pages at 0.04
+        page.fill('#copies-price-low', '0,02')
+        page.press('#copies-price-low', 'Tab')
+        self.assertIn('23,60 €', plain(first.inner_text()))
+        page.fill('#copies-price-low', 'cher')
+        page.press('#copies-price-low', 'Tab')
+        expect(page.locator('#copies-error')).to_be_visible()
+        with page.expect_download() as got:
+            page.click('[data-export="csv"]')
+        with open(got.value.path(), encoding='utf-8-sig') as f:
+            table = f.read()
+        self.assertIn('printer-1;', table)
+        self.assertIn(';23,6;', table)
+        with page.expect_download() as got:
+            page.click('[data-export="excel"]')
+        with zipfile.ZipFile(got.value.path()) as book:
+            self.assertIn('<v>23.6</v>', book.read('xl/worksheets/sheet1.xml').decode())
+        page.click('[data-export="print"]')
+        paper = page.frame_locator('#export-frame').locator('.copies')
+        expect(paper.locator('.machine')).to_have_count(2)
+        self.assertIn('Du 01/11/2026 au 30/11/2026', paper.inner_text())
+        page.fill('#copies-from', '2026-01-01')
+        page.press('#copies-from', 'Tab')
+        self.assertIn('compté depuis le 30/10/2026', first.inner_text())
+        page.reload()
+        page.wait_for_selector('.ct')
+        self.assertEqual(page.input_value('#copies-from'), '2026-01-01')
+        saved = [body['values']['copy_prices'] for _, _, body in self.server.posts if 'values' in body]
+        self.assertEqual(
+            saved[-1], dict(mono=0.004, low=0.02, colour=0.04), 'an administrator saves them for everybody'
+        )
+        self.assertIsNone(page.evaluate('window.__xss'))
         self.assertEqual(page.problems, [])
         page.context.close()
 

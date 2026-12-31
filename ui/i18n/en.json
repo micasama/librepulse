@@ -5763,5 +5763,112 @@
     "text": "A port with a single device, never another switch. Switching it on disturbs nobody."
    }
   }
+ },
+ "copies": {
+  "title": "Copy report",
+  "counter": "Page counter",
+  "back": "Printers",
+  "about": "How many pages each printer made, and what they cost",
+  "subtitle": {
+   "one": "{count} printer · one reading kept per day",
+   "other": "{count} printers · one reading kept per day"
+  },
+  "intro": "The pages made by each printer between two dates, to charge them back.",
+  "kind": {
+   "mono": "Black and white",
+   "low": "Light colour",
+   "colour": "Colour",
+   "total": "Total"
+  },
+  "short": {
+   "mono": "B&W",
+   "low": "Light colour",
+   "colour": "Colour"
+  },
+  "added_month": "+ {n} this month",
+  "added_since": "+ {n} since {day}",
+  "use": {
+   "copies": {
+    "one": "{n} copy",
+    "other": "{n} copies"
+   },
+   "prints": {
+    "one": "{n} print",
+    "other": "{n} prints"
+   }
+  },
+  "uses": "Since it was put into service: {list}",
+  "read_at": "counter read on {date}",
+  "total_only": "this printer only gives its total",
+  "usual": "Ready-made periods",
+  "usual_month": "This month",
+  "usual_last_month": "Last month",
+  "usual_year": "This year",
+  "from": "From",
+  "to": "To",
+  "site": "Site",
+  "by": "Group by",
+  "by_site": "Network site",
+  "by_location": "Location set in LibreNMS",
+  "all_sites": "All sites",
+  "no_site": "Site not known",
+  "price": {
+   "mono": "B&W price (€)",
+   "low": "Light colour price (€)",
+   "colour": "Colour price (€)"
+  },
+  "as_colour": "same as colour",
+  "price_wrong": "This price is not understood. Write the price of one page in euros, for example 0.004.",
+  "print": "Print or PDF",
+  "printer": "Printer",
+  "amount": "Amount",
+  "subtotal": "Subtotal {name}",
+  "legend": "Under each number: the counter at the start and at the end of the period. “–”: the printer does not give this counter.",
+  "low_help": "“Light colour”: pages with very little colour, that some brands count apart and charge less. Without a price, they are counted at the colour price.",
+  "since": "counted since {day}, the first reading",
+  "stale": "no answer since {day}",
+  "restarted": "counter started again or printer replaced: the pages before and after are added up",
+  "gone": "removed from LibreNMS",
+  "none_here": "No reading over this period.",
+  "nothing": "No counter has been read yet.",
+  "nothing_help": "LibrePulse asks the printers that LibreNMS follows by SNMP, a few at a time, then keeps one reading per day. The first figures come within an hour of the installation. A printer followed by ping only does not give its counter.",
+  "missing": {
+   "one": "{count} printer without a counter",
+   "other": "{count} printers without a counter"
+  },
+  "missing_help": "They have not answered yet, or are followed by ping only: their SNMP has to be turned on, then set in LibreNMS.",
+  "period": "From {from} to {to}",
+  "printers": {
+   "one": "{count} printer",
+   "other": "{count} printers"
+  },
+  "printed_at": "Printed on {date}",
+  "by_librepulse": "Read by LibrePulse",
+  "price_list": "Price per page: {list}.",
+  "signature": "Date and signature",
+  "charged": "Department charged",
+  "file": "copy-report",
+  "col": {
+   "site": "Site",
+   "printer": "Printer",
+   "model": "Model",
+   "serial": "Serial number",
+   "mono_start": "B&W start",
+   "mono_end": "B&W end",
+   "mono": "B&W pages",
+   "low_start": "Light colour start",
+   "low_end": "Light colour end",
+   "low": "Light colour pages",
+   "colour_start": "Colour start",
+   "colour_end": "Colour end",
+   "colour": "Colour pages",
+   "total_start": "Total start",
+   "total_end": "Total end",
+   "total": "Total pages",
+   "copies": "Of which copies",
+   "prints": "Of which prints",
+   "amount": "Amount (€)",
+   "remarks": "Remarks"
+  }
  }
 }
