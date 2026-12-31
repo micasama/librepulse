@@ -13,8 +13,8 @@ import { ApiError, canWrite, request, setThresholds } from '../core/api.js';
 import { icon } from '../core/icons.js';
 
 const PRESETS = { calm: 'moon', recommended: 'pulse', vigilant: 'eye' };   // and their pictures
-const UNITS = { ups_load: 'percent', ups_battery: 'percent', volume: 'percent', toner: 'percent', switch_temperature: 'celsius' };
-const NOTES = ['broadcast_storm', 'unusual_broadcast', 'ups_load', 'switch_temperature', 'program_stopped'];
+const UNITS = { ups_load: 'percent', ups_battery: 'percent', volume: 'percent', toner: 'percent', waste_toner: 'percent', switch_temperature: 'celsius' };
+const NOTES = ['broadcast_storm', 'unusual_broadcast', 'ups_load', 'switch_temperature', 'waste_toner', 'program_stopped'];
 const QUIET_SHARE = 0.3;   // librepulse/analysis/loops.py
 const DAYS = 7;
 const DAY = 86400;

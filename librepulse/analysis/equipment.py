@@ -512,8 +512,8 @@ def reasons(m: dict[str, Any], volume: tuple[int, int] = (VOLUME_WARNING, VOLUME
             'critical' if any(v['percent'] >= volume[1] for v in full) else 'warning',
             [v['name'] for v in full],
         )
-        for code in ('toner', 'paper'):
-            low = [c for c in m['consumables'] if c['kind'] == code and c['level'] == 'warning']
+        for code, consumable in (('toner', 'toner'), ('waste_toner', 'waste'), ('paper', 'paper')):
+            low = [c for c in m['consumables'] if c['kind'] == consumable and c['level'] == 'warning']
             add(code, 'warning', [c['name'] for c in low])
         add('licences', 'warning', [''] if m['wifi'] and m['wifi']['licences_left'] == 0 else [])
     return sorted(out, key=lambda r: SEVERITY.index(r['level']))

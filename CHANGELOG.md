@@ -7,6 +7,9 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 
 - **Vignette « Réorganisations du réseau »** : elle se retire avec « Organiser » (×) et ne revient plus toute seule. Pour la revoir, ajoutez-la
   de nouveau. L'alerte reste dans « À traiter maintenant ».
+- **Bac de toner usagé** : une alerte orange prévient quand le bac d'une imprimante est presque plein (10 % de place restante), avant qu'elle
+  s'arrête. Le seuil se règle dans Paramètres › Seuils d'alerte. Certaines imprimantes comptent à l'envers : LibrePulse le comprend en voyant le
+  chiffre bouger ; avant cela, une alerte peut être fausse et « Ignorer » la retire. Il faut que LibreNMS lise les consommables de l'imprimante (SNMP).
 
 ## 3.3.1 — 30/12/2026
 

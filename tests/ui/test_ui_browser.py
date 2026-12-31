@@ -3295,8 +3295,8 @@ class Browser(unittest.TestCase):
         page = self.thresholds_page()
         box = page.locator('.sl')
         total, save = box.locator('.sl-week b'), box.locator('[data-do="save"]')
-        expect(box.locator('.sl-row')).to_have_count(11)
-        expect(total).to_have_text('15 alertes sur les 7 derniers jours')
+        expect(box.locator('.sl-row')).to_have_count(12)
+        expect(total).to_have_text('16 alertes sur les 7 derniers jours')
         expect(save).to_be_disabled()
         expect(box.locator('[data-preset][aria-pressed="true"]')).to_have_count(
             0
@@ -3377,7 +3377,7 @@ class Browser(unittest.TestCase):
             doc['measured_since'] = doc['generated_at'] - 86400 - 3600
             for x in doc['thresholds']:
                 x['points'] = [p for p in x['points'] if p['at'] >= doc['measured_since']]
-                x['available'] = x['theme'] not in ('ups', 'programs') and x['id'] != 'toner'
+                x['available'] = x['theme'] not in ('ups', 'programs') and x['id'] not in ('toner', 'waste_toner')
                 if not x['available']:
                     x['points'] = []
 
@@ -3386,7 +3386,9 @@ class Browser(unittest.TestCase):
         expect(page.locator('.sl-days .gap')).to_have_count(5)
         expect(page.locator('[data-theme-name="ups"] .sl-empty')).to_contain_text('Aucun onduleur')
         expect(page.locator('[data-theme-name="equipment"] .sl-row')).to_have_count(2)
-        expect(page.locator('[data-theme-name="equipment"] .sl-empty')).to_contain_text('court d\'encre')
+        expect(page.locator('[data-theme-name="equipment"] .sl-empty')).to_contain_text(
+            ['court d\'encre', 'toner usagé']
+        )
         self.assertEqual(page.problems, [])
         page.context.close()
 
@@ -4778,6 +4780,8 @@ class Browser(unittest.TestCase):
         # a printer LibreNMS follows: its toners and paper
         self.visit(page, '#/equipment?kind=printer')
         self.assertIn('1 toner à remplacer bientôt', page.inner_text('.eq-card'))
+        self.assertIn('1 bac de toner usagé presque plein', page.inner_text('.eq-card'))
+        self.assertIn('6 % libre', page.inner_text('.pr-line.level-warning:has(.waste)'))
         self.assertNotEqual(page.locator('.pr-bar.cyan u').evaluate('e => e.style.width'), '')
         self.assertEqual(page.problems, [])
         page.context.close()

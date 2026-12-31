@@ -51,6 +51,7 @@ ALL = (
     Threshold('volume', 'equipment', 'both', 60, 100, 1, (95, 98), (90, 97), (80, 95)),
     Threshold('switch_temperature', 'equipment', 'both', 40, 90, 1, (70, 80), (65, 75), (60, 70)),
     Threshold('toner', 'equipment', 'warning', 1, 40, 1, (5,), (10,), (20,), below=True),
+    Threshold('waste_toner', 'equipment', 'warning', 1, 40, 1, (5,), (10,), (20,), below=True),
     Threshold('program_stopped', 'programs', 'critical', 5, 60, 5, (30,), (10,), (5,)),
 )
 BY_ID = {x.id: x for x in ALL}

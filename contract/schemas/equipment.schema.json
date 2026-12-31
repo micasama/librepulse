@@ -177,6 +177,7 @@
           "licences",
           "state",
           "toner",
+          "waste_toner",
           "paper",
           "program",
           "program_memory",
@@ -986,7 +987,17 @@
         "percent": {
          "type": "integer",
          "minimum": 0,
-         "maximum": 100
+         "maximum": 100,
+         "description": "as LibreNMS reads it"
+        },
+        "room_percent": {
+         "type": [
+          "integer",
+          "null"
+         ],
+         "minimum": 0,
+         "maximum": 100,
+         "description": "waste box: room left in it, whichever way the printer counts; null: not told yet, or not a waste box (since 1.10.0)"
         },
         "level": {
          "type": "string",
@@ -995,7 +1006,7 @@
           "warning",
           "unknown"
          ],
-         "description": "unknown: not judged, what 0 % means depends on the brand"
+         "description": "unknown: not judged (drum, or a waste box whose room_percent is null)"
         }
        },
        "required": [
@@ -1003,6 +1014,7 @@
         "kind",
         "colour",
         "percent",
+        "room_percent",
         "level"
        ]
       }

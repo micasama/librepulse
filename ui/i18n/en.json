@@ -2953,6 +2953,7 @@
     "volume": "Disk almost full",
     "switch_temperature": "Switch too hot",
     "toner": "Printer low on ink",
+    "waste_toner": "Waste toner box nearly full",
     "program_stopped": "Program stopped"
    },
    "value": {
@@ -2981,6 +2982,7 @@
     "volume": "{value}%",
     "switch_temperature": "{value} °C",
     "toner": "{value}%",
+    "waste_toner": "{value}%",
     "program_stopped": {
      "one": "{value} minute",
      "other": "{value} minutes"
@@ -2997,6 +2999,7 @@
     "volume": "Orange at {value} full, red at {critical}.",
     "switch_temperature": "Orange at {value}, red at {critical}.",
     "toner": "Report when {value} of ink or toner is left.",
+    "waste_toner": "Report when {value} of room is left in the waste toner box.",
     "program_stopped": "Report when a watched program has been stopped for {value}."
    },
    "sensitive": {
@@ -3010,6 +3013,7 @@
     "volume": "many disks live very well at this level.",
     "switch_temperature": "a slightly warm cabinet in summer will be enough.",
     "toner": "you will store cartridges long in advance.",
+    "waste_toner": "you will have a spare box long in advance.",
     "program_stopped": "a simple restart of the server will be enough."
    },
    "why": {
@@ -3023,6 +3027,7 @@
     "volume": "there is time left to tidy up calmly.",
     "switch_temperature": "a healthy switch runs well under it.",
     "toner": "the time to order a cartridge and receive it.",
+    "waste_toner": "the time to order an empty box before the printer stops.",
     "program_stopped": "a server has time to restart without disturbing you."
    },
    "quiet": {
@@ -3036,6 +3041,7 @@
     "volume": "one big file too many, and the server stops.",
     "switch_temperature": "the switch may shut itself down for protection.",
     "toner": "the blank page may come before the cartridge.",
+    "waste_toner": "the printer may stop before the new box arrives.",
     "program_stopped": "your colleagues will call you before LibrePulse does."
    },
    "note": {
@@ -3043,6 +3049,7 @@
     "unusual_broadcast": "Under 200 messages per second, LibrePulse says nothing: too little to be a nuisance.",
     "ups_load": "When LibreNMS knows the limit of the UPS itself, that limit is used.",
     "switch_temperature": "When LibreNMS knows a sensible limit for this switch, that limit is used.",
+    "waste_toner": "This box collects the toner that misses the sheet. Once full, it stops the printer. Some models count the other way round: LibrePulse works it out as the number moves. Before that, an alert may be wrong: “Ignore” removes it.",
     "program_stopped": "A delay chosen on the page of a server still comes first for that server."
    }
   }
@@ -4669,6 +4676,10 @@
     "one": "{count} toner to replace soon",
     "other": "{count} toners to replace soon"
    },
+   "waste_toner": {
+    "one": "{count} waste toner box nearly full",
+    "other": "{count} waste toner boxes nearly full"
+   },
    "paper": {
     "one": "{count} tray without paper",
     "other": "{count} trays without paper"
@@ -4881,8 +4892,10 @@
    "paper": "Paper",
    "parts": "Wearing parts",
    "drum": "Drum",
-   "waste": "Waste box",
-   "other": "Consumable"
+   "waste": "Waste toner box",
+   "other": "Consumable",
+   "room": "{value}% free",
+   "room_unknown": "The printer says {value}%, without telling whether it is the room left or how full it is. LibrePulse will know once this number has moved."
   },
   "find": {
    "label": "Find an equipment",

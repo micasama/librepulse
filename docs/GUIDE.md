@@ -347,6 +347,7 @@ passer un vrai problème.
 | Disque presque plein (orange, rouge) | 95 %, 98 % | 90 %, 97 % | 80 %, 95 % |
 | Température d'un switch (orange, rouge) | 70 °C, 80 °C | 65 °C, 75 °C | 60 °C, 70 °C |
 | Encre ou toner restant | 5 % | 10 % | 20 % |
+| Place restante dans le bac de toner usagé | 5 % | 10 % | 20 % |
 | Programme arrêté | 30 minutes | 10 minutes | 5 minutes |
 
 Une limite propre à un appareil passe avant le curseur : celle que LibreNMS connaît pour un onduleur ou un switch, ou le délai choisi sur la

@@ -37,7 +37,7 @@ class Table(unittest.TestCase):
         self.assertEqual(r['slow_port_days'], (network_health.SPEED_DAYS,))
         self.assertEqual((r['ups_load'], r['ups_battery']), ((ups.LOAD_LIMIT,), ups.BATTERY))
         self.assertEqual(r['switch_temperature'], health.DEFAULT_TEMPERATURE)
-        self.assertEqual(r['toner'], (printers.LOW,))
+        self.assertEqual((r['toner'], r['waste_toner']), ((printers.LOW,), (printers.WASTE_LOW,)))
         self.assertEqual(r['program_stopped'], (programs.DEFAULT_MINUTES,))
 
     def test_every_ready_made_value_is_accepted(self):

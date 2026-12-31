@@ -1,6 +1,6 @@
 # Data contract
 
-Version 1.9.0 — micasama — GPL-3.0-or-later
+Version 1.10.0 — micasama — GPL-3.0-or-later
 
 The collection engine writes JSON documents; the web interface only reads them. This contract is the only thing the
 two sides share: the interface never reads LibreNMS, the engine never builds HTML. The LibreNMS plugin uses the same
@@ -70,6 +70,8 @@ New document `network_health`. In `ignored_alerts`, device 0 stands for the netw
 Added in 1.9.0 (LibrePulse 3.3.1): documents `thresholds` and `threshold_settings`. `minutes` of `program_settings` may be null: the common delay
 (threshold `program_stopped`). Before 1.9.0 every machine was written with 10: read as null in an older document. `percent_low`, `percent_warn`
 and `load_limit` (`ups.json`) are the limits really used, the common ones of LibreNMS replaced by the thresholds.
+
+Added in 1.10.0 (LibrePulse 3.3.2): threshold `waste_toner`; `room_percent` of a consumable and reason `waste_toner` (`equipment.json`).
 
 The interface accepts any 1.x document: it ignores keys it does not know and shows an unknown enumeration value as
 is. On a different major version it says so instead of drawing something wrong.
@@ -195,7 +197,10 @@ does not answer any more are its last readings: they are not counted in `reasons
 prove a real machine. `ports[].slot` is the PCI bus: it groups the ports of one card, it is not the number of the slot at the rear.
 `dhcp` comes from the Windows DHCP server, `guests` from the hosts LibreNMS lists the virtual machines of (VMware, Proxmox, libvirt, XCP-ng).
 `other` is a device whose LibreNMS type is none of the above: router, box, controller, often behind ping. In `consumables` a toner is
-`warning` from 10 % left and a paper tray when empty; a drum or a waste box is `unknown`: the brands do not agree on what 0 % means.
+`warning` from 10 % left and a paper tray when empty; a drum is `unknown`: the brands do not agree on what 0 % means. A waste box is
+`warning` from 10 % of room left (`room_percent`). The Printer-MIB gives the room left, some printers how full the box is: the engine
+remembers which way the number goes (`waste-boxes.json`). Until it is sure, or for a 0 that never moved, `room_percent` is null and the
+level `unknown`.
 
 **Catalogue** (`catalogue` of a firewall or of a machine) — a fallback, for the models the interface has no drawing for. `sockets` gives the ports
 in the order of the library, by runs of one kind (`rj45`, `sfp`, `sfp+`, `sfp28`, `qsfp`, `mgmt`); the library does not say where they

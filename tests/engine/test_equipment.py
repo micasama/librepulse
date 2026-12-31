@@ -6,6 +6,7 @@ and indexes LibreNMS gives (its own tests/data), with invented values.
 micasama - GPL-3.0-or-later
 """
 
+import json
 import os
 import sys
 import tempfile
@@ -411,7 +412,7 @@ class Machines(unittest.TestCase):
 
 class Printers(unittest.TestCase):
     def test_supplies(self):
-        """The words of several brands; a waste box and a drum are never judged, an unread level is left out."""
+        """The words of several brands; a drum is never judged, an unread level is left out."""
         rows = [
             dict(supply_type='tonerCartridge', supply_descr='Toner noir', supply_current=10),
             dict(supply_type='toner', supply_descr='Yellow Toner  S/N:1', supply_current=11),
@@ -428,7 +429,7 @@ class Printers(unittest.TestCase):
                 ('Toner noir', 'toner', 'black', 'warning'),
                 ('Yellow Toner S/N:1', 'toner', 'yellow', 'ok'),
                 ('Drum Unit (Cyan)', 'drum', 'cyan', 'unknown'),
-                ('Waste Toner Container', 'waste', '', 'unknown'),
+                ('Waste Toner Container', 'waste', '', 'ok'),
                 ('Bac 2', 'paper', '', 'warning'),
                 ('Bypass Tray', 'paper', '', 'ok'),  # fed by hand
                 ('Kit de maintenance', 'other', '', 'unknown'),
@@ -438,6 +439,37 @@ class Printers(unittest.TestCase):
     def test_level_the_printer_does_not_know(self):
         rows = [dict(supply_type='toner', supply_descr='Black', supply_current=v) for v in (-3, -2, None, 0)]
         self.assertEqual([c['percent'] for c in R.consumables(rows)], [0])  # 0 is empty, a negative value is not
+
+    def test_waste_box(self):
+        """Room left (the standard) or filling: told by the way the number goes; a 0 that never moved is not judged."""
+
+        def last(*levels, waste=10):
+            boxes = {}
+            for v in levels:
+                row = dict(supply_type='wasteToner', supply_descr='Waste Toner Box', supply_current=v)
+                boxes = json.loads(json.dumps(boxes))  # as the memory keeps it
+                found = R.consumables([row], 10, waste, boxes)[0]
+            return found['room_percent'], found['level']
+
+        self.assertEqual(last(10), (10, 'warning'))
+        self.assertEqual(last(11), (11, 'ok'))
+        self.assertEqual(last(18, waste=20), (18, 'warning'))
+        self.assertEqual(last(0, 0, 0), (None, 'unknown'))  # full, empty or not measured
+        self.assertEqual(last(3, 2, 0), (0, 'warning'))
+        self.assertEqual(last(100, 0), (0, 'warning'))  # a printer that only says « fine » or « full »
+        self.assertEqual(last(50, 0), (0, 'warning'))  # LibreNMS writes 50 for « some room left »
+        self.assertEqual(last(5, 100), (100, 'ok'))  # changed
+        self.assertEqual(last(0, 1), (None, 'unknown'))  # it rises: which way it counts is not sure yet
+        self.assertEqual(last(0, 1, 2, 3), (97, 'ok'))
+        self.assertEqual(last(0, 1, 2, 3, 20, 40, 60, 75, 91), (9, 'warning'))
+        self.assertEqual(last(88, 89, 90, 91, 0), (100, 'ok'))  # changed
+
+    def test_two_waste_boxes_and_other_words(self):
+        boxes = {}
+        names = ('Waste Toner', 'Waste Toner', 'Collecteur de toner usagé', 'Réceptacle de toner')
+        rows = [dict(supply_type='other', supply_descr=n, supply_current=5 + i) for i, n in enumerate(names)]
+        self.assertEqual({c['kind'] for c in R.consumables(rows, boxes=boxes)}, {'waste'})
+        self.assertEqual(sorted(b['percent'] for b in boxes.values()), [5, 6, 7, 8])
 
 
 if __name__ == '__main__':

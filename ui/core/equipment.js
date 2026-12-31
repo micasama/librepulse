@@ -60,7 +60,7 @@ export function machineHealth(m) {
   return { level: levelOf(m.alert), text: t(`equipment.health.${m.detailed || m.alert !== 'unknown' ? m.alert : 'ping'}`) };
 }
 
-const REASONS = ['offline', 'card_offline', 'disk', 'array', 'supply', 'fan', 'module', 'processor', 'sectors', 'endurance', 'temperature', 'volume', 'licences', 'toner', 'paper', 'state', 'program', 'program_memory', 'software'];
+const REASONS = ['offline', 'card_offline', 'disk', 'array', 'supply', 'fan', 'module', 'processor', 'sectors', 'endurance', 'temperature', 'volume', 'licences', 'toner', 'waste_toner', 'paper', 'state', 'program', 'program_memory', 'software'];
 // « 1 disque en défaut : Disk 3 »
 export function reasonText(reason) {
   if (!REASONS.includes(reason.code)) return reason.code;

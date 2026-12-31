@@ -1340,35 +1340,40 @@
      "kind": "toner",
      "level": "ok",
      "name": "Canon Black Toner",
-     "percent": 62
+     "percent": 62,
+     "room_percent": null
     },
     {
      "colour": "cyan",
      "kind": "toner",
      "level": "warning",
      "name": "Canon Cyan Toner",
-     "percent": 7
+     "percent": 7,
+     "room_percent": null
     },
     {
      "colour": "",
      "kind": "waste",
-     "level": "unknown",
+     "level": "warning",
      "name": "Waste Toner Box",
-     "percent": 0
+     "percent": 6,
+     "room_percent": 6
     },
     {
      "colour": "",
      "kind": "paper",
      "level": "ok",
      "name": "Drawer 1",
-     "percent": 50
+     "percent": 50,
+     "room_percent": null
     },
     {
      "colour": "",
      "kind": "paper",
      "level": "warning",
      "name": "Drawer 2",
-     "percent": 0
+     "percent": 0,
+     "room_percent": null
     }
    ],
    "cpu_count": null,
@@ -1418,6 +1423,14 @@
      "level": "warning",
      "names": [
       "Canon Cyan Toner"
+     ]
+    },
+    {
+     "code": "waste_toner",
+     "count": 1,
+     "level": "warning",
+     "names": [
+      "Waste Toner Box"
      ]
     },
     {

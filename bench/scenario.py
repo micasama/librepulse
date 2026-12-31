@@ -1181,7 +1181,7 @@ class Scenario:
             (
                 ('toner', 'Canon Black Toner', 62),
                 ('toner', 'Canon Cyan Toner', 7),
-                ('wasteToner', 'Waste Toner Box', 0),
+                ('wasteToner', 'Waste Toner Box', 6),
                 ('input', 'Drawer 1', 50),
                 ('input', 'Drawer 2', 0),
             )

@@ -57,6 +57,7 @@ from .sources.snmp import OID_MAU, OID_POE, Snmp, parse_mau, parse_poe
 
 ARP_MEMORY_DAYS = 30
 ACTIVITY_MEMORY_DAYS = 60  # ports gone from LibreNMS for this long are forgotten
+WASTE_MEMORY_DAYS = 60  # and the waste boxes of printers
 DNS_BUDGET_SECONDS = 45
 QUICK_DNS_SECONDS = 5
 MAX_DESK_SWITCH_MACS = 60
@@ -292,7 +293,7 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
     writer.write('firewalls', 'firewalls.json', dict(firewalls=firewalls))
     ups = _ups(lnms, limits, measures, log)
     drawn = [sw['summary']['device_id'] for sw in switches] + [u['device_id'] for u in ups]
-    equipment = _equipment(lnms, drawn, limits, measures, log)
+    equipment = _equipment(lnms, drawn, limits, mem, measures, log, now)
     for m in equipment:  # servers, storage and printers have their own drawings
         unknown = m['kind'] in ('other', 'wifi_controller')
         m['catalogue'] = catalogue.find(known, m['brand'], m['model'], len(m['ports'])) if unknown else None
@@ -706,7 +707,7 @@ def _ups(lnms: LibreNMS, limits: dict, measures: TH.Measures, log: AnomalyLog) -
 
 
 def _equipment(
-    lnms: LibreNMS, elsewhere: list[int], limits: dict, measures: TH.Measures, log: AnomalyLog
+    lnms: LibreNMS, elsewhere: list[int], limits: dict, mem: M.Memory, measures: TH.Measures, log: AnomalyLog, now: int
 ) -> list[dict[str, Any]]:
     """Every device LibreNMS follows but those that have their own document: the firewalls and `elsewhere` (switches, UPSs). Of the
     « wireless » devices, most are access points followed by ping: they are in access-points.json."""
@@ -724,6 +725,14 @@ def _equipment(
     )
     outages, activity = lnms.device_outage_counts(OUTAGE_DAYS * 86400), lnms.host_activity()
     counted = lnms.schema.feature_on('device_outages')
+    waste = mem.load(M.WASTE)
+
+    def supplies(dev: int) -> list[dict[str, Any]]:
+        boxes = waste.get(str(dev), {}).get('boxes', {})
+        out = R.consumables(lnms.printer_supplies(dev), limits['toner'][0], limits['waste_toner'][0], boxes)
+        if boxes:
+            waste[str(dev)] = dict(at=now, boxes=boxes)
+        return out
 
     def read(d: dict[str, Any]) -> dict[str, Any]:
         dev = d['device_id']
@@ -746,18 +755,22 @@ def _equipment(
                 outages_30d=outages.get(dev, 0) if counted else None,
                 dhcp=S.dhcp(sensors),
                 guests=S.guests(lnms.guests(dev)),
-                consumables=R.consumables(lnms.printer_supplies(dev), limits['toner'][0])
-                if d['type'] == 'printer'
-                else [],
+                consumables=supplies(dev) if d['type'] == 'printer' else [],
                 **activity.get(dev, dict(sessions=None, processes=None)),
             ),
         )
 
     found = Q.machines(_one_by_one(devices, read, log), limits['volume'])
+    mem.save(M.WASTE, {k: v for k, v in waste.items() if v['at'] > now - WASTE_MEMORY_DAYS * 86400})
     for m in found:
         toners = [(c['percent'], c['name']) for c in m['consumables'] if c['kind'] == 'toner']
+        rooms = [(c['room_percent'], c['name']) for c in m['consumables'] if c['room_percent'] is not None]
         volumes = [(v['percent'], v['name']) for v in m['volumes']]
-        for name, read_there, worst in (('volume', volumes, max), ('toner', toners, min)):
+        for name, read_there, worst in (
+            ('volume', volumes, max),
+            ('toner', toners, min),
+            ('waste_toner', rooms, min),
+        ):
             if read_there:
                 measures.available.add(name)
                 if m['reachable']:

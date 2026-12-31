@@ -75,7 +75,7 @@ paraît, et ce qu'elle ne peut pas voir. Pas besoin d'être spécialiste du rés
 </tr>
 <tr>
 <td><a href="#d-équipements">Équipement</a></td>
-<td>disque en défaut, volume rempli à 90 %, toner à 10 %…</td>
+<td>disque en défaut, volume rempli à 90 %, toner à 10 %, bac de toner usagé presque plein…</td>
 <td>5 à 10 minutes</td>
 </tr>
 <tr>
@@ -490,6 +490,11 @@ ne donne pas les mêmes mesures : ce qui n'est pas lu n'est pas jugé. LibreNMS 
 <td>orange</td>
 </tr>
 <tr>
+<td>Bac de toner usagé</td>
+<td>10 % de place restante ou moins</td>
+<td>orange</td>
+</tr>
+<tr>
 <td>Papier</td>
 <td>bac vide (sauf le bac manuel)</td>
 <td>orange</td>
@@ -502,8 +507,11 @@ ne donne pas les mêmes mesures : ce qui n'est pas lu n'est pas jugé. LibreNMS 
 </tbody>
 </table>
 <p><strong>Délai</strong> : 5 à 10 minutes. <strong>Limites</strong> : sans limite de température dans LibreNMS, aucune alerte de température. Un processeur ou une mémoire très
-occupés sont affichés, jamais signalés. Le niveau des tambours et des bacs de récupération est montré sans alerte : les marques ne
-s'accordent pas sur ce que veut dire 0 %.</p>
+occupés sont affichés, jamais signalés. Le niveau des tambours est montré sans alerte : les marques ne s'accordent pas sur ce que veut dire 0 %.</p>
+<p><strong>Le bac de toner usagé</strong> recueille le toner tombé à côté de la feuille. Plein, il arrête l'imprimante. La plupart des imprimantes donnent la place
+qui reste, quelques-unes le remplissage. LibrePulse retient le sens dans lequel le chiffre bouge et affiche toujours la place libre. Quand il
+hésite, ou si l'imprimante répond 0 % depuis le premier jour, il montre le chiffre sans alerte. Au début, un bac presque vide d'une imprimante
+qui compte à l'envers peut être signalé à tort : « Ignorer » retire l'alerte.</p>
 <h2 id="d-programmes">Programmes</h2>
 <p><strong>Ce qui est regardé</strong> : les services Windows et processus que vous avez cochés, relus toutes les 5 minutes, et les logiciels installés, relus
 une fois par jour.</p>
