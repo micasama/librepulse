@@ -1753,6 +1753,8 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
 <li><strong>Bac de toner usagé</strong> : une alerte orange prévient quand le bac d'une imprimante est presque plein (10 % de place restante), avant qu'elle
   s'arrête. Le seuil se règle dans Paramètres › Seuils d'alerte. Certaines imprimantes comptent à l'envers : LibrePulse le comprend en voyant le
   chiffre bouger ; avant cela, une alerte peut être fausse et « Ignorer » la retire. Il faut que LibreNMS lise les consommables de l'imprimante (SNMP).</li>
+<li><strong>Où est l'imprimante</strong> : sa fiche montre l'entité du switch où elle est branchée, et le lieu noté dans LibreNMS ou avec « Modifier », même si
+  LibreNMS ne la suit que par ping.</li>
 <li><strong>Compteur de pages</strong> : la fiche d'une imprimante montre ses pages en noir et blanc, en couleur et au total, avec celles du mois. Le noir et la
   couleur sont lus sur les Toshiba, Canon, Konica Minolta, Sharp, Lexmark, Brother, HP et Xerox, et affichés seulement si leur somme retombe
   sur le total ; les autres marques donnent leur total. <code>PAGE_COUNTERS = no</code> dans <code>librepulse.conf</code> coupe cette lecture.</li>

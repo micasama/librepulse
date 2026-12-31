@@ -1904,7 +1904,16 @@ class Browser(unittest.TestCase):
         """The counters of a printer, then its pages between two dates: prices, site, files and paper."""
         page = self.page('fr-FR')
         self.server.posts.clear()
+        with open(os.path.join(self.data, 'equipment.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        printer = next(m for m in doc['equipment'] if m['device_id'] == 28)
+        page.route(re.compile(r'/data/equipment\.json'), lambda route: route.fulfill(json=doc))
         self.visit(page, '#/equipment/28')
+        self.assertIn('inconnus', page.inner_text('.pr-place'))
+        printer['location'], printer['members'][0]['address'] = 'Hall', '10.98.20.101'  # seen on a followed switch
+        page.reload()
+        page.wait_for_selector('.pr-place b')
+        self.assertEqual(page.locator('.pr-place b').all_inner_texts(), [TRAP2, 'Hall'])
 
         def plain(text):
             return re.sub(r'\s+', ' ', text)

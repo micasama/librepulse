@@ -4,7 +4,7 @@
 
 import { language } from './i18n.js';
 import { compare } from './format.js';
-import { placeOf } from './ups.js';
+import { locationOf, siteFinder } from './inventory.js';
 import { pref } from './prefs.js';
 import { machineModel, machineName } from './equipment.js';
 
@@ -80,12 +80,10 @@ export function amount(pages, prices) {
 // Every printer with a counter: where it is, whatever the period. The site is the one of the switch it is plugged into.
 export function printersOf(doc, equipment, endpoints, switches) {
   const machines = new Map((equipment ? equipment.equipment : []).map((m) => [m.device_id, m]));
-  const sites = new Map((switches ? switches.entities : []).map((e) => [e.id, e.full_name || e.name || e.id]));
-  const siteOf = new Map((switches ? switches.switches : []).map((s) => [s.device_id, sites.get(s.entity) || '']));
+  const siteOf = siteFinder(endpoints, switches);
   return doc.printers.filter((p) => p.readings.day.length).map((p) => {
     const m = machines.get(p.device_id);
-    const place = m ? placeOf(m.members[0], endpoints) : null;
-    return { ...p, name: m ? machineName(m) : p.name, model: m ? machineModel(m) : p.model, location: m ? m.location : p.location, gone: !m, site: (place && siteOf.get(place.switch.device_id)) || '' };
+    return { ...p, name: m ? machineName(m) : p.name, model: m ? machineModel(m) : p.model, location: m ? locationOf(m) : p.location, gone: !m, site: m ? siteOf(m) : '' };
   });
 }
 

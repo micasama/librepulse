@@ -63,6 +63,8 @@
 .pr-bar.yellow u { background: #eab308; }
 .pr-bar.paper u { background: #60a5fa; }
 
+.pr-place { margin-top: -4px; font-size: 13.5px; } .pr-place b { color: var(--text); }
+
 /* a printer: its drawing beside its toners and its paper */
 .pr-machine { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 22px; align-items: center; margin-top: 10px; }
 .pr-machine .rk { width: 100%; max-height: 250px; }

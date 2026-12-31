@@ -19,7 +19,7 @@ import { loadUps, placeOf } from '../core/ups.js';
 import { loadPoints, offline } from '../core/alerts.js';
 import { PICTURES, TABS, known, levelOf, loadEquipment, machineHealth, machineLink, machineModel, machineName, otherReasons, reasonText, size, sorted, systemOf, tabsOf, toWatch } from '../core/equipment.js';
 import { picture as devicePicture, tileName } from './home-tiles.js';
-import { FAMILIES, KINDS, inKind, inventory, kindOf } from '../core/inventory.js';
+import { FAMILIES, KINDS, inKind, inventory, kindOf, locationOf, siteFinder } from '../core/inventory.js';
 import { applyWidths, chip, empty } from '../components/ui.js';
 import { alertChips, noteBadge, stateChip } from '../components/alert-notes.js';
 import { bindFollowed, followedButton } from '../components/device-dialog.js';
@@ -46,12 +46,19 @@ const dot = (level) => html`<i class="ups-dot ${level}"></i>`;
 
 const osLine = (m) => (m.os ? html`<span class="rk-os" title="${osDetail(m.os)}">${osIcon(m.os.family, 15)}<b>${[osName(m.os), m.os.release].filter(Boolean).join(' ')}</b></span>` : '');
 
+// Where a printer is: the entity of its switch, then the place set in LibreNMS or by hand.
+let siteOf = () => '';
+function printerPlace(m) {
+  const found = [[t('equipment.printer.entity'), siteOf(m)], [t('equipment.printer.place'), locationOf(m)]].filter(([, name]) => name);
+  return html`<p class="ups-facts pr-place">${found.length ? found.map(([label, name], i) => html`${i ? ' · ' : ''}${label} <b>${name}</b>`) : t('equipment.printer.no_place')}</p>`;
+}
+
 function head(m, alone) {
   const main = m.members[0];
-  const about = [m.os ? '' : systemOf(m), ...m.members.filter((x) => x.role === 'card').map((x) => t('equipment.with_card', { card: roleName(x) })), main.address, m.location === main.address ? '' : m.location, main.uptime_seconds && main.reachable ? t('equipment.up_for', { duration: duration(main.uptime_seconds) }) : ''].filter(Boolean);
+  const about = [m.os ? '' : systemOf(m), ...m.members.filter((x) => x.role === 'card').map((x) => t('equipment.with_card', { card: roleName(x) })), main.address, m.kind === 'printer' ? '' : locationOf(m), main.uptime_seconds && main.reachable ? t('equipment.up_for', { duration: duration(main.uptime_seconds) }) : ''].filter(Boolean);
   return html`<div class="ups-head">${brandPlate(m.brand, html`<span class="ups-icon eq-icon ${m.kind}">${tileIcon(PICTURES[m.kind] || 'server', 19)}</span>`)}<h2>${alone ? machineName(m) : html`<a href="${machineLink(m)}">${machineName(m)}</a>`}</h2>
       <span class="ups-model">${machineModel(m)}</span>${stateChip(m, machineHealth(m), 'offline')}${alertChips(m, otherReasons(m), reasonText)}${osLine(m)}</div>
-    <p class="ups-facts">${about.join(' · ')} ${followedButton(m, 'modify-button')}</p>`;
+    <p class="ups-facts">${about.join(' · ')} ${followedButton(m, 'modify-button')}</p>${m.kind === 'printer' ? printerPlace(m) : ''}`;
 }
 
 const worst = (list) => ['critical', 'warning', 'ok'].find((level) => list.some((x) => x.level === level)) || 'muted';
@@ -241,6 +248,7 @@ export async function show(main, route) {
   if (route.parts[0] === 'ups' && route.parts[1]) return showUps(main, route);
   const [doc, endpoints, ups, aps, switches, firewalls] = await Promise.all([loadEquipment(), loadOptional('endpoints'), loadUps(), loadPoints(), load('switches'), loadOptional('firewalls'), loadBrands()]);
   const list = sorted(doc ? doc.equipment : []);
+  siteOf = siteFinder(endpoints, switches);
   if (route.parts[0] === 'equipment' && route.parts[1]) return showOne(main, route.parts[1], list, endpoints);
   const points = aps ? aps.items : [];
   const stock = inventory({ equipment: doc, ups, points, endpoints, switches });

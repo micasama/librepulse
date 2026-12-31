@@ -4895,7 +4895,10 @@
    "waste": "Waste toner box",
    "other": "Consumable",
    "room": "{value}% free",
-   "room_unknown": "The printer says {value}%, without telling whether it is the room left or how full it is. LibrePulse will know once this number has moved."
+   "room_unknown": "The printer says {value}%, without telling whether it is the room left or how full it is. LibrePulse will know once this number has moved.",
+   "no_place": "Entity and place not known: no followed switch has seen this printer. “Edit” lets you write its place.",
+   "entity": "Entity:",
+   "place": "Place:"
   },
   "find": {
    "label": "Find an equipment",
