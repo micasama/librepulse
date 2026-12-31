@@ -386,7 +386,10 @@ et ses logiciels installés, lus par LibreNMS en SNMP, sans agent à installer. 
 1. Choisir la période : « Ce mois-ci », « Le mois dernier », « Cette année », ou deux dates.
 2. Écrire le prix d'une page en noir et blanc et en couleur. Le montant se calcule tout seul. Le prix choisi par un administrateur est gardé
    pour tout le monde.
-3. Choisir un site pour ne sortir que le sien, puis **Imprimer ou PDF**, **Excel** ou **CSV**.
+3. Choisir un site ou une seule imprimante, puis **Imprimer ou PDF**, **Excel** ou **CSV**.
+
+Pour une seule imprimante, sa fiche a aussi un bouton **Imprimer les compteurs** : choisir la période à côté, le papier sort avec les compteurs, les
+pages et le coût, aux prix écrits dans le relevé.
 
 Sous chaque nombre, le compteur du début et celui de la fin permettent de vérifier sur l'écran de l'imprimante.
 

@@ -17,6 +17,8 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   sur le total ; les autres marques donnent leur total. `PAGE_COUNTERS = no` dans `librepulse.conf` coupe cette lecture.
 - **Relevé des copies** (Équipements › Imprimantes) : les pages faites entre deux dates, site par site, avec le prix d'une page. À imprimer, ou à
   exporter en Excel ou en CSV, pour refacturer. LibrePulse garde un relevé par jour à partir de l'installation : il n'y a rien avant.
+- **Imprimer les compteurs** : un bouton sur la fiche d'une imprimante sort ses compteurs, ses pages et leur coût, pour ce mois-ci, le mois dernier
+  ou cette année. Le relevé des copies peut aussi ne garder qu'une imprimante, pour le papier, l'Excel et le CSV.
 
 ## 3.3.1 — 30/12/2026
 

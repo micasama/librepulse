@@ -4,9 +4,10 @@
 import { html } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { known } from '../core/equipment.js';
-import { dayText } from '../core/copies.js';
+import { copyPrices, dayText } from '../core/copies.js';
 import { dateTime, number } from '../core/format.js';
 import { link } from '../core/router.js';
+import { priceList } from './copies-paper.js';
 
 // A waste box shows the room left in it, whichever way the printer counts; when that cannot be told, what the printer says.
 const roomOf = (c) => (c.kind === 'waste' ? c.room_percent ?? null : null);
@@ -31,5 +32,7 @@ export function pageCounter(m) {
   return html`<section class="cp"><h3 class="eq-title">${t('copies.counter')}</h3>
     <div class="cp-tiles">${tiles.map(([k, dot]) => html`<div class="cp-tile" data-count="${k}"><span>${dot ? html`<i class="cp-dot ${dot}"></i>` : ''}${t(`copies.kind.${k}`)}</span><b>${number(pages[k])}</b><small>${added(k)}</small></div>`)}</div>
     <p class="cp-uses">${uses.length ? html`${t('copies.uses', { list: uses.join(', ') })} · ` : ''}${t('copies.read_at', { date: dateTime(pages.read_at) })}${pages.mono === null ? html` · ${t('copies.total_only')}` : ''}</p>
-    <a class="button ghost small" href="${link(['copies'])}">${t('copies.title')} →</a></section>`;
+    <div class="cp-bar"><label for="copies-period"><span>${t('copies.period_name')}</span><select id="copies-period">${['month', 'last_month', 'year'].map((k) => html`<option value="${k}">${t(`copies.usual_${k}`)}</option>`)}</select></label>
+      <button type="button" class="button" data-print-counters>${t('copies.print_counters')}</button><a class="button ghost" href="${link(['copies'], { printer: m.device_id })}">${t('copies.more')} →</a></div>
+    <p class="cp-uses">${priceList(copyPrices(), pages.low !== null) || t('copies.no_price')}</p><p class="cp-error" id="copies-said" role="status"></p></section>`;
 }

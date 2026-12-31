@@ -24,6 +24,7 @@ import { applyWidths, chip, empty } from '../components/ui.js';
 import { alertChips, noteBadge, stateChip } from '../components/alert-notes.js';
 import { bindFollowed, followedButton } from '../components/device-dialog.js';
 import { mountFinder } from '../components/equipment-finder.js';
+import { bindCounterPrint } from '../components/copies-paper.js';
 import { pageCounter, supplies } from '../components/printer-card.js';
 import { setHeader } from '../components/header.js';
 import { gauges, machineDrawing, volumeGauge } from '../components/equipment-drawing.js';
@@ -46,11 +47,11 @@ const dot = (level) => html`<i class="ups-dot ${level}"></i>`;
 
 const osLine = (m) => (m.os ? html`<span class="rk-os" title="${osDetail(m.os)}">${osIcon(m.os.family, 15)}<b>${[osName(m.os), m.os.release].filter(Boolean).join(' ')}</b></span>` : '');
 
-// Where a printer is: the entity of its switch, then the place set in LibreNMS or by hand.
+// Where a printer is: the entity of its switch, then the place set in LibreNMS or by hand; nothing when neither is known.
 let siteOf = () => '';
 function printerPlace(m) {
   const found = [[t('equipment.printer.entity'), siteOf(m)], [t('equipment.printer.place'), locationOf(m)]].filter(([, name]) => name);
-  return html`<p class="ups-facts pr-place">${found.length ? found.map(([label, name], i) => html`${i ? ' · ' : ''}${label} <b>${name}</b>`) : t('equipment.printer.no_place')}</p>`;
+  return found.length ? html`<p class="ups-facts pr-place">${found.map(([label, name], i) => html`${i ? ' · ' : ''}${label} <b>${name}</b>`)}</p>` : '';
 }
 
 function head(m, alone) {
@@ -163,6 +164,7 @@ async function showOne(main, asked, list, endpoints) {
   render(main, one ? html`${page(one, endpoints, settings)}${rackDefs}` : html`<section class="card">${empty(t('equipment.gone'))}<a class="button ghost" href="${back.href}">${back.text}</a></section>`);
   applyWidths(main);
   bindFollowed(main, () => one);
+  if (one) bindCounterPrint(main, one);
   if (one) bindPrograms(main, one, list);
   return one ? bindLinks(main, () => one, endpoints) : undefined;
 }

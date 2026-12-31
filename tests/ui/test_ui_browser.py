@@ -1909,7 +1909,8 @@ class Browser(unittest.TestCase):
         printer = next(m for m in doc['equipment'] if m['device_id'] == 28)
         page.route(re.compile(r'/data/equipment\.json'), lambda route: route.fulfill(json=doc))
         self.visit(page, '#/equipment/28')
-        self.assertIn('inconnus', page.inner_text('.pr-place'))
+        page.wait_for_selector('.eq-alone')
+        expect(page.locator('.pr-place')).to_have_count(0)  # neither known: no line
         printer['location'], printer['members'][0]['address'] = 'Hall', '10.98.20.101'  # seen on a followed switch
         page.reload()
         page.wait_for_selector('.pr-place b')
@@ -1920,8 +1921,27 @@ class Browser(unittest.TestCase):
 
         self.assertEqual(plain(page.inner_text('[data-count="low"]')), 'Couleur faible 10 950 + 50 ce mois-ci')
         self.assertEqual(plain(page.inner_text('[data-count="total"] b')), '41 460')
+        paper = page.frame_locator('#export-frame').locator('.copies')
+        self.assertIn('Aucun prix', page.inner_text('.cp'))
+        page.select_option('#copies-period', 'last_month')
+        page.click('[data-print-counters]')
+        expect(paper.locator('.machine')).to_have_count(1)
+        self.assertIn('Du 01/11/2026 au 30/11/2026 · printer-1', plain(paper.inner_text()))
+        self.assertIn('Hall', paper.inner_text())
+        self.assertNotIn('Montant', paper.inner_text())
         page.click('.cp a.button')
         rows = page.locator('.ct .machine')
+        expect(page.locator('#copies-printer')).to_have_value('28')
+        page.click('[data-period="last_month"]')
+        expect(rows).to_have_count(1)
+        self.assertIn('printer=28', page.url)
+        with page.expect_download() as got:
+            page.click('[data-export="csv"]')
+        self.assertEqual(got.value.suggested_filename, 'releve-copies_printer-1_2026-11-01_2026-11-30.csv')
+        with open(got.value.path(), encoding='utf-8-sig') as f:
+            self.assertEqual(len(f.read().strip().splitlines()), 3)  # heads, the printer, the total
+        page.select_option('#copies-printer', '')
+        page.click('[data-period="month"]')
         expect(rows).to_have_count(1)  # the printer taken out of LibreNMS made nothing this month
         self.assertEqual(page.input_value('#copies-from'), '2026-12-01')
         self.assertNotIn('Montant', page.inner_text('.ct'))
@@ -1954,7 +1974,6 @@ class Browser(unittest.TestCase):
         with zipfile.ZipFile(got.value.path()) as book:
             self.assertIn('<v>23.6</v>', book.read('xl/worksheets/sheet1.xml').decode())
         page.click('[data-export="print"]')
-        paper = page.frame_locator('#export-frame').locator('.copies')
         expect(paper.locator('.machine')).to_have_count(2)
         self.assertIn('Du 01/11/2026 au 30/11/2026', paper.inner_text())
         page.fill('#copies-from', '2026-01-01')
@@ -1967,6 +1986,7 @@ class Browser(unittest.TestCase):
         self.assertEqual(
             saved[-1], dict(mono=0.004, low=0.02, colour=0.04), 'an administrator saves them for everybody'
         )
+        self.visit(page, '#/equipment/28')
         self.assertIsNone(page.evaluate('window.__xss'))
         self.assertEqual(page.problems, [])
         page.context.close()

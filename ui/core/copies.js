@@ -102,13 +102,14 @@ export function totals(rows) {
 }
 
 // Where a printer is counted, by: 'site' or 'location'. One stands for the other when it is not known.
-const groupOf = (p, by) => (by === 'location' ? p.location || p.site : p.site || p.location) || '';
+export const groupOf = (p, by) => (by === 'location' ? p.location || p.site : p.site || p.location) || '';
 const byName = (a, b) => (a === '') - (b === '') || compare(a, b);
 export const groupNames = (printers, by) => [...new Set(printers.map((p) => groupOf(p, by)))].sort(byName);
 
 // groups: [{ name, rows, total }], those without a name at the end.
-export function report(printers, { from, to, by, only, prices, today }) {
-  const rows = printers.filter((p) => only === null || groupOf(p, by) === only).map((p) => {
+// printer: this one only (its device_id), or null.
+export function report(printers, { from, to, by, only, printer, prices, today }) {
+  const rows = printers.filter((p) => (printer === null || p.device_id === printer) && (only === null || groupOf(p, by) === only)).map((p) => {
     const found = pagesBetween(p.readings, from, to);
     const read = p.read_at ? dayOf(new Date(p.read_at * 1000)) : '';
     return found && { ...p, ...found, group: groupOf(p, by), amount: amount(found.pages, prices), stale: read && read < (to < today ? to : today) ? read : null };

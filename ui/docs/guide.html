@@ -605,8 +605,10 @@ et ses logiciels installés, lus par LibreNMS en SNMP, sans agent à installer. 
 <li>Choisir la période : « Ce mois-ci », « Le mois dernier », « Cette année », ou deux dates.</li>
 <li>Écrire le prix d'une page en noir et blanc et en couleur. Le montant se calcule tout seul. Le prix choisi par un administrateur est gardé
    pour tout le monde.</li>
-<li>Choisir un site pour ne sortir que le sien, puis <strong>Imprimer ou PDF</strong>, <strong>Excel</strong> ou <strong>CSV</strong>.</li>
+<li>Choisir un site ou une seule imprimante, puis <strong>Imprimer ou PDF</strong>, <strong>Excel</strong> ou <strong>CSV</strong>.</li>
 </ol>
+<p>Pour une seule imprimante, sa fiche a aussi un bouton <strong>Imprimer les compteurs</strong> : choisir la période à côté, le papier sort avec les compteurs, les
+pages et le coût, aux prix écrits dans le relevé.</p>
 <p>Sous chaque nombre, le compteur du début et celui de la fin permettent de vérifier sur l'écran de l'imprimante.</p>
 <ul>
 <li><strong>D'où viennent les chiffres</strong> : des compteurs de l'imprimante elle-même, lus par LibreNMS en SNMP environ une fois par heure. LibrePulse garde
@@ -1760,6 +1762,8 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
   sur le total ; les autres marques donnent leur total. <code>PAGE_COUNTERS = no</code> dans <code>librepulse.conf</code> coupe cette lecture.</li>
 <li><strong>Relevé des copies</strong> (Équipements › Imprimantes) : les pages faites entre deux dates, site par site, avec le prix d'une page. À imprimer, ou à
   exporter en Excel ou en CSV, pour refacturer. LibrePulse garde un relevé par jour à partir de l'installation : il n'y a rien avant.</li>
+<li><strong>Imprimer les compteurs</strong> : un bouton sur la fiche d'une imprimante sort ses compteurs, ses pages et leur coût, pour ce mois-ci, le mois dernier
+  ou cette année. Le relevé des copies peut aussi ne garder qu'une imprimante, pour le papier, l'Excel et le CSV.</li>
 </ul>
 <h2 id="h-331-30122026">3.3.1 — 30/12/2026</h2>
 <p><strong>Nouveau</strong></p>

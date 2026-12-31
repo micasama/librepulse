@@ -4896,7 +4896,6 @@
    "other": "Consommable",
    "room": "{value} % libre",
    "room_unknown": "L'imprimante indique {value} %, sans dire si c'est la place restante ou le remplissage. LibrePulse le saura quand ce chiffre aura bougé.",
-   "no_place": "Entité et lieu inconnus : aucun switch suivi n'a vu cette imprimante. « Modifier » permet d'écrire son lieu.",
    "entity": "Entité :",
    "place": "Lieu :"
   },
@@ -5768,6 +5767,11 @@
   }
  },
  "copies": {
+  "all_printers": "Toutes les imprimantes",
+  "period_name": "Période",
+  "print_counters": "Imprimer les compteurs",
+  "more": "Dates, prix, Excel",
+  "no_price": "Aucun prix n'est encore choisi : le papier sortira sans montant. Écrivez le prix d'une page dans « Dates, prix, Excel ».",
   "title": "Relevé des copies",
   "counter": "Compteur de pages",
   "back": "Imprimantes",
