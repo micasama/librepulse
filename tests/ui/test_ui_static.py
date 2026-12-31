@@ -112,6 +112,8 @@ COPY_FIELDS = [
     *(k + end for k in ('mono', 'low', 'colour', 'total') for end in ('', '_start', '_end')),
 ]
 DYNAMIC_KEYS = {
+    'equipment.list.filter': ['all', 'act', 'offline', 'toner', 'replace', 'soon', 'check', 'paper'],
+    'equipment.list.wear': ['critical', 'warning', 'info', 'muted', 'ok'],
     'parts.kind': ['drum', 'fuser', 'transfer', 'developer', 'roller', 'kit', 'waste', 'other'],
     'parts.state': ['fault', 'replace', 'soon', 'check', 'unknown', 'ok'],
     'parts.count': ['critical', 'warning', 'info', 'ok'],

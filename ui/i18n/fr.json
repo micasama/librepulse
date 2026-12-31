@@ -5123,6 +5123,49 @@
     "other": "Enregistré, ici et sur {count} autres machines."
    },
    "common_minutes": "réglage commun ({minutes})"
+  },
+  "list": {
+   "filters": "Ne montrer que",
+   "filter": {
+    "all": "Toutes",
+    "act": "À traiter",
+    "offline": "Hors réseau",
+    "toner": "Toner bas",
+    "replace": "Pièce à changer",
+    "soon": "Pièce bientôt à changer",
+    "check": "Pièce à vérifier",
+    "paper": "Sans papier"
+   },
+   "toggle": "Agrandir ou refermer",
+   "sheet": "Fiche complète",
+   "fine": "Tout va bien",
+   "ping": "Suivie par ping : pas de niveaux",
+   "silent": "Ne répond plus depuis {duration}",
+   "others": {
+    "one": "et {count} autre alerte",
+    "other": "et {count} autres alertes"
+   },
+   "more": {
+    "one": "et {count} autre",
+    "other": "et {count} autres"
+   },
+   "no_paper": "vide",
+   "net_on": "Répond sur le réseau",
+   "net_off": "Ne répond plus sur le réseau",
+   "wear": {
+    "critical": "à changer",
+    "warning": "bientôt",
+    "info": "à vérifier",
+    "muted": "?",
+    "ok": "OK"
+   },
+   "key": {
+    "toner": "Toner restant, par couleur",
+    "waste": "Place libre dans le bac de toner usagé",
+    "paper": "Papier",
+    "parts": "Pièces d'usure",
+    "network": "Répond sur le réseau"
+   }
   }
  },
  "age": {

@@ -21,11 +21,12 @@ import { PICTURES, TABS, known, levelOf, loadEquipment, machineHealth, machineLi
 import { picture as devicePicture, tileName } from './home-tiles.js';
 import { FAMILIES, KINDS, inKind, inventory, kindOf, locationOf, siteFinder } from '../core/inventory.js';
 import { applyWidths, chip, empty } from '../components/ui.js';
-import { partsOf } from '../core/parts.js';
 import { alertChips, noteBadge, stateChip } from '../components/alert-notes.js';
 import { bindFollowed, followedButton } from '../components/device-dialog.js';
 import { mountFinder } from '../components/equipment-finder.js';
 import { bindCounterPrint } from '../components/copies-paper.js';
+import { partsOf } from '../core/parts.js';
+import { mountPrinters } from '../components/printer-list.js';
 import { pageCounter, supplies, wornParts } from '../components/printer-card.js';
 import { setHeader } from '../components/header.js';
 import { gauges, machineDrawing, volumeGauge } from '../components/equipment-drawing.js';
@@ -156,6 +157,12 @@ function page(m, endpoints, settings) {
     ${m.serial || m.cpu_model ? html`<p class="ups-facts eq-foot">${[m.cpu_model, m.serial && t('equipment.serial', { serial: m.serial })].filter(Boolean).join(' · ')}</p>` : ''}</section>`;
 }
 
+// The wear parts have their own lines below: not a second time beside the drawing.
+const withoutParts = (m) => (partsOf(m).length ? { ...m, consumables: m.consumables.filter((c) => ['toner', 'paper'].includes(c.kind)) } : m);
+
+// A printer unfolded in the list: its alerts, its drawing and levels, its counters, where it is plugged.
+const unfolded = (m, endpoints) => html`<p class="pl-alerts">${stateChip(m, machineHealth(m), 'offline')}${alertChips(m, otherReasons(m), reasonText)} ${followedButton(m, 'modify-button')}</p>${old(m)}${m.detailed ? html`${drawing(withoutParts(m))}${wornParts(m, true)}${pageCounter(m)}` : html`<p class="note">${t('equipment.ping_help')}</p>`}${members(m, endpoints)}`;
+
 async function showOne(main, asked, list, endpoints) {
   const one = list.find((m) => m.members.some((x) => String(x.device_id) === asked));   // the card leads to its server
   const back = { href: link(['equipment'], one ? { kind: tabsOf(one)[0] } : {}), text: t('equipment.back') };
@@ -270,8 +277,8 @@ export async function show(main, route) {
   const family = Object.keys(FAMILIES).find((f) => FAMILIES[f].includes(kind));
   const tabs = kind ? FAMILIES[family].filter((k) => k === kind || (total(k) && !(k === 'firewall' && firewalls && firewalls.firewalls.length))) : [];
   const tab = (k) => html`<a class="${k === kind ? 'on' : ''}" href="${link(['equipment'], { kind: k })}"${k === kind ? html` aria-current="page"` : ''}>${tileIcon(kindPicture(k), 18)}<span>${kindName(k)}</span><b>${number(total(k))}</b>${watch(k) ? html`<i class="rk-alert ${watch(k)}" title="${t('equipment.stat.to_watch')}"></i>` : ''}</a>`;
-  const bodies = { physical: () => drawnList(of.physical), storage: () => drawnList(of.storage), system: () => systemList(of.system, endpoints, route.query.get('os')), wifi: () => of.wifi.map(controller), printer: () => html`${of.printer.some((m) => partsOf(m).length) ? html`<section class="card eq-others"><b>${t('parts.about')}</b> <a class="button ghost small" href="${link(['parts'])}">${t('parts.title')} →</a></section>` : ''}${of.printer.some((m) => m.pages) ? html`<section class="card eq-others"><b>${t('copies.about')}</b> <a class="button ghost small" href="${link(['copies'])}">${t('copies.title')} →</a></section>` : ''}${drawnList(of.printer)}`, other: () => drawnList(of.other) };
-  const drawn = kind && (kind === 'ups' ? ups && ups.ups.length : kind === 'wifi' ? of.wifi.length || points.length : TABS.includes(kind) && of[kind].some((m) => m.detailed || drawingOf(m) || !['printer', 'other'].includes(kind)));
+  const bodies = { physical: () => drawnList(of.physical), storage: () => drawnList(of.storage), system: () => systemList(of.system, endpoints, route.query.get('os')), wifi: () => of.wifi.map(controller), printer: () => html`${of.printer.some((m) => partsOf(m).length) ? html`<section class="card eq-others"><b>${t('parts.about')}</b> <a class="button ghost small" href="${link(['parts'])}">${t('parts.title')} →</a></section>` : ''}${of.printer.some((m) => m.pages) ? html`<section class="card eq-others"><b>${t('copies.about')}</b> <a class="button ghost small" href="${link(['copies'])}">${t('copies.title')} →</a></section>` : ''}<div id="printer-list"></div>`, other: () => drawnList(of.other) };
+  const drawn = kind && (kind === 'ups' ? ups && ups.ups.length : kind === 'wifi' ? of.wifi.length || points.length : kind === 'printer' ? of.printer.length : TABS.includes(kind) && of[kind].some((m) => m.detailed || drawingOf(m) || kind !== 'other'));
   render(main, html`${kind ? html`<nav class="rk-tabs${tabs.length > 5 ? ' many' : ''}" aria-label="${t('nav.equipment')}"><a href="${link(['equipment'])}">${icon('organise', 18)}<span>${t('equipment.home.title')}</span></a>${tabs.map(tab)}</nav>` : ''}
     ${kind === 'switch' ? html`<section class="card eq-others"><span>${t('equipment.add_switches')}</span>${librenmsAdd() ? html`<a class="button ghost small" href="${librenmsAdd()}" target="_blank" rel="noopener">${t('who.relay.add_link')} ↗</a>` : ''}</section>` : ''}<div id="equipment-finder"></div>${endpoints && endpoints.items.length && !endpoints.items.some((d) => d.vendor) ? html`<p class="note">${t('home.devices.no_vendors')}</p>` : ''}<div id="equipment-body">${kind ? (drawn && bodies[kind] ? bodies[kind]() : '') : overview(stock, switches, firewalls)}<div id="equipment-tab"></div></div>`);
   applyWidths(main);
@@ -280,6 +287,11 @@ export async function show(main, route) {
   if (drawn && kind === 'ups') await showUps(below, { parts: ['ups'], query: route.query });
   if (drawn && kind === 'wifi' && aps) await showAccessPoints(below, { parts: ['access-points'], query: route.query });
   mountFinder(main.querySelector('#equipment-finder'), stock, { kind, kindName, always: Boolean(kind) && !drawn, query: route.query, onSearch: (on) => { body.hidden = on; } });
+  if (drawn && kind === 'printer') {
+    mountPrinters(main.querySelector('#printer-list'), of.printer, {
+      siteOf, body: (m) => unfolded(m, endpoints), onOpen: (element, m) => bindCounterPrint(element, m),
+    });
+  }
   bindFollowed(body, (id) => list.find((m) => String(m.device_id) === id));
   const open = (event) => {
     const row = event.target.closest('tr[data-href]');

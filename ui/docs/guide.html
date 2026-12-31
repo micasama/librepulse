@@ -624,6 +624,10 @@ pages et le coût, aux prix écrits dans le relevé.</p>
 <li><strong>Qui a imprimé</strong> n'est pas connu : les compteurs sont ceux de la machine, pas des personnes.</li>
 </ul>
 <h3 id="g-suivre-les-pièces-dusure-des-imprimantes">Suivre les pièces d'usure des imprimantes</h3>
+<p><strong>Équipements › Imprimantes</strong> montre une imprimante par ligne, celles à traiter en premier. Rouge : il faut y aller. Orange : à prévoir. Vert :
+tout va bien. Gris : suivie par ping, sans niveaux. Chaque dessin est rempli selon ce qu'il reste. Un clic agrandit la ligne : noms complets,
+messages de l'imprimante, compteur de pages, port du switch. Les boutons du haut ne gardent que les imprimantes hors réseau, avec un toner bas,
+sans papier, ou avec une pièce d'usure à changer, bientôt à changer ou à vérifier. Un bouton n'apparaît que s'il y a quelque chose à montrer.</p>
 <p><strong>Équipements › Imprimantes › Pièces d'usure</strong> réunit les tambours, fours, courroies, rouleaux, kits d'entretien et bacs de toner usagé.</p>
 <ul>
 <li><strong>En rouge, en premier</strong> : les imprimantes avec une pièce à changer ou en panne. Elles sont aussi « à surveiller » dans Équipements.</li>
@@ -1775,6 +1779,9 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
   exporter en Excel ou en CSV, pour refacturer. LibrePulse garde un relevé par jour à partir de l'installation : il n'y a rien avant.</li>
 <li><strong>Imprimer les compteurs</strong> : un bouton sur la fiche d'une imprimante sort ses compteurs, ses pages et leur coût, pour ce mois-ci, le mois dernier
   ou cette année. Le relevé des copies peut aussi ne garder qu'une imprimante, pour le papier, l'Excel et le CSV.</li>
+<li><strong>Liste des imprimantes</strong> : une par ligne, avec le logo de la marque, le réseau, ce qui ne va pas, et en couleur ce qu'il reste de toner, de
+  papier, de place dans le bac de toner usagé et de vie aux pièces d'usure. Celles à traiter viennent en premier, et un clic agrandit la ligne.
+  Des filtres ne gardent que celles hors réseau, avec un toner bas, ou une pièce d'usure à changer, bientôt à changer ou à vérifier.</li>
 <li><strong>Pièces d'usure</strong> (Équipements › Imprimantes) : tambours, fours, courroies, rouleaux, kits et bacs de toner usagé de toutes les imprimantes.
   Celles qui ont une pièce à changer ou en panne passent en premier, en rouge, et sont signalées « à surveiller ». À imprimer, ou à exporter en
   Excel ou en CSV, avec le nombre de pièces à commander par type. LibrePulse croise les niveaux de LibreNMS avec les messages affichés par

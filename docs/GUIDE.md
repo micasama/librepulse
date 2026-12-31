@@ -407,6 +407,11 @@ Sous chaque nombre, le compteur du début et celui de la fin permettent de véri
 
 ### Suivre les pièces d'usure des imprimantes
 
+**Équipements › Imprimantes** montre une imprimante par ligne, celles à traiter en premier. Rouge : il faut y aller. Orange : à prévoir. Vert :
+tout va bien. Gris : suivie par ping, sans niveaux. Chaque dessin est rempli selon ce qu'il reste. Un clic agrandit la ligne : noms complets,
+messages de l'imprimante, compteur de pages, port du switch. Les boutons du haut ne gardent que les imprimantes hors réseau, avec un toner bas,
+sans papier, ou avec une pièce d'usure à changer, bientôt à changer ou à vérifier. Un bouton n'apparaît que s'il y a quelque chose à montrer.
+
 **Équipements › Imprimantes › Pièces d'usure** réunit les tambours, fours, courroies, rouleaux, kits d'entretien et bacs de toner usagé.
 
 - **En rouge, en premier** : les imprimantes avec une pièce à changer ou en panne. Elles sont aussi « à surveiller » dans Équipements.

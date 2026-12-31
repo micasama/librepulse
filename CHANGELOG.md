@@ -19,6 +19,9 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   exporter en Excel ou en CSV, pour refacturer. LibrePulse garde un relevé par jour à partir de l'installation : il n'y a rien avant.
 - **Imprimer les compteurs** : un bouton sur la fiche d'une imprimante sort ses compteurs, ses pages et leur coût, pour ce mois-ci, le mois dernier
   ou cette année. Le relevé des copies peut aussi ne garder qu'une imprimante, pour le papier, l'Excel et le CSV.
+- **Liste des imprimantes** : une par ligne, avec le logo de la marque, le réseau, ce qui ne va pas, et en couleur ce qu'il reste de toner, de
+  papier, de place dans le bac de toner usagé et de vie aux pièces d'usure. Celles à traiter viennent en premier, et un clic agrandit la ligne.
+  Des filtres ne gardent que celles hors réseau, avec un toner bas, ou une pièce d'usure à changer, bientôt à changer ou à vérifier.
 - **Pièces d'usure** (Équipements › Imprimantes) : tambours, fours, courroies, rouleaux, kits et bacs de toner usagé de toutes les imprimantes.
   Celles qui ont une pièce à changer ou en panne passent en premier, en rouge, et sont signalées « à surveiller ». À imprimer, ou à exporter en
   Excel ou en CSV, avec le nombre de pièces à commander par type. LibrePulse croise les niveaux de LibreNMS avec les messages affichés par

@@ -69,13 +69,13 @@ export function bindCounterPrint(main, m) {
   const button = main.querySelector('[data-print-counters]');
   if (!button) return;
   button.addEventListener('click', async () => {
-    const said = main.querySelector('#copies-said');
+    const said = main.querySelector('[data-print-said]');
     button.disabled = true;
     said.textContent = '';
     try {
       const [doc, equipment, endpoints, switches] = await Promise.all([loadOptional('page_counters'), loadEquipment(), loadOptional('endpoints'), loadOptional('switches')]);
       const today = dayOf(doc ? new Date(doc.generated_at * 1000) : new Date());
-      const [from, to] = periods(today)[main.querySelector('#copies-period').value];
+      const [from, to] = periods(today)[main.querySelector('[data-print-period]').value];
       const state = { from, to, by: 'site', only: null, printer: m.device_id, prices: copyPrices() };
       const found = report(doc ? printersOf(doc, equipment, endpoints, switches) : [], { ...state, today });
       if (found.rows.length) printCopies(found, state);

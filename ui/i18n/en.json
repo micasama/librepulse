@@ -5123,6 +5123,49 @@
     "other": "Saved, here and on {count} other machines."
    },
    "common_minutes": "common setting ({minutes})"
+  },
+  "list": {
+   "filters": "Show only",
+   "filter": {
+    "all": "All",
+    "act": "To look at",
+    "offline": "Off the network",
+    "toner": "Low toner",
+    "replace": "Part to replace",
+    "soon": "Part to replace soon",
+    "check": "Part to check",
+    "paper": "Out of paper"
+   },
+   "toggle": "Unfold or fold",
+   "sheet": "Full page",
+   "fine": "All is well",
+   "ping": "Followed by ping: no levels",
+   "silent": "No answer for {duration}",
+   "others": {
+    "one": "and {count} other alert",
+    "other": "and {count} other alerts"
+   },
+   "more": {
+    "one": "and {count} other",
+    "other": "and {count} others"
+   },
+   "no_paper": "empty",
+   "net_on": "Answers on the network",
+   "net_off": "Does not answer on the network any more",
+   "wear": {
+    "critical": "replace",
+    "warning": "soon",
+    "info": "check",
+    "muted": "?",
+    "ok": "OK"
+   },
+   "key": {
+    "toner": "Toner left, by colour",
+    "waste": "Free room in the waste toner box",
+    "paper": "Paper",
+    "parts": "Wear parts",
+    "network": "Answers on the network"
+   }
   }
  },
  "age": {

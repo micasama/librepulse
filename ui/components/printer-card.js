@@ -23,9 +23,9 @@ export function supplies(m) {
 }
 
 // The wear parts that need a word: what the printer says of them, or a figure to be checked.
-export function wornParts(m) {
-  const list = partsOf(m).filter((p) => ['critical', 'warning', 'info'].includes(partLevel(p)));
-  return list.length ? html`<div class="pr-worn"><h3 class="eq-title">${t('parts.title')}</h3>${list.map((p) => html`<p class="wear-${partLevel(p)}">${chip(partLevel(p), partState(p))} <b>${partName(p)}</b>${p.message ? html` <span>« ${p.message} »</span>` : ''}</p>`)}<a class="button ghost small" href="${link(['parts'])}">${t('parts.all')} →</a></div>` : '';
+export function wornParts(m, every = false) {
+  const list = partsOf(m).filter((p) => every || ['critical', 'warning', 'info'].includes(partLevel(p)));
+  return list.length ? html`<div class="pr-worn${every ? ' all' : ''}"><h3 class="eq-title">${t('parts.title')}</h3>${list.map((p) => html`<p class="wear-${partLevel(p)}">${chip(partLevel(p), partState(p))} <b>${partName(p)}</b>${every && p.left_percent !== null ? html` <span>${number(p.left_percent)} %</span>` : ''}${p.message ? html` <span>«&nbsp;${p.message}&nbsp;»</span>` : ''}</p>`)}<a class="button ghost small" href="${link(['parts'])}">${t('parts.all')} →</a></div>` : '';
 }
 
 // Its page counters, with the pages of this month. A brand that does not count black and colour apart gives its total only.
@@ -40,7 +40,7 @@ export function pageCounter(m) {
   return html`<section class="cp"><h3 class="eq-title">${t('copies.counter')}</h3>
     <div class="cp-tiles">${tiles.map(([k, dot]) => html`<div class="cp-tile" data-count="${k}"><span>${dot ? html`<i class="cp-dot ${dot}"></i>` : ''}${t(`copies.kind.${k}`)}</span><b>${number(pages[k])}</b><small>${added(k)}</small></div>`)}</div>
     <p class="cp-uses">${uses.length ? html`${t('copies.uses', { list: uses.join(', ') })} · ` : ''}${t('copies.read_at', { date: dateTime(pages.read_at) })}${pages.mono === null ? html` · ${t('copies.total_only')}` : ''}</p>
-    <div class="cp-bar"><label for="copies-period"><span>${t('copies.period_name')}</span><select id="copies-period">${['month', 'last_month', 'year'].map((k) => html`<option value="${k}">${t(`copies.usual_${k}`)}</option>`)}</select></label>
+    <div class="cp-bar"><label for="copies-period-${m.device_id}"><span>${t('copies.period_name')}</span><select id="copies-period-${m.device_id}" data-print-period>${['month', 'last_month', 'year'].map((k) => html`<option value="${k}">${t(`copies.usual_${k}`)}</option>`)}</select></label>
       <button type="button" class="button" data-print-counters>${t('copies.print_counters')}</button><a class="button ghost" href="${link(['copies'], { printer: m.device_id })}">${t('copies.more')} →</a></div>
-    <p class="cp-uses">${priceList(copyPrices(), pages.low !== null) || t('copies.no_price')}</p><p class="cp-error" id="copies-said" role="status"></p></section>`;
+    <p class="cp-uses">${priceList(copyPrices(), pages.low !== null) || t('copies.no_price')}</p><p class="cp-error" data-print-said role="status"></p></section>`;
 }

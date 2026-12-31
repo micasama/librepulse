@@ -1925,7 +1925,7 @@ class Browser(unittest.TestCase):
         self.assertEqual(plain(page.inner_text('[data-count="total"] b')), '41 460')
         paper = page.frame_locator('#export-frame').locator('.copies')
         self.assertIn('Aucun prix', page.inner_text('.cp'))
-        page.select_option('#copies-period', 'last_month')
+        page.select_option('[data-print-period]', 'last_month')
         page.click('[data-print-counters]')
         expect(paper.locator('.machine')).to_have_count(1)
         self.assertIn('Du 01/11/2026 au 30/11/2026 · printer-1', plain(paper.inner_text()))
@@ -1989,6 +1989,70 @@ class Browser(unittest.TestCase):
             saved[-1], dict(mono=0.004, low=0.02, colour=0.04), 'an administrator saves them for everybody'
         )
         self.visit(page, '#/equipment/28')
+        self.assertIsNone(page.evaluate('window.__xss'))
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_list_of_the_printers(self):
+        """One low box per printer: the worst first, filters by trouble, unfolded where it is by a click."""
+        page = self.page('fr-FR')
+        with open(os.path.join(self.data, 'equipment.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        one = next(m for m in doc['equipment'] if m['device_id'] == 28)
+
+        def add(number, name, parts=(), **fields):
+            m = (
+                json.loads(json.dumps(one))
+                | dict(device_id=number, name=name, reasons=[], health='ok', consumables=[])
+                | fields
+            )
+            m['wear'] = dict(
+                read_at=None,
+                parts=[
+                    dict(name=TRAP, kind='drum', colour='', left_percent=p, percent=p, state=s, message='')
+                    for p, s in parts
+                ],
+            )
+            m['members'][0] |= dict(device_id=number, name=name)
+            doc['equipment'].append(m)
+
+        add(29, 'a-fine', [(80, 'ok')])
+        add(30, 'b-soon', [(8, 'soon')])
+        add(31, 'c-check', [(0, 'check')])
+        add(
+            32,
+            'd-off',
+            reachable=False,
+            health='critical',
+            reasons=[dict(code='offline', level='critical', count=1, names=['x'])],
+        )
+        add(33, 'e-ping', detailed=False)
+        page.route(re.compile(r'/data/equipment\.json'), lambda route: route.fulfill(json=doc))
+        self.visit(page, '#/equipment?kind=printer')
+        names = page.locator('.pl-name b')
+        self.assertEqual(names.all_inner_texts(), ['d-off', 'printer-1', 'b-soon', 'a-fine', 'c-check', 'e-ping'])
+        for key, shown in dict(
+            replace=['printer-1'],
+            soon=['b-soon'],
+            check=['printer-1', 'c-check'],
+            offline=['d-off'],
+            act=['d-off', 'printer-1', 'b-soon'],
+        ).items():
+            page.click(f'[data-printers="{key}"]')
+            self.assertEqual(names.all_inner_texts(), shown, key)
+        page.click('[data-printers="all"]')
+        first = page.locator('.pl', has_text='printer-1')
+        first.locator('.pl-head').click()
+        expect(first.locator('.pl-head')).to_have_attribute('aria-expanded', 'true')
+        self.assertIn('Fixing Assembly', first.locator('.pr-worn').inner_text())
+        expect(first.locator('[data-print-counters]')).to_be_visible()
+        first.locator('[data-print-counters]').click()
+        expect(page.locator('#export-frame')).to_have_count(1)
+        first.locator('.pl-head').press('Enter')
+        expect(first.locator('.pl-head')).to_have_attribute('aria-expanded', 'false')
+        expect(first.locator('.pl-body')).to_be_empty()
+        page.set_viewport_size(dict(width=390, height=800))
+        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 390)
         self.assertIsNone(page.evaluate('window.__xss'))
         self.assertEqual(page.problems, [])
         page.context.close()
@@ -4923,9 +4987,12 @@ class Browser(unittest.TestCase):
         self.assertTrue(download.value.suggested_filename.endswith('.csv'))
         # a printer LibreNMS follows: its toners and paper
         self.visit(page, '#/equipment?kind=printer')
-        self.assertIn('1 toner à remplacer bientôt', page.inner_text('.eq-card'))
-        self.assertIn('1 bac de toner usagé presque plein', page.inner_text('.eq-card'))
-        self.assertIn('6 % libre', page.inner_text('.pr-line.level-warning:has(.waste)'))
+        self.assertIn("1 pièce d'usure à changer", page.inner_text('.pl .pl-say'))
+        self.assertEqual(page.locator('.pl .inks b').all_inner_texts(), ['62 %', '7 %'])
+        page.click('.pl-head')
+        self.assertIn('1 toner à remplacer bientôt', page.inner_text('.pl-body'))
+        self.assertIn('1 bac de toner usagé presque plein', page.inner_text('.pl-body'))
+        self.assertEqual(page.locator('.pl .is-warning b').first.inner_text(), '7 %')
         self.assertNotEqual(page.locator('.pr-bar.cyan u').evaluate('e => e.style.width'), '')
         self.assertEqual(page.problems, [])
         page.context.close()
