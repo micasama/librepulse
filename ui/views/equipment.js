@@ -1,5 +1,5 @@
-// equipment.js - every equipment of the network beside the switches. The overview has one tile per kind and a search over all of
-// them (components/equipment-finder.js); each kind has its page, one line per equipment (components/row-list.js) unfolded by a
+// equipment.js - every equipment of the network beside the switches. The overview is one list of all of
+// them, with a search, the states as tiles and the types beside it (components/equipment-finder.js, equipment-browse.js); each kind has its page, one line per equipment (components/row-list.js) unfolded by a
 // click: physical servers and storage drawn front and rear (components/rack.js, or the diagram of components/equipment-drawing.js),
 // virtual machines and systems (components/system-card.js), UPSs (views/ups.js), access points (views/access-points.js), printers,
 // the other devices LibreNMS follows, and one list per type of device the switches see. One page per machine: #/equipment/<device_id>. The addresses
@@ -21,11 +21,12 @@ import { PICTURES, TABS, known, levelOf, loadEquipment, machineHealth, machineMo
 import { picture as devicePicture, tileName } from './home-tiles.js';
 import { FAMILIES, KINDS, inKind, inventory, kindOf, locationOf, siteFinder } from '../core/inventory.js';
 import { applyWidths, chip, empty } from '../components/ui.js';
-import { alertChips, noteBadge, stateChip } from '../components/alert-notes.js';
+import { alertChips, stateChip } from '../components/alert-notes.js';
 import { bindFollowed, followedButton } from '../components/device-dialog.js';
 import { mountFinder } from '../components/equipment-finder.js';
 import { bindCounterPrint } from '../components/copies-paper.js';
-import { partsOf } from '../core/parts.js';
+import { partLevel, partsOf } from '../core/parts.js';
+import { tile } from '../components/tiles.js';
 import { mountMachines } from '../components/machine-list.js';
 import { mountPrinters } from '../components/printer-list.js';
 import { pageCounter, supplies, wornParts } from '../components/printer-card.js';
@@ -182,35 +183,24 @@ async function showOne(main, asked, list, endpoints) {
   return one ? bindLinks(main, () => one, endpoints) : undefined;
 }
 
-// ---- the overview: what needs a look, then one tile per kind
+// ---- the lists
 
-function toLook(items) {
-  const list = items.filter((x) => x.followed && !x.quiet && ['watch', 'offline'].includes(x.state)).sort((a, b) => (a.state === 'offline') - (b.state === 'offline'));
-  const ignored = items.filter((x) => x.own && x.own.ignored && x.own.ignored.length);
-  const quiet = ignored.length ? html`<p class="eq-quiet">${t('ignored_alerts.title_list')}${ignored.map((x) => html`<span><a href="${x.href}">${x.name}</a>${noteBadge(x.own)}</span>`)}</p>` : '';
-  if (!list.length) return html`<section class="card eq-calm">${chip('ok', t('equipment.home.calm'))}${quiet}</section>`;
-  return html`<section class="card eq-look"><h2>${t('equipment.home.look')} <small>${number(list.length)}</small></h2><div class="eq-look-list">${list.slice(0, 12).map((x) => html`<a href="${x.href}" class="level-${x.level}">${dot(x.level)}<span><b>${x.name || x.addresses[0]}</b><small>${[kindName(x.kind), x.stateText].join(' · ')}</small></span></a>`)}</div>
-    ${list.length > 12 ? html`<a class="ups-open" href="${link(['equipment'], { state: list.some((x) => x.state === 'watch') ? 'watch' : 'offline' })}">${t('equipment.home.look_all', { count: list.length })} →</a>` : ''}${quiet}</section>`;
-}
-
-function overview({ items }, doc, firewalls) {
-  const followed = items.filter((x) => x.followed).length;
-  const tileOf = (kind) => {
-    const list = items.filter((x) => inKind(x, kind));
-    if (!list.length) return '';
-    const own = list.filter((x) => x.followed);
-    const [bad, watch] = [own.filter((x) => x.state === 'offline' && !x.quiet).length, own.filter((x) => x.state === 'watch').length];
-    const note = [own.length ? t('equipment.home.followed', { count: own.length }) : '', bad ? t('equipment.home.offline', { count: bad }) : '', watch ? t('equipment.home.watch', { count: watch }) : ''].filter(Boolean).join(' · ') || t('equipment.home.seen');
-    return html`<a class="eq-kind${bad ? ' alert' : watch ? ' alert watch' : ''}" data-kind="${kind}" href="${link(['equipment'], { kind })}"><i>${tileIcon(kindPicture(kind), 26)}</i><span><b>${number(list.length)}</b><em>${kindName(kind)}</em><small>${note}</small></span></a>`;
-  };
-  const page = (href, picture, n, name) => (n ? html`<a class="eq-kind" href="${href}"><i>${tileIcon(picture, 26)}</i><span><b>${number(n)}</b><em>${name}</em><small>${t('equipment.home.own_page')}</small></span></a>` : '');
-  const more = { network: [page('#/', 'switch', doc.switches.length, t('equipment.home.switches')), page(link(['firewalls']), 'shield', firewalls ? firewalls.firewalls.length : 0, t('nav.firewalls'))] };
-  const family = (name) => {
-    const tiles = [...(more[name] || []), ...FAMILIES[name].map((k) => (k === 'firewall' && firewalls && firewalls.firewalls.length ? '' : tileOf(k)))].filter((x) => x !== '');
-    return tiles.length ? html`<section class="eq-family"><h2>${t(`equipment.home.family.${name}`)}</h2><div class="eq-kinds">${tiles}</div></section>` : '';
-  };
-  const cells = [[items.length, 'all'], [followed, 'followed'], [items.length - followed, 'seen']];
-  return html`<div class="fw-stats">${cells.map(([n, key]) => html`<div class="fw-stat"><b>${number(n)}</b><span>${t(`equipment.home.stat.${key}`)}</span></div>`)}</div>${toLook(items)}${Object.keys(FAMILIES).map(family)}`;
+// The tiles under the search: what the switches see of this kind and LibreNMS does not follow, then the pages of the printers.
+function shortcuts(kind, others, printers) {
+  const worn = printers.flatMap(partsOf);
+  const count = (level) => worn.filter((p) => partLevel(p) === level).length;
+  const [bad, soon] = [count('critical'), count('warning')];
+  const counted = printers.filter((m) => m.pages);
+  const pages = counted.reduce((n, m) => n + ((m.pages.month && m.pages.month.total) || 0), 0);
+  const add = kind === 'switch' ? librenmsAdd() : '';
+  const tiles = [
+    others && tile(others, kind === 'switch' ? t('equipment.shortcut.unfollowed') : t('equipment.shortcut.others', { count: others }), kindPicture(kind), kind === 'switch'
+      ? { note: t('equipment.add_switches'), href: add, attributes: add ? html` target="_blank" rel="noopener"` : '', classes: 'eq-wide' }
+      : { note: t('equipment.shortcut.others_note'), href: link(['equipment'], { kind, state: 'seen' }) }),
+    worn.length && tile(bad, t('equipment.shortcut.parts', { count: bad }), 'tuning', { note: soon ? t('equipment.shortcut.parts_soon', { count: soon }) : t('equipment.shortcut.parts_note'), level: bad ? 'alert' : soon ? 'warning' : 'calm', href: link(['parts']) }),
+    counted.length && tile(pages, t('equipment.shortcut.copies', { count: pages }), 'load', { note: t('equipment.shortcut.copies_note'), href: link(['copies']) }),
+  ].filter(Boolean);
+  return tiles.length ? html`<div class="tiles eq-shortcuts">${tiles}</div>` : '';
 }
 
 const OLD_KINDS = { server: 'physical', wifi_controller: 'wifi' };   // addresses of LibrePulse 3.1
@@ -238,17 +228,21 @@ export async function show(main, route) {
   const family = Object.keys(FAMILIES).find((f) => FAMILIES[f].includes(kind));
   const tabs = kind ? FAMILIES[family].filter((k) => k === kind || (total(k) && !(k === 'firewall' && firewalls && firewalls.firewalls.length))) : [];
   const tab = (k) => html`<a class="${k === kind ? 'on' : ''}" href="${link(['equipment'], { kind: k })}"${k === kind ? html` aria-current="page"` : ''}>${tileIcon(kindPicture(k), 18)}<span>${kindName(k)}</span><b>${number(total(k))}</b>${watch(k) ? html`<i class="rk-alert ${watch(k)}" title="${t('equipment.stat.to_watch')}"></i>` : ''}</a>`;
-  const more = (known, text, where, title) => (known ? html`<section class="card eq-others"><b>${t(text)}</b> <a class="button ghost small" href="${link([where])}">${t(title)} →</a></section>` : '');
   const drawn = kind && (kind === 'ups' ? ups && ups.ups.length : kind === 'wifi' ? of.wifi.length || points.length : kind === 'printer' ? of.printer.length : TABS.includes(kind) && of[kind].some((m) => m.detailed || drawingOf(m) || kind !== 'other'));
+  const others = kind && (drawn || kind === 'switch') && kind !== 'ups' ? stock.items.filter((x) => inKind(x, kind) && !x.followed).length : 0;
+  const noVendors = endpoints && endpoints.items.length && !endpoints.items.some((d) => d.vendor) ? html`<p class="note">${t('home.devices.no_vendors')}</p>` : '';
   render(main, html`${kind ? html`<nav class="rk-tabs${tabs.length > 5 ? ' many' : ''}" aria-label="${t('nav.equipment')}"><a href="${link(['equipment'])}">${icon('organise', 18)}<span>${t('equipment.home.title')}</span></a>${tabs.map(tab)}</nav>` : ''}
-    ${kind === 'switch' ? html`<section class="card eq-others"><span>${t('equipment.add_switches')}</span>${librenmsAdd() ? html`<a class="button ghost small" href="${librenmsAdd()}" target="_blank" rel="noopener">${t('who.relay.add_link')} ↗</a>` : ''}</section>` : ''}<div id="equipment-finder"></div>${endpoints && endpoints.items.length && !endpoints.items.some((d) => d.vendor) ? html`<p class="note">${t('home.devices.no_vendors')}</p>` : ''}<div id="equipment-body">${kind ? '' : overview(stock, switches, firewalls)}${kind === 'printer' && drawn ? html`${more(of.printer.some((m) => partsOf(m).length), 'parts.about', 'parts', 'parts.title')}${more(of.printer.some((m) => m.pages), 'copies.about', 'copies', 'copies.title')}` : ''}
+    ${drawn ? '' : shortcuts(kind, others, [])}${kind ? '' : noVendors}<div id="equipment-finder"></div>${kind ? noVendors : ''}<div id="equipment-body">${drawn ? shortcuts(kind, others, kind === 'printer' ? of.printer : []) : ''}
     <div id="equipment-list"></div><div id="equipment-tab"></div>${kind ? rackDefs : ''}</div>`);
   applyWidths(main);
   const body = main.querySelector('#equipment-body');
   const below = main.querySelector('#equipment-tab');
   if (drawn && kind === 'ups') await showUps(below, { parts: ['ups'], query: route.query }, { siteOf: (u) => siteOf({ members: [u], ports: [] }) });
   if (drawn && kind === 'wifi' && aps) await showAccessPoints(below, { parts: ['access-points'], query: route.query }, { siteOf });
-  mountFinder(main.querySelector('#equipment-finder'), stock, { kind, kindName, always: Boolean(kind) && !drawn, query: route.query, onSearch: (on) => { body.hidden = on; } });
+  const walls = firewalls ? firewalls.firewalls.length : 0;   // they have their own page, where a box is counted once
+  const browse = kind ? null : { kindPicture, hasPage: (k) => TABS.includes(k), hidden: walls ? ['firewall'] : [],
+    pages: { network: [{ href: '#/', picture: 'switch', name: t('equipment.home.switches'), count: switches.switches.length }, { href: link(['firewalls']), picture: 'shield', name: t('nav.firewalls'), count: walls }] } };
+  mountFinder(main.querySelector('#equipment-finder'), stock, { kind, kindName, always: Boolean(kind) && !drawn, browse, query: route.query, onSearch: (on) => { body.hidden = on; } });
   const rows = main.querySelector('#equipment-list');
   if (drawn && kind === 'printer') {
     mountPrinters(rows, of.printer, { siteOf, body: (m) => unfoldedPrinter(m, endpoints), onOpen: (element, m) => bindCounterPrint(element, m) });
@@ -265,13 +259,6 @@ export async function show(main, route) {
   };
   main.addEventListener('click', open);
   main.addEventListener('keydown', (event) => event.key === 'Enter' && open(event));
-  // what the switches see of this kind and LibreNMS does not follow, above the machines it follows
-  const others = drawn && kind !== 'ups' ? stock.items.filter((x) => inKind(x, kind) && !x.followed).length : 0;
-  if (others) {
-    const note = document.createElement('div');
-    render(note, html`<section class="card eq-others"><b>${t('equipment.home.others', { count: others })}</b> <a class="button ghost small" href="${link(['equipment'], { kind, state: 'seen' })}">${t('equipment.home.others_show')} →</a></section>`);
-    body.prepend(...note.childNodes);
-  }
   return bindLinks(body, (element) => {
     const box = element.closest('[data-machine]');
     return box && list.find((m) => String(m.device_id) === box.dataset.machine);

@@ -4938,8 +4938,8 @@
    "seen": "Seen on a port",
    "nothing": "No equipment matches. Try one word less or clear a filter.",
    "found": {
-    "one": "{count} device",
-    "other": "{count} devices"
+    "one": "{n} device",
+    "other": "{n} devices"
    },
    "more": "Show {count} more ({left} left)",
    "col": {
@@ -4967,46 +4967,61 @@
   "home": {
    "title": "Overview",
    "subtitle": "Everything LibreNMS follows or the switches see",
-   "calm": "No followed equipment is at fault",
-   "look": "To look at",
-   "look_all": {
-    "one": "See the device",
-    "other": "See the devices concerned"
-   },
    "family": {
     "infra": "Servers and infrastructure",
     "desk": "Desks and printing",
     "building": "Building and security",
     "network": "Network and others"
    },
-   "followed": {
-    "one": "{count} followed",
-    "other": "{count} followed"
+   "switches": "Followed switches"
+  },
+  "browse": {
+   "types": "Types of equipment",
+   "every_type": "All types",
+   "open_page": "Open their page",
+   "at_fault": {
+    "one": "{count} to look at",
+    "other": "{count} to look at"
    },
+   "all": {
+    "one": "device in all",
+    "other": "devices in all"
+   },
+   "all_note": "Show everything",
+   "watch": "to watch",
+   "watch_note": "Toner, disk, temperature…",
    "offline": {
-    "one": "{count} not answering",
-    "other": "{count} not answering"
+    "one": "no longer answers",
+    "other": "no longer answer"
    },
-   "watch": {
-    "one": "{count} to watch",
-    "other": "{count} to watch"
-   },
-   "seen": "seen by the switches",
-   "own_page": "see their page",
-   "switches": "Followed switches",
-   "stat": {
-    "all": "devices in all",
-    "followed": "followed by LibreNMS",
-    "seen": "only seen by the switches"
-   },
-   "others": {
-    "one": "{count} other is seen by the switches but not followed by LibreNMS.",
-    "other": "{count} others are seen by the switches but not followed by LibreNMS."
-   },
-   "others_show": "See the list"
+   "offline_note": "Switched off or unplugged?",
+   "seen": "not in LibreNMS yet",
+   "seen_note": "The switches see them on a port"
   },
   "made": "generated drawing",
   "made_note": "This model is not in the catalogue of faceplates: its box is drawn from what LibreNMS reads (disks, power supplies, fans, ports). Its height and the place of the parts are indicative.",
+  "shortcut": {
+   "others": {
+    "one": "other, not in LibreNMS yet",
+    "other": "others, not in LibreNMS yet"
+   },
+   "unfollowed": "not in LibreNMS yet",
+   "others_note": "The switches see them: open the list",
+   "parts": {
+    "one": "wear part to replace",
+    "other": "wear parts to replace"
+   },
+   "parts_soon": {
+    "one": "{count} soon · drums, fusers, belts…",
+    "other": "{count} soon · drums, fusers, belts…"
+   },
+   "parts_note": "Drums, fusers, belts, rollers",
+   "copies": {
+    "one": "page this month",
+    "other": "pages this month"
+   },
+   "copies_note": "Report of the copies, by printer and by site"
+  },
   "add_switches": "These switches are seen behind a port; LibreNMS does not follow them. Added over SNMP, they would have their faceplate, their ports and their place on the map.",
   "links": {
    "title": "Ports and links",
@@ -5855,7 +5870,6 @@
   "title": "Copy report",
   "counter": "Page counter",
   "back": "Printers",
-  "about": "How many pages each printer made, and what they cost",
   "subtitle": {
    "one": "{count} printer · one reading kept per day",
    "other": "{count} printers · one reading kept per day"
@@ -5960,7 +5974,6 @@
  },
  "parts": {
   "title": "Wear parts",
-  "about": "Drums, fusers, belts, rollers: what is to be replaced",
   "all": "All the printers",
   "file": "wear-parts",
   "subtitle": {

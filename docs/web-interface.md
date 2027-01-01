@@ -49,6 +49,7 @@ ui/
                      virtual machine or a system; toners and paper
     machine-links    cables of a machine to the ports of the switches, sheet of a port
     equipment-finder search, filters and list of the equipment, over `core/inventory.js`
+    equipment-browse states and types around that list, on the overview
     device-dialog    « Modifier »: name, type, location, brand and model written by hand
     alert-notes      « Ignorer » an alert of an equipment: dialog with its compulsory comment, blue « i » that shows it
     health-steps, health-print   steps and commands of each point of the health report, and its printed form

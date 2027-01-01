@@ -4938,8 +4938,8 @@
    "seen": "Vu sur un port",
    "nothing": "Aucun équipement ne correspond. Essayez un mot de moins ou effacez un filtre.",
    "found": {
-    "one": "{count} équipement",
-    "other": "{count} équipements"
+    "one": "{n} équipement",
+    "other": "{n} équipements"
    },
    "more": "Afficher {count} de plus (reste {left})",
    "col": {
@@ -4967,46 +4967,61 @@
   "home": {
    "title": "Vue d'ensemble",
    "subtitle": "Tout ce qui est suivi par LibreNMS ou vu par les switchs",
-   "calm": "Aucun équipement suivi n'est en défaut",
-   "look": "À regarder",
-   "look_all": {
-    "one": "Voir l'équipement",
-    "other": "Voir les équipements concernés"
-   },
    "family": {
     "infra": "Serveurs et infrastructure",
     "desk": "Postes et impression",
     "building": "Bâtiment et sécurité",
     "network": "Réseau et autres"
    },
-   "followed": {
-    "one": "{count} suivi",
-    "other": "{count} suivis"
+   "switches": "Switchs suivis"
+  },
+  "browse": {
+   "types": "Types d'équipement",
+   "every_type": "Tous les types",
+   "open_page": "Ouvrir leur page",
+   "at_fault": {
+    "one": "{count} à regarder",
+    "other": "{count} à regarder"
    },
+   "all": {
+    "one": "équipement en tout",
+    "other": "équipements en tout"
+   },
+   "all_note": "Tout afficher",
+   "watch": "à surveiller",
+   "watch_note": "Toner, disque, température…",
    "offline": {
-    "one": "{count} ne répond plus",
-    "other": "{count} ne répondent plus"
+    "one": "ne répond plus",
+    "other": "ne répondent plus"
    },
-   "watch": {
-    "one": "{count} à surveiller",
-    "other": "{count} à surveiller"
-   },
-   "seen": "vus par les switchs",
-   "own_page": "voir leur page",
-   "switches": "Switchs suivis",
-   "stat": {
-    "all": "équipements en tout",
-    "followed": "suivis par LibreNMS",
-    "seen": "vus par les switchs seulement"
-   },
-   "others": {
-    "one": "{count} autre est vu par les switchs sans être suivi par LibreNMS.",
-    "other": "{count} autres sont vus par les switchs sans être suivis par LibreNMS."
-   },
-   "others_show": "Voir la liste"
+   "offline_note": "Éteints ou débranchés ?",
+   "seen": "pas encore dans LibreNMS",
+   "seen_note": "Les switchs les voient sur un port"
   },
   "made": "dessin généré",
   "made_note": "Ce modèle n'est pas dans le catalogue des façades : le boîtier est dessiné d'après ce que LibreNMS relève (disques, alimentations, ventilateurs, ports). Sa hauteur et la place des pièces sont indicatives.",
+  "shortcut": {
+   "others": {
+    "one": "autre, pas encore dans LibreNMS",
+    "other": "autres, pas encore dans LibreNMS"
+   },
+   "unfollowed": "pas encore dans LibreNMS",
+   "others_note": "Les switchs les voient : ouvrir la liste",
+   "parts": {
+    "one": "pièce d'usure à changer",
+    "other": "pièces d'usure à changer"
+   },
+   "parts_soon": {
+    "one": "{count} bientôt · tambours, fours, courroies…",
+    "other": "{count} bientôt · tambours, fours, courroies…"
+   },
+   "parts_note": "Tambours, fours, courroies, rouleaux",
+   "copies": {
+    "one": "page ce mois-ci",
+    "other": "pages ce mois-ci"
+   },
+   "copies_note": "Relevé des copies, par imprimante et par site"
+  },
   "add_switches": "Ces switchs sont vus derrière un port, LibreNMS ne les suit pas. Ajoutés en SNMP, ils auraient leur façade, leurs ports et leur place sur la carte.",
   "links": {
    "title": "Ports et liaisons",
@@ -5855,7 +5870,6 @@
   "title": "Relevé des copies",
   "counter": "Compteur de pages",
   "back": "Imprimantes",
-  "about": "Combien de pages chaque imprimante a faites, et ce qu'elles coûtent",
   "subtitle": {
    "one": "{count} imprimante · un relevé gardé par jour",
    "other": "{count} imprimantes · un relevé gardé par jour"
@@ -5960,7 +5974,6 @@
  },
  "parts": {
   "title": "Pièces d'usure",
-  "about": "Tambours, fours, courroies, rouleaux : ce qui est à changer",
   "all": "Toutes les imprimantes",
   "file": "pieces-usure",
   "subtitle": {

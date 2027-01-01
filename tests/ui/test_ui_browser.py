@@ -2314,12 +2314,12 @@ class Browser(unittest.TestCase):
             saved(page.locator('.alert-dialog [type="submit"]').click)
             expect(page.locator('.pl.level-critical')).to_have_count(0)
             self.visit(page, '#/equipment')
-            expect(page.locator('.eq-look-list a', has_text='10.98.30.11')).to_have_count(0)
+            expect(page.locator('.eq-found tr.level-critical', has_text='10.98.30.11')).to_have_count(0)
             expect(page.locator('.eq-quiet [data-alert-note="17"]')).to_have_count(1)
             point = next(a for a in docs['access-points']['items'] if a['device_id'] == 17)
             point['down_since'] = now + 7200
             page.reload()
-            expect(page.locator('.eq-look-list a', has_text='10.98.30.11')).to_have_count(1)
+            expect(page.locator('.eq-found tr.level-critical', has_text='10.98.30.11')).to_have_count(1)
 
             # reported again on demand
             self.visit(page, '#/equipment/70')
@@ -4727,7 +4727,8 @@ class Browser(unittest.TestCase):
             page.locator('.toolbar-buttons a[href="#/ups"], .toolbar-buttons a[href="#/access-points"]')
         ).to_have_count(0)
         page.click('.toolbar-buttons a[href="#/equipment"]')
-        page.click('.eq-kind[data-kind="ups"]')
+        page.click('[data-find-kind="ups"]')
+        page.click('.eq-found .ups-open')
         page.wait_for_selector('.pl')
         cards = page.locator('.pl')
         self.assertEqual(cards.count(), 3)
@@ -4875,7 +4876,8 @@ class Browser(unittest.TestCase):
         page = self.equipment_page()
         self.visit(page, '#/')
         page.click('.toolbar-buttons a[href="#/equipment"]')
-        page.click('.eq-kind[data-kind="physical"]')
+        page.click('[data-find-kind="physical"]')
+        page.click('.eq-found .ups-open')
         page.wait_for_selector('.pl')
         self.assertEqual(page.locator('.pl-name b').all_inner_texts(), ['hypervisor-1', 'hypervisor-2'])
         broken = page.locator('.pl', has_text='hypervisor-1')
@@ -4987,13 +4989,32 @@ class Browser(unittest.TestCase):
     def test_equipment_overview_and_search(self):
         page = self.equipment_page()
         self.visit(page, '#/equipment')
-        self.assertIn('hypervisor-1', page.inner_text('.eq-look'))  # what is at fault comes first
-        self.assertEqual(page.locator('.eq-family').count(), 3)  # a family without any device is not shown
+        rows = page.locator('.eq-found tbody tr')
+        self.assertIn('level-critical', rows.first.get_attribute('class'))  # the list is there, what is at fault first
+        faulty = rows.filter(has_text='hypervisor-1')
+        self.assertIn('1 disque en défaut', faulty.inner_text())  # with the reason
+        self.assertEqual(page.locator('.eq-menu h3').count(), 3)  # a family without any device is not shown
+        expect(page.locator('.eq-menu a[href="#/"]')).to_have_count(1)  # the switches have their own page
+        # a state, then a type: every number is that of the list it opens; a second click takes the state away
+        watch = page.locator('[data-find-state="watch"]')
+        expected = int(watch.locator('b').inner_text())
+        watch.click()
+        expect(rows).to_have_count(expected)
+        self.assertIn('state=watch', page.url)
+        self.assertEqual(watch.get_attribute('aria-pressed'), 'true')
+        kind = page.locator('[data-find-kind="physical"]')
+        expected = int(kind.locator('b').inner_text())
+        kind.click()
+        expect(rows).to_have_count(expected)
+        expect(kind).to_be_focused()
+        watch.press('Enter')
+        self.assertNotIn('state=', page.url)
+        expect(watch).to_be_focused()
+        page.click('[data-find-clear]')
+        expect(page.locator('[data-find-state=""]')).to_have_attribute('aria-pressed', 'true')
         page.fill('#equipment-search', 'SOLID backup')
         self.assertIn('Aucun équipement', page.inner_text('#equipment-found'))
-        expect(page.locator('#equipment-body')).to_be_hidden()
         page.fill('#equipment-search', 'BACKUP-nas')  # neither capitals nor order count
-        rows = page.locator('.eq-found tbody tr')
         expect(rows).to_have_count(1)
         self.assertIn('q=BACKUP-nas', page.url)
         rows.locator('td').first.click()
@@ -5002,7 +5023,7 @@ class Browser(unittest.TestCase):
         page.go_back()  # the search is in the address
         expect(rows).to_have_count(1)
         page.click('[data-find-clear]')
-        expect(page.locator('.eq-kind').first).to_be_visible()
+        self.assertGreater(rows.count(), 1)
         page.select_option('[data-find="state"]', 'followed')
         everything = rows.count()
         page.locator('#equipment-kinds [data-find-kind="printer"]').click()
@@ -5015,11 +5036,42 @@ class Browser(unittest.TestCase):
         self.visit(page, '#/equipment?kind=printer')
         self.assertIn("1 pièce d'usure à changer", page.inner_text('.pl .pl-say'))
         self.assertEqual(page.locator('.pl .inks b').all_inner_texts(), ['62 %', '7 %'])
+        # the tiles under the search: wear parts to replace, pages of the month, each one a link to its page
+        tiles = page.locator('.eq-shortcuts a.tile')
+        self.assertEqual([x.get_attribute('href') for x in tiles.all()], ['#/parts', '#/copies'])
+        self.assertIn("1\npièce d'usure à changer", tiles.nth(0).inner_text())
+        self.assertIn('alert', tiles.nth(0).get_attribute('class').split())
+        self.assertIn('60\npages ce mois-ci', tiles.nth(1).inner_text())
         page.click('.pl-head')
         self.assertIn('1 toner à remplacer bientôt', page.inner_text('.pl-body'))
         self.assertIn('1 bac de toner usagé presque plein', page.inner_text('.pl-body'))
         self.assertEqual(page.locator('.pl .is-warning b').first.inner_text(), '7 %')
         self.assertNotEqual(page.locator('.pr-bar.cyan u').evaluate('e => e.style.width'), '')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_tile_of_what_librenms_does_not_follow(self):
+        page = self.page('fr-FR')
+        with open(os.path.join(EXAMPLES, 'endpoints.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        seen = doc['items'][0]
+        doc['items'] += [
+            seen | dict(mac=f'00:16:3a:{i + 1:02x}:01:07', ip=f'10.98.31.{i + 10}', name=f'seen-{i}', type=kind)
+            for i, kind in enumerate(['printer', 'printer', 'switch', 'storage'])
+        ]
+        page.route(re.compile(r'/data/endpoints\.json'), lambda route: route.fulfill(json=doc))
+        tile = page.locator('.eq-shortcuts .tile').first
+        self.visit(page, '#/equipment?kind=printer')
+        self.assertIn('2\nautres, pas encore dans LibreNMS', tile.inner_text())
+        tile.click()
+        expect(page.locator('.eq-found tbody tr')).to_have_count(2)
+        expect(page.locator('.eq-shortcuts')).to_be_hidden()  # the search takes their place
+        self.visit(page, '#/equipment?kind=storage')
+        self.assertIn('1\nautre, pas encore dans LibreNMS', tile.inner_text())
+        # all the switches of this list are unknown to LibreNMS: the tile says what to do
+        self.visit(page, '#/equipment?kind=switch')
+        self.assertIn('1\npas encore dans LibreNMS', tile.inner_text())
+        self.assertIn('Ajoutés en SNMP', tile.inner_text())
         self.assertEqual(page.problems, [])
         page.context.close()
 
