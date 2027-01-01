@@ -276,7 +276,7 @@ DYNAMIC_KEYS = {
     'equipment.kind': MACHINE['kind']['enum'],
     'equipment.tab': ['physical', 'storage', 'system', 'ups', 'wifi', 'printer', 'other'],
     'equipment.home.family': ['infra', 'desk', 'building', 'network'],
-    'equipment.home.stat': ['all', 'followed', 'seen'],
+    'equipment.browse': ['all', 'all_note', 'watch', 'watch_note', 'offline', 'offline_note', 'seen', 'seen_note'],
     'equipment.find.state': ['watch', 'offline', 'followed', 'seen'],
     'equipment.find.col': ['device', 'address', 'brand', 'place', 'entity', 'state'],
     'equipment.find.csv': [

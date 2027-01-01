@@ -4938,8 +4938,8 @@
    "seen": "Seen on a port",
    "nothing": "No equipment matches. Try one word less or clear a filter.",
    "found": {
-    "one": "{count} device",
-    "other": "{count} devices"
+    "one": "{n} device",
+    "other": "{n} devices"
    },
    "more": "Show {count} more ({left} left)",
    "col": {
@@ -4967,38 +4967,36 @@
   "home": {
    "title": "Overview",
    "subtitle": "Everything LibreNMS follows or the switches see",
-   "calm": "No followed equipment is at fault",
-   "look": "To look at",
-   "look_all": {
-    "one": "See the device",
-    "other": "See the devices concerned"
-   },
    "family": {
     "infra": "Servers and infrastructure",
     "desk": "Desks and printing",
     "building": "Building and security",
     "network": "Network and others"
    },
-   "followed": {
-    "one": "{count} followed",
-    "other": "{count} followed"
+   "switches": "Followed switches"
+  },
+  "browse": {
+   "types": "Types of equipment",
+   "every_type": "All types",
+   "open_page": "Open their page",
+   "at_fault": {
+    "one": "{count} to look at",
+    "other": "{count} to look at"
    },
+   "all": {
+    "one": "device in all",
+    "other": "devices in all"
+   },
+   "all_note": "Show everything",
+   "watch": "to watch",
+   "watch_note": "Toner, disk, temperature…",
    "offline": {
-    "one": "{count} not answering",
-    "other": "{count} not answering"
+    "one": "no longer answers",
+    "other": "no longer answer"
    },
-   "watch": {
-    "one": "{count} to watch",
-    "other": "{count} to watch"
-   },
-   "seen": "seen by the switches",
-   "own_page": "see their page",
-   "switches": "Followed switches",
-   "stat": {
-    "all": "devices in all",
-    "followed": "followed by LibreNMS",
-    "seen": "only seen by the switches"
-   }
+   "offline_note": "Switched off or unplugged?",
+   "seen": "not in LibreNMS yet",
+   "seen_note": "The switches see them on a port"
   },
   "made": "generated drawing",
   "made_note": "This model is not in the catalogue of faceplates: its box is drawn from what LibreNMS reads (disks, power supplies, fans, ports). Its height and the place of the parts are indicative.",

@@ -4610,7 +4610,6 @@
   }
  },
  "equipment": {
-  "browse": {"types": "Quel type d'équipement ?", "every_type": "Tous les types", "open_page": "Ouvrir leur page", "all": {"one": "équipement en tout", "other": "équipements en tout"}, "all_note": "Tout voir", "watch": "à surveiller", "watch_note": "Toner, disque, température…", "offline": {"one": "ne répond plus", "other": "ne répondent plus"}, "offline_note": "Éteints ou débranchés ?", "seen": "pas encore dans LibreNMS", "seen_note": "Les switchs les voient passer"},
   "unnamed": "Équipement sans nom",
   "all": "Tous",
   "kind": {
@@ -4939,8 +4938,8 @@
    "seen": "Vu sur un port",
    "nothing": "Aucun équipement ne correspond. Essayez un mot de moins ou effacez un filtre.",
    "found": {
-    "one": "{count} équipement",
-    "other": "{count} équipements"
+    "one": "{n} équipement",
+    "other": "{n} équipements"
    },
    "more": "Afficher {count} de plus (reste {left})",
    "col": {
@@ -4968,38 +4967,36 @@
   "home": {
    "title": "Vue d'ensemble",
    "subtitle": "Tout ce qui est suivi par LibreNMS ou vu par les switchs",
-   "calm": "Aucun équipement suivi n'est en défaut",
-   "look": "À regarder",
-   "look_all": {
-    "one": "Voir l'équipement",
-    "other": "Voir les équipements concernés"
-   },
    "family": {
     "infra": "Serveurs et infrastructure",
     "desk": "Postes et impression",
     "building": "Bâtiment et sécurité",
     "network": "Réseau et autres"
    },
-   "followed": {
-    "one": "{count} suivi",
-    "other": "{count} suivis"
+   "switches": "Switchs suivis"
+  },
+  "browse": {
+   "types": "Types d'équipement",
+   "every_type": "Tous les types",
+   "open_page": "Ouvrir leur page",
+   "at_fault": {
+    "one": "{count} à regarder",
+    "other": "{count} à regarder"
    },
+   "all": {
+    "one": "équipement en tout",
+    "other": "équipements en tout"
+   },
+   "all_note": "Tout afficher",
+   "watch": "à surveiller",
+   "watch_note": "Toner, disque, température…",
    "offline": {
-    "one": "{count} ne répond plus",
-    "other": "{count} ne répondent plus"
+    "one": "ne répond plus",
+    "other": "ne répondent plus"
    },
-   "watch": {
-    "one": "{count} à surveiller",
-    "other": "{count} à surveiller"
-   },
-   "seen": "vus par les switchs",
-   "own_page": "voir leur page",
-   "switches": "Switchs suivis",
-   "stat": {
-    "all": "équipements en tout",
-    "followed": "suivis par LibreNMS",
-    "seen": "vus par les switchs seulement"
-   }
+   "offline_note": "Éteints ou débranchés ?",
+   "seen": "pas encore dans LibreNMS",
+   "seen_note": "Les switchs les voient sur un port"
   },
   "made": "dessin généré",
   "made_note": "Ce modèle n'est pas dans le catalogue des façades : le boîtier est dessiné d'après ce que LibreNMS relève (disques, alimentations, ventilateurs, ports). Sa hauteur et la place des pièces sont indicatives.",

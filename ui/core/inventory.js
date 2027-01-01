@@ -6,9 +6,9 @@
 import { code, t } from './i18n.js';
 import { compare } from './format.js';
 import { link } from './router.js';
-import { machineHealth, machineLink, machineModel, machineName, tabsOf } from './equipment.js';
+import { machineHealth, machineLink, machineModel, machineName, otherReasons, reasonText, tabsOf } from './equipment.js';
 import { offline } from './alerts.js';
-import { upsHealth, upsLink, upsModel, upsName } from './ups.js';
+import { otherReasons as otherUpsReasons, reasonText as upsReasonText, upsHealth, upsLink, upsModel, upsName } from './ups.js';
 
 // Families of the overview: tabs of the page first (drawn machines), then types of connected devices (data contract).
 export const FAMILIES = {
@@ -66,8 +66,8 @@ export function siteFinder(endpoints, switches) {
 // Where it is according to LibreNMS or « Modifier », unless it is only its own address.
 export const locationOf = (m) => (m.location && !m.members.some((x) => x.address === m.location) ? m.location : '');
 
-// [{ key, kind, type, name, addresses, macs, brand, model, place, entity, where, followed, state, level, stateText, href, device, own }]
-// state: watch, offline, ok, seen. quiet: does not answer, and someone chose to ignore it. device: the line of endpoints.json, own: the device LibreNMS follows, when they can be corrected.
+// [{ key, kind, type, name, addresses, macs, brand, model, place, entity, where, followed, state, level, stateText, why, href, device, own }]
+// state: watch, offline, ok, seen. why: the first thing at fault, in words. quiet: does not answer, and someone chose to ignore it. device: the line of endpoints.json, own: the device LibreNMS follows, when they can be corrected.
 export function inventory({ equipment, ups, points, endpoints, switches }) {
   const entities = new Map((switches ? switches.entities : []).map((e) => [e.id, e.full_name || e.name]));
   const entityOf = new Map((switches ? switches.switches : []).map((s) => [s.device_id, s.entity]));
@@ -78,7 +78,7 @@ export function inventory({ equipment, ups, points, endpoints, switches }) {
   const out = [];
   const add = (x) => {
     const entity = x.where ? entityOf.get(x.where.id) || '' : '';
-    const item = { model: '', place: '', device: null, own: null, ...x, entity };
+    const item = { model: '', place: '', why: '', device: null, own: null, ...x, entity };
     const where = item.where ? [item.where.name, item.where.port, item.where.description] : [];
     item.text = plain([item.name, ...item.addresses, ...item.macs, item.macs.join(' ').replace(/:/g, ''), item.brand, item.model, item.place, code('device_type', item.type), entities.get(entity) || '', ...where].join(' '));
     out.push(item);
@@ -97,11 +97,11 @@ export function inventory({ equipment, ups, points, endpoints, switches }) {
     const kind = tabsOf(m)[0];
     const where = whereOf(at || own);
     add({ key: `m${m.device_id}`, kind, kinds: tabsOf(m), type: kind === 'other' && at && at.type !== 'unknown' ? at.type : TYPE_OF_TAB[kind], name: machineName(m), addresses, macs: at ? [at.mac] : m.ports.slice(0, 1).map((p) => p.mac), brand: m.brand, model: machineModel(m),
-      place: locationOf(m), where, followed: true, quiet: !m.reachable && !m.reasons.length, own: m, href: machineLink(m), ...health(machineHealth(m), m.reachable) });
+      place: locationOf(m), where, followed: true, quiet: !m.reachable && !m.reasons.length, own: m, why: m.reachable ? otherReasons(m).slice(0, 1).map(reasonText).join('') : '', href: machineLink(m), ...health(machineHealth(m), m.reachable) });
   }
   for (const u of ups ? ups.ups : []) {
     const at = seenAt([u.address].filter(Boolean));
-    add({ key: `u${u.device_id}`, kind: 'ups', type: 'ups', name: upsName(u), addresses: [u.address].filter(Boolean), macs: at ? [at.mac] : [], brand: u.brand, model: upsModel(u), place: u.location || '', where: whereOf(at), followed: true, quiet: !u.reachable && !u.reasons.length, own: u, href: upsLink(u), ...health(upsHealth(u), u.reachable) });
+    add({ key: `u${u.device_id}`, kind: 'ups', type: 'ups', name: upsName(u), addresses: [u.address].filter(Boolean), macs: at ? [at.mac] : [], brand: u.brand, model: upsModel(u), place: u.location || '', where: whereOf(at), followed: true, quiet: !u.reachable && !u.reasons.length, own: u, why: u.reachable ? otherUpsReasons(u).slice(0, 1).map((r) => upsReasonText(r, u)).join('') : '', href: upsLink(u), ...health(upsHealth(u), u.reachable) });
   }
   for (const a of points) {
     if (a.mac) known.add(a.mac);
@@ -132,4 +132,5 @@ export function search(items, { q = '', kind = '', state = '', brand = '', entit
 }
 
 const ORDER = { offline: 0, watch: 1, ok: 2, seen: 3 };
-export const ordered = (items) => [...items].sort((a, b) => ORDER[a.state] - ORDER[b.state] || Number(!a.name) - Number(!b.name) || compare(a.name, b.name) || compare(a.addresses[0] || '', b.addresses[0] || ''));
+const rank = (x) => (x.quiet ? ORDER.ok : ORDER[x.state]);   // an outage someone ignored does not stay on top
+export const ordered = (items) => [...items].sort((a, b) => rank(a) - rank(b) || Number(!a.name) - Number(!b.name) || compare(a.name, b.name) || compare(a.addresses[0] || '', b.addresses[0] || ''));
