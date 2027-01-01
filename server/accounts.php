@@ -56,7 +56,7 @@ function prefs_out(array $prefs): object
 
 function account_out(array $doc): array
 {
-    return ['opening' => (string)($doc['opening'] ?? ''), 'boards' => (object)array_map(board_out(...), $doc['boards']), 'prefs' => prefs_out($doc['prefs'])];
+    return ['opening' => (string)($doc['opening'] ?? ''), 'boards' => (object)array_map(fn (array $b): array => board_out($b), $doc['boards']), 'prefs' => prefs_out($doc['prefs'])];
 }
 
 /** Boards the other accounts share: [{owner, owner_name, id, name, entities, values}]. */
@@ -82,7 +82,7 @@ function shared_boards(string $folder, int $me): array
 function librenms_users(array $ids): ?array
 {
     try {
-        return class_exists('App\\Models\\User') ? array_map(intval(...), \App\Models\User::query()->whereIn('user_id', $ids)->pluck('user_id')->all()) : null;
+        return class_exists('App\\Models\\User') ? array_map(fn ($id): int => (int)$id, \App\Models\User::query()->whereIn('user_id', $ids)->pluck('user_id')->all()) : null;
     } catch (\Throwable $e) {
         return null;
     }
@@ -170,7 +170,7 @@ function change_account(array $s, array $user, array $body): void
         $doc['opening'] = isset($doc['boards'][$opening]) ? $opening : (string)(array_key_first($doc['boards']) ?? '');
         $doc = ['user_id' => $user['id'], 'name' => $user['name']] + $doc;
         $doc['name'] = $user['name'];
-        $doc['boards'] = array_map(board_out(...), $doc['boards']);
+        $doc['boards'] = array_map(fn (array $b): array => board_out($b), $doc['boards']);
         $doc['prefs'] = (array)prefs_out($doc['prefs']);
         if (count($doc['boards']) > MAX_BOARDS || strlen((string)json_encode($doc)) > MAX_ACCOUNT) {
             reply(400, ['error' => 'too_many']);

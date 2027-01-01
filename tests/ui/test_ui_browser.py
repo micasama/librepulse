@@ -5609,6 +5609,9 @@ class Browser(unittest.TestCase):
         expect(facts).to_contain_text('forwarding (state of the aggregate)')
         page.locator('.panel [data-open-port="88"]').click()
         expect(page.locator('.panel h2')).to_have_text('GE1/0/26')
+        # a link to the aggregate itself (VLANs, devices seen behind it) opens its first member
+        self.visit(page, f"#/switch/2?port={whole['port_id']}")
+        expect(page.locator('.panel h2')).to_have_text('GE1/0/24')
         page.context.close()
 
     def test_a_stack_cable_is_not_a_link_to_another_switch(self):

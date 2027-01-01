@@ -30,6 +30,9 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
   Celles qui ont une pièce à changer ou en panne passent en premier, en rouge, et sont signalées « à surveiller ». À imprimer, ou à exporter en
   Excel ou en CSV, avec le nombre de pièces à commander par type. LibrePulse croise les niveaux de LibreNMS avec les messages affichés par
   l'imprimante. Un niveau très bas que rien n'explique est « à vérifier », sans alerte : les marques ne comptent pas toutes dans le même sens.
+- **Corrigé** : un switch non suivi, entendu à travers un switch suivi, était compté plusieurs fois dans « Santé du réseau ». Il ne l'est plus
+  qu'une fois, là où il est branché. Et un lien vers une agrégation ouvre maintenant l'un de ses ports, au lieu de la page du switch seule.
+- **Corrigé** : sur un serveur en PHP 8.1 (Ubuntu 22.04), les tableaux de bord ne s'enregistraient pas.
 
 ## 3.3.1 — 30/12/2026
 

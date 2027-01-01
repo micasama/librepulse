@@ -347,7 +347,8 @@ retire l'alerte.</p>
 <li>Quand LibreNMS donne lui-même un seuil d'avertissement crédible pour la température, c'est lui qui sert.</li>
 <li>Une alimentation éteinte ou débranchée n'est qu'un rappel (bleu) : le switch tourne sur l'autre.</li>
 <li>Un processeur ou une mémoire saturés ne comptent pas comme une pièce en panne dans le bilan « Santé du réseau ».</li>
-<li>Pare-feux : mêmes règles, sauf la mémoire, qui n'est jamais une alerte (LibreNMS y compte le cache).</li>
+<li>Pare-feux : mêmes règles, avec deux différences. La mémoire n'est jamais une alerte (LibreNMS y compte le cache), et une alimentation éteinte
+  ou débranchée est orange : il n'en reste qu'une pour tout ce qui passe par lui.</li>
 </ul>
 <p><strong>Délai</strong> : 5 à 10 minutes. <strong>Limites</strong> : tout vient des capteurs du switch. Certains modèles n'en ont pas, ou ne les donnent pas à LibreNMS.
 Tensions et courants sont affichés sans alerte, leurs limites automatiques n'étant pas fiables.</p>
@@ -384,6 +385,8 @@ Tensions et courants sont affichés sans alerte, leurs limites automatiques n'é
 </tr>
 </tbody>
 </table>
+<p>Un switch inconnu peut être entendu à travers un switch suivi qui laisse passer son annonce. Il n'est alors compté qu'une fois, sur le port où il
+est vraiment branché.</p>
 <p>Les liaisons connues, les bornes Wi-Fi et les serveurs de machines virtuelles sont écartés : il est normal d'y voir beaucoup d'adresses.</p>
 <p><strong>Délai</strong> : la découverte de LibreNMS, 6 heures au plus. <strong>Limites</strong> : c'est une déduction. « Confirmer » ou « Faux positif », sur la fiche
 du port, tranche une fois pour toutes. Un petit switch avec un seul appareil allumé derrière ne se voit pas.</p>

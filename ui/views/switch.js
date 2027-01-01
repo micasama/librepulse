@@ -346,6 +346,9 @@ export async function show(main, route) {
   const followed = new Set(list.switches.map((s) => s.device_id));
   const switchLink = (deviceId) => (followed.has(deviceId) ? link(['switch', deviceId]) : null);
   let selected = Number.parseInt(route.query.get('port'), 10);
+  // a link may lead to an aggregate (VLANs, devices seen behind it), which has no socket: its first member is shown
+  const aggregate = (doc.aggregates || []).find((a) => a.port_id === selected);
+  if (aggregate && aggregate.ports.length) [selected] = aggregate.ports;
   if (!doc.ports.some((p) => p.port_id === selected)) selected = null;
   let mark = MARKS.includes(route.query.get('mark')) ? route.query.get('mark') : '';
   let names = false;

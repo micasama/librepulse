@@ -45,7 +45,7 @@ from .analysis import ups as U
 from .analysis import vlans as V
 from .analysis.chassis import has_combo_ports
 from .analysis.recognition import LIBRENMS_TYPES, Context, bare_mac
-from .analysis.relays import finding, relay
+from .analysis.relays import echoes, finding, relay
 from .anomalies import AnomalyLog
 from .librenms import LibreNMS, LibreNMSError, open_librenms
 from .librenms import settings as db_settings
@@ -1012,9 +1012,10 @@ def _relays(switches: list[dict[str, Any]], behind: list[dict[str, Any]]) -> Non
     by_port: dict[int, list[dict[str, Any]]] = {}
     for d in behind:
         by_port.setdefault(d['port_id'], []).append(d)
+    passing = echoes(switches)
     for sw in switches:
         for p in sw['ports']:
-            p['relay'] = relay(p, p['devices'] or by_port.get(p['port_id'], []))
+            p['relay'] = relay(p, p['devices'] or by_port.get(p['port_id'], []), passing)
             if p['relay'] and p['relay']['neighbour']:
                 p['desk_switch'] = None  # it announces itself: nothing to suspect any more, one line is enough
         known = {p['port_id'] for p in sw['ports'] if p['relay'] and p['relay']['neighbour']}

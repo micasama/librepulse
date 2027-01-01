@@ -188,6 +188,20 @@ class Report(unittest.TestCase):
         found = checks(network(port(3, neighbours=[unknown]), port(4, relay=relay)))[0]['unfollowed']
         self.assertEqual([p['detail'] for p in found['places']], ['Gi1', 'Acme 02:00:00:00:00:09'])
 
+    def test_announcement_that_passes_through_a_followed_switch(self):
+        old = dict(NEIGHBOUR, name='old-sw', port='Gi0/1', device_id=None)
+
+        def places(*ports):
+            return [p['port_id'] for p in checks(network(*ports))[0]['unfollowed']['places']]
+
+        behind = [port(n, neighbours=[NEIGHBOUR, old]) for n in (3, 4, 5)]
+        self.assertEqual(places(*behind), [3])  # one switch, one line
+        self.assertEqual(places(*behind, port(6, neighbours=[old])), [6])  # the port where nobody else is
+        other = dict(old, port='Gi0/2')  # another port of the same switch: another cable
+        self.assertEqual(places(behind[0], port(7, neighbours=[NEIGHBOUR, other])), [3, 7])
+        factory = [port(n, neighbours=[NEIGHBOUR, dict(old, name='HPE')]) for n in (3, 4)]
+        self.assertEqual(places(*factory), [3, 4])  # maybe two switches
+
     def test_loop(self):
         x = dict(device_id=1, port_id=3, port='GE1/0/3', description='', since=NOW, own_cable='GE1/0/4', state='active')
         held, own = dict(x, level='held', reason='blocked'), dict(x, level='held', reason='own_cable')

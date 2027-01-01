@@ -413,6 +413,14 @@ class Relays(unittest.TestCase):
         self.assertEqual([s['ip'] for s in found['switches']], ['10.98.1.9'])
         self.assertFalse(found['neighbour']['factory_name'])
 
+    def test_announced_switch_heard_through_a_followed_one(self):
+        mixed = self.neighbour('old-sw', 'Gi0/1') + [dict(self.neighbour('core')[0], device_id=1)]
+        ports = [self.port(medium='rj45', port_id=n, mac_count=0, neighbours=mixed) for n in (1, 2)]
+        passing = relays.echoes([dict(ports=ports)])
+        self.assertEqual(passing, {(2, 'old-sw', 'Gi0/1')})
+        self.assertEqual(relays.relay(ports[0], [], passing)['neighbour']['name'], 'old-sw')
+        self.assertIsNone(relays.relay(ports[1], [], passing))
+
     def test_neighbours_that_are_not_a_switch_to_add(self):
         for name, text in (
             ('storage', 'Dell EMC PowerStore'),
