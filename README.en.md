@@ -41,13 +41,17 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
 |---|---|
 | ![Classic TV mode](docs/captures/mode-tv-classique.png) | ![Server logs](docs/captures/logs.png) |
 
-| UPSs: one drawing each | Wi-Fi access points |
+| UPSs: one line each, a click opens the drawing | Wi-Fi access points |
 |---|---|
 | ![UPSs](docs/captures/onduleurs.png) | ![Wi-Fi access points](docs/captures/bornes-wifi.png) |
 
-| Equipment: find anything at once | Physical servers, front and rear |
+| Equipment: find anything at once | Physical servers: one line each, a click opens the drawing |
 |---|---|
 | ![Equipment](docs/captures/equipements.png) | ![Physical servers](docs/captures/serveurs.png) |
+
+| Printers: toner, paper, wear parts | Report of the copies, with their price |
+|---|---|
+| ![Printers](docs/captures/imprimantes.png) | ![Report of the copies](docs/captures/copies.png) |
 
 | Sheet of an equipment | Name, location, brand and model by hand |
 |---|---|
@@ -94,6 +98,8 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
   processors, memory and volumes of each machine. Each port leads to the one of the switch: cables drawn, sheet on click. Name,
   location, brand and model can be written by hand when SNMP does not give them. A server and its management card (iDRAC, iLO…)
   become one when their serial number is the same.
+- **Printers**: what is left of the toner, the paper and the room in the waste toner box, and the wear parts to replace. Report of the copies
+  made between two dates, by site, with the price of a page, to print or export in order to charge them.
 - **Programs of the servers**: Windows services, processes and software to watch, chosen in the list read by SNMP, without any agent.
   A stopped program is reported on the sheet of the server and on the home page.
 - **Alert thresholds you can move**: one slider per threshold, three ready-made settings (Calm, Normal, Vigilant) and the number of

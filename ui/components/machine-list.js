@@ -33,10 +33,11 @@ function part(m, key) {
   return toned(PARTS[key], there.length ? `${number(list.length - wrong.length)}/${number(list.length)}` : '?', worst(list), there.length ? title : `${t(`equipment.part.${key}`)} : ${t('common.unknown')}`);
 }
 
+const over = (value, high) => Boolean(high) && value > high;
 // The hottest probe: a processor when they are read, else the box.
 function heat(m) {
-  const probes = [...m.processors.filter((p) => p.temperature_c !== null).map((p) => ({ value: p.temperature_c, level: p.level, name: t('equipment.cpu') })),
-    ...(m.processors.some((p) => p.temperature_c !== null) ? [] : m.temperatures.map((x) => ({ value: x.value, level: x.high && x.value > x.high ? 'warning' : 'ok', name: x.name || t('equipment.probe') })))];
+  const probes = [...m.processors.filter((p) => p.temperature_c !== null).map((p) => ({ value: p.temperature_c, level: over(p.temperature_c, p.temperature_high) ? 'warning' : p.level, name: t('equipment.cpu') })),
+    ...(m.processors.some((p) => p.temperature_c !== null) ? [] : m.temperatures.map((x) => ({ value: x.value, level: over(x.value, x.high) ? 'warning' : 'ok', name: x.name || t('equipment.probe') })))];
   const top = probes.sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || b.value - a.value)[0];
   return top ? toned('heat', known(top.value, '°C'), ['critical', 'warning'].includes(top.level) ? top.level : 'ok', `${top.name} : ${known(top.value, '°C', 1)}`) : '';
 }
