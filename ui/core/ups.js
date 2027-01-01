@@ -31,7 +31,7 @@ export const upsLink = (ups) => link(['ups', ups.device_id]);
 export const upsName = (ups) => ups.name || ups.hostname || t('ups.unnamed');
 export const upsModel = (ups) => [ups.brand, ups.model].filter(Boolean).join(' ');
 
-const SOURCE_LEVELS = { normal: 'ok', boost: 'info', trim: 'info', battery: 'critical', off: 'critical', bypass: 'warning', other: 'info', unknown: 'muted' };
+export const SOURCE_LEVELS = { normal: 'ok', boost: 'info', trim: 'info', battery: 'critical', off: 'critical', bypass: 'warning', other: 'info', unknown: 'muted' };
 // The alert that the source is by itself.
 const SOURCE_ALERTS = { battery: 'on_battery', off: 'output_off', bypass: 'bypass' };
 export const stateCode = (ups) => (ups.reachable ? SOURCE_ALERTS[ups.source] || '' : 'offline');

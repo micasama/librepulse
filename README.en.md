@@ -86,7 +86,7 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
   switch, how many access points and cameras it carries.
 - **Firewalls** grouped by pair, with their high availability (proven, deduced, off or unknown) and their box, front and
   rear: Stormshield, Fortinet, Palo Alto, Sophos, Netgate, Deciso; the other models from the NetBox catalogue, shipped with LibrePulse.
-- **UPSs** followed by LibreNMS, whatever the brand: one drawing each, with the mains, the bypass, the load of each phase, the
+- **UPSs** followed by LibreNMS, whatever the brand: one line each, unfolded by a click into a drawing, with the mains, the bypass, the load of each phase, the
   battery and its runtime. A value LibreNMS does not read is a dash.
 - **Equipment**: all that LibreNMS follows and all that the switches see, on one page, with a search and filters (state, brand,
   entity). Physical servers and storage drawn front and rear for many brands, virtual machines and systems with the icon of their

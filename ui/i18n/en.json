@@ -1852,7 +1852,6 @@
   "stp": "state of the aggregate"
  },
  "access_points": {
-  "subtitle": "{total} access points, {offline} offline, {unlocated} not located",
   "name": "Access point",
   "online": "Online",
   "offline": "Offline",
@@ -1877,7 +1876,11 @@
    "one": "{count} access point offline out of {total}",
    "other": "{count} access points offline out of {total}"
   },
-  "badge_help": "Wi-Fi access points plugged in here: they are not links between switches"
+  "badge_help": "Wi-Fi access points plugged in here: they are not links between switches",
+  "cuts": {
+   "one": "{count} outage in 24 h",
+   "other": "{count} outages in 24 h"
+  }
  },
  "vlans": {
   "title": "View by VLAN",
@@ -4550,11 +4553,7 @@
    "no_address": "Network port unknown: LibreNMS does not have the IP address of this UPS."
   },
   "stat": {
-   "followed": "UPSs followed",
-   "on_battery": "on battery or bypass",
-   "to_watch": "to watch",
-   "shortest": "shortest runtime",
-   "unfollowed": "not followed yet"
+   "shortest": "shortest runtime"
   },
   "col": {
    "ups": "UPS",
@@ -4586,7 +4585,29 @@
    "foot": "A click opens the page of the UPS"
   },
   "and": " and ",
-  "minutes": "{count} min"
+  "minutes": "{count} min",
+  "list": {
+   "filter": {
+    "all": "All",
+    "act": "To look at",
+    "away": "On battery or bypass",
+    "offline": "Do not answer"
+   },
+   "source": {
+    "normal": "Mains",
+    "boost": "Mains",
+    "trim": "Mains",
+    "battery": "Battery",
+    "bypass": "Bypass",
+    "off": "Off",
+    "other": "Other",
+    "unknown": "?"
+   },
+   "key": {
+    "source": "What feeds it",
+    "battery": "Battery charge"
+   }
+  }
  },
  "equipment": {
   "unnamed": "Unnamed machine",
@@ -4776,14 +4797,9 @@
   "through": "Seen through port",
   "unseen": "Unknown switch port: no followed switch has seen this address in the last 7 days.",
   "serial": "serial number {serial}",
-  "ping_title": "Followed by ping only",
   "ping_help": "LibreNMS knows whether they answer, nothing more: added with SNMP, they would have a full page",
   "stat": {
-   "followed": "machines followed",
-   "to_watch": "to watch",
-   "offline": "not answering",
-   "ping": "followed by ping only",
-   "power": "drawn in all by those that measure it"
+   "to_watch": "to watch"
   },
   "widget": {
    "chosen": {
@@ -5164,7 +5180,24 @@
     "waste": "Free room in the waste toner box",
     "paper": "Paper",
     "parts": "Wear parts",
-    "network": "Answers on the network"
+    "network": "Answers on the network",
+    "memory": "Memory used",
+    "heat": "Temperature"
+   },
+   "none": "Nothing to show with this filter.",
+   "ping_only": "Followed by ping: no measures",
+   "in_order": {
+    "one": "in order",
+    "other": "{count} in order"
+   },
+   "machines": {
+    "all": "All",
+    "act": "To look at",
+    "offline": "Do not answer",
+    "hardware": "Faulty part",
+    "full": "Volume almost full",
+    "programs": "Program to look at",
+    "ping": "Followed by ping"
    }
   }
  },

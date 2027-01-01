@@ -1,5 +1,5 @@
-// ups.js - UPSs followed by LibreNMS: one drawing each (components/ups-drawing.js), what is to be looked at, and the switch
-// port it is plugged into. The list is a tab of « Équipements » (views/equipment.js), those only seen on the network under it;
+// ups.js - UPSs followed by LibreNMS: one line each (components/ups-rows.js), unfolded into its drawing
+// (components/ups-drawing.js), what is to be looked at and the switch port it is plugged into. The list is a tab of « Équipements » (views/equipment.js), those only seen on the network under it;
 // one page per UPS (#/ups/<device_id>).
 // micasama - GPL-3.0-or-later
 
@@ -16,6 +16,7 @@ import { alertChips, stateChip } from '../components/alert-notes.js';
 import { empty, applyWidths } from '../components/ui.js';
 import { setHeader } from '../components/header.js';
 import { upsDrawing } from '../components/ups-drawing.js';
+import { mountUps } from '../components/ups-rows.js';
 import { bindFollowed, followedButton, openDeviceDialog } from '../components/device-dialog.js';
 import { unfollowedTable } from './ups-list.js';
 
@@ -72,26 +73,22 @@ function network(ups, place, port) {
 
 // ---- one UPS
 
-function card(ups, places, alone) {
-  const state = upsState(ups);
+const alerts = (ups) => html`${stateChip(ups, upsState(ups), stateCode(ups))}${alertChips(ups, otherReasons(ups), (r) => reasonText(r, ups))}`;
+
+// Its drawing, its port and what the drawing does not show.
+function content(ups, places) {
   const { place, port } = places.get(ups.device_id);
   const about = [ups.address || ups.hostname, ups.location.length > 1 ? ups.location : '', ups.version && t('ups.card_version', { version: ups.version }), ups.serial && t('ups.serial', { serial: ups.serial })].filter(Boolean);
   const list = facts(ups);
   const old = ups.reachable ? '' : html`<p class="ups-old">${t(ups.down_since ? 'ups.old_since' : 'ups.old', { since: dateTime(ups.down_since), ago: ups.down_since ? duration(Date.now() / 1000 - ups.down_since) : '', time: dateTime(ups.polled_at) })}</p>`;
-  return html`<section class="card ups-card level-${upsHealth(ups).level}"><div class="ups-head">${brandPlate(ups.brand, html`<span class="ups-icon">${tileIcon('battery', 19)}</span>`)}<h2>${alone ? upsName(ups) : html`<a href="${upsLink(ups)}">${upsName(ups)}</a>`}</h2>
-      <span class="ups-model">${upsModel(ups)}</span>${stateChip(ups, state, stateCode(ups))}${alertChips(ups, otherReasons(ups), (r) => reasonText(r, ups))}${followedButton(ups, 'modify-button push')}</div>
-    <p class="ups-facts">${about.join(' · ')}</p>${old}<div class="ups-scroll">${upsDrawing(ups)}</div>${network(ups, place, port)}
-    ${list.length ? html`<div class="ups-tiles">${list.map((f) => html`<div class="ups-tile ${f.level}"><span>${f.name}</span><b>${f.value}</b>${f.help ? html`<small>${f.help}</small>` : ''}</div>`)}</div>` : ''}</section>`;
+  return html`<p class="ups-facts">${about.join(' · ')}</p>${old}<div class="ups-scroll">${upsDrawing(ups)}</div>${network(ups, place, port)}
+    ${list.length ? html`<div class="ups-tiles">${list.map((f) => html`<div class="ups-tile ${f.level}"><span>${f.name}</span><b>${f.value}</b>${f.help ? html`<small>${f.help}</small>` : ''}</div>`)}</div>` : ''}`;
 }
 
-function stats(list, others) {
-  const runtimes = list.filter((u) => u.reachable).map((u) => u.battery.runtime_minutes).filter((v) => v !== null);
-  const away = list.filter((u) => u.reachable && ['battery', 'bypass'].includes(u.source)).length;
-  const watch = list.filter(toWatch).length;
-  const cells = [[number(list.length), 'followed', ''], [number(away), 'on_battery', away ? 'warning' : ''], [number(watch), 'to_watch', watch ? 'warning' : ''],
-    ...(runtimes.length ? [[minutes(Math.min(...runtimes)), 'shortest', '']] : []), ...(others ? [[number(others), 'unfollowed', 'info']] : [])];
-  return html`<div class="fw-stats">${cells.map(([value, key, level]) => html`<div class="fw-stat ${level}"><b>${value}</b><span>${t(`ups.stat.${key}`)}</span></div>`)}</div>`;
-}
+const card = (ups, places) => html`<section class="card ups-card level-${upsHealth(ups).level}"><div class="ups-head">${brandPlate(ups.brand, html`<span class="ups-icon">${tileIcon('battery', 19)}</span>`)}<h2>${upsName(ups)}</h2>
+      <span class="ups-model">${upsModel(ups)}</span>${alerts(ups)}${followedButton(ups, 'modify-button push')}</div>${content(ups, places)}</section>`;
+// Unfolded in the list.
+const unfolded = (ups, places) => html`<p class="pl-alerts">${alerts(ups)} ${followedButton(ups, 'modify-button')}</p>${content(ups, places)}`;
 
 // The port of each UPS, with its speed and VLAN from the faceplate of the switch (each faceplate is read once).
 async function placesOf(list, endpoints) {
@@ -112,14 +109,13 @@ async function placesOf(list, endpoints) {
   return places;
 }
 
-export async function show(main, route) {
+export async function show(main, route, { siteOf = () => '' } = {}) {
   const [doc, endpoints] = await Promise.all([loadUps(), loadOptional('endpoints'), loadBrands()]);
   const list = doc ? doc.ups : [];
   const others = unfollowed(doc, endpoints);
   const asked = route.parts[1];
   const one = asked ? list.find((u) => String(u.device_id) === asked) : null;
-  const shown = one ? [one] : list;
-  const places = await placesOf(shown, endpoints);
+  const places = await placesOf(one ? [one] : list, endpoints);
   const external = one ? librenmsDevice(one.device_id) : null;
   const back = { href: link(['equipment'], { kind: 'ups' }), text: t('ups.back') };
   if (asked) {
@@ -132,10 +128,11 @@ export async function show(main, route) {
   }
   render(main, html`${one ? html`<div class="ups-nav">${list.length > 1 ? html`<nav class="fw-tabs">${list.map((u) => html`<a class="${u === one ? 'on' : ''}" href="${upsLink(u)}"${u === one ? html` aria-current="page"` : ''}>${toWatch(u) ? html`<i class="ups-dot ${worst([u])}"></i>` : ''}${upsName(u)}</a>`)}</nav>` : ''}
       ${external ? html`<a class="button ghost push" href="${external}" target="_blank" rel="noopener">${t('ups.open_librenms')} ↗</a>` : ''}</div>`
-    : list.length ? stats(list, others.length) : html`<section class="card">${empty(t('ups.nothing'))}</section>`}
-    <div class="ups-list">${shown.map((u) => card(u, places, Boolean(one)))}</div>
+    : list.length ? '' : html`<section class="card">${empty(t('ups.nothing'))}</section>`}
+    ${one ? html`<div class="ups-list">${card(one, places)}</div>` : html`<div id="ups-list"></div>`}
     ${!one && others.length ? html`<section class="card ups-others">${unfollowedTable(others)}</section>` : ''}`);
   applyWidths(main);
+  if (!one && list.length) mountUps(main.querySelector('#ups-list'), list, { siteOf, body: (ups) => unfolded(ups, places) });
   bindFollowed(main, (id) => list.find((u) => String(u.device_id) === id));
   main.addEventListener('click', (event) => {
     const modify = event.target.closest('[data-modify]');

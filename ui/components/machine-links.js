@@ -194,7 +194,7 @@ export function bindLinks(main, machineOf, endpoints) {
     const doc = await switchOf(line);
     if (asked !== element) return;   // closed or changed meanwhile
     mark(main, []);
-    mark(element.closest('.eq-card') || main, line.keys);
+    mark(element.closest('.eq-card, .pl') || main, line.keys);
     render(panel, sheet(m, line, doc));
     panel.scrollTop = 0;
     [veil, panel].forEach((x) => x.classList.add('open'));

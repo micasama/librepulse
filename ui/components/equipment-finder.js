@@ -7,6 +7,7 @@ import { html, render } from '../core/html.js';
 import { code, t } from '../core/i18n.js';
 import { canWrite } from '../core/api.js';
 import { compare, number } from '../core/format.js';
+import { brandPlate } from '../core/brands.js';
 import { icon } from '../core/icons.js';
 import { downloadCsv } from '../core/csv.js';
 import { link, replaceQuery } from '../core/router.js';
@@ -21,10 +22,10 @@ function line(x, entities, editable) {
   const at = x.where;
   const port = at ? link(['switch', at.id], { port: at.port_id }) : '';
   const d = x.device;
-  return html`<tr${x.href ? html` data-href="${x.href}" tabindex="0"` : ''}>
+  return html`<tr class="level-${x.level}"${x.href ? html` data-href="${x.href}" tabindex="0"` : ''}>
     <td><span class="device-cell">${deviceBadge(x.type, x.brand, 34)}<span><b>${x.name || x.addresses[0] || x.macs[0] || t('equipment.unnamed')}</b><small class="sub">${[code('device_type', x.type), x.model].filter(Boolean).join(' · ')}</small></span></span></td>
     <td class="nowrap">${x.addresses[0] || '—'}<small class="sub">${x.macs[0] || ''}</small></td>
-    <td>${x.brand || '—'}</td>
+    <td>${brandPlate(x.brand, '—')}</td>
     <td>${at ? html`<a href="${port}"><b class="port-name">${at.port}</b> · ${at.name}</a><small class="sub">${[at.description, at.behind ? t('device.behind_port', { count: at.behind }) : ''].filter(Boolean).join(' · ')}</small>` : '—'}</td>
     <td>${entities.get(x.entity) || x.place || '—'}${entities.get(x.entity) && x.place ? html`<small class="sub">${x.place}</small>` : ''}</td>
     <td>${chip(x.level, x.stateText)}</td>

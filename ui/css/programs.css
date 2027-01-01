@@ -14,7 +14,7 @@
 .pg-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-size: 14px; }
 .pg-end { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
 .pg-end .detail-button { margin-left: 0; }
-.os-card .pg-row { grid-template-columns: 34px minmax(0, 1fr) auto auto; }
+.pl-body .pg-row { grid-template-columns: 34px minmax(0, 1fr) auto auto; }
 .pg-help { margin-bottom: 10px; padding: 14px 16px; border: 1px solid rgba(96, 165, 250, .45); border-radius: 12px; background: rgba(96, 165, 250, .08); font-size: 13.5px; line-height: 1.55; }
 .pg-help code { display: block; margin-top: 6px; overflow-wrap: anywhere; user-select: all; }
 
@@ -46,7 +46,7 @@ dialog.pg-dialog { width: min(720px, 94vw); }
 .pg-reread:disabled { opacity: .6; cursor: wait; }
 
 @media (max-width: 760px) {
-  .pg-row, .os-card .pg-row { grid-template-columns: 34px minmax(0, 1fr); }
+  .pg-row, .pl-body .pg-row { grid-template-columns: 34px minmax(0, 1fr); }
   .pg-row > span:nth-child(n + 3) { grid-column: 2; }
   .pg-figures:empty { display: none; }
   .pg-name b { white-space: normal; overflow-wrap: anywhere; }
