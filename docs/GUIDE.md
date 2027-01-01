@@ -233,11 +233,11 @@ marque, pour remonter de switch en switch jusqu'à la source. Rien n'est à rég
 et s'efface seule deux à trois heures après la réparation. Pour ne plus voir la vignette, retirez-la avec « Organiser » (×) :
 elle ne revient que si vous l'ajoutez de nouveau. L'alerte reste dans « À traiter maintenant ».
 
-![Alerte boucle](captures/boucle.png)
+![Alerte boucle](captures/boucle.webp)
 
-![Suivre une boucle en direct : où aller, quoi faire, le chemin et la courbe](captures/suivi-boucle.png)
+![Suivre une boucle en direct : où aller, quoi faire, le chemin et la courbe](captures/suivi-boucle.webp)
 
-![Port en boucle, entouré sur la façade](captures/boucle-facade.png)
+![Port en boucle, entouré sur la façade](captures/boucle-facade.webp)
 
 **Switchs de bureau** : un petit switch repéré derrière une prise peut être confirmé ou rejeté (faux positif) par un
 administrateur ; le choix est gardé.
@@ -260,29 +260,29 @@ voir [Tableaux de bord par utilisateur](#tableaux-de-bord-par-utilisateur).
 Les demandes faites depuis la page (nouveau relevé, sauvegarde, relance d'un service, test DNS) sont exécutées sur le
 serveur dans la minute par les tâches planifiées ; leur résultat apparaît dans **Serveur**.
 
-![Fiche d'un port](captures/fiche-port.png)
+![Fiche d'un port](captures/fiche-port.webp)
 
 La **fiche d'intervention** (bouton sur la page d'un switch) s'imprime ou s'enregistre en PDF :
 
-![Fiche d'intervention](captures/fiche-intervention.png)
+![Fiche d'intervention](captures/fiche-intervention.webp)
 
 Le **décor** se choisit dans le menu du bouton Paramètres :
 
 | Hiver | Automne, thème clair |
 |---|---|
-| ![Décor d'hiver](captures/decor.png) | ![Décor d'automne](captures/decor-automne.png) |
+| ![Décor d'hiver](captures/decor.webp) | ![Décor d'automne](captures/decor-automne.webp) |
 
 | Bornes Wi-Fi | VLAN | État de LibrePulse |
 |---|---|---|
-| ![Bornes Wi-Fi](captures/bornes-wifi.png) | ![VLAN](captures/vlans.png) | ![État](captures/etat.png) |
+| ![Bornes Wi-Fi](captures/bornes-wifi.webp) | ![VLAN](captures/vlans.webp) | ![État](captures/etat.webp) |
 
 | Équipements | Fiche d'un équipement | Modifier |
 |---|---|---|
-| ![Équipements](captures/equipements.png) | ![Fiche d'un équipement](captures/fiche-equipement.png) | ![Modifier](captures/modifier.png) |
+| ![Équipements](captures/equipements.webp) | ![Fiche d'un équipement](captures/fiche-equipement.webp) | ![Modifier](captures/modifier.webp) |
 
 ### Santé du réseau
 
-![Santé du réseau : la météo, puis les points à corriger](captures/sante.png)
+![Santé du réseau : la météo, puis les points à corriger](captures/sante.webp)
 
 Le bilan est prêt dès la première collecte et se refait à chaque passage, sans rien lancer. Un clic sur un point l'ouvre : une image de tous les jours pour
 comprendre (« En clair »), ce que l'on voit, pourquoi c'est gênant, les étapes avec leur difficulté, et quand il est réglé. En haut, la météo du
@@ -306,7 +306,7 @@ réseau résume le tout et dit par quoi commencer ; en bas, un petit lexique exp
   Ouvrir le bilan ou cliquer sur « Plus tard » le retire jusqu'au lundi suivant, dans ce navigateur.
 - « Comment c'est détecté ? », sous chaque point, donne [le seuil, le délai et les limites](DETECTION.md) de ce contrôle.
 
-![Santé du réseau, switch par switch](captures/sante-switchs.png)
+![Santé du réseau, switch par switch](captures/sante-switchs.webp)
 
 ### Ignorer une alerte ou un port
 
@@ -320,7 +320,7 @@ réseau résume le tout et dit par quoi commencer ; en bas, un petit lexique exp
 Le choix d'un administrateur vaut pour tout le monde, Mode TV compris. Celui d'un compte en lecture globale ne vaut que dans son
 navigateur. LibreNMS n'en sait rien : ses propres alertes (mail, etc.) continuent.
 
-![Alerte ignorée, avec son commentaire](captures/alerte-ignoree.png)
+![Alerte ignorée, avec son commentaire](captures/alerte-ignoree.webp)
 
 ### Régler les seuils d'alerte
 
@@ -353,7 +353,7 @@ passer un vrai problème.
 Une limite propre à un appareil passe avant le curseur : celle que LibreNMS connaît pour un onduleur ou un switch, ou le délai choisi sur la
 fiche d'un serveur.
 
-![Seuils d'alerte](captures/seuils.png)
+![Seuils d'alerte](captures/seuils.webp)
 
 ### Surveiller les programmes d'un serveur
 
@@ -375,15 +375,15 @@ et ses logiciels installés, lus par LibreNMS en SNMP, sans agent à installer. 
   cette partie : ajouter `view systemonly included .1.3.6.1.2.1.25` dans `/etc/snmp/snmpd.conf` du serveur, puis `systemctl restart snmpd`.
 - **Relire maintenant** redemande la liste tout de suite, par exemple après une installation.
 
-![Programmes surveillés d'un serveur](captures/programmes.png)
+![Programmes surveillés d'un serveur](captures/programmes.webp)
 
-![Choisir quoi surveiller](captures/programmes-choix.png)
+![Choisir quoi surveiller](captures/programmes-choix.webp)
 
 ### Refacturer les copies
 
 **Équipements › Imprimantes › Relevé des copies** compte les pages faites par chaque imprimante entre deux dates, site par site.
 
-![Relevé des copies](captures/copies.png)
+![Relevé des copies](captures/copies.webp)
 
 1. Choisir la période : « Ce mois-ci », « Le mois dernier », « Cette année », ou deux dates.
 2. Écrire le prix d'une page en noir et blanc et en couleur. Le montant se calcule tout seul. Le prix choisi par un administrateur est gardé
@@ -411,7 +411,7 @@ Sous chaque nombre, le compteur du début et celui de la fin permettent de véri
 
 Dans **Équipements**, chaque onglet montre un équipement par ligne, ceux à traiter en premier.
 
-![Serveurs physiques, une ligne agrandie](captures/serveurs.png)
+![Serveurs physiques, une ligne agrandie](captures/serveurs.webp)
 
 - **La couleur du bord** : rouge, il faut agir. Orange, à surveiller. Vert, tout va bien. Gris, pas de mesures : LibreNMS sait seulement si
   l'équipement répond (suivi par ping).
@@ -430,11 +430,11 @@ tout va bien. Gris : suivie par ping, sans niveaux. Chaque dessin est rempli sel
 messages de l'imprimante, compteur de pages, port du switch. Les boutons du haut ne gardent que les imprimantes hors réseau, avec un toner bas,
 sans papier, ou avec une pièce d'usure à changer, bientôt à changer ou à vérifier. Un bouton n'apparaît que s'il y a quelque chose à montrer.
 
-![Imprimantes](captures/imprimantes.png)
+![Imprimantes](captures/imprimantes.webp)
 
 **Équipements › Imprimantes › Pièces d'usure** réunit les tambours, fours, courroies, rouleaux, kits d'entretien et bacs de toner usagé.
 
-![Pièces d'usure](captures/pieces-usure.png)
+![Pièces d'usure](captures/pieces-usure.webp)
 
 - **En rouge, en premier** : les imprimantes avec une pièce à changer ou en panne. Elles sont aussi « à surveiller » dans Équipements.
 - **En orange** : une pièce à prévoir bientôt (10 % ou moins).
@@ -447,7 +447,7 @@ toutes leurs pièces : une imprimante sans information est listée en bas de la 
 
 ### Tableaux de bord par utilisateur
 
-![Mon tableau de bord](captures/tableaux.png)
+![Mon tableau de bord](captures/tableaux.webp)
 
 Chacun se connecte avec son compte LibreNMS et retrouve son accueil sur tous ses postes. Le bouton à côté de la recherche
 porte son nom et celui du tableau affiché ; son menu permet de changer de tableau, d'en créer un (vingt au plus) et de régler
@@ -483,15 +483,15 @@ coupure d'un port à surveiller : elle se range seule après 5 minutes dans l'en
 clic ; la croix la supprime pour de bon. La touche **T** affiche une alerte d'essai, et `#/tv?layout=classic&alerts=all`
 alerte pour tous les ports.
 
-![Mode TV Classique](captures/mode-tv-classique.png)
+![Mode TV Classique](captures/mode-tv-classique.webp)
 
 | Carte vivante | Une entité ouverte |
 |---|---|
-| ![Carte vivante](captures/mode-tv.png) | ![Une entité ouverte](captures/mode-tv-ouverture.png) |
+| ![Carte vivante](captures/mode-tv.webp) | ![Une entité ouverte](captures/mode-tv-ouverture.webp) |
 
 | Pendant une boucle | Réglages du Mode TV |
 |---|---|
-| ![Mode TV pendant une boucle](captures/mode-tv-boucle.png) | ![Réglages du Mode TV](captures/parametres-tv.png) |
+| ![Mode TV pendant une boucle](captures/mode-tv-boucle.webp) | ![Réglages du Mode TV](captures/parametres-tv.webp) |
 
 **Carte vivante.** Les entités en rouge (switch hors ligne ou en panne, port en erreur) s'ouvrent d'abord, puis celles en
 orange (port à surveiller), puis les autres. Ses options apparaissent dans **Paramètres › Mode TV** quand elle est
@@ -539,7 +539,7 @@ Celui-ci doit joindre en HTTPS, directement ou par un proxy : `cert.cyber.gouv.f
 côté du numéro de version, en bas de page). Sans Internet, tout le reste fonctionne ; `NEWS = no` dans
 `librepulse.conf` arrête ces lectures. La première lecture complète prend quelques passages.
 
-![Alertes de sécurité](captures/alertes.png)
+![Alertes de sécurité](captures/alertes.webp)
 
 This product uses the NVD API but is not endorsed or certified by the NVD.
 
@@ -557,7 +557,7 @@ dire. Aucune ne supprime d'appareil ni ne change la configuration d'un switch.
 | **Mettre à jour la liste des constructeurs** | des appareils restent « non identifiés » ; le serveur doit joindre `wireshark.org` |
 | **Vérifier l'installation** | quelque chose ne va pas dans LibreNMS ; les corrections proposées ne sont pas appliquées |
 
-![Maintenance LibreNMS](captures/maintenance.png)
+![Maintenance LibreNMS](captures/maintenance.webp)
 
 **Logs du serveur**, en bas de la même page : un menu déroulant choisit le log, les lignes les plus récentes sont en bas. On filtre
 par niveau ou par mot (un switch, une adresse), on copie ou on télécharge ce qui est affiché.
@@ -568,7 +568,7 @@ par niveau ou par mot (un switch, une adresse), on copie ou on télécharge ce q
 | **LibrePulse** | collecte, tâches, alertes et actualités, carte des switchs de bureau, installation (`/var/log/librepulse/`) |
 | **Système** | serveur web, PHP, base de données, cron, avertissements et erreurs du système |
 
-![Logs du serveur](captures/logs.png)
+![Logs du serveur](captures/logs.webp)
 
 Les logs du système arrivent dans la minute : seul root peut les lire, la tâche root de LibrePulse le fait à la demande et
 efface sa copie au bout d'une heure. Mots de passe, jetons et communautés SNMP reconnus sont masqués ; relire tout de même un
@@ -653,7 +653,7 @@ Si les chemins ont changé entre les deux serveurs, relisez la fin de `librepuls
 Quand une version plus récente est publiée, une pastille verte l'annonce en bas de page. Elle ouvre **Paramètres › Mise à jour**
 (administrateurs de LibreNMS) : cliquer sur **Mettre à jour**, puis confirmer. Rien à taper sur le serveur.
 
-![Mise à jour](captures/mise-a-jour.png)
+![Mise à jour](captures/mise-a-jour.webp)
 
 Le serveur commence dans la minute et fait quatre étapes, montrées une à une : télécharger, vérifier qu'il est prêt, installer,
 contrôler. Vous pouvez fermer la page, la mise à jour continue.

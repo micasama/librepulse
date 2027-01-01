@@ -1,4 +1,4 @@
-![Logo](docs/captures/social-preview.png)
+![Logo](docs/captures/social-preview.webp)
 
 *[English version](README.en.md)*
 
@@ -7,67 +7,67 @@ l'appareil branché dessus, sur une seule page.
 
 LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équipement.
 
-![Accueil : compteurs et switchs regroupés par entité](docs/captures/accueil.png)
+![Accueil : compteurs et switchs regroupés par entité](docs/captures/accueil.webp)
 
 *Le même accueil en thème clair :*
 
-![Accueil en thème clair](docs/captures/accueil-clair.png)
+![Accueil en thème clair](docs/captures/accueil-clair.webp)
 
 | Santé du réseau : le bilan et la méthode, point par point | Suivre une boucle en direct, jusqu'au port |
 |---|---|
-| ![Santé du réseau](docs/captures/sante.png) | ![Suivi d'une boucle](docs/captures/suivi-boucle.png) |
+| ![Santé du réseau](docs/captures/sante.webp) | ![Suivi d'une boucle](docs/captures/suivi-boucle.webp) |
 
 | Façade d'un switch | Mode TV |
 |---|---|
-| ![Façade](docs/captures/facade.png) | ![Mode TV](docs/captures/mode-tv.png) |
+| ![Façade](docs/captures/facade.webp) | ![Mode TV](docs/captures/mode-tv.webp) |
 
 | Fiche d'un port | Carte des liaisons |
 |---|---|
-| ![Fiche d'un port](docs/captures/fiche-port.png) | ![Carte](docs/captures/carte.png) |
+| ![Fiche d'un port](docs/captures/fiche-port.webp) | ![Carte](docs/captures/carte.webp) |
 
 | Pare-feux | Recherche d'un appareil |
 |---|---|
-| ![Pare-feux](docs/captures/pare-feux.png) | ![Recherche](docs/captures/recherche.png) |
+| ![Pare-feux](docs/captures/pare-feux.webp) | ![Recherche](docs/captures/recherche.webp) |
 
 | Alerte boucle : le port à débrancher | Alertes de sécurité |
 |---|---|
-| ![Alerte boucle](docs/captures/boucle.png) | ![Alertes de sécurité](docs/captures/alertes.png) |
+| ![Alerte boucle](docs/captures/boucle.webp) | ![Alertes de sécurité](docs/captures/alertes.webp) |
 
 | Mode TV : une entité ouverte | Décor d'hiver et menu Paramètres |
 |---|---|
-| ![Mode TV, entité ouverte](docs/captures/mode-tv-ouverture.png) | ![Décor d'hiver](docs/captures/decor.png) |
+| ![Mode TV, entité ouverte](docs/captures/mode-tv-ouverture.webp) | ![Décor d'hiver](docs/captures/decor.webp) |
 
 | Mode TV « Classique » | Logs du serveur |
 |---|---|
-| ![Mode TV Classique](docs/captures/mode-tv-classique.png) | ![Logs du serveur](docs/captures/logs.png) |
+| ![Mode TV Classique](docs/captures/mode-tv-classique.webp) | ![Logs du serveur](docs/captures/logs.webp) |
 
 | Onduleurs : une ligne chacun, un clic ouvre le schéma | Bornes Wi-Fi |
 |---|---|
-| ![Onduleurs](docs/captures/onduleurs.png) | ![Bornes Wi-Fi](docs/captures/bornes-wifi.png) |
+| ![Onduleurs](docs/captures/onduleurs.webp) | ![Bornes Wi-Fi](docs/captures/bornes-wifi.webp) |
 
 | Équipements : tout retrouver d'un coup | Serveurs physiques : une ligne chacun, un clic ouvre le dessin |
 |---|---|
-| ![Équipements](docs/captures/equipements.png) | ![Serveurs physiques](docs/captures/serveurs.png) |
+| ![Équipements](docs/captures/equipements.webp) | ![Serveurs physiques](docs/captures/serveurs.webp) |
 
 | Imprimantes : toner, papier, pièces d'usure | Relevé des copies, avec leur prix |
 |---|---|
-| ![Imprimantes](docs/captures/imprimantes.png) | ![Relevé des copies](docs/captures/copies.png) |
+| ![Imprimantes](docs/captures/imprimantes.webp) | ![Relevé des copies](docs/captures/copies.webp) |
 
 | Fiche d'un équipement | Nom, lieu, marque et modèle à la main |
 |---|---|
-| ![Fiche d'un équipement](docs/captures/fiche-equipement.png) | ![Modifier un équipement](docs/captures/modifier.png) |
+| ![Fiche d'un équipement](docs/captures/fiche-equipement.webp) | ![Modifier un équipement](docs/captures/modifier.webp) |
 
 | Un accueil par compte | Alerte ignorée, avec son commentaire |
 |---|---|
-| ![Tableaux de bord par utilisateur](docs/captures/tableaux.png) | ![Alerte ignorée](docs/captures/alerte-ignoree.png) |
+| ![Tableaux de bord par utilisateur](docs/captures/tableaux.webp) | ![Alerte ignorée](docs/captures/alerte-ignoree.webp) |
 
 | Programmes surveillés d'un serveur | Choisir quoi surveiller |
 |---|---|
-| ![Programmes surveillés](docs/captures/programmes.png) | ![Choisir quoi surveiller](docs/captures/programmes-choix.png) |
+| ![Programmes surveillés](docs/captures/programmes.webp) | ![Choisir quoi surveiller](docs/captures/programmes-choix.webp) |
 
 | Seuils d'alerte : un curseur par seuil | Mise à jour en un clic |
 |---|---|
-| ![Seuils d'alerte](docs/captures/seuils.png) | ![Mise à jour](docs/captures/mise-a-jour.png) |
+| ![Seuils d'alerte](docs/captures/seuils.webp) | ![Mise à jour](docs/captures/mise-a-jour.webp) |
 
 *(captures réalisées sur des données fictives)*
 
