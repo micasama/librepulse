@@ -189,7 +189,8 @@ retire l'alerte.
 - Quand LibreNMS donne lui-même un seuil d'avertissement crédible pour la température, c'est lui qui sert.
 - Une alimentation éteinte ou débranchée n'est qu'un rappel (bleu) : le switch tourne sur l'autre.
 - Un processeur ou une mémoire saturés ne comptent pas comme une pièce en panne dans le bilan « Santé du réseau ».
-- Pare-feux : mêmes règles, sauf la mémoire, qui n'est jamais une alerte (LibreNMS y compte le cache).
+- Pare-feux : mêmes règles, avec deux différences. La mémoire n'est jamais une alerte (LibreNMS y compte le cache), et une alimentation éteinte
+  ou débranchée est orange : il n'en reste qu'une pour tout ce qui passe par lui.
 
 **Délai** : 5 à 10 minutes. **Limites** : tout vient des capteurs du switch. Certains modèles n'en ont pas, ou ne les donnent pas à LibreNMS.
 Tensions et courants sont affichés sans alerte, leurs limites automatiques n'étant pas fiables.
@@ -207,6 +208,9 @@ Tensions et courants sont affichés sans alerte, leurs limites automatiques n'é
 | **Petit switch de bureau, très probable** | l'adresse d'un petit switch du commerce, ou au moins 2 téléphones ou caméras |
 | **Petit switch de bureau, probable** | 5 adresses ou plus, ou 4 marques différentes |
 | **Petit switch de bureau, possible** | 3 ou 4 adresses, d'au moins 2 marques |
+
+Un switch inconnu peut être entendu à travers un switch suivi qui laisse passer son annonce. Il n'est alors compté qu'une fois, sur le port où il
+est vraiment branché.
 
 Les liaisons connues, les bornes Wi-Fi et les serveurs de machines virtuelles sont écartés : il est normal d'y voir beaucoup d'adresses.
 

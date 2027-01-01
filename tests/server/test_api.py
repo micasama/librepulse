@@ -63,7 +63,8 @@ class Api(unittest.TestCase):
         cls.port = free_port()
         env = dict(os.environ, LIBREPULSE_CONFIG=cls.conf, LIBREPULSE_API=os.path.join(ROOT, 'server', 'api.php'))
         cls.php = subprocess.Popen(
-            ['php', '-S', f'127.0.0.1:{cls.port}', os.path.join(HERE, 'router.php')],
+            # with its accelerator, as on a real server: PHP 8.1 has faults which only show with it
+            ['php', '-d', 'opcache.enable_cli=1', '-S', f'127.0.0.1:{cls.port}', os.path.join(HERE, 'router.php')],
             env=env,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
@@ -738,6 +739,16 @@ class Api(unittest.TestCase):
         self.assertEqual((status, body), (200, b'archive'))
         self.assertIn('attachment', headers['Content-Disposition'])
         self.assertEqual(self.call('backups/../secret.json', 'admin')[0], 404)
+
+
+class Php81(unittest.TestCase):
+    def test_no_callable_written_with_three_dots(self):
+        # PHP 8.1 with opcache calls the function at once, without argument, instead of handing it over: the
+        # dashboards of Ubuntu 22.04 were not saved. Write fn ($x) => name($x).
+        folder = os.path.join(ROOT, 'server')
+        for name in sorted(n for n in os.listdir(folder) if n.endswith('.php')):
+            with open(os.path.join(folder, name), encoding='utf-8') as f:
+                self.assertNotIn('(...)', f.read(), name)
 
 
 if __name__ == '__main__':

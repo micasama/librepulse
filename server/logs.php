@@ -89,7 +89,7 @@ function log_tail(string $path, int $count): ?array
             break;
         }
     }
-    return array_map(log_line(...), array_slice($lines, -$count));
+    return array_map(fn ($line) => log_line($line), array_slice($lines, -$count));
 }
 
 /** Answer of the `log` action: state (ok | absent | unreadable | waiting | off), source, read_at, pending, lines. */

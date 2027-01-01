@@ -20,12 +20,15 @@ micasama - GPL-3.0-or-later
 from __future__ import annotations
 
 import re
+from collections.abc import Set
 from typing import Any
 
 from . import ports as P
 from .desk_switches import EXCLUDED_DESCRIPTIONS, machines
 from .endpoints import MAX_DETAILED_MACS
 from .recognition import bare_mac, is_factory_name, is_vm_mac, says_switch
+
+Passing = Set[tuple[int, str, str]]
 
 MIN_ANNOUNCED = 3
 ONE_SWITCH = 255  # a switch has an address for itself, one per VLAN interface and one per port, in a row
@@ -101,13 +104,41 @@ MAKERS = (
 )
 
 
-def unfollowed_neighbour(port: dict[str, Any]) -> dict[str, Any] | None:
-    """The switch that announces itself on the port and that LibreNMS does not follow."""
+def echoes(switches: list[dict[str, Any]]) -> set[tuple[int, str, str]]:
+    """{(port_id, name, port of the neighbour)} of the announcements that only pass through: the same port of the same unfollowed
+    switch is heard on several ports, and this one leads to a switch LibreNMS follows, which lets the announcements of the
+    others through (CDP across a switch that does not speak it). One cable has one other end: the port is not the place to
+    look. Heard nowhere else, the first place is kept, so that the switch is still reported, once."""
+    heard: dict[tuple[str, str], list[tuple[int, bool]]] = {}
+    for sw in switches:
+        for p in sw['ports']:
+            followed = any(n['network'] and n['device_id'] for n in p['neighbours'])
+            for n in p['neighbours']:
+                if (
+                    n['network']
+                    and not n['device_id']
+                    and n['name']
+                    and not is_factory_name(n['name'], n.get('platform') or '')  # two « HPE » may be two switches
+                ):
+                    heard.setdefault((n['name'], n['port']), []).append((p['port_id'], followed))
+    out = set()
+    for (name, remote), places in heard.items():
+        passing = [pid for pid, followed in places if followed]
+        direct = len(passing) < len(places)
+        out |= {(pid, name, remote) for pid in (passing if direct else passing[1:])}
+    return out
+
+
+def unfollowed_neighbour(port: dict[str, Any], passing: Passing = frozenset()) -> dict[str, Any] | None:
+    """The switch that announces itself on the port and that LibreNMS does not follow. passing: see echoes()."""
     return next(
         (
             n
             for n in port['neighbours']
-            if not n.get('device_id') and not n['access_point'] and says_switch(n.get('platform') or n['name'])
+            if (port.get('port_id'), n['name'], n['port']) not in passing
+            and not n.get('device_id')
+            and not n['access_point']
+            and says_switch(n.get('platform') or n['name'])
         ),
         None,
     )
@@ -136,10 +167,12 @@ def _spread(macs: list[str]) -> int:
     return max(numbers) - min(numbers)
 
 
-def recognise_neighbour(port: dict[str, Any], devices: list[dict[str, Any]]) -> dict[str, Any] | None:
+def recognise_neighbour(
+    port: dict[str, Any], devices: list[dict[str, Any]], passing: Passing = frozenset()
+) -> dict[str, Any] | None:
     """Relay of a port whose neighbour is a switch LibreNMS does not follow; its addresses, taken for a server by their vendor,
     become the ones of a switch."""
-    neighbour = unfollowed_neighbour(port)
+    neighbour = unfollowed_neighbour(port, passing)
     if not neighbour:
         return None
     own = _addresses_of(neighbour, devices)
@@ -162,12 +195,12 @@ def recognise_neighbour(port: dict[str, Any], devices: list[dict[str, Any]]) -> 
     )
 
 
-def relay(port: dict[str, Any], devices: list[dict[str, Any]]) -> dict[str, Any] | None:
+def relay(port: dict[str, Any], devices: list[dict[str, Any]], passing: Passing = frozenset()) -> dict[str, Any] | None:
     """{reason, announced, switches: [{mac, ip, name, vendor}], switches_total, neighbour} of a port of a faceplate, or None.
     `devices`: those seen on it or behind it. switches: the devices behind the port that look like a switch, which LibreNMS
     does not follow; one of them is most likely the one on the cable. Those with an address first: they are the ones that can
     be added to LibreNMS."""
-    found = recognise_neighbour(port, devices)
+    found = recognise_neighbour(port, devices, passing)
     if found:
         return found
     if port['desk_switch'] or any(n['network'] for n in port['neighbours']):

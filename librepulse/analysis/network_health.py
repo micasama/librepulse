@@ -23,6 +23,7 @@ from typing import Any
 from . import ports as P
 from . import thresholds as TH
 from .cabling import bridge_address
+from .relays import echoes
 
 DAY = 86400
 TOPOLOGY_DAYS = 14  # days shown; the last RECENT_DAYS whole ones decide
@@ -192,10 +193,14 @@ def _errors(switches: list, memory: dict[str, list[int]], now: int) -> tuple[dic
 def _unfollowed(switches: list) -> dict:
     """Switches seen behind a port that LibreNMS does not follow: announced in LLDP or CDP, or given away by what is
     behind the port (relays.py)."""
-    found = []
+    found, passing = [], echoes(switches)
     for sw in switches:
         for p in sw['ports']:
-            names = [n['name'] or n['port'] for n in p['neighbours'] if n['network'] and n['device_id'] is None]
+            names = [
+                n['name'] or n['port']
+                for n in p['neighbours']
+                if n['network'] and n['device_id'] is None and (p['port_id'], n['name'], n['port']) not in passing
+            ]
             seen = (p['relay'] or {}).get('switches') or []
             if names or p['relay']:
                 names = names or [
