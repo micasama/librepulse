@@ -5015,11 +5015,42 @@ class Browser(unittest.TestCase):
         self.visit(page, '#/equipment?kind=printer')
         self.assertIn("1 pièce d'usure à changer", page.inner_text('.pl .pl-say'))
         self.assertEqual(page.locator('.pl .inks b').all_inner_texts(), ['62 %', '7 %'])
+        # the tiles under the search: wear parts to replace, pages of the month, each one a link to its page
+        tiles = page.locator('.eq-shortcuts a.tile')
+        self.assertEqual([x.get_attribute('href') for x in tiles.all()], ['#/parts', '#/copies'])
+        self.assertIn("1\npièce d'usure à changer", tiles.nth(0).inner_text())
+        self.assertIn('alert', tiles.nth(0).get_attribute('class').split())
+        self.assertIn('60\npages ce mois-ci', tiles.nth(1).inner_text())
         page.click('.pl-head')
         self.assertIn('1 toner à remplacer bientôt', page.inner_text('.pl-body'))
         self.assertIn('1 bac de toner usagé presque plein', page.inner_text('.pl-body'))
         self.assertEqual(page.locator('.pl .is-warning b').first.inner_text(), '7 %')
         self.assertNotEqual(page.locator('.pr-bar.cyan u').evaluate('e => e.style.width'), '')
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_tile_of_what_librenms_does_not_follow(self):
+        page = self.page('fr-FR')
+        with open(os.path.join(EXAMPLES, 'endpoints.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        seen = doc['items'][0]
+        doc['items'] += [
+            seen | dict(mac=f'00:16:3a:{i + 1:02x}:01:07', ip=f'10.98.31.{i + 10}', name=f'seen-{i}', type=kind)
+            for i, kind in enumerate(['printer', 'printer', 'switch', 'storage'])
+        ]
+        page.route(re.compile(r'/data/endpoints\.json'), lambda route: route.fulfill(json=doc))
+        tile = page.locator('.eq-shortcuts .tile').first
+        self.visit(page, '#/equipment?kind=printer')
+        self.assertIn('2\nautres, pas encore dans LibreNMS', tile.inner_text())
+        tile.click()
+        expect(page.locator('.eq-found tbody tr')).to_have_count(2)
+        expect(page.locator('.eq-shortcuts')).to_be_hidden()  # the search takes their place
+        self.visit(page, '#/equipment?kind=storage')
+        self.assertIn('1\nautre, pas encore dans LibreNMS', tile.inner_text())
+        # all the switches of this list are unknown to LibreNMS: the tile says what to do
+        self.visit(page, '#/equipment?kind=switch')
+        self.assertIn('1\npas encore dans LibreNMS', tile.inner_text())
+        self.assertIn('Ajoutés en SNMP', tile.inner_text())
         self.assertEqual(page.problems, [])
         page.context.close()
 

@@ -4998,12 +4998,7 @@
     "all": "devices in all",
     "followed": "followed by LibreNMS",
     "seen": "only seen by the switches"
-   },
-   "others": {
-    "one": "{count} other is seen by the switches but not followed by LibreNMS.",
-    "other": "{count} others are seen by the switches but not followed by LibreNMS."
-   },
-   "others_show": "See the list"
+   }
   },
   "made": "generated drawing",
   "made_note": "This model is not in the catalogue of faceplates: its box is drawn from what LibreNMS reads (disks, power supplies, fans, ports). Its height and the place of the parts are indicative.",
@@ -5877,7 +5872,6 @@
   "title": "Copy report",
   "counter": "Page counter",
   "back": "Printers",
-  "about": "How many pages each printer made, and what they cost",
   "subtitle": {
    "one": "{count} printer · one reading kept per day",
    "other": "{count} printers · one reading kept per day"
@@ -5982,7 +5976,6 @@
  },
  "parts": {
   "title": "Wear parts",
-  "about": "Drums, fusers, belts, rollers: what is to be replaced",
   "all": "All the printers",
   "file": "wear-parts",
   "subtitle": {

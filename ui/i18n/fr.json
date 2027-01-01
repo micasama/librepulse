@@ -4998,12 +4998,7 @@
     "all": "équipements en tout",
     "followed": "suivis par LibreNMS",
     "seen": "vus par les switchs seulement"
-   },
-   "others": {
-    "one": "{count} autre est vu par les switchs sans être suivi par LibreNMS.",
-    "other": "{count} autres sont vus par les switchs sans être suivis par LibreNMS."
-   },
-   "others_show": "Voir la liste"
+   }
   },
   "made": "dessin généré",
   "made_note": "Ce modèle n'est pas dans le catalogue des façades : le boîtier est dessiné d'après ce que LibreNMS relève (disques, alimentations, ventilateurs, ports). Sa hauteur et la place des pièces sont indicatives.",
@@ -5877,7 +5872,6 @@
   "title": "Relevé des copies",
   "counter": "Compteur de pages",
   "back": "Imprimantes",
-  "about": "Combien de pages chaque imprimante a faites, et ce qu'elles coûtent",
   "subtitle": {
    "one": "{count} imprimante · un relevé gardé par jour",
    "other": "{count} imprimantes · un relevé gardé par jour"
@@ -5982,7 +5976,6 @@
  },
  "parts": {
   "title": "Pièces d'usure",
-  "about": "Tambours, fours, courroies, rouleaux : ce qui est à changer",
   "all": "Toutes les imprimantes",
   "file": "pieces-usure",
   "subtitle": {
