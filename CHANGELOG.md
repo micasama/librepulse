@@ -3,7 +3,7 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
-## 3.3.2 — en préparation
+## 3.3.2 — 01/01/2027
 
 - **Vignette « Réorganisations du réseau »** : elle se retire avec « Organiser » (×) et ne revient plus toute seule. Pour la revoir, ajoutez-la
   de nouveau. L'alerte reste dans « À traiter maintenant ».

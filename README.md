@@ -41,13 +41,17 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
 |---|---|
 | ![Mode TV Classique](docs/captures/mode-tv-classique.png) | ![Logs du serveur](docs/captures/logs.png) |
 
-| Onduleurs : un schéma par onduleur | Bornes Wi-Fi |
+| Onduleurs : une ligne chacun, un clic ouvre le schéma | Bornes Wi-Fi |
 |---|---|
 | ![Onduleurs](docs/captures/onduleurs.png) | ![Bornes Wi-Fi](docs/captures/bornes-wifi.png) |
 
-| Équipements : tout retrouver d'un coup | Serveurs physiques, avant et arrière |
+| Équipements : tout retrouver d'un coup | Serveurs physiques : une ligne chacun, un clic ouvre le dessin |
 |---|---|
 | ![Équipements](docs/captures/equipements.png) | ![Serveurs physiques](docs/captures/serveurs.png) |
+
+| Imprimantes : toner, papier, pièces d'usure | Relevé des copies, avec leur prix |
+|---|---|
+| ![Imprimantes](docs/captures/imprimantes.png) | ![Relevé des copies](docs/captures/copies.png) |
 
 | Fiche d'un équipement | Nom, lieu, marque et modèle à la main |
 |---|---|
@@ -96,6 +100,8 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
   Disques, alimentations, ventilateurs, processeurs, mémoire et volumes de chaque machine. Chaque port mène à celui du switch :
   câbles dessinés, fiche au clic. Nom, lieu, marque et modèle s'écrivent à la main quand SNMP ne les donne pas. Un serveur et sa
   carte de gestion (iDRAC, iLO…) sont réunis quand leur numéro de série est le même.
+- **Imprimantes** : ce qu'il reste de toner, de papier, de place dans le bac de toner usagé, et les pièces d'usure à changer. Relevé des copies
+  entre deux dates, par site, avec le prix d'une page, à imprimer ou à exporter pour refacturer.
 - **Programmes des serveurs** : services Windows, processus et logiciels à surveiller, choisis dans la liste lue en SNMP, sans agent.
   Un programme arrêté est signalé sur la fiche du serveur et sur l'accueil.
 - **Seuils d'alerte réglables** : un curseur par seuil, trois réglages tout prêts (Calme, Normal, Vigilant) et le nombre d'alertes que

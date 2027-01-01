@@ -383,6 +383,8 @@ et ses logiciels installés, lus par LibreNMS en SNMP, sans agent à installer. 
 
 **Équipements › Imprimantes › Relevé des copies** compte les pages faites par chaque imprimante entre deux dates, site par site.
 
+![Relevé des copies](captures/copies.png)
+
 1. Choisir la période : « Ce mois-ci », « Le mois dernier », « Cette année », ou deux dates.
 2. Écrire le prix d'une page en noir et blanc et en couleur. Le montant se calcule tout seul. Le prix choisi par un administrateur est gardé
    pour tout le monde.
@@ -409,6 +411,8 @@ Sous chaque nombre, le compteur du début et celui de la fin permettent de véri
 
 Dans **Équipements**, chaque onglet montre un équipement par ligne, ceux à traiter en premier.
 
+![Serveurs physiques, une ligne agrandie](captures/serveurs.png)
+
 - **La couleur du bord** : rouge, il faut agir. Orange, à surveiller. Vert, tout va bien. Gris, pas de mesures : LibreNMS sait seulement si
   l'équipement répond (suivi par ping).
 - **Les dessins** disent l'essentiel d'un coup d'œil : pièces en ordre (« 7/8 » : une des huit est en défaut), processeur, mémoire, température,
@@ -426,7 +430,11 @@ tout va bien. Gris : suivie par ping, sans niveaux. Chaque dessin est rempli sel
 messages de l'imprimante, compteur de pages, port du switch. Les boutons du haut ne gardent que les imprimantes hors réseau, avec un toner bas,
 sans papier, ou avec une pièce d'usure à changer, bientôt à changer ou à vérifier. Un bouton n'apparaît que s'il y a quelque chose à montrer.
 
+![Imprimantes](captures/imprimantes.png)
+
 **Équipements › Imprimantes › Pièces d'usure** réunit les tambours, fours, courroies, rouleaux, kits d'entretien et bacs de toner usagé.
+
+![Pièces d'usure](captures/pieces-usure.png)
 
 - **En rouge, en premier** : les imprimantes avec une pièce à changer ou en panne. Elles sont aussi « à surveiller » dans Équipements.
 - **En orange** : une pièce à prévoir bientôt (10 % ou moins).
@@ -689,8 +697,8 @@ La configuration, les données, les tableaux de bord, les sauvegardes et le comp
 ouvert se recharge tout seul (sauf pendant une saisie ou le Mode TV en plein écran). Seul un onglet ouvert avant la 3.1.1 est à
 recharger une fois (F5).
 
-**Revenir à la version précédente** : relancer `sudo ./install.sh` depuis le dossier de l'ancienne archive. Essayé de la 3.3.1 vers
-la 3.3.0 ; ce que l'ancienne version ne connaît pas (les seuils réglables par exemple) n'y est plus appliqué.
+**Revenir à la version précédente** : relancer `sudo ./install.sh` depuis le dossier de l'ancienne archive. Essayé de la 3.3.2 vers
+la 3.3.1 ; ce que l'ancienne version ne connaît pas (le relevé des copies par exemple) n'y est plus affiché.
 
 ### Désinstaller
 
