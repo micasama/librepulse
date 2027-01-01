@@ -17,7 +17,14 @@
 .eq-found .port-name { color: inherit; }
 .eq-found a { color: var(--text); }
 .eq-more { display: block; margin: 14px auto 0; }
-.eq-others { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; padding: 10px 16px; font-size: 13.5px; }
+/* tiles under the search: what is not followed yet, the pages of the printers */
+.eq-shortcuts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); margin-bottom: 16px; }
+.eq-shortcuts .tile:only-child:not(.eq-wide) { max-width: 480px; }
+.eq-shortcuts .tile { padding: 12px 16px; color: var(--text); text-decoration: none; }
+.eq-shortcuts .tile > span { font-size: 13.5px; }
+.eq-shortcuts .tile > small { font-size: 12px; }
+.eq-shortcuts .tile-picture { width: 86px; height: 86px; right: -10px; bottom: -16px; }
+.eq-shortcuts .eq-wide { grid-column: 1 / -1; }
 .rk-tabs.many a { flex: 0 1 auto; }
 .eq-found .detail-scroll { max-height: none; }
 .eq-found td:first-child { padding-left: 14px; }

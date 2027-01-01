@@ -5007,6 +5007,28 @@
   },
   "made": "generated drawing",
   "made_note": "This model is not in the catalogue of faceplates: its box is drawn from what LibreNMS reads (disks, power supplies, fans, ports). Its height and the place of the parts are indicative.",
+  "shortcut": {
+   "others": {
+    "one": "other, not in LibreNMS yet",
+    "other": "others, not in LibreNMS yet"
+   },
+   "unfollowed": "not in LibreNMS yet",
+   "others_note": "The switches see them: open the list",
+   "parts": {
+    "one": "wear part to replace",
+    "other": "wear parts to replace"
+   },
+   "parts_soon": {
+    "one": "{count} soon · drums, fusers, belts…",
+    "other": "{count} soon · drums, fusers, belts…"
+   },
+   "parts_note": "Drums, fusers, belts, rollers",
+   "copies": {
+    "one": "page this month",
+    "other": "pages this month"
+   },
+   "copies_note": "Report of the copies, by printer and by site"
+  },
   "add_switches": "These switches are seen behind a port; LibreNMS does not follow them. Added over SNMP, they would have their faceplate, their ports and their place on the map.",
   "links": {
    "title": "Ports and links",

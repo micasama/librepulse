@@ -5007,6 +5007,28 @@
   },
   "made": "dessin généré",
   "made_note": "Ce modèle n'est pas dans le catalogue des façades : le boîtier est dessiné d'après ce que LibreNMS relève (disques, alimentations, ventilateurs, ports). Sa hauteur et la place des pièces sont indicatives.",
+  "shortcut": {
+   "others": {
+    "one": "autre, pas encore dans LibreNMS",
+    "other": "autres, pas encore dans LibreNMS"
+   },
+   "unfollowed": "pas encore dans LibreNMS",
+   "others_note": "Les switchs les voient : ouvrir la liste",
+   "parts": {
+    "one": "pièce d'usure à changer",
+    "other": "pièces d'usure à changer"
+   },
+   "parts_soon": {
+    "one": "{count} bientôt · tambours, fours, courroies…",
+    "other": "{count} bientôt · tambours, fours, courroies…"
+   },
+   "parts_note": "Tambours, fours, courroies, rouleaux",
+   "copies": {
+    "one": "page ce mois-ci",
+    "other": "pages ce mois-ci"
+   },
+   "copies_note": "Relevé des copies, par imprimante et par site"
+  },
   "add_switches": "Ces switchs sont vus derrière un port, LibreNMS ne les suit pas. Ajoutés en SNMP, ils auraient leur façade, leurs ports et leur place sur la carte.",
   "links": {
    "title": "Ports et liaisons",
