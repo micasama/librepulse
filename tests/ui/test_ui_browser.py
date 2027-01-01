@@ -2047,7 +2047,9 @@ class Browser(unittest.TestCase):
         self.assertIn('Fixing Assembly', first.locator('.pr-worn').inner_text())
         expect(first.locator('[data-print-counters]')).to_be_visible()
         first.locator('[data-print-counters]').click()
-        expect(page.locator('#export-frame')).to_have_count(1)
+        expect(page.frame_locator('#export-frame').locator('body')).to_contain_text(
+            'printer-1'
+        )  # once filled, it has taken the focus
         first.locator('.pl-head').press('Enter')
         expect(first.locator('.pl-head')).to_have_attribute('aria-expanded', 'false')
         expect(first.locator('.pl-body')).to_be_empty()
@@ -4993,6 +4995,7 @@ class Browser(unittest.TestCase):
         self.assertIn('level-critical', rows.first.get_attribute('class'))  # the list is there, what is at fault first
         faulty = rows.filter(has_text='hypervisor-1')
         self.assertIn('1 disque en défaut', faulty.inner_text())  # with the reason
+        self.assertIn('sur batterie', rows.filter(has_text='UPS annex').inner_text().lower())
         self.assertEqual(page.locator('.eq-menu h3').count(), 3)  # a family without any device is not shown
         expect(page.locator('.eq-menu a[href="#/"]')).to_have_count(1)  # the switches have their own page
         # a state, then a type: every number is that of the list it opens; a second click takes the state away
