@@ -5003,6 +5003,9 @@ class Browser(unittest.TestCase):
         watch.click()
         expect(rows).to_have_count(expected)
         expect(page.locator('.eq-bad')).to_have_count(0)
+        levels = ['level-critical' in row.get_attribute('class') for row in rows.all()]
+        self.assertEqual(levels, sorted(levels, reverse=True))  # the urgent ones first
+        self.assertEqual(len(set(levels)), 2)
         self.assertIn('state=watch', page.url)
         self.assertEqual(watch.get_attribute('aria-pressed'), 'true')
         kind = page.locator('[data-find-kind="physical"]')

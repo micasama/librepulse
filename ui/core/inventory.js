@@ -132,5 +132,5 @@ export function search(items, { q = '', kind = '', state = '', brand = '', entit
 }
 
 const ORDER = { offline: 0, watch: 1, ok: 2, seen: 3 };
-const rank = (x) => (x.quiet ? ORDER.ok : ORDER[x.state]);   // an outage someone ignored does not stay on top
+const rank = (x) => (x.quiet ? ORDER.ok : ORDER[x.state] - (x.state === 'watch' && x.level === 'critical' ? 0.5 : 0));   // an outage someone ignored does not stay on top
 export const ordered = (items) => [...items].sort((a, b) => rank(a) - rank(b) || Number(!a.name) - Number(!b.name) || compare(a.name, b.name) || compare(a.addresses[0] || '', b.addresses[0] || ''));
