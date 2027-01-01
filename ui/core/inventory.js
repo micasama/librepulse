@@ -8,7 +8,7 @@ import { compare } from './format.js';
 import { link } from './router.js';
 import { machineHealth, machineLink, machineModel, machineName, otherReasons, reasonText, tabsOf } from './equipment.js';
 import { offline } from './alerts.js';
-import { otherReasons as otherUpsReasons, reasonText as upsReasonText, upsHealth, upsLink, upsModel, upsName } from './ups.js';
+import { reasonText as upsReasonText, upsHealth, upsLink, upsModel, upsName } from './ups.js';
 
 // Families of the overview: tabs of the page first (drawn machines), then types of connected devices (data contract).
 export const FAMILIES = {
@@ -101,7 +101,7 @@ export function inventory({ equipment, ups, points, endpoints, switches }) {
   }
   for (const u of ups ? ups.ups : []) {
     const at = seenAt([u.address].filter(Boolean));
-    add({ key: `u${u.device_id}`, kind: 'ups', type: 'ups', name: upsName(u), addresses: [u.address].filter(Boolean), macs: at ? [at.mac] : [], brand: u.brand, model: upsModel(u), place: u.location || '', where: whereOf(at), followed: true, quiet: !u.reachable && !u.reasons.length, own: u, why: u.reachable ? otherUpsReasons(u).slice(0, 1).map((r) => upsReasonText(r, u)).join('') : '', href: upsLink(u), ...health(upsHealth(u), u.reachable) });
+    add({ key: `u${u.device_id}`, kind: 'ups', type: 'ups', name: upsName(u), addresses: [u.address].filter(Boolean), macs: at ? [at.mac] : [], brand: u.brand, model: upsModel(u), place: u.location || '', where: whereOf(at), followed: true, quiet: !u.reachable && !u.reasons.length, own: u, why: u.reachable ? u.reasons.slice(0, 1).map((r) => upsReasonText(r, u)).join('') : '', href: upsLink(u), ...health(upsHealth(u), u.reachable) });
   }
   for (const a of points) {
     if (a.mac) known.add(a.mac);
@@ -132,5 +132,5 @@ export function search(items, { q = '', kind = '', state = '', brand = '', entit
 }
 
 const ORDER = { offline: 0, watch: 1, ok: 2, seen: 3 };
-const rank = (x) => (x.quiet ? ORDER.ok : ORDER[x.state]);   // an outage someone ignored does not stay on top
+const rank = (x) => (x.quiet ? ORDER.ok : ORDER[x.state] - (x.state === 'watch' && x.level === 'critical' ? 0.5 : 0));   // an outage someone ignored does not stay on top
 export const ordered = (items) => [...items].sort((a, b) => rank(a) - rank(b) || Number(!a.name) - Number(!b.name) || compare(a.name, b.name) || compare(a.addresses[0] || '', b.addresses[0] || ''));

@@ -29,9 +29,10 @@ export function stateTiles(items, chosen) {
 // items: what the other filters leave; chosen: the kind asked for; whole: nothing is asked for.
 // pages: { network: [{ href, picture, name, count }], … } things that have their own page, shown while nothing is searched; hidden: kinds one of them stands for.
 export function kindMenu(items, chosen, whole, { kindName, kindPicture, pages = {}, hidden = [] }) {
+  const mixed = items.some((x) => !atFault(x));   // once only the faulty ones are left, their number says nothing more
   const entry = (kind, picture, text, list) => {
     const bad = list.filter(atFault).length;
-    return html`<button type="button" class="${kind === chosen ? 'on' : ''}" data-find-kind="${kind}" aria-pressed="${String(kind === chosen)}">${picture}<span>${text}</span>${kind && bad && bad < list.length ? html`<i class="eq-bad" title="${t('equipment.browse.at_fault', { count: bad })}">${number(bad)}</i>` : ''}<b>${number(list.length)}</b></button>`;
+    return html`<button type="button" class="${kind === chosen ? 'on' : ''}" data-find-kind="${kind}" aria-pressed="${String(kind === chosen)}">${picture}<span>${text}</span>${kind && bad && mixed ? html`<i class="eq-bad" title="${t('equipment.browse.at_fault', { count: bad })}">${number(bad)}</i>` : ''}<b>${number(list.length)}</b></button>`;
   };
   const family = (name) => {
     const own = whole ? (pages[name] || []).filter((p) => p.count) : [];
