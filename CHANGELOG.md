@@ -3,6 +3,12 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
+## Prochaine version
+
+- **Vignettes sous la recherche** (Équipements) : les bandeaux deviennent des vignettes cliquables, comme à l'accueil, chacune avec son chiffre.
+  Imprimantes : celles qui ne sont pas encore dans LibreNMS, les pièces d'usure à changer (en rouge s'il y en a) et les pages du mois. Les
+  autres onglets montrent de la même façon ce que les switchs voient et que LibreNMS ne suit pas encore.
+
 ## 3.3.2 — 01/01/2027
 
 - **Vignette « Réorganisations du réseau »** : elle se retire avec « Organiser » (×) et ne revient plus toute seule. Pour la revoir, ajoutez-la
