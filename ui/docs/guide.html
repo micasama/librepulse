@@ -1008,8 +1008,8 @@ jour. Un instantané de la machine avant l'opération reste une bonne habitude.<
 <p><strong>Sur les postes</strong>, rien à faire : les fichiers de la page ont une adresse nouvelle à chaque installation, et un onglet resté
 ouvert se recharge tout seul (sauf pendant une saisie ou le Mode TV en plein écran). Seul un onglet ouvert avant la 3.1.1 est à
 recharger une fois (F5).</p>
-<p><strong>Revenir à la version précédente</strong> : relancer <code>sudo ./install.sh</code> depuis le dossier de l'ancienne archive. Essayé de la 3.3.2 vers
-la 3.3.1 ; ce que l'ancienne version ne connaît pas (le relevé des copies par exemple) n'y est plus affiché.</p>
+<p><strong>Revenir à la version précédente</strong> : relancer <code>sudo ./install.sh</code> depuis le dossier de l'ancienne archive. Essayé de la 3.3.3 vers
+la 3.3.2 ; ce que l'ancienne version ne connaît pas n'y est plus affiché.</p>
 <h3 id="g-désinstaller">Désinstaller</h3>
 <pre><code class="language-sh">sudo ./uninstall.sh            # logiciel, tâches, commande, configuration web ; garde réglages, données, journaux, compte
 sudo ./uninstall.sh --purge    # et aussi réglages, données, sauvegardes, journaux et compte de base de données
@@ -1597,8 +1597,8 @@ both ways: new installations, updates from 3.0.4 and 3.1.1, and the way back to 
 LibreNMS 26.12.2 on Debian 13 (nginx, plugin, update from 3.2.1), and the way back to 3.2.1 on the last two.</p>
 <p>Tried again with 3.3.1: LibreNMS 24.10.1 on Debian 12 (Apache, plugin, new installation) and Ubuntu 24.04 (Apache, update from 3.3.0),
 LibreNMS 26.12.2 on Debian 13 (nginx, plugin, update from 3.3.0), and the way back to 3.3.0 on the last two.</p>
-<p>Tried again with 3.3.2: LibreNMS 24.10.1 on Ubuntu 24.04 (nginx, new installation) and Debian 12 (Apache, update from 3.3.1),
-LibreNMS 26.12.2 on Debian 13 (nginx, plugin, update from 3.3.1); both updates and the way back to 3.3.1 with the button of the page.</p>
+<p>Tried again with 3.3.3: LibreNMS 24.10.1 on Ubuntu 24.04 (nginx, new installation) and Debian 12 (Apache, update from 3.3.2),
+LibreNMS 26.12.2 on Debian 13 (nginx, plugin, update from 3.3.2); both updates and the way back to 3.3.2 with the button of the page.</p>
 <p>Tried with 3.0.4 only: LibreNMS 24.2.0 (Ubuntu 22.04, PHP 8.1, nginx 1.18) and 25.6.0 (Ubuntu 24.04, PHP 8.3, nginx).</p>
 <p>LibreNMS asks for PHP 8.4 since 26.11. Two features depend on its version: optical levels need the <code>transceivers</code> table
 and the members of the aggregated links need the newer <code>ports_stack</code> columns. On 24.2.0 the first are off and the second
@@ -1628,7 +1628,7 @@ sudo ./install.sh --check             # also: do the data of the page come from 
 </code></pre>
 <p>It waits for a running collection, five minutes at most. A failure leaves the earlier version in place. Nothing is to be cleared
 in the browsers: the page has new file addresses at each installation, and an open tab reloads by itself (since 3.1.1). To go
-back, run <code>install.sh</code> from the folder of the earlier version (tried from 3.3.2 to 3.3.1).</p>
+back, run <code>install.sh</code> from the folder of the earlier version (tried from 3.3.3 to 3.3.2).</p>
 <h2 id="installation-as-a-librenms-plugin">As a LibreNMS plugin</h2>
 <pre><code class="language-sh">sudo ./install.sh --plugin            # once; afterwards a plain &quot;sudo ./install.sh&quot; keeps the plugin
 </code></pre>
