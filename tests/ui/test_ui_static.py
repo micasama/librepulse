@@ -761,7 +761,7 @@ class Markup(unittest.TestCase):
 
     def test_no_outside_resource(self):
         for path in glob.glob(os.path.join(UI, '**', '*.*'), recursive=True):
-            if path.endswith('.png'):  # screenshots copied by install.sh next to the documentation pages
+            if path.endswith('.webp'):  # screenshots copied by install.sh next to the documentation pages
                 continue
             with open(path, encoding='utf-8') as f:
                 text = f.read()
@@ -769,6 +769,19 @@ class Markup(unittest.TestCase):
             links = '' if os.path.relpath(path, UI).startswith('docs' + os.sep) else '|href'
             self.assertNotRegex(text, rf'(src{links})=["\']?(https?:)?//', os.path.relpath(path, UI))
             self.assertNotRegex(text, r'@import|url\(\s*["\']?https?:', os.path.relpath(path, UI))
+
+    def test_screenshots_are_light_and_all_there(self):
+        """The documentation shows WebP screenshots (cwebp -q 90 -m 6 -sharp_yuv): a PNG weighs four times more."""
+        root = os.path.dirname(UI)
+        folder = os.path.join(root, 'docs', 'captures')
+        shown = set()
+        for path in glob.glob(os.path.join(root, '*.md')) + glob.glob(os.path.join(root, 'docs', '*.md')):
+            with open(path, encoding='utf-8') as f:
+                shown.update(re.findall(r'captures/([\w-]+\.\w+)', f.read()))
+        self.assertEqual(shown - set(os.listdir(folder)), set(), 'missing screenshots')
+        for name in os.listdir(folder):
+            self.assertTrue(name.endswith('.webp'), f'{name}: convert it to WebP')
+            self.assertLess(os.path.getsize(os.path.join(folder, name)), 300_000, name)
 
     def test_every_stylesheet_is_linked(self):
         with open(os.path.join(UI, 'index.html'), encoding='utf-8') as f:

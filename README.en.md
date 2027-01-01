@@ -1,4 +1,4 @@
-![Logo](docs/captures/social-preview.png)
+![Logo](docs/captures/social-preview.webp)
 
 *[Version française](README.md)*
 
@@ -7,67 +7,67 @@ port and the device plugged into it, on one page.
 
 LibrePulse reads the LibreNMS database. It never changes the configuration of any device.
 
-![Home: counters and switches grouped by entity](docs/captures/accueil.png)
+![Home: counters and switches grouped by entity](docs/captures/accueil.webp)
 
 *The same home page in the light theme:*
 
-![Home in the light theme](docs/captures/accueil-clair.png)
+![Home in the light theme](docs/captures/accueil-clair.webp)
 
 | Network health: the report and the method, point by point | Following a loop live, down to the port |
 |---|---|
-| ![Network health](docs/captures/sante.png) | ![Following a loop](docs/captures/suivi-boucle.png) |
+| ![Network health](docs/captures/sante.webp) | ![Following a loop](docs/captures/suivi-boucle.webp) |
 
 | Switch faceplate | TV mode |
 |---|---|
-| ![Faceplate](docs/captures/facade.png) | ![TV mode](docs/captures/mode-tv.png) |
+| ![Faceplate](docs/captures/facade.webp) | ![TV mode](docs/captures/mode-tv.webp) |
 
 | Port sheet | Link map |
 |---|---|
-| ![Port sheet](docs/captures/fiche-port.png) | ![Map](docs/captures/carte.png) |
+| ![Port sheet](docs/captures/fiche-port.webp) | ![Map](docs/captures/carte.webp) |
 
 | Firewalls | Device search |
 |---|---|
-| ![Firewalls](docs/captures/pare-feux.png) | ![Search](docs/captures/recherche.png) |
+| ![Firewalls](docs/captures/pare-feux.webp) | ![Search](docs/captures/recherche.webp) |
 
 | Loop alert: the port to unplug | Security alerts |
 |---|---|
-| ![Loop alert](docs/captures/boucle.png) | ![Security alerts](docs/captures/alertes.png) |
+| ![Loop alert](docs/captures/boucle.webp) | ![Security alerts](docs/captures/alertes.webp) |
 
 | TV mode: an entity opened | Winter décor and Settings menu |
 |---|---|
-| ![TV mode, entity opened](docs/captures/mode-tv-ouverture.png) | ![Winter décor](docs/captures/decor.png) |
+| ![TV mode, entity opened](docs/captures/mode-tv-ouverture.webp) | ![Winter décor](docs/captures/decor.webp) |
 
 | « Classic » TV mode | Server logs |
 |---|---|
-| ![Classic TV mode](docs/captures/mode-tv-classique.png) | ![Server logs](docs/captures/logs.png) |
+| ![Classic TV mode](docs/captures/mode-tv-classique.webp) | ![Server logs](docs/captures/logs.webp) |
 
 | UPSs: one line each, a click opens the drawing | Wi-Fi access points |
 |---|---|
-| ![UPSs](docs/captures/onduleurs.png) | ![Wi-Fi access points](docs/captures/bornes-wifi.png) |
+| ![UPSs](docs/captures/onduleurs.webp) | ![Wi-Fi access points](docs/captures/bornes-wifi.webp) |
 
 | Equipment: find anything at once | Physical servers: one line each, a click opens the drawing |
 |---|---|
-| ![Equipment](docs/captures/equipements.png) | ![Physical servers](docs/captures/serveurs.png) |
+| ![Equipment](docs/captures/equipements.webp) | ![Physical servers](docs/captures/serveurs.webp) |
 
 | Printers: toner, paper, wear parts | Report of the copies, with their price |
 |---|---|
-| ![Printers](docs/captures/imprimantes.png) | ![Report of the copies](docs/captures/copies.png) |
+| ![Printers](docs/captures/imprimantes.webp) | ![Report of the copies](docs/captures/copies.webp) |
 
 | Sheet of an equipment | Name, location, brand and model by hand |
 |---|---|
-| ![Sheet of an equipment](docs/captures/fiche-equipement.png) | ![Edit an equipment](docs/captures/modifier.png) |
+| ![Sheet of an equipment](docs/captures/fiche-equipement.webp) | ![Edit an equipment](docs/captures/modifier.webp) |
 
 | A home page per account | Ignored alert, with its comment |
 |---|---|
-| ![Dashboards of each account](docs/captures/tableaux.png) | ![Ignored alert](docs/captures/alerte-ignoree.png) |
+| ![Dashboards of each account](docs/captures/tableaux.webp) | ![Ignored alert](docs/captures/alerte-ignoree.webp) |
 
 | Programs watched on a server | Choosing what to watch |
 |---|---|
-| ![Watched programs](docs/captures/programmes.png) | ![Choosing what to watch](docs/captures/programmes-choix.png) |
+| ![Watched programs](docs/captures/programmes.webp) | ![Choosing what to watch](docs/captures/programmes-choix.webp) |
 
 | Alert thresholds: one slider each | One-click update |
 |---|---|
-| ![Alert thresholds](docs/captures/seuils.png) | ![One-click update](docs/captures/mise-a-jour.png) |
+| ![Alert thresholds](docs/captures/seuils.webp) | ![One-click update](docs/captures/mise-a-jour.webp) |
 
 *(screenshots taken on fictitious data, French interface)*
 
