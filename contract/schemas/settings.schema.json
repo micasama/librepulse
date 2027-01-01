@@ -377,6 +377,28 @@
     "device_catalogue": {
      "type": "boolean",
      "description": "the NetBox catalogue draws the models without drawing (since 1.8.0)"
+    },
+    "copy_prices": {
+     "type": "object",
+     "description": "price of one page in the report of the copies, in euros (since 1.11.0)",
+     "additionalProperties": false,
+     "properties": {
+      "mono": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1000
+      },
+      "low": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1000
+      },
+      "colour": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1000
+      }
+     }
     }
    }
   }

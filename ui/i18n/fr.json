@@ -2953,6 +2953,7 @@
     "volume": "Disque presque plein",
     "switch_temperature": "Switch trop chaud",
     "toner": "Imprimante bientôt à court d'encre",
+    "waste_toner": "Bac de toner usagé presque plein",
     "program_stopped": "Programme arrêté"
    },
    "value": {
@@ -2981,6 +2982,7 @@
     "volume": "{value} %",
     "switch_temperature": "{value} °C",
     "toner": "{value} %",
+    "waste_toner": "{value} %",
     "program_stopped": {
      "one": "{value} minute",
      "other": "{value} minutes"
@@ -2997,6 +2999,7 @@
     "volume": "Orange à {value} de remplissage, rouge à {critical}.",
     "switch_temperature": "Orange à {value}, rouge à {critical}.",
     "toner": "Prévenir quand il reste {value} d'encre ou de toner.",
+    "waste_toner": "Prévenir quand il reste {value} de place dans le bac de toner usagé.",
     "program_stopped": "Prévenir quand un programme surveillé est arrêté depuis {value}."
    },
    "sensitive": {
@@ -3010,6 +3013,7 @@
     "volume": "beaucoup de disques vivent très bien à ce niveau.",
     "switch_temperature": "un placard un peu chaud en été suffira à sonner.",
     "toner": "vous stockerez des cartouches longtemps à l'avance.",
+    "waste_toner": "vous aurez un bac de rechange longtemps à l'avance.",
     "program_stopped": "un simple redémarrage du serveur suffira à sonner."
    },
    "why": {
@@ -3023,6 +3027,7 @@
     "volume": "il reste de quoi faire le ménage tranquillement.",
     "switch_temperature": "un switch en bonne santé tourne bien en dessous.",
     "toner": "le temps de commander une cartouche et de la recevoir.",
+    "waste_toner": "le temps de commander un bac vide avant que l'imprimante s'arrête.",
     "program_stopped": "un serveur a le temps de redémarrer sans vous déranger."
    },
    "quiet": {
@@ -3036,6 +3041,7 @@
     "volume": "un gros fichier de trop, et le serveur s'arrête.",
     "switch_temperature": "le switch peut s'éteindre tout seul pour se protéger.",
     "toner": "la page blanche risque d'arriver avant la cartouche.",
+    "waste_toner": "l'imprimante risque de s'arrêter avant l'arrivée du bac neuf.",
     "program_stopped": "vos collègues vous appelleront avant LibrePulse."
    },
    "note": {
@@ -3043,6 +3049,7 @@
     "unusual_broadcast": "Sous 200 messages par seconde, LibrePulse ne dit rien : c'est trop peu pour gêner.",
     "ups_load": "Quand LibreNMS connaît la limite propre à l'onduleur, c'est elle qui compte.",
     "switch_temperature": "Quand LibreNMS connaît une limite sérieuse pour ce switch, c'est elle qui compte.",
+    "waste_toner": "Ce bac recueille le toner tombé à côté de la feuille. Plein, il arrête l'imprimante. Certains modèles comptent à l'envers : LibrePulse le comprend en voyant le chiffre bouger. Avant cela, une alerte peut être fausse : « Ignorer » la retire.",
     "program_stopped": "Un délai choisi sur la page d'un serveur reste prioritaire pour ce serveur."
    }
   }
@@ -4669,6 +4676,10 @@
     "one": "{count} toner à remplacer bientôt",
     "other": "{count} toners à remplacer bientôt"
    },
+   "waste_toner": {
+    "one": "{count} bac de toner usagé presque plein",
+    "other": "{count} bacs de toner usagé presque pleins"
+   },
    "paper": {
     "one": "{count} bac sans papier",
     "other": "{count} bacs sans papier"
@@ -4684,6 +4695,10 @@
    "software": {
     "one": "{count} logiciel absent",
     "other": "{count} logiciels absents"
+   },
+   "worn_part": {
+    "one": "{count} pièce d'usure à changer",
+    "other": "{count} pièces d'usure à changer"
    }
   },
   "reason_names": "{reason} : {names}",
@@ -4881,8 +4896,12 @@
    "paper": "Papier",
    "parts": "Pièces d'usure",
    "drum": "Tambour",
-   "waste": "Bac de récupération",
-   "other": "Consommable"
+   "waste": "Bac de toner usagé",
+   "other": "Consommable",
+   "room": "{value} % libre",
+   "room_unknown": "L'imprimante indique {value} %, sans dire si c'est la place restante ou le remplissage. LibrePulse le saura quand ce chiffre aura bougé.",
+   "entity": "Entité :",
+   "place": "Lieu :"
   },
   "find": {
    "label": "Rechercher un équipement",
@@ -5104,6 +5123,49 @@
     "other": "Enregistré, ici et sur {count} autres machines."
    },
    "common_minutes": "réglage commun ({minutes})"
+  },
+  "list": {
+   "filters": "Ne montrer que",
+   "filter": {
+    "all": "Toutes",
+    "act": "À traiter",
+    "offline": "Hors réseau",
+    "toner": "Toner bas",
+    "replace": "Pièce à changer",
+    "soon": "Pièce bientôt à changer",
+    "check": "Pièce à vérifier",
+    "paper": "Sans papier"
+   },
+   "toggle": "Agrandir ou refermer",
+   "sheet": "Fiche complète",
+   "fine": "Tout va bien",
+   "ping": "Suivie par ping : pas de niveaux",
+   "silent": "Ne répond plus depuis {duration}",
+   "others": {
+    "one": "et {count} autre alerte",
+    "other": "et {count} autres alertes"
+   },
+   "more": {
+    "one": "et {count} autre",
+    "other": "et {count} autres"
+   },
+   "no_paper": "vide",
+   "net_on": "Répond sur le réseau",
+   "net_off": "Ne répond plus sur le réseau",
+   "wear": {
+    "critical": "à changer",
+    "warning": "bientôt",
+    "info": "à vérifier",
+    "muted": "?",
+    "ok": "OK"
+   },
+   "key": {
+    "toner": "Toner restant, par couleur",
+    "waste": "Place libre dans le bac de toner usagé",
+    "paper": "Papier",
+    "parts": "Pièces d'usure",
+    "network": "Répond sur le réseau"
+   }
   }
  },
  "age": {
@@ -5749,6 +5811,205 @@
     "name": "Port de bordure",
     "text": "Un port où il n'y a qu'un appareil, jamais un autre switch. L'allumer ne dérange personne."
    }
+  }
+ },
+ "copies": {
+  "all_printers": "Toutes les imprimantes",
+  "period_name": "Période",
+  "print_counters": "Imprimer les compteurs",
+  "more": "Dates, prix, Excel",
+  "no_price": "Aucun prix n'est encore choisi : le papier sortira sans montant. Écrivez le prix d'une page dans « Dates, prix, Excel ».",
+  "title": "Relevé des copies",
+  "counter": "Compteur de pages",
+  "back": "Imprimantes",
+  "about": "Combien de pages chaque imprimante a faites, et ce qu'elles coûtent",
+  "subtitle": {
+   "one": "{count} imprimante · un relevé gardé par jour",
+   "other": "{count} imprimantes · un relevé gardé par jour"
+  },
+  "intro": "Les pages faites par chaque imprimante entre deux dates, pour les refacturer.",
+  "kind": {
+   "mono": "Noir et blanc",
+   "low": "Couleur faible",
+   "colour": "Couleur",
+   "total": "Total"
+  },
+  "short": {
+   "mono": "N&B",
+   "low": "Couleur faible",
+   "colour": "Couleur"
+  },
+  "added_month": "+ {n} ce mois-ci",
+  "added_since": "+ {n} depuis le {day}",
+  "use": {
+   "copies": {
+    "one": "{n} copie",
+    "other": "{n} copies"
+   },
+   "prints": {
+    "one": "{n} impression",
+    "other": "{n} impressions"
+   }
+  },
+  "uses": "Depuis sa mise en service : {list}",
+  "read_at": "compteur lu le {date}",
+  "total_only": "cette imprimante ne donne que son total",
+  "usual": "Périodes toutes prêtes",
+  "usual_month": "Ce mois-ci",
+  "usual_last_month": "Le mois dernier",
+  "usual_year": "Cette année",
+  "from": "Du",
+  "to": "Au",
+  "site": "Site",
+  "by": "Regrouper par",
+  "by_site": "Site du réseau",
+  "by_location": "Lieu noté dans LibreNMS",
+  "all_sites": "Tous les sites",
+  "no_site": "Sans site connu",
+  "price": {
+   "mono": "Prix N&B (€)",
+   "low": "Prix couleur faible (€)",
+   "colour": "Prix couleur (€)"
+  },
+  "as_colour": "comme couleur",
+  "price_wrong": "Ce prix n'est pas compris. Écrivez le prix d'une page en euros, par exemple 0,004.",
+  "print": "Imprimer ou PDF",
+  "printer": "Imprimante",
+  "amount": "Montant",
+  "subtotal": "Sous-total {name}",
+  "legend": "Sous chaque nombre : le compteur au début et à la fin de la période. « – » : l'imprimante ne donne pas ce compteur.",
+  "low_help": "« Couleur faible » : des pages avec très peu de couleur, que certaines marques comptent à part et facturent moins cher. Sans prix, elles sont comptées au prix de la couleur.",
+  "since": "compté depuis le {day}, premier relevé",
+  "stale": "pas de réponse depuis le {day}",
+  "restarted": "compteur reparti de zéro ou imprimante remplacée : les pages d'avant et d'après sont additionnées",
+  "gone": "retirée de LibreNMS",
+  "none_here": "Aucun relevé sur cette période.",
+  "nothing": "Aucun compteur n'a encore été lu.",
+  "nothing_help": "LibrePulse interroge les imprimantes que LibreNMS suit en SNMP, quelques-unes à la fois, puis garde un relevé par jour. Les premiers chiffres arrivent dans l'heure qui suit l'installation. Une imprimante suivie seulement par ping ne donne pas son compteur.",
+  "missing": {
+   "one": "{count} imprimante sans compteur",
+   "other": "{count} imprimantes sans compteur"
+  },
+  "missing_help": "Elles n'ont pas encore répondu, ou sont suivies seulement par ping : leur SNMP est à activer, puis à renseigner dans LibreNMS.",
+  "period": "Du {from} au {to}",
+  "printers": {
+   "one": "{count} imprimante",
+   "other": "{count} imprimantes"
+  },
+  "printed_at": "Imprimé le {date}",
+  "by_librepulse": "Relevé par LibrePulse",
+  "price_list": "Prix par page : {list}.",
+  "signature": "Date et signature",
+  "charged": "Service refacturé",
+  "file": "releve-copies",
+  "col": {
+   "site": "Site",
+   "printer": "Imprimante",
+   "model": "Modèle",
+   "serial": "Numéro de série",
+   "mono_start": "N&B début",
+   "mono_end": "N&B fin",
+   "mono": "Pages N&B",
+   "low_start": "Couleur faible début",
+   "low_end": "Couleur faible fin",
+   "low": "Pages couleur faible",
+   "colour_start": "Couleur début",
+   "colour_end": "Couleur fin",
+   "colour": "Pages couleur",
+   "total_start": "Total début",
+   "total_end": "Total fin",
+   "total": "Pages au total",
+   "copies": "Dont copies",
+   "prints": "Dont impressions",
+   "amount": "Montant (€)",
+   "remarks": "Remarques"
+  }
+ },
+ "parts": {
+  "title": "Pièces d'usure",
+  "about": "Tambours, fours, courroies, rouleaux : ce qui est à changer",
+  "all": "Toutes les imprimantes",
+  "file": "pieces-usure",
+  "subtitle": {
+   "one": "{count} imprimante suivie",
+   "other": "{count} imprimantes suivies"
+  },
+  "intro": "Les pièces qui s'abîment avec les pages, et les imprimantes à dépanner en premier.",
+  "part": "Pièce",
+  "state_title": "État",
+  "left": "Reste",
+  "message": "Ce que dit l'imprimante",
+  "says": "elle dit {value} %",
+  "offline": "ne répond plus : derniers chiffres connus",
+  "good": "En bon état : {list}",
+  "by_kind": "Par type de pièce",
+  "by_printer": "Par imprimante",
+  "show": "Afficher",
+  "show_all": "Toutes les pièces",
+  "show_watch": "Seulement à changer ou bientôt",
+  "kind": {
+   "drum": "Tambour",
+   "fuser": "Four (unité de fusion)",
+   "transfer": "Courroie de transfert",
+   "developer": "Développeur",
+   "roller": "Rouleau",
+   "kit": "Kit d'entretien",
+   "waste": "Bac de toner usagé",
+   "other": "Autre pièce"
+  },
+  "state": {
+   "fault": "En panne",
+   "replace": "À changer",
+   "soon": "Bientôt à changer",
+   "check": "À vérifier",
+   "unknown": "Non jugé",
+   "ok": "Bon état"
+  },
+  "count": {
+   "critical": "À changer",
+   "warning": "Bientôt",
+   "info": "À vérifier",
+   "ok": "Bon état"
+  },
+  "printers": {
+   "critical": {
+    "one": "imprimante avec une pièce à changer",
+    "other": "imprimantes avec une pièce à changer"
+   },
+   "warning": {
+    "one": "à prévoir bientôt",
+    "other": "à prévoir bientôt"
+   },
+   "info": {
+    "one": "à vérifier",
+    "other": "à vérifier"
+   },
+   "ok": {
+    "one": "sans souci",
+    "other": "sans souci"
+   }
+  },
+  "legend": "« À vérifier » : l'imprimante donne un chiffre très bas sans dire si la pièce est usée ou neuve, les marques ne comptent pas toutes dans le même sens. Son écran ou sa page web le dit. LibrePulse tranche seul quand le chiffre a bougé.",
+  "none": {
+   "one": "{count} imprimante sans information",
+   "other": "{count} imprimantes sans information"
+  },
+  "none_help": "Elles ne donnent aucune pièce d'usure en SNMP, ou sont suivies seulement par ping.",
+  "nothing": "Aucune pièce d'usure n'est connue.",
+  "nothing_help": "Il faut que LibreNMS suive les imprimantes en SNMP et lise leurs consommables.",
+  "all_good": "Rien à changer pour l'instant.",
+  "col": {
+   "site": "Site",
+   "location": "Lieu",
+   "printer": "Imprimante",
+   "model": "Modèle",
+   "serial": "Numéro de série",
+   "address": "Adresse",
+   "kind": "Type de pièce",
+   "part": "Nom de la pièce",
+   "state": "État",
+   "left": "Reste (%)",
+   "message": "Message de l'imprimante"
   }
  }
 }

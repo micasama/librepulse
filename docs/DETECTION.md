@@ -23,7 +23,7 @@ Valeurs d'origine, avant tout réglage de votre part dans [Paramètres › Seuil
 | [Switch injoignable](#switch-injoignable) | LibreNMS n'obtient plus de réponse | 5 à 10 minutes |
 | [Pièce en panne](#matériel-des-switchs) | le switch signale une alimentation ou un ventilateur en défaut, ou une température trop haute | 5 à 10 minutes |
 | [Onduleur](#onduleurs) | sur batterie, sortie coupée, batterie faible ou en défaut, charge à 80 % ou plus… | 5 à 10 minutes |
-| [Équipement](#équipements) | disque en défaut, volume rempli à 90 %, toner à 10 %… | 5 à 10 minutes |
+| [Équipement](#équipements) | disque en défaut, volume rempli à 90 %, toner à 10 %, bac de toner usagé presque plein… | 5 à 10 minutes |
 | [Programme arrêté](#programmes) | absent depuis 10 minutes | 10 à 15 minutes |
 
 ## D'où viennent les données
@@ -246,12 +246,24 @@ ne donne pas les mêmes mesures : ce qui n'est pas lu n'est pas jugé. LibreNMS 
 | Disque avec secteurs défectueux | dès le premier | orange |
 | Température trop haute | au-dessus de la limite donnée par LibreNMS | orange |
 | Toner | 10 % ou moins | orange |
+| Bac de toner usagé | 10 % de place restante ou moins | orange |
+| Pièce d'usure (tambour, four, courroie, rouleau…) | l'imprimante demande de la remplacer ou la dit en panne, ou son niveau est descendu à 0 % | orange |
 | Papier | bac vide (sauf le bac manuel) | orange |
 | Licences de bornes Wi-Fi | plus aucune de libre | orange |
 
 **Délai** : 5 à 10 minutes. **Limites** : sans limite de température dans LibreNMS, aucune alerte de température. Un processeur ou une mémoire très
-occupés sont affichés, jamais signalés. Le niveau des tambours et des bacs de récupération est montré sans alerte : les marques ne
-s'accordent pas sur ce que veut dire 0 %.
+occupés sont affichés, jamais signalés.
+
+**Le bac de toner usagé** recueille le toner tombé à côté de la feuille. Plein, il arrête l'imprimante. La plupart des imprimantes donnent la place
+qui reste, quelques-unes le remplissage. LibrePulse retient le sens dans lequel le chiffre bouge et affiche toujours la place libre. Quand il
+hésite, ou si l'imprimante répond 0 % depuis le premier jour, il montre le chiffre sans alerte. Au début, un bac presque vide d'une imprimante
+qui compte à l'envers peut être signalé à tort : « Ignorer » retire l'alerte.
+
+**Les pièces d'usure** sont celles qui s'abîment avec les pages : tambours, four (unité de fusion), courroie de transfert, développeur, rouleaux, kit
+d'entretien. LibrePulse croise deux sources : les niveaux lus par LibreNMS, et les messages que l'imprimante affiche sur son écran, relus environ
+une fois par heure. Les marques ne s'accordent pas sur le sens des niveaux : pour l'une 0 % veut dire « à changer », pour une autre « toute neuve ».
+Un niveau très bas que rien n'explique est donc montré « à vérifier », sans alerte, jusqu'à ce que le chiffre bouge ou que l'imprimante en parle.
+`PAGE_COUNTERS = no` coupe la lecture des messages : il ne reste que les niveaux.
 
 ## Programmes
 

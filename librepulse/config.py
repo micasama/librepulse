@@ -14,6 +14,8 @@ add one item each. Every key is optional.
     POE_MINUTES = 15                               at most one SNMP reading per this many minutes
     PROGRAMS = yes                                 read the services, processes and software of the servers by SNMP (through
                                                    `lnms snmp:walk`), to watch those chosen in the interface
+    PAGE_COUNTERS = yes                            read the page counters of the printers by SNMP, once an hour (through
+                                                   `lnms snmp:walk`), for their page and the report of the copies
     BROADCAST_STORM = 1000                         broadcast packets per second received by a port that make a storm
                                                    (loop); at least 100
     LOOP_WATCH = yes                               while a loop lasts, read the broadcast of the ports it goes through every
@@ -98,6 +100,7 @@ class EngineConfig:
     poe: bool = True
     poe_minutes: int = 15
     programs: bool = True
+    page_counters: bool = True
     unused_days: int = 30
     broadcast_storm: int = DEFAULT_THRESHOLD  # unless « Paramètres > Seuils d'alerte » says otherwise
     loop_watch: bool = True
@@ -224,6 +227,7 @@ def parse(text: str, log: AnomalyLog, source: str = 'configuration') -> EngineCo
         elif key in (
             'POE',
             'PROGRAMS',
+            'PAGE_COUNTERS',
             'LOOP_WATCH',
             'RESTART_SERVICES',
             'SYSTEM_LOGS',

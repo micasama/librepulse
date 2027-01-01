@@ -11,6 +11,7 @@
     loops.json          {usual: {port_id: [rate, readings, at]}, topology, transitions, incidents,
                         changes, details}                        broadcast storms
     health.json         {errors: {port_id: [since, last seen]}, slow: {port_id: since}, settings: {read_at, values}}
+    waste-boxes.json    {device_id: {at, boxes: {name: {percent, trend, moved}}}}   which way the level of a waste toner box goes
     thresholds.json     {since, places: {threshold: {place: {name, detail, days: {day: [value, reading, at]}}}}}   7 days
 
 A missing file is an empty memory. A damaged file is recorded as an anomaly and the engine starts again from an empty
@@ -28,7 +29,7 @@ from typing import Any
 
 from ..anomalies import AnomalyLog
 
-ARP, ACTIVITY, AP_PLACES, DNS_CACHE, NEIGHBOURS, SNMP, TRAFFIC, LOOPS, HEALTH, PROGRAMS, THRESHOLDS = (
+ARP, ACTIVITY, AP_PLACES, DNS_CACHE, NEIGHBOURS, SNMP, TRAFFIC, LOOPS, HEALTH, PROGRAMS, THRESHOLDS, WASTE, PARTS = (
     'arp.json',
     'port-activity.json',
     'ap-places.json',
@@ -40,6 +41,8 @@ ARP, ACTIVITY, AP_PLACES, DNS_CACHE, NEIGHBOURS, SNMP, TRAFFIC, LOOPS, HEALTH, P
     'health.json',
     'programs.json',
     'thresholds.json',
+    'waste-boxes.json',
+    'printer-parts.json',
 )
 
 
@@ -123,6 +126,39 @@ def _thresholds(d: dict[str, Any]) -> dict[str, Any]:
     )
 
 
+def _waste(d: dict[str, Any]) -> dict[str, Any]:
+    def box(v: Any) -> bool:
+        return isinstance(v, dict) and all(isinstance(v.get(k), int) for k in ('percent', 'trend', 'moved'))
+
+    return {
+        k: dict(at=v['at'], boxes={n: b for n, b in v['boxes'].items() if box(b)})
+        for k, v in d.items()
+        if isinstance(v, dict) and isinstance(v.get('at'), int) and isinstance(v.get('boxes'), dict)
+    }
+
+
+def _parts(d: dict[str, Any]) -> dict[str, Any]:
+    def alert(v: Any) -> bool:
+        return (
+            isinstance(v, dict)
+            and all(type(v.get(k)) is int for k in ('group', 'index', 'code'))
+            and isinstance(v.get('text'), str)
+        )
+
+    return {
+        k: dict(
+            read_at=v['read_at'],
+            levels={i: n for i, n in v['levels'].items() if type(n) is int},
+            alerts=[a for a in v['alerts'] if alert(a)],
+        )
+        for k, v in d.items()
+        if isinstance(v, dict)
+        and type(v.get('read_at')) is int
+        and isinstance(v.get('levels'), dict)
+        and isinstance(v.get('alerts'), list)
+    }
+
+
 CLEAN: dict[str, Callable[[Any], Any]] = {
     ARP: lambda d: {
         k: v
@@ -150,6 +186,8 @@ CLEAN: dict[str, Callable[[Any], Any]] = {
     HEALTH: _health,
     PROGRAMS: _programs,
     THRESHOLDS: _thresholds,
+    WASTE: _waste,
+    PARTS: _parts,
     TRAFFIC: lambda d: {
         'points': [p for p in _list(d.get('points')) if isinstance(p, dict) and isinstance(p.get('t'), int)]
     },

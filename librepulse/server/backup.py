@@ -1,5 +1,6 @@
 """backup.py - daily backup of what cannot be rebuilt from LibreNMS: settings, manual corrections, DNS settings, common
-settings of the page, dashboards of each user, memory of the engine (ARP history, port activity, access point places).
+settings of the page, dashboards of each user, page counters of the printers,
+memory of the engine (ARP history, port activity, access point places).
 The database account file is never put in a backup (a secret); restore it with install.sh.
 Archives: <BACKUP_DIR>/librepulse-backup-YYYY-MM-DD.tar.gz.
 
@@ -21,6 +22,7 @@ DATA_INPUTS = (
     'corrections.json',
     'dns-settings.json',
     'news-settings.json',
+    'page-counters.json',
     'program-settings.json',
     'settings.json',
     'threshold-settings.json',

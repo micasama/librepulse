@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import concurrent.futures as cf
 import dataclasses
+import datetime
 import fcntl
 import os
 import time
@@ -31,7 +32,9 @@ from .analysis import loop_path as LP
 from .analysis import loops as L
 from .analysis import network_health as H
 from .analysis import networks as N
+from .analysis import page_counters as PC
 from .analysis import ports as P
+from .analysis import printer_parts as PP
 from .analysis import printers as R
 from .analysis import programs as G
 from .analysis import spanning_tree as ST
@@ -50,6 +53,8 @@ from .librenms.queries import MAC_MAX_AGE_DAYS
 from .outputs.documents import Writer
 from .sources import catalogue, inputs, librenms_config
 from .sources import memory as M
+from .sources import page_counters as page_reader
+from .sources import printer_parts as parts_reader
 from .sources import programs as reader
 from .sources.brands import logos
 from .sources.dns import ReverseDns
@@ -57,6 +62,7 @@ from .sources.snmp import OID_MAU, OID_POE, Snmp, parse_mau, parse_poe
 
 ARP_MEMORY_DAYS = 30
 ACTIVITY_MEMORY_DAYS = 60  # ports gone from LibreNMS for this long are forgotten
+WASTE_MEMORY_DAYS = 60  # and the waste boxes of printers
 DNS_BUDGET_SECONDS = 45
 QUICK_DNS_SECONDS = 5
 MAX_DESK_SWITCH_MACS = 60
@@ -64,6 +70,10 @@ PROGRESS_STEPS = 5
 PROGRAM_LISTS_EVERY = 86400
 PROGRAM_LISTS_PER_RUN = 6  # the servers are not all asked for their list by the same run
 PROGRAM_READERS = 4
+PAGES_EVERY = 3300  # a printer says its page counters about once an hour
+PAGES_PER_RUN = 20
+PAGE_READERS = 4
+PARTS_KEPT = 2 * 86400  # what a printer said of its parts, when it does not answer any more
 OUTAGE_DAYS = 30  # outages counted on the sheet of a server
 SETTINGS_SECONDS = 86400  # settings of LibreNMS read again (health report)
 GATEWAY_NETWORKS = 2  # an address of a network device that answers in several networks is a gateway
@@ -292,12 +302,15 @@ def _collect(lnms: LibreNMS, conf, opt: Options, log: AnomalyLog, writer: Writer
     writer.write('firewalls', 'firewalls.json', dict(firewalls=firewalls))
     ups = _ups(lnms, limits, measures, log)
     drawn = [sw['summary']['device_id'] for sw in switches] + [u['device_id'] for u in ups]
-    equipment = _equipment(lnms, drawn, limits, measures, log)
+    equipment = _equipment(lnms, drawn, limits, mem, measures, log, now)
     for m in equipment:  # servers, storage and printers have their own drawings
         unknown = m['kind'] in ('other', 'wifi_controller')
         m['catalogue'] = catalogue.find(known, m['brand'], m['model'], len(m['ports'])) if unknown else None
     if conf.programs:
         _programs(limits['program_stopped'][0], opt, mem, log, writer, equipment, measures, now, librenms_dir)
+    if conf.page_counters:
+        _page_counters(lnms, opt, mem, log, writer, equipment, now, librenms_dir)
+    _printer_parts(lnms, mem, equipment, limits['waste_toner'][0], now)
     writer.write('ups', 'ups.json', dict(ups=ups))
     writer.write('equipment', 'equipment.json', dict(equipment=equipment))
     brands = {x['brand'] for x in ups + equipment} | inputs.brands(os.path.join(opt.data_dir, 'corrections.json'))
@@ -706,7 +719,7 @@ def _ups(lnms: LibreNMS, limits: dict, measures: TH.Measures, log: AnomalyLog) -
 
 
 def _equipment(
-    lnms: LibreNMS, elsewhere: list[int], limits: dict, measures: TH.Measures, log: AnomalyLog
+    lnms: LibreNMS, elsewhere: list[int], limits: dict, mem: M.Memory, measures: TH.Measures, log: AnomalyLog, now: int
 ) -> list[dict[str, Any]]:
     """Every device LibreNMS follows but those that have their own document: the firewalls and `elsewhere` (switches, UPSs). Of the
     « wireless » devices, most are access points followed by ping: they are in access-points.json."""
@@ -724,6 +737,14 @@ def _equipment(
     )
     outages, activity = lnms.device_outage_counts(OUTAGE_DAYS * 86400), lnms.host_activity()
     counted = lnms.schema.feature_on('device_outages')
+    waste = mem.load(M.WASTE)
+
+    def supplies(dev: int) -> list[dict[str, Any]]:
+        boxes = waste.get(str(dev), {}).get('boxes', {})
+        out = R.consumables(lnms.printer_supplies(dev), limits['toner'][0], limits['waste_toner'][0], boxes)
+        if boxes:
+            waste[str(dev)] = dict(at=now, boxes=boxes)
+        return out
 
     def read(d: dict[str, Any]) -> dict[str, Any]:
         dev = d['device_id']
@@ -746,18 +767,22 @@ def _equipment(
                 outages_30d=outages.get(dev, 0) if counted else None,
                 dhcp=S.dhcp(sensors),
                 guests=S.guests(lnms.guests(dev)),
-                consumables=R.consumables(lnms.printer_supplies(dev), limits['toner'][0])
-                if d['type'] == 'printer'
-                else [],
+                consumables=supplies(dev) if d['type'] == 'printer' else [],
                 **activity.get(dev, dict(sessions=None, processes=None)),
             ),
         )
 
     found = Q.machines(_one_by_one(devices, read, log), limits['volume'])
+    mem.save(M.WASTE, {k: v for k, v in waste.items() if v['at'] > now - WASTE_MEMORY_DAYS * 86400})
     for m in found:
         toners = [(c['percent'], c['name']) for c in m['consumables'] if c['kind'] == 'toner']
+        rooms = [(c['room_percent'], c['name']) for c in m['consumables'] if c['room_percent'] is not None]
         volumes = [(v['percent'], v['name']) for v in m['volumes']]
-        for name, read_there, worst in (('volume', volumes, max), ('toner', toners, min)):
+        for name, read_there, worst in (
+            ('volume', volumes, max),
+            ('toner', toners, min),
+            ('waste_toner', rooms, min),
+        ):
             if read_there:
                 measures.available.add(name)
                 if m['reachable']:
@@ -833,6 +858,90 @@ def _programs(
             G.reasons(items),
         )
     mem.save(M.PROGRAMS, memory)
+
+
+def _page_counters(
+    lnms: LibreNMS,
+    opt: Options,
+    mem: M.Memory,
+    log: AnomalyLog,
+    writer: Writer,
+    equipment: list,
+    now: int,
+    librenms_dir: str,
+) -> None:
+    """The page counters of the printers (m['pages']): a few printers asked at each run, one reading a day kept. They say what
+    they know of their parts at the same time (_printer_parts)."""
+    try:
+        known = page_reader.load(opt.data_dir, now, log)
+    except page_reader.Unreadable as err:
+        log.error(
+            'page_counters.unreadable',
+            f'{page_reader.FILE}: {err}; the printers are not read this time',
+            source='page_counters',
+            subject=page_reader.FILE,
+        )
+        return
+    today = datetime.date.fromtimestamp(now).isoformat()
+    ids = lnms.printer_object_ids()
+    machines = {m['device_id']: m for m in equipment if m['kind'] == 'printer' and m['device_id'] in ids}
+    snmp = Snmp(librenms_dir, log)
+
+    def asked_at(dev: int) -> int:
+        return known[dev]['asked_at'] if dev in known else 0
+
+    def ask(dev: int) -> tuple[int, PC.Counts | None, dict[str, Any] | None]:
+        said = parts_reader.read(snmp, dev)
+        if said is None:
+            return dev, None, None  # it does not answer: no other question
+        return dev, page_reader.read(snmp, dev, ids[dev], PC.black_only(machines[dev]['consumables'])), said
+
+    due = [d for d, m in machines.items() if m['reachable'] and not 0 <= now - asked_at(d) < PAGES_EVERY]
+    if due and not opt.quick and snmp.available():
+        due.sort(key=lambda d: (asked_at(d), d))
+        parts = mem.load(M.PARTS)
+        with cf.ThreadPoolExecutor(PAGE_READERS) as ex:
+            for dev, found, said in ex.map(ask, due[:PAGES_PER_RUN]):
+                if said:
+                    parts[str(dev)] = dict(read_at=now, **said)
+                m, was = machines[dev], known.get(dev)
+                p = known[dev] = was or dict(device_id=dev, serial='', read_at=0, days=[])
+                another = bool(p['serial'] and m['serial'] and p['serial'] != m['serial'])
+                p['asked_at'] = now
+                if found and PC.add_reading(p['days'], today, found, another):
+                    p['read_at'] = now
+                    p['serial'] = m['serial'] or p['serial']
+        mem.save(M.PARTS, {k: v for k, v in parts.items() if now - v['read_at'] < PARTS_KEPT})
+    for dev, p in known.items():
+        if dev in machines:
+            m = machines[dev]
+            model = ' '.join(x for x in (m['brand'], m['model']) if x)
+            p.update(name=m['name'], model=model, location=m['location'] or '')
+            m['pages'] = PC.summary(p, today)
+        p['days'] = PC.pruned(p['days'], today)
+    # a printer taken out of LibreNMS stays as long as its readings: its last months may still have to be charged
+    kept = [p for d, p in sorted(known.items()) if d in machines or (p['days'] and PC.recent(p['days'], today))]
+    writer.write('page_counters', page_reader.FILE, page_reader.body(kept))
+
+
+def _printer_parts(lnms: LibreNMS, mem: M.Memory, equipment: list, waste: int, now: int) -> None:
+    """The wear parts of the printers (m['wear']) and the printers to be repaired. Without what the printers say themselves
+    (PAGE_COUNTERS = no), the levels of LibreNMS alone."""
+    said, memory = mem.load(M.PARTS), mem.load(M.WASTE)
+    for m in (m for m in equipment if m['kind'] == 'printer'):
+        key, rows = str(m['device_id']), lnms.printer_supplies(m['device_id'])
+        known, boxes = said.get(key, {}), memory.get(key, {}).get('boxes', {})
+        if known and now - known['read_at'] >= PARTS_KEPT:
+            known = {}
+        if not rows and not known:
+            continue
+        found = PP.parts(rows, boxes, known.get('levels'), known.get('alerts'), waste)
+        if boxes:
+            memory[key] = dict(at=now, boxes=boxes)
+        m['wear'] = dict(read_at=known.get('read_at'), parts=found)
+        if m['reachable']:
+            Q.add_reasons(m, PP.reasons(found, any(r['code'] == 'waste_toner' for r in m['reasons'])))
+    mem.save(M.WASTE, memory)
 
 
 def _read_switch(lnms: LibreNMS, dev: int, activity: dict, followed: set[int]) -> F.SwitchData | None:

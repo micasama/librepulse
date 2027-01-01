@@ -12,7 +12,7 @@ The engine reads LibreNMS (read-only), works out what the data means, and writes
 librepulse/
   librenms/      the only access to the LibreNMS database: one read-only connection, named parameterised queries,
                  schema check
-  sources/       everything else read from outside: SNMP through `lnms` (PoE, combo ports, programs of the servers, ports of a loop), reverse DNS, public lists
+  sources/       everything else read from outside: SNMP through `lnms` (PoE, combo ports, programs of the servers, page counters and parts of the printers, ports of a loop), reverse DNS, public lists
                  of security alerts and news (feeds), ports of the models without drawing (catalogue), the engine's memory between runs, the inputs written by the interface
   analysis/      pure functions only: data in, data out, no file, no connection, no clock (`now` is an argument)
     recognition    type of a connected device, proof level and proof
@@ -33,6 +33,7 @@ librepulse/
     spanning_tree  a tree that keeps changing day and night, and its root
     relays         ports that lead to a switch or a device LibreNMS does not follow
     printers       toners, drums and paper trays of a printer
+    printer_parts  wear parts of a printer: levels and alerts compared
     equipment      servers, storage, printers, Wi-Fi controllers, other devices: parts read from the sensors, a server joined to its card by serial number
     systems        what a server says of itself: operating system, hypervisor, network cards, memory, DHCP scopes, virtual machines
     programs       services, processes and software watched on the servers: names made readable, stopped since when

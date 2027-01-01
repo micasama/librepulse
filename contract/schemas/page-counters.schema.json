@@ -1,0 +1,166 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://micasama.github.io/librepulse/contract/v1/page-counters.schema.json",
+ "title": "Page counters of the printers (since 1.11.0)",
+ "description": "One reading a day of the counters of each printer, to count the pages made between two dates. The engine reads this document again at each run: it is the only memory of the past readings.",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "contract_version": {
+   "type": "string",
+   "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+  },
+  "document": {
+   "const": "page_counters"
+  },
+  "generated_at": {
+   "$ref": "common.schema.json#/$defs/unix_time"
+  },
+  "printers": {
+   "type": "array",
+   "description": "those of LibreNMS, and those taken out of it as long as their readings are kept",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "device_id": {
+      "$ref": "common.schema.json#/$defs/device_id"
+     },
+     "name": {
+      "type": "string"
+     },
+     "model": {
+      "type": "string"
+     },
+     "serial": {
+      "type": "string"
+     },
+     "location": {
+      "type": "string"
+     },
+     "asked_at": {
+      "$ref": "common.schema.json#/$defs/unix_time"
+     },
+     "read_at": {
+      "$ref": "common.schema.json#/$defs/unix_time",
+      "description": "last answer; 0: never"
+     },
+     "readings": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "one list per field, all of the same length, oldest first: the last reading of each day. A day without any page is left out. Every day for 400 days, then the last reading of each month for three years",
+      "properties": {
+       "day": {
+        "type": "array",
+        "description": "day of the server",
+        "items": {
+         "type": "string",
+         "format": "date"
+        }
+       },
+       "total": {
+        "type": "array",
+        "description": "every page since the printer was made",
+        "items": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "mono": {
+        "type": "array",
+        "description": "black and white",
+        "items": {
+         "type": [
+          "integer",
+          "null"
+         ],
+         "minimum": 0
+        }
+       },
+       "low": {
+        "type": "array",
+        "description": "light colour, counted apart by some brands",
+        "items": {
+         "type": [
+          "integer",
+          "null"
+         ],
+         "minimum": 0
+        }
+       },
+       "colour": {
+        "type": "array",
+        "description": "colour",
+        "items": {
+         "type": [
+          "integer",
+          "null"
+         ],
+         "minimum": 0
+        }
+       },
+       "copies": {
+        "type": "array",
+        "description": "copies, included in the counters above",
+        "items": {
+         "type": [
+          "integer",
+          "null"
+         ],
+         "minimum": 0
+        }
+       },
+       "prints": {
+        "type": "array",
+        "description": "prints, included in the counters above",
+        "items": {
+         "type": [
+          "integer",
+          "null"
+         ],
+         "minimum": 0
+        }
+       },
+       "restart": {
+        "type": "array",
+        "description": "1: the counter does not go on from the reading before (another printer, a new controller board)",
+        "items": {
+         "enum": [
+          0,
+          1
+         ]
+        }
+       }
+      },
+      "required": [
+       "day",
+       "total",
+       "mono",
+       "low",
+       "colour",
+       "copies",
+       "prints",
+       "restart"
+      ]
+     }
+    },
+    "required": [
+     "device_id",
+     "name",
+     "model",
+     "serial",
+     "location",
+     "asked_at",
+     "read_at",
+     "readings"
+    ]
+   }
+  }
+ },
+ "required": [
+  "contract_version",
+  "document",
+  "generated_at",
+  "printers"
+ ]
+}

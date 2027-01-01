@@ -177,6 +177,8 @@
           "licences",
           "state",
           "toner",
+          "waste_toner",
+          "worn_part",
           "paper",
           "program",
           "program_memory",
@@ -986,7 +988,17 @@
         "percent": {
          "type": "integer",
          "minimum": 0,
-         "maximum": 100
+         "maximum": 100,
+         "description": "as LibreNMS reads it"
+        },
+        "room_percent": {
+         "type": [
+          "integer",
+          "null"
+         ],
+         "minimum": 0,
+         "maximum": 100,
+         "description": "waste box: room left in it, whichever way the printer counts; null: not told yet, or not a waste box (since 1.10.0)"
         },
         "level": {
          "type": "string",
@@ -995,7 +1007,7 @@
           "warning",
           "unknown"
          ],
-         "description": "unknown: not judged, what 0 % means depends on the brand"
+         "description": "unknown: not judged (drum, or a waste box whose room_percent is null)"
         }
        },
        "required": [
@@ -1003,6 +1015,7 @@
         "kind",
         "colour",
         "percent",
+        "room_percent",
         "level"
        ]
       }
@@ -1185,6 +1198,249 @@
        "list_read_at",
        "minutes",
        "items"
+      ]
+     },
+     "pages": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "additionalProperties": false,
+      "description": "page counters of a printer, since 1.11.0; null: not a printer, not read yet, no counter, or PAGE_COUNTERS = no",
+      "properties": {
+       "read_at": {
+        "$ref": "common.schema.json#/$defs/unix_time"
+       },
+       "total": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "mono": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "minimum": 0,
+        "description": "black and white; null: the printer does not count it, or its counters do not add up to the total"
+       },
+       "low": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "minimum": 0,
+        "description": "light colour, counted apart by some brands; null: not counted apart"
+       },
+       "colour": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "minimum": 0
+       },
+       "copies": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "minimum": 0,
+        "description": "made from the glass or the feeder"
+       },
+       "prints": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "minimum": 0,
+        "description": "sent by computers"
+       },
+       "month": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "additionalProperties": false,
+        "description": "pages made since the first day of the month",
+        "properties": {
+         "total": {
+          "type": [
+           "integer",
+           "null"
+          ],
+          "minimum": 0
+         },
+         "mono": {
+          "type": [
+           "integer",
+           "null"
+          ],
+          "minimum": 0,
+          "description": "black and white; null: the printer does not count it, or its counters do not add up to the total"
+         },
+         "low": {
+          "type": [
+           "integer",
+           "null"
+          ],
+          "minimum": 0,
+          "description": "light colour, counted apart by some brands; null: not counted apart"
+         },
+         "colour": {
+          "type": [
+           "integer",
+           "null"
+          ],
+          "minimum": 0
+         },
+         "copies": {
+          "type": [
+           "integer",
+           "null"
+          ],
+          "minimum": 0,
+          "description": "made from the glass or the feeder"
+         },
+         "prints": {
+          "type": [
+           "integer",
+           "null"
+          ],
+          "minimum": 0,
+          "description": "sent by computers"
+         },
+         "since": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "format": "date",
+          "description": "counted from this reading only, when the first one is later than the start of the month"
+         }
+        },
+        "required": [
+         "total",
+         "mono",
+         "low",
+         "colour",
+         "copies",
+         "prints",
+         "since"
+        ]
+       }
+      },
+      "required": [
+       "read_at",
+       "total",
+       "mono",
+       "low",
+       "colour",
+       "copies",
+       "prints",
+       "month"
+      ]
+     },
+     "wear": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "additionalProperties": false,
+      "description": "wear parts of a printer, the worst first, since 1.11.0; null: not a printer, or nothing known",
+      "properties": {
+       "read_at": {
+        "anyOf": [
+         {
+          "$ref": "common.schema.json#/$defs/unix_time"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "when the printer said it by itself; null: levels of LibreNMS only"
+       },
+       "parts": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "name": {
+           "type": "string",
+           "description": "as the printer names it; empty: known by its message only"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "drum",
+            "fuser",
+            "transfer",
+            "developer",
+            "roller",
+            "kit",
+            "waste",
+            "other"
+           ]
+          },
+          "colour": {
+           "type": "string",
+           "enum": [
+            "black",
+            "cyan",
+            "magenta",
+            "yellow",
+            ""
+           ]
+          },
+          "left_percent": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "minimum": 0,
+           "maximum": 100,
+           "description": "what is left of its life, or room in a waste box; null: it cannot be told"
+          },
+          "percent": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "minimum": 0,
+           "maximum": 100,
+           "description": "the figure of the printer; null: it gives none"
+          },
+          "state": {
+           "type": "string",
+           "enum": [
+            "fault",
+            "replace",
+            "soon",
+            "check",
+            "unknown",
+            "ok"
+           ],
+           "description": "check: a very low figure that nothing explains; unknown: no figure to judge"
+          },
+          "message": {
+           "type": "string",
+           "description": "what the printer says of it, in its own language; empty: nothing"
+          }
+         },
+         "required": [
+          "name",
+          "kind",
+          "colour",
+          "left_percent",
+          "percent",
+          "state",
+          "message"
+         ]
+        }
+       }
+      },
+      "required": [
+       "read_at",
+       "parts"
       ]
      }
     },

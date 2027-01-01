@@ -38,6 +38,7 @@
        "volume",
        "switch_temperature",
        "toner",
+       "waste_toner",
        "program_stopped"
       ]
      },

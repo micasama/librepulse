@@ -34,7 +34,7 @@ namespace LibrePulse;
 require_once __DIR__ . '/logs.php';
 require_once __DIR__ . '/accounts.php';
 
-const CONTRACT_VERSION = '1.9.0';
+const CONTRACT_VERSION = '1.11.0';
 const DEVICE_TYPES = [
     'workstation', 'laptop', 'phone', 'printer', 'camera', 'access_point', 'server', 'storage', 'virtual_machine',
     'virtual_host', 'building_automation', 'payment_terminal', 'access_control', 'audio_video', 'firewall',
@@ -60,7 +60,7 @@ const SETTINGS = [
     'home_tiles' => 'list', 'hidden_tiles' => 'list', 'home_blocks' => 'list', 'entity_order' => 'list', 'switch_order' => 'list',
     'ignored_switches' => 'list', 'watched_ports' => 'list', 'single_power_switches' => 'list', 'single_power_models' => 'list', 'widgets' => 'list',
     'map_places' => 'object', 'slow_verdicts' => 'object', 'desk_verdicts' => 'object', 'ignored_ports' => 'object', 'ignored_alerts' => 'object', 'watched_names' => 'object', 'faceplate_styles' => 'object', 'entity_icons' => 'object',
-    'brand_logos' => 'images', 'firewall_models' => 'object', 'device_catalogue' => 'bool', 'tv_layout' => 'text', 'librenms_url' => 'text', 'librenms_logo' => 'text', 'librenms_logo_image' => 'image',
+    'brand_logos' => 'images', 'firewall_models' => 'object', 'device_catalogue' => 'bool', 'copy_prices' => 'object', 'tv_layout' => 'text', 'librenms_url' => 'text', 'librenms_logo' => 'text', 'librenms_logo_image' => 'image',
     'news_home_on' => 'bool', 'news_home' => 'text', 'news_home_speed' => 'text', 'news_tv_on' => 'bool', 'news_tv' => 'text',
     'news_tv_seconds' => 'int', 'news_filter' => 'text', 'news_done' => 'list',
     'tv_effects' => 'text', 'tv_effects_auto' => 'bool', 'tv_hive_seconds' => 'int', 'tv_hive_page' => 'int', 'tv_hive_open' => 'text',
@@ -81,7 +81,7 @@ const PROGRAM_MINUTES = [5, 10, 15, 30, 60, null];   // null: the common delay o
 const THRESHOLDS = [
     'broadcast_storm' => [200, 5000], 'port_flapping' => [20, 1000], 'stp_changes' => [5, 100], 'slow_port_days' => [7, 60],
     'unusual_broadcast' => [5, 100], 'ups_load' => [50, 100], 'ups_battery' => [5, 95, 'below'], 'volume' => [60, 100, 'above'],
-    'switch_temperature' => [40, 90, 'above'], 'toner' => [1, 40], 'program_stopped' => [5, 60],
+    'switch_temperature' => [40, 90, 'above'], 'toner' => [1, 40], 'waste_toner' => [1, 40], 'program_stopped' => [5, 60],
 ];
 const MAX_MACHINES = 1000;
 const MAX_PROGRAMS = 50;

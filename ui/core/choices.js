@@ -223,6 +223,13 @@ export async function setFirewallChoice(boxId, choice) {
 
 // ---- common settings of the server
 
+// ---- prices of the report of the copies: { mono, low, colour }. Those of an administrator are saved on the server for everybody.
+
+export async function setCopyPrices(prices) {
+  setPref('copy_prices', prices);
+  if (await saveCommon(() => ({ copy_prices: prices })) && !waiting) resetPref('copy_prices');
+}
+
 // An administrator's choice also goes to the common settings: change(values) gives the settings that change, the
 // others are sent back as they are on the server at that moment, one save after the other. Nothing happens for the
 // other users.

@@ -107,7 +107,26 @@ with open(os.path.join(ROOT, 'contract', 'examples', 'thresholds.json'), encodin
 with open(os.path.join(UI, 'i18n', 'en.json'), encoding='utf-8') as f:
     THRESHOLD_TEXTS = json.load(f)['settings']['thresholds']
 THRESHOLDS = CONTRACT_THRESHOLDS['id']['enum']
+COPY_FIELDS = [
+    *('site', 'printer', 'model', 'serial', 'amount', 'remarks', 'copies', 'prints'),
+    *(k + end for k in ('mono', 'low', 'colour', 'total') for end in ('', '_start', '_end')),
+]
 DYNAMIC_KEYS = {
+    'equipment.list.filter': ['all', 'act', 'offline', 'toner', 'replace', 'soon', 'check', 'paper'],
+    'equipment.list.wear': ['critical', 'warning', 'info', 'muted', 'ok'],
+    'parts.kind': ['drum', 'fuser', 'transfer', 'developer', 'roller', 'kit', 'waste', 'other'],
+    'parts.state': ['fault', 'replace', 'soon', 'check', 'unknown', 'ok'],
+    'parts.count': ['critical', 'warning', 'info', 'ok'],
+    'parts.printers': ['critical', 'warning', 'info', 'ok'],
+    'parts.col': [
+        *('site', 'location', 'printer', 'model', 'serial', 'address', 'kind', 'part', 'state', 'left', 'message')
+    ],
+    'copies.kind': ['mono', 'low', 'colour', 'total'],
+    'copies.short': ['mono', 'low', 'colour'],
+    'copies.price': ['mono', 'low', 'colour'],
+    'copies.use': ['copies', 'prints'],
+    'copies.col': COPY_FIELDS,
+    'copies': ['usual_month', 'usual_last_month', 'usual_year'],
     'settings.thresholds': [
         *(k for k, v in THRESHOLD_TEXTS.items() if isinstance(v, str) or 'other' in v),
         *(f'{x}.{c}' for x in ('title', 'value', 'say', 'why', 'sensitive', 'quiet') for c in THRESHOLDS),

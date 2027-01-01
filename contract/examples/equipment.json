@@ -156,7 +156,9 @@
       "version": "12.4"
      }
     ]
-   }
+   },
+   "pages": null,
+   "wear": null
   },
   {
    "device_id": 70,
@@ -604,7 +606,9 @@
    "processes": null,
    "consumables": [],
    "catalogue": null,
-   "programs": null
+   "programs": null,
+   "pages": null,
+   "wear": null
   },
   {
    "device_id": 71,
@@ -1010,7 +1014,9 @@
    "processes": null,
    "consumables": [],
    "catalogue": null,
-   "programs": null
+   "programs": null,
+   "pages": null,
+   "wear": null
   },
   {
    "device_id": 76,
@@ -1066,7 +1072,9 @@
    "processes": null,
    "consumables": [],
    "catalogue": null,
-   "programs": null
+   "programs": null,
+   "pages": null,
+   "wear": null
   },
   {
    "device_id": 74,
@@ -1138,7 +1146,9 @@
    "processes": null,
    "consumables": [],
    "catalogue": null,
-   "programs": null
+   "programs": null,
+   "pages": null,
+   "wear": null
   },
   {
    "device_id": 73,
@@ -1329,7 +1339,9 @@
    "processes": null,
    "consumables": [],
    "catalogue": null,
-   "programs": null
+   "programs": null,
+   "pages": null,
+   "wear": null
   },
   {
    "arrays": [],
@@ -1340,35 +1352,40 @@
      "kind": "toner",
      "level": "ok",
      "name": "Canon Black Toner",
-     "percent": 62
+     "percent": 62,
+     "room_percent": null
     },
     {
      "colour": "cyan",
      "kind": "toner",
      "level": "warning",
      "name": "Canon Cyan Toner",
-     "percent": 7
+     "percent": 7,
+     "room_percent": null
     },
     {
      "colour": "",
      "kind": "waste",
-     "level": "unknown",
+     "level": "warning",
      "name": "Waste Toner Box",
-     "percent": 0
+     "percent": 6,
+     "room_percent": 6
     },
     {
      "colour": "",
      "kind": "paper",
      "level": "ok",
      "name": "Drawer 1",
-     "percent": 50
+     "percent": 50,
+     "room_percent": null
     },
     {
      "colour": "",
      "kind": "paper",
      "level": "warning",
      "name": "Drawer 2",
-     "percent": 0
+     "percent": 0,
+     "room_percent": null
     }
    ],
    "cpu_count": null,
@@ -1421,11 +1438,27 @@
      ]
     },
     {
+     "code": "waste_toner",
+     "count": 1,
+     "level": "warning",
+     "names": [
+      "Waste Toner Box"
+     ]
+    },
+    {
      "code": "paper",
      "count": 1,
      "level": "warning",
      "names": [
       "Drawer 2"
+     ]
+    },
+    {
+     "code": "worn_part",
+     "count": 1,
+     "level": "warning",
+     "names": [
+      "Fixing Assembly"
      ]
     }
    ],
@@ -1438,7 +1471,66 @@
    "volumes": [],
    "wifi": null,
    "catalogue": null,
-   "programs": null
+   "programs": null,
+   "pages": {
+    "read_at": 1796125800,
+    "total": 41460,
+    "mono": 9410,
+    "low": 10950,
+    "colour": 21100,
+    "copies": 15520,
+    "prints": 25940,
+    "month": {
+     "total": 60,
+     "mono": 10,
+     "low": 50,
+     "colour": 0,
+     "copies": 20,
+     "prints": 40,
+     "since": null
+    }
+   },
+   "wear": {
+    "read_at": 1796126100,
+    "parts": [
+     {
+      "name": "Fixing Assembly",
+      "kind": "fuser",
+      "colour": "",
+      "left_percent": 34,
+      "percent": 34,
+      "state": "replace",
+      "message": "Replace the fixing assembly"
+     },
+     {
+      "name": "Waste Toner Box",
+      "kind": "waste",
+      "colour": "",
+      "left_percent": 6,
+      "percent": 6,
+      "state": "soon",
+      "message": ""
+     },
+     {
+      "name": "Black Drum Unit",
+      "kind": "drum",
+      "colour": "black",
+      "left_percent": null,
+      "percent": 0,
+      "state": "check",
+      "message": ""
+     },
+     {
+      "name": "Transfer Belt",
+      "kind": "transfer",
+      "colour": "",
+      "left_percent": 71,
+      "percent": 71,
+      "state": "ok",
+      "message": ""
+     }
+    ]
+   }
   },
   {
    "device_id": 75,
@@ -1499,7 +1591,9 @@
    "processes": null,
    "consumables": [],
    "catalogue": null,
-   "programs": null
+   "programs": null,
+   "pages": null,
+   "wear": null
   },
   {
    "arrays": [],
@@ -1555,7 +1649,9 @@
    "volumes": [],
    "wifi": null,
    "catalogue": null,
-   "programs": null
+   "programs": null,
+   "pages": null,
+   "wear": null
   }
  ]
 }

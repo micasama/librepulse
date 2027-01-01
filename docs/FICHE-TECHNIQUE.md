@@ -64,6 +64,7 @@ accès de plus à celui qui le regarde.
 | Serveurs DNS | noms des adresses vues | à la collecte |
 | Switchs, en SNMP, par LibreNMS lui-même | état PoE (`POE = no` pour couper) | au plus une fois par `POE_MINUTES` |
 | Switchs, en SNMP, par LibreNMS lui-même | broadcast et état des ports par où passe une boucle (`LOOP_WATCH = no` pour couper), 8 switchs au plus par boucle | toutes les 15 secondes pendant une boucle probable, jamais sinon |
+| Imprimantes, en SNMP, par LibreNMS lui-même | compteur de pages, pièces d'usure et alertes de l'écran (`PAGE_COUNTERS = no` pour couper) | environ une fois par heure, 20 imprimantes au plus par collecte |
 | Serveurs, en SNMP, par LibreNMS lui-même | services Windows, processus, logiciels (`PROGRAMS = no` pour couper) | liste une fois par jour ; programmes surveillés à chaque collecte |
 | Switchs, par LibreNMS lui-même | rafraîchir les MAC, tester, réinterroger, redécouvrir | sur demande d'un administrateur |
 | Internet | Composer (installation en plugin) ; liste des constructeurs (`wireshark.org`) | à l'installation ; sur demande d'un administrateur |

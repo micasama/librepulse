@@ -15,6 +15,7 @@ from collections.abc import Iterable
 FILES = {  # brand -> names of the picture, when it is not the brand in lower case
     'HPE': ('hpe', 'hp'), 'Pure Storage': ('purestorage',), 'Schneider Electric': ('schneider', 'apc'),
     'IBM': ('ibm', 'ibmos'), 'Generex': ('generex-ups',), 'Konica Minolta': ('konica',), 'Samsung': ('samsungprinter',),
+    'Toshiba': ('../logos/toshiba', 'toshiba'),  # the name in full, easier to read than the letter alone
 }  # fmt: skip
 TYPES = (('.svg', 'image/svg+xml'), ('.png', 'image/png'))
 MAX_BYTES = 60_000

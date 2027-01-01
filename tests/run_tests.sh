@@ -29,6 +29,8 @@ run "engine: firewalls (boxes, pairs)" tests/engine/test_firewalls.py
 run "engine: UPSs (every brand, battery, phases)" tests/engine/test_ups.py
 run "engine: servers, storage, Wi-Fi controllers" tests/engine/test_equipment.py
 run "engine: programs watched on the servers" tests/engine/test_programs.py
+run "engine: page counters of the printers" tests/engine/test_page_counters.py
+run "engine: wear parts of the printers" tests/engine/test_printer_parts.py
 run "alert thresholds and their preview" tests/engine/test_thresholds.py
 run "NetBox catalogue (files, models)" tests/engine/test_catalogue.py
 run "anonymised copy of a real network" tests/engine/test_snapshot.py

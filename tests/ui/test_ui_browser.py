@@ -89,6 +89,10 @@ VIEWS = [
     '#/equipment/73',
     '#/equipment/72',
     '#/equipment/gone',
+    '#/copies',
+    '#/parts',
+    '#/parts?show=watch&site=-',
+    '#/copies?from=2026-11-01&to=2026-11-30&by=location',
     '#/equipment?kind=storage',
     '#/equipment?kind=system',
     '#/equipment?kind=wifi',
@@ -174,6 +178,9 @@ def trapped_examples(folder):
     watched[0]['name'] = watched[3]['version'] = docs['programs.json']['services'][1]['name'] = TRAP
     watched[1]['name'] = docs['programs.json']['software'][0]['version'] = TRAP2
     docs['program-settings.json']['machines']['72']['items'][0]['name'] = TRAP
+    old_printer = docs['page-counters.json']['printers'][1]
+    old_printer['name'] = old_printer['location'] = TRAP
+    old_printer['model'] = old_printer['serial'] = TRAP2
     docs['networks.json']['networks'][0]['example_name'] = TRAP
     loop = docs['loops.json']['loops'][0]
     loop['description'] = loop['stranger']['name'] = TRAP
@@ -1895,6 +1902,207 @@ class Browser(unittest.TestCase):
         self.assertEqual(page.problems, [])
         page.context.close()
 
+    def test_report_of_the_copies(self):
+        """The counters of a printer, then its pages between two dates: prices, site, files and paper."""
+        page = self.page('fr-FR')
+        self.server.posts.clear()
+        with open(os.path.join(self.data, 'equipment.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        printer = next(m for m in doc['equipment'] if m['device_id'] == 28)
+        page.route(re.compile(r'/data/equipment\.json'), lambda route: route.fulfill(json=doc))
+        self.visit(page, '#/equipment/28')
+        page.wait_for_selector('.eq-alone')
+        expect(page.locator('.pr-place')).to_have_count(0)  # neither known: no line
+        printer['location'], printer['members'][0]['address'] = 'Hall', '10.98.20.101'  # seen on a followed switch
+        page.reload()
+        page.wait_for_selector('.pr-place b')
+        self.assertEqual(page.locator('.pr-place b').all_inner_texts(), [TRAP2, 'Hall'])
+
+        def plain(text):
+            return re.sub(r'\s+', ' ', text)
+
+        self.assertEqual(plain(page.inner_text('[data-count="low"]')), 'Couleur faible 10 950 + 50 ce mois-ci')
+        self.assertEqual(plain(page.inner_text('[data-count="total"] b')), '41 460')
+        paper = page.frame_locator('#export-frame').locator('.copies')
+        self.assertIn('Aucun prix', page.inner_text('.cp'))
+        page.select_option('[data-print-period]', 'last_month')
+        page.click('[data-print-counters]')
+        expect(paper.locator('.machine')).to_have_count(1)
+        self.assertIn('Du 01/11/2026 au 30/11/2026 · printer-1', plain(paper.inner_text()))
+        self.assertIn('Hall', paper.inner_text())
+        self.assertNotIn('Montant', paper.inner_text())
+        page.click('.cp a.button')
+        rows = page.locator('.ct .machine')
+        expect(page.locator('#copies-printer')).to_have_value('28')
+        page.click('[data-period="last_month"]')
+        expect(rows).to_have_count(1)
+        self.assertIn('printer=28', page.url)
+        with page.expect_download() as got:
+            page.click('[data-export="csv"]')
+        self.assertEqual(got.value.suggested_filename, 'releve-copies_printer-1_2026-11-01_2026-11-30.csv')
+        with open(got.value.path(), encoding='utf-8-sig') as f:
+            self.assertEqual(len(f.read().strip().splitlines()), 3)  # heads, the printer, the total
+        page.select_option('#copies-printer', '')
+        page.click('[data-period="month"]')
+        expect(rows).to_have_count(1)  # the printer taken out of LibreNMS made nothing this month
+        self.assertEqual(page.input_value('#copies-from'), '2026-12-01')
+        self.assertNotIn('Montant', page.inner_text('.ct'))
+        page.click('[data-period="last_month"]')
+        expect(rows).to_have_count(2)
+        self.assertIn('from=2026-11-01&to=2026-11-30', page.url)
+        first = rows.filter(has_text='printer-1')
+        self.assertIn('400 9 000 → 9 400', plain(first.inner_text()))
+        page.fill('#copies-price-mono', '0,004 €')
+        page.press('#copies-price-mono', 'Tab')
+        self.assertIn('Montant', page.inner_text('.ct'))
+        self.assertTrue(first.inner_text().strip().endswith('–'), 'no price for the colour: no amount')
+        page.fill('#copies-price-colour', '0,04')
+        page.press('#copies-price-colour', 'Tab')
+        self.assertIn('41,60 €', plain(first.inner_text()))  # 400 at 0.004; 900 light and 100 colour pages at 0.04
+        page.fill('#copies-price-low', '0,02')
+        page.press('#copies-price-low', 'Tab')
+        self.assertIn('23,60 €', plain(first.inner_text()))
+        page.fill('#copies-price-low', 'cher')
+        page.press('#copies-price-low', 'Tab')
+        expect(page.locator('#copies-error')).to_be_visible()
+        with page.expect_download() as got:
+            page.click('[data-export="csv"]')
+        with open(got.value.path(), encoding='utf-8-sig') as f:
+            table = f.read()
+        self.assertIn('printer-1;', table)
+        self.assertIn(';23,6;', table)
+        with page.expect_download() as got:
+            page.click('[data-export="excel"]')
+        with zipfile.ZipFile(got.value.path()) as book:
+            self.assertIn('<v>23.6</v>', book.read('xl/worksheets/sheet1.xml').decode())
+        page.click('[data-export="print"]')
+        expect(paper.locator('.machine')).to_have_count(2)
+        self.assertIn('Du 01/11/2026 au 30/11/2026', paper.inner_text())
+        page.fill('#copies-from', '2026-01-01')
+        page.press('#copies-from', 'Tab')
+        self.assertIn('compté depuis le 30/10/2026', first.inner_text())
+        page.reload()
+        page.wait_for_selector('.ct')
+        self.assertEqual(page.input_value('#copies-from'), '2026-01-01')
+        saved = [body['values']['copy_prices'] for _, _, body in self.server.posts if 'values' in body]
+        self.assertEqual(
+            saved[-1], dict(mono=0.004, low=0.02, colour=0.04), 'an administrator saves them for everybody'
+        )
+        self.visit(page, '#/equipment/28')
+        self.assertIsNone(page.evaluate('window.__xss'))
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_list_of_the_printers(self):
+        """One low box per printer: the worst first, filters by trouble, unfolded where it is by a click."""
+        page = self.page('fr-FR')
+        with open(os.path.join(self.data, 'equipment.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        one = next(m for m in doc['equipment'] if m['device_id'] == 28)
+
+        def add(number, name, parts=(), **fields):
+            m = (
+                json.loads(json.dumps(one))
+                | dict(device_id=number, name=name, reasons=[], health='ok', consumables=[])
+                | fields
+            )
+            m['wear'] = dict(
+                read_at=None,
+                parts=[
+                    dict(name=TRAP, kind='drum', colour='', left_percent=p, percent=p, state=s, message='')
+                    for p, s in parts
+                ],
+            )
+            m['members'][0] |= dict(device_id=number, name=name)
+            doc['equipment'].append(m)
+
+        add(29, 'a-fine', [(80, 'ok')])
+        add(30, 'b-soon', [(8, 'soon')])
+        add(31, 'c-check', [(0, 'check')])
+        add(
+            32,
+            'd-off',
+            reachable=False,
+            health='critical',
+            reasons=[dict(code='offline', level='critical', count=1, names=['x'])],
+        )
+        add(33, 'e-ping', detailed=False)
+        page.route(re.compile(r'/data/equipment\.json'), lambda route: route.fulfill(json=doc))
+        self.visit(page, '#/equipment?kind=printer')
+        names = page.locator('.pl-name b')
+        self.assertEqual(names.all_inner_texts(), ['d-off', 'printer-1', 'b-soon', 'a-fine', 'c-check', 'e-ping'])
+        for key, shown in dict(
+            replace=['printer-1'],
+            soon=['b-soon'],
+            check=['printer-1', 'c-check'],
+            offline=['d-off'],
+            act=['d-off', 'printer-1', 'b-soon'],
+        ).items():
+            page.click(f'[data-printers="{key}"]')
+            self.assertEqual(names.all_inner_texts(), shown, key)
+        page.click('[data-printers="all"]')
+        first = page.locator('.pl', has_text='printer-1')
+        first.locator('.pl-head').click()
+        expect(first.locator('.pl-head')).to_have_attribute('aria-expanded', 'true')
+        self.assertIn('Fixing Assembly', first.locator('.pr-worn').inner_text())
+        expect(first.locator('[data-print-counters]')).to_be_visible()
+        first.locator('[data-print-counters]').click()
+        expect(page.locator('#export-frame')).to_have_count(1)
+        first.locator('.pl-head').press('Enter')
+        expect(first.locator('.pl-head')).to_have_attribute('aria-expanded', 'false')
+        expect(first.locator('.pl-body')).to_be_empty()
+        page.set_viewport_size(dict(width=390, height=800))
+        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 390)
+        self.assertIsNone(page.evaluate('window.__xss'))
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
+    def test_wear_parts_of_the_printers(self):
+        """The printers with a part to replace come first and stand out; the report says what to buy."""
+        page = self.page('fr-FR')
+        with open(os.path.join(self.data, 'equipment.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        one = next(m for m in doc['equipment'] if m['device_id'] == 28)
+        drum = dict(name='Drum', kind='drum', colour='', left_percent=80, percent=80, state='ok', message='')
+        good = json.loads(json.dumps(one)) | dict(device_id=29, name='a-printer', reasons=[], health='ok')
+        good['wear'] = dict(read_at=None, parts=[drum])
+        good['members'][0] |= dict(device_id=29, name='a-printer')
+        trap = json.loads(json.dumps(good)) | dict(device_id=30, name='b-printer', wear=dict(read_at=None, parts=[]))
+        trap['members'][0] |= dict(device_id=30, name='b-printer')
+        one['wear']['parts'][0]['message'] = TRAP
+        doc['equipment'] += [good, trap]
+        page.route(re.compile(r'/data/equipment\.json'), lambda route: route.fulfill(json=doc))
+        self.visit(page, '#/equipment/28')
+        self.assertIn(TRAP, page.inner_text('.pr-worn .wear-critical'))
+        self.assertIn("1 pièce d'usure à changer : Fixing Assembly", page.inner_text('.ups-head'))
+        page.click('.pr-worn a')
+        printers = page.locator('.wear tbody')
+        expect(printers).to_have_count(2)
+        self.assertEqual(printers.first.get_attribute('class'), 'wear-critical')
+        self.assertIn('printer-1', printers.first.inner_text())
+        self.assertIn('À vérifier', printers.first.inner_text())
+        self.assertIn('Drum 80', printers.nth(1).inner_text())
+        self.assertEqual(page.locator('.fw-stat b').all_inner_texts(), ['1', '0', '0', '1'])
+        self.assertIn('1 imprimante sans information', page.inner_text('#parts-none'))
+        with page.expect_download() as got:
+            page.click('[data-export="csv"]')
+        with open(got.value.path(), encoding='utf-8-sig') as f:
+            self.assertIn('Fixing Assembly;À changer;34;', f.read())
+        with page.expect_download() as got:
+            page.click('[data-export="excel"]')
+        with zipfile.ZipFile(got.value.path()) as book:
+            self.assertIn('Fixing Assembly', book.read('xl/worksheets/sheet1.xml').decode())
+        page.select_option('#parts-show', 'watch')
+        expect(printers).to_have_count(1)
+        self.assertIn('show=watch', page.url)
+        page.click('[data-export="print"]')
+        paper = page.frame_locator('#export-frame').locator('.copies')
+        expect(paper.locator('.wear-critical')).to_have_count(1)
+        self.assertIn('Four (unité de fusion)', paper.inner_text())
+        self.assertIsNone(page.evaluate('window.__xss'))
+        self.assertEqual(page.problems, [])
+        page.context.close()
+
     def test_network_health_note_weekly(self):
         """The note of the home page comes back every Monday from 6 a.m., browser time, once a week."""
         page = self.page('fr-FR')
@@ -3295,8 +3503,8 @@ class Browser(unittest.TestCase):
         page = self.thresholds_page()
         box = page.locator('.sl')
         total, save = box.locator('.sl-week b'), box.locator('[data-do="save"]')
-        expect(box.locator('.sl-row')).to_have_count(11)
-        expect(total).to_have_text('15 alertes sur les 7 derniers jours')
+        expect(box.locator('.sl-row')).to_have_count(12)
+        expect(total).to_have_text('16 alertes sur les 7 derniers jours')
         expect(save).to_be_disabled()
         expect(box.locator('[data-preset][aria-pressed="true"]')).to_have_count(
             0
@@ -3377,7 +3585,7 @@ class Browser(unittest.TestCase):
             doc['measured_since'] = doc['generated_at'] - 86400 - 3600
             for x in doc['thresholds']:
                 x['points'] = [p for p in x['points'] if p['at'] >= doc['measured_since']]
-                x['available'] = x['theme'] not in ('ups', 'programs') and x['id'] != 'toner'
+                x['available'] = x['theme'] not in ('ups', 'programs') and x['id'] not in ('toner', 'waste_toner')
                 if not x['available']:
                     x['points'] = []
 
@@ -3386,7 +3594,9 @@ class Browser(unittest.TestCase):
         expect(page.locator('.sl-days .gap')).to_have_count(5)
         expect(page.locator('[data-theme-name="ups"] .sl-empty')).to_contain_text('Aucun onduleur')
         expect(page.locator('[data-theme-name="equipment"] .sl-row')).to_have_count(2)
-        expect(page.locator('[data-theme-name="equipment"] .sl-empty')).to_contain_text('court d\'encre')
+        expect(page.locator('[data-theme-name="equipment"] .sl-empty')).to_contain_text(
+            ['court d\'encre', 'toner usagé']
+        )
         self.assertEqual(page.problems, [])
         page.context.close()
 
@@ -4777,7 +4987,12 @@ class Browser(unittest.TestCase):
         self.assertTrue(download.value.suggested_filename.endswith('.csv'))
         # a printer LibreNMS follows: its toners and paper
         self.visit(page, '#/equipment?kind=printer')
-        self.assertIn('1 toner à remplacer bientôt', page.inner_text('.eq-card'))
+        self.assertIn("1 pièce d'usure à changer", page.inner_text('.pl .pl-say'))
+        self.assertEqual(page.locator('.pl .inks b').all_inner_texts(), ['62 %', '7 %'])
+        page.click('.pl-head')
+        self.assertIn('1 toner à remplacer bientôt', page.inner_text('.pl-body'))
+        self.assertIn('1 bac de toner usagé presque plein', page.inner_text('.pl-body'))
+        self.assertEqual(page.locator('.pl .is-warning b').first.inner_text(), '7 %')
         self.assertNotEqual(page.locator('.pr-bar.cyan u').evaluate('e => e.style.width'), '')
         self.assertEqual(page.problems, [])
         page.context.close()

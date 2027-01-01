@@ -35,8 +35,8 @@ sudo ./install.sh --precheck            # ajouter --plugin pour la version plugi
 ```
 
 Le logiciel lit la base de LibreNMS toutes les 5 minutes, au rythme de ses relevés : il ne parle à aucun switch. Seul
-LibreNMS le fait : pour l'état PoE et les programmes des serveurs (`lnms snmp:walk`, lecture seule, réglages `POE` et
-`PROGRAMS`), pendant une boucle pour quelques ports (`lnms snmp:get`, lecture seule, réglage `LOOP_WATCH`), et quand un
+LibreNMS le fait : pour l'état PoE, les programmes des serveurs et le compteur de pages des imprimantes (`lnms snmp:walk`, lecture
+seule, réglages `POE`, `PROGRAMS` et `PAGE_COUNTERS`), pendant une boucle pour quelques ports (`lnms snmp:get`, lecture seule, réglage `LOOP_WATCH`), et quand un
 administrateur le demande
 (« Rafraîchir les MAC », [Maintenance LibreNMS](#maintenance-librenms)).
 
@@ -347,6 +347,7 @@ passer un vrai problème.
 | Disque presque plein (orange, rouge) | 95 %, 98 % | 90 %, 97 % | 80 %, 95 % |
 | Température d'un switch (orange, rouge) | 70 °C, 80 °C | 65 °C, 75 °C | 60 °C, 70 °C |
 | Encre ou toner restant | 5 % | 10 % | 20 % |
+| Place restante dans le bac de toner usagé | 5 % | 10 % | 20 % |
 | Programme arrêté | 30 minutes | 10 minutes | 5 minutes |
 
 Une limite propre à un appareil passe avant le curseur : celle que LibreNMS connaît pour un onduleur ou un switch, ou le délai choisi sur la
@@ -377,6 +378,50 @@ et ses logiciels installés, lus par LibreNMS en SNMP, sans agent à installer. 
 ![Programmes surveillés d'un serveur](captures/programmes.png)
 
 ![Choisir quoi surveiller](captures/programmes-choix.png)
+
+### Refacturer les copies
+
+**Équipements › Imprimantes › Relevé des copies** compte les pages faites par chaque imprimante entre deux dates, site par site.
+
+1. Choisir la période : « Ce mois-ci », « Le mois dernier », « Cette année », ou deux dates.
+2. Écrire le prix d'une page en noir et blanc et en couleur. Le montant se calcule tout seul. Le prix choisi par un administrateur est gardé
+   pour tout le monde.
+3. Choisir un site ou une seule imprimante, puis **Imprimer ou PDF**, **Excel** ou **CSV**.
+
+Pour une seule imprimante, sa fiche a aussi un bouton **Imprimer les compteurs** : choisir la période à côté, le papier sort avec les compteurs, les
+pages et le coût, aux prix écrits dans le relevé.
+
+Sous chaque nombre, le compteur du début et celui de la fin permettent de vérifier sur l'écran de l'imprimante.
+
+- **D'où viennent les chiffres** : des compteurs de l'imprimante elle-même, lus par LibreNMS en SNMP environ une fois par heure. LibrePulse garde
+  le dernier relevé de chaque jour pendant 400 jours, puis celui de la fin de chaque mois pendant trois ans.
+- **Rien avant l'installation** : une imprimante ne dit pas ce qu'elle avait compté le mois dernier. La mention « compté depuis le… » signale
+  une période commencée avant le premier relevé.
+- **Noir et couleur** : chaque marque les compte à sa façon. LibrePulse les montre seulement quand leur somme retombe sur le total ; sinon,
+  l'imprimante n'a que son total et aucun montant.
+- **Couleur faible** : des pages avec très peu de couleur, que certaines marques comptent à part. Laissé vide, son prix est celui de la couleur :
+  regarder le contrat de location.
+- **Le site** est celui du switch où l'imprimante est branchée. Si LibreNMS connaît le lieu des imprimantes, « Regrouper par » permet de l'utiliser.
+- **Imprimante remplacée** : un compteur qui recule, ou un autre numéro de série, commence un nouveau compte. Les pages des deux sont additionnées.
+- **Qui a imprimé** n'est pas connu : les compteurs sont ceux de la machine, pas des personnes.
+
+### Suivre les pièces d'usure des imprimantes
+
+**Équipements › Imprimantes** montre une imprimante par ligne, celles à traiter en premier. Rouge : il faut y aller. Orange : à prévoir. Vert :
+tout va bien. Gris : suivie par ping, sans niveaux. Chaque dessin est rempli selon ce qu'il reste. Un clic agrandit la ligne : noms complets,
+messages de l'imprimante, compteur de pages, port du switch. Les boutons du haut ne gardent que les imprimantes hors réseau, avec un toner bas,
+sans papier, ou avec une pièce d'usure à changer, bientôt à changer ou à vérifier. Un bouton n'apparaît que s'il y a quelque chose à montrer.
+
+**Équipements › Imprimantes › Pièces d'usure** réunit les tambours, fours, courroies, rouleaux, kits d'entretien et bacs de toner usagé.
+
+- **En rouge, en premier** : les imprimantes avec une pièce à changer ou en panne. Elles sont aussi « à surveiller » dans Équipements.
+- **En orange** : une pièce à prévoir bientôt (10 % ou moins).
+- **À vérifier** : l'imprimante donne un chiffre très bas sans dire si la pièce est usée ou neuve. Regarder son écran ou sa page web. LibrePulse
+  tranche seul quand le chiffre a bougé.
+- **Par type de pièce** : combien en commander. **Imprimer ou PDF**, **Excel** ou **CSV** sortent le rapport, pour tous les sites ou un seul.
+
+« Ce que dit l'imprimante » est le message affiché sur son écran, dans sa langue, relu environ une fois par heure. Toutes les marques ne donnent pas
+toutes leurs pièces : une imprimante sans information est listée en bas de la page.
 
 ### Tableaux de bord par utilisateur
 
@@ -523,6 +568,7 @@ redémarrer. Les principales clés :
 | `END_DEVICE_NEIGHBOURS` | début des noms LLDP/CDP d'appareils qui ne sont pas des équipements réseau |
 | `POE`, `POE_MINUTES` | lecture de l'état PoE par LibreNMS, et son intervalle |
 | `PROGRAMS` | lecture des services, processus et logiciels des serveurs par LibreNMS (`no` : rien n'est lu ni surveillé) |
+| `PAGE_COUNTERS` | lecture du compteur de pages des imprimantes par LibreNMS, environ une fois par heure (`no` : rien n'est lu, l'historique reste) |
 | `BROADCAST_STORM` | broadcast reçu par un port, en paquets par seconde, à partir duquel une boucle est suspectée (1000 par défaut) ; un port d'ordinaire calme est signalé dès 30 % de cette valeur (300), s'il reçoit au moins 20 fois son habitude ; plus simple : Paramètres › Seuils d'alerte, qui passe avant cette clé |
 | `LOOP_WATCH` | pendant une boucle probable, lire en SNMP toutes les 15 secondes les ports par où elle passe (`yes` par défaut) |
 | `UNUSED_DAYS` | nombre de jours après lequel un port éteint est compté inutilisé |

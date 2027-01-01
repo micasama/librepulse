@@ -13,7 +13,7 @@
 <div class="topbar"><a class="back-to-page" href="../">← Retour à LibrePulse</a></div>
 <header><div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 12h.01M10 12h.01M14 12h.01M18 12h.01"/></svg></div><div><h1>Guide</h1><p>Installation, utilisation, configuration, sécurité · version 3.3.1</p></div></header>
 <div class="layout">
-<nav><a class="n2" href="#g-guide-de-librepulse">Guide de LibrePulse</a><a class="n2" href="#g-avant-de-commencer">Avant de commencer</a><a class="n2" href="#g-installer">Installer</a><a class="n3" href="#g-ou-en-plugin-librenms">Ou en plugin LibreNMS</a><a class="n2" href="#g-vérifier">Vérifier</a><a class="n2" href="#g-reprendre-les-réglages-de-la-210">Reprendre les réglages de la 2.10</a><a class="n2" href="#g-utiliser-la-page">Utiliser la page</a><a class="n3" href="#g-santé-du-réseau">Santé du réseau</a><a class="n3" href="#g-ignorer-une-alerte-ou-un-port">Ignorer une alerte ou un port</a><a class="n3" href="#g-régler-les-seuils-dalerte">Régler les seuils d&#x27;alerte</a><a class="n3" href="#g-surveiller-les-programmes-dun-serveur">Surveiller les programmes d&#x27;un serveur</a><a class="n3" href="#g-tableaux-de-bord-par-utilisateur">Tableaux de bord par utilisateur</a><a class="n3" href="#g-mode-tv">Mode TV</a><a class="n3" href="#g-alertes-de-sécurité-et-actualités">Alertes de sécurité et actualités</a><a class="n2" href="#g-maintenance-librenms">Maintenance LibreNMS</a><a class="n2" href="#g-configuration">Configuration</a><a class="n2" href="#g-carte-switchs-de-bureau">Carte « Switchs de bureau »</a><a class="n2" href="#g-sauvegardes">Sauvegardes</a><a class="n2" href="#g-mettre-à-jour-désinstaller">Mettre à jour, désinstaller</a><a class="n3" href="#g-mettre-à-jour-depuis-la-page">Mettre à jour depuis la page</a><a class="n3" href="#g-mettre-à-jour-à-la-main">Mettre à jour à la main</a><a class="n3" href="#g-désinstaller">Désinstaller</a><a class="n2" href="#g-dépannage">Dépannage</a><a class="n2" href="#g-tests-et-contributions">Tests et contributions</a><a class="n2" href="#f-fiche-technique">Fiche technique</a><a class="n2" href="#f-compatibilité">Compatibilité</a><a class="n2" href="#f-qui-peut-faire-quoi">Qui peut faire quoi</a><a class="n2" href="#f-ce-quil-lit-ce-quil-écrit">Ce qu&#x27;il lit, ce qu&#x27;il écrit</a><a class="n2" href="#f-flux-réseau">Flux réseau</a><a class="n2" href="#f-équipements-reconnus">Équipements reconnus</a><a class="n2" href="#f-maintenance-librenms">Maintenance LibreNMS</a><a class="n2" href="#f-sur-le-serveur">Sur le serveur</a><a class="n2" href="#n-notice-librepulse-en-plugin-sur-un-librenms-en-service">Notice : LibrePulse en plugin sur un LibreNMS en service</a><a class="n2" href="#n-ce-que-librepulse-fait-et-ne-fait-pas">Ce que LibrePulse fait, et ne fait pas</a><a class="n2" href="#n-avant">Avant</a><a class="n2" href="#n-1-vérifier-sans-rien-installer">1. Vérifier sans rien installer</a><a class="n2" href="#n-2-installer">2. Installer</a><a class="n2" href="#n-3-contrôler">3. Contrôler</a><a class="n2" href="#n-4-donner-accès">4. Donner accès</a><a class="n2" href="#n-mettre-à-jour-une-version-déjà-installée">Mettre à jour une version déjà installée</a><a class="n2" href="#n-couper-ou-retirer">Couper ou retirer</a><a class="n2" href="#n-si-un-modèle-de-switch-est-mal-dessiné">Si un modèle de switch est mal dessiné</a><a class="n2" href="#installation-installation">Installation</a><a class="n2" href="#installation-minimum-versions">Minimum versions</a><a class="n2" href="#installation-install">Install</a><a class="n2" href="#installation-update">Update</a><a class="n2" href="#installation-as-a-librenms-plugin">As a LibreNMS plugin</a><a class="n2" href="#installation-where-things-go">Where things go</a><a class="n2" href="#installation-what-changes-in-librenms">What changes in LibreNMS</a><a class="n2" href="#installation-access">Access</a><a class="n2" href="#installation-settings-of-version-210">Settings of version 2.10</a><a class="n2" href="#installation-uninstall">Uninstall</a><a class="n2" href="#installation-lab">Lab</a><a class="n2" href="#h-historique-des-versions">Historique des versions</a><a class="n2" href="#h-332-en-préparation">3.3.2 — en préparation</a><a class="n2" href="#h-331-30122026">3.3.1 — 30/12/2026</a><a class="n2" href="#h-330-29122026">3.3.0 — 29/12/2026</a><a class="n2" href="#h-321-28122026">3.2.1 — 28/12/2026</a><a class="n2" href="#h-320-28122026">3.2.0 — 28/12/2026</a><a class="n2" href="#h-311-27122026">3.1.1 — 27/12/2026</a><a class="n2" href="#h-310-27122026">3.1.0 — 27/12/2026</a><a class="n2" href="#h-304-22122026">3.0.4 — 22/12/2026</a><a class="n2" href="#h-303-19122026">3.0.3 — 19/12/2026</a><a class="n2" href="#h-302-19122026">3.0.2 — 19/12/2026</a><a class="n2" href="#h-301-18122026">3.0.1 — 18/12/2026</a><a class="n2" href="#h-300-18122026">3.0.0 — 18/12/2026</a><a class="n2" href="#h-2101-13122026">2.10.1 — 13/12/2026</a><a class="n2" href="#h-2100-12122026">2.10.0 — 12/12/2026</a><a class="n2" href="#h-292-12122026">2.9.2 — 12/12/2026</a><a class="n2" href="#h-291-12122026">2.9.1 — 12/12/2026</a><a class="n2" href="#h-290-12122026">2.9.0 — 12/12/2026</a><a class="n2" href="#h-283-12122026">2.8.3 — 12/12/2026</a><a class="n2" href="#h-282-11122026">2.8.2 — 11/12/2026</a><a class="n2" href="#h-281-11122026">2.8.1 — 11/12/2026</a><a class="n2" href="#h-280-11122026">2.8.0 — 11/12/2026</a><a class="n2" href="#h-271-11122026">2.7.1 — 11/12/2026</a><a class="n2" href="#h-270-11122026">2.7.0 — 11/12/2026</a><a class="n2" href="#h-266-11122026">2.6.6 — 11/12/2026</a><a class="n2" href="#h-265-11122026">2.6.5 — 11/12/2026</a><a class="n2" href="#h-264-11122026">2.6.4 — 11/12/2026</a><a class="n2" href="#h-263-11122026">2.6.3 — 11/12/2026</a><a class="n2" href="#h-262-11122026">2.6.2 — 11/12/2026</a><a class="n2" href="#h-261-11122026">2.6.1 — 11/12/2026</a><a class="n2" href="#h-260-11122026">2.6.0 — 11/12/2026</a><a class="n2" href="#h-251-11122026">2.5.1 — 11/12/2026</a><a class="n2" href="#h-250-11122026">2.5.0 — 11/12/2026</a><a class="n2" href="#h-248-11122026">2.4.8 — 11/12/2026</a><a class="n2" href="#h-247-11122026">2.4.7 — 11/12/2026</a><a class="n2" href="#h-246-11122026">2.4.6 — 11/12/2026</a><a class="n2" href="#h-245-11122026">2.4.5 — 11/12/2026</a><a class="n2" href="#h-244-11122026">2.4.4 — 11/12/2026</a><a class="n2" href="#h-243-11122026">2.4.3 — 11/12/2026</a><a class="n2" href="#h-242-10122026">2.4.2 — 10/12/2026</a><a class="n2" href="#h-241-10122026">2.4.1 — 10/12/2026</a><a class="n2" href="#h-240-10122026">2.4.0 — 10/12/2026</a><a class="n2" href="#h-232-10122026">2.3.2 — 10/12/2026</a><a class="n2" href="#h-231-10122026">2.3.1 — 10/12/2026</a><a class="n2" href="#h-230-10122026">2.3.0 — 10/12/2026</a><a class="n2" href="#h-221-10122026">2.2.1 — 10/12/2026</a><a class="n2" href="#h-220-10122026">2.2.0 — 10/12/2026</a><a class="n2" href="#h-211-10122026">2.1.1 — 10/12/2026</a><a class="n2" href="#h-210-10122026">2.1.0 — 10/12/2026</a><a class="n2" href="#h-200-10122026">2.0.0 — 10/12/2026</a><a class="n2" href="#h-1x-décembre-2026-version-interne">1.x — décembre 2026 (version interne)</a></nav>
+<nav><a class="n2" href="#g-guide-de-librepulse">Guide de LibrePulse</a><a class="n2" href="#g-avant-de-commencer">Avant de commencer</a><a class="n2" href="#g-installer">Installer</a><a class="n3" href="#g-ou-en-plugin-librenms">Ou en plugin LibreNMS</a><a class="n2" href="#g-vérifier">Vérifier</a><a class="n2" href="#g-reprendre-les-réglages-de-la-210">Reprendre les réglages de la 2.10</a><a class="n2" href="#g-utiliser-la-page">Utiliser la page</a><a class="n3" href="#g-santé-du-réseau">Santé du réseau</a><a class="n3" href="#g-ignorer-une-alerte-ou-un-port">Ignorer une alerte ou un port</a><a class="n3" href="#g-régler-les-seuils-dalerte">Régler les seuils d&#x27;alerte</a><a class="n3" href="#g-surveiller-les-programmes-dun-serveur">Surveiller les programmes d&#x27;un serveur</a><a class="n3" href="#g-refacturer-les-copies">Refacturer les copies</a><a class="n3" href="#g-suivre-les-pièces-dusure-des-imprimantes">Suivre les pièces d&#x27;usure des imprimantes</a><a class="n3" href="#g-tableaux-de-bord-par-utilisateur">Tableaux de bord par utilisateur</a><a class="n3" href="#g-mode-tv">Mode TV</a><a class="n3" href="#g-alertes-de-sécurité-et-actualités">Alertes de sécurité et actualités</a><a class="n2" href="#g-maintenance-librenms">Maintenance LibreNMS</a><a class="n2" href="#g-configuration">Configuration</a><a class="n2" href="#g-carte-switchs-de-bureau">Carte « Switchs de bureau »</a><a class="n2" href="#g-sauvegardes">Sauvegardes</a><a class="n2" href="#g-mettre-à-jour-désinstaller">Mettre à jour, désinstaller</a><a class="n3" href="#g-mettre-à-jour-depuis-la-page">Mettre à jour depuis la page</a><a class="n3" href="#g-mettre-à-jour-à-la-main">Mettre à jour à la main</a><a class="n3" href="#g-désinstaller">Désinstaller</a><a class="n2" href="#g-dépannage">Dépannage</a><a class="n2" href="#g-tests-et-contributions">Tests et contributions</a><a class="n2" href="#f-fiche-technique">Fiche technique</a><a class="n2" href="#f-compatibilité">Compatibilité</a><a class="n2" href="#f-qui-peut-faire-quoi">Qui peut faire quoi</a><a class="n2" href="#f-ce-quil-lit-ce-quil-écrit">Ce qu&#x27;il lit, ce qu&#x27;il écrit</a><a class="n2" href="#f-flux-réseau">Flux réseau</a><a class="n2" href="#f-équipements-reconnus">Équipements reconnus</a><a class="n2" href="#f-maintenance-librenms">Maintenance LibreNMS</a><a class="n2" href="#f-sur-le-serveur">Sur le serveur</a><a class="n2" href="#n-notice-librepulse-en-plugin-sur-un-librenms-en-service">Notice : LibrePulse en plugin sur un LibreNMS en service</a><a class="n2" href="#n-ce-que-librepulse-fait-et-ne-fait-pas">Ce que LibrePulse fait, et ne fait pas</a><a class="n2" href="#n-avant">Avant</a><a class="n2" href="#n-1-vérifier-sans-rien-installer">1. Vérifier sans rien installer</a><a class="n2" href="#n-2-installer">2. Installer</a><a class="n2" href="#n-3-contrôler">3. Contrôler</a><a class="n2" href="#n-4-donner-accès">4. Donner accès</a><a class="n2" href="#n-mettre-à-jour-une-version-déjà-installée">Mettre à jour une version déjà installée</a><a class="n2" href="#n-couper-ou-retirer">Couper ou retirer</a><a class="n2" href="#n-si-un-modèle-de-switch-est-mal-dessiné">Si un modèle de switch est mal dessiné</a><a class="n2" href="#installation-installation">Installation</a><a class="n2" href="#installation-minimum-versions">Minimum versions</a><a class="n2" href="#installation-install">Install</a><a class="n2" href="#installation-update">Update</a><a class="n2" href="#installation-as-a-librenms-plugin">As a LibreNMS plugin</a><a class="n2" href="#installation-where-things-go">Where things go</a><a class="n2" href="#installation-what-changes-in-librenms">What changes in LibreNMS</a><a class="n2" href="#installation-access">Access</a><a class="n2" href="#installation-settings-of-version-210">Settings of version 2.10</a><a class="n2" href="#installation-uninstall">Uninstall</a><a class="n2" href="#installation-lab">Lab</a><a class="n2" href="#h-historique-des-versions">Historique des versions</a><a class="n2" href="#h-332-en-préparation">3.3.2 — en préparation</a><a class="n2" href="#h-331-30122026">3.3.1 — 30/12/2026</a><a class="n2" href="#h-330-29122026">3.3.0 — 29/12/2026</a><a class="n2" href="#h-321-28122026">3.2.1 — 28/12/2026</a><a class="n2" href="#h-320-28122026">3.2.0 — 28/12/2026</a><a class="n2" href="#h-311-27122026">3.1.1 — 27/12/2026</a><a class="n2" href="#h-310-27122026">3.1.0 — 27/12/2026</a><a class="n2" href="#h-304-22122026">3.0.4 — 22/12/2026</a><a class="n2" href="#h-303-19122026">3.0.3 — 19/12/2026</a><a class="n2" href="#h-302-19122026">3.0.2 — 19/12/2026</a><a class="n2" href="#h-301-18122026">3.0.1 — 18/12/2026</a><a class="n2" href="#h-300-18122026">3.0.0 — 18/12/2026</a><a class="n2" href="#h-2101-13122026">2.10.1 — 13/12/2026</a><a class="n2" href="#h-2100-12122026">2.10.0 — 12/12/2026</a><a class="n2" href="#h-292-12122026">2.9.2 — 12/12/2026</a><a class="n2" href="#h-291-12122026">2.9.1 — 12/12/2026</a><a class="n2" href="#h-290-12122026">2.9.0 — 12/12/2026</a><a class="n2" href="#h-283-12122026">2.8.3 — 12/12/2026</a><a class="n2" href="#h-282-11122026">2.8.2 — 11/12/2026</a><a class="n2" href="#h-281-11122026">2.8.1 — 11/12/2026</a><a class="n2" href="#h-280-11122026">2.8.0 — 11/12/2026</a><a class="n2" href="#h-271-11122026">2.7.1 — 11/12/2026</a><a class="n2" href="#h-270-11122026">2.7.0 — 11/12/2026</a><a class="n2" href="#h-266-11122026">2.6.6 — 11/12/2026</a><a class="n2" href="#h-265-11122026">2.6.5 — 11/12/2026</a><a class="n2" href="#h-264-11122026">2.6.4 — 11/12/2026</a><a class="n2" href="#h-263-11122026">2.6.3 — 11/12/2026</a><a class="n2" href="#h-262-11122026">2.6.2 — 11/12/2026</a><a class="n2" href="#h-261-11122026">2.6.1 — 11/12/2026</a><a class="n2" href="#h-260-11122026">2.6.0 — 11/12/2026</a><a class="n2" href="#h-251-11122026">2.5.1 — 11/12/2026</a><a class="n2" href="#h-250-11122026">2.5.0 — 11/12/2026</a><a class="n2" href="#h-248-11122026">2.4.8 — 11/12/2026</a><a class="n2" href="#h-247-11122026">2.4.7 — 11/12/2026</a><a class="n2" href="#h-246-11122026">2.4.6 — 11/12/2026</a><a class="n2" href="#h-245-11122026">2.4.5 — 11/12/2026</a><a class="n2" href="#h-244-11122026">2.4.4 — 11/12/2026</a><a class="n2" href="#h-243-11122026">2.4.3 — 11/12/2026</a><a class="n2" href="#h-242-10122026">2.4.2 — 10/12/2026</a><a class="n2" href="#h-241-10122026">2.4.1 — 10/12/2026</a><a class="n2" href="#h-240-10122026">2.4.0 — 10/12/2026</a><a class="n2" href="#h-232-10122026">2.3.2 — 10/12/2026</a><a class="n2" href="#h-231-10122026">2.3.1 — 10/12/2026</a><a class="n2" href="#h-230-10122026">2.3.0 — 10/12/2026</a><a class="n2" href="#h-221-10122026">2.2.1 — 10/12/2026</a><a class="n2" href="#h-220-10122026">2.2.0 — 10/12/2026</a><a class="n2" href="#h-211-10122026">2.1.1 — 10/12/2026</a><a class="n2" href="#h-210-10122026">2.1.0 — 10/12/2026</a><a class="n2" href="#h-200-10122026">2.0.0 — 10/12/2026</a><a class="n2" href="#h-1x-décembre-2026-version-interne">1.x — décembre 2026 (version interne)</a></nav>
 <main><section id="guide"><h1 id="g-guide-de-librepulse">Guide de LibrePulse</h1>
 <p>Installer sur un LibreNMS déjà en service : la <a href="#notice">notice courte</a> suffit.
 Ce guide couvre le reste : installation, reprise des réglages de la 2.10, utilisation de la page, configuration,
@@ -43,8 +43,8 @@ rien y changer :</p>
 <pre><code class="language-sh">sudo ./install.sh --precheck            # ajouter --plugin pour la version plugin
 </code></pre>
 <p>Le logiciel lit la base de LibreNMS toutes les 5 minutes, au rythme de ses relevés : il ne parle à aucun switch. Seul
-LibreNMS le fait : pour l'état PoE et les programmes des serveurs (<code>lnms snmp:walk</code>, lecture seule, réglages <code>POE</code> et
-<code>PROGRAMS</code>), pendant une boucle pour quelques ports (<code>lnms snmp:get</code>, lecture seule, réglage <code>LOOP_WATCH</code>), et quand un
+LibreNMS le fait : pour l'état PoE, les programmes des serveurs et le compteur de pages des imprimantes (<code>lnms snmp:walk</code>, lecture
+seule, réglages <code>POE</code>, <code>PROGRAMS</code> et <code>PAGE_COUNTERS</code>), pendant une boucle pour quelques ports (<code>lnms snmp:get</code>, lecture seule, réglage <code>LOOP_WATCH</code>), et quand un
 administrateur le demande
 (« Rafraîchir les MAC », <a href="#g-maintenance-librenms">Maintenance LibreNMS</a>).</p>
 <h2 id="g-installer">Installer</h2>
@@ -543,6 +543,12 @@ passer un vrai problème.</p>
 <td>20 %</td>
 </tr>
 <tr>
+<td>Place restante dans le bac de toner usagé</td>
+<td>5 %</td>
+<td>10 %</td>
+<td>20 %</td>
+</tr>
+<tr>
 <td>Programme arrêté</td>
 <td>30 minutes</td>
 <td>10 minutes</td>
@@ -593,6 +599,45 @@ et ses logiciels installés, lus par LibreNMS en SNMP, sans agent à installer. 
 </ul>
 <p><img alt="Programmes surveillés d'un serveur" src="captures/programmes.png"></p>
 <p><img alt="Choisir quoi surveiller" src="captures/programmes-choix.png"></p>
+<h3 id="g-refacturer-les-copies">Refacturer les copies</h3>
+<p><strong>Équipements › Imprimantes › Relevé des copies</strong> compte les pages faites par chaque imprimante entre deux dates, site par site.</p>
+<ol>
+<li>Choisir la période : « Ce mois-ci », « Le mois dernier », « Cette année », ou deux dates.</li>
+<li>Écrire le prix d'une page en noir et blanc et en couleur. Le montant se calcule tout seul. Le prix choisi par un administrateur est gardé
+   pour tout le monde.</li>
+<li>Choisir un site ou une seule imprimante, puis <strong>Imprimer ou PDF</strong>, <strong>Excel</strong> ou <strong>CSV</strong>.</li>
+</ol>
+<p>Pour une seule imprimante, sa fiche a aussi un bouton <strong>Imprimer les compteurs</strong> : choisir la période à côté, le papier sort avec les compteurs, les
+pages et le coût, aux prix écrits dans le relevé.</p>
+<p>Sous chaque nombre, le compteur du début et celui de la fin permettent de vérifier sur l'écran de l'imprimante.</p>
+<ul>
+<li><strong>D'où viennent les chiffres</strong> : des compteurs de l'imprimante elle-même, lus par LibreNMS en SNMP environ une fois par heure. LibrePulse garde
+  le dernier relevé de chaque jour pendant 400 jours, puis celui de la fin de chaque mois pendant trois ans.</li>
+<li><strong>Rien avant l'installation</strong> : une imprimante ne dit pas ce qu'elle avait compté le mois dernier. La mention « compté depuis le… » signale
+  une période commencée avant le premier relevé.</li>
+<li><strong>Noir et couleur</strong> : chaque marque les compte à sa façon. LibrePulse les montre seulement quand leur somme retombe sur le total ; sinon,
+  l'imprimante n'a que son total et aucun montant.</li>
+<li><strong>Couleur faible</strong> : des pages avec très peu de couleur, que certaines marques comptent à part. Laissé vide, son prix est celui de la couleur :
+  regarder le contrat de location.</li>
+<li><strong>Le site</strong> est celui du switch où l'imprimante est branchée. Si LibreNMS connaît le lieu des imprimantes, « Regrouper par » permet de l'utiliser.</li>
+<li><strong>Imprimante remplacée</strong> : un compteur qui recule, ou un autre numéro de série, commence un nouveau compte. Les pages des deux sont additionnées.</li>
+<li><strong>Qui a imprimé</strong> n'est pas connu : les compteurs sont ceux de la machine, pas des personnes.</li>
+</ul>
+<h3 id="g-suivre-les-pièces-dusure-des-imprimantes">Suivre les pièces d'usure des imprimantes</h3>
+<p><strong>Équipements › Imprimantes</strong> montre une imprimante par ligne, celles à traiter en premier. Rouge : il faut y aller. Orange : à prévoir. Vert :
+tout va bien. Gris : suivie par ping, sans niveaux. Chaque dessin est rempli selon ce qu'il reste. Un clic agrandit la ligne : noms complets,
+messages de l'imprimante, compteur de pages, port du switch. Les boutons du haut ne gardent que les imprimantes hors réseau, avec un toner bas,
+sans papier, ou avec une pièce d'usure à changer, bientôt à changer ou à vérifier. Un bouton n'apparaît que s'il y a quelque chose à montrer.</p>
+<p><strong>Équipements › Imprimantes › Pièces d'usure</strong> réunit les tambours, fours, courroies, rouleaux, kits d'entretien et bacs de toner usagé.</p>
+<ul>
+<li><strong>En rouge, en premier</strong> : les imprimantes avec une pièce à changer ou en panne. Elles sont aussi « à surveiller » dans Équipements.</li>
+<li><strong>En orange</strong> : une pièce à prévoir bientôt (10 % ou moins).</li>
+<li><strong>À vérifier</strong> : l'imprimante donne un chiffre très bas sans dire si la pièce est usée ou neuve. Regarder son écran ou sa page web. LibrePulse
+  tranche seul quand le chiffre a bougé.</li>
+<li><strong>Par type de pièce</strong> : combien en commander. <strong>Imprimer ou PDF</strong>, <strong>Excel</strong> ou <strong>CSV</strong> sortent le rapport, pour tous les sites ou un seul.</li>
+</ul>
+<p>« Ce que dit l'imprimante » est le message affiché sur son écran, dans sa langue, relu environ une fois par heure. Toutes les marques ne donnent pas
+toutes leurs pièces : une imprimante sans information est listée en bas de la page.</p>
 <h3 id="g-tableaux-de-bord-par-utilisateur">Tableaux de bord par utilisateur</h3>
 <p><img alt="Mon tableau de bord" src="captures/tableaux.png"></p>
 <p>Chacun se connecte avec son compte LibreNMS et retrouve son accueil sur tous ses postes. Le bouton à côté de la recherche
@@ -830,6 +875,10 @@ redémarrer. Les principales clés :</p>
 <tr>
 <td><code>PROGRAMS</code></td>
 <td>lecture des services, processus et logiciels des serveurs par LibreNMS (<code>no</code> : rien n'est lu ni surveillé)</td>
+</tr>
+<tr>
+<td><code>PAGE_COUNTERS</code></td>
+<td>lecture du compteur de pages des imprimantes par LibreNMS, environ une fois par heure (<code>no</code> : rien n'est lu, l'historique reste)</td>
 </tr>
 <tr>
 <td><code>BROADCAST_STORM</code></td>
@@ -1193,6 +1242,11 @@ accès de plus à celui qui le regarde.</p>
 <td>toutes les 15 secondes pendant une boucle probable, jamais sinon</td>
 </tr>
 <tr>
+<td>Imprimantes, en SNMP, par LibreNMS lui-même</td>
+<td>compteur de pages, pièces d'usure et alertes de l'écran (<code>PAGE_COUNTERS = no</code> pour couper)</td>
+<td>environ une fois par heure, 20 imprimantes au plus par collecte</td>
+</tr>
+<tr>
 <td>Serveurs, en SNMP, par LibreNMS lui-même</td>
 <td>services Windows, processus, logiciels (<code>PROGRAMS = no</code> pour couper)</td>
 <td>liste une fois par jour ; programmes surveillés à chaque collecte</td>
@@ -1317,7 +1371,7 @@ pas arrêté. Résumé en une page : <a href="#fiche">fiche technique</a>. Le d�
 <li>Il ne se connecte à aucun équipement et ne change la configuration d'aucun équipement. Les commandes affichées dans la
   fiche d'un port sont à copier à la main.</li>
 <li>Lectures sur le réseau : l'état PoE (<code>POE = no</code> dans les réglages la coupe), les services, processus et logiciels des
-  serveurs (<code>PROGRAMS = no</code>), et pendant une boucle le broadcast des quelques ports où elle passe (<code>LOOP_WATCH = no</code>),
+  serveurs (<code>PROGRAMS = no</code>), le compteur de pages et les pièces d'usure des imprimantes (<code>PAGE_COUNTERS = no</code>), et pendant une boucle le broadcast des quelques ports où elle passe (<code>LOOP_WATCH = no</code>),
   demandés par LibreNMS lui-même en SNMP ; et le DNS inverse des adresses vues.</li>
 <li>Sur demande d'un administrateur seulement, <strong>Paramètres › Maintenance LibreNMS</strong> fait tester, réinterroger ou redécouvrir
   un switch par LibreNMS, comme en ligne de commande.</li>
@@ -1713,6 +1767,25 @@ over a 3.0.3: each time, files, web server settings and database rights were tho
 <ul>
 <li><strong>Vignette « Réorganisations du réseau »</strong> : elle se retire avec « Organiser » (×) et ne revient plus toute seule. Pour la revoir, ajoutez-la
   de nouveau. L'alerte reste dans « À traiter maintenant ».</li>
+<li><strong>Bac de toner usagé</strong> : une alerte orange prévient quand le bac d'une imprimante est presque plein (10 % de place restante), avant qu'elle
+  s'arrête. Le seuil se règle dans Paramètres › Seuils d'alerte. Certaines imprimantes comptent à l'envers : LibrePulse le comprend en voyant le
+  chiffre bouger ; avant cela, une alerte peut être fausse et « Ignorer » la retire. Il faut que LibreNMS lise les consommables de l'imprimante (SNMP).</li>
+<li><strong>Où est l'imprimante</strong> : sa fiche montre l'entité du switch où elle est branchée, et le lieu noté dans LibreNMS ou avec « Modifier », même si
+  LibreNMS ne la suit que par ping.</li>
+<li><strong>Compteur de pages</strong> : la fiche d'une imprimante montre ses pages en noir et blanc, en couleur et au total, avec celles du mois. Le noir et la
+  couleur sont lus sur les Toshiba, Canon, Konica Minolta, Sharp, Lexmark, Brother, HP et Xerox, et affichés seulement si leur somme retombe
+  sur le total ; les autres marques donnent leur total. <code>PAGE_COUNTERS = no</code> dans <code>librepulse.conf</code> coupe cette lecture.</li>
+<li><strong>Relevé des copies</strong> (Équipements › Imprimantes) : les pages faites entre deux dates, site par site, avec le prix d'une page. À imprimer, ou à
+  exporter en Excel ou en CSV, pour refacturer. LibrePulse garde un relevé par jour à partir de l'installation : il n'y a rien avant.</li>
+<li><strong>Imprimer les compteurs</strong> : un bouton sur la fiche d'une imprimante sort ses compteurs, ses pages et leur coût, pour ce mois-ci, le mois dernier
+  ou cette année. Le relevé des copies peut aussi ne garder qu'une imprimante, pour le papier, l'Excel et le CSV.</li>
+<li><strong>Liste des imprimantes</strong> : une par ligne, avec le logo de la marque, le réseau, ce qui ne va pas, et en couleur ce qu'il reste de toner, de
+  papier, de place dans le bac de toner usagé et de vie aux pièces d'usure. Celles à traiter viennent en premier, et un clic agrandit la ligne.
+  Des filtres ne gardent que celles hors réseau, avec un toner bas, ou une pièce d'usure à changer, bientôt à changer ou à vérifier.</li>
+<li><strong>Pièces d'usure</strong> (Équipements › Imprimantes) : tambours, fours, courroies, rouleaux, kits et bacs de toner usagé de toutes les imprimantes.
+  Celles qui ont une pièce à changer ou en panne passent en premier, en rouge, et sont signalées « à surveiller ». À imprimer, ou à exporter en
+  Excel ou en CSV, avec le nombre de pièces à commander par type. LibrePulse croise les niveaux de LibreNMS avec les messages affichés par
+  l'imprimante. Un niveau très bas que rien n'explique est « à vérifier », sans alerte : les marques ne comptent pas toutes dans le même sens.</li>
 </ul>
 <h2 id="h-331-30122026">3.3.1 — 30/12/2026</h2>
 <p><strong>Nouveau</strong></p>

@@ -24,3 +24,16 @@ tr.total td { font-weight: 700; background: #e2e8f0; }
 .checkup-point.fix { border-left-color: #b91c1c; } .checkup-point.improve { border-left-color: #a16207; }
 .checkup-point h3 { margin: 0; font-size: 11px; break-after: avoid; } .checkup-point p { margin: 3px 0; } .checkup-point .where { color: #475569; }
 .checkup-point ol { margin: 3px 0; padding-left: 16px; } .checkup-point code { font: 8.5px ui-monospace, Consolas, monospace; }
+/* report of the copies: A4 upright */
+@page copies { size: A4 portrait; margin: 12mm 11mm; }
+.copies { page: copies; font-size: 11px; line-height: 1.4; }
+.copies .head { justify-content: space-between; padding-bottom: 8px; margin-bottom: 12px; } .copies .head h1 { font-size: 19px; } .copies .right { text-align: right; }
+.copies th { font-size: 11px; padding: 5px 7px; } .copies td, .copies tr:nth-child(even) td { padding: 5px 7px; background: none; } .copies .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.copies small { display: block; color: #64748b; font-size: 9px; } .copies small.remark { color: #a16207; }
+.copies tr.site td { font-weight: 700; color: #1e3a8a; padding-top: 12px; break-after: avoid; } .copies tr.sub td { background: #eff6ff; font-weight: 600; }
+.copies tfoot { display: table-row-group; } .copies tfoot td { font-weight: 700; font-size: 13px; border-top: 2px solid #1e3a8a; padding-top: 8px; }
+.copies .note { font-size: 10px; margin: 12px 0; } .copies .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 26px; color: #64748b; break-inside: avoid; } .copies .sign div { border-bottom: 1px solid #94a3b8; height: 42px; }
+/* wear parts of the printers */
+.wear .machine td, .wear tr.machine:nth-child(even) td { font-weight: 400; border-top: 1px solid #94a3b8; break-after: avoid; } .wear .good td { color: #475569; }
+.wear tbody { break-inside: avoid; } .copies .wear-critical td { background: #fee2e2 !important; } .copies .wear-warning td { background: #fef9c3 !important; }
+.copies .chip-critical, .copies .is-critical { color: #b91c1c; font-weight: 700; } .copies .chip-warning, .copies .is-warning { color: #a16207; font-weight: 700; }

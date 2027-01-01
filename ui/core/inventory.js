@@ -49,6 +49,20 @@ const whereOf = (d) => (d && d.switch ? { id: d.switch.device_id, name: d.switch
 // Without accents nor capitals: « médiathèque » is found with « mediatheque ».
 export const plain = (text) => String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
+// Entity of the switch a machine is plugged into, in words, '' when no followed switch has seen it: (machine) => name.
+export function siteFinder(endpoints, switches) {
+  const names = new Map((switches ? switches.entities : []).map((e) => [e.id, e.full_name || e.name]));
+  const entityOf = new Map((switches ? switches.switches : []).map((s) => [s.device_id, s.entity]));
+  const seen = (endpoints ? endpoints.items : []).filter((d) => d.switch);
+  const [byIp, byMac] = [new Map(seen.filter((d) => d.ip).map((d) => [d.ip, d])), new Map(seen.map((d) => [d.mac, d]))];
+  return (m) => {
+    const at = m.members.map((x) => byIp.get(x.address)).find(Boolean) || m.ports.map((p) => byMac.get(p.mac)).find(Boolean);
+    return (at && names.get(entityOf.get(at.switch.device_id))) || '';
+  };
+}
+// Where it is according to LibreNMS or « Modifier », unless it is only its own address.
+export const locationOf = (m) => (m.location && !m.members.some((x) => x.address === m.location) ? m.location : '');
+
 // [{ key, kind, type, name, addresses, macs, brand, model, place, entity, where, followed, state, level, stateText, href, device, own }]
 // state: watch, offline, ok, seen. quiet: does not answer, and someone chose to ignore it. device: the line of endpoints.json, own: the device LibreNMS follows, when they can be corrected.
 export function inventory({ equipment, ups, points, endpoints, switches }) {
@@ -80,7 +94,7 @@ export function inventory({ equipment, ups, points, endpoints, switches }) {
     const kind = tabsOf(m)[0];
     const where = whereOf(at || own);
     add({ key: `m${m.device_id}`, kind, kinds: tabsOf(m), type: kind === 'other' && at && at.type !== 'unknown' ? at.type : TYPE_OF_TAB[kind], name: machineName(m), addresses, macs: at ? [at.mac] : m.ports.slice(0, 1).map((p) => p.mac), brand: m.brand, model: machineModel(m),
-      place: m.location && !addresses.includes(m.location) ? m.location : '', where, followed: true, quiet: !m.reachable && !m.reasons.length, own: m, href: machineLink(m), ...health(machineHealth(m), m.reachable) });
+      place: locationOf(m), where, followed: true, quiet: !m.reachable && !m.reasons.length, own: m, href: machineLink(m), ...health(machineHealth(m), m.reachable) });
   }
   for (const u of ups ? ups.ups : []) {
     const at = seenAt([u.address].filter(Boolean));

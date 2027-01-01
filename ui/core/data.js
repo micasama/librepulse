@@ -20,6 +20,7 @@ export const DOCUMENTS = {
   ups: 'ups.json',
   equipment: 'equipment.json',
   brands: 'brands.json',
+  page_counters: 'page-counters.json',
   loops: 'loops.json',
   loop_details: 'loop-details.json',
   loop_live: 'loop-live.json',

@@ -31,12 +31,13 @@ BENCH = os.path.join(ROOT, 'bench')
 DOCUMENTS = {
     'meta', 'schema', 'anomalies', 'switches', 'faceplate', 'links', 'access_points', 'endpoints', 'vlans', 'networks',
     'traffic', 'corrections', 'firewalls', 'loops', 'ups', 'equipment', 'brands', 'programs', 'program_settings',
-    'loop_details', 'network_health', 'thresholds',
+    'loop_details', 'network_health', 'thresholds', 'page_counters',
 }  # fmt: skip
 NAMES = {
     'access_points': 'access-points',
     'loop_details': 'loop-details',
     'network_health': 'network-health',
+    'page_counters': 'page-counters',
     'program_settings': 'program-settings',
 }
 
@@ -120,12 +121,27 @@ class Bench(unittest.TestCase):
             [
                 ('toner', 'black', 62, 'ok'),
                 ('toner', 'cyan', 7, 'warning'),
-                ('waste', '', 0, 'unknown'),
+                ('drum', 'black', 0, 'unknown'),
+                ('waste', '', 6, 'warning'),
                 ('paper', '', 50, 'ok'),
                 ('paper', '', 0, 'warning'),
+                ('other', '', 34, 'unknown'),
+                ('other', '', 50, 'unknown'),
             ],
         )
-        self.assertEqual([r['code'] for r in found['printer-1']['reasons']], ['toner', 'paper'])
+        self.assertEqual(
+            [r['code'] for r in found['printer-1']['reasons']], ['toner', 'waste_toner', 'paper', 'worn_part']
+        )
+        self.assertEqual(
+            [(p['kind'], p['left_percent'], p['state'], p['message']) for p in found['printer-1']['wear']['parts']],
+            [
+                ('fuser', 34, 'replace', 'Replace the fixing assembly'),
+                ('waste', 6, 'soon', ''),
+                ('drum', None, 'check', ''),
+                ('transfer', None, 'ok', ''),
+            ],
+        )
+        self.assertEqual([found[n]['wear'] for n in ('srv-1', 'prn-hall')], [None, None])
         self.assertEqual(
             set(found), {'srv-1', 'host-1', 'srv-ping', 'nas-1', 'wlc-1', 'srv-files', 'printer-1', *others}
         )
@@ -173,6 +189,18 @@ class Bench(unittest.TestCase):
             {n: found[n]['programs']['list'] for n in ('srv-1', 'srv-files')}, {'srv-1': 'hidden', 'srv-files': 'ok'}
         )
         self.assertEqual([found[n]['programs'] for n in ('host-1', 'nas-1', 'printer-1')], [None] * 3)
+
+    def test_page_counters(self):
+        docs = self.documents(self.out[0])
+        (printer,) = docs['page-counters.json']['printers']  # prn-hall is only followed by ping
+        keys = ('total', 'mono', 'low', 'colour', 'copies', 'prints', 'restart')
+        self.assertEqual(printer['name'], 'printer-1')
+        self.assertEqual(
+            [printer['readings'][k] for k in keys], [[v] for v in (41260, 9410, None, 31850, 15520, 25740, 0)]
+        )
+        found = {m['name']: m['pages'] for m in docs['equipment.json']['equipment']}
+        self.assertEqual((found['printer-1']['colour'], found['printer-1']['month']['total']), (31850, 0))
+        self.assertEqual([found[n] for n in ('srv-1', 'prn-hall')], [None, None])
 
     def test_differences_with_reference_are_expected(self):
         r = run(os.path.join(BENCH, 'compare_engine.py'), self.ref, os.path.join(self.out[0], 'data'))
