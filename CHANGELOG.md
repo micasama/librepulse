@@ -3,14 +3,16 @@
 Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'est écrit qu'à un endroit :
 `librepulse/__init__.py` (la page le lit dans les données ; le contrat de données a son propre numéro).
 
-## Prochaine version
+## 3.3.3 — 02/01/2027
 
 - **Vignettes sous la recherche** (Équipements) : les bandeaux deviennent des vignettes cliquables, comme à l'accueil, chacune avec son chiffre.
   Imprimantes : celles qui ne sont pas encore dans LibreNMS, les pièces d'usure à changer (en rouge s'il y en a) et les pages du mois. Les
   autres onglets montrent de la même façon ce que les switchs voient et que LibreNMS ne suit pas encore.
 - **Trouver un équipement plus vite** : la vue d'ensemble des Équipements montre la liste tout de suite, ce qui est en défaut en premier, avec la
   raison. Quatre vignettes (tous, à surveiller, ne répondent plus, pas encore dans LibreNMS) et un menu des types, à gauche, la réduisent sur
-  place. Tous les chiffres suivent la recherche. « Ouvrir leur page » mène à la page détaillée du type, comme celle des imprimantes.
+  place ; une pastille orange dit combien sont en défaut dans chaque type. Tous les chiffres suivent la
+  recherche. « Ouvrir leur page » mène à la page détaillée du type, comme celle des imprimantes.
+- **Archive plus légère** : les images de la documentation pèsent quatre fois moins lourd, la mise à jour se télécharge plus vite.
 
 ## 3.3.2 — 01/01/2027
 

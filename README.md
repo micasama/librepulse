@@ -94,9 +94,9 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
   LibrePulse.
 - **Onduleurs** suivis par LibreNMS, quelle que soit la marque : une ligne chacun, agrandie d'un clic en un schéma, avec le secteur, le bypass, la charge par
   phase, la batterie et son autonomie. Une valeur que LibreNMS ne relève pas est un tiret.
-- **Équipements** : tout ce que LibreNMS suit et tout ce que les switchs voient, sur une page, avec une recherche et des filtres
-  (état, marque, entité). Serveurs physiques et stockages dessinés avant et arrière pour de nombreuses marques, VM et systèmes
-  avec l'icône de leur système, onduleurs, bornes Wi-Fi, imprimantes avec leurs toners et leur papier quand LibreNMS les suit.
+- **Équipements** : tout ce que LibreNMS suit et tout ce que les switchs voient, sur une page, ce qui est en défaut en premier avec
+  la raison. Quatre vignettes et un menu des types réduisent la liste, avec une recherche et des filtres (état, marque, entité).
+  Serveurs physiques et stockages dessinés avant et arrière pour de nombreuses marques, VM et systèmes avec l'icône de leur système, onduleurs, bornes Wi-Fi, imprimantes avec leurs toners et leur papier quand LibreNMS les suit.
   Disques, alimentations, ventilateurs, processeurs, mémoire et volumes de chaque machine. Chaque port mène à celui du switch :
   câbles dessinés, fiche au clic. Nom, lieu, marque et modèle s'écrivent à la main quand SNMP ne les donne pas. Un serveur et sa
   carte de gestion (iDRAC, iLO…) sont réunis quand leur numéro de série est le même.

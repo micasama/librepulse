@@ -92,9 +92,9 @@ LibrePulse reads the LibreNMS database. It never changes the configuration of an
   rear: Stormshield, Fortinet, Palo Alto, Sophos, Netgate, Deciso; the other models from the NetBox catalogue, shipped with LibrePulse.
 - **UPSs** followed by LibreNMS, whatever the brand: one line each, unfolded by a click into a drawing, with the mains, the bypass, the load of each phase, the
   battery and its runtime. A value LibreNMS does not read is a dash.
-- **Equipment**: all that LibreNMS follows and all that the switches see, on one page, with a search and filters (state, brand,
-  entity). Physical servers and storage drawn front and rear for many brands, virtual machines and systems with the icon of their
-  system, UPSs, access points, printers with their toners and paper when LibreNMS follows them. Disks, power supplies, fans,
+- **Equipment**: all that LibreNMS follows and all that the switches see, on one page, what is faulty first, with the reason.
+  Four tiles and a menu of the types narrow the list, with a search and filters (state, brand, entity).
+  Physical servers and storage drawn front and rear for many brands, virtual machines and systems with the icon of their system, UPSs, access points, printers with their toners and paper when LibreNMS follows them. Disks, power supplies, fans,
   processors, memory and volumes of each machine. Each port leads to the one of the switch: cables drawn, sheet on click. Name,
   location, brand and model can be written by hand when SNMP does not give them. A server and its management card (iDRAC, iLO…)
   become one when their serial number is the same.

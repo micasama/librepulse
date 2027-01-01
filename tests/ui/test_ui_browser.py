@@ -4997,9 +4997,12 @@ class Browser(unittest.TestCase):
         expect(page.locator('.eq-menu a[href="#/"]')).to_have_count(1)  # the switches have their own page
         # a state, then a type: every number is that of the list it opens; a second click takes the state away
         watch = page.locator('[data-find-state="watch"]')
+        # a type is marked even when all of it is at fault; the marks go once only the faulty ones are left
+        expect(page.locator('[data-find-kind="storage"] .eq-bad')).to_have_text('2')
         expected = int(watch.locator('b').inner_text())
         watch.click()
         expect(rows).to_have_count(expected)
+        expect(page.locator('.eq-bad')).to_have_count(0)
         self.assertIn('state=watch', page.url)
         self.assertEqual(watch.get_attribute('aria-pressed'), 'true')
         kind = page.locator('[data-find-kind="physical"]')
