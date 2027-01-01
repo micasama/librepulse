@@ -4978,7 +4978,6 @@
   "browse": {
    "types": "Types of equipment",
    "every_type": "All types",
-   "open_page": "Open their page",
    "at_fault": {
     "one": "{count} to look at",
     "other": "{count} to look at"
@@ -5213,7 +5212,36 @@
     "full": "Volume almost full",
     "programs": "Program to look at",
     "ping": "Followed by ping"
-   }
+   },
+   "pages": {
+    "one": "page",
+    "other": "pages"
+   },
+   "month": "+ {n} this month"
+  },
+  "do": {
+   "ignore": "Ignore",
+   "print_help": "Print or save as PDF the pages made this month",
+   "port": "Switch port",
+   "port_help": "See port {port} of {name}: state, VLAN, commands to copy",
+   "web": "Web page",
+   "web_help": "Open the settings page of the device: {address}",
+   "add": "Add to LibreNMS",
+   "add_help": "Open the page of LibreNMS that adds a device, in a new tab",
+   "no_port": "The port is no longer in the last reading of this switch."
+  },
+  "seen": {
+   "on": "Plugged in, port up",
+   "off": "Port down: unplugged or switched off",
+   "nowhere": "Port unknown",
+   "wifi": "On Wi-Fi, behind an access point",
+   "help": "What is shown comes from the switch port. Once in LibreNMS, it would be monitored and could raise alerts.",
+   "key": {
+    "port": "Switch and port",
+    "poe": "Powered by the switch (PoE)",
+    "behind": "Several devices behind this port"
+   },
+   "before": "Port up, device seen {ago}"
   }
  },
  "age": {

@@ -64,7 +64,24 @@ export function fileName(found, { from, to, printer }) {
 
 export const printCopies = (found, state) => printReport(paper(found, shownIn(found, state.prices), state), fileName(found, state));
 
-// The button of the page of a printer: its counters over the period chosen beside it, with the prices of the report.
+// Its counters over a period (month, last_month, year), with the prices of the report. Returns what went wrong, in words.
+export async function printCounters(m, period) {
+  try {
+    const [doc, equipment, endpoints, switches] = await Promise.all([loadOptional('page_counters'), loadEquipment(), loadOptional('endpoints'), loadOptional('switches')]);
+    const today = dayOf(doc ? new Date(doc.generated_at * 1000) : new Date());
+    const [from, to] = periods(today)[period];
+    const state = { from, to, by: 'site', only: null, printer: m.device_id, prices: copyPrices() };
+    const found = report(doc ? printersOf(doc, equipment, endpoints, switches) : [], { ...state, today });
+    if (!found.rows.length) return t('copies.none_here');
+    printCopies(found, state);
+    return '';
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    return error.message;
+  }
+}
+
+// The button of the page of a printer, with the period chosen beside it.
 export function bindCounterPrint(main, m) {
   const button = main.querySelector('[data-print-counters]');
   if (!button) return;
@@ -72,18 +89,7 @@ export function bindCounterPrint(main, m) {
     const said = main.querySelector('[data-print-said]');
     button.disabled = true;
     said.textContent = '';
-    try {
-      const [doc, equipment, endpoints, switches] = await Promise.all([loadOptional('page_counters'), loadEquipment(), loadOptional('endpoints'), loadOptional('switches')]);
-      const today = dayOf(doc ? new Date(doc.generated_at * 1000) : new Date());
-      const [from, to] = periods(today)[main.querySelector('[data-print-period]').value];
-      const state = { from, to, by: 'site', only: null, printer: m.device_id, prices: copyPrices() };
-      const found = report(doc ? printersOf(doc, equipment, endpoints, switches) : [], { ...state, today });
-      if (found.rows.length) printCopies(found, state);
-      else said.textContent = t('copies.none_here');
-    } catch (error) {
-      if (!(error instanceof Error)) throw error;
-      said.textContent = error.message;
-    }
+    said.textContent = await printCounters(m, main.querySelector('[data-print-period]').value);
     button.disabled = false;
   });
 }

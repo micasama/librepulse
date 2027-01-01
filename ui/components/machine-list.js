@@ -8,9 +8,9 @@ import { bitRate, number } from '../core/format.js';
 import { brandPlate } from '../core/brands.js';
 import { osIcon } from '../core/os-icons.js';
 import { tileIcon } from '../core/icons.js';
-import { PICTURES, gaugeLevel, known, machineHealth, machineLink, machineModel, machineName, programFaulty, programsToWatch, reasonText, size } from '../core/equipment.js';
+import { PICTURES, gaugeLevel, known, machineHealth, machineModel, machineName, programFaulty, programsToWatch, reasonText, size } from '../core/equipment.js';
 import { locationOf } from '../core/inventory.js';
-import { LAN, bar, bars, cell, filled, firstOf, line, mountRows, percent, silent, toned, zone } from './row-list.js';
+import { LAN, bar, bars, cell, filled, firstOf, line, percent, silent, toned, zone } from './row-list.js';
 import { busiest, osName } from './system-card.js';
 
 const LOAD = '#4f8cff';
@@ -98,7 +98,7 @@ function say(m) {
   return m.alert === 'ok' ? t('equipment.list.fine') : machineHealth(m).text;
 }
 
-function row(m, kind, siteOf) {
+export function machineRow(m, kind, siteOf) {
   const { level } = machineHealth(m);
   const system = kind === 'system';
   const mark = m.os ? html`<span class="pl-os">${osIcon(m.os.family, 30)}</span>` : '';
@@ -106,7 +106,7 @@ function row(m, kind, siteOf) {
   const about = system ? [m.os ? [osName(m.os), m.os.release].filter(Boolean).join(' ') : machineModel(m)] : [m.model || machineModel(m), m.os ? osName(m.os) : ''];
   const first = system ? html`${programs(m)}${traffic(m)}` : m.kind === 'wifi_controller' ? points(m) : Object.keys(PARTS).map((key) => part(m, key));
   return {
-    level, answers: m.reachable, away: !m.reachable, slim: !m.detailed, name: machineName(m), say: say(m),
+    list: kind, level, answers: m.reachable, away: !m.reachable, slim: !m.detailed, name: machineName(m), say: say(m),
     plate: system && mark ? mark : brandPlate(m.brand, mark || other),
     place: [...about, m.members[0].address === machineName(m) ? '' : m.members[0].address, siteOf(m), locationOf(m)].filter(Boolean).join(' · '),
     zones: m.detailed ? html`${zone(first)}${zone(load(m))}${zone(m.volumes.length ? volumes(m) : around(m), 'wears')}` : '',
@@ -115,15 +115,23 @@ function row(m, kind, siteOf) {
 
 const FILTERS = {
   all: () => true,
-  act: (m, level) => ['critical', 'warning'].includes(level),
-  offline: (m) => !m.reachable,
   hardware: (m) => has(m, HARDWARE),
   full: (m) => has(m, ['volume']),
   programs: (m) => programsToWatch(m).length > 0,
   ping: (m) => m.reachable && !m.detailed,
 };
+// The systems have one filter each in the kind « VM et systèmes »: os-windows, os-linux…
+export function machineFilters(list, kind) {
+  const families = kind === 'system' ? [...new Set(list.filter((m) => m.os).map((m) => m.os.family))].sort() : [];
+  return { ...FILTERS, ...(families.length > 1 ? Object.fromEntries(families.map((f) => [`os-${f}`, (m) => m.os !== null && m.os.family === f])) : {}) };
+}
+export const machineLabel = (key) => (key.startsWith('os-') ? html`${osIcon(key.slice(3), 15)}${t(`equipment.os.family.${key.slice(3)}`)}` : t(`equipment.list.machines.${key}`));
+export function powerNote(list) {
+  const watts = list.filter((m) => m.reachable && m.power_w !== null).reduce((n, m) => n + m.power_w, 0);
+  return watts ? html`${t('equipment.power')} <b>${known(watts, 'W')}</b>` : '';
+}
 
-function legend(list, kind) {
+export function machineLegend(list, kind) {
   const some = (test) => list.some((m) => m.detailed && test(m));
   const keys = [
     ...(kind === 'system' ? [] : Object.entries(PARTS).map(([key, picture]) => [some((m) => m[key].length), line(picture), t(`equipment.part.${key}`)])),
@@ -133,17 +141,4 @@ function legend(list, kind) {
     [some((m) => !m.volumes.length && m.ports.length), line('port'), t('equipment.ports')], [some((m) => !m.volumes.length && m.guests.length), line('guests'), t('equipment.os.guests')],
   ].filter(([there]) => there);
   return keys.length ? html`${keys.map(([, picture, text]) => html`<span>${picture}${text}</span>`)}<span>${LAN(false)}${t('equipment.list.key.network')}</span>` : '';
-}
-
-// kind: the tab. family: the system asked by the address (tab « VM et systèmes »), onFamily(family) when another is chosen.
-export function mountMachines(root, list, { kind, siteOf, body, family = '', onFamily = () => {} }) {
-  const families = kind === 'system' ? [...new Set(list.filter((m) => m.os).map((m) => m.os.family))].sort() : [];
-  const filters = { ...FILTERS, ...(families.length > 1 ? Object.fromEntries(families.map((f) => [`os-${f}`, (m) => m.os !== null && m.os.family === f])) : {}) };
-  const watts = list.filter((m) => m.reachable && m.power_w !== null).reduce((n, m) => n + m.power_w, 0);
-  mountRows(root, list, {
-    list: kind, row: (m) => row(m, kind, siteOf), filters, sheet: machineLink, body, legend: kind === 'wifi' ? '' : legend(list, kind),
-    label: (key) => (key.startsWith('os-') ? html`${osIcon(key.slice(3), 15)}${t(`equipment.os.family.${key.slice(3)}`)}` : t(`equipment.list.machines.${key}`)),
-    note: watts ? html`${t('equipment.power')} <b>${known(watts, 'W')}</b>` : '',
-    filter: family ? `os-${family}` : '', onFilter: (key) => onFamily(key.startsWith('os-') ? key.slice(3) : ''),
-  });
 }

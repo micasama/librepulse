@@ -15,6 +15,14 @@ export const partName = (p) => p.name || partKind(p);
 export const partState = (p) => t(`parts.state.${stateOf(p)}`);
 export const partLevel = (p) => LEVELS[stateOf(p)];
 export const partsOf = (m) => (m.wear ? m.wear.parts : []);
+// Level of a printer. critical: somebody has to go there; warning: something to plan for; muted: followed by ping only.
+export function printerLevel(m) {
+  const has = (code) => m.reasons.some((r) => r.code === code);
+  const emptyToner = has('toner') && m.consumables.some((c) => c.kind === 'toner' && c.level === 'warning' && c.percent === 0);
+  if (has('offline') || has('worn_part') || emptyToner) return 'critical';
+  if (m.reasons.length || partsOf(m).some((p) => p.kind !== 'waste' && partLevel(p) === 'warning')) return 'warning';
+  return m.detailed ? 'ok' : 'muted';
+}
 export const isBad = (p) => partLevel(p) === 'critical';
 export const worst = (parts) => STATES.find((s) => parts.some((p) => stateOf(p) === s)) || null;
 
