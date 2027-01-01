@@ -50,14 +50,17 @@ const whereOf = (d) => (d && d.switch ? { id: d.switch.device_id, name: d.switch
 export const plain = (text) => String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 // Entity of the switch a machine is plugged into, in words, '' when no followed switch has seen it: (machine) => name.
+// machine: { members: [{ address }], ports: [{ mac }], switch_id } (the last one when its switch is already known).
 export function siteFinder(endpoints, switches) {
   const names = new Map((switches ? switches.entities : []).map((e) => [e.id, e.full_name || e.name]));
   const entityOf = new Map((switches ? switches.switches : []).map((s) => [s.device_id, s.entity]));
+  const nameOf = (id) => names.get(entityOf.get(id)) || '';
   const seen = (endpoints ? endpoints.items : []).filter((d) => d.switch);
   const [byIp, byMac] = [new Map(seen.filter((d) => d.ip).map((d) => [d.ip, d])), new Map(seen.map((d) => [d.mac, d]))];
   return (m) => {
+    if (m.switch_id) return nameOf(m.switch_id);
     const at = m.members.map((x) => byIp.get(x.address)).find(Boolean) || m.ports.map((p) => byMac.get(p.mac)).find(Boolean);
-    return (at && names.get(entityOf.get(at.switch.device_id))) || '';
+    return at ? nameOf(at.switch.device_id) : '';
   };
 }
 // Where it is according to LibreNMS or « Modifier », unless it is only its own address.

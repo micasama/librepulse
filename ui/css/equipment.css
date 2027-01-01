@@ -1,8 +1,5 @@
 /* equipment.css - servers, storage, Wi-Fi controllers: drawing, gauges, page of a machine. The frame of the cards, the facts and
    the network lines are those of ups.css. micasama - GPL-3.0-or-later */
-.eq-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 590px), 1fr)); }
-.eq-list.small { grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); }
-.eq-list + .eq-list { margin-top: 18px; }
 .eq-icon.server { background: linear-gradient(135deg, #4f8cff, #6d28d9); }
 .eq-icon.storage { background: linear-gradient(135deg, #f59e0b, #b45309); }
 .eq-icon.wifi_controller { background: linear-gradient(135deg, #22d3ee, #1d4ed8); }

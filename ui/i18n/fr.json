@@ -1852,7 +1852,6 @@
   "stp": "état de l'agrégation"
  },
  "access_points": {
-  "subtitle": "{total} bornes, {offline} hors ligne, {unlocated} non localisées",
   "name": "Borne",
   "online": "En ligne",
   "offline": "Hors ligne",
@@ -1877,7 +1876,11 @@
    "one": "{count} borne hors ligne sur {total}",
    "other": "{count} bornes hors ligne sur {total}"
   },
-  "badge_help": "Bornes Wi-Fi branchées ici : ce ne sont pas des liaisons entre switchs"
+  "badge_help": "Bornes Wi-Fi branchées ici : ce ne sont pas des liaisons entre switchs",
+  "cuts": {
+   "one": "{count} coupure en 24 h",
+   "other": "{count} coupures en 24 h"
+  }
  },
  "vlans": {
   "title": "Vue par VLAN",
@@ -4550,11 +4553,7 @@
    "no_address": "Port réseau inconnu : LibreNMS n'a pas l'adresse IP de cet onduleur."
   },
   "stat": {
-   "followed": "onduleurs suivis",
-   "on_battery": "sur batterie ou bypass",
-   "to_watch": "à surveiller",
-   "shortest": "autonomie la plus courte",
-   "unfollowed": "pas encore suivis"
+   "shortest": "autonomie la plus courte"
   },
   "col": {
    "ups": "Onduleur",
@@ -4586,7 +4585,29 @@
    "foot": "Un clic ouvre la fiche de l'onduleur"
   },
   "and": " et ",
-  "minutes": "{count} min"
+  "minutes": "{count} min",
+  "list": {
+   "filter": {
+    "all": "Tous",
+    "act": "À traiter",
+    "away": "Sur batterie ou bypass",
+    "offline": "Ne répondent plus"
+   },
+   "source": {
+    "normal": "Secteur",
+    "boost": "Secteur",
+    "trim": "Secteur",
+    "battery": "Batterie",
+    "bypass": "Bypass",
+    "off": "Coupée",
+    "other": "Autre",
+    "unknown": "?"
+   },
+   "key": {
+    "source": "Ce qui l'alimente",
+    "battery": "Charge de la batterie"
+   }
+  }
  },
  "equipment": {
   "unnamed": "Équipement sans nom",
@@ -4776,14 +4797,9 @@
   "through": "Vu à travers le port",
   "unseen": "Port réseau inconnu : aucun switch suivi n'a vu cette adresse ces 7 derniers jours.",
   "serial": "n° de série {serial}",
-  "ping_title": "Suivis par ping seulement",
   "ping_help": "LibreNMS sait s'ils répondent, rien de plus : ajoutés en SNMP, ils auraient leur fiche complète",
   "stat": {
-   "followed": "équipements suivis",
-   "to_watch": "à surveiller",
-   "offline": "ne répondent plus",
-   "ping": "suivis par ping seulement",
-   "power": "consommés au total par ceux qui la mesurent"
+   "to_watch": "à surveiller"
   },
   "widget": {
    "chosen": {
@@ -5164,7 +5180,24 @@
     "waste": "Place libre dans le bac de toner usagé",
     "paper": "Papier",
     "parts": "Pièces d'usure",
-    "network": "Répond sur le réseau"
+    "network": "Répond sur le réseau",
+    "memory": "Mémoire utilisée",
+    "heat": "Température"
+   },
+   "none": "Rien à montrer avec ce filtre.",
+   "ping_only": "Suivi par ping : pas de mesures",
+   "in_order": {
+    "one": "en ordre",
+    "other": "{count} en ordre"
+   },
+   "machines": {
+    "all": "Tous",
+    "act": "À traiter",
+    "offline": "Ne répondent plus",
+    "hardware": "Pièce en défaut",
+    "full": "Volume presque plein",
+    "programs": "Programme à voir",
+    "ping": "Suivis par ping"
    }
   }
  },

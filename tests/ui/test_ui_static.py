@@ -113,6 +113,9 @@ COPY_FIELDS = [
 ]
 DYNAMIC_KEYS = {
     'equipment.list.filter': ['all', 'act', 'offline', 'toner', 'replace', 'soon', 'check', 'paper'],
+    'equipment.list.machines': ['all', 'act', 'offline', 'hardware', 'full', 'programs', 'ping'],
+    'ups.list.filter': ['all', 'act', 'away', 'offline'],
+    'ups.list.source': ['normal', 'boost', 'trim', 'battery', 'bypass', 'off', 'other', 'unknown'],
     'equipment.list.wear': ['critical', 'warning', 'info', 'muted', 'ok'],
     'parts.kind': ['drum', 'fuser', 'transfer', 'developer', 'roller', 'kit', 'waste', 'other'],
     'parts.state': ['fault', 'replace', 'soon', 'check', 'unknown', 'ok'],
@@ -302,9 +305,7 @@ DYNAMIC_KEYS = {
     'equipment.part': ['disks', 'supplies', 'fans', 'modules'],
     'equipment.reason': MACHINE['reasons']['items']['properties']['code']['enum'],
     'equipment.role': ['system', 'card'],
-    'equipment.stat': ['followed', 'to_watch', 'offline', 'ping', 'power'],
     'equipment.unit': ['mb', 'gb', 'tb', 'pb'],
-    'ups.stat': ['followed', 'on_battery', 'to_watch', 'shortest', 'unfollowed'],
     'chassis': ['reset', 'default', 'alarm'],
     'firewalls': ['front', 'rear', 'cpu', 'memory', 'cpu_help', 'memory_help'],
     'settings.tv': ['sober', 'control', 'map', 'wall', 'classic'],

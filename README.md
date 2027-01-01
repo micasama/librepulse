@@ -88,7 +88,7 @@ LibrePulse lit la base de LibreNMS. Il ne change la configuration d'aucun équip
 - **Pare-feux** regroupés par paire, avec leur haute disponibilité (prouvée, déduite, coupée ou inconnue) et leur boîtier,
   avant et arrière : Stormshield, Fortinet, Palo Alto, Sophos, Netgate, Deciso ; les autres modèles d'après le catalogue NetBox, livré avec
   LibrePulse.
-- **Onduleurs** suivis par LibreNMS, quelle que soit la marque : un schéma chacun, avec le secteur, le bypass, la charge par
+- **Onduleurs** suivis par LibreNMS, quelle que soit la marque : une ligne chacun, agrandie d'un clic en un schéma, avec le secteur, le bypass, la charge par
   phase, la batterie et son autonomie. Une valeur que LibreNMS ne relève pas est un tiret.
 - **Équipements** : tout ce que LibreNMS suit et tout ce que les switchs voient, sur une page, avec une recherche et des filtres
   (état, marque, entité). Serveurs physiques et stockages dessinés avant et arrière pour de nombreuses marques, VM et systèmes

@@ -2038,9 +2038,9 @@ class Browser(unittest.TestCase):
             offline=['d-off'],
             act=['d-off', 'printer-1', 'b-soon'],
         ).items():
-            page.click(f'[data-printers="{key}"]')
+            page.click(f'[data-rows="{key}"]')
             self.assertEqual(names.all_inner_texts(), shown, key)
-        page.click('[data-printers="all"]')
+        page.click('[data-rows="all"]')
         first = page.locator('.pl', has_text='printer-1')
         first.locator('.pl-head').click()
         expect(first.locator('.pl-head')).to_have_attribute('aria-expanded', 'true')
@@ -2308,10 +2308,11 @@ class Browser(unittest.TestCase):
 
             # an access point, quiet on the home page too; then a new outage
             self.visit(page, '#/access-points')
+            page.locator('.pl.level-critical .pl-head').click()
             page.locator('[data-alert-ignore="17"]').click()
             page.fill('.alert-dialog textarea', 'Room closed')
             saved(page.locator('.alert-dialog [type="submit"]').click)
-            expect(page.locator('tr.level-critical')).to_have_count(0)
+            expect(page.locator('.pl.level-critical')).to_have_count(0)
             self.visit(page, '#/equipment')
             expect(page.locator('.eq-look-list a', has_text='10.98.30.11')).to_have_count(0)
             expect(page.locator('.eq-quiet [data-alert-note="17"]')).to_have_count(1)
@@ -2358,7 +2359,11 @@ class Browser(unittest.TestCase):
         self.visit(page, '#/')
         expect(page.locator('.wl-todo a', has_text='Backup agent arrêté depuis 14 minutes')).to_have_count(1)
         self.visit(page, '#/equipment?kind=system')
-        expect(page.locator('.os-card', has_text='Programmes surveillés').first).to_contain_text('3 sur 4 en ordre')
+        box = page.locator('.pl.level-critical')
+        expect(box.locator('.pl-say')).to_contain_text('1 programme arrêté : Backup agent')
+        expect(box.locator('.pl-tone .is-critical b')).to_have_text('3/4')
+        box.locator('.pl-head').click()
+        expect(box).to_contain_text('3 sur 4 en ordre')
         self.visit(page, '#/equipment/72')
         rows = page.locator('.pg-row')
         expect(rows).to_have_count(4)
@@ -3174,6 +3179,8 @@ class Browser(unittest.TestCase):
         page.click('.dialog-close')
         for view in ('#/ups/61', '#/access-points', '#/switch/2'):  # each page has its button
             self.visit(page, view)
+            if view == '#/access-points':
+                page.locator('.pl-list.points .pl-head').first.click()
             page.locator('[data-followed]').first.click()
             page.locator('dialog.device-dialog #device-location').wait_for()
             page.click('.dialog-close')
@@ -4228,7 +4235,7 @@ class Browser(unittest.TestCase):
             ):
                 self.visit(page, f'#/{view}')
                 gaps = page.evaluate(
-                    "[...document.querySelectorAll('main .page-actions')].filter((e) => e.nextElementSibling)"
+                    "[...document.querySelectorAll('main :is(.page-actions, .pl-filters)')].filter((e) => e.nextElementSibling)"
                     '.map((e) => e.nextElementSibling.getBoundingClientRect().top - e.getBoundingClientRect().bottom)'
                 )
                 self.assertTrue(all(10 <= g <= 24 for g in gaps), f'{view} at {width} px: {gaps}')
@@ -4721,9 +4728,20 @@ class Browser(unittest.TestCase):
         ).to_have_count(0)
         page.click('.toolbar-buttons a[href="#/equipment"]')
         page.click('.eq-kind[data-kind="ups"]')
-        page.wait_for_selector('.ups-scroll')
-        cards = page.locator('.ups-card')
+        page.wait_for_selector('.pl')
+        cards = page.locator('.pl')
         self.assertEqual(cards.count(), 3)
+        cut = cards.first  # on battery: the first one
+        self.assertIn('UPS annex', cut.locator('.pl-name').inner_text())
+        self.assertEqual(cut.locator('.pl-say').inner_text(), 'Sur batterie')
+        self.assertEqual(cut.locator('.pl-zone').first.locator('b').all_inner_texts(), ['Batterie', '82 %', '11 h 52'])
+        self.assertEqual(cut.locator('.pl-part em').all_inner_texts(), ['Phase 1', 'Phase 2', 'Phase 3'])
+        self.assertIn('4 h 30', page.inner_text('.pl-note'))  # the shortest runtime
+        page.click('[data-rows="away"]')
+        self.assertEqual(cards.count(), 1)
+        page.click('[data-rows="all"]')
+        for i in range(3):
+            cards.nth(i).locator('.pl-head').click()
         # ten bars whatever the charge: 82 % fills eight of them and a part of the ninth
         cut = cards.filter(has_text='UPS annex')
         self.assertEqual((cut.locator('.ups-cell').count(), cut.locator('.ups-cell-full').count()), (10, 9))
@@ -4736,7 +4754,7 @@ class Browser(unittest.TestCase):
         self.assertEqual(rack.locator('.ups-jack.shared').count(), 1)
         self.assertIn('10.98.10.99', page.inner_text('.ups-others'))
 
-        page.click('.ups-card h2 a:has-text("UPS server room")')
+        page.click('.pl:has-text("UPS server room") .pl-foot a')
         page.wait_for_selector('.ups-nav')
         expect(page.locator('#header-back')).to_have_text('Tous les onduleurs')
         room = page.locator('.ups-card')
@@ -4781,9 +4799,9 @@ class Browser(unittest.TestCase):
         expect(tile).to_contain_text('4')  # the figure counts up
         self.assertIn('3 suivis · 2 à surveiller', tile.inner_text())
         tile.click()  # the tile leads to the page: the UPSs drawn, then those only seen on the network
-        page.wait_for_selector('.ups-scroll')
+        page.wait_for_selector('.pl')
         self.assertIn('kind=ups', page.url)
-        self.assertEqual(page.locator('.ups-card').count(), 3)
+        self.assertEqual(page.locator('.pl').count(), 3)
         self.assertEqual(page.locator('.ups-others tbody tr').count(), 1)
         # the detail of 3.1 is still at its address
         self.visit(page, '#/?show=device_ups')
@@ -4858,18 +4876,25 @@ class Browser(unittest.TestCase):
         self.visit(page, '#/')
         page.click('.toolbar-buttons a[href="#/equipment"]')
         page.click('.eq-kind[data-kind="physical"]')
-        page.wait_for_selector('.eq-card')
-        self.assertEqual(page.locator('.eq-card').count(), 2)
-        broken = page.locator('.eq-card', has_text='hypervisor-1')
+        page.wait_for_selector('.pl')
+        self.assertEqual(page.locator('.pl-name b').all_inner_texts(), ['hypervisor-1', 'hypervisor-2'])
+        broken = page.locator('.pl', has_text='hypervisor-1')
+        self.assertIn('1 disque en défaut : Solid State Disk 0:1:5', broken.locator('.pl-say').inner_text())
+        self.assertEqual(broken.locator('.pl-tone .is-critical').count(), 1)
+        self.assertIn('VMware ESXi', broken.locator('.pl-place').inner_text())
+        self.assertEqual(broken.locator('svg.rk').count(), 0)
+        broken.locator('.pl-head').click()
         self.assertIn('1 disque en défaut : Solid State Disk 0:1:5', broken.inner_text())
         self.assertEqual(broken.locator('svg.rk').count(), 2)  # front and rear, drawn after the model
         self.assertEqual(broken.locator('.rk-fault').count(), 1)
         self.assertIn('4 sur 8 en ligne', broken.inner_text())
-        self.assertIn('VMware ESXi 8.0.3', broken.locator('.rk-os').inner_text())
         self.assertTrue(broken.locator('.brand-plate img').get_attribute('src').startswith('data:image/svg'))
         page.click('.rk-tabs a:has-text("Stockage")')
-        nas = page.locator('.eq-card', has_text='backup-nas')
+        expect(page.locator('.pl-name b')).to_have_text(['archive-nas', 'backup-nas'])
+        nas = page.locator('.pl', has_text='backup-nas')
         expect(nas).to_have_count(1)
+        self.assertNotEqual(nas.locator('.pl-part.is-warning [data-w="92"]').evaluate('e => e.style.width'), '')
+        nas.locator('.pl-head').press('Enter')
         self.assertEqual(nas.locator('svg.rk').count(), 2)  # from the catalogue: eight bays, four disks
         self.assertEqual(nas.locator('svg.rk').first.locator('g > title').count(), 4)
         self.assertNotEqual(nas.locator('.eq-gauge.level-warning [data-w="92"]').evaluate('e => e.style.width'), '')
@@ -4950,7 +4975,8 @@ class Browser(unittest.TestCase):
         page.click('.panel [data-close]')
 
         self.visit(page, '#/equipment?kind=physical')  # the same sheet from the list
-        page.locator('.eq-card', has_text='hypervisor-1').locator('.nic[data-nic="vmnic0"]').click()
+        page.locator('.pl', has_text='hypervisor-1').locator('.pl-head').click()
+        page.locator('.pl', has_text='hypervisor-1').locator('.nic[data-nic="vmnic0"]').click()
         page.click('.panel.open .ml-end.to')
         page.wait_for_selector('.who')
         self.assertIn('port=63', page.url)
@@ -5090,13 +5116,18 @@ class Browser(unittest.TestCase):
     def test_equipment_systems_and_wifi_tabs(self):
         page = self.equipment_page()
         self.visit(page, '#/equipment?kind=system')
-        card = page.locator('.os-card')
+        card = page.locator('.pl', has_text='files-1')
         expect(card).to_have_count(1)
+        card.locator('.pl-head').click()
         text = card.inner_text()
         for expected in ('files-1', 'Windows Server 2022', '21H2 · build 20348', 'VM VMware', '44 % de', '169/240'):
             self.assertIn(expected, text)
         self.assertEqual(card.locator('.os-windows').count(), 1)
-        self.assertIn('print-server', page.inner_text('.ups-others'))  # only answers ping: in the table
+        ping = page.locator('.pl.slim')  # only answers ping: one line, after the others
+        self.assertIn('print-server', ping.inner_text())
+        self.assertIn('pas de mesures', ping.inner_text())
+        page.click('[data-rows="ping"]')
+        expect(page.locator('.pl')).to_have_count(1)
         self.visit(page, '#/equipment/70')
         self.assertEqual(page.locator('svg.rk').count(), 3)  # with the inside
         self.assertEqual(page.locator('.vm-chip').count(), 3)
@@ -5105,8 +5136,15 @@ class Browser(unittest.TestCase):
         # the old address of the access points opens their tab, under the controller
         self.visit(page, '#/access-points?filter=offline')
         self.assertIn('Bornes Wi-Fi', page.inner_text('.rk-tabs a.on'))
-        self.assertIn('wifi-controller', page.inner_text('.wf-control'))
-        self.assertEqual(page.locator('.filter.on').inner_text(), 'Hors ligne')
+        self.assertIn('wifi-controller', page.inner_text('.pl-list.wifi'))
+        self.assertEqual(page.locator('.filter.on').inner_text().split(), ['Hors', 'ligne', '1'])
+        expect(page.locator('.pl-list.points .pl')).to_have_count(1)
+        page.click('[data-rows="all"]')
+        self.assertNotIn('filter', page.url)
+        expect(page.locator('.pl-list.points .pl')).to_have_count(2)
+        page.locator('.pl-list.points .pl-head').nth(1).click()
+        page.click('.pl-list.points a:has-text("GE1/0/40")')
+        page.wait_for_url('**port=102')
         # the address of 3.1
         self.visit(page, '#/equipment?kind=wifi_controller')
         self.assertIn('Bornes Wi-Fi', page.inner_text('.rk-tabs a.on'))
@@ -5132,9 +5170,10 @@ class Browser(unittest.TestCase):
                 m.pop(key)
         page.unroute(re.compile(r'/data/equipment\.json'))
         page.route(re.compile(r'/data/equipment\.json'), lambda route: route.fulfill(json=doc))
-        for kind, count in (('physical', '.eq-card'), ('system', '.os-card')):
+        for kind, count in (('physical', '.pl'), ('system', '.pl')):
             self.visit(page, f'#/equipment?kind={kind}')
-            page.wait_for_selector(count)
+            page.locator(count).first.locator('.pl-head').click()
+            expect(page.locator('.pl.open')).to_have_count(1)
         self.visit(page, '#/equipment/72')
         page.wait_for_selector('.eq-alone')
         self.assertEqual(page.problems, [])
@@ -5143,7 +5182,7 @@ class Browser(unittest.TestCase):
     def test_brand_logo_chosen_by_hand(self):
         page = self.ups_page()
         self.visit(page, '#/ups')
-        plate = page.locator('.ups-card .brand-plate', has_text='Legrand')
+        plate = page.locator('.pl .brand-plate', has_text='Legrand')
         named = plate.count()
         self.assertGreater(named, 0)  # LibreNMS has no logo for it: its name
         page.click('[data-action="menu"]')
@@ -5155,12 +5194,12 @@ class Browser(unittest.TestCase):
         )
         row.locator('input').set_input_files(dict(name='logo.svg', mimeType='image/svg+xml', buffer=picture))
         expect(row).to_contain_text('image choisie ici')
-        image = page.locator('.ups-card .brand-plate img[alt="Legrand"]')
+        image = page.locator('.pl .brand-plate img[alt="Legrand"]')
         expect(image).to_have_count(named)
         self.assertTrue(image.first.get_attribute('src').startswith('data:image/png;base64,'))
         self.assertEqual(image.first.evaluate('e => [e.naturalWidth, e.naturalHeight]'), [243, 81])
         row.locator('button').click()
-        expect(page.locator('.ups-card .brand-plate.words', has_text='Legrand')).to_have_count(named)
+        expect(page.locator('.pl .brand-plate.words', has_text='Legrand')).to_have_count(named)
         self.assertEqual(page.problems, [])
         page.context.close()
 

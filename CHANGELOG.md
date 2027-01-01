@@ -22,6 +22,10 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 - **Liste des imprimantes** : une par ligne, avec le logo de la marque, le réseau, ce qui ne va pas, et en couleur ce qu'il reste de toner, de
   papier, de place dans le bac de toner usagé et de vie aux pièces d'usure. Celles à traiter viennent en premier, et un clic agrandit la ligne.
   Des filtres ne gardent que celles hors réseau, avec un toner bas, ou une pièce d'usure à changer, bientôt à changer ou à vérifier.
+- **Tous les équipements en lignes** : serveurs, stockage, VM et systèmes, onduleurs et bornes Wi-Fi ont la même liste que les imprimantes. Une
+  ligne basse par équipement, avec le logo, le nom, le lieu, ce qui ne va pas, et en couleur l'état des pièces, la charge, la température, la
+  batterie ou le remplissage des volumes. Ceux à traiter viennent en premier, des filtres ne gardent qu'un problème ou un système, et un clic
+  agrandit la ligne sur place, avec le dessin et le port du switch. La recherche et les listes des autres appareils ont la même présentation.
 - **Pièces d'usure** (Équipements › Imprimantes) : tambours, fours, courroies, rouleaux, kits et bacs de toner usagé de toutes les imprimantes.
   Celles qui ont une pièce à changer ou en panne passent en premier, en rouge, et sont signalées « à surveiller ». À imprimer, ou à exporter en
   Excel ou en CSV, avec le nombre de pièces à commander par type. LibrePulse croise les niveaux de LibreNMS avec les messages affichés par
