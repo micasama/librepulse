@@ -4610,6 +4610,7 @@
   }
  },
  "equipment": {
+  "browse": {"types": "Quel type d'équipement ?", "every_type": "Tous les types", "open_page": "Ouvrir leur page", "all": {"one": "équipement en tout", "other": "équipements en tout"}, "all_note": "Tout voir", "watch": "à surveiller", "watch_note": "Toner, disque, température…", "offline": {"one": "ne répond plus", "other": "ne répondent plus"}, "offline_note": "Éteints ou débranchés ?", "seen": "pas encore dans LibreNMS", "seen_note": "Les switchs les voient passer"},
   "unnamed": "Équipement sans nom",
   "all": "Tous",
   "kind": {

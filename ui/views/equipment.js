@@ -185,6 +185,11 @@ async function showOne(main, asked, list, endpoints) {
 
 // ---- the overview: what needs a look, then one tile per kind
 
+const ignoredLine = (items) => {
+  const ignored = items.filter((x) => x.own && x.own.ignored && x.own.ignored.length);
+  return ignored.length ? html`<h3>${t('ignored_alerts.title_list')}</h3><p class="eq-quiet">${ignored.map((x) => html`<span><a href="${x.href}">${x.name}</a>${noteBadge(x.own)}</span>`)}</p>` : '';
+};
+
 function toLook(items) {
   const list = items.filter((x) => x.followed && !x.quiet && ['watch', 'offline'].includes(x.state)).sort((a, b) => (a.state === 'offline') - (b.state === 'offline'));
   const ignored = items.filter((x) => x.own && x.own.ignored && x.own.ignored.length);
@@ -194,7 +199,8 @@ function toLook(items) {
     ${list.length > 12 ? html`<a class="ups-open" href="${link(['equipment'], { state: list.some((x) => x.state === 'watch') ? 'watch' : 'offline' })}">${t('equipment.home.look_all', { count: list.length })} →</a>` : ''}${quiet}</section>`;
 }
 
-function overview({ items }, doc, firewalls) {
+function overview({ items }, doc, firewalls, home) {
+  if (home === 'B') return '';
   const followed = items.filter((x) => x.followed).length;
   const tileOf = (kind) => {
     const list = items.filter((x) => inKind(x, kind));
@@ -210,6 +216,15 @@ function overview({ items }, doc, firewalls) {
     const tiles = [...(more[name] || []), ...FAMILIES[name].map((k) => (k === 'firewall' && firewalls && firewalls.firewalls.length ? '' : tileOf(k)))].filter((x) => x !== '');
     return tiles.length ? html`<section class="eq-family"><h2>${t(`equipment.home.family.${name}`)}</h2><div class="eq-kinds">${tiles}</div></section>` : '';
   };
+  if (home === 'A') {
+    return html`<h2 class="eq-types-title">${t('equipment.browse.types')}</h2><div class="eq-kinds small">${Object.keys(FAMILIES).map((name) => html`${FAMILIES[name].map((k) => {
+      const list = items.filter((x) => inKind(x, k));
+      if (!list.length) return '';
+      const bad = list.filter((x) => x.followed && !x.quiet && ['offline', 'watch'].includes(x.state));
+      const level = bad.some((x) => x.state === 'offline') ? 'alert' : bad.length ? 'warning' : '';
+      return tile(list.length, kindName(k), kindPicture(k), { classes: 'eq-type', href: link(['equipment'], { kind: k }), extra: bad.length ? html`<i class="eq-bad ${level}">${number(bad.length)}</i>` : '' });
+    })}`)}</div>`;
+  }
   const cells = [[items.length, 'all'], [followed, 'followed'], [items.length - followed, 'seen']];
   return html`<div class="fw-stats">${cells.map(([n, key]) => html`<div class="fw-stat"><b>${number(n)}</b><span>${t(`equipment.home.stat.${key}`)}</span></div>`)}</div>${toLook(items)}${Object.keys(FAMILIES).map(family)}`;
 }
@@ -258,16 +273,17 @@ export async function show(main, route) {
   const tabs = kind ? FAMILIES[family].filter((k) => k === kind || (total(k) && !(k === 'firewall' && firewalls && firewalls.firewalls.length))) : [];
   const tab = (k) => html`<a class="${k === kind ? 'on' : ''}" href="${link(['equipment'], { kind: k })}"${k === kind ? html` aria-current="page"` : ''}>${tileIcon(kindPicture(k), 18)}<span>${kindName(k)}</span><b>${number(total(k))}</b>${watch(k) ? html`<i class="rk-alert ${watch(k)}" title="${t('equipment.stat.to_watch')}"></i>` : ''}</a>`;
   const drawn = kind && (kind === 'ups' ? ups && ups.ups.length : kind === 'wifi' ? of.wifi.length || points.length : kind === 'printer' ? of.printer.length : TABS.includes(kind) && of[kind].some((m) => m.detailed || drawingOf(m) || kind !== 'other'));
+  const home = kind ? '' : ({ 0: '', A: 'A' }[new URLSearchParams(window.location.search).get('proto')] ?? 'B');
   const others = kind && (drawn || kind === 'switch') && kind !== 'ups' ? stock.items.filter((x) => inKind(x, kind) && !x.followed).length : 0;
   render(main, html`${kind ? html`<nav class="rk-tabs${tabs.length > 5 ? ' many' : ''}" aria-label="${t('nav.equipment')}"><a href="${link(['equipment'])}">${icon('organise', 18)}<span>${t('equipment.home.title')}</span></a>${tabs.map(tab)}</nav>` : ''}
-    ${drawn ? '' : shortcuts(kind, others, [])}<div id="equipment-finder"></div>${endpoints && endpoints.items.length && !endpoints.items.some((d) => d.vendor) ? html`<p class="note">${t('home.devices.no_vendors')}</p>` : ''}<div id="equipment-body">${kind ? '' : overview(stock, switches, firewalls)}${drawn ? shortcuts(kind, others, kind === 'printer' ? of.printer : []) : ''}
+    ${drawn ? '' : shortcuts(kind, others, [])}<div id="equipment-finder"></div>${endpoints && endpoints.items.length && !endpoints.items.some((d) => d.vendor) ? html`<p class="note">${t('home.devices.no_vendors')}</p>` : ''}<div id="equipment-body">${kind ? '' : overview(stock, switches, firewalls, home)}${drawn ? shortcuts(kind, others, kind === 'printer' ? of.printer : []) : ''}
     <div id="equipment-list"></div><div id="equipment-tab"></div>${kind ? rackDefs : ''}</div>`);
   applyWidths(main);
   const body = main.querySelector('#equipment-body');
   const below = main.querySelector('#equipment-tab');
   if (drawn && kind === 'ups') await showUps(below, { parts: ['ups'], query: route.query }, { siteOf: (u) => siteOf({ members: [u], ports: [] }) });
   if (drawn && kind === 'wifi' && aps) await showAccessPoints(below, { parts: ['access-points'], query: route.query }, { siteOf });
-  mountFinder(main.querySelector('#equipment-finder'), stock, { kind, kindName, always: Boolean(kind) && !drawn, query: route.query, onSearch: (on) => { body.hidden = on; } });
+  mountFinder(main.querySelector('#equipment-finder'), stock, { kind, kindName, kindPicture, home, pages: home ? { network: html`<a href="#/">${tileIcon('switch', 18)}<span>${t('equipment.home.switches')}</span><b>${number(switches.switches.length)} ↗</b></a>`, foot: ignoredLine(stock.items) } : {}, always: home === 'B' || (Boolean(kind) && !drawn), query: route.query, onSearch: (on) => { body.hidden = on; } });
   const rows = main.querySelector('#equipment-list');
   if (drawn && kind === 'printer') {
     mountPrinters(rows, of.printer, { siteOf, body: (m) => unfoldedPrinter(m, endpoints), onOpen: (element, m) => bindCounterPrint(element, m) });
