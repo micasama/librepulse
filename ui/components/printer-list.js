@@ -4,31 +4,24 @@
 
 import { html } from '../core/html.js';
 import { t } from '../core/i18n.js';
+import { number } from '../core/format.js';
 import { brandPlate } from '../core/brands.js';
 import { tileIcon } from '../core/icons.js';
-import { machineLink, machineModel, machineName, reasonText } from '../core/equipment.js';
+import { machineModel, machineName, reasonText } from '../core/equipment.js';
 import { locationOf } from '../core/inventory.js';
-import { LEVELS, partLevel, partName, partState, partsOf, worst } from '../core/parts.js';
-import { LAN, bar, bars, cell, filled, firstOf, line, mountRows, percent, silent, toned, zone } from './row-list.js';
+import { LEVELS, partLevel, partName, partState, partsOf, printerLevel, worst } from '../core/parts.js';
+import { LAN, bar, bars, cell, filled, firstOf, line, percent, silent, toned, zone } from './row-list.js';
 
 const FIRST = ['offline', 'worn_part', 'toner', 'waste_toner', 'paper'];   // the reason written in the box
 const INKS = { black: '#64748b', cyan: '#06b6d4', magenta: '#db2777', yellow: '#eab308', '': '#94a3b8' };
 
 const has = (m, code) => m.reasons.some((r) => r.code === code);
 const offline = (m) => has(m, 'offline');
-const emptyToner = (m) => has(m, 'toner') && m.consumables.some((c) => c.kind === 'toner' && c.level === 'warning' && c.percent === 0);
 const partsAre = (level) => (m) => partsOf(m).some((p) => p.kind !== 'waste' && partLevel(p) === level);
 
-// critical: somebody has to go there; warning: something to plan for; muted: followed by ping only, no level
-function levelOf(m) {
-  if (offline(m) || has(m, 'worn_part') || emptyToner(m)) return 'critical';
-  if (m.reasons.length || partsAre('warning')(m)) return 'warning';
-  return m.detailed ? 'ok' : 'muted';
-}
-const FILTERS = {
+// those at fault and those off the network have their tiles above the list
+export const printerFilters = {
   all: () => true,
-  act: (m) => ['critical', 'warning'].includes(levelOf(m)),
-  offline,
   toner: (m) => has(m, 'toner'),
   replace: (m) => partsAre('critical')(m) || has(m, 'worn_part'),
   soon: partsAre('warning'),
@@ -68,20 +61,24 @@ function problem(m, level) {
   return t(level === 'muted' ? 'equipment.list.ping' : 'equipment.list.fine');
 }
 
-function row(m, siteOf) {
-  const level = levelOf(m);
+// What it has printed since it is in service, and this month.
+function counted(m) {
+  const { pages } = m;
+  if (!pages || pages.total === null) return '';
+  const kinds = ['mono', 'low', 'colour'].filter((k) => pages[k] !== null).map((k) => `${t(`copies.kind.${k}`)} : ${number(pages[k])}`);
+  const month = pages.month && pages.month.total !== null ? t('equipment.list.month', { n: number(pages.month.total) }) : '';
+  return html`<span class="pl-count" title="${[t('copies.counter'), ...kinds, month].filter(Boolean).join('\n')}"><b>${number(pages.total)}</b><small>${t('equipment.list.pages', { count: pages.total })}</small>${month ? html`<em>${month}</em>` : ''}</span>`;
+}
+
+export function printerRow(m, siteOf) {
+  const level = printerLevel(m);
   const of = (kind) => m.consumables.filter((c) => c.kind === kind);
   return {
-    level, answers: m.reachable, name: machineName(m), say: problem(m, level),
+    list: 'printer', level, answers: m.reachable, name: machineName(m), say: problem(m, level),
     plate: brandPlate(m.brand, html`<span class="brand-plate words">${tileIcon('printer', 22)}</span>`),
     place: [m.model || machineModel(m), m.members[0].address, siteOf(m), locationOf(m)].filter(Boolean).join(' · '),
-    zones: html`${zone(of('toner').map(toner), 'inks')}${zone(of('waste').map((c) => waste(c, m)))}${zone(of('paper').map(paper), 'trays')}${zone(wear(m), 'wears')}`,
+    zones: html`${zone(of('toner').map(toner), 'inks')}${zone(of('waste').map((c) => waste(c, m)))}${zone(of('paper').map(paper), 'trays')}${zone(counted(m), 'counts')}${zone(wear(m), 'wears')}`,
   };
 }
 
-const legend = () => html`<span>${filled('drop', 60, INKS.cyan)}${t('equipment.list.key.toner')}</span><span>${filled('bin', 40, '#94a3b8')}${t('equipment.list.key.waste')}</span><span>${filled('tray', 60, '#60a5fa')}${t('equipment.list.key.paper')}</span><span>${line('gear')}${t('equipment.list.key.parts')}</span><span>${LAN(false)}${t('equipment.list.key.network')}</span>`;
-
-// body: (machine) => what an unfolded box shows; onOpen: (element, machine) once it is drawn
-export function mountPrinters(root, printers, { siteOf, body, onOpen }) {
-  mountRows(root, printers, { list: 'printer', row: (m) => row(m, siteOf), filters: FILTERS, label: (key) => t(`equipment.list.filter.${key}`), sheet: machineLink, body, onOpen, legend: legend() });
-}
+export const printerLegend = () => html`<span>${filled('drop', 60, INKS.cyan)}${t('equipment.list.key.toner')}</span><span>${filled('bin', 40, '#94a3b8')}${t('equipment.list.key.waste')}</span><span>${filled('tray', 60, '#60a5fa')}${t('equipment.list.key.paper')}</span><span>${line('gear')}${t('equipment.list.key.parts')}</span><span>${LAN(false)}${t('equipment.list.key.network')}</span>`;

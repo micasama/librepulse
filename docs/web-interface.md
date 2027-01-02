@@ -49,7 +49,10 @@ ui/
                      virtual machine or a system; toners and paper
     machine-links    cables of a machine to the ports of the switches, sheet of a port
     equipment-finder search, filters and list of the equipment, over `core/inventory.js`
-    equipment-browse states and types around that list, on the overview
+    equipment-browse states and types around that list
+    row-list         the list itself: one line per equipment, filters, unfolding; what a line says comes from machine-list,
+                     printer-list, ups-rows, point-rows (access points) and seen-rows (devices only the switches see)
+    equipment-actions   buttons at the end of a line and under it; the sheet of the switch port that slides over the list
     device-dialog    « Modifier »: name, type, location, brand and model written by hand
     alert-notes      « Ignorer » an alert of an equipment: dialog with its compulsory comment, blue « i » that shows it
     health-steps, health-print   steps and commands of each point of the health report, and its printed form
@@ -66,7 +69,7 @@ ui/
     tv-*             TV mode: tv-model and tv-parts (shared), one module per layout (tv-sober, tv-control, tv-map with tv-hive for its
                      hexagons, tv-wall, tv-classic with tv-alerts), tv-radio, tv-news
   views/           one module per page: home (+ home-*: tiles, details behind a tile, « À traiter maintenant », widgets), switch
-                   (+ port-sheet), loop, search, map, equipment (tabs, with ups + ups-list and access-points), firewalls, alerts, vlans,
+                   (+ port-sheet), loop, search, map, equipment (the one page, with ups + ups-list), firewalls, alerts, vlans,
                    networks, traffic, health, status, server, tv, settings; findings (notable ports, shared)
   i18n/            fr.json, en.json
   css/             base, home, faceplate, port-sheet, map, firewalls, ups, equipment, equipment-home, machine-links, alert-notes, systems, boards, brand, chart, lists, loops, health, news, tv, tv-layouts, tv-classic, settings, decor
@@ -84,10 +87,10 @@ ui/
 | `#/health?tab=switches&open=<codes>` | health report of the network: points to fix, to improve, missing data, each with its steps; table by switch; PDF | network_health, switches |
 | `#/firewalls?view=boxes` | firewalls of every brand: one card per pair, both boxes drawn, switches behind them; table of the boxes, CSV export | firewalls |
 | `#/firewalls/<box id>` | front and rear of a box, model and modules to confirm (choice kept in `firewall_models`), interfaces, links | firewalls |
-| `#/equipment` (`?q=`, `state`, `brand`, `entity`, `find`), `?kind=` (`physical`, `storage`, `system`, `ups`, `wifi`, `printer`, `other`, or a device type of the contract), `?kind=system&os=<family>`, `#/equipment/<device_id>` | overview and search; one page per kind of equipment; one page per machine: drawing, system, virtual machines, volumes, disks, network cards, the switch ports; those only pinged | equipment, brands, ups, access_points, endpoints |
-| `#/ups`, `#/ups/<device_id>` | tab « Onduleurs » of the page above, and the page of a UPS: one drawing each, what is to be looked at, the switch port; those not followed by LibreNMS | ups, endpoints, switches, `devices/<id>.json` |
+| `#/equipment` (`?q=`, `state`, `brand`, `entity`), `?kind=` (`physical`, `storage`, `system`, `ups`, `wifi`, `printer`, `other`, or a device type of the contract), `filter` (buttons over the list), `#/equipment/<device_id>` | search, menu of the types and list, all on one page; one page per machine: drawing, system, virtual machines, volumes, disks, network cards, the switch ports; those only pinged | equipment, brands, ups, access_points, endpoints |
+| `#/ups`, `#/ups/<device_id>` | type « Onduleurs » of the page above, and the page of a UPS: one drawing each, what is to be looked at, the switch port; those not followed by LibreNMS | ups, endpoints, switches, `devices/<id>.json` |
 | `#/alerts?show=mine` | security alerts: brands of the network and products followed first (`show`: `mine`, `certfr`, `cisa`, `cve`; `q`: search; `sort`: `newest`, `oldest`, `level`, `name`, `name_desc`; `level`: `exploited`, `ongoing`, `critical`; `days`: 7, 30, 90; `brand`; `id`: one alert) | news |
-| `#/access-points?filter=` | tab « Bornes Wi-Fi » of the page above: Wi-Fi controller, access points, state, where they hang from | access_points |
+| `#/access-points?filter=` | type « Bornes Wi-Fi » of the page above: Wi-Fi controller, access points, state, where they hang from | access_points |
 | `#/vlans`, `#/vlans/<vlan>` | VLANs, ports of each VLAN on every switch | vlans |
 | `#/networks` | IP networks, share of named devices | networks |
 | `#/traffic` | traffic over 7 days, whole network or by entity | traffic |

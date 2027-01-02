@@ -8,6 +8,7 @@ import { compare } from './format.js';
 import { link } from './router.js';
 import { machineHealth, machineLink, machineModel, machineName, otherReasons, reasonText, tabsOf } from './equipment.js';
 import { offline } from './alerts.js';
+import { printerLevel } from './parts.js';
 import { reasonText as upsReasonText, upsHealth, upsLink, upsModel, upsName } from './ups.js';
 
 // Families of the overview: tabs of the page first (drawn machines), then types of connected devices (data contract).
@@ -97,7 +98,7 @@ export function inventory({ equipment, ups, points, endpoints, switches }) {
     const kind = tabsOf(m)[0];
     const where = whereOf(at || own);
     add({ key: `m${m.device_id}`, kind, kinds: tabsOf(m), type: kind === 'other' && at && at.type !== 'unknown' ? at.type : TYPE_OF_TAB[kind], name: machineName(m), addresses, macs: at ? [at.mac] : m.ports.slice(0, 1).map((p) => p.mac), brand: m.brand, model: machineModel(m),
-      place: locationOf(m), where, followed: true, quiet: !m.reachable && !m.reasons.length, own: m, why: m.reachable ? otherReasons(m).slice(0, 1).map(reasonText).join('') : '', href: machineLink(m), ...health(machineHealth(m), m.reachable) });
+      place: locationOf(m), where, followed: true, quiet: !m.reachable && !m.reasons.length, own: m, why: m.reachable ? otherReasons(m).slice(0, 1).map(reasonText).join('') : '', href: machineLink(m), ...health({ ...machineHealth(m), ...(m.kind === 'printer' && m.reachable ? { level: printerLevel(m) } : {}) }, m.reachable) });
   }
   for (const u of ups ? ups.ups : []) {
     const at = seenAt([u.address].filter(Boolean));
@@ -108,8 +109,8 @@ export function inventory({ equipment, ups, points, endpoints, switches }) {
     const seenPort = a.location && a.location.switch ? { switch: a.location.switch, port: a.location.port, port_id: a.location.port_id } : null;
     const at = seenAt([a.ip].filter(Boolean));
     const where = whereOf(seenPort || at);
-    add({ key: `a${a.device_id}`, kind: 'wifi', type: 'access_point', name: a.name, addresses: [a.ip].filter(Boolean), macs: a.mac ? [a.mac] : [], brand: a.brand || (at ? at.vendor : ''), model: a.model || '', place: a.place || '', where, followed: true, quiet: !a.reachable && !offline(a), own: { ...a, location: a.place || '', brand: a.brand || '', found: a.found },
-      href: where ? link(['switch', where.id], { port: where.port_id }) : link(['equipment'], { kind: 'wifi' }), state: a.reachable ? 'ok' : 'offline', level: a.reachable ? 'ok' : offline(a) ? 'critical' : 'muted', stateText: t(a.reachable ? 'equipment.find.answers' : 'equipment.health.offline') });
+    add({ key: `a${a.device_id}`, kind: 'wifi', type: 'access_point', name: a.name, addresses: [a.ip].filter(Boolean), macs: a.mac ? [a.mac] : [], brand: a.brand || (at ? at.vendor : ''), model: a.model || '', place: a.place || '', where, followed: true, quiet: !a.reachable && !offline(a), own: { ...a, location: a.place || '', brand: a.brand || '', found: a.found }, point: a,
+      href: where ? link(['switch', where.id], { port: where.port_id }) : link(['equipment'], { kind: 'wifi' }), state: !a.reachable ? 'offline' : a.outages_24h ? 'watch' : 'ok', level: a.reachable ? (a.outages_24h ? 'warning' : 'ok') : offline(a) ? 'critical' : 'muted', stateText: t(a.reachable ? 'equipment.find.answers' : 'equipment.health.offline') });
   }
   for (const cards of devicesOf(seen.filter((d) => !known.has(d.mac)))) {
     const d = cards.find((x) => x.switch) || cards[0];

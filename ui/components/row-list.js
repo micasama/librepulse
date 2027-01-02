@@ -1,7 +1,7 @@
 // row-list.js - equipment in a list, one low box each: brand, name, network, place and what is wrong, then small coloured pictures
 // that say how it is. Those to look at come first. A click unfolds the box where it is, like the entities of the home page.
-// Filters above. What a kind of equipment shows in its box is in printer-list.js, machine-list.js, ups-rows.js and
-// views/access-points.js; here, what they share.
+// Filters above. What a kind of equipment shows in its box is in printer-list.js, machine-list.js, ups-rows.js, point-rows.js and
+// seen-rows.js; here, what they share.
 // micasama - GPL-3.0-or-later
 
 import { html, render } from '../core/html.js';
@@ -52,6 +52,8 @@ const LINES = {
   clock: html`<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>`,
   bell: html`<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21.5h4"/>`,
   wifi: html`<path d="M3 9.5a13 13 0 0 1 18 0M6.2 13a8.5 8.5 0 0 1 11.6 0M9.3 16.4a4 4 0 0 1 5.4 0M12 19.8h.01"/>`,
+  speed: html`<path d="M4 18a9 9 0 1 1 16 0M12 15l4-5M12 15h.01"/>`,
+  tag: html`<path d="M3.5 12V4.5H11l9.5 9.5-7.5 7.5zM7.6 8.6h.01"/>`,
   outage: html`<path d="M2.5 12H8l2-5 3 10 2-5h1.5M19 9.5l3 5M22 9.5l-3 5"/>`,
 };
 export const line = (name) => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LINES[name]}</svg>`;
@@ -75,76 +77,100 @@ export const silent = (since) => (since ? t('equipment.list.silent', { duration:
 // « 1 disque en défaut · et 2 autres alertes »
 export const firstOf = (texts) => `${texts[0]}${texts.length > 1 ? ` · ${t('equipment.list.others', { count: texts.length - 1 })}` : ''}`;
 
+// Switch and port a device hangs from, in two lines.
+export const portZone = (at, none) => html`<span class="pl-zone pl-port${at ? '' : ' is-warning'}" title="${at ? `${at.name} · ${at.port}` : none}">${line('port')}${at ? html`<span><b>${at.name}</b><small>${at.port}</small></span>` : html`<b>${none}</b>`}</span>`;
+
 // ---- the list
 
 const opened = new Set();   // kept while the page is drawn again: an ignored alert, a new reading
-const chosen = new Map();   // filter of each list, kept the same way
 
-/* items: devices of LibreNMS (device_id). spec:
-   list      name of the list: its columns in equipment-home.css
-   row       (item) => { level, plate, answers, name, place, say, zones, slim, away }; slim: nothing measured, on one line
-   filters   { key: (item, level) => shown }, the first one shows everything; label(key): its text
-   sheet     (item) => address of its page, or ''
+/* spec:
+   row       (item) => { list, level, plate, answers, name, place, say, zones, slim, away }; list: its columns in equipment-home.css;
+             slim: nothing measured, on one line; answers: null when nobody knows
    body      (item) => what an unfolded box shows; onOpen(element, item) once it is drawn
-   legend    what the pictures mean; note: at the end of the line of the filters
-   filter    the filter asked by the address of the page, onFilter(key) when another is chosen
-   page      number of boxes shown at first */
-export function mountRows(root, items, { list, row, filters, label, sheet, body, onOpen = () => {}, legend = '', note = '', filter: asked, onFilter = () => {}, page = Infinity }) {
-  const order = items.map((item) => ({ item, ...row(item) })).sort((a, b) => RANK.indexOf(a.level) - RANK.indexOf(b.level) || compare(a.name, b.name));
-  const find = (section) => order.find((x) => String(x.item.device_id) === section.dataset.machine);
-  const [all] = Object.keys(filters);
-  const test = (key) => (x) => filters[key](x.item, x.level);
-  let filter = asked || chosen.get(list);
-  if (!filters[filter] || (!asked && !order.some(test(filter)))) filter = all;
-  let shown = page;
+   actions   (item) => small buttons at the end of the line
+   fill      (items) => promise of the items of which more is known by now: their lines are drawn again
+   page      number of boxes shown at first
+   Returns show(items, { kind, filters, label, legend, note, filter }): filters { key: (item, level) => shown }, the first one shows everything. */
+export function rowList(root, { row, body, actions = () => '', fill = null, onOpen = () => {}, onFilter = () => {}, page = 60 }) {
+  const rows = new Map();   // key => what row() said
+  const known = (item) => {
+    if (!rows.has(item.key)) rows.set(item.key, { item, ...row(item) });
+    return rows.get(item.key);
+  };
+  let [order, look, filter, shown] = [[], {}, '', page];
+  const find = (section) => rows.get(section.dataset.row);
+  const test = (key) => (x) => look.filters[key](x.item, x.level);
   root.classList.add('pl-root');
 
-  const inside = ({ item }) => html`${body(item)}${sheet(item) ? html`<p class="pl-foot"><a class="button ghost small" href="${sheet(item)}">${t('equipment.list.sheet')} →</a></p>` : ''}`;
   const box = (x) => {
-    const open = opened.has(x.item.device_id);
-    return html`<section class="pl level-${x.level}${open ? ' open' : ''}${x.slim ? ' slim' : ''}${x.away ? ' away' : ''}" data-machine="${x.item.device_id}">
-    <div class="pl-head" role="button" tabindex="0" aria-expanded="${String(open)}" title="${t('equipment.list.toggle')}">
+    const open = opened.has(x.item.key);
+    return html`<section class="pl level-${x.level}${open ? ' open' : ''}${x.slim ? ' slim' : ''}${x.away ? ' away' : ''}" data-row="${x.item.key}"${x.item.own ? html` data-machine="${x.item.own.device_id}"` : ''}>
+    <div class="pl-line"><div class="pl-head" role="button" tabindex="0" aria-expanded="${String(open)}" title="${t('equipment.list.toggle')}">
       ${x.plate}
-      <span class="pl-who"><span class="pl-name"><i class="pl-net${x.answers ? '' : ' off'}" title="${t(x.answers ? 'equipment.list.net_on' : 'equipment.list.net_off')}">${LAN(!x.answers)}</i><b title="${x.name}">${x.name}</b></span>
+      <span class="pl-who"><span class="pl-name">${x.answers === null ? '' : html`<i class="pl-net${x.answers ? '' : ' off'}" title="${t(x.answers ? 'equipment.list.net_on' : 'equipment.list.net_off')}">${LAN(!x.answers)}</i>`}<b title="${x.name}">${x.name}</b></span>
         <span class="pl-place" title="${x.place}">${x.place}</span><span class="pl-say" title="${x.say}">${x.say}</span></span>
       ${x.zones || ''}
-      <span class="pl-chevron" aria-hidden="true">▾</span></div>
-    <div class="pl-body">${open ? inside(x) : ''}</div></section>`;
+      <span class="pl-chevron" aria-hidden="true">▾</span></div><div class="pl-act">${actions(x.item)}</div></div>
+    <div class="pl-body">${open ? body(x.item) : ''}</div></section>`;
   };
   const ready = (section) => {
     applyWidths(section);
     if (section.classList.contains('open')) onOpen(section.querySelector('.pl-body'), find(section).item);
   };
+  // boxes that follow each other with the same columns share one grid
+  const grids = (list) => list.reduce((runs, x) => {
+    if (runs.length && runs[runs.length - 1][0].list === x.list) runs[runs.length - 1].push(x);
+    else runs.push([x]);
+    return runs;
+  }, []);
+  const again = (items) => items.forEach((item) => {
+    rows.delete(item.key);
+    const old = [...root.querySelectorAll('.pl')].find((s) => s.dataset.row === item.key);
+    if (!old) return;
+    const holder = document.createElement('div');
+    render(holder, box(known(item)));
+    const fresh = holder.firstElementChild;
+    old.replaceWith(fresh);
+    ready(fresh);
+  });
   const draw = () => {
+    const { filters, label, legend = '', note = '' } = look;
+    const [all] = Object.keys(filters);
+    if (!filters[filter]) filter = all;
     const chips = Object.keys(filters).map((key) => [key, order.filter(test(key)).length]).filter(([key, n]) => n || key === all || key === filter);
     const found = order.filter(test(filter));
-    render(root, html`${chips.length > 1 || note ? html`<div class="pl-filters" role="group" aria-label="${t('equipment.list.filters')}">${chips.map(([key, n]) => html`<button type="button" class="filter${key === filter ? ' on' : ''}" data-rows="${key}" aria-pressed="${String(key === filter)}">${label(key)} <b>${number(n)}</b></button>`)}${note ? html`<span class="pl-note">${note}</span>` : ''}</div>` : ''}
-      ${found.length ? html`<div class="pl-list ${list}">${found.slice(0, shown).map(box)}</div>` : empty(t('equipment.list.none'))}
+    const seen = found.slice(0, shown);
+    render(root, html`${chips.length > 1 || note ? html`<div class="pl-filters" role="group" aria-label="${t('equipment.list.filters')}">${chips.length > 1 ? chips.map(([key, n]) => html`<button type="button" class="filter${key === filter ? ' on' : ''}" data-rows="${key}" aria-pressed="${String(key === filter)}">${label(key)} <b>${number(n)}</b></button>`) : ''}${note ? html`<span class="pl-note">${note}</span>` : ''}</div>` : ''}
+      ${found.length ? html`<div class="pl-lists">${grids(seen).map((run) => html`<div class="pl-list ${run[0].list}">${run.map(box)}</div>`)}</div>` : empty(t(order.length ? 'equipment.list.none' : 'equipment.find.nothing'))}
       ${found.length > shown ? html`<button type="button" class="button ghost eq-more" data-rows-more>${t('equipment.find.more', { count: Math.min(page * 3, found.length - shown), left: found.length - shown })}</button>` : ''}
       ${legend ? html`<p class="note pl-key">${legend}</p>` : ''}`);
     root.querySelectorAll('.pl').forEach(ready);
+    if (fill) fill(seen.map((x) => x.item)).then(again);
+  };
+  const choose = (key) => {
+    filter = key;
+    shown = page;
+    onFilter(key === Object.keys(look.filters)[0] ? '' : key);
+    draw();
   };
   const toggle = (section) => {
-    const x = find(section);
+    const { item } = find(section);
     const now = !section.classList.contains('open');
     section.classList.toggle('open', now);
     section.querySelector('.pl-head').setAttribute('aria-expanded', String(now));
-    if (now) opened.add(x.item.device_id);
-    else opened.delete(x.item.device_id);
-    render(section.querySelector('.pl-body'), now ? inside(x) : html``);
+    if (now) opened.add(item.key);
+    else opened.delete(item.key);
+    render(section.querySelector('.pl-body'), now ? body(item) : html``);
     ready(section);
   };
   root.addEventListener('click', (event) => {
     const chip = event.target.closest('[data-rows]');
     const head = event.target.closest('.pl-head');
     if (chip) {
-      filter = chip.dataset.rows;
-      chosen.set(list, filter);
-      shown = page;
-      onFilter(filter);
-      draw();
+      choose(chip.dataset.rows);
       root.querySelector(`[data-rows="${filter}"]`).focus();
-    } else if (head) toggle(head.parentNode);
+    } else if (head) toggle(head.closest('.pl'));
     else if (event.target.closest('[data-rows-more]')) {
       const first = shown;
       shown += page * 3;
@@ -155,7 +181,15 @@ export function mountRows(root, items, { list, row, filters, label, sheet, body,
   root.addEventListener('keydown', (event) => {
     if (!['Enter', ' '].includes(event.key) || !event.target.classList.contains('pl-head')) return;
     event.preventDefault();
-    toggle(event.target.parentNode);
+    toggle(event.target.closest('.pl'));
   });
-  draw();
+  const show = (items, next) => {
+    if (next.kind !== look.kind) rows.clear();   // the same device may be drawn another way in another type
+    look = next;
+    filter = next.filter || '';
+    shown = page;
+    order = items.map(known).sort((a, b) => RANK.indexOf(a.level) - RANK.indexOf(b.level) || Number(!a.item.name) - Number(!b.item.name) || compare(a.name, b.name));
+    draw();
+  };
+  return { show, choose };
 }

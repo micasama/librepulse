@@ -6,7 +6,6 @@ import { html } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { number } from '../core/format.js';
 import { icon, tileIcon } from '../core/icons.js';
-import { link } from '../core/router.js';
 import { FAMILIES, inKind, search } from '../core/inventory.js';
 import { noteBadge } from './alert-notes.js';
 import { tile } from './tiles.js';
@@ -43,5 +42,3 @@ export function kindMenu(items, chosen, whole, { kindName, kindPicture, pages = 
   return html`${entry('', icon('organise', 18), t('equipment.browse.every_type'), items)}${Object.keys(FAMILIES).map(family)}
     ${ignored.length ? html`<h3>${t('ignored_alerts.title_list')}</h3><p class="eq-quiet">${ignored.map((x) => html`<span><a href="${x.href}">${x.name}</a>${noteBadge(x.own)}</span>`)}</p>` : ''}`;
 }
-
-export const kindPageLink = (kind) => html`<a class="ups-open" href="${link(['equipment'], { kind })}">${t('equipment.browse.open_page')} →</a>`;

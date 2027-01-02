@@ -11,14 +11,12 @@ import { dateTime, duration, number, relative, speed, time } from '../core/forma
 import { brandPlate, loadBrands } from '../core/brands.js';
 import { tileIcon } from '../core/icons.js';
 import { librenmsDevice } from '../core/settings.js';
-import { loadUps, minutes, otherReasons, placeOf, reasonText, toWatch, unfollowed, upsHealth, upsLink, upsModel, upsName, stateCode, upsState, worst } from '../core/ups.js';
+import { loadUps, minutes, otherReasons, placeOf, reasonText, toWatch, upsHealth, upsLink, upsModel, upsName, stateCode, upsState, worst } from '../core/ups.js';
 import { alertChips, stateChip } from '../components/alert-notes.js';
 import { empty, applyWidths } from '../components/ui.js';
 import { setHeader } from '../components/header.js';
 import { upsDrawing } from '../components/ups-drawing.js';
-import { mountUps } from '../components/ups-rows.js';
-import { bindFollowed, followedButton, openDeviceDialog } from '../components/device-dialog.js';
-import { unfollowedTable } from './ups-list.js';
+import { bindFollowed, followedButton } from '../components/device-dialog.js';
 
 // ---- under the drawing: what it does not show
 
@@ -88,10 +86,10 @@ function content(ups, places) {
 const card = (ups, places) => html`<section class="card ups-card level-${upsHealth(ups).level}"><div class="ups-head">${brandPlate(ups.brand, html`<span class="ups-icon">${tileIcon('battery', 19)}</span>`)}<h2>${upsName(ups)}</h2>
       <span class="ups-model">${upsModel(ups)}</span>${alerts(ups)}${followedButton(ups, 'modify-button push')}</div>${content(ups, places)}</section>`;
 // Unfolded in the list.
-const unfolded = (ups, places) => html`<p class="pl-alerts">${alerts(ups)} ${followedButton(ups, 'modify-button')}</p>${content(ups, places)}`;
+export const unfoldedUps = (ups, places) => html`<p class="pl-alerts">${alerts(ups)}</p>${content(ups, places)}`;
 
 // The port of each UPS, with its speed and VLAN from the faceplate of the switch (each faceplate is read once).
-async function placesOf(list, endpoints) {
+export async function placesOf(list, endpoints) {
   const [switches, places] = [await load('switches'), new Map()];
   await Promise.all(list.map(async (ups) => {
     const place = placeOf(ups, endpoints);
@@ -109,33 +107,22 @@ async function placesOf(list, endpoints) {
   return places;
 }
 
-export async function show(main, route, { siteOf = () => '' } = {}) {
+export async function show(main, route) {
   const [doc, endpoints] = await Promise.all([loadUps(), loadOptional('endpoints'), loadBrands()]);
   const list = doc ? doc.ups : [];
-  const others = unfollowed(doc, endpoints);
-  const asked = route.parts[1];
-  const one = asked ? list.find((u) => String(u.device_id) === asked) : null;
-  const places = await placesOf(one ? [one] : list, endpoints);
-  const external = one ? librenmsDevice(one.device_id) : null;
+  const one = list.find((u) => String(u.device_id) === route.parts[1]);
   const back = { href: link(['equipment'], { kind: 'ups' }), text: t('ups.back') };
-  if (asked) {
-    setHeader(one ? { title: upsName(one), subtitle: [upsModel(one), one.address, one.polled_at ? t('ups.read_at', { time: time(one.polled_at) }) : ''].filter(Boolean).join(' · '), back }
-      : { title: t('nav.ups'), subtitle: '', back });
-  }
-  if (asked && !one) {
+  setHeader(one ? { title: upsName(one), subtitle: [upsModel(one), one.address, one.polled_at ? t('ups.read_at', { time: time(one.polled_at) }) : ''].filter(Boolean).join(' · '), back }
+    : { title: t('nav.ups'), subtitle: '', back });
+  if (!one) {
     render(main, html`<section class="card">${empty(t('ups.gone'))}<a class="button ghost" href="${back.href}">${back.text}</a></section>`);
     return;
   }
-  render(main, html`${one ? html`<div class="ups-nav">${list.length > 1 ? html`<nav class="fw-tabs">${list.map((u) => html`<a class="${u === one ? 'on' : ''}" href="${upsLink(u)}"${u === one ? html` aria-current="page"` : ''}>${toWatch(u) ? html`<i class="ups-dot ${worst([u])}"></i>` : ''}${upsName(u)}</a>`)}</nav>` : ''}
-      ${external ? html`<a class="button ghost push" href="${external}" target="_blank" rel="noopener">${t('ups.open_librenms')} ↗</a>` : ''}</div>`
-    : list.length ? '' : html`<section class="card">${empty(t('ups.nothing'))}</section>`}
-    ${one ? html`<div class="ups-list">${card(one, places)}</div>` : html`<div id="ups-list"></div>`}
-    ${!one && others.length ? html`<section class="card ups-others">${unfollowedTable(others)}</section>` : ''}`);
+  const places = await placesOf([one], endpoints);
+  const external = librenmsDevice(one.device_id);
+  render(main, html`<div class="ups-nav">${list.length > 1 ? html`<nav class="fw-tabs">${list.map((u) => html`<a class="${u === one ? 'on' : ''}" href="${upsLink(u)}"${u === one ? html` aria-current="page"` : ''}>${toWatch(u) ? html`<i class="ups-dot ${worst([u])}"></i>` : ''}${upsName(u)}</a>`)}</nav>` : ''}
+      ${external ? html`<a class="button ghost push" href="${external}" target="_blank" rel="noopener">${t('ups.open_librenms')} ↗</a>` : ''}</div>
+    <div class="ups-list">${card(one, places)}</div>`);
   applyWidths(main);
-  if (!one && list.length) mountUps(main.querySelector('#ups-list'), list, { siteOf, body: (ups) => unfolded(ups, places) });
-  bindFollowed(main, (id) => list.find((u) => String(u.device_id) === id));
-  main.addEventListener('click', (event) => {
-    const modify = event.target.closest('[data-modify]');
-    if (modify) openDeviceDialog({ mac: modify.dataset.modify, type: modify.dataset.type, name: modify.dataset.name, vendor: modify.dataset.vendor });
-  });
+  bindFollowed(main, () => one);
 }

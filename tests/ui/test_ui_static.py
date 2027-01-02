@@ -112,9 +112,12 @@ COPY_FIELDS = [
     *(k + end for k in ('mono', 'low', 'colour', 'total') for end in ('', '_start', '_end')),
 ]
 DYNAMIC_KEYS = {
-    'equipment.list.filter': ['all', 'act', 'offline', 'toner', 'replace', 'soon', 'check', 'paper'],
-    'equipment.list.machines': ['all', 'act', 'offline', 'hardware', 'full', 'programs', 'ping'],
-    'ups.list.filter': ['all', 'act', 'away', 'offline'],
+    'equipment.list.filter': ['all', 'toner', 'replace', 'soon', 'check', 'paper'],
+    'equipment.list.machines': ['all', 'hardware', 'full', 'programs', 'ping'],
+    'ups.list.filter': [
+        'all',
+        'away',
+    ],
     'ups.list.source': ['normal', 'boost', 'trim', 'battery', 'bypass', 'off', 'other', 'unknown'],
     'equipment.list.wear': ['critical', 'warning', 'info', 'muted', 'ok'],
     'parts.kind': ['drum', 'fuser', 'transfer', 'developer', 'roller', 'kit', 'waste', 'other'],
@@ -278,7 +281,6 @@ DYNAMIC_KEYS = {
     'equipment.home.family': ['infra', 'desk', 'building', 'network'],
     'equipment.browse': ['all', 'all_note', 'watch', 'watch_note', 'offline', 'offline_note', 'seen', 'seen_note'],
     'equipment.find.state': ['watch', 'offline', 'followed', 'seen'],
-    'equipment.find.col': ['device', 'address', 'brand', 'place', 'entity', 'state'],
     'equipment.find.csv': [
         'device',
         'type',
@@ -496,7 +498,7 @@ DYNAMIC_KEYS = {
     'switch.legend': ['cp', 'er', 'au'],
     'switch.filter_help': ['up', 'lag', 'neighbours', 'cp', 'er', 'au', 'free', 'poe'],
     'switch.health.advice': ['power_supply', 'fan', 'temperature', 'processor', 'processor_warning', 'memory', 'other'],
-    'access_points.filter': ['all', 'offline', 'unlocated', 'outages'],
+    'access_points.filter': ['all', 'unlocated', 'outages'],
     'api': ['read_only', 'invalid', 'refused', 'busy', 'network', 'server'],
     'errors': [
         'missing',

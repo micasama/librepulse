@@ -1565,7 +1565,6 @@
   "per_second": "par seconde",
   "stale_errors": "Erreurs figées",
   "outages": "Coupures (24 h)",
-  "outages_short": "Coupures",
   "last_outage": "dernière le {date}",
   "vlans": "VLAN",
   "tagged": "tagué",
@@ -1852,7 +1851,6 @@
   "stp": "état de l'agrégation"
  },
  "access_points": {
-  "name": "Borne",
   "online": "En ligne",
   "offline": "Hors ligne",
   "down_since": "Hors ligne {since}",
@@ -1864,7 +1862,6 @@
   },
   "filter": {
    "all": "Toutes",
-   "offline": "Hors ligne",
    "unlocated": "Non localisées",
    "outages": "Coupures (24 h)"
   },
@@ -4589,9 +4586,7 @@
   "list": {
    "filter": {
     "all": "Tous",
-    "act": "À traiter",
-    "away": "Sur batterie ou bypass",
-    "offline": "Ne répondent plus"
+    "away": "Sur batterie ou bypass"
    },
    "source": {
     "normal": "Secteur",
@@ -4798,9 +4793,6 @@
   "unseen": "Port réseau inconnu : aucun switch suivi n'a vu cette adresse ces 7 derniers jours.",
   "serial": "n° de série {serial}",
   "ping_help": "LibreNMS sait s'ils répondent, rien de plus : ajoutés en SNMP, ils auraient leur fiche complète",
-  "stat": {
-   "to_watch": "à surveiller"
-  },
   "widget": {
    "chosen": {
     "one": "{count} équipement choisi",
@@ -4943,12 +4935,7 @@
    },
    "more": "Afficher {count} de plus (reste {left})",
    "col": {
-    "device": "Équipement",
-    "address": "IP / MAC",
-    "brand": "Marque",
-    "place": "Branché sur",
-    "entity": "Entité ou lieu",
-    "state": "État"
+    "brand": "Marque"
    },
    "csv": {
     "device": "Équipement",
@@ -4965,7 +4952,6 @@
    }
   },
   "home": {
-   "title": "Vue d'ensemble",
    "subtitle": "Tout ce qui est suivi par LibreNMS ou vu par les switchs",
    "family": {
     "infra": "Serveurs et infrastructure",
@@ -4978,7 +4964,6 @@
   "browse": {
    "types": "Types d'équipement",
    "every_type": "Tous les types",
-   "open_page": "Ouvrir leur page",
    "at_fault": {
     "one": "{count} à regarder",
     "other": "{count} à regarder"
@@ -5001,12 +4986,6 @@
   "made": "dessin généré",
   "made_note": "Ce modèle n'est pas dans le catalogue des façades : le boîtier est dessiné d'après ce que LibreNMS relève (disques, alimentations, ventilateurs, ports). Sa hauteur et la place des pièces sont indicatives.",
   "shortcut": {
-   "others": {
-    "one": "autre, pas encore dans LibreNMS",
-    "other": "autres, pas encore dans LibreNMS"
-   },
-   "unfollowed": "pas encore dans LibreNMS",
-   "others_note": "Les switchs les voient : ouvrir la liste",
    "parts": {
     "one": "pièce d'usure à changer",
     "other": "pièces d'usure à changer"
@@ -5022,7 +5001,6 @@
    },
    "copies_note": "Relevé des copies, par imprimante et par site"
   },
-  "add_switches": "Ces switchs sont vus derrière un port, LibreNMS ne les suit pas. Ajoutés en SNMP, ils auraient leur façade, leurs ports et leur place sur la carte.",
   "links": {
    "title": "Ports et liaisons",
    "wired": {
@@ -5159,8 +5137,6 @@
    "filters": "Ne montrer que",
    "filter": {
     "all": "Toutes",
-    "act": "À traiter",
-    "offline": "Hors réseau",
     "toner": "Toner bas",
     "replace": "Pièce à changer",
     "soon": "Pièce bientôt à changer",
@@ -5207,13 +5183,41 @@
    },
    "machines": {
     "all": "Tous",
-    "act": "À traiter",
-    "offline": "Ne répondent plus",
     "hardware": "Pièce en défaut",
     "full": "Volume presque plein",
     "programs": "Programme à voir",
     "ping": "Suivis par ping"
-   }
+   },
+   "pages": {
+    "one": "page",
+    "other": "pages"
+   },
+   "month": "+ {n} ce mois-ci",
+   "order_parts": "Pièces d'usure à commander"
+  },
+  "do": {
+   "ignore": "Ignorer",
+   "print_help": "Imprimer ou enregistrer en PDF les pages faites ce mois-ci",
+   "port": "Port du switch",
+   "port_help": "Voir le port {port} de {name} : état, VLAN, commandes à copier",
+   "web": "Page web",
+   "web_help": "Ouvrir la page de réglage de l'appareil : {address}",
+   "add": "Ajouter à LibreNMS",
+   "add_help": "Ouvrir la page d'ajout de LibreNMS, dans un nouvel onglet",
+   "no_port": "Le port n'est plus dans le dernier relevé de ce switch."
+  },
+  "seen": {
+   "on": "Branché, port actif",
+   "off": "Port éteint : débranché ou arrêté",
+   "nowhere": "Port inconnu",
+   "wifi": "En Wi-Fi, derrière une borne",
+   "help": "Ses indicateurs viennent du port du switch. Ajouté à LibreNMS, il serait surveillé et pourrait alerter.",
+   "key": {
+    "port": "Switch et port",
+    "poe": "Alimenté par le switch (PoE)",
+    "behind": "Plusieurs appareils derrière ce port"
+   },
+   "before": "Port actif, appareil vu {ago}"
   }
  },
  "age": {

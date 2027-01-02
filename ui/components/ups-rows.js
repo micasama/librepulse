@@ -7,8 +7,8 @@ import { code, t } from '../core/i18n.js';
 import { number } from '../core/format.js';
 import { brandPlate } from '../core/brands.js';
 import { tileIcon } from '../core/icons.js';
-import { SOURCE_LEVELS, batteryLevel, known, minutes, reasonText, upsHealth, upsLink, upsLoad, upsModel, upsName } from '../core/ups.js';
-import { LAN, bar, bars, cell, filled, firstOf, line, mountRows, percent, silent, toned, zone } from './row-list.js';
+import { SOURCE_LEVELS, batteryLevel, known, minutes, reasonText, upsHealth, upsLoad, upsModel, upsName } from '../core/ups.js';
+import { LAN, bar, bars, cell, filled, firstOf, line, percent, silent, toned, zone } from './row-list.js';
 
 const COLOURS = { ok: '#34d399', warning: '#fbbf24', critical: '#f87171', muted: '#94a3b8' };
 const AWAY = ['battery', 'bypass', 'off'];
@@ -52,24 +52,19 @@ function say(ups) {
   return ups.alert === 'ok' ? t('equipment.list.fine') : upsHealth(ups).text;
 }
 
-const FILTERS = {
+export const upsFilters = {
   all: () => true,
-  act: (ups, level) => ['critical', 'warning'].includes(level),
   away: (ups) => ups.reachable && AWAY.includes(ups.source),
-  offline: (ups) => !ups.reachable,
 };
 
-export function mountUps(root, list, { siteOf, body }) {
+export const upsRow = (ups, siteOf) => ({
+  list: 'ups', level: upsHealth(ups).level, answers: ups.reachable, away: !ups.reachable, name: upsName(ups), say: say(ups),
+  plate: brandPlate(ups.brand, html`<span class="brand-plate words">${tileIcon('battery', 22)}</span>`),
+  place: [ups.model || upsModel(ups), ups.address || ups.hostname, siteOf(ups), ups.location.length > 1 ? ups.location : ''].filter(Boolean).join(' · '),
+  zones: html`${zone(state(ups))}${zone(probes(ups))}${zone(loads(ups), 'wears')}`,
+});
+export function runtimeNote(list) {
   const runtimes = list.filter((u) => u.reachable && u.battery.runtime_minutes !== null).map((u) => u.battery.runtime_minutes);
-  mountRows(root, list, {
-    list: 'ups', filters: FILTERS, label: (key) => t(`ups.list.filter.${key}`), sheet: upsLink, body,
-    row: (ups) => ({
-      level: upsHealth(ups).level, answers: ups.reachable, away: !ups.reachable, name: upsName(ups), say: say(ups),
-      plate: brandPlate(ups.brand, html`<span class="brand-plate words">${tileIcon('battery', 22)}</span>`),
-      place: [ups.model || upsModel(ups), ups.address || ups.hostname, siteOf(ups), ups.location.length > 1 ? ups.location : ''].filter(Boolean).join(' · '),
-      zones: html`${zone(state(ups))}${zone(probes(ups))}${zone(loads(ups), 'wears')}`,
-    }),
-    note: runtimes.length > 1 ? html`${t('ups.stat.shortest')} <b>${minutes(Math.min(...runtimes))}</b>` : '',
-    legend: html`<span>${line('plug')}${t('ups.list.key.source')}</span><span>${filled('battery', 80, COLOURS.ok)}${t('ups.list.key.battery')}</span><span>${line('clock')}${t('ups.runtime')}</span><span>${line('heat')}${t('ups.temperature')}</span><span>${line('bell')}${t('ups.fact.alarms')}</span><span>${LAN(false)}${t('equipment.list.key.network')}</span>`,
-  });
+  return runtimes.length > 1 ? html`${t('ups.stat.shortest')} <b>${minutes(Math.min(...runtimes))}</b>` : '';
 }
+export const upsLegend = () => html`<span>${line('plug')}${t('ups.list.key.source')}</span><span>${filled('battery', 80, COLOURS.ok)}${t('ups.list.key.battery')}</span><span>${line('clock')}${t('ups.runtime')}</span><span>${line('heat')}${t('ups.temperature')}</span><span>${line('bell')}${t('ups.fact.alarms')}</span><span>${LAN(false)}${t('equipment.list.key.network')}</span>`;

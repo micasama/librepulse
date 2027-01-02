@@ -1565,7 +1565,6 @@
   "per_second": "per second",
   "stale_errors": "Frozen errors",
   "outages": "Outages (24 h)",
-  "outages_short": "Outages",
   "last_outage": "last {date}",
   "vlans": "VLANs",
   "tagged": "tagged",
@@ -1852,7 +1851,6 @@
   "stp": "state of the aggregate"
  },
  "access_points": {
-  "name": "Access point",
   "online": "Online",
   "offline": "Offline",
   "down_since": "Offline {since}",
@@ -1864,7 +1862,6 @@
   },
   "filter": {
    "all": "All",
-   "offline": "Offline",
    "unlocated": "Not located",
    "outages": "Outages (24 h)"
   },
@@ -4589,9 +4586,7 @@
   "list": {
    "filter": {
     "all": "All",
-    "act": "To look at",
-    "away": "On battery or bypass",
-    "offline": "Do not answer"
+    "away": "On battery or bypass"
    },
    "source": {
     "normal": "Mains",
@@ -4798,9 +4793,6 @@
   "unseen": "Unknown switch port: no followed switch has seen this address in the last 7 days.",
   "serial": "serial number {serial}",
   "ping_help": "LibreNMS knows whether they answer, nothing more: added with SNMP, they would have a full page",
-  "stat": {
-   "to_watch": "to watch"
-  },
   "widget": {
    "chosen": {
     "one": "{count} machine chosen",
@@ -4943,12 +4935,7 @@
    },
    "more": "Show {count} more ({left} left)",
    "col": {
-    "device": "Device",
-    "address": "IP / MAC",
-    "brand": "Brand",
-    "place": "Plugged into",
-    "entity": "Entity or place",
-    "state": "State"
+    "brand": "Brand"
    },
    "csv": {
     "device": "Device",
@@ -4965,7 +4952,6 @@
    }
   },
   "home": {
-   "title": "Overview",
    "subtitle": "Everything LibreNMS follows or the switches see",
    "family": {
     "infra": "Servers and infrastructure",
@@ -4978,7 +4964,6 @@
   "browse": {
    "types": "Types of equipment",
    "every_type": "All types",
-   "open_page": "Open their page",
    "at_fault": {
     "one": "{count} to look at",
     "other": "{count} to look at"
@@ -5001,12 +4986,6 @@
   "made": "generated drawing",
   "made_note": "This model is not in the catalogue of faceplates: its box is drawn from what LibreNMS reads (disks, power supplies, fans, ports). Its height and the place of the parts are indicative.",
   "shortcut": {
-   "others": {
-    "one": "other, not in LibreNMS yet",
-    "other": "others, not in LibreNMS yet"
-   },
-   "unfollowed": "not in LibreNMS yet",
-   "others_note": "The switches see them: open the list",
    "parts": {
     "one": "wear part to replace",
     "other": "wear parts to replace"
@@ -5022,7 +5001,6 @@
    },
    "copies_note": "Report of the copies, by printer and by site"
   },
-  "add_switches": "These switches are seen behind a port; LibreNMS does not follow them. Added over SNMP, they would have their faceplate, their ports and their place on the map.",
   "links": {
    "title": "Ports and links",
    "wired": {
@@ -5159,8 +5137,6 @@
    "filters": "Show only",
    "filter": {
     "all": "All",
-    "act": "To look at",
-    "offline": "Off the network",
     "toner": "Low toner",
     "replace": "Part to replace",
     "soon": "Part to replace soon",
@@ -5207,13 +5183,41 @@
    },
    "machines": {
     "all": "All",
-    "act": "To look at",
-    "offline": "Do not answer",
     "hardware": "Faulty part",
     "full": "Volume almost full",
     "programs": "Program to look at",
     "ping": "Followed by ping"
-   }
+   },
+   "pages": {
+    "one": "page",
+    "other": "pages"
+   },
+   "month": "+ {n} this month",
+   "order_parts": "Wear parts to order"
+  },
+  "do": {
+   "ignore": "Ignore",
+   "print_help": "Print or save as PDF the pages made this month",
+   "port": "Switch port",
+   "port_help": "See port {port} of {name}: state, VLAN, commands to copy",
+   "web": "Web page",
+   "web_help": "Open the settings page of the device: {address}",
+   "add": "Add to LibreNMS",
+   "add_help": "Open the page of LibreNMS that adds a device, in a new tab",
+   "no_port": "The port is no longer in the last reading of this switch."
+  },
+  "seen": {
+   "on": "Plugged in, port up",
+   "off": "Port down: unplugged or switched off",
+   "nowhere": "Port unknown",
+   "wifi": "On Wi-Fi, behind an access point",
+   "help": "What is shown comes from the switch port. Once in LibreNMS, it would be monitored and could raise alerts.",
+   "key": {
+    "port": "Switch and port",
+    "poe": "Powered by the switch (PoE)",
+    "behind": "Several devices behind this port"
+   },
+   "before": "Port up, device seen {ago}"
   }
  },
  "age": {
