@@ -28,7 +28,8 @@ const count = (items, of) => {
 export function mountFinder(root, { items, entities }, { kind = '', line = '', kindName, query, browse, look, rows }) {
   const asked = Object.fromEntries(FILTERS.map((k) => [k, query.get(k) || '']));
   asked.kind = kind;
-  let only = line;   // the line of filters over the list
+  if (line === 'offline' && !asked.state) asked.state = line;   // addresses of LibrePulse 3.3
+  let only = line === 'offline' ? '' : line;   // the line of filters over the list
   render(root, html`<section class="card eq-find"><div class="eq-find-line"><div class="field">${icon('search', 18)}<input type="search" id="equipment-search" autocomplete="off" value="${asked.q}" aria-label="${t('equipment.find.label')}"></div>
       <div class="eq-find-filters" id="equipment-filters"></div></div></section>
     <div class="tiles eq-shortcuts eq-states" id="equipment-states"></div>

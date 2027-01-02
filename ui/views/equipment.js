@@ -207,7 +207,7 @@ function lookOf(kind, items) {
   const list = items.filter((x) => x.followed).map((x) => x.point || x.own);
   if (!kind) return plain;
   if (!list.length) return { ...plain, legend: seenLegend() };
-  if (kind === 'printer') return { filters: own(printerFilters), label: (key) => t(`equipment.list.filter.${key}`), legend: printerLegend(), tiles: (chosen) => printerTiles(items, chosen) };
+  if (kind === 'printer') return { filters: own(printerFilters), label: (key) => t(`equipment.list.filter.${key}`), legend: printerLegend(), note: list.some((m) => partsOf(m).length) ? html`<a href="${link(['parts'])}">${t('equipment.list.order_parts')} →</a>` : '', tiles: (chosen) => printerTiles(items, chosen) };
   if (kind === 'ups') return { ...plain, filters: own(upsFilters), label: (key) => t(`ups.list.filter.${key}`), legend: upsLegend(), note: runtimeNote(list) };
   if (kind === 'wifi') return { ...plain, filters: own(pointFilters), label: (key) => t(`access_points.filter.${key}`) };
   return { ...plain, filters: own(machineFilters(list, kind)), label: machineLabel, legend: machineLegend(list, kind), note: powerNote(list) };

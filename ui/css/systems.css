@@ -1,15 +1,7 @@
-/* systems.css - the page « Équipements »: its tabs, the drawn faceplates (components/rack.js), the systems and their icons
+/* systems.css - the page « Équipements »: the drawn faceplates (components/rack.js), the systems and their icons
    (components/system-card.js), the logos of the makers (core/brands.js). micasama - GPL-3.0-or-later */
 
 /* the tabs of the page */
-.rk-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; padding: 6px; border-radius: 16px; background: var(--card); border: 1px solid var(--border); }
-.rk-tabs a { position: relative; flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 9px; padding: 11px 16px; border-radius: 11px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px; }
-.rk-tabs a:hover { color: var(--text); background: rgba(148, 163, 184, .12); }
-.rk-tabs a b { padding: 1px 9px; border-radius: 99px; background: rgba(148, 163, 184, .18); font-size: 12px; }
-.rk-tabs a.on { color: #fff; background: linear-gradient(135deg, #2f6fe4, #6d4be0); }
-.rk-tabs a.on b { background: rgba(255, 255, 255, .22); }
-.rk-alert { width: 8px; height: 8px; border-radius: 50%; background: #f87171; }
-.rk-alert.watch { background: #fbbf24; }
 
 /* faceplates: dark metal in both themes */
 .rk-views { display: grid; gap: 10px; margin: 8px 0 12px; }
@@ -111,7 +103,6 @@
 .settings-brand-name small { color: var(--muted); font-size: 12px; }
 
 @media (max-width: 700px) {
-  .rk-tabs a { flex: 1 1 40%; padding: 10px 8px; font-size: 13px; }
   .rk-views.tower { grid-template-columns: minmax(0, 1fr); }
   .rk-os { margin-left: 0; }
 }

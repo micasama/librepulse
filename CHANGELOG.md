@@ -5,13 +5,16 @@ Numérotation : `majeure.mineure.correctif`. Depuis la version 3, le numéro n'e
 
 ## 3.3.3 — 02/01/2027
 
-- **Vignettes sous la recherche** (Équipements) : les bandeaux deviennent des vignettes cliquables, comme à l'accueil, chacune avec son chiffre.
-  Imprimantes : celles qui ne sont pas encore dans LibreNMS, les pièces d'usure à changer (en rouge s'il y en a) et les pages du mois. Les
-  autres onglets montrent de la même façon ce que les switchs voient et que LibreNMS ne suit pas encore.
-- **Trouver un équipement plus vite** : la vue d'ensemble des Équipements montre la liste tout de suite, ce qui est en défaut en premier, avec la
-  raison. Quatre vignettes (tous, à surveiller, ne répondent plus, pas encore dans LibreNMS) et un menu des types, à gauche, la réduisent sur
-  place ; une pastille orange dit combien sont en défaut dans chaque type. Tous les chiffres suivent la
-  recherche. « Ouvrir leur page » mène à la page détaillée du type, comme celle des imprimantes.
+- **Tous les équipements sur une seule page** : plus d'onglets en haut. Le menu de gauche choisit le type, avec le nombre d'équipements et, en
+  orange, combien sont en défaut. Quatre vignettes (tous, à surveiller, ne répondent plus, pas encore dans LibreNMS) réduisent la liste sur
+  place, et tous les chiffres suivent la recherche. Imprimantes : deux vignettes de plus, les pièces d'usure à changer et les pages du mois.
+- **La même ligne pour tout le monde** : ordinateurs, téléphones, caméras et autres appareils vus par les switchs ont maintenant une ligne comme
+  les imprimantes : logo, nom, adresse, switch et port, vitesse, VLAN, PoE, coupures. Un clic l'agrandit. Les imprimantes montrent leur
+  compteur de pages dans la ligne.
+- **Des boutons au bout de chaque ligne**, selon l'équipement : ignorer l'alerte, imprimer les compteurs, voir le port du switch, ouvrir sa page
+  web. Le port s'ouvre dans un volet à droite, avec ses commandes, sans quitter la liste.
+- **Bornes Wi-Fi et imprimantes** : une borne qui a eu des coupures, ou une imprimante avec une pièce bientôt usée, compte maintenant dans
+  « à surveiller ».
 - **Archive plus légère** : les images de la documentation pèsent quatre fois moins lourd, la mise à jour se télécharge plus vite.
 
 ## 3.3.2 — 01/01/2027

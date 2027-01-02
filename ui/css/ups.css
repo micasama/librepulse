@@ -16,7 +16,6 @@
 .ups-nav { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
 .ups-nav .fw-tabs { flex-wrap: wrap; border-radius: 18px; }
 .ups-nav .push { margin-left: auto; }
-.ups-others { margin-top: 18px; }
 .detail-scroll:has(.ups-table) { max-height: none; }
 .ups-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: #64748b; flex: none; }
 .ups-dot.ok { background: var(--ok); }
